@@ -97,7 +97,7 @@ const dish = (): readonly IPlacedModel[] => [
 function scrubbed(name: string, from: IAutoMovieInstantReference, site: "top" | "underside", way: number, { radius, count, seconds }: { readonly radius: number; readonly count: number; readonly seconds: number }): readonly IAutoMovieStagingStatement[] {
   return [
     propAct.leads(`${name} comes`, from, SPONGE, [[over(site, radius, 0, 0.04), way - 0.2], [over(site, radius, 0), 0.2]], nearly(12)),
-    propAct.rounds({ id: name, from: at(`${name} comes/arrival1`), end: SPONGE, places: propAct.circle((x, z) => over(site, x, z), radius), count, seconds, hold: nearly(12) }),
+    propAct.rounds({ id: name, from: at(`${name} comes/arrival1`), end: SPONGE, places: propAct.circle(onPart("plate", site), radius, facing), count, seconds, hold: nearly(12) }),
     seen.apart(SPONGE, onPart("plate", site), [`${name}/begin`, `${name}/end`], { least: radius - 0.01, most: radius + 0.01 }),
   ];
 }
@@ -414,14 +414,13 @@ function polishesMirror(): IStagedCase {
   const [side, clear, radius, row, down] = [0.14, 0.06, 0.05, 0.64, 0.24];
   // The palm lies on the cloth, whose thickness is between it and the glass.
   const [palm, thick] = [onPart("a", "rightPalm"), 0.002];
-  const round = (x: number, z: number): IAutoMovieFrameReference => onGlass(-0.05 - x, -0.15 - z, thick);
   return companyCase("housework-mirror", {
     seconds: 0.3 + 0.9 + 3 * row + 2 * down + 0.3 + 0.4 + 0.2 + 1.8 + 0.3 + 0.3, things: () => [mirror(0.95, 0.55)], boxes: [softThing.cloth({ id: "cloth", width: 0.24, length: 0.24, matter: "terry", in: palm, at: { x: 0, y: thick, z: 0 } })],
     does: () => [
       propAct.joins("cloth is held", STAGE_START, { a: onPart("cloth"), b: shifted(palm, { y: thick }), hold: propAct.SQUARE }, null), propAct.shapes("lies flat", STAGE_START, "right", FINGERS.flat, 0.2, null),
       propAct.slides({ id: "wipes", from: BEGIN, on: shifted(GLASS, { y: thick }), end: palm, arrives: 0.9, tilt: 3, points: [wiped(side, 0.2), wiped(-side, 0.2, row), wiped(-side, 0.1, down), wiped(side, 0.1, row), wiped(side, 0, down), wiped(-side, 0, row)] }),
-      propAct.leads("crosses", at("wipes/end"), palm, [[onGlass(-side, 0, clear), 0.3], [onGlass(-0.05 - radius, -0.15, clear), 0.4], [round(radius, 0), 0.2]], nearly(8)),
-      propAct.rounds({ id: "buffs", from: at("crosses/arrival2"), end: palm, places: propAct.circle(round, radius), count: 3, seconds: 0.6, hold: nearly(5) }), propAct.leads("leaves", at("buffs/end"), palm, [[onGlass(-0.05 - radius, -0.15, clear), 0.3]], nearly(12)),
+      propAct.leads("crosses", at("wipes/end"), palm, [[onGlass(-side, 0, clear), 0.3], [onGlass(-0.05 - radius, -0.15, clear), 0.4], [onGlass(-0.05 - radius, -0.15, thick), 0.2]], nearly(8)),
+      propAct.rounds({ id: "buffs", from: at("crosses/arrival2"), end: palm, places: propAct.circle(shifted(GLASS, { x: 0.05, y: thick, z: 0.15 }), radius, facing), count: 3, seconds: 0.6, hold: nearly(5) }), propAct.leads("leaves", at("buffs/end"), palm, [[onGlass(-0.05 - radius, -0.15, clear), 0.3]], nearly(12)),
       seen.past(palm, GLASS, AXES.ahead, ["wipes/contact", "wipes/end"], { least: -thick - 0.003, most: -thick + 0.003 }), seen.moved(palm, "wipes/contact", "wipes/end", { least: 0.19 }, AXES.down),
       seen.past(palm, GLASS, AXES.ahead, ["buffs/begin", "buffs/end"], { least: -thick - 0.005, most: -thick + 0.005 }), seen.past(palm, GLASS, AXES.back, "leaves/arrival0", { least: clear - 0.01 }),
     ],

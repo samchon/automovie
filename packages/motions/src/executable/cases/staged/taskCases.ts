@@ -25,6 +25,7 @@ import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
+import { circled } from "./circled";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
@@ -137,10 +138,7 @@ function bandages(): IStagedCase {
   const [limb, roll, way, wide, strip] = [0.04, 0.018, 0.065, 0.04, 0.3];
   // Level and to the other person, its `+Y` runs back to the elbow and its `+Z` looks up. The middle of the bandage is so many metres toward the hand.
   const [forearm, middle] = [onPart("b", "leftLowerArm"), -0.14];
-  const round = (degrees: number): IAutoMovieFrameReference => {
-    const angle: number = (degrees * Math.PI) / 180;
-    return outAt({ x: -way * Math.sin(angle), y: middle + 0.1, z: way * Math.cos(angle) }, AXES.up, AXES.back, forearm);
-  };
+  const round = (degrees: number): IAutoMovieFrameReference => outAt(ORIGIN, AXES.up, AXES.back, circled(shifted(forearm, { y: middle + 0.1 }), { z: way }, "y", -degrees));
   /** The bandage begins below the limb, at its far end, and runs to the right. */
   const below = (along: number): IAutoMovieFrameReference => outAt({ x: 0, y: middle + 0.07 + along, z: -limb - 0.001 }, AXES.ahead, AXES.left, forearm);
   const fast = (end: "Left" | "Right", along: number) => [
@@ -191,7 +189,7 @@ function knits(): IStagedCase {
   const [resting, working] = [{ x: -1, y: 0, z: 1 }, { x: 1, y: 0, z: 1 }] as const satisfies readonly IAutoMovieVector3[];
   // Metres to the side, up and along the resting needle from its tip.
   const about = (side: number, up: number, along: number): IAutoMovieFrameReference =>
-    outAt({ x: tip.x + (side - along) * Math.SQRT1_2, y: tip.y + up, z: tip.z + (side + along) * Math.SQRT1_2 }, AXES.up, working);
+    outAt(ORIGIN, AXES.up, working, circled(worldAt(tip), { x: side, y: up, z: along }, "y", -45));
   const [rests, works] = [onPart("resting", "tip"), onPart("needle", "tip")];
   return lined("task-knit-stitch", {
     things: () => [craftTool("resting", "knittingNeedle"), craftTool("needle", "knittingNeedle")], boxes: [hangs("yarn")],

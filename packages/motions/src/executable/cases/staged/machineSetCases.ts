@@ -26,6 +26,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { footing } from "./footing";
 import { onSides } from "./onSides";
+import { raisedAbout } from "./raisedAbout";
 import { satCase } from "./satCase";
 import { seatWay } from "./seatWay";
 import { setCase } from "./setCase";
@@ -237,7 +238,7 @@ function curl([y, z]: IPlace, way: 1 | -1, bends: readonly [number, number], pos
   const at = (degrees: number): setCase.IPose => ({
     ...pose, feet: [...(pose.feet ?? []), ...both((side) => [
       floorWay.raised(`${side}LowerLeg`, { y, z }),
-      { ...floorWay.raised(`${side}Foot`, limbs.metres({ y: way * SHANK * Math.sin(radians(degrees)), z: -way * SHANK * Math.cos(radians(degrees)) })), in: shifted(GROUND_TOP, { y, z }) },
+      raisedAbout(`${side}Foot`, { y, z }, limbs.metre(-way * SHANK), -degrees),
     ])],
   });
   return [at(bends[0]), at(bends[1])];

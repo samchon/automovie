@@ -21,6 +21,7 @@ import { BEGIN } from "./BEGIN";
 import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
+import { circled } from "./circled";
 import { companyCase } from "./companyCase";
 import { graspOf } from "./graspOf";
 import { handShown } from "./handShown";
@@ -164,10 +165,7 @@ function onStand(name: string, belted: 0 | 1): IStagedCase {
   const foot: number = STAND.sizes.baseDiameter / 2;
   const top = onPart("stand", "mount");
   // It tips over the edge of its base that is nearer to the singer.
-  const stands = (degrees: number, arrives: number) => {
-    const angle: number = (degrees * Math.PI) / 180;
-    return propAct.comes(top, worldAt({ x: 0, y: height * Math.cos(angle) + foot * Math.sin(angle), z: z - foot + foot * Math.cos(angle) - height * Math.sin(angle) }), arrives);
-  };
+  const stands = (degrees: number, arrives: number) => propAct.comes(top, circled(worldAt({ x: 0, y: 0, z: z - foot }), { y: height, z: foot }, "x", -degrees), arrives);
   const holds = (side: "left" | "right", y: number): AutoMovieMotionClosing.IGrip => {
     const grip = propAct.worked(barGrip.join(side, { on: upright(shifted(top, { y: y - height }), side), radius: STAND.sizes.upper / 2 }));
     return { grip, closes: graspOf({ side, on: "stand" }) };

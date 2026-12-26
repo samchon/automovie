@@ -118,9 +118,8 @@ function throughDoor(): IStagedCase {
   };
   // The table before the follower with the axes of the world, leaned about the way.
   const kept = (degrees: number): IAutoMovieFrameOffset => {
-    const angle: number = (degrees * Math.PI) / 180;
-    const level = shifted(onPart("b"), { y: -0.8, z: stands }, turnedBy("y", -90));
-    return shifted(shifted(level, { y: height * (1 - Math.cos(angle)), z: -height * Math.sin(angle) }), undefined, turnedBy("x", degrees));
+    const top = shifted(onPart("b"), { y: height - 0.8, z: stands }, turnedBy("y", -90));
+    return shifted(shifted(top, undefined, turnedBy("x", degrees)), { y: -height });
   };
   const walks: number = gaitOf.lasts(gait);
   const beside = (id: string, side: 1 | -1) =>

@@ -18,6 +18,7 @@ import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { raisedAbout } from "./raisedAbout";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
 import { tilted } from "../../../internal/whole-body/tilted";
@@ -148,10 +149,7 @@ function folded(name: string, straight: readonly AutoMovieBodySide[], more: Pick
 /** On the back, a straight leg goes up, presses for a second against its hold, and then gives way farther. */
 function pnfHamstring(side: AutoMovieBodySide): IStagedCase {
   const down: floorWay.IWay = floorWay.supine();
-  const raised = (degrees: number): setCase.IPose => {
-    const angle: number = (degrees * Math.PI) / 180;
-    return { ...floorWay.lying(), feet: [floorWay.chestUp(limbs.leg(0.118)), floorWay.raised(`${side}Foot`, limbs.legs({ y: 0.118 + 0.925 * Math.sin(angle), z: -0.538 + 0.925 * Math.cos(angle) }))] };
-  };
+  const raised = (degrees: number): setCase.IPose => ({ ...floorWay.lying(), feet: [floorWay.chestUp(limbs.leg(0.118)), raisedAbout(`${side}Foot`, limbs.legs({ y: 0.118, z: -0.538 }), limbs.leg(0.925), degrees)] });
   const [first, second]: readonly [setCase.IPose, setCase.IPose] = [raised(60), raised(75)];
   return setCase(`floor-stretch-pnf-hamstring-${side}`, {
     positions: [

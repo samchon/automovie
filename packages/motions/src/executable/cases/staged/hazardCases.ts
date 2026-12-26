@@ -24,6 +24,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
+import { circled } from "./circled";
 import { companyCase } from "./companyCase";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
@@ -131,7 +132,7 @@ function steppedBack(lead: AutoMovieBodySide): IStagedCase {
 /** Looks to the left, to the right and behind, the last one with the trunk, and may ask with open palms. */
 function confused(asks: boolean): IStagedCase {
   // Two metres away, as high as the chest.
-  const around = (degrees: number): IAutoMovieFrameReference => shifted(held(onPart("a", "chest"), STAGE_START), { x: 2 * Math.sin((degrees * Math.PI) / 180), z: 2 * Math.cos((degrees * Math.PI) / 180) });
+  const around = (degrees: number): IAutoMovieFrameReference => circled(held(onPart("a", "chest"), STAGE_START), { z: 2 }, "y", degrees);
   const rows = [["left", 50, 0.4], ["right", -50, 1.9], ["behind", -105, 3.5]] as const;
   const [turned, straight] = [{ "spine.twist": -18, "chest.twist": -30 }, { "spine.twist": 0, "chest.twist": 0 }];
   const puzzled: playRows.IShown = { browDownLeft: 0.45, browDownRight: 0.1, browInnerUp: 0.4, mouthPressLeft: 0.25, mouthPressRight: 0.25 };

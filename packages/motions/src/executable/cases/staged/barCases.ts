@@ -20,6 +20,7 @@ import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { raisedAbout } from "./raisedAbout";
 import { setCase } from "./setCase";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
@@ -64,9 +65,8 @@ function kneeRaise(): IStagedCase {
 
 /** Both straight legs come up ahead, to some degrees over the level. */
 function legRaise(name: string, over: number): IStagedCase {
-  const angle: number = (over * Math.PI) / 180;
   const top: setCase.IPose = {
-    ...HUNG, hips: limbs.metres({ y: 0.05, z: 0 }), chest: limbs.metres({ z: 0.02 }), feet: SIDES.map((side) => floorWay.raised(`${side}Foot`, limbs.metres({ y: 0.99 + LEG * Math.sin(angle), z: LEG * Math.cos(angle) }))),
+    ...HUNG, hips: limbs.metres({ y: 0.05, z: 0 }), chest: limbs.metres({ z: 0.02 }), feet: SIDES.map((side) => raisedAbout(`${side}Foot`, limbs.metres({ y: 0.99 }), limbs.metre(LEG), over)),
   };
   return hung(`hang-leg-raise-${name}`, gym(0.5), setCase.TWICE.flatMap((n) => [{ ...top, name: `top${n}`, arrives: 1.2 }, { ...top, name: `held${n}`, arrives: 0.4 }, { ...HUNG, name: `bottom${n}`, arrives: 1.6 }]), {
     also: () => setCase.TWICE.flatMap((n) => SIDES.flatMap((side) => [

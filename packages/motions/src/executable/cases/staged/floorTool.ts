@@ -11,6 +11,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { barGrip } from "./barGrip";
+import { circled } from "./circled";
 import { GROUND_TOP } from "./GROUND_TOP";
 import { inHand } from "./inHand";
 import { propAct } from "./propAct";
@@ -59,8 +60,7 @@ export namespace floorTool {
 
   /** Where the upper grip is when the head is at a place and the shaft leans. */
   function shaftAt(kind: IKind, x: number, z: number, leans: number): IAutoMovieFrameReference {
-    const [angle, { upper }] = [(leans * Math.PI) / 180, SIZES[kind]];
-    return worldAt({ x, y: upper * Math.cos(angle), z: z - upper * Math.sin(angle) });
+    return circled(worldAt({ x, y: 0, z }), { y: SIZES[kind].upper }, "x", -leans);
   }
 }
 
