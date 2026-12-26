@@ -34,7 +34,7 @@ The compiler measures sections, solves unknowns and sews directed runs.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeGarment.test.ts` exercises this operation through the SDK. Scoped halves expose the same port key and retain distinct opening and chart names.
+`AutoMovieArchetypeGarment.test.ts` sews scoped panels with distinct opening and chart names. Two seams use the same notch name at different heights. The test checks the shared particle on each seam and the surviving seam when one mark differs.
 
 - satisfied: true
 

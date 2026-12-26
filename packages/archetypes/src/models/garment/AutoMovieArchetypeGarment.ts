@@ -38,7 +38,12 @@ export namespace AutoMovieArchetypeGarment {
     readonly ports: Readonly<Record<string, IPort>>;
   }
 
-  /** Scope local names as `id.name`. The keys that expose ports stay public. */
+  /**
+   * Scope local names as `id.name`. Port keys stay public.
+   *
+   * Matching notches on opposite sides of a seam keep the same name across blocks.
+   * A different seam may reuse that name.
+   */
   export interface IComponent {
     readonly id: string;
     readonly part: IPart;

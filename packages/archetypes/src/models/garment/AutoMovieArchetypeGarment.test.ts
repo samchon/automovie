@@ -67,6 +67,48 @@ it("sews scoped halves of a two-colour pennant, including an external overlay", 
   assert.equal(cut.value.holds[0]!.opening, "red.rim");
 });
 
+it("pairs matching notches across blocks independently on each seam", () => {
+  function panel(id: string, at: number, left: string): G.IBlock {
+    return G.block({
+      id,
+      part: G.panel({
+        id: "panel", grain: { x: 0, y: 1 },
+        runs: [
+          { id: "bottom", from: { x: 0, y: 0 }, allowance: 0, opening: "base" },
+          { id: "right", from: { x: 0.2, y: 0 }, allowance: 0, notches: [{ id: "tailor", at }] },
+          { id: "top", from: { x: 0.2, y: 0.3 }, allowance: 0, opening: "rim" },
+          { id: "left", from: { x: 0, y: 0.3 }, allowance: 0, notches: [{ id: left, at }] },
+        ],
+      }),
+    });
+  }
+  const red = panel("red", 0.3, "tailor");
+  const cut = (blue: G.IBlock) => cutGarment(G.draft(undefined, {
+    id: "sleeve", density: 0.2, parts: [
+      red, blue,
+      G.join({ id: "front", a: red.ports.right!, b: blue.ports.left! }),
+      G.join({ id: "back", a: blue.ports.right!, b: red.ports.left! }),
+    ],
+  }));
+  const matched = cut(panel("blue", 0.7, "tailor"));
+  assert.ok(matched.success, matched.success ? "" : JSON.stringify(matched.errors));
+  const { seams, flat, particles, rims } = matched.value.topology!;
+  assert.equal(rims.length, 2);
+  assert.deepEqual(seams.map((s) => s.id), ["front", "back"]);
+  for (const seam of seams) {
+    assert.deepEqual(seam.notches.filter((id) => id !== null), ["tailor"]);
+    const station: number = seam.notches.indexOf("tailor");
+    const a: number = seam.a[station]!;
+    const b: number = seam.b[station]!;
+    assert.equal(particles[a], particles[b]);
+    for (const vertex of [a, b])
+      assert.ok(nclose(flat[vertex]!.y, seam.id === "front" ? 0.09 : 0.21, 1e-10));
+  }
+  const mixed = cut(panel("blue", 0.7, "other"));
+  assert.ok(!mixed.success && mixed.errors.some((e) => e.reason.includes("Unpaired notch tailor")));
+  assert.deepEqual(mixed.value!.topology!.seams.map((s) => s.id), ["back"]);
+});
+
 it("closes a dart, presses a pleat and leaves both ends of a tube open", () => {
   const sheet = G.strip({ ...square, free: { top: "top", bottom: "bottom", left: "edge", right: "edge" } });
   const wedge = G.dart({ piece: sheet.pieces[0]!, run: "top", at: 0.05, depth: 0.06, intake: 0.02 });

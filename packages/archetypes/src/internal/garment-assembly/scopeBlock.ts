@@ -96,7 +96,6 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
         runs: p.runs.map((r) => ({
           ...r, ...leg(r), id: local(r.id), from: xy(r.from), when: when(r.when),
           along: r.along && curve(r.along), opening: r.opening && opening(r.opening),
-          notches: r.notches?.map((n) => ({ ...n, id: local(n.id) })),
         })),
         darts: p.darts?.map((d) => ({
           ...d, run: local(d.run), when: when(d.when), at: c(d.at), intake: c(d.intake),
