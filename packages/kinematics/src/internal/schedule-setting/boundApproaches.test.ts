@@ -37,7 +37,12 @@ const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value 
 };
 
 /** A single-hinge crane arm turning an end along a circular arc from 0 to `degrees` under a stated pace. */
-function arcStaging(degrees: number, pace: IAutoMovieStagingPace, endSecond?: number): IAutoMovieStaging {
+function arcStaging(
+  degrees: number,
+  pace: IAutoMovieStagingPace,
+  endSecond?: number,
+  steps: number = Math.max(2, Math.round(degrees / 15)),
+): IAutoMovieStaging {
   const radius: number = 1;
   const point = (angle: number): IAutoMovieVector3 => {
     const rad: number = (angle * Math.PI) / 180;
@@ -59,7 +64,6 @@ function arcStaging(degrees: number, pace: IAutoMovieStagingPace, endSecond?: nu
     }],
     sites: [{ id: "tip", material: "steel", surface: { type: "point" }, on: { type: "link", id: "arm", frame: { position: { x: 0, y: 0, z: radius }, rotation: TRIAL_ORIGIN.rotation } } }],
   };
-  const steps: number = Math.max(2, Math.round(degrees / 15));
   const points = Array.from({ length: steps + 1 }, (_, index) => ({
     place: point((degrees * index) / steps),
   }));
@@ -79,8 +83,7 @@ function arcStaging(degrees: number, pace: IAutoMovieStagingPace, endSecond?: nu
   };
 }
 
-function play(staging: IAutoMovieStaging) {
-  const passes: IPasses = bindPasses();
+function play(staging: IAutoMovieStaging, passes: IPasses = bindPasses()) {
   const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Inline rig."); } }));
   const ways = valueOf(layWays({ passes, ...declared }));
   const state: IPassState = { durations: [], limits: new Map(), wanted: [], counts: new Map() };
@@ -95,6 +98,42 @@ function runBounds(staging: IAutoMovieStaging): readonly IAskedDuration[] {
 }
 
 describe("Approach time bounds for path paces", (): void => {
+  test("a smooth arc keeps one direction through an axis-aligned tangent", (): void => {
+    for (const steps of [8, 7, 9]) for (const angle of [118.8, -118.8]) {
+      const passes: IPasses = bindPasses();
+      let calls: number = 0;
+      const { timed } = play(arcStaging(angle, { type: "fastest" }, undefined, steps), {
+        ...passes,
+        solvePose: (unit, props) => {
+          ++calls;
+          return passes.solvePose(unit, props);
+        },
+      });
+      const played = timed.ways[0]!;
+      const { curve } = played.joints![0]!;
+      const { times, coefficients } = curve;
+      for (let piece = 0; piece + 1 < times.length; ++piece) {
+        const span: number = times[piece + 1]! - times[piece]!;
+        const speed = Cubic.cubicRange(coefficients, 4 * piece, 0, span, 1);
+        const gain = Cubic.cubicRange(coefficients, 4 * piece, 0, span, 2);
+        assert.ok(angle > 0 ? speed.least >= -1e-9 : speed.greatest <= 1e-9);
+        assert.ok(Math.max(Math.abs(speed.least), Math.abs(speed.greatest)) <= 59.4);
+        assert.ok(Math.max(Math.abs(gain.least), Math.abs(gain.greatest)) <= 29.7);
+      }
+      for (const second of played.place.times) {
+        const [x, , z] = evaluateStagedCurve(played.place, second);
+        const turn: number = evaluateStagedCurve(curve, second)[0]! * Math.PI / 180;
+        const dx: number = x! - AutoMovieGeometryMath.sin(turn);
+        const dz: number = z! - AutoMovieGeometryMath.cos(turn);
+        assert.ok(Math.sqrt(dx * dx + dz * dz) <= TRIAL_SETTING.tolerance.distance);
+      }
+      // At the crossover the two ramps each last two seconds, with no cruise.
+      near(played.interval.end, 4, TRIAL_SETTING.tolerance.time, "crossover");
+      // One pose at every point and one test of the cubic between each pair.
+      assert.equal(calls, 2 * steps + 1);
+    }
+  });
+
   test("a played joint keeps the limits throughout each ramp and when stretched", (): void => {
     for (const angle of [90, 150, -38]) {
       const { timed, targets, bounds } = play(arcStaging(angle, { type: "fastest" }));
