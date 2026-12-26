@@ -7,6 +7,7 @@ import { sweepFrames } from "../tree-sweep/sweepFrames";
 import { CLOSING_ROUNDS } from "./CLOSING_ROUNDS";
 import type { ICoordinateSpread } from "./ICoordinateSpread";
 import type { ILoopMeasure } from "./ILoopMeasure";
+import type { IPlacedBox } from "./IPlacedBox";
 import type { IRelationFinding } from "./IRelationFinding";
 import type { IRelationGroup } from "./IRelationGroup";
 import type { IRelationPair } from "./IRelationPair";
@@ -56,7 +57,7 @@ export function proveGroup(
   );
   let placed: number = 0;
   /** Poses that one point needs until all loops are closed. */
-  const closing: number = CLOSING_ROUNDS * (2 * box.domain.length + 1) + 1;
+  const closing: number = CLOSING_ROUNDS + 1;
   const proof: ReturnType<typeof AutoMoviePhysicsClearanceProof.prove> = AutoMoviePhysicsClearanceProof.prove({
     bodies,
     pairs: pairs.map(askedOf),
@@ -68,7 +69,7 @@ export function proveGroup(
       { a, b, ballA, ballB, read },
     ): AutoMoviePhysicsClearanceProof.IMeasured => ({ type: "measured", a, b, gap: 0, ballA, ballB, read })),
     // Once the poses are used up a point stays where it is.
-    close: (at, open) => placed + closing > most ? at : closeLoops(loops, box, place, bodies.links.length, resolution, at, open),
+    close: (at, open) => placed + closing > most ? at : closeLoops(loops, box, (point) => sweep(point, true), resolution, at, open),
     slack,
     resolution,
     until: "whole",
@@ -92,20 +93,23 @@ export function proveGroup(
     return { type, a: numbers.get(a)!, b: numbers.get(b)!, gap };
   }
 
-  function place(at: Float64Array, out: Float64Array): void {
+  function sweep(at: Float64Array, derivatives: boolean): IPlacedBox {
     ++placed;
+    const values: Float64Array = readBoxValues(box, at);
     const pose: IAutoMovieResolvedPose.IBody = {
       body: 0,
       root: {
         position: { x: 0, y: 0, z: 0 },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       },
-      values: readBoxValues(box, at),
+      values,
       velocity: null,
       rates: null,
     };
-    const { frames } = sweepFrames(rig, pose, skip, false);
-    out.set(frames);
+    return { values, swept: sweepFrames(rig, pose, skip, false, derivatives) };
+  }
+  function place(at: Float64Array, out: Float64Array): void {
+    out.set(sweep(at, false).swept.frames);
     // A piece stands where its link does.
     for (
       let link: number = rig.links.length;

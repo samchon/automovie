@@ -3,18 +3,20 @@ import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geomet
 import { lengthOf } from "../least-work/lengthOf";
 import { CLOSING_ROUNDS } from "./CLOSING_ROUNDS";
 import type { ILoopMeasure } from "./ILoopMeasure";
+import type { IPlacedBox } from "./IPlacedBox";
 import type { IRigBox } from "./IRigBox";
+import { slopeLoops } from "./slopeLoops";
 
 /**
  * Bring all loops of a rig together near a point of a box, by the least change of its
  * parameters.
  *
  * These are Newton steps on what each loop misses. A parameter counts by the square of
- * its resolution, so that all of them move the parts alike, and the resolution is also
- * the step over which a slope is read. A step ends at the ends of the ranges. The steps
- * end when every loop is closed, or when they bring the loops no nearer.
+ * its resolution, so that all of them move the parts alike. A step ends at the ends of the
+ * ranges. The steps end when every loop is closed, or when they bring the loops no nearer.
+ * Each one places one pose, and so does the start.
  *
- * @param place Writes the places of all links at a point.
+ * @param place Gives the pose at a point.
  * @param resolution Change of each parameter that moves the parts by one small length.
  * @param open Metres by which a loop may be open and count as closed.
  * @returns The nearest point that was found. It need not close the loops.
@@ -23,29 +25,18 @@ import type { IRigBox } from "./IRigBox";
  */
 export function closeLoops(
   loops: readonly ILoopMeasure[],
-  { domain }: IRigBox,
-  place: (at: Float64Array, out: Float64Array) => void,
-  links: number,
+  box: IRigBox,
+  place: (at: Float64Array) => IPlacedBox,
   resolution: Float64Array,
   start: Float64Array,
   open: number,
 ): Float64Array {
-  const places: Float64Array = new Float64Array(7 * links);
+  const { domain } = box;
   let at: Float64Array = start;
-  let miss: readonly number[] = read(at);
-  let closed: boolean = areClosed();
-  for (let round: number = 0; round < CLOSING_ROUNDS && !closed; ++round) {
-    /** What each parameter changes in all misses. One that moves nothing has no width. */
-    const slopes: readonly (readonly number[])[] = domain.map((_, k) => {
-      const step: number = resolution[k]!;
-      if (step === Infinity) return miss.map(() => 0);
-      const [less, more]: readonly [Float64Array, Float64Array] = [at.slice(), at.slice()];
-      less[k]! -= step;
-      more[k]! += step;
-      const [before, after]: readonly [readonly number[], readonly number[]] = [read(less), read(more)];
-      // Taken for one resolution, which is how a parameter is weighed.
-      return after.map((value, row) => (value - before[row]!) / 2);
-    });
+  let placed: IPlacedBox = place(at);
+  let miss: readonly number[] = missOf(placed);
+  for (let round: number = 0; round < CLOSING_ROUNDS && !isClosed(placed); ++round) {
+    const slopes: readonly (readonly number[])[] = slopeLoops(loops, box, placed, resolution);
     const stiffness: readonly (readonly number[])[] = miss.map((_, row) =>
       miss.map((__, other) =>
         slopes.reduce((sum, slope) => sum + slope[row]! * slope[other]!, 0),
@@ -66,21 +57,20 @@ export function closeLoops(
         : resolution[k]! * pulls.reduce((sum, pull, row) => sum + pull * slopes[k]![row]!, 0);
       return Math.min(Math.max(value + change, domain[k]!.from), domain[k]!.to);
     });
-    const left: readonly number[] = read(next);
+    const there: IPlacedBox = place(next);
+    const left: readonly number[] = missOf(there);
     if (!(lengthOf(left) < lengthOf(miss))) break;
     at = next;
+    placed = there;
     miss = left;
-    closed = areClosed();
   }
   return at;
 
-  /** Whether the pose that was placed last closes every loop. */
-  function areClosed(): boolean {
-    return loops.every((loop) => loop.read(places) <= open);
+  function isClosed({ swept: { frames } }: IPlacedBox): boolean {
+    return loops.every((loop) => loop.read(frames) <= open);
   }
-  function read(point: Float64Array): readonly number[] {
-    place(point, places);
-    return loops.flatMap((loop) => loop.miss(places));
+  function missOf({ swept: { frames } }: IPlacedBox): readonly number[] {
+    return loops.flatMap((loop) => loop.miss(frames));
   }
 }
 
