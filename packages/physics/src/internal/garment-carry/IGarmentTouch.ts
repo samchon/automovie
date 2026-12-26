@@ -1,5 +1,8 @@
 /** What a point of the cloth touches in the pose that was read last. */
 export interface IGarmentTouch {
+  /** Greatest extra reach in metres for varying thickness, for spatial exclusion only. */
+  readonly extra?: number;
+
   /** Read the surface in a pose. The array stays in use until the next pose. */
   readonly pose: (positions: ArrayLike<number>) => void;
 
@@ -12,6 +15,7 @@ export interface IGarmentTouch {
    * point's own.
    *
    * @param place Receives the place and the unit normal out of the surface there.
+   *   A seventh slot receives the change in half thickness from the base.
    * @returns The distance in metres, negative below the surface, and `Infinity`
    *   past a free edge.
    */

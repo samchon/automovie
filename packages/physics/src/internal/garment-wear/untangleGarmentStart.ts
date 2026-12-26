@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryTriangleGeometryOperations,
 } from "@automovie/geometry";
 
@@ -161,16 +162,16 @@ export function untangleGarmentStart(props: {
       if (face.includes(a) || face.includes(b)) return;
       const [p, q] = [read(a), read(b)];
       const [x, y, z] = face.map(read) as [number[], number[], number[]];
+      const piercing = AutoMovieGeometryMeshInspectionOperations.readSegmentPiercing(p, q, [x, y, z]);
+      if (!piercing) return;
+      // A contour can be stationary or have no usable gradient and still intersect.
+      found = true;
+      const { point: hit, shares: weights } = piercing;
       const normal: number[] | null = unit(cross(minus(y, x), minus(z, x)));
-      if (!normal) return;
-      const [d, e] = [dot(normal, minus(p, x)), dot(normal, minus(q, x))];
-      if (d * e >= 0) return;
-      const t: number = d / (d - e);
-      const hit: number[] = p.map((v, k) => v + t * (q[k]! - v));
-      const weights: number[] = spread(x, y, z, hit);
-      if (weights.some((w) => w < BORDER)) return;
-      const along: number[] = unit(minus(p, q))!;
+      const along: number[] | null = unit(minus(p, q));
+      if (!normal || !along) return;
       const slope: number = dot(along, normal);
+      if (!slope) return;
       const way: number[] = [0, 0, 0];
       for (const wing of wings) {
         const off: number[] = minus(read(wing), hit);
@@ -190,8 +191,7 @@ export function untangleGarmentStart(props: {
       }
       const out: number[] | null = unit(way);
       if (!out) return;
-      found = true;
-      const all: number[] = [1 - t, t, ...weights.map((w) => -w)];
+      const all: number[] = weights.map((w, i) => i < 2 ? w : -w);
       const square: number = all.reduce((sum, w) => sum + w * w, 0);
       for (const [k, i] of [a, b, ...face].entries())
         move(i, CROSSING, all[k]! * travel / square, out);
@@ -225,7 +225,7 @@ export function untangleGarmentStart(props: {
         const [c, d] = edges.get(other)!.ends;
         if (a === c || a === d || b === c || b === d) continue;
         const [s, t] = shareNearest(...([a, b, c, d].map(read) as unknown as Parameters<typeof shareNearest>));
-        if (Number.isFinite(s) && Number.isFinite(t)) part([a, b, c, d], [1 - s, s, t - 1, -t], SIDE);
+        if (s >= 0 && s <= 1 && t >= 0 && t <= 1) part([a, b, c, d], [1 - s, s, t - 1, -t], SIDE);
       }
     }
     return found;
@@ -265,8 +265,6 @@ export function untangleGarmentStart(props: {
 }
 /** Share of a mean edge that a crossing edge and face move apart in one round, twice the source's contact thickness at its mesh. */
 const TRAVEL: number = 1 / 2;
-/** Least share of a face's corner at a crossing, as the source leaves out a hit on its border. */
-const BORDER: number = 1e-2;
 /** How much a crossing counts in a vertex's mean, and features that come too close, the source's `stiff_ef`, `stiff_vf` and `stiff_ee`. */
 const CROSSING: number = 1;
 const CORNER: number = 0.5;
@@ -281,28 +279,6 @@ interface IEdge {
   readonly wings: number[];
 }
 
-/** Shares of a triangle's corners at a point of its plane. */
-function spread(
-  a: readonly number[],
-  b: readonly number[],
-  c: readonly number[],
-  p: readonly number[],
-): number[] {
-  const [u, v, w] = [minus(b, a), minus(c, a), minus(p, a)];
-  const [uu, uv, vv, wu, wv] = [
-    dot(u, u),
-    dot(u, v),
-    dot(v, v),
-    dot(w, u),
-    dot(w, v),
-  ];
-  const area: number = uu * vv - uv * uv;
-  const [second, third] = [
-    (vv * wu - uv * wv) / area,
-    (uu * wv - uv * wu) / area,
-  ];
-  return [1 - second - third, second, third];
-}
 function minus(a: readonly number[], b: readonly number[]): number[] {
   return a.map((v, k) => v - b[k]!);
 }

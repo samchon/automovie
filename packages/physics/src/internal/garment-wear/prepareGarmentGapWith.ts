@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
   AutoMovieGeometryMeshCrossingQuery,
   AutoMovieGeometryMeshInspectionOperations,
@@ -37,6 +38,7 @@ export function prepareGarmentGapWith(
   factories: IGarmentGapFactories = DEFAULT_FACTORIES,
 ): ReturnType<IAutoMovieGarmentSolver["prepareGap"]> {
   const beneath: IAutoMovieMesh = meshOf(inner);
+  const below = radii({ ...beneath, indices: beneath.indices!, thickness: inner.thickness });
   const query: AutoMovieGeometryMeshCrossingQuery = factories.prepareCrossing(
     beneath,
   );
@@ -83,27 +85,51 @@ export function prepareGarmentGapWith(
   }
   return (outer) => {
     const cloth: IAutoMovieMesh = meshOf(outer);
+    const above = radii(outer);
+    let contact: number = 0;
     let touched: readonly number[] = [];
     const crossings: readonly IAutoMovieMeshCrossing[] = query
       .measure(cloth, {
         allPairs: true,
-        acceptTransversePoint: (point): boolean => {
-          touched = [...point];
+        acceptTransversePoint: (point, face, other): boolean => {
+          const sum: number = above.at(face) + below.at(other);
+          if (sum >= contact) {
+            contact = sum;
+            touched = [...point];
+          }
           return true;
         },
       })
       .filter(({ coplanar }) => !coplanar);
+    // Only differing margins can change the closest pair. With a constant
+    // offset retain the original traversal, including its order on ties.
+    let upper: ReturnType<typeof prepareMeshGapSurface> | undefined;
+    const varying: boolean = !!(above.faces || below.faces);
+    const constant: number = (above.faces ? 0 : above.base) + (below.faces ? 0 : below.base);
+    const nearestPair = () => {
+      upper ??= buildSurface(cloth);
+      const raw = locateMeshGap(
+        upper, readBeneathSurface(),
+        varying ? { first: above.faces, second: below.faces } : undefined,
+      );
+      return {
+        distance: raw.distance - constant,
+        at: { x: raw.first[0]!, y: raw.first[1]!, z: raw.first[2]! },
+      };
+    };
+    // A disconnected piece can be closer after accounting for thickness.
+    const signed = (depth: number, at: readonly number[]) => {
+      if (varying && depth < above.maximum + below.maximum) {
+        const other = nearestPair();
+        if (other.distance < -depth) return other;
+      }
+      return { distance: depth > 0 ? -depth : 0, at: { x: at[0]!, y: at[1]!, z: at[2]! } };
+    };
     if (!crossings.length) {
       const buried: number[] = solid
         ? buriedVertices(cloth, componentsOf(cloth))
         : [];
-      if (buried.length === 0) {
-        const { distance, first } = locateMeshGap(
-          buildSurface(cloth),
-          readBeneathSurface(),
-        );
-        return { distance, at: { x: first[0]!, y: first[1]!, z: first[2]! } };
-      }
+      if (buried.length === 0) return nearestPair();
       let depth: number = 0;
       let at: readonly number[] = touched;
       reach(
@@ -117,17 +143,14 @@ export function prepareGarmentGapWith(
         },
         buildSurface,
         locatePoint,
-        pointProbe,
+        pointProbe, above, below,
         readBeneathSurface(),
         readBeneathBorder(),
       );
-      return {
-        distance: depth > 0 ? -depth : 0,
-        at: { x: at[0]!, y: at[1]!, z: at[2]! },
-      };
+      return signed(depth, at);
     }
 
-    let depth: number = 0;
+    let depth: number = contact;
     let at: readonly number[] = touched;
     const under = pierce(
       cloth,
@@ -154,7 +177,7 @@ export function prepareGarmentGapWith(
       },
       buildSurface,
       locatePoint,
-      pointProbe,
+      pointProbe, above, below,
       readBeneathSurface(),
       readBeneathBorder(),
     );
@@ -164,6 +187,7 @@ export function prepareGarmentGapWith(
       crossings.map(({ triangle, other }) => [other, triangle]),
       1,
     );
+    if (over.ends.size) upper ??= buildSurface(cloth);
     reach(
       beneath,
       over,
@@ -175,12 +199,35 @@ export function prepareGarmentGapWith(
       },
       buildSurface,
       locatePoint,
-      pointProbe,
+      pointProbe, below, above,
+      upper,
     );
-    return {
-      distance: depth > 0 ? -depth : 0,
-      at: { x: at[0]!, y: at[1]!, z: at[2]! },
-    };
+    return signed(depth, at);
+  };
+}
+
+/** Snapshot the material in the original triangle order. A vertex belongs to
+ * every incident triangle, so its thickest side gives the least gap there. */
+function radii({ thickness, positions, indices }: IAutoMovieGarmentSolver.ISurface) {
+  const base: number = (thickness?.base ?? 0) / 2;
+  const faces = thickness?.faces ? Float64Array.from(thickness.faces, (t) => t / 2) : undefined;
+  let maximum: number = faces ? 0 : base;
+  let vertices: Float64Array | undefined;
+  if (faces) for (const radius of faces) maximum = Math.max(maximum, radius);
+  return {
+    base, faces, maximum,
+    at: (face: number): number => faces?.[face] ?? base,
+    vertex: (i: number): number => {
+      if (!faces) return base;
+      if (!vertices) {
+        vertices = new Float64Array(positions.length / 3);
+        for (let k: number = 0; k < indices.length; ++k) {
+          const v: number = indices[k]!;
+          vertices[v] = Math.max(vertices[v]!, faces[Math.floor(k / 3)]!);
+        }
+      }
+      return vertices[i]!;
+    },
   };
 }
 
@@ -212,7 +259,7 @@ function pierce(
   other: IAutoMovieMesh,
   pairs: readonly (readonly [number, number])[],
   side: 1 | -1,
-): IPiercing {
+): IPiercing & { readonly ends: ReadonlySet<number> } {
   const ends: Set<number> = new Set();
   const edges: Set<string> = new Set();
   for (const [face, facing] of pairs) {
@@ -226,7 +273,7 @@ function pierce(
       const to: number = mesh.indices![3 * face + ((k + 1) % 3)]!;
       const [p, q] = [pointOf(mesh, from), pointOf(mesh, to)];
       const [low, high] = [volume(a, b, c, p), volume(a, b, c, q)];
-      if (low * high >= 0) continue;
+      if (!((low < 0 && high > 0) || (low > 0 && high < 0))) continue;
       const turns: number[] = [
         volume(p, q, a, b),
         volume(p, q, b, c),
@@ -257,6 +304,8 @@ function reach(
   buildSurface: (mesh: IAutoMovieMesh) => ReturnType<typeof prepareMeshGapSurface>,
   locatePoint: typeof locatePointMeshGap,
   pointProbe: AutoMovieGeometryMeshSeparationOperations.IPointMeshGapProbe,
+  own: ReturnType<typeof radii>,
+  facing: ReturnType<typeof radii>,
   knownSurface?: ReturnType<typeof prepareMeshGapSurface>,
   knownBorder?: ReturnType<typeof prepareMeshGapSurface> | null,
 ): void {
@@ -285,13 +334,14 @@ function reach(
       positions[3 * vertex + 2]!,
     ];
     const { distance, second } = locatePoint(point, surface, pointProbe);
+    const radius: number = facing.faces ? facing.at(pointProbe.best.second!.ordinal) : facing.base;
     if (
       border &&
       locatePoint(point, border, pointProbe).distance <= distance * (1 +
       ROUNDING)
     )
       continue;
-    visit(distance, point, second);
+    visit(distance + (own.vertex(vertex) + radius), point, second);
     for (const next of joined.get(vertex)!)
       if (!edges.has(keyOf(vertex, next))) seen.add(next);
   }
@@ -583,13 +633,8 @@ function volume(
   c: readonly number[],
   d: readonly number[],
 ): number {
-  const [ux, uy, uz] = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!];
-  const [vx, vy, vz] = [c[0]! - a[0]!, c[1]! - a[1]!, c[2]! - a[2]!];
-  const [wx, wy, wz] = [d[0]! - a[0]!, d[1]! - a[1]!, d[2]! - a[2]!];
-  return (uy * vz -
-    uz * vy) * wx +
-    (uz * vx -
-    ux * vz) * wy +
-    (ux * vy -
-    uy * vx) * wz;
+  return -AutoMovieGeometryBinary64Operations.orient3d(
+    a[0]!, a[1]!, a[2]!, b[0]!, b[1]!, b[2]!,
+    c[0]!, c[1]!, c[2]!, d[0]!, d[1]!, d[2]!,
+  );
 }

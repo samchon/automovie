@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieGarmentCut, IAutoMovieGarmentRing, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
@@ -17,12 +18,12 @@ const BACK = { y: 180, z: 0 };
 /** A round post from one point to another, closed at both ends, with the ring that states it. */
 function post(from: Point, to: Point, radius: number, front: Point): { positions: number[]; indices: number[]; ring: IAutoMovieGarmentRing } {
   const way = to.map((value, k) => value - from[k]!);
-  const length: number = Math.hypot(...way);
+  const length: number = AutoMovieGeometryMath.hypot(way[0]!, way[1]!, way[2]!);
   const cross = (a: readonly number[], b: readonly number[]): number[] =>
     [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
   const side: number[] = cross(way.map((value) => value / length), front);
   const spot = (share: number, turn: number): Point => [0, 1, 2].map((k) => from[k]! + share * way[k]! +
-    radius * (Math.cos(turn) * side[k]! + Math.sin(turn) * front[k]!)) as Point;
+    radius * (AutoMovieGeometryMath.cos(turn) * side[k]! + AutoMovieGeometryMath.sin(turn) * front[k]!)) as Point;
   const positions: number[] = [];
   const indices: number[] = [];
   const rows: number = 24;
@@ -50,6 +51,8 @@ function wrap(
   wearer: { positions: number[]; indices: number[]; rings: Record<string, IAutoMovieGarmentRing> },
   seams: readonly (readonly [string, number, string, number])[],
   scale: number = 1,
+  clearance = { gap: 0.002 * scale, apart: 0.001 * scale },
+  across: readonly (readonly [string, string, number, readonly number[]])[] = [],
 ): { at: (id: string, row: number, column: number) => Point; flat: (id: string, row: number, column: number) => { x: number; y: number } } {
   const flat: { x: number; y: number }[] = [];
   const panels: string[] = [];
@@ -75,14 +78,21 @@ function wrap(
   wrapGarment({
     topology: {
       flat, panels, indices,
-      seams: seams.map(([a, from, b, to]) => ({
-        id: `${a}-${b}`, notches: pieces[a]!.ys.map(() => null),
-        a: pieces[a]!.ys.map((_, row) => drawOf(a, row, from)), b: pieces[b]!.ys.map((_, row) => drawOf(b, row, to)),
-      })) as never,
+      seams: [
+        ...seams.map(([a, from, b, to]) => ({
+          id: `${a}-${b}`, notches: pieces[a]!.ys.map(() => null),
+          a: pieces[a]!.ys.map((_, row) => drawOf(a, row, from)), b: pieces[b]!.ys.map((_, row) => drawOf(b, row, to)),
+        })),
+        ...across.map(([a, b, row, columns]) => ({
+          id: `${a}-${b}-across`, notches: columns.map(() => null),
+          a: columns.map((col) => drawOf(a, row, col)),
+          b: columns.map((col) => drawOf(b, row, pieces[b]!.xs.length - 1 - col)),
+        })),
+      ],
     },
     placements,
     rings: new Map(Object.entries(wearer.rings).map(([name, ring]) => [name, prepareGarmentRing(ring)!])),
-    surfaces: [wearer], places, shut: [], gap: 0.002 * scale, apart: 0.001 * scale,
+    surfaces: [wearer], places, shut: [], ...clearance,
   });
   return {
     at: (id, row, column) => {
@@ -95,7 +105,7 @@ function wrap(
 
 const steps = (from: number, to: number, count: number): number[] =>
   Array.from({ length: count + 1 }, (_, i) => from + (to - from) * i / count);
-const apart = (a: Point, b: Point): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const apart = (a: Point, b: Point): number => AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 /** How far a chord of the outline may lie from a round one, for the lanes that the outline has. */
 const CHORD: number = 0.004;
 
@@ -125,21 +135,167 @@ describe("wrapGarment", () => {
       for (let column: number = 0; column < columns; ++column) {
         const [x, y, z] = at("front", row, column);
         assert.ok(Math.abs(y - flat("front", row, column).y) < 1e-9);
-        assert.ok(Math.abs(Math.hypot(x, z) - radius) < CHORD, `${Math.hypot(x, z)}`);
+        assert.ok(Math.abs(AutoMovieGeometryMath.hypot(x, z) - radius) < CHORD, `${AutoMovieGeometryMath.hypot(x, z)}`);
         assert.ok(z > -CHORD);
       }
     }
     for (let row: number = 0; row < 3; ++row) for (let column: number = 0; column < 3; ++column) {
       const [x, , z] = at("patch", row, column);
-      assert.ok(z > 0 && Math.hypot(x, z) > radius + 0.001 - CHORD);
+      assert.ok(z > 0 && AutoMovieGeometryMath.hypot(x, z) > radius + 0.001 - CHORD);
     }
-    assert.ok(Math.hypot(at("patch", 1, 1)[0], at("patch", 1, 1)[2]) > Math.hypot(at("front", 6, 8)[0], at("front", 6, 8)[2]));
+    assert.ok(AutoMovieGeometryMath.hypot(at("patch", 1, 1)[0], at("patch", 1, 1)[2]) > AutoMovieGeometryMath.hypot(at("front", 6, 8)[0], at("front", 6, 8)[2]));
+  });
+
+  it("closes equal panels on a noncircular post with surplus cloth on both sides", () => {
+    const gaps: number[] = [];
+    // The physical gap is the requested clearance plus one cloth thickness.
+    const gap: number = 0.003 + 0.001;
+    for (const [width, depth] of [[0.17, 0.095], [0.18, 0.09]] as const) {
+      const outline = [
+        [0.1, depth], [width, 0.035], [width, -0.035], [0.1, -depth],
+        [-0.1, -depth], [-width, -0.035], [-width, 0.035], [-0.1, depth],
+      ] as const;
+      const ring: IAutoMovieGarmentRing = {
+        points: outline.map(([x, z]) => ({ x, y: 0.38, z })),
+        line: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }],
+        front: { x: 0, y: 0, z: 1 },
+      };
+      const indices: number[] = [];
+      const n: number = outline.length;
+      for (let i: number = 0; i < n; ++i) {
+        const j: number = (i + 1) % n;
+        indices.push(i, j, j + n, i, j + n, i + n);
+      }
+      const wearer = {
+        positions: [0, 0.76].flatMap((y) => outline.flatMap(([x, z]) => [x, y, z])),
+        indices, rings: { post: ring },
+      };
+      for (const half of [0.25, 0.275]) {
+        const xs = steps(-half, half, 16);
+        const ys = steps(0.1, 0.6, 10);
+        const { at } = wrap({
+          front: { xs, ys, placement: { translation: { x: 0, y: 0, z: 0.3 }, around: "post" } },
+          back: { xs, ys, placement: { translation: { x: 0, y: 0, z: -0.25 }, turn: BACK, around: "post" } },
+        }, wearer, [["front", -1, "back", 0], ["front", 0, "back", -1]], 1, { gap, apart: 0.002 });
+        let widest: number = 0;
+        for (let row: number = 0; row < ys.length; ++row) {
+          for (const [a, b] of [[0, -1], [-1, 0]] as const) {
+            const p = at("front", row, a);
+            const q = at("back", row, b);
+            widest = Math.max(widest, AutoMovieGeometryMath.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
+          }
+        }
+        gaps.push(widest);
+      }
+    }
+    assert.ok(gaps.every((width) => width <= gap), JSON.stringify(gaps));
   });
 
   it("gives a tenth of the size the same shape", () => {
     const [whole, tenth] = [top(1, 0.26), top(0.1, 0.26)];
     for (let row: number = 0; row < whole.rows; ++row) for (let column: number = 0; column < whole.columns; ++column)
       assert.ok(apart(whole.at("front", row, column), tenth.at("front", row, column).map((value) => 10 * value) as Point) < 1e-9);
+  });
+
+  it("a seam across the unsupported end does not open the sides round a post", (): void => {
+    const opened: number[][] = [];
+    for (const scale of [1, 0.1]) {
+      const stem = post([0, -0.5 * scale, 0], [0, 0.5 * scale, 0], 0.15 * scale, [0, 0, 1]);
+      const wearer = { ...stem, rings: { column: stem.ring } };
+      const xs = steps(-0.26 * scale, 0.26 * scale, 8);
+      const ys = steps(-0.4 * scale, 0.9 * scale, 13);
+      const pieces = {
+        a: { xs, ys, placement: { translation: { x: 0, y: 0, z: 0.4 * scale }, around: "column" } },
+        b: { xs, ys, placement: { translation: { x: 0, y: 0, z: -0.4 * scale }, turn: BACK, around: "column" } },
+      };
+      // Both sides close around the post. The last 40 cm extend beyond it,
+      // where the two ends have room to meet across either half of the top.
+      for (const columns of [[], [1, 2, 3], [5, 6, 7]]) {
+        const { at } = wrap(pieces, wearer, [["a", -1, "b", 0], ["a", 0, "b", -1]], scale,
+          undefined, columns.length ? [["a", "b", ys.length - 1, columns]] : []);
+        const gap: number = Math.max(
+          apart(at("a", 4, -1), at("b", 4, 0)),
+          apart(at("a", 4, 0), at("b", 4, -1)),
+        ) / scale;
+        const end: number = columns.reduce((most, i) =>
+          Math.max(most, apart(at("a", ys.length - 1, i), at("b", ys.length - 1, 8 - i)) / scale), 0);
+        if (!(gap <= 0.002)) opened.push([scale, columns[0] ?? 0, gap, end]);
+      }
+    }
+    assert.deepEqual(opened, []);
+  });
+
+  it("keeps the opposite side of a long post when a short layer crosses its front", (): void => {
+    const missed: number[][] = [];
+    for (const scale of [1, 0.1]) {
+      // Splitting an axial edge of a prism changes no section. The short
+      // layer has a curved cross-section of its own, entirely on the front.
+      const postMesh = post([0, -scale, 0], [0, scale, 0], 0.1 * scale, [0, 0, 1]);
+      const piece = {
+        xs: [-0.02 * scale, 0, 0.02 * scale], ys: [-0.02 * scale, 0, 0.02 * scale],
+        placement: { translation: { x: 0, y: 0, z: -0.25 * scale }, turn: BACK, around: "axis" },
+      };
+      const read = (dense: boolean, flip: boolean, layered: boolean): number => {
+        const rows: number[] = dense ? steps(0, 24, 24) : [0, 24];
+        const positions: number[] = rows.flatMap((row) =>
+          postMesh.positions.slice(3 * row * SIDES, 3 * (row + 1) * SIDES));
+        const indices: number[] = [];
+        function side(a: number, b: number, c: number, d: number): void {
+          if (flip) indices.push(a, b, d, a, d, c);
+          else indices.push(a, b, c, b, d, c);
+        }
+        for (let row: number = 1; row < rows.length; ++row)
+          for (let i: number = 0; i < SIDES; ++i) {
+            const a: number = (row - 1) * SIDES + i;
+            const b: number = (row - 1) * SIDES + (i + 1) % SIDES;
+            side(a, b, a + SIDES, b + SIDES);
+          }
+        if (layered) {
+          const base: number = positions.length / 3;
+          for (const y of [-0.04, 0.04])
+            for (const x of [-0.02, 0, 0.02])
+              positions.push(scale * x, scale * y, scale * (x === 0 ? 0.12 : 0.11));
+          for (let i: number = base; i < base + 2; ++i) side(i, i + 1, i + 3, i + 4);
+        }
+        return wrap({ cover: piece }, { positions, indices, rings: { axis: postMesh.ring } }, [], scale)
+          .at("cover", 1, 1)[2] / scale;
+      };
+      for (const flip of [false, true]) {
+        const bare: number = read(false, flip, false);
+        const dense: number = read(true, flip, true);
+        const sparse: number = read(false, flip, true);
+        assert.ok(bare < -0.1 && dense < -0.1);
+        if (Math.abs(dense - sparse) > 1e-9) missed.push([scale, +flip, dense, sparse]);
+      }
+    }
+    assert.deepEqual(missed, []);
+  });
+
+  it("uses declaration order for overlapping pieces but keeps a sewn boundary independent of it", (): void => {
+    const differences: number[][] = [];
+    for (const scale of [1, 0.1]) {
+      const stem = post([0, -scale, 0], [0, scale, 0], scale * 0.15, [0, 0, 1]);
+      const wearer = { ...stem, rings: { column: stem.ring } };
+      const xs: number[] = steps(-0.26 * scale, 0.26 * scale, 8);
+      const ys: number[] = [-0.1 * scale, 0, 0.1 * scale];
+      const a = { xs, ys, placement: { translation: { x: 0, y: 0, z: 0.4 * scale }, around: "column" } };
+      const b = { xs, ys, placement: { translation: { x: 0, y: 0, z: -0.4 * scale }, turn: BACK, around: "column" } };
+      const seams = [["a", -1, "b", 0], ["a", 0, "b", -1]] as const;
+      const ab = wrap({ a, b }, wearer, seams, scale);
+      const ba = wrap({ b, a }, wearer, seams, scale);
+      for (const side of ["a", "b"])
+        for (const end of [0, -1]) {
+          const move: number = apart(ab.at(side, 1, end), ba.at(side, 1, end)) / scale;
+          if (move > 1e-9) differences.push([scale, end, move]);
+        }
+      const tab = { ...a, xs: [-0.01 * scale, 0, 0.01 * scale] };
+      for (const [first, second] of [["left", "right"], ["right", "left"]] as const) {
+        const laid = wrap({ [first]: tab, [second]: tab }, wearer, [], scale);
+        const gap: number = laid.at(first, 1, 1)[2] - laid.at(second, 1, 1)[2];
+        assert.ok(Math.abs(gap / scale - 0.001) <= 1e-9);
+      }
+    }
+    assert.deepEqual(differences, []);
   });
 
   it("lays a blanket over a barrel that lies along the ground", () => {
@@ -156,7 +312,7 @@ describe("wrapGarment", () => {
       assert.ok(Math.abs(middle[1] - 0.302) < CHORD && Math.abs(middle[0]) < 1e-9);
       assert.ok(Math.abs(Math.abs(middle[2]) - Math.abs(cloth.flat("blanket", row, 8).y)) < 1e-9);
       // 0.4 m round a barrel of 0.302 m end past its side, one on each.
-      assert.ok(left[0] * right[0] < 0 && left[1] < 0.302 * Math.cos(0.4 / 0.302) + CHORD);
+      assert.ok(left[0] * right[0] < 0 && left[1] < 0.302 * AutoMovieGeometryMath.cos(0.4 / 0.302) + CHORD);
     }
   });
 
@@ -182,6 +338,34 @@ describe("wrapGarment", () => {
     for (const side of [1, -1]) for (const face of [1, -1]) for (let row: number = 0; row <= 20; ++row) for (let column: number = 0; column <= 12; ++column) {
       const [x] = cloth.at(`${side}${face}`, row, column);
       assert.ok(x * side > -1e-6, `${side} ${face} ${row} ${column}: ${x}`);
+    }
+  });
+
+  it("keeps unequal branches on their own side below a common section after reflection and renaming", (): void => {
+    for (const sign of [1, -1]) {
+      const stem = post([0, 0, 0], [0, 0.6, 0], 0.2, [0, 0, 1]);
+      const narrow = post([-0.11 * sign, -1, 0], [-0.11 * sign, 0, 0], 0.06, [0, 0, 1]);
+      const broad = post([0.11 * sign, -1, 0], [0.11 * sign, 0, 0], 0.08, [0, 0, 1]);
+      const all = [stem, narrow, broad];
+      const positions: number[] = all.flatMap((part) => part.positions);
+      const indices: number[] = all.flatMap((part, i) => part.indices.map((corner) =>
+        corner + i * stem.positions.length / 3));
+      const small: string = sign > 0 ? "west" : "outer";
+      const large: string = sign > 0 ? "east" : "inner";
+      const xs = steps(-0.04, 0.04, 4);
+      const ys = steps(-0.5, 0.1, 12);
+      const a = { xs, ys, placement: { translation: { x: -0.11 * sign, y: 0, z: 0.35 }, around: small } };
+      const b = { xs, ys, placement: { translation: { x: 0.11 * sign, y: 0, z: 0.35 }, around: large } };
+      const rings = { common: stem.ring, [small]: narrow.ring, [large]: broad.ring };
+      const paired = wrap(sign > 0 ? { a, b } : { b, a }, { positions, indices, rings }, []);
+      for (const [piece, side, radius] of [["a", -sign, 0.06], ["b", sign, 0.08]] as const) {
+        for (let i: number = 0; i < ys.length; ++i) {
+          const [x, y, z] = paired.at(piece, i, 2);
+          assert.ok(Math.abs(y - ys[i]!) < 1e-9);
+          assert.ok(x * side > 0 && z > 0);
+          if (y < -0.2) assert.ok(Math.abs(z - (radius + 0.002)) < CHORD, String([piece, x, y, z]));
+        }
+      }
     }
   });
 });

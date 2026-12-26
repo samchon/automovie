@@ -25,6 +25,7 @@ import { spanGarmentStrip } from "./spanGarmentStrip";
  * @param places World `XYZ` triples per draw vertex, the pieces flat. Moved in place.
  * @param shut Pairs of draw vertices at the closures that are shut.
  * @param gap Metres that the cloth keeps from what lies below.
+ * @returns Whether any piece was actually wrapped.
  * @param apart Metres between two cloths of the garment that lie on each other.
  */
 export function wrapGarment(props: {
@@ -36,11 +37,12 @@ export function wrapGarment(props: {
   shut: readonly (readonly [number, number])[];
   gap: number;
   apart: number;
-}): void {
+}): boolean {
   const { topology, placements, rings, surfaces, places, shut, gap, apart } = props;
   const { flat, indices, panels } = topology;
   const names: string[] = [...new Set(Object.values(placements).flatMap(({ around }) => around === undefined ? [] : [around]))];
-  if (!names.length) return;
+  if (!names.length) return false;
+  let wrapped: boolean = false;
   const { ownerOf, beside } = claimGarmentRings(rings, names);
   const spots: IAutoMovieVector3[] = pointsOf(places);
   const bodies = surfaces.map(({ positions, indices: corners }) => {
@@ -77,7 +79,7 @@ export function wrapGarment(props: {
     const step: number = (high - low) / count;
     const strips: IGarmentStrip[] = read.map(({ faces, ...strip }) => ({
       ...strip,
-      ...spanGarmentStrip(strip, faces, (level) => Math.max(0, Math.min(count, (level - low) / step)), count + 1),
+      ...spanGarmentStrip(strip, faces, (level) => step > 0 ? Math.max(0, Math.min(count, (level - low) / step)) : 0, count + 1),
     }));
     const laid = layGarmentRing({
       ring,
@@ -97,9 +99,12 @@ export function wrapGarment(props: {
     const others: readonly IGarmentRing[] = beside[owner]!.map((i) => rings.get(names[i]!)!);
     for (const [draw, point] of laid) {
       const { x, y, z } = others.length ? keepBeside(point, ring, others) : point;
+      wrapped = true;
       places.set([x, y, z], 3 * draw);
     }
   }
+
+  return wrapped;
 
   function facesOf(id: string): number[] {
     return indices.filter((_, k) => panels[indices[k - k % 3]!] === id);

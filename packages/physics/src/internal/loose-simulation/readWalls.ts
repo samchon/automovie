@@ -59,12 +59,13 @@ export function readWalls(
   const walls = own.walls;
   const kinds = meshes.kinds;
   const sparse = room.points;
+  const minimum: number = one.props.wallRadii?.maximum ?? 0;
   for (let i: number = 0; i < activePoints.length; ++i) {
     const point: number = activePoints[i]!;
     const px: number = places[3 * point]!;
     const py: number = places[3 * point + 1]!;
     const pz: number = places[3 * point + 2]!;
-    const reach: number = radii[point]! + near;
+    const reach: number = Math.max(radii[point]!, minimum) + near;
     box[0] = px - reach;
     box[1] = py - reach;
     box[2] = pz - reach;

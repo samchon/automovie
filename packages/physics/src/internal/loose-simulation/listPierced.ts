@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+
 import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCross } from "./ILooseCross";
@@ -5,7 +7,6 @@ import type { ILoosePierced } from "./ILoosePierced";
 import { boundPoints } from "./boundPoints";
 import { buildBoxTree } from "./buildBoxTree";
 import { findBoxes } from "./findBoxes";
-import { sizeCell } from "./sizeCell";
 
 /**
  * List where edges go through triangles of another part, or of the same one where they have no common point.
@@ -46,6 +47,7 @@ export function listPierced(
     sides.map(() => 0),
   );
   const tree: IBoxTree = buildBoxTree(around);
+  const read = (i: number): number[] => [places[3 * i]!, places[3 * i + 1]!, places[3 * i + 2]!];
   const found: ILoosePierced[] = [];
   for (const [edge, [p, q]] of lines.entries())
     for (const facet of findBoxes(tree, around, along, edge)) {
@@ -55,28 +57,15 @@ export function listPierced(
         Math.min(owners[p], owners[a]) * matters.length + Math.max(owners[p], owners[a]),
       );
       if (!cross) continue;
-      const [near, far]: readonly number[] = [p, q].map((end) =>
-        sizeCell(places, a, b, c, end),
+      const hit = AutoMovieGeometryMeshInspectionOperations.readSegmentPiercing(
+        read(p), read(q), [read(a), read(b), read(c)],
       );
-      if (!(near * far < 0)) continue;
-      const turns: readonly number[] = [
-        sizeCell(places, p, q, b, c),
-        sizeCell(places, p, q, c, a),
-        sizeCell(places, p, q, a, b),
-      ];
-      if (
-        !turns.every((value) => value > 0) &&
-        !turns.every((value) => value < 0)
-      )
-        continue;
-      const [share, whole]: readonly [number, number] = [
-        near / (near - far),
-        turns[0] + turns[1] + turns[2],
-      ];
+      if (!hit) continue;
+      const [left, right, x, y, z] = hit.shares;
       found.push({
         cross,
         points: [p, q, a, b, c],
-        shares: [1 - share, share, ...turns.map((value) => -value / whole)],
+        shares: [left!, right!, -x!, -y!, -z!],
       });
     }
   return found;

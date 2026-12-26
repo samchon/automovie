@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieVector2 } from "@automovie/interface";
+import type { IAutoMovieGarmentSolver, IAutoMovieVector2 } from "@automovie/interface";
 
 import type { IGarmentFaceLimit } from "./IGarmentFaceLimit";
 import type { IGarmentTouch } from "./IGarmentTouch";
@@ -37,6 +37,7 @@ import { prepareGarmentPatches } from "./prepareGarmentPatches";
  * @param props.flat Place of each corner of each face on its flat pattern, in
  *   the order of `indices`.
  * @param props.stretch Greatest admitted extension of the fabric over that.
+ * @param props.thickness Nominal and local full thicknesses in the draw order.
  * @param props.held Particles of the openings that are held on the wearer, as a
  *   waistband is.
  * @param props.ties Pairs of particles that a button or a stitch holds together.
@@ -50,13 +51,14 @@ export function prepareGarmentSettle(props: {
   readonly indices: ArrayLike<number>;
   readonly flat: readonly IAutoMovieVector2[];
   readonly stretch: number;
+  readonly thickness?: IAutoMovieGarmentSolver.IThickness;
   readonly held: readonly number[];
   readonly ties: readonly (readonly [number, number])[];
   readonly under: readonly { readonly touch: IGarmentTouch; readonly gap: number; readonly solid: boolean }[];
 }): (positions: Float64Array) => void {
   const { chart, indices } = props;
   const count: number = chart.length / 3;
-  const { edges, folds, hinges } = pairParticles(indices, count);
+  const { edges, folds, hinges, row } = pairParticles(indices, count);
   const seams: number = edges.length / 2;
   const sides: Uint32Array = Uint32Array.from([...edges, ...props.ties.flat()]);
   const bends: Uint32Array = Uint32Array.from(folds);
@@ -115,24 +117,40 @@ export function prepareGarmentSettle(props: {
       ? 2
       : 3;
   const spot: Float64Array = new Float64Array(3);
-  const place: Float64Array = new Float64Array(6);
+  const place: Float64Array = new Float64Array(7);
+  // A common edge or corner has to clear both its incident faces. The
+  // centroid carries the material of that triangle alone.
+  const base: number = (props.thickness?.base ?? 0) / 2;
+  const local: Float64Array | undefined = props.thickness?.faces ? new Float64Array(total) : undefined;
+  if (local)
+    for (let i: number = 0; i < indices.length; ++i) {
+      const f: number = Math.floor(i / 3);
+      const radius: number = props.thickness!.faces![f]! / 2;
+      const p: number = indices[i]!;
+      const edge: number = count + row(p, indices[3 * f + (i + 1) % 3]!);
+      local[p] = Math.max(local[p]!, radius);
+      local[edge] = Math.max(local[edge]!, radius);
+      local[count + seams + f] = radius;
+    }
+  const skinGap = (i: number): number => Math.max(props.under[0]?.gap ?? 0, local?.[i] ?? base);
 
   const under = props.under.map(({ touch, gap, solid }) => {
     const own: Int32Array = new Int32Array(total).fill(-1);
-    const rooms: Float64Array = new Float64Array(total);
+    const rooms: Float64Array = new Float64Array(total).fill(Infinity);
     const gaps: Float64Array = new Float64Array(total);
+    const target = (i: number): number => solid ? skinGap(i) : gap + ((local?.[i] ?? base) - base);
     for (let i: number = 0; i < total; ++i) {
       locate(chart, i);
       const face: number = touch.own(spot[0]!, spot[1]!, spot[2]!);
       const room: number = touch.near(face, spot[0]!, spot[1]!, spot[2]!, place);
-      if (room === Infinity || (!solid && !(room > 0 && room < LAYER)))
+      if (room === Infinity || (!solid && room <= 0))
         continue;
       own[i] = face;
       // A cloth that is worn closer stays as close, by the plane that it is pushed off.
       rooms[i] = (spot[0]! - place[0]!) * place[3]! + (spot[1]! - place[1]!) * place[4]! + (spot[2]! - place[2]!) * place[5]!;
-      gaps[i] = Math.min(gap + RISE, rooms[i]!);
+      gaps[i] = Math.min(target(i) + place[6]! + RISE, rooms[i]!);
     }
-    return { touch, solid, own, gaps, rooms, planes: new Float64Array(4 * total), on: new Uint8Array(total) };
+    return { touch, solid, own, gaps, rooms, target, planes: new Float64Array(4 * total), on: new Uint8Array(total) };
   });
   // `seen` and `clear`: where a sample was looked at last, and how far it may
   // move from there before any skin can come within its gap.
@@ -142,7 +160,6 @@ export function prepareGarmentSettle(props: {
     seen: new Float64Array(3 * total),
     clear: new Float64Array(total),
   };
-  const reach: number = props.under[0]?.gap ?? 0;
   const lifted: Uint8Array = new Uint8Array(count);
   return settle;
 
@@ -152,6 +169,7 @@ export function prepareGarmentSettle(props: {
       positions.slice(),
       positions.slice(),
     ];
+    const history = { before, last, displacement: 0 };
     const move = patches();
     const walls: readonly IGarmentWall[] = under.slice(0, 1);
     let weight: number = 1;
@@ -174,14 +192,15 @@ export function prepareGarmentSettle(props: {
       draw(positions, bends, spans, folded, FOLD, FOLD);
       hold(positions, carried, positions);
       for (const face of faces) limitGarmentFace(positions, face);
-      push(positions, count);
-      let maxDelta: number = 0;
+      history.displacement = 0;
+      push(positions, count, history);
+      let maxDelta: number = history.displacement;
       for (let i: number = 0; i < positions.length; ++i) {
         const delta: number = Math.abs(positions[i]! - last[i]!);
         if (delta > maxDelta) maxDelta = delta;
       }
       weight =
-        since < WARM ? 1 : since === WARM ? 2 / (2 - PACE ** 2) : 4 / (4 - PACE ** 2 * weight);
+        since < WARM ? 1 : since === WARM ? 2 / (2 - PACE * PACE) : 4 / (4 - PACE * PACE * weight);
       for (let i: number = 0; i < positions.length; ++i) {
         if (since >= WARM)
           positions[i] = before[i]! + weight * (positions[i]! -
@@ -215,14 +234,23 @@ export function prepareGarmentSettle(props: {
   /** Read the plane of every surface that a sample may touch. */
   function look(positions: Float64Array, end: number): void {
     aside.on.fill(0);
-    for (const { touch, solid, own, planes, on } of under)
+    for (const { touch, solid, own, planes, on, rooms, gaps, target } of under)
       for (let i: number = 0; i < end; ++i) {
         on[i] = 0;
-        if (own[i]! < 0) continue;
+        if (solid && own[i]! < 0) continue;
         locate(positions, i);
         const [x, y, z] = [spot[0]!, spot[1]!, spot[2]!];
-        const distance: number = touch.near(own[i]!, x, y, z, place);
-        if (distance < WATCH) {
+        const reach: number = target(i);
+        const watch: number = Math.max(WATCH, reach + (touch.extra ?? 0) + RISE);
+        // A lower garment can slide under a previously uncovered point. Its
+        // current faces determine support, even past the original free edge.
+        let distance: number = solid
+          ? touch.near(own[i]!, x, y, z, place)
+          : touch.any(x, y, z, watch, place);
+        if (!solid && distance === Infinity && own[i]! >= 0)
+          distance = touch.near(own[i]!, x, y, z, place);
+        if (distance < watch) {
+          if (!solid) gaps[i] = Math.min(reach + place[6]! + RISE, rooms[i]!);
           on[i] = 1;
           keep(planes, i);
         }
@@ -236,8 +264,8 @@ export function prepareGarmentSettle(props: {
         )
           continue;
         const nearest: number = Math.min(
-          touch.any(x, y, z, WATCH, place),
-          WATCH,
+          touch.any(x, y, z, watch, place),
+          watch,
         );
         seen.set(spot, 3 * i);
         clear[i] = nearest - 2 * reach;
@@ -302,17 +330,17 @@ export function prepareGarmentSettle(props: {
   }
 
   /** Push the samples off other limbs, then off their own skin and the garments below, which have the last word. */
-  function push(positions: Float64Array, end: number): void {
+  function push(positions: Float64Array, end: number, history?: IHistory): void {
     for (let i: number = 0; i < end; ++i)
-      if (aside.on[i]) lift(positions, aside.planes, i, reach);
-    rest(positions, end);
+      if (aside.on[i]) lift(positions, aside.planes, i, skinGap(i), history);
+    rest(positions, end, history);
   }
 
   /** Push the samples off their own skin and the garments below. */
-  function rest(positions: Float64Array, end: number): void {
+  function rest(positions: Float64Array, end: number, history?: IHistory): void {
     for (const { planes, on, gaps } of under)
       for (let i: number = 0; i < end; ++i)
-        if (on[i]) lift(positions, planes, i, gaps[i]!);
+        if (on[i]) lift(positions, planes, i, gaps[i]!, history);
   }
 
   function lift(
@@ -320,6 +348,7 @@ export function prepareGarmentSettle(props: {
     planes: Float64Array,
     i: number,
     gap: number,
+    history?: IHistory,
   ): void {
     locate(positions, i);
     const at: number = 4 * i;
@@ -330,13 +359,28 @@ export function prepareGarmentSettle(props: {
         planes[at +
         2]! * spot[2]!);
     if (short <= 0) return;
-    for (let part: number = partsOf(i) - 1; part >= 0; --part)
+    for (let part: number = partsOf(i) - 1; part >= 0; --part) {
+      const base: number = 3 * samples[3 * i + part]!;
       for (let axis: number = 0; axis < 3; ++axis)
-        positions[3 * samples[3 * i +
-          part]! +
-          axis]! +=
-          short * planes[at +
-          axis]!;
+        positions[base + axis]! += short * planes[at + axis]!;
+      if (!history) continue;
+      // The motion of the contact plane carries no momentum. Carry the
+      // previous iterates onto it along the normal, preserving tangential
+      // motion. Test convergence against the unshifted last iterate too.
+      let last: number = 0;
+      let before: number = 0;
+      for (let axis: number = 0; axis < 3; ++axis) {
+        const k: number = base + axis;
+        const delta: number = positions[k]! - history.last[k]!;
+        history.displacement = Math.max(history.displacement, Math.abs(delta));
+        last += delta * planes[at + axis]!;
+        before += (positions[k]! - history.before[k]!) * planes[at + axis]!;
+      }
+      for (let axis: number = 0; axis < 3; ++axis) {
+        history.last[base + axis]! += last * planes[at + axis]!;
+        history.before[base + axis]! += before * planes[at + axis]!;
+      }
+    }
   }
 
   function locate(positions: ArrayLike<number>, i: number): void {
@@ -350,6 +394,13 @@ export function prepareGarmentSettle(props: {
       spot[axis] = sum / parts;
     }
   }
+}
+
+/** Particle history used only by the accelerated vertex rounds. */
+interface IHistory {
+  readonly before: Float64Array;
+  readonly last: Float64Array;
+  displacement: number;
 }
 
 /** Rounds of the settling. */
@@ -399,9 +450,6 @@ const RISE: number = 0.001;
 
 /** Greatest distance in metres at which a surface is watched. */
 const WATCH: number = 0.02;
-
-/** Greatest distance in metres of the garment below that a point lies on. */
-const LAYER: number = 0.06;
 
 /** Distance in metres from its own skin at which a point may meet another limb. */
 const ASIDE: number = 0.004;
@@ -454,9 +502,10 @@ function measureLeast(
 function measurePairs(chart: Float64Array, pairs: Uint32Array): Float64Array {
   return Float64Array.from({ length: pairs.length / 2 }, (_, i) => {
     const [a, b] = [3 * pairs[2 * i]!, 3 * pairs[2 * i + 1]!];
-    return Math.sqrt(
-      (chart[a]! - chart[b]!) ** 2 + (chart[a + 1]! - chart[b + 1]!) ** 2 + (chart[a + 2]! - chart[b + 2]!) ** 2,
-    );
+    const x: number = chart[a]! - chart[b]!;
+    const y: number = chart[a + 1]! - chart[b + 1]!;
+    const z: number = chart[a + 2]! - chart[b + 2]!;
+    return Math.sqrt(x * x + y * y + z * z);
   });
 }
 
@@ -466,7 +515,7 @@ function measurePairs(chart: Float64Array, pairs: Uint32Array): Float64Array {
  */
 function pairParticles(
   indices: ArrayLike<number>, count: number,
-): { edges: number[]; folds: number[]; hinges: number[] } {
+): { edges: number[]; folds: number[]; hinges: number[]; row: (a: number, b: number) => number } {
   const [edges, folds, hinges]: [number[], number[], number[]] = [[], [], []];
   const rows: Map<number, number> = new Map();
   const spans: [number, number, number, number][] = [];
@@ -494,5 +543,5 @@ function pairParticles(
   )!;
   for (const [a, b, c, other] of spans)
     hinges.push(row(a, c), row(b, c), row(a, other), row(b, other));
-  return { edges, folds, hinges };
+  return { edges, folds, hinges, row };
 }

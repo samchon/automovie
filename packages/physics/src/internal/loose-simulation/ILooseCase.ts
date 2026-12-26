@@ -27,7 +27,15 @@ export interface ILooseCase extends IPreparedPoses {
   readonly report: IFindingReport;
 
   /** The request, without what cannot be read. */
-  readonly props: AutoMoviePhysicsLooseSimulation.IProps;
+  readonly props: AutoMoviePhysicsLooseSimulation.IProps & {
+    /** Minimum point-to-wall radius in metres, by solid. A shorter material
+     * radius still applies to self contact and every other wall. */
+    readonly wallRadii?: {
+      readonly minimum: Float64Array;
+      /** Widest radius, used only to exclude remote walls. */
+      readonly maximum: number;
+    };
+  };
 
   /** Everything that is made of points and moved here: the cords, then sheets and volumes, each in the order of the request. */
   readonly matters: readonly ILooseMatter[];

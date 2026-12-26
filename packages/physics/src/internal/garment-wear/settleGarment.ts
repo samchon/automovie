@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentFabric,
@@ -36,6 +37,7 @@ export function settleGarment(
   stitches: readonly (readonly [number, number])[],
   gravity: IAutoMovieVector3,
   seconds: number,
+  measured?: ReturnType<typeof AutoMovieGeometryGarment.measureThickness>,
 ): IAutoMovieStagingResult<Float64Array, Float64Array> {
   const sheet: IAutoMovieRigLooseSheet = writeGarmentSheet(
     cut,
@@ -45,6 +47,7 @@ export function settleGarment(
     cut.name,
     topology.masses.map((_, particle) => particle),
     [],
+    measured,
   );
   const answer = settleLooseRest(
     requestGarment(

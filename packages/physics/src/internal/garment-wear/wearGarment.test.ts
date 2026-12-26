@@ -2,6 +2,7 @@ import type { IAutoMovieGarmentCut, IAutoMovieGarmentSupport } from "@automovie/
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMoviePhysicsGarment } from "../../garment/AutoMoviePhysicsGarment";
 import { createFindingReport } from "../findings/createFindingReport";
 import { prepareLoose } from "../loose-simulation/prepareLoose";
 import { readSheetPotential } from "../loose-simulation/readSheetPotential";
@@ -42,6 +43,41 @@ function told(cut: IAutoMovieGarmentCut, given: Partial<IAutoMovieGarmentSupport
   const result = wearGarment(cut, { ...support, ...given }, left);
   return result.success ? [] : [...new Set(result.errors.map(({ axis }) => axis))];
 }
+
+test("accepts a support with a free rim and reports a doubled face without losing the sewn cloth", (): void => {
+  const open = { positions: [-0.2, 0, -0.2, -0.2, 0, 0.2, 0.2, 0, 0.2, 0.2, 0, -0.2],
+    indices: [0, 1, 2, 0, 2, 3], joints: {} };
+  const other = { ...open, indices: [0, 1, 3, 1, 2, 3] };
+  const doubled = { ...open, indices: [...open.indices, 0, 1, 2] };
+  const read = (wearer: IAutoMovieGarmentSupport["wearer"]) => AutoMoviePhysicsGarment.wear(
+    patch, { ...support, wearer }, left, [],
+  );
+  const solid = read(block);
+  assert.ok(solid.success);
+  const failures: string[] = [];
+  for (const [name, surface] of [["first", open], ["reversed diagonal", other], ["invalid", doubled],
+    ["again", open], ["closed", block]] as const) {
+    try {
+      const result = read(surface);
+      assert.ok(result.value);
+      assert.equal(result.value.positions.length, 15);
+      if (name === "invalid") {
+        assert.ok(!result.success);
+        assert.ok(result.errors.some((error) => error.axis.startsWith("wearer")));
+      } else {
+        assert.ok(result.success, JSON.stringify(result));
+        if (name === "closed") assert.deepEqual(result, solid);
+        for (let i: number = 1; i < 15; i += 3) {
+          const y: number = result.value.positions[i]!;
+          assert.ok(y >= support.clearance && y <= support.clearance + fabric.thickness, String(y));
+        }
+      }
+    } catch (error) {
+      failures.push(`${name}: ${String(error)}`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
 
 test("a patch comes to rest on what lies below it, at the distance that it keeps", (): void => {
   const { value } = wearGarment(patch, support, left);
@@ -244,4 +280,96 @@ test("a piece asks its wearer for the ring that it goes round, and begins flat w
   assert.ok(!result.success);
   assert.ok(result.value);
   assert.ok(result.errors.some(({ axis, reason }) => axis === "pieces[patch].placement.around" && reason.includes("no ring \"barrel\"")));
+});
+
+test("keeps the same assembly holds for flat pieces lying across a named axis", (): void => {
+  const placed = patch.placements.patch!;
+  const cut: IAutoMovieGarmentCut = {
+    ...patch,
+    pattern: { panels: [...patch.pattern.panels, { ...patch.pattern.panels[0]!, id: "other" }] },
+    placements: {
+      patch: placed,
+      other: { ...placed, translation: { x: 0.11, y: 0.04, z: 0 } },
+    },
+    topology: {
+      ...patch.topology!,
+      flat: [...flat, ...flat],
+      panels: [...flat.map(() => "patch"), ...flat.map(() => "other")],
+      particles: [0, 1, 2, 3, 4, 1, 5, 6, 2, 7],
+      indices: [...patch.topology!.indices, ...patch.topology!.indices.map((i) => i + 5)],
+      seams: [{ id: "side", a: [1, 2], b: [5, 8], notches: [null, null] }],
+      masses: [1, 2, 2, 1, 2, 1, 1, 2].map((share) => (share * 2 * 0.01) / 6),
+    },
+  };
+  // Both panels are perpendicular to this axis. Neither one can form a strip.
+  const axis = {
+    points: [
+      { x: 0.2, y: -0.2, z: 0.2 }, { x: 0.2, y: -0.2, z: -0.2 },
+      { x: -0.2, y: -0.2, z: -0.2 }, { x: -0.2, y: -0.2, z: 0.2 },
+    ],
+    line: [{ x: 0, y: -0.4, z: 0 }, { x: 0, y: 0, z: 0 }],
+    front: { x: 0, y: 0, z: 1 },
+  };
+  const given: IAutoMovieGarmentSupport = {
+    ...support, wearer: { ...block, rings: { axis } }, gravity: { x: 0, y: 0, z: 0 },
+  };
+  const named = (around: string): IAutoMovieGarmentCut => ({
+    ...cut, placements: { ...cut.placements, patch: { ...placed, around } },
+  });
+  const plain = wearGarment(cut, given, left);
+  const transverse = wearGarment(named("axis"), given, left);
+  const missing = wearGarment(named("missing"), given, left);
+  assert.ok(plain.value && transverse.value && missing.value);
+  assert.ok(!missing.success);
+  assert.ok(missing.errors.some(({ axis }) => axis === "pieces[patch].placement.around"));
+  assert.deepEqual(missing.value, plain.value);
+  assert.deepEqual(wearGarment(cut, given, left), plain);
+  assert.deepEqual(transverse, plain);
+});
+
+test("a remote stack and a second fabric cannot conceal an open seam between thin pieces", (): void => {
+  const labels = ["west", "east", "pad", "stack"];
+  const one = patch.pattern.panels[0]!;
+  const placed = patch.placements.patch!;
+  const square = flat.map(({ x, y }) => ({ x: x / 10, y: y / 10 }));
+  const given: IAutoMovieGarmentSupport = {
+    ...support, wearer: { positions: [], indices: [], joints: {} },
+    gravity: { x: 0, y: 0, z: 0 }, moves: { stitches: 1 / 60, weight: 1 / 60 },
+  };
+  const lost: number[][] = [];
+  for (const thickness of [fabric.thickness, 0.01])
+    for (const copies of [1, 22]) {
+      // The largest ply count and the heaviest padding occur on different
+      // panels. Neither of those panels is sewn to anything.
+      const panels = labels.map((id) => id === "pad"
+        ? { ...one, id, fabric: { ...fabric, id: "felt", thickness } }
+        : { ...one, id });
+      const positions = [0, 0.13, -1, 1];
+      const cut: IAutoMovieGarmentCut = {
+        ...patch,
+        pattern: { panels },
+        placements: Object.fromEntries(labels.map((id, i) => [id, {
+          ...placed, translation: { ...placed.translation, x: positions[i]! },
+        }])),
+        topology: {
+          flat: labels.flatMap(() => square),
+          panels: labels.flatMap((id) => square.map(() => id)),
+          particles: [0, 1, 2, 3, 4, 1, 5, 6, 2, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          indices: labels.flatMap((_, k) => patch.topology!.indices.map((point) => point + 5 * k)),
+          masses: [1, 2, 2, 1, 2, 1, 1, 2, 1, 1, 1, 1, 2, copies, copies, copies, copies, 2 * copies]
+            .map((share) => share * 2 * 0.0001 / 6),
+          plies: labels.flatMap((id) => square.map(() => id === "stack" ? copies : 1)),
+          seams: [{ id: "join", a: [1, 2], b: [5, 8], notches: [null, null] }],
+          rims: [],
+        },
+      };
+      // The initial separation is 120 mm. Each end can travel at most
+      // a quarter edge per step, so 16 steps cannot join two 10 mm panels.
+      const result = wearGarment(cut, given, left);
+      assert.ok(result.value);
+      if (result.success || !result.errors.some(({ axis, reason }) =>
+        axis === "at" && reason.includes('the seam at "west"')))
+        lost.push([thickness, copies]);
+    }
+  assert.deepEqual(lost, []);
 });

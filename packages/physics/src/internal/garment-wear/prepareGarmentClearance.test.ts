@@ -2,7 +2,10 @@ import type { IAutoMovieGarmentSolver } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { findOverlaps } from "../loose-simulation/findOverlaps";
 import { prepareGarmentClearance } from "./prepareGarmentClearance";
+import { raiseObstacles } from "./raiseObstacles";
+import { requestGarment } from "./requestGarment";
 
 const fabric = {
   id: "sheet", density: 0.2, thickness: 0.001, warp: 200, weft: 200, shear: 20, bending: 1e-5, damping: 0.05,
@@ -30,6 +33,92 @@ function clears(
   assert.ok(prepared.success);
   return prepared.value(positions) === null;
 }
+
+test("the skin clearance is a minimum for the middle surface of every fabric", (): void => {
+  const step: number = 1 / 1024;
+  const base: number = 4 * step;
+  const failures: number[][] = [];
+  for (const declared of [2, 5])
+    for (const local of [2, 4, 8, 14]) {
+      const clearance: number = declared * step;
+      const thickness = { base, faces: Float64Array.of(local * step, local * step) };
+      const required: number = Math.max(declared, local / 2);
+      const triangles = Uint32Array.from(floor.indices);
+      const support = { wearer: { ...floor, joints: {} }, fabric: { ...fabric, thickness: base }, clearance };
+      const prepared = prepareGarmentClearance({ support, under: [], indices: floor.indices, count: 4, thickness });
+      assert.ok(prepared.success);
+      // Exercise the contact request too, where the actual panel thickness
+      // already exists even for consumers with no clearance reader.
+      const solids = raiseObstacles([{ ...floor, clearance }], thickness);
+      for (const height of [required - 0.5, required + 0.5]) {
+        const pose = square(0.125, height * step).positions;
+        const given = requestGarment({
+          type: "sheet", id: "piece", rest: pose, fixed: [], material: fabric.id,
+          triangles, thickness: base, density: fabric.density, stretch: null, shear: null, bend: 0,
+          panels: [{ from: 0, count: 2, thickness: local * step }],
+        }, base, solids, [], [], { x: 0, y: 0, z: 0 });
+        const direct: boolean = findOverlaps(given).length === 0;
+        const checked: boolean = prepared.value(pose) === null;
+        if (direct !== (height >= required) || checked !== direct)
+          failures.push([declared, local, height, required, +direct, +checked]);
+      }
+    }
+  assert.deepEqual(failures, []);
+});
+
+test("keeps clearance local to the thickness on each side of two layers", (): void => {
+  const step: number = 1 / 1024;
+  const base: number = 2 * step;
+  const failures: number[][] = [];
+  for (const thicker of ["upper", "lower"])
+    for (const thickNear of [true, false]) {
+      const shifted = (x: number, y: number): Float64Array =>
+        square(0.125, y).positions.map((v, i) => i % 3 === 0 ? v + x : v);
+      const indices = [...floor.indices, ...floor.indices.map((i) => i + 4)];
+      const faces = Float64Array.from(thickNear ? [10, 10, 2, 2] : [2, 2, 10, 10], (v) => v * step);
+      const bottom = {
+        indices,
+        positions: Float64Array.of(...shifted(-0.25, 0.125), ...shifted(0.25, 0.125)),
+        clearance: base,
+        thickness: thicker === "lower" ? { base, faces } : { base },
+      };
+      const props = {
+        support: { wearer: { ...floor, joints: {} }, fabric: { ...fabric, thickness: base }, clearance: 6 * step },
+        under: [bottom],
+        thickness: thicker === "upper" ? { base, faces } : { base },
+        indices,
+        count: 8,
+      };
+      const prepared = prepareGarmentClearance(props);
+      assert.ok(prepared.success);
+      faces.fill(base);
+      for (const span of [4, 8, 1, 4]) {
+        const top = Float64Array.of(...shifted(-0.25, 0.125 + span * step), ...shifted(0.25, 0.125 + 12 * step));
+        const clear: boolean = prepared.value(top) === null;
+        if (clear !== (span >= (thickNear ? 6 : 2)))
+          failures.push([Number(thicker === "upper"), Number(thickNear), span, Number(clear)]);
+      }
+    }
+  assert.deepEqual(failures, []);
+});
+
+test("checks the two local half thicknesses of a folded sheet at its own contact", (): void => {
+  const step: number = 1 / 1024;
+  const base: number = 2 * step;
+  const low = square(0.125, 0.125);
+  const props = {
+    support: { wearer: { ...floor, joints: {} }, fabric: { ...fabric, thickness: base }, clearance: 6 * step },
+    under: [],
+    indices: [...low.indices, ...low.indices.map((i) => i + 4)],
+    count: 8,
+    thickness: { base, faces: Float64Array.of(base, base, 10 * step, 10 * step) },
+  };
+  const prepared = prepareGarmentClearance(props);
+  assert.ok(prepared.success);
+  const clear = (span: number): boolean =>
+    prepared.value(Float64Array.of(...low.positions, ...square(0.125, 0.125 + step * span).positions)) === null;
+  assert.deepEqual([4, 8, 1, 4].map(clear), [false, true, false, false]);
+});
 
 test("a cloth is clear of what it lies on from the stated distance on", (): void => {
   assert.ok(clears(square(0.1, 0.0021)));

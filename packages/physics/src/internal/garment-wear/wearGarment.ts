@@ -1,12 +1,10 @@
-import { AutoMovieGeometryGravity as Gravity } from "@automovie/geometry";
+import { AutoMovieGeometryGarment, AutoMovieGeometryGravity as Gravity, AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieGarmentCut,
   IAutoMovieGarmentSolver,
-  IAutoMovieGarmentSupport,
   IAutoMovieGarmentTopology,
   IAutoMovieResult,
-  IAutoMovieRigSolidMesh,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -57,12 +55,12 @@ const MOVES = { stitches: 1 / 4, weight: 1 / 2 } as const;
  */
 export function wearGarment(
   cut: IAutoMovieGarmentCut,
-  support: IAutoMovieGarmentSupport,
+  support: IAutoMovieGarmentSolver.IWearSupport,
   left: IAutoMovieVector3,
   under: readonly IGarmentObstacle[] = [],
 ): IAutoMovieResult<IAutoMovieGarmentSolver.IWorn, IAutoMovieArchetypeError, IAutoMovieGarmentSolver.IWorn | null> {
   const { topology, pattern } = cut;
-  const { wearer, fabric, at, fastened, gravity } = support;
+  const { wearer, fabric, at, fastened, gravity, deviation = 0 } = support;
   const errors: IAutoMovieArchetypeError[] = [];
   const warnings: IAutoMovieArchetypeError[] = [];
   function tell(axis: string, value: unknown, reason: string, fix?: string): void {
@@ -81,7 +79,7 @@ export function wearGarment(
   }
   if (fabric.density !== cut.density)
     tell("fabric.density", fabric.density, `the garment was cut from ${cut.density} kg/m². It is worn with the weight of its cut`);
-  const clearance: number = Math.max(support.clearance, fabric.thickness / 2);
+  const clearance: number = Math.max(support.clearance, fabric.thickness / 2 + deviation);
   if (support.clearance < clearance)
     tell("clearance", support.clearance, `the cloth's middle lies half its thickness off the skin, so ${clearance} m are kept`);
   const stretch: number = Math.max(0, support.stretch);
@@ -114,18 +112,32 @@ export function wearGarment(
     tell(`pieces[${topology.panels[above[0]!]!}].placement`, side,
       `overlay ${id} lies on the ${side} face of ${topology.panels[below[0]!]!}, and the piece does not start on that side`);
 
-  const obstacles: readonly IGarmentObstacle[] = [{ positions: wearer.positions, indices: wearer.indices, clearance }, ...under];
-  const gap: number = readGarmentGap(obstacles, fabric.thickness);
-  const skin: ReturnType<typeof prepareGarmentDistance> | null = wearer.indices.length
-    ? prepareGarmentDistance(wearer, false)
-    : null;
-  const surfaces = [
-    ...(skin ? [skin] : []),
-    ...under.flatMap((obstacle) => (obstacle.indices.length ? [prepareGarmentDistance(obstacle, true)] : [])),
+  const obstacles: IGarmentObstacle[] = [
+    { positions: wearer.positions, indices: wearer.indices, clearance }, ...under,
   ];
+  const surfaces: ReturnType<typeof prepareGarmentDistance>[] = [];
+  let skin: ReturnType<typeof prepareGarmentDistance> | undefined;
+  for (const [index, obstacle] of obstacles.entries()) {
+    if (!obstacle.indices.length) continue;
+    try {
+      // Outward triangles may have a free rim. A closed support passes the
+      // same fan and orientation checks and still uses winding for its sign.
+      const distance = prepareGarmentDistance(obstacle, true);
+      if (index === 0) skin = distance;
+      surfaces.push(distance);
+    } catch (error) {
+      if (!(error instanceof AutoMovieGeometryMeshInspectionOperations.SignedMeshFeatureError)) throw error;
+      const axis: string = index === 0 ? "wearer.indices" : `under[${index - 1}].indices`;
+      tell(axis, obstacle.indices.length / 3, error.message,
+        "Supply outward triangles with one fan at each vertex and no repeated faces.");
+      // Preserve the obstacle numbering for other, independently usable layers.
+      obstacles[index] = { ...obstacle, indices: [] };
+    }
+  }
+  const gap: number = readGarmentGap(obstacles, fabric.thickness);
   const levels: readonly IGarmentLevel[] = levelGarment(cut, topology, at.y);
-  const wrapped: boolean = Object.values(placements).some(({ around }) => around !== undefined);
-  wrapGarment({
+  const measured = AutoMovieGeometryGarment.measureThickness(topology, pattern, fabric.thickness);
+  const wrapped: boolean = wrapGarment({
     topology,
     placements,
     rings,
@@ -145,7 +157,7 @@ export function wearGarment(
         buried.delete(id);
     }
   // The wearer and all finished layers stand still through sewing and settling.
-  const solids: readonly IAutoMovieRigSolidMesh[] = raiseObstacles(obstacles, fabric.thickness);
+  const solids = raiseObstacles(obstacles, measured, deviation);
   const open: IOpenGarment = openGarmentSeams(topology, cut.density ?? fabric.density, pattern);
   const start: Float64Array = closeGarmentSeams(topology, draw(topology), open.weights);
   if (freeGarmentStart(topology, start, surfaces, fabric.thickness, gap))
@@ -160,6 +172,7 @@ export function wearGarment(
     listGarmentTies(topology, fastened),
     gravity ?? Gravity.down(),
     moves.weight,
+    measured,
   );
   report(settled);
 
@@ -223,14 +236,20 @@ export function wearGarment(
       open.stitches,
       { x: 0, y: 0, z: 0 },
       moves.stitches,
+      measured,
     );
     report(drawing);
     const drawn: Float64Array = drawing.value;
-    const widest = measureGarmentOpening(open.topology, open.stitches, drawn);
-    // Contact keeps the two sides of a seam as far apart as their cloth is thick, until they are one.
-    const thick: number = Math.max(1, ...(sewn.plies ?? [])) *
-      pattern.panels.reduce((most, panel) => Math.max(most, panel.fabric?.thickness ?? 0), fabric.thickness);
-    if (widest && widest.gap > thick + 2 * readGarmentNear(fabric.thickness)) {
+    // Only the two copies being joined set the permissible seam opening.
+    // At a common corner all its incident faces have to clear the other side.
+    const full = measured.faces ? new Float64Array(sewn.particles.length) : undefined;
+    if (full)
+      for (const [corner, row] of sewn.indices.entries())
+        full[row] = Math.max(full[row]!, measured.faces![Math.floor(corner / 3)]!);
+    const thicknessAt = (a: number, b: number): number =>
+      full ? full[a]! / 2 + full[b]! / 2 : measured.base;
+    const widest = measureGarmentOpening(open.topology, open.stitches, drawn, thicknessAt);
+    if (widest && widest.gap > thicknessAt(...widest.pair) + 2 * readGarmentNear(fabric.thickness)) {
       const { place, yarns, extension } = measureGarmentExtension(open.topology, pattern, drawn);
       tell("at", at, `the seam at ${widest.place} is kept ${widest.gap} m apart, while ${place} stretches by ${extension}${yarns}. It is sewn over that gap`);
     }

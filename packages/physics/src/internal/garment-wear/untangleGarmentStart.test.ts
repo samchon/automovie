@@ -5,6 +5,7 @@ import { buildGarmentStartIncident } from "./buildGarmentStartIncident";
 import { clearGarmentStart } from "./clearGarmentStart";
 import type { GarmentPoint } from "./GarmentPoint";
 import { garmentProbe } from "./garmentProbe";
+import { prepareGarmentClearance } from "./prepareGarmentClearance";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
 import { untangleGarmentStart } from "./untangleGarmentStart";
 
@@ -61,6 +62,48 @@ test("a cloth that is always put back where it crossed is told to cross still", 
   const laid: Float64Array = points.slice();
   assert.equal(untangleGarmentStart({ points, faces: [...lower.faces, ...upper.faces], thickness: 0.001, clear: () => points.set(laid) }), true);
 });
+
+test("a held crossing near a triangle rim agrees with the supplied pose check at every scale", (): void => {
+  for (const scale of [1 / 8, 1, 8])
+    for (const y of [-1 / 128, 0, 1 / 128, 1 / 4]) {
+      // The upright triangle cuts the horizontal one at x = 1/4 and 3/8
+      // only for y > 0. At y = 0 it touches the boundary.
+      const points = Float64Array.of(
+        0, 0, 0, 1, 0, 0, 0, 1, 0,
+        0.25, y, -0.125, 0.25, y, 0.125, 0.5, y, 0.125,
+      ).map((v) => v * scale);
+      checkHeldCrossing(points, [0, 1, 2, 3, 4, 5], 0.001 * scale, y > 0 ? 2 : 0);
+    }
+});
+
+test("a pierced edge still crosses when the two wings pull equally in opposite directions", (): void => {
+  // Each end of the contour lies on an edge of both sheets. Only the
+  // central vertical edge passes strictly through the other triangle.
+  const points = Float64Array.of(
+    0, 0, 0, 1, 0, 0, 0, 1, 0,
+    0.25, 0.25, -0.125, 0.25, 0.25, 0.125, -0.25, 0.25, 0.125, 1.25, 0.25, 0.125,
+  );
+  checkHeldCrossing(points, [0, 1, 2, 3, 4, 5, 4, 3, 6], 0.001, 1);
+});
+
+/** An immovable support restores each attempted correction to the supplied pose. */
+function checkHeldCrossing(points: Float64Array, faces: number[], thickness: number, count: number): void {
+  const prepared = prepareGarmentClearance({
+    support: {
+      wearer: { positions: [], indices: [], joints: {} }, clearance: thickness,
+      fabric: { id: "sheet", density: 0.2, thickness, warp: 80, weft: 40, shear: 5, bending: 0.002, damping: 0 },
+    },
+    under: [], indices: faces, count: points.length / 3,
+  });
+  assert.ok(prepared.success);
+  const checked = prepared.value(points) ?? [];
+  const crossings = checked.filter(({ reason }) => reason.includes("go through each other in"));
+  assert.deepEqual(crossings.map(({ value }) => value), count ? [[0, count]] : []);
+  const laid = points.slice();
+  const crossed = untangleGarmentStart({ points, faces, thickness, clear: () => points.set(laid) });
+  assert.deepEqual(points, laid);
+  assert.equal(crossed, count > 0, `clearance found ${count} crossings at ${laid}`);
+}
 
 test("two sheets that lie too close move apart until the cloth fits between them", (): void => {
   const thickness: number = 0.002;

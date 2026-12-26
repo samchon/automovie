@@ -137,15 +137,16 @@ export function pressFacets(run: ILooseRun): void {
     frontier: undefined as ISurfaceFrontier | undefined,
     witness: undefined as ISurfaceWitness | undefined,
   };
+  const limits = one.props.wallRadii;
   let packedFacet: number = -1;
   for (let facet: number = 0; 3 * facet < facets.length; ++facet) {
     const points: Uint32Array = facets.subarray(3 * facet, 3 * facet + 3);
-    const radius: number = Math.max(
+    const full: number = Math.max(
       radii[points[0]],
       radii[points[1]],
       radii[points[2]],
     );
-    boundCorners(places, points, radius, box);
+    boundCorners(places, points, limits ? Math.max(full, limits.maximum) : full, box);
     for (const solid of findBoxes(tree, around, box, 0)) {
       const whole: ILooseWall | undefined = walls.get(
         owners[points[0]] * solids.length + solid,
@@ -153,6 +154,7 @@ export function pressFacets(run: ILooseRun): void {
       const shape: IClearanceSolid | null = shapes[solid];
       if (!whole || whole.rule.kind === "passes" || !shape) continue;
       const { rigid } = solids[solid];
+      const radius: number = limits ? Math.max(full, limits.minimum[solid]!) : full;
       let apart: number = Infinity;
       /** How deep the corners lie, and how far one of them went in this step. */
       let [deepest, way]: [number, number] = [0, 0];
@@ -162,7 +164,9 @@ export function pressFacets(run: ILooseRun): void {
         const slot: number = point * solids.length + solid;
         free &&= (stuck === null || !stuck.has(slot)) && from.marks[slot] !== 2;
         // What is known is told of the ball around the point.
-        apart = Math.min(apart, readRoom(room, slot, links, solid, places, point, here) + declared!.balls[4 * (solids.length + point) + 3]);
+        const ball: number = declared!.balls[4 * (solids.length + point) + 3];
+        const contact: number = limits ? Math.max(ball, limits.minimum[solid]!) : ball;
+        apart = Math.min(apart, readRoom(room, slot, links, solid, places, point, here) + contact);
         deepest = Math.max(deepest, left.get(slot) ?? 0);
         let square: number = 0;
         for (let axis: number = 0; axis < 3; ++axis) {
