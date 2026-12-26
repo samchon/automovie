@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanSurfaceStation } from "../humanoid-surfaces/humanSurfaceStation";
 import { regionSurfaceRay } from "../humanoid-surfaces/regionSurfaceRay";
 import { HUMAN_MATERIAL_SITES } from "./HUMAN_MATERIAL_SITES";
 import type { HumanMaterialSiteSpec } from "./HumanMaterialSiteSpec";
@@ -140,16 +141,14 @@ export function humanMaterialSite(
         const end: Point | undefined = surface.value.ends[station.toward];
         if (station.bone !== bone || !end)
           throw new Error(`Missing ${station.bone}-to-${station.toward} station for ${site}.`);
-        if (station.type === "level") {
-          const height = surface.value.height;
-          if (!height)
-            throw new Error("Missing stature for the costal margin.");
-          const y = height.floor + station.level * (height.crown - height.floor);
-          const share = (y - origin.y) / (end.y - origin.y);
-          if (!(share >= 0 && share <= 1))
-            throw new Error("Costal margin outside the lumbar span.");
-          start = V.prepareLerp(origin, end)(share);
-        } else start = station.toward === "centre" ? end : V.prepareLerp(origin, end)(station.share);
+        const { height, depth } = surface.value;
+        start = station.toward === "centre" ? end : humanSurfaceStation(
+          station, origin, end,
+          station.type === "level" && height
+            ? height.floor + station.level * (height.crown - height.floor)
+            : undefined,
+          depth,
+        );
         ray = regionSurfaceRay(
           { ...region, direction: unit(region.direction) },
           start,

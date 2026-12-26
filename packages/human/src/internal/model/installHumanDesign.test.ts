@@ -4,6 +4,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import {
   AutoMovieGeometryPlainContentOperations,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type { IAutoMovieHumanInput } from "@automovie/interface";
@@ -110,6 +111,64 @@ test.each([
     assert.deepEqual(result.value.parameters.extremities, value.parameters.extremities);
     const replay = Human.replay(value.author.identity, value.estimate.identity);
     assert.deepEqual(replay.value, value);
+  } finally {
+    compiler.close();
+  }
+});
+
+test.each([
+  ["female", 1540, 55],
+  ["male", 1860, 85],
+] as const)("Human design keeps contact stations on the drawn %s frame", (sex, stature, massKg) => {
+  const compiler = new AutoMovieCompiler();
+  const { parameters } = Human.fromRecord({ sex, measures: { stature } });
+  const prior = { type: "mass", ageYears: 34, massKg } as const;
+  const neutral = { type: "human", id: "person", parameters, prior, massKg } as const;
+  const head = { name: "headHeight", reference: "stature", ratio: 0.24 } as const;
+  const sets = [
+    [head],
+    [head, { name: "inseam", reference: "neutral", ratio: 0.8 },
+      { name: "forearmLength", reference: "neutral", ratio: 0.78 }],
+    [{ name: "trunkLength", reference: "neutral", ratio: 0.78 }],
+  ] as const;
+  try {
+    const plain = compiler.model.product(neutral, { type: "rig" });
+    assert.ok(plain.success && plain.value.sites);
+    for (const targets of sets) {
+      const person = { ...neutral, parameters: { ...parameters, design: { targets } } };
+      const rig = compiler.model.product(person, { type: "rig" });
+      if (!rig.success) assert.fail(JSON.stringify(rig.errors));
+      const sites = rig.value.sites!;
+      assert.deepEqual(sites.map(({ id }) => id), plain.value.sites.map(({ id }) => id));
+      for (const [name, id, bone, axis, sign] of [
+        ["throat", "throat", "neck", "z", 1], ["nape", "nape", "neck", "z", -1],
+        ["neckLeft", "leftNeck", "neck", "x", 1], ["neckRight", "rightNeck", "neck", "x", -1],
+        ["liver", "liver", "spine", "x", -1], ["spleen", "spleen", "spine", "x", 1],
+        ["ribsLeft", "leftRibs", "spine", "x", 1], ["ribsRight", "rightRibs", "spine", "x", -1],
+        ["kidneyLeft", "leftKidney", "spine", "z", -1], ["kidneyRight", "rightKidney", "spine", "z", -1],
+      ] as const) {
+        const site = sites.find((item) => item.id === id);
+        assert.ok(site?.on.type === "link" && site.surface.type === "patch", id);
+        assert.equal(site.on.id, bone);
+        assert.ok(site.surface.outline.every(({ x, z }) => x * x + z * z > 0));
+        const { rotation } = site.on.frame;
+        const normal = Q.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+        const up = Q.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+        assert.ok(normal[axis] * sign > 0 && up.y > 0, id);
+        const skin = compiler.model.product(person, { type: "site", site: name });
+        if (!skin.success) assert.fail(JSON.stringify(skin.errors));
+        assert.equal(skin.value.bone, bone);
+        assert.ok(skin.value.normal[axis] * sign > 0, id);
+        assert.ok(Math.abs(V.dot(skin.value.normal, skin.value.forward)) < 1e-12, id);
+      }
+      const saved = Human.admit(person.parameters);
+      assert.ok(saved.success);
+      const restored = Human.restore(saved.value.identity);
+      assert.ok(restored.success);
+      const replay = { ...person, parameters: restored.value.parameters };
+      assert.deepEqual(compiler.model.product(replay, { type: "rig" }), rig);
+    }
+    assert.deepEqual(compiler.model.product(neutral, { type: "rig" }), plain);
   } finally {
     compiler.close();
   }

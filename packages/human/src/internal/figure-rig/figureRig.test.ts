@@ -21,10 +21,12 @@ import { HUMAN_JOINT_FOLLOWS } from "../humanoid-rom/HUMAN_JOINT_FOLLOWS";
 import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
 import { prepareLimbReach } from "../humanoid-rom/prepareLimbReach";
 import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
+import { humanSegmentLayout } from "../model/humanSegmentLayout";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { FIGURE_REGIONS } from "./FIGURE_REGIONS";
 import { figurePalms } from "./figurePalms";
 import { figureWarnings } from "./figureWarnings";
+import { regionSites } from "./regionSites";
 
 type Rig = IAutoMovieModelProducts["rig"];
 
@@ -323,6 +325,40 @@ describe("The rig of a person", (): void => {
     }
     assert.ok(placed("leftEyelid").at.y > placed("leftLashLine").at.y);
     assert.ok(placed("leftLashLine").at.z > rest.get("leftEye")!.position.z);
+  });
+
+  test("contact stations keep independent rays when a carrier is missing", (): void => {
+    const humanoid = compiler.model.product(person, { type: "humanoid" });
+    const geometry = compiler.model.product(person, { type: "solids" });
+    assert.ok(humanoid.success && geometry.success);
+    const solids = humanSegmentLayout(humanoid.value).map((carrier) => ({
+      carrier, shapes: Array.from(geometry.value[carrier.bone]!),
+    }));
+    const read = (omit?: string) => figurePalms({
+      joints: humanoid.value.joints, axes: new Map(),
+      solids: solids.filter(({ carrier }) => carrier.bone !== omit),
+    });
+    const plain = read();
+    assert.ok(plain.regions);
+    assert.deepEqual(plain.warnings, []);
+    for (const [bone, absent, warned] of [
+      ["neck", ["throat", "nape", "neckLeft", "neckRight"], ["throat", "nape", "leftNeck", "rightNeck"]],
+      ["rightUpperArm", ["upperArmRight", "upperArmFrontRight", "upperArmInnerRight"],
+        ["rightUpperArmOuter", "rightUpperArmFront", "rightUpperArmInner"]],
+      ["leftMiddleDistal", ["middleTipLeft", "middlePadLeft"], ["leftMiddlePad"]],
+      ["leftHand", ["handBackLeft", "palmLeft"], ["leftHandBack", "leftPalm"]],
+    ] as const) {
+      const { regions, warnings } = read(bone);
+      assert.ok(regions);
+      const removed = new Set<string>(absent);
+      const expected: readonly string[] = Object.keys(plain.regions).filter((id) => !removed.has(id));
+      assert.deepEqual(Object.keys(regions), expected);
+      assert.deepEqual(warnings.map(({ value }) => value), warned);
+      assert.deepEqual(regions.palmRight, plain.regions.palmRight);
+      const sites = regionSites({ palms: regions }, new Set());
+      assert.deepEqual(sites.map(({ id }) => id), Object.keys(FIGURE_REGIONS)
+        .filter((key) => expected.includes(key)).map((key) => FIGURE_REGIONS[key]));
+    }
   });
 
   test("a body whose shared surfaces fail names each place that it lacks", (): void => {

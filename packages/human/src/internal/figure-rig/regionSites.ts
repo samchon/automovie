@@ -22,7 +22,7 @@ export function regionSites(
 ): readonly IAutoMovieRigSite[] {
   if (regions === null) return [];
   return Object.keys(FIGURE_REGIONS)
-    .filter((region) => !placed.has(FIGURE_REGIONS[region]))
+    .filter((region) => regions[region] && !placed.has(FIGURE_REGIONS[region]))
     .map((region): IAutoMovieRigSite => {
       const { bone, point, normal, radius }: IHumanoidSurfaceFrame = regions[region];
       return {
