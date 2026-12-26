@@ -16,7 +16,9 @@ import { isUnborne } from "./isUnborne";
  * A pose through which the movement was led has already answered a statement when its search came to
  * rest, or a proof stood against it, with everything open that the span opens. Where the movement
  * misses no more than the poses on both sides of a second do, the same question would get the same
- * answer. Without a movement of its mass no pose brings a body back over what bears it.
+ * answer. Without a movement of its mass no pose brings a body back over what bears it. Where the mass
+ * leads the root, each pose stands under it already, and what its movement asks for beyond the contacts
+ * goes to the next laying of the mass. Another key there would only bend the movement more.
  *
  * What is left out stays among the misses of the check, so it is told, and what tips over is still
  * asked for its mass.
@@ -33,8 +35,8 @@ export function mendableSpans(
   const isLost = (miss: IViolation, unknowns: IAutoMovieResolvedSpan["unknowns"]): boolean => {
     if (isUnborne(miss))
       return !masses.some(
-        ({ bodies, interval: { start, end } }) =>
-          start <= miss.worst && miss.worst <= end && bodies.some((body) => miss.bodies.includes(body)),
+        ({ bodies, interval: { start, end }, leads }) =>
+          leads === false && start <= miss.worst && miss.worst <= end && bodies.some((body) => miss.bodies.includes(body)),
       );
     if (miss.statement < 0) return false;
     const asked: readonly Pick<IPosedTarget, "second" | "knot">[] = targets.filter(({ knot }) =>

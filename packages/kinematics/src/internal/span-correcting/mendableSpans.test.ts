@@ -86,17 +86,18 @@ describe("mendableSpans", (): void => {
     assert.equal(opens(missed(0.5), [posed(3, [nearest(0.5)])]), true);
   });
 
-  test("a body that tips over waits for the movement of its mass", (): void => {
+  test("a body that tips over waits for the movement of its mass, and only one whose mass does not lead its root asks its joints", (): void => {
     const tipped: Violation = {
       ...missed(0.2), statement: -1,
       of: { type: "limit", body: "arm", part: "arm", field: "support", limit: { value: 0, unit: "m" } } as Violation["of"],
     };
-    const mass = (body: number, start: number, end: number) =>
-      [{ bodies: Int32Array.of(body), interval: { start, end } }] as unknown as IMovement["masses"];
+    const mass = (body: number, start: number, end: number, leads: boolean = false) =>
+      [{ bodies: Int32Array.of(body), interval: { start, end }, leads }] as unknown as IMovement["masses"];
     assert.equal(opens(tipped, []), false);
     assert.equal(opens(tipped, [], mass(1, 0, 4)), false);
     assert.equal(opens(tipped, [], mass(0, 3, 4)), false);
     assert.equal(opens(tipped, [], mass(0, 1, 4)), true);
+    assert.equal(opens(tipped, [], mass(0, 1, 4, true)), false);
   });
 
   test("what is left keeps its span and takes over its second", (): void => {
