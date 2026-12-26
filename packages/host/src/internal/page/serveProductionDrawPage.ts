@@ -13,6 +13,7 @@ import type { IPageArchiveMemory } from "./IPageArchiveMemory";
 import type { IPageArchivePlugin } from "./IPageArchivePlugin";
 import type { IViteClientEnvironment } from "./IViteClientEnvironment";
 import type { IViteConfigLoader } from "./IViteConfigLoader";
+import { createBundleInputPlugin } from "./createBundleInputPlugin";
 import { createFrameTransport } from "./createFrameTransport";
 import { createMotionTrackPlugin } from "./createMotionTrackPlugin";
 import { createPageArchiveMemory } from "./createPageArchiveMemory";
@@ -40,7 +41,7 @@ import { writeProductionModulePage } from "./writeProductionModulePage";
  * dependency bundles (`settleProductionPageDependencies`).
  *
  * A production that links a package to its sources gets its whole page as one
- * bundle built for this run (`writeLinkedDrawProgram`).
+ * bundle, built again after an edit (`writeLinkedDrawProgram`).
  */
 export async function serveProductionDrawPage(
   props: AutoMovieHostPage.IServeDrawPageInput,
@@ -57,6 +58,7 @@ export async function serveProductionDrawPage(
   const archives: IPageArchiveMemory | undefined =
     props.reuseArchives === true ? createPageArchiveMemory() : undefined;
   let linked: ILinkedDrawProgram | undefined;
+  let bundled: readonly string[] | undefined;
   let page: AutoMovieHostProductionPage.IWrittenPage | undefined;
   let archivePlugin: IPageArchivePlugin | undefined;
   let server: IViteDevServer | undefined;
@@ -128,6 +130,9 @@ export async function serveProductionDrawPage(
               esbuildOptions: {
                 plugins: [
                   createPositionBundlePlugin(createSourcePositions(props.root)),
+                  createBundleInputPlugin((files): void => {
+                    bundled = files;
+                  }),
                 ],
               },
             },
@@ -163,6 +168,8 @@ export async function serveProductionDrawPage(
       );
     await server.listen();
     await settleProductionPageDependencies(client, `/${page.entryScript}`);
+    // Vite tells nothing where it took the bundle of an earlier run.
+    if (bundled !== undefined) linked?.keep(bundled);
     served?.();
     return {
       url: `http://127.0.0.1:${port}/${page.entry}`,

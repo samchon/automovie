@@ -5,9 +5,12 @@ import * as path from "node:path";
 import { isProcessAlive } from "../file/isProcessAlive";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
+import { hasBundleInputs } from "./hasBundleInputs";
+import { recordBundleInputs } from "./recordBundleInputs";
 
 /**
- * Write the page program of a production that links packages to their sources.
+ * Write the page program of a production that links packages to their sources,
+ * or take the one that an earlier run bundled from the same sources.
  *
  * Vite pre-bundles installed packages but serves a linked one file by file,
  * which for the whole SDK is thousands of requests a page (Vite, "Dependency
@@ -18,8 +21,10 @@ import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
  * its path a second instance.
  *
  * Vite keys its lasting cache by the lockfile, which a source edit leaves as it
- * is, so the bundle belongs to one run. A run removes the programs of runs whose
- * process has ended without doing so.
+ * is. A program therefore keeps the state of the files it was bundled from, and
+ * the next run takes it only while they stand as they were. Vite never writes
+ * into a bundle that it takes again, so any number of runs may share one. A
+ * program without a present bundle is removed once no process uses it.
  *
  * @param root The production's folder.
  * @param module The subject module, relative to `root`.
@@ -30,37 +35,86 @@ export function writeLinkedDrawProgram(
   module: string,
   script: (specifier: string) => string,
 ): ILinkedDrawProgram {
+  const started: number = Date.now();
   const packages: string = path.join(
     readProductionLayout(root).cache("draw"),
     "node_modules",
   );
+  const run: string = `${process.pid}-${randomUUID()}`;
+  // Every program stands equally deep, so one text serves each of them.
+  const text: string = script(
+    path
+      .relative(path.join(packages, run), path.resolve(root, module))
+      .split(path.sep)
+      .join("/"),
+  );
   fs.mkdirSync(packages, { recursive: true });
+  let taken: string | undefined;
   for (const name of fs.readdirSync(packages)) {
-    const pid: string | undefined = /^draw-program-(\d+)-/u.exec(name)?.[1];
-    if (pid !== undefined && !isProcessAlive(Number(pid)))
-      removeFolder(path.join(packages, name));
+    const folder: string = path.join(packages, name);
+    const present: boolean = hasBundleInputs(folder);
+    // Another subject module of the production has a program of its own.
+    if (present && fs.readFileSync(path.join(folder, PROGRAM), "utf8") !== text)
+      continue;
+    if (present && taken === undefined) {
+      fs.writeFileSync(path.join(folder, `${USER}${run}`), "");
+      taken = name;
+    } else if (!isUsed(folder)) removeFolder(folder);
   }
-  const name: string = `draw-program-${process.pid}-${randomUUID()}`;
+
+  const name: string = taken ?? `${NAME}${run}`;
   const folder: string = path.join(packages, name);
-  fs.mkdirSync(folder);
-  fs.writeFileSync(
-    path.join(folder, "package.json"),
-    JSON.stringify({ name, main: "index.js" }),
-  );
-  fs.writeFileSync(
-    path.join(folder, "index.js"),
-    script(
-      path
-        .relative(folder, path.resolve(root, module))
-        .split(path.sep)
-        .join("/"),
-    ),
-  );
+  if (taken === undefined) {
+    fs.mkdirSync(folder);
+    fs.writeFileSync(
+      path.join(folder, "package.json"),
+      JSON.stringify({ name, main: PROGRAM }),
+    );
+    fs.writeFileSync(path.join(folder, PROGRAM), text);
+  }
+  let kept: boolean = false;
   return {
     name,
     cacheDir: path.join(folder, ".vite"),
-    remove: (): void => removeFolder(folder),
+    keep: (files: readonly string[]): void => {
+      // The program itself is compared by its text.
+      const own: string = fs.realpathSync.native(folder) + path.sep;
+      kept = recordBundleInputs(
+        folder,
+        files.filter((file: string): boolean => !file.startsWith(own)),
+        started,
+      );
+    },
+    remove: (): void => {
+      if (taken !== undefined)
+        fs.rmSync(path.join(folder, `${USER}${run}`), { force: true });
+      else if (!kept) removeFolder(folder);
+    },
   };
+}
+
+/** The package that a run writes, followed by its process and a random name. */
+const NAME: string = "draw-program-";
+
+/** The mark of a run in a package that another run wrote, followed by the same. */
+const USER: string = "run-";
+
+/** The module of the package. */
+const PROGRAM: string = "index.js";
+
+/** Whether the process that wrote a program, or one that took it, still runs. */
+function isUsed(folder: string): boolean {
+  return [path.basename(folder), ...fs.readdirSync(folder)].some(
+    (name: string): boolean => {
+      const prefix: string | undefined = [NAME, USER].find((prefix) =>
+        name.startsWith(prefix),
+      );
+      return (
+        prefix !== undefined &&
+        isProcessAlive(Number.parseInt(name.slice(prefix.length), 10))
+      );
+    },
+  );
 }
 
 /**
