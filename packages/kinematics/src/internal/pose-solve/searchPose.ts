@@ -63,8 +63,9 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
         if (next.misses[held]!.most >= warmed.misses[held]!.most) break;
         warmed = next;
       }
-      if (comparePoses(warmed, begun, gathered) && clearSweep(problem, begun.pose, warmed.pose))
-        begun = warmed;
+      // A pin follows a curved path in joint space. Judge its restored pose
+      // here, as a straight interpolation of the angles would break the pin.
+      if (comparePoses(warmed, begun, gathered)) begun = warmed;
     }
   }
 
@@ -120,7 +121,7 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   return { ...best, rounds: first.rounds + second.rounds };
 }
 
-/** Certify the entire move to a new start, including pairs omitted as distant at either end. */
+/** Certify a range restart against kept pairs, including those distant at either end. */
 function clearSweep(
   problem: IPoseProblem,
   from: IAutoMovieResolvedPose,
