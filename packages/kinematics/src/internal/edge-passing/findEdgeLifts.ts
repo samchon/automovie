@@ -227,7 +227,7 @@ export function findEdgeLifts(
       )
         return false;
       const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
-      return start <= middle && middle <= end && holdsSame(number, relation) && keepsDown(number, relation, moving);
+      return start <= middle && middle <= end && holdsSame(number, relation) && keepsDown(number, relation, moving, contact, edge === "end" ? "right" : "left");
     });
     return isHeld ? null : gap;
   }
@@ -237,9 +237,9 @@ export function findEdgeLifts(
    *
    * One that holds place and turns does so wherever its own frame is. One that leaves a turn open
    * does so only at the same point of the body, as a heel rises over toes that stay. Along the ground
-   * it may leave the place open, as long as both have the same normal.
+   * it may leave the place open, as long as both have the same normal there.
    */
-  function keepsDown(one: number, other: number, moving: 0 | 1): boolean {
+  function keepsDown(one: number, other: number, moving: 0 | 1, contact: number, outside: AutoMovieCompilerSide): boolean {
     const hold: ReturnType<typeof holdOf> = holdOf(staging, one);
     const holds = (name: (typeof Reading.DIRECTION_NAMES)[number]): boolean => {
       const type: string | undefined = hold[name]?.type;
@@ -252,15 +252,15 @@ export function findEdgeLifts(
     const own: IAutoMovieResolvedFrame | undefined = frames!.find((frame) => bodyOf(frame) === body);
     const under: IAutoMovieResolvedFrame | undefined = frames!.find((frame) => frame !== own);
     const point: IAutoMovieResolvedFrame = theirs![moving]!;
-    const ground: IAutoMovieResolvedFrame = theirs![1 - moving]!;
-    if (own?.type !== "fixed" || under?.type !== "fixed" || point.type !== "fixed" || ground.type !== "fixed") return false;
+    if (own?.type !== "fixed" || under === undefined || point.type !== "fixed") return false;
     if (own.link !== point.link || AutoMovieGeometryVector3.distance(own.transform.position, point.transform.position) > distance)
       return false;
     if (holds("x") && holds("z")) return true;
-    const [first, second] = [under, ground].map(({ transform: { rotation } }) =>
+    const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [under, theirs![1 - moving]!], contact, outside);
+    if (!read.success) return false;
+    const [first, second] = read.value.map(({ at: { rotation } }) =>
       AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }));
-    return under.link === ground.link &&
-      (AutoMovieGeometryVector3.angleBetween(first!, second!) * 180) / Math.PI <= staging.staging.tolerance.angle;
+    return (AutoMovieGeometryVector3.angleBetween(first!, second!) * 180) / Math.PI <= staging.staging.tolerance.angle;
   }
 
   /** Whether two relations are between the same bodies. What holds a carried thing elsewhere may lift it. */

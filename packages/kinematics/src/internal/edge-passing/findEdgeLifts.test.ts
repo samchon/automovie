@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingBody, IAutoMovieStagingRelation, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieStagingBody, IAutoMovieStagingRelation, IAutoMovieStagingResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -49,9 +49,15 @@ const RESTS: readonly {
 ];
 
 describe("What is asked to rise behind a contact", (): void => {
-  test.each(RESTS)("a tip that $title is lifted: $lifted", ({ hold, behind = 0, tilt = 0, lifted }): void => {
+  // The ground is named by itself, or as the place that it had at the begin.
+  test.each(RESTS.flatMap((rest) => [{ ...rest, kept: false }, { ...rest, kept: true }]))("a tip that $title is lifted: $lifted, its ground from an earlier moment: $kept", ({
+    hold, behind = 0, tilt = 0, lifted, kept,
+  }): void => {
     for (const { reach, body } of LIMBS) {
-      const point = (back: number, turn: number) => offsetFrom(onBody("ground", "floor"), { x: 0, y: 0, z: reach - back }, turnBy("z", turn));
+      const point = (back: number, turn: number): IAutoMovieFrameReference => {
+        const place: IAutoMovieFrameReference = offsetFrom(onBody("ground", "floor"), { x: 0, y: 0, z: reach - back }, turnBy("z", turn));
+        return kept ? { type: "held", frame: place, at: atMoment("begin") } : place;
+      };
       const back: number = behind * (reach === 2 ? 1 : 0.2);
       const contact: IAutoMovieStagingRelation = {
         type: "relation", id: "step", meet: "frames", during: spanOf(atMoment("begin"), atMoment("lands")),
