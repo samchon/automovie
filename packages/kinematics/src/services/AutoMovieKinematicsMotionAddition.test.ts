@@ -17,6 +17,7 @@ import { describe, test } from "vitest";
 
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { clockSeconds } from "../internal/test/clockSeconds";
 import { drawCurve } from "../internal/test/drawCurve";
 import { drawRig } from "../internal/test/drawRig";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
@@ -33,8 +34,7 @@ import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
 import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
-const evaluate = (curve: IAutoMovieStagedCurve | null | undefined, second: number): number => {
-  if (!curve) return Number.NaN;
+const evaluate = (curve: IAutoMovieStagedCurve, second: number): number => {
   const piece: number = Math.max(0, curve.times.subarray(0, -1).filter((time) => time <= second).length - 1);
   const u: number = second - (curve.times[piece] ?? 0);
   return [0, 1, 2, 3].reduce((sum, power) => sum + (curve.coefficients[4 * piece + power] ?? 0) * u ** power, 0);
@@ -67,8 +67,10 @@ describe("Additions over a movement", (): void => {
       })),
     }));
     const flex: number = (staging.bodies[1]?.rig.coordinates ?? []).findIndex((one) => one.of === "loin" && one.axis === "flex");
+    // Only pieces to which something is added are given back. Without one the coordinate keeps its rest.
     const curve = pieces.find((one) => one.body === 1)?.coordinates[flex];
-    return (second) => evaluate(curve, second);
+    const { rest } = staging.bodies[1]!.rig.coordinates[flex]!;
+    return (second) => (curve ? evaluate(curve, second) : rest);
   };
 
   test("two waves sum up in either order", (): void => {
@@ -104,7 +106,7 @@ describe("Additions over a movement", (): void => {
     const seconds: readonly number[] = [0.2, 1.1, 2.7];
     for (const at of seconds) assert.equal(one(at), same(at));
     assert.ok(seconds.some((at) => Math.abs(one(at) - other(at)) > 1e-6));
-    for (const at of seconds) assert.ok(Number.isNaN(none(at)) || none(at) === 0);
+    for (const at of seconds) assert.ok(none(at) === 0);
   });
 
   test("a decay follows its formula", (): void => {
@@ -362,7 +364,7 @@ describe("Laws over a chain of hinges", (): void => {
       const swing: number = (Math.exp(-damping * omega * since) * Math.sin(root * since)) / root;
       assert.ok(Math.abs(evaluateStagedCurve(frames[0]!.move, second)[1]! - along * swing) <= (along * 1.001e-3) / omega);
     }
-    const never = ask(Number.NaN).answer;
+    const never = ask(clockSeconds(0, 4, null)[2]!).answer;
     assert.deepEqual(acceptStaged(never).frames, []);
     assert.deepEqual(warned(never), []);
   });
@@ -381,7 +383,7 @@ describe("Laws over a chain of hinges", (): void => {
     ];
     for (const [kept, bad, kind, end] of cases) {
       const ask = (additions: readonly Addition[]): layAdditions.ILaid =>
-        layAdditions({ rig: drawRig([-1, 0, 1, 2]), end, additions, instants: { stop: end, never: Number.NaN }, below: { 2: drawCurve(prepareDraw(3), "scalar", [0, end]) } });
+        layAdditions({ rig: drawRig([-1, 0, 1, 2]), end, additions, instants: { stop: end, never: clockSeconds(0, end, null)[2]! }, below: { 2: drawCurve(prepareDraw(3), "scalar", [0, end]) } });
       const [mixed, plain] = [ask([...kept, bad]), ask(kept)];
       const told = refuseStaged(mixed.answer);
       assert.deepEqual(told.map((one) => one.kind), [kind]);
