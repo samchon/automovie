@@ -15,7 +15,8 @@ import { readAnimationTimes } from "./readAnimationTimes";
 import { readAnimationValues } from "./readAnimationValues";
 
 /**
- * Reads one animation channel as a track that owns its times and values.
+ * Reads one animation channel as a track that owns its values and shares its key times
+ * with the channels on the same clock.
  *
  * A channel on a node with a matrix still moves that part of the node, which the
  * format forbids, so a finding says it.
@@ -26,6 +27,7 @@ export function readAnimationChannel({
   path,
   samplers,
   samplerPath: samplersPath,
+  clocks,
   moved,
   findings,
 }: IReadAnimationChannelProps): IAutoMovieTrack {
@@ -67,11 +69,10 @@ export function readAnimationChannel({
     `${samplerPath}.interpolation`,
     findings,
   );
-  const times: number[] = readAnimationTimes(
-    source,
-    sampler.input,
-    `${samplerPath}.input`,
-  );
+  const times: number[] =
+    clocks.get(sampler.input) ??
+    readAnimationTimes(source, sampler.input, `${samplerPath}.input`);
+  clocks.set(sampler.input, times);
   const node: Record<string, unknown> = object(
     nodes[nodeIndex],
     `nodes[${nodeIndex}]`,

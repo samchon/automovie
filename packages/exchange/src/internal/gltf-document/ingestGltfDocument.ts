@@ -4,6 +4,7 @@ import type {
   IAutoMovieTrack,
 } from "@automovie/interface";
 import type {
+  Accessor,
   Animation,
   AnimationChannel,
   Camera,
@@ -77,6 +78,7 @@ export function ingestGltfDocument(
   const clips: IAutoMovieClip[] = root
     .listAnimations()
     .map((anim: Animation, i: number): IAutoMovieClip => {
+      const clocks: Map<Accessor, number[]> = new Map();
       const tracks: IAutoMovieTrack[] = anim
         .listChannels()
         .flatMap((
@@ -89,6 +91,7 @@ export function ingestGltfDocument(
               toTrack(
                 channel,
                 idByNode,
+                clocks,
                 `animations[${i}].channels[${place}]`,
                 findings,
               ),

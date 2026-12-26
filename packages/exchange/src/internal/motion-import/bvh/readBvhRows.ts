@@ -14,7 +14,8 @@ import type { IReadBvhRowsProps } from "./IReadBvhRowsProps";
 import { convertBvhScale } from "./convertBvhScale";
 
 /**
- * Reads the motion rows as one linear track for each moved part of a joint.
+ * Reads the motion rows as one linear track for each moved part of a joint. All tracks
+ * share the one list of row times.
  *
  * Every row enters whole or not at all. The first one that cannot be read ends the
  * motion, with a finding.
@@ -141,7 +142,7 @@ export function readBvhRows(props: IReadBvhRowsProps): IAutoMovieTrack[] {
     `Only the whole rows before it were read.`,
   );
   if (times.length === 0) return [];
-  for (const track of tracks) track.times = times.slice();
+  for (const track of tracks) track.times = times;
   return tracks;
 }
 

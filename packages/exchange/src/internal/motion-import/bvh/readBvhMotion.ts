@@ -128,9 +128,10 @@ export function readBvhMotion(
         path: "Frame Time",
         reason: `${step} seconds for each row exceed any clock. Thirty rows a second were assumed.`,
       });
-      for (const track of tracks)
-        track.times =
-          times.map((_: number, row: number): number => row * FRAME_TIME);
+      const assumed: number[] = times.map(
+        (_: number, row: number): number => row * FRAME_TIME,
+      );
+      for (const track of tracks) track.times = assumed;
     }
     return [
       {

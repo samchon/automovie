@@ -83,7 +83,7 @@ function single(
 }
 
 describe("readGltfTakes", (): void => {
-  test("keeps cubic tangents, step samples and shared clocks detached", (): void => {
+  test("keeps cubic tangents and step samples detached from the file, and shares a clock among its tracks", (): void => {
     const { structure, payload }: ITakeFixture = fixture();
     const findings: IAutoMovieGltfInspection.IFinding[] = [];
     const take: IAutoMovieClip = readGltfTakes(structure, findings)[0]!;
@@ -94,10 +94,9 @@ describe("readGltfTakes", (): void => {
       { channel: { kind: "node", node: "node_1", path: "rotation" }, times: [0, 1], values: [0, 0, 0, 1, 0, 0, 0, 1], interpolation: "linear" },
     ]);
     assert.deepEqual(findings, []);
-    take.tracks[0]!.times[0] = 8;
     payload.setFloat32(4, 6, true);
-    assert.deepEqual(take.tracks[1]!.times, [0, 1]);
-    assert.deepEqual(take.tracks[2]!.times, [0, 1]);
+    assert.deepEqual(take.tracks[0]!.times, [0, 1]);
+    assert.deepEqual(take.tracks.map(({ times }): boolean => times === take.tracks[0]!.times), [true, true, true]);
   });
 
   test("keeps the order of the clips and gives each its own samples", (): void => {

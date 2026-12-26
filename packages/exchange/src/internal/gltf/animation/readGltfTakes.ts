@@ -13,10 +13,10 @@ import { readGltfClipDuration } from "./readGltfClipDuration";
 /**
  * Reads each animation as one clip of node tracks, in source order.
  *
- * Every track owns its times and values. A channel that breaks the format, or that
- * moves no node property, as an extension may declare, is left out with a finding.
- * Weights are kept for a node without morph targets too, because a motion file may
- * leave the mesh out.
+ * Every track owns its values, and the tracks of a clip on one clock share its key
+ * times. A channel that breaks the format, or that moves no node property, as an
+ * extension may declare, is left out with a finding. Weights are kept for a node without
+ * morph targets too, because a motion file may leave the mesh out.
  *
  * @reference Khronos glTF 2.0 specification, section 3.11 "Animations".
  */
@@ -48,6 +48,7 @@ export function readGltfTakes(
         [],
         "No channel finds its keys.",
       );
+      const clocks: Map<unknown, number[]> = new Map();
       const moved: Set<string> = new Set<string>();
       const tracks: IAutoMovieTrack[] = channels.flatMap(
         (channel: unknown, place: number): IAutoMovieTrack[] =>
@@ -60,6 +61,7 @@ export function readGltfTakes(
                 path: `${path}.channels[${place}]`,
                 samplers,
                 samplerPath: `${path}.samplers`,
+                clocks,
                 moved,
                 findings,
               }),
