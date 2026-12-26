@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { PQ } from "./PQ";
 import { SCREEN_VIEW } from "./SCREEN_VIEW";
@@ -50,6 +50,33 @@ describe("packHalfFloatPixels and encodeDeepPng", (): void => {
       false,
     );
     assert.notEqual(readU16LE(fine, 0), readU16LE(fine, 4));
+  });
+
+  test("quantizes each value of a picture once, with the code of its formula", (): void => {
+    const encode = vi.spyOn(PQ, "encode");
+    try {
+      const pixel: readonly number[] = [0.25, 1, 5, 0.5];
+      const packed: Uint8Array = packHalfFloatPixels(
+        halvesOf([...pixel, ...pixel, ...pixel]),
+        3,
+        1,
+        1,
+        "pq",
+        false,
+      );
+      assert.equal(encode.mock.calls.length, 3);
+      const code = (light: number): number =>
+        Math.round(PQ.encode(light * SCREEN_VIEW.white) * 65_535);
+      const expected: readonly number[] = [code(0.25), code(1), code(5), 32_768];
+      for (let at: number = 0; at < 12; ++at)
+        assert.equal(readU16LE(packed, at), expected[at % 4], `${at}`);
+
+      encode.mockClear();
+      packSrgbBytesToDeep(new Uint8Array(4 * 1_000).fill(200), "pq");
+      assert.ok(encode.mock.calls.length <= 256, `${encode.mock.calls.length}`);
+    } finally {
+      encode.mockRestore();
+    }
   });
 
   test("preserves light above white in 16-bit HLG with BT.2408 reference white at 75 percent", (): void => {

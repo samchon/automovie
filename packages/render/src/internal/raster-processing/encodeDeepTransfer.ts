@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
-import { PQ } from "./PQ";
 import { SCREEN_VIEW } from "./SCREEN_VIEW";
+import { encodePqCode } from "./encodePqCode";
 
 /**
  * Encode one pixel of straight-alpha linear light (for `"pq"` / `"hlg"`, where
@@ -20,14 +20,18 @@ export function encodeDeepTransfer(
   target: Uint8Array,
   offset: number,
 ): void {
+  const ea: number = Math.min(1, Math.max(0, a));
+  writeU16LE(target, offset + 6, Math.round(ea * 65_535));
+  if (encoding === "pq") {
+    writeU16LE(target, offset, encodePqCode(r));
+    writeU16LE(target, offset + 2, encodePqCode(g));
+    writeU16LE(target, offset + 4, encodePqCode(b));
+    return;
+  }
   let er: number;
   let eg: number;
   let eb: number;
-  if (encoding === "pq") {
-    er = PQ.encode(Math.min(10_000, Math.max(0, r * SCREEN_VIEW.white)));
-    eg = PQ.encode(Math.min(10_000, Math.max(0, g * SCREEN_VIEW.white)));
-    eb = PQ.encode(Math.min(10_000, Math.max(0, b * SCREEN_VIEW.white)));
-  } else if (encoding === "hlg") {
+  if (encoding === "hlg") {
     const dr: number = Math.max(0, (r * SCREEN_VIEW.white) / SCREEN_VIEW.peak);
     const dg: number = Math.max(0, (g * SCREEN_VIEW.white) / SCREEN_VIEW.peak);
     const db: number = Math.max(0, (b * SCREEN_VIEW.white) / SCREEN_VIEW.peak);
@@ -41,11 +45,9 @@ export function encodeDeepTransfer(
     eg = Math.min(1, Math.max(0, g));
     eb = Math.min(1, Math.max(0, b));
   }
-  const ea: number = Math.min(1, Math.max(0, a));
   writeU16LE(target, offset, Math.round(er * 65_535));
   writeU16LE(target, offset + 2, Math.round(eg * 65_535));
   writeU16LE(target, offset + 4, Math.round(eb * 65_535));
-  writeU16LE(target, offset + 6, Math.round(ea * 65_535));
 }
 
 /** Rec. ITU-R BT.2100-2 Table 5 HLG opto-electronic transfer function. */

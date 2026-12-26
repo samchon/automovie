@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { encodeDeepTransfer } from "./encodeDeepTransfer";
+import { encodePqCode } from "./encodePqCode";
 
 /**
  * Average each `factor`-by-`factor` block of RGBA16F half-float texels and pack
@@ -45,6 +46,10 @@ export function packHalfFloatPixels(
   // Fast path for GPU-downsampled, already top-down straight-alpha frames.
   if (factor === 1 && !flipY && !premultiplied) {
     const pixelCount: number = outWidth * outHeight;
+    if (encoding === "pq") {
+      packPqHalves(halves, target);
+      return target;
+    }
     for (let i: number = 0; i < pixelCount; ++i) {
       const src: number = i * 4;
       encodeDeepTransfer(
@@ -108,4 +113,28 @@ export function packHalfFloatPixels(
     }
   }
   return target;
+}
+
+/**
+ * Encode texels that nothing averages. The quantizer takes each channel alone,
+ * and a half has 65,536 values, so each value met is encoded once.
+ */
+function packPqHalves(halves: Uint16Array, target: Uint8Array): void {
+  // -1 is a value not met yet.
+  const codes: Int32Array = new Int32Array(65_536).fill(-1);
+  for (let at: number = 0; at < halves.length; ++at) {
+    const half: number = halves[at]!;
+    let code: number;
+    if (at % 4 === 3)
+      code = Math.round(
+        Math.min(1, Math.max(0, THREE.DataUtils.fromHalfFloat(half))) * 65_535,
+      );
+    else {
+      if (codes[half] === -1)
+        codes[half] = encodePqCode(THREE.DataUtils.fromHalfFloat(half));
+      code = codes[half]!;
+    }
+    target[2 * at] = code & 255;
+    target[2 * at + 1] = code >>> 8;
+  }
 }

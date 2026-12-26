@@ -1,5 +1,6 @@
 import { decodeSrgb } from "./decodeSrgb";
 import { encodeDeepTransfer } from "./encodeDeepTransfer";
+import { encodePqCode } from "./encodePqCode";
 
 /**
  * Convert top-down 8-bit straight-alpha sRGB RGBA bytes (4 bytes per pixel)
@@ -28,12 +29,30 @@ export function packSrgbBytesToDeep(
     }
     return target;
   }
-  for (let src: number = 0, dst: number = 0; src < bytes.length; src += 4, dst += 8) {
-    const r: number = decodeSrgb(bytes[src]! / 255);
-    const g: number = decodeSrgb(bytes[src + 1]! / 255);
-    const b: number = decodeSrgb(bytes[src + 2]! / 255);
-    const a: number = bytes[src + 3]! / 255;
-    encodeDeepTransfer(r, g, b, a, encoding, target, dst);
+  const light: Float64Array = Float64Array.from(
+    { length: 256 },
+    (_: unknown, byte: number): number => decodeSrgb(byte / 255),
+  );
+  if (encoding === "pq") {
+    // The quantizer takes each channel alone, so a byte has one code.
+    const codes: Uint16Array = Uint16Array.from(light, encodePqCode);
+    for (let at: number = 0; at < bytes.length; ++at) {
+      const byte: number = bytes[at]!;
+      const code: number = at % 4 === 3 ? byte * 257 : codes[byte]!;
+      target[2 * at] = code & 255;
+      target[2 * at + 1] = code >>> 8;
+    }
+    return target;
   }
+  for (let src: number = 0, dst: number = 0; src < bytes.length; src += 4, dst += 8)
+    encodeDeepTransfer(
+      light[bytes[src]!]!,
+      light[bytes[src + 1]!]!,
+      light[bytes[src + 2]!]!,
+      bytes[src + 3]! / 255,
+      encoding,
+      target,
+      dst,
+    );
   return target;
 }
