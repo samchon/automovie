@@ -14,6 +14,7 @@ import type { AutoMovieKinematicsApproachLaying } from "../../services/AutoMovie
 import { AutoMovieKinematicsCoordinateTolerance } from "../../services/AutoMovieKinematicsCoordinateTolerance";
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { rollingEnds } from "../contact-resting/rollingEnds";
+import { cutCurve } from "../curve-writing/cutCurve";
 import { overwriteCurve } from "../curve-writing/overwriteCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { findingsOf } from "../finding-placing/findingsOf";
@@ -41,6 +42,7 @@ import { reuseCurves } from "../piece-joining/reuseCurves";
 import { basesAt } from "../root-carrying/basesAt";
 import { rampAt } from "../root-carrying/rampAt";
 import { rootSections } from "../root-carrying/rootSections";
+import { borderSpeed } from "../schedule-setting/borderSpeed";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { nameSecond } from "../staging-opening/nameSecond";
 import type { IApproachPlan } from "./IApproachPlan";
@@ -130,7 +132,7 @@ export function layApproaches(
     const next: readonly IPosedTarget[] = lessAll(added, targets);
     const between: readonly IPassedPose[] = lessPassed(added, passed);
     const isSame: boolean =
-      next.every(({ knot, second }, index) => isSamePose(staging, lengthAt(second), knot.pose, led[index]!.knot.pose)) &&
+      next.every((one, index) => isSamePose(staging, lengthAt(one.second), comingTo(one), comingTo(led[index]!))) &&
       between.every(({ pose, second }, index) => isSamePose(staging, lengthAt(second), pose, drawn[index]!.pose));
     if (isSame) {
       held.release();
@@ -147,15 +149,17 @@ function lessAll(
   targets: readonly IPosedTarget[],
 ): readonly IPosedTarget[] {
   return targets.map((target): IPosedTarget => {
-    const pose: IAutoMovieResolvedPose = lessAdded(
-      added,
-      target.knot.pose,
-      target.second,
-    );
-    return pose === target.knot.pose
+    const { second, knot } = target;
+    const pose: IAutoMovieResolvedPose = lessAdded(added, knot.pose, second);
+    return pose === knot.pose
       ? target
-      : { ...target, knot: { ...target.knot, pose } };
+      : { ...target, knot: { ...knot, pose, ...(knot.before && { before: lessAdded(added, knot.before, second) }) } };
   });
+}
+
+/** The pose of a target with the rates with which a way comes to it. */
+function comingTo({ knot: { pose, before } }: IPosedTarget): IAutoMovieResolvedPose {
+  return before ?? pose;
 }
 
 /** The poses on the ways as these have to pass them. */
@@ -418,7 +422,7 @@ function layOnce(
         if (freedom === "root") continue;
         const { target, time } = own.at(-1)!;
         const { second } = targets[target]!;
-        const valueAt = (number: number): IAutoMovieResolvedPose.IBody => targets[number]!.knot.pose.bodies.find(
+        const valueAt = (number: number): IAutoMovieResolvedPose.IBody => comingTo(targets[number]!).bodies.find(
           (one) => one.body === body,
         )!;
         const there: IAutoMovieResolvedPose.IBody = valueAt(target);
@@ -452,7 +456,7 @@ function layOnce(
             all,
           ): AutoMovieKinematicsApproachLaying.ITarget => ({
             second: targets[target]!.second,
-            pose: { bodies: targets[target]!.knot.pose.bodies.filter((one) => one.body === body) },
+            pose: { bodies: comingTo(targets[target]!).bodies.filter((one) => one.body === body) },
             // One that lies before this way belongs to another body, which sets off earlier for the same target.
             through: passed
               .filter((one) => one.target === target && one.statement === statement && one.second > (k === 0 ? begin : targets[all[k - 1]!.target]!.second))
@@ -504,6 +508,8 @@ function layOnce(
         const own: IApproachPlan = group.find(
           (plan) => plan.freedom === freedom,
         )!;
+        // What the way would do behind a touch is not played.
+        if (one.second > (touchOf(own) ?? Infinity)) continue;
         const named = freedom === "root" ? null : rig.coordinates[freedom]!;
         beyond.push({
           statement: own.meets[Math.max(0, one.target)]!.statement,
@@ -544,6 +550,7 @@ function layOnce(
         start: begin,
         end: Math.max(begin, plan.until),
       };
+      const touch: number | null = touchOf(plan);
       const write = (
         kind: IAutoMovieStagedCurve["kind"],
         before: IAutoMovieStagedCurve | null,
@@ -552,7 +559,7 @@ function layOnce(
       ): IAutoMovieStagedCurve => overwriteCurve({
         kind,
         before,
-        curve,
+        curve: curve === null || touch === null ? curve : cutCurve(curve, time.start, touch),
         values,
         time,
         life,
@@ -701,6 +708,14 @@ function layOnce(
     ? { success: true, value: { movement: all.value, beyond } }
     : all;
 
+  /** The second at which a contact stops the last way of a freedom, or `null` where the way runs out by itself. */
+  function touchOf({ meets }: IApproachPlan): number | null {
+    const last: IApproachPlan.IMeet | undefined = meets.at(-1);
+    if (last === undefined) return null;
+    const { second } = targets[last.target]!;
+    return (borderSpeed(staging.statements[last.statement]!, schedule.seconds, second, "left") ?? 0) === 0 ? null : second;
+  }
+
   /** The state from which a list sets off. */
   function stateAt(
     body: number,
@@ -801,9 +816,11 @@ function layOnce(
       posed !== undefined &&
       posed.rates !== null &&
       posed.rates.some((rate) => rate !== 0);
+    // Behind a touch it goes on as what holds it there, and not with the rate with which it came.
+    const isTouched: boolean = first?.knot.before !== undefined;
     const rates: Float64Array | null =
-      stands && !hasTargetRates
-        ? new Float64Array(values.length)
+      stands && (isTouched || !hasTargetRates)
+        ? (isTouched ? posed?.rates?.slice() : undefined) ?? new Float64Array(values.length)
         : ((begun ?? own).rates?.slice() ?? null);
     // Carry the incoming pose once, without adding the layer twice.
     if (carriedCoords.length > 0) {

@@ -15,10 +15,12 @@ import { statedBy } from "../joint-keeping/statedBy";
 import type { ITimed } from "../leg-solving/ITimed";
 import { findPieces } from "../pose-joining/findPieces";
 import { basesAt } from "../root-carrying/basesAt";
+import { borderSpeed } from "../schedule-setting/borderSpeed";
 import { countsOnSide } from "../schedule-setting/countsOnSide";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { holdsRootWhole } from "../solve-order/holdsRootWhole";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import { isMovedAnew } from "../span-correcting/isMovedAnew";
 import { blowsAt } from "../strike-resolving/blowsAt";
 import { strikeBodies } from "../strike-resolving/strikeBodies";
 import { waysOfRoot } from "../way-playing/waysOfRoot";
@@ -35,9 +37,12 @@ import { solveSecond } from "./solveSecond";
  * side needs: a blow arrives with its stated speed and stands behind it. One whose speed nobody states
  * comes with that of the movement below, because the thing that it strikes stops nothing before the touch.
  *
+ * A contact that states the speed of its touch or of its release has it on its outer side alone.
+ *
  * A rate that jumps in the movement below jumps by as much here, so a correction smooths no blow
- * that was played already. Where a second rigid holder has already taken hold, its uncorrected
- * velocity cannot give a jump to the body that the two holders have just brought to one rate.
+ * that was played already. What holds before the second takes up the part of the jump that would break it.
+ * Where a second rigid holder has already taken hold, its uncorrected velocity cannot give a jump to the
+ * body that the two holders have just brought to one rate.
  * Likewise, a release into free space changes the reference frame, not the solved world rate.
  *
  * A base that starts or ends at the contact supplies the rate on its free side.
@@ -91,54 +96,53 @@ export function rateSides(
   const struck: ReadonlySet<number> = strikeBodies(timed, second);
   const ending: number[] = left!.filter((one) => !right!.includes(one));
   const starting: number[] = right!.filter((one) => !left!.includes(one));
-  const differ: boolean = ending.length > 0 && starting.length > 0;
+  // A speed that is stated for the border of a contact belongs to the side on which nothing of it holds yet or any more.
+  const isSpoken: boolean = active.some((one) => (["left", "right"] as const).some((side) =>
+    (borderSpeed(staging.statements[one]!, seconds, second, side) ?? 0) !== 0));
+  const differ: boolean = isSpoken || (ending.length > 0 && starting.length > 0);
   const isMet: boolean = (timed.touches ?? []).some(
     ({ relation }) => relation !== -1 && statementInterval(staging, seconds, relation).start === second,
   );
-  const before: IAutoMovieResolvedPose = addJump(
-    knot.pose,
-    below.value,
-    behind.value,
-    (body: number): boolean => {
-      if (isMet || ending.length === 0 || starting.length !== 0) return false;
-      const holder: number = findPieces(props.pieces, body, second, "right")?.holder ?? -1;
-      const prior = findPieces(props.pieces, body, second, "left")?.holder ?? -1;
-      if (prior === holder) return false;
-      if (holder >= 0 && (!left!.includes(holder) ||
-        !holdsRootWhole(staging, staging.statements[holder]!, body))) return false;
-      if (basesAt(staging, seconds, second).some((index) => {
-        const { statement, bodies } = staging.statements[index]!;
-        return statement.type === "base" && statement.root !== undefined && bodies[0] === body;
-      })) return false;
-      if (holder < 0) {
-        if (!ending.includes(prior)) return false;
-        const released = staging.statements[prior]!;
-        const { statement } = released;
-        if (statement.type !== "relation" || statement.meet !== "frames" ||
-          statement.end?.speed !== undefined) return false;
-        // strikeBodies includes every relation boundary, even a release with
-        // no impulse. Only a resolved strike can supply a separate jump here.
-        if (timed.struck && active.some((number) =>
-          timed.struck!.has(number) && staging.statements[number]!.bodies.includes(body),
-        )) return false;
-        // A frame can carry the origin even if a bearing permits the body
-        // to turn. Its release changes the basis of both world rates.
-        for (const axis of ["x", "y", "z"] as const) {
-          const held = statement.hold?.[axis];
-          if (held !== undefined && held.type !== "held" && held.type !== "kept") return false;
-        }
-        // An authored path can supply its own jump. Only the unheld rest
-        // loses the carrier's velocity solely by changing to the world frame.
-        return !waysOfRoot(timed, body).some(({ interval }) =>
-          interval.start <= second && second <= interval.end);
+  const changesHolder = (body: number): boolean => {
+    if (isMet || ending.length === 0 || starting.length !== 0) return false;
+    const holder: number = findPieces(props.pieces, body, second, "right")?.holder ?? -1;
+    const prior = findPieces(props.pieces, body, second, "left")?.holder ?? -1;
+    if (prior === holder) return false;
+    if (holder >= 0 && (!left!.includes(holder) ||
+      !holdsRootWhole(staging, staging.statements[holder]!, body))) return false;
+    if (basesAt(staging, seconds, second).some((index) => {
+      const { statement, bodies } = staging.statements[index]!;
+      return statement.type === "base" && statement.root !== undefined && bodies[0] === body;
+    })) return false;
+    if (holder < 0) {
+      if (!ending.includes(prior)) return false;
+      const released = staging.statements[prior]!;
+      const { statement } = released;
+      if (statement.type !== "relation" || statement.meet !== "frames" ||
+        statement.end?.speed !== undefined) return false;
+      // strikeBodies includes every relation boundary, even a release with
+      // no impulse. Only a resolved strike can supply a separate jump here.
+      if (timed.struck && active.some((number) =>
+        timed.struck!.has(number) && staging.statements[number]!.bodies.includes(body),
+      )) return false;
+      // A frame can carry the origin even if a bearing permits the body
+      // to turn. Its release changes the basis of both world rates.
+      for (const axis of ["x", "y", "z"] as const) {
+        const held = statement.hold?.[axis];
+        if (held !== undefined && held.type !== "held" && held.type !== "kept") return false;
       }
-      return ending.some((index) => {
-        const resolved = staging.statements[index]!;
-        return resolved.frames.some((frame) => frame.type === "fixed" && frame.body === body) &&
-          holdsRootWhole(staging, resolved, body);
-      });
-    },
-  );
+      // An authored path can supply its own jump. Only the unheld rest
+      // loses the carrier's velocity solely by changing to the world frame.
+      return !waysOfRoot(timed, body).some(({ interval }) =>
+        interval.start <= second && second <= interval.end);
+    }
+    return ending.some((index) => {
+      const resolved = staging.statements[index]!;
+      return resolved.frames.some((frame) => frame.type === "fixed" && frame.body === body) &&
+        holdsRootWhole(staging, resolved, body);
+    });
+  };
+  const before: IAutoMovieResolvedPose = addJump(knot.pose, below.value, behind.value, changesHolder);
   const rate = (
     near: IAutoMovieResolvedPose,
     side: AutoMovieCompilerSide,
@@ -177,9 +181,10 @@ export function rateSides(
       : goes;
   }
   if (struck.size === 0 || (!differ && !isMet)) {
-    const common: ISolvedKnot = before === knot.pose ? knot : { ...knot, before };
-    if (struck.size === 0 || (ending.length === 0 && starting.length === 0))
-      return { success: true, value: common };
+    const jumped: IAutoMovieStagingResult<ISolvedKnot> = jumpUnderHolds();
+    if (!jumped.success) return jumped;
+    const { value: common } = jumped;
+    if (struck.size === 0 || (ending.length === 0 && starting.length === 0)) return jumped;
     const releasing: boolean = ending.length > 0;
     const side: AutoMovieCompilerSide = releasing ? "right" : "left";
     const bases: readonly number[] = basesAt(staging, seconds, second).filter(
@@ -208,7 +213,8 @@ export function rateSides(
       : statedBy(staging, continuing);
     const free: IStated = (body, freedom) =>
       stated(body, freedom) && contact(body, freedom) && !held(body, freedom);
-    const pose: IAutoMovieResolvedPose = releasing ? knot.pose : before;
+    const comes: IAutoMovieResolvedPose = common.before ?? common.pose;
+    const pose: IAutoMovieResolvedPose = releasing ? common.pose : comes;
     const base: IAutoMovieResolvedPose = releasing ? behind.value : below.value;
     let changed: boolean = false;
     const bodies = pose.bodies.map((one): IAutoMovieResolvedPose.IBody => {
@@ -236,8 +242,8 @@ export function rateSides(
     return {
       success: true,
       value: !changed ? common : releasing
-        ? { ...knot, before, pose: { bodies } }
-        : { ...knot, before: { bodies } },
+        ? { ...common, before: comes, pose: { bodies } }
+        : { ...common, before: { bodies } },
     };
   }
 
@@ -255,6 +261,27 @@ export function rateSides(
     success: true,
     value: { ...knot, pose: leaves.value, before: arrives.value },
   };
+
+  /**
+   * Put the jump of the movement below into the common rates, so that what holds before the second still does.
+   *
+   * The common rates serve the holds without that jump. Under a hold a joint cannot take it alone, so the left
+   * side is asked once more. What the correction then adds there goes on behind a hold that ends.
+   */
+  function jumpUnderHolds(): IAutoMovieStagingResult<ISolvedKnot> {
+    if (before === knot.pose) return { success: true, value: knot };
+    const asks = (numbers: readonly number[]): boolean => numbers.some((one) => staging.statements[one]!.rank !== null);
+    if (!asks(left!) || !knot.pose.bodies.some(({ body }) => isMovedAnew(staging, knot.pose, before, body)))
+      return { success: true, value: { ...knot, before } };
+    const all: ReadonlySet<number> = new Set(knot.pose.bodies.map(({ body }) => body));
+    const comes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(before, "left", all);
+    if (!comes.success) return comes;
+    if (ending.length === 0 || starting.length > 0)
+      return { success: true, value: { ...knot, before: comes.value } };
+    const on: IAutoMovieResolvedPose = addJump(comes.value, behind.value!, below.value!, changesHolder);
+    const goes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = asks(right!) ? rate(on, "right", all) : { success: true, value: on };
+    return goes.success ? { success: true, value: { ...knot, pose: goes.value, before: comes.value } } : goes;
+  }
 }
 
 /** The solids to keep apart without those of the bodies that are about to strike each other. */

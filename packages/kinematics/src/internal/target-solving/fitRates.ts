@@ -1,5 +1,6 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
@@ -13,11 +14,13 @@ import { sumAdded } from "../frame-adding/sumAdded";
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { rateAlong } from "../joint-keeping/rateAlong";
 import { statedUntil } from "../joint-keeping/statedUntil";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRateBound } from "../schedule-setting/IRateBound";
+import { borderSpeed } from "../schedule-setting/borderSpeed";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { nameSecond } from "../staging-opening/nameSecond";
@@ -46,6 +49,9 @@ import { speedAsked } from "./speedAsked";
  *
  * A frame that moves on does not wait for what meets it. So where a hold or a goal lasts on such a
  * frame the target has the rate of the frame, and an approach that is too short for it tells its miss.
+ *
+ * A contact that states the speed of its touch has it only until then. Its rates stand in `before`, and those of
+ * the pose are what the contact holds from then on.
  *
  * The speed is asked of the sum of the ways and the additions. The bound of a way so moves by the
  * rate of what is added to it.
@@ -106,10 +112,15 @@ export function fitRates(
   );
   if (!near.success) return near;
 
+  // The way ends with the speed of the touch. What holds from then on asks its own rate behind the second.
+  const isTouched: boolean = statements.some((statement) =>
+    (borderSpeed(staging.statements[statement]!, timed.schedule.seconds, second, "left") ?? 0) !== 0);
   const unit: string = `${staging.staging.id}/${nameSecond(timed, second)}/rates`;
   const solve = (
     at: ITimed,
     bound: IRateBound | null,
+    side: AutoMovieCompilerSide | null = isTouched ? "left" : null,
+    rated: IAutoMovieResolvedPose = near.value!,
   ): IAutoMovieStagingResult<ISolvedKnot> =>
     solveSecond(
       {
@@ -129,24 +140,23 @@ export function fitRates(
         stated: statedUntil(timed, second),
         solved: targets.map((one) => one.knot),
         needed: statements,
-        near: near.value,
+        near: rated,
         guess: knot.pose,
+        ...(side === null ? {} : { rated: side }),
         ...(bound === null ? {} : { rates: bound }),
       },
     );
+  const addedAt = (body: number, freedom: number): number => sumAdded(added, body, second, "left")?.rates[freedom] ?? 0;
   const summed: readonly IArrival[] = arrivals.map((one): IArrival => {
     const { body, freedom, way, most } = one;
     if (most === null || freedom === "root") return one;
-    return {
-      ...one,
-      most: most + Math.sign(way[0]!) * (sumAdded(added, body, second, "left")?.rates[freedom] ?? 0),
-    };
+    return { ...one, most: most + Math.sign(way[0]!) * addedAt(body, freedom) };
   });
   const isOver = (pose: IAutoMovieResolvedPose, one: IArrival): boolean => one.most !== null &&
     rateAlong(pose, one) > one.most;
   const bounded: IAutoMovieStagingResult<ISolvedKnot> = solve(
     timed,
-    summed.some(({ most }) => most !== null) ? boundOf(summed) : null,
+    boundOf(timed, summed, addedAt),
   );
   if (!bounded.success) return bounded;
   let answer: ISolvedKnot = bounded.value;
@@ -238,11 +248,21 @@ export function fitRates(
         : other)),
     });
   }
+  if (!isTouched) return { success: true, value: { target: { ...target, knot: answer }, plans: later } };
+  const behind: IAutoMovieStagingResult<ISolvedKnot> = solve(timed, null, "right", {
+    bodies: answer.pose.bodies.map((one) => ({ ...one, ...(target.open.some(({ body }) => body === one.body) && { velocity: STILL, rates: new Float64Array(one.values.length) }) })),
+  });
+  if (!behind.success) return behind;
   return {
     success: true,
-    value: { target: { ...target, knot: answer }, plans: later },
+    value: { target: { ...target, knot: { ...behind.value, before: answer.pose } }, plans: later },
   };
 }
+
+/** The speed of a body that stands. */
+const STILL: NonNullable<IAutoMovieResolvedPose.IBody["velocity"]> = {
+  linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 },
+};
 
 /** One target with its rates, and the plans with the begins that these need. */
 interface IFitted {
@@ -264,15 +284,36 @@ function roomBehind(
   return Math.max(0, way[0]! > 0 ? most - value : value - least);
 }
 
-/** Bound the rates along the ways alone. Against its way a freedom may arrive with any. */
-function boundOf(arrivals: readonly IArrival[]): IRateBound {
-  return (body, freedom) => {
-    const one: IArrival | undefined = arrivals.find(
-      (other) => other.body === body && other.freedom === freedom,
-    );
-    if (one === undefined || one.most === null) return null;
-    return one.way[0]! > 0 ? [-Infinity, one.most] : [-one.most, Infinity];
-  };
+/**
+ * Bound the rates with which the ways end.
+ *
+ * Along its way a freedom may have the most that its range allows. On either side it may have what its
+ * greatest acceleration allows. A cubic that starts at rest and goes the way `w` in the time `T` ends with the
+ * acceleration `(4 v T - 6 w) / T²` for a rate `v`. Its other end asks for less within these bounds. A way
+ * that breaks the limit already from rest to rest has no such rate, so it is not bounded by it.
+ *
+ * @param addedAt The rate of what is added to a freedom there.
+ */
+function boundOf(
+  { staging }: Pick<ITimed, "staging">,
+  arrivals: readonly IArrival[],
+  addedAt: (body: number, freedom: number) => number,
+): IRateBound | null {
+  const bounds = arrivals.flatMap(({ body, freedom, way: [way], seconds, most }) => {
+    if (freedom === "root") return [];
+    const ends: [least: number, most: number] = [-Infinity, Infinity];
+    if (most !== null) ends[way! > 0 ? 1 : 0] = way! > 0 ? most : -most;
+    const { id, rig } = staging.bodies[body]!;
+    const change: number = (coordinateLimits(id, rig, freedom).acceleration?.limit.value ?? Infinity) * seconds * seconds;
+    if (change < Infinity && 6 * Math.abs(way!) <= change) {
+      const added: number = addedAt(body, freedom);
+      ends[0] = Math.max(ends[0], added + (6 * way! - change) / (4 * seconds));
+      ends[1] = Math.min(ends[1], added + (6 * way! + change) / (4 * seconds));
+    }
+    return ends[0] === -Infinity && ends[1] === Infinity ? [] : [{ body, freedom, ends }];
+  });
+  if (bounds.length === 0) return null;
+  return (body, freedom) => bounds.find((one) => one.body === body && one.freedom === freedom)?.ends ?? null;
 }
 
 /**

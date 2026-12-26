@@ -3,6 +3,7 @@ import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
 import { resolveMeasures } from "../motion-measuring/resolveMeasures";
+import { borderSpeed } from "../schedule-setting/borderSpeed";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { askTie } from "../stated-ties/askTie";
 import type { AskedDirection } from "./AskedDirection";
@@ -48,14 +49,7 @@ export function askStatement(
     // those that rest at a chosen place ask for it there, and from then on for no slip like all others.
     const begins: boolean = meets && seconds[resolved.from] === second;
     const rests = begins ? (resolved.rests ?? null) : null;
-    // Just before it begins and just after it ends, both sides close in or part with the stated speed.
-    const speed: number = statement.type !== "relation"
-      ? 0
-      : side === "left" && seconds[resolved.from] === second
-        ? -(statement.begin?.speed ?? 0)
-        : side === "right" && seconds[resolved.to] === second
-          ? (statement.end?.speed ?? 0)
-          : 0;
+    const speed: number = borderSpeed(resolved, seconds, second, side) ?? 0;
     const wanted: readonly AskedDirection[] = asked.map(
       (one, axis: number): AskedDirection => {
         if (begins && (axis === 0 || axis === 2) && (rests?.[axis === 0 ? 0 : 1] ?? null) === null) return null;
