@@ -65,7 +65,7 @@ export function installModelSkin(
     {
       name: "human.skinArchive",
       execute: (current, key) => {
-        const result = bound(current, key);
+        const result = readBound(current, key.input);
         if (!result.success) return result;
         const { identity, data } = result.value;
         // The synchronous model API has no storage budget. The preparation queue
@@ -91,8 +91,31 @@ export function installModelSkin(
     const result: ReturnType<typeof bound> = bound(current, { input });
     return result.success ? { success: true, value: restore(result.value.data) } : result;
   }, factories);
-  // Only chart readers request material coordinates. Preserve the compact
-  // draw-only preparation for every other consumer.
+  // A drawing is the skin with its material coordinates left out, so one
+  // binding serves both and each answer carries the name of its preparation.
+  function readBound(
+    context: IAutoMovieCompilerQueryContext,
+    input: IPreparation,
+  ): IResult<IRegisteredBoundSkin> {
+    const result: IResult<IRegisteredBoundSkin> = bound(context, { input: withCharts(context, input) });
+    if (!result.success || input.construction.detail !== "draw") return result;
+    const { identity } = input;
+    const { data } = result.value;
+    const { model, revision } = data;
+    return {
+      ...result,
+      value: {
+        ...result.value,
+        identity,
+        data: {
+          ...data,
+          revision: identity,
+          coordinates: new Float64Array(0),
+          model: { ...model, id: model.id.replace(revision, identity), name: model.name?.replace(revision, identity) ?? null },
+        },
+      },
+    };
+  }
   function withCharts(
     context: IAutoMovieCompilerQueryContext,
     input: IPreparation,
@@ -146,9 +169,7 @@ export function installModelSkin(
     context: IAutoMovieCompilerQueryContext,
     input: IPreparation,
   ): IResult<IAutoMovieModelProducts.ISkin> {
-    const result: IResult<IRegisteredBoundSkin> = bound(context, {
-      input,
-    });
+    const result: IResult<IRegisteredBoundSkin> = readBound(context, input);
     if (!result.success) return result;
     const { data, joints, meshes, palette } = result.value;
     const prepared = restore(data);
@@ -319,7 +340,7 @@ export function installModelSkin(
   // The legs carry the skin of the hips. Below the crotch they part into two
   // outlines, which no torso reading accepts.
   const sections: IQueries["sections"] = (context, input) => {
-    const result = surface(context, { input });
+    const result = surface(context, { input: withCharts(context, input) });
     if (!result.success) return result;
     const { positions, indices, coordinates, owners } = result.value.mesh;
     return {
@@ -415,10 +436,9 @@ interface IQueries {
 const IMAGE_EDGE: number = 4096;
 
 function compile(
-  input: IPreparation,
+  { identity }: IPreparation,
   source: IRegisteredHumanConstruction.IPacked,
 ): IResult<IRegisteredBoundSkin> {
-  const { identity, construction } = input;
   let binding: ReturnType<typeof bindRegisteredHumanSkin>;
   try {
     binding = bindRegisteredHumanSkin(source, identity);
@@ -454,9 +474,6 @@ function compile(
       data: {
         ...rest,
         stages: [],
-        ...(construction.detail === "draw" && {
-          coordinates: new Float64Array(0),
-        }),
       },
       joints,
       meshes,

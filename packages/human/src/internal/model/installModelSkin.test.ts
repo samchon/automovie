@@ -554,6 +554,12 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.equal(c.mesh.positions[0], initial);
     assert.equal(c.mesh.colors![0], colour);
     assert.equal(repeated.model.id, first.model.id);
+    // A drawing without coordinates is the same binding under its own name.
+    const plain: ReturnType<typeof queries.skin> = queries.skin(context, draw);
+    assert.ok(plain.success);
+    assert.equal(plain.value.coordinates, null);
+    assert.deepEqual([plain.value.bind, plain.value.model.id], [draw.identity, `human.skin.${draw.identity}`]);
+    assert.deepEqual(plain.value.bodyMesh.positions, bodyMesh.positions);
     assert.equal(queries.executions("human.boundSkin"), 1);
     assert.equal(queries.executions("human.skinArchive"), 1);
     assert.equal(queries.executions("human.appearance"), 2);
