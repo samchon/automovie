@@ -225,6 +225,20 @@ describe("Movement of a common mass", (): void => {
     near(read(masses, 2.4)[1], 1.17, 1e-6, "height");
   });
 
+  test("a release without a destination does not aim back at a height when the staging ends", (): void => {
+    const off: number = 0.6;
+    for (const horizon of [1.4, 2.1]) {
+      const { masses } = alone({
+        bodies: Int32Array.of(0), wishes: [], start: rest(0, 1), end: null,
+        phases: [phase(0, 0, off, 72, [region(0, 0, 0.12)]), phase(1, off, horizon, 72, [])],
+      });
+      const flight = masses[1]!;
+      near(evaluateStagedCurve(flight.centre, off, 1)[1], 0, 1e-9, "release speed");
+      for (const elapsed of [0.1, 0.2])
+        near(read(masses, off + elapsed)[1], 1 - (FALL * elapsed * elapsed) / 2, 1e-9, "unforced descent");
+    }
+  });
+
   test("a leap leaves the ground with the speed that brings it to its landing", (): void => {
     const [off, on] = [0.8, 0.8 + 2 * Math.sqrt(0.6 / FALL)];
     const { masses } = alone({

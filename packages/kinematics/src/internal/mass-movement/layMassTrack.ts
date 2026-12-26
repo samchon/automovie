@@ -565,8 +565,11 @@ export function layMassTrack(
     let led: boolean = false;
     for (let one: number = last; one <= count; ++one) led ||= isAnchor(one);
     const flies: boolean = still.every(({ key: own }) => own === last || lawOf(own) === "free");
-    // With nothing to get to, a slide or a swing goes on with the speed that it comes with.
-    if (!led && !flies) return driveFrom(key, last, onward);
+    // The end of playback is not a landing. With neither a receiving
+    // support nor an airborne goal, keep the incoming speed and any push.
+    const released: boolean = last === count &&
+      still.every(({ key: own }) => own === key || wanted[own]!.length === 0);
+    if (!led && (!flies || released)) return driveFrom(key, last, onward);
 
     let place: Vector = aim(key, last);
     if (!led) {
