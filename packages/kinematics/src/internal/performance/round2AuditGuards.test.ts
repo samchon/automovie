@@ -430,9 +430,9 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
         })),
         relations: [],
         links: [
-          { frames: frameAt(0), mass: null },
-          { frames: frameAt(1), mass: null },
-          { frames: frameAt(50), mass: null },
+          { frames: frameAt(0), velocities: null, mass: null },
+          { frames: frameAt(1), velocities: new Float64Array(6), mass: null },
+          { frames: frameAt(50), velocities: new Float64Array(6), mass: null },
           undefined,
         ] as unknown as IMeasuringScene["placing"]["links"],
         loose: [],
@@ -440,11 +440,8 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
         kept: [],
         tolerance: 0.001,
       },
-      moves: new Map([
-        [0, makeLinkMap()],
-        [1, makeLinkMap()],
-        [2, makeLinkMap()],
-      ]),
+      // Only the first body has an unknown, so only its links have columns.
+      moves: new Map([[0, makeLinkMap()]]),
       columns: [{ body: 0, first: 0, freedoms: Int32Array.of(0) }],
       width: 1,
       kept: new Map(),
@@ -507,7 +504,7 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
       // 1 batch for both bounded statements (deduplicated to 1 unique pair) + 1 batch for kept pairs.
       assert.equal(spy.mock.calls.length, 2);
       assert.equal(spy.mock.calls[0]![0].pairs.length, 1, "shared directed pair deduplicated across statements");
-      assert.equal(moveAccesses, 2, "exactly 1 Jacobian (2 endpoint link lookups) for the shared pair");
+      assert.equal(moveAccesses, 1, "one Jacobian for the shared pair, by the one of its two links that an unknown moves");
       assert.equal(prFindings.length, 1, "missing-pose finding preserved in pairRows");
     } finally {
       spy.mockRestore();
