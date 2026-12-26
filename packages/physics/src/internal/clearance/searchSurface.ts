@@ -1,10 +1,13 @@
 import {
   AutoMovieGeometrySeparationOperations as Separation,
   AutoMovieGeometrySurfaceGapOperations,
+  AutoMovieGeometryTriangleGeometryOperations,
 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import type { ISurfaceFrontier } from "./ISurfaceFrontier";
+import type { ISurfaceWitness } from "./ISurfaceWitness";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { carryPoint } from "./carryPoint";
 import { facetAxisGap } from "./facetAxisGap";
@@ -30,6 +33,7 @@ export function searchSurface(
   work: IClearanceWorkspace,
   fill: typeof AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle = AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle,
   frontier?: ISurfaceFrontier,
+  witness?: ISurfaceWitness,
 ): number {
   const { separation, found, point } = work;
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
@@ -55,6 +59,7 @@ export function searchSurface(
   // For triangles in a common frame the projection test also works during
   // wide probes, where rebuilding a persistent frontier would cost more.
   let planeError: number = Infinity;
+  let axes: (Float64Array | undefined)[] | undefined;
   if (core.count === 3 && coreRadius === 0 && core.disc === null && within > 0 &&
     places[atA] === places[atB] && places[atA + 1] === places[atB + 1] &&
     places[atA + 2] === places[atB + 2] && places[atA + 3] === places[atB + 3] &&
@@ -68,7 +73,21 @@ export function searchSurface(
       scale = Math.max(scale, Math.abs(tree[SURFACE_TREE_HEADER + k]!));
     // Two three-term dot products, normalization and the interval difference.
     planeError = 32 * (Number.EPSILON * scale + Number.MIN_VALUE);
+    axes = work.surfaceAxes.get(tree);
+    if (!axes) {
+      axes = [];
+      work.surfaceAxes.set(tree, axes);
+    }
   }
+  // Saved weights identify points on both current triangles, never a winner.
+  // Only the common world frame lets us record the world-space witnesses directly.
+  const prior: ISurfaceWitness | undefined =
+    witness?.tree === tree && planeError < Infinity &&
+    places[atA] === 0 && places[atA + 1] === 0 && places[atA + 2] === 0 &&
+    places[atA + 3] === 0 && places[atA + 4] === 0 && places[atA + 5] === 0
+      ? witness : undefined;
+  const upper: number = prior && prior.triangle >= 0
+    ? Math.max(touch, witnessBound(prior, core.vertices, planeError)) : Infinity;
   const between = (node: number): number => {
     const from: number = SURFACE_TREE_HEADER + 8 * node;
     const minX: number = tree[from]!;
@@ -83,13 +102,33 @@ export function searchSurface(
     return Math.sqrt(dx * dx + dy * dy + dz * dz) - coreRadius;
   };
   let least: number = Infinity;
+  let winner: number = -1;
   if (frontier) {
     if (frontier.root !== null) visit(frontier.branches, frontier.root);
     // Through-cuts need the original first intersecting leaf and its witnesses.
     if (least <= touch)
       return searchSurface(core, atA, tree, atB, places, within, touch, work, fill);
   } else if (between(0) < within) descend(0);
+  // Require a real narrowphase result within the bound before trusting any
+  // omissions. A numerically inconclusive search replays the original traversal.
+  if (upper < within && least > upper)
+    return searchSurface(core, atA, tree, atB, places, within, touch, work, fill);
+  if (prior && winner >= 0 && least > touch) {
+    prior.triangle = corners + 9 * winner;
+    project(found.pointA, core.vertices, 0, prior.weights, 0);
+    project(found.pointB, tree, prior.triangle, prior.weights, 3);
+  }
   return least;
+
+  function project(point: IAutoMovieVector3, vertices: Float64Array, at: number, weights: Float64Array, to: number): void {
+    AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
+      point.x, point.y, point.z,
+      vertices[at]!, vertices[at + 1]!, vertices[at + 2]!,
+      vertices[at + 3]!, vertices[at + 4]!, vertices[at + 5]!,
+      vertices[at + 6]!, vertices[at + 7]!, vertices[at + 8]!, work.weights,
+    );
+    weights.set(work.weights, to);
+  }
 
   function visit(branches: Int32Array, at: number): void {
     if (least <= touch) return;
@@ -116,12 +155,13 @@ export function searchSurface(
         if ((mask & (1 << i)) === 0) continue;
         const triIndex: number = firstIndex + i;
         const bestLimit: number = within < least ? within : least;
+        const bound: number = Math.min(bestLimit, upper);
         // The same certificate still applies when a closer witness tightens the query.
-        if (offset >= 0 && frontier!.lower[offset + i]! - frontier!.travel > bestLimit) continue;
+        if (offset >= 0 && frontier!.lower[offset + i]! - frontier!.travel > bound) continue;
         if (Number.isFinite(bestLimit)) {
           const base: number = corners + 9 * triIndex;
-          if (planeError < Infinity && bestLimit >= 0 &&
-            facetAxisGap(work.facetAxes, tree, base, bestLimit, planeError) > bestLimit) continue;
+          if (planeError < Infinity && bound >= 0 &&
+            facetAxisGap(work.facetAxes, tree, base, bound, planeError) > bound) continue;
           const x0: number = tree[base]!;
           const y0: number = tree[base + 1]!;
           const z0: number = tree[base + 2]!;
@@ -174,14 +214,25 @@ export function searchSurface(
             const sy: number = dy / maxAxis;
             const sz: number = dz / maxAxis;
             const distLo: number = maxAxis * Math.sqrt(sx * sx + sy * sy + sz * sz) * (1 - 4 * Number.EPSILON) - coreRadius;
-            if (Number.isFinite(distLo) && distLo > bestLimit) continue;
+            if (Number.isFinite(distLo) && distLo > bound) continue;
+          }
+          if (axes && bound >= 0) {
+            let obstacle: Float64Array | undefined = axes[triIndex];
+            if (!obstacle) {
+              obstacle = new Float64Array(20);
+              writeFacetAxes(tree.subarray(base, base + 9), obstacle);
+              axes[triIndex] = obstacle;
+            }
+            if (facetAxisGap(obstacle, core.vertices, 0, bound, planeError) > bound) continue;
           }
         }
         const triangle = readSurfaceTriangle(work, tree, corners, triIndex, fill);
         if (
           Separation.separateCores(core, places, atA, triangle, places, atB, bestLimit, separation, found)
-        )
+        ) {
           least = found.distance;
+          winner = triIndex;
+        }
       }
       return;
     }
@@ -195,4 +246,34 @@ export function searchSurface(
     if (nearDist < (within < least ? within : least)) descend(near);
     if (farDist < (within < least ? within : least)) descend(far);
   }
+}
+
+/**
+ * Upper bound from the same convex combinations after the facet moves.
+ *
+ * Divide by the measured weight sums so their exact ratios form convex
+ * combinations even when three rounded weights do not sum to one. Each
+ * coordinate costs three products, two sums and a division by a sum near
+ * one. Four projection allowances cover both triples, the three differences
+ * and their 1-norm, including cancellation and subnormal rounding.
+ */
+function witnessBound(
+  { tree, triangle, weights }: ISurfaceWitness,
+  vertices: Float64Array,
+  error: number,
+): number {
+  const a: number = weights[0]! + weights[1]! + weights[2]!;
+  const b: number = weights[3]! + weights[4]! + weights[5]!;
+  for (let i: number = 0; i < 6; ++i)
+    if (weights[i]! < 0) return Infinity;
+  if (a < 0.5 || b < 0.5 || a > 2 || b > 2) return Infinity;
+  let sum: number = 0;
+  for (let k: number = 0; k < 3; ++k) {
+    const x: number = (weights[0]! * vertices[k]! + weights[1]! * vertices[3 + k]! +
+      weights[2]! * vertices[6 + k]!) / a;
+    const y: number = (weights[3]! * tree[triangle + k]! + weights[4]! * tree[triangle + 3 + k]! +
+      weights[5]! * tree[triangle + 6 + k]!) / b;
+    sum += Math.abs(x - y);
+  }
+  return sum >= 0 ? sum + 4 * error : Infinity;
 }

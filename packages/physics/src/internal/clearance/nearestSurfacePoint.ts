@@ -10,9 +10,10 @@ import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
  * equally near ones the first in the order of the tree counts.
  *
  * @param weights Three numbers of scratch.
- * @param out Receives the point, then the unit normal of its triangle.
+ * @param out Receives the point, then its triangle normal only at zero distance.
  * @param within Give up beyond this distance.
- * @returns The distance, or `Infinity` when nothing is nearer than `within`. Nothing is written then.
+ * @param deeperThan A signed probe cannot win if any triangle is this close.
+ * @returns The distance, or `Infinity` without writing when either limit excludes it.
  */
 export function nearestSurfacePoint(
   tree: Float64Array,
@@ -22,36 +23,20 @@ export function nearestSurfacePoint(
   weights: Float64Array,
   out: Float64Array,
   within: number = Infinity,
+  deeperThan: number = -Infinity,
 ): number {
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
   let least: number = within * within;
   let nearest: number = -1;
+  let a: number = 0;
+  let b: number = 0;
+  let c: number = 0;
   descend(0);
   if (nearest < 0) return Infinity;
   const at: number = nearest;
-  AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
-    x,
-    y,
-    z,
-    tree[at]!,
-    tree[at + 1]!,
-    tree[at + 2]!,
-    tree[at + 3]!,
-    tree[at + 4]!,
-    tree[at + 5]!,
-    tree[at + 6]!,
-    tree[at + 7]!,
-    tree[at + 8]!,
-    weights,
-  );
   for (let axis: number = 0; axis < 3; ++axis)
-    out[axis] =
-      weights[0]! * tree[at +
-      axis]! + weights[1]! * tree[at +
-      3 +
-      axis]! + weights[2]! * tree[at +
-      6 +
-      axis]!;
+    out[axis] = a * tree[at + axis]! + b * tree[at + 3 + axis]! + c * tree[at + 6 + axis]!;
+  if (least > 0) return Math.sqrt(least);
   const bx: number = tree[at +
     3]! -
     tree[at]!, by: number = tree[at +
@@ -106,8 +91,17 @@ export function nearestSurfacePoint(
           weights,
         );
         if (square < least || (square === least && triangle < nearest)) {
+          if (deeperThan >= 0 && Math.sqrt(square) <= deeperThan) {
+            // A negative squared limit also excludes every remaining branch.
+            least = -1;
+            nearest = -1;
+            return;
+          }
           least = square;
           nearest = triangle;
+          a = weights[0]!;
+          b = weights[1]!;
+          c = weights[2]!;
         }
       }
       return;

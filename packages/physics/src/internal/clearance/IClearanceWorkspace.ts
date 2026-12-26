@@ -18,6 +18,8 @@ export interface IClearanceWorkspace {
   readonly surfaceTriangles: Map<Float64Array, IClearanceSurfaceCache>;
   /** Four separating directions of a query triangle and its projected intervals. */
   readonly facetAxes: Float64Array;
+  /** Stationary triangle projections, prepared on first visit in tree order. */
+  readonly surfaceAxes: Map<Float64Array, (Float64Array | undefined)[]>;
   readonly found: AutoMovieGeometrySeparationOperations.ISeparation;
   /** The reading of one solid against one other. */
   readonly trial: IClearanceReadout;

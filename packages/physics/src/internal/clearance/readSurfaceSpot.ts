@@ -8,11 +8,13 @@ import { nearestSurfacePoint } from "./nearestSurfacePoint";
  * @param point The point in the frame of the surface.
  * @param work Its `spot` receives the distance, the nearest point of the surface and
  *   the unit direction in which the point comes nearer to the volume.
+ * @param deeperThan Return infinity before winding if neither sign can improve the incumbent depth.
  */
 export function readSurfaceSpot(
   { tree, holds }: IClearanceSurface,
   point: Float64Array,
   { spot, weights }: IClearanceWorkspace,
+  deeperThan: number = -Infinity,
 ): number {
   const [x, y, z]: readonly [number, number, number] = [
     point[0]!,
@@ -20,7 +22,8 @@ export function readSurfaceSpot(
     point[2]!,
   ];
   const found: Float64Array = spot.subarray(1);
-  const length: number = nearestSurfacePoint(tree, x, y, z, weights, found);
+  const length: number = nearestSurfacePoint(tree, x, y, z, weights, found, Infinity, deeperThan);
+  if (length === Infinity && deeperThan >= 0) return Infinity;
   const inside: boolean = holds(tree, x, y, z);
   if (length > 0) {
     const sign: number = inside ? -1 : 1;

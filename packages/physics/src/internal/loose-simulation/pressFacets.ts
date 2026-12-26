@@ -5,6 +5,7 @@ import {
 
 import type { IClearanceSolid } from "../clearance/IClearanceSolid";
 import type { ISurfaceFrontier } from "../clearance/ISurfaceFrontier";
+import type { ISurfaceWitness } from "../clearance/ISurfaceWitness";
 import { collectSurfaceFrontier } from "../clearance/collectSurfaceFrontier";
 import { readSolidDistance } from "../clearance/readSolidDistance";
 import { readPoint } from "../influence/readPoint";
@@ -134,6 +135,7 @@ export function pressFacets(run: ILooseRun): void {
     outsideProven: false,
     refineNear: false,
     frontier: undefined as ISurfaceFrontier | undefined,
+    witness: undefined as ISurfaceWitness | undefined,
   };
   let packedFacet: number = -1;
   for (let facet: number = 0; 3 * facet < facets.length; ++facet) {
@@ -216,18 +218,22 @@ export function pressFacets(run: ILooseRun): void {
         !goesOn(moved, rigid) &&
         apart > 4 * Number.EPSILON * (1 + Math.abs(apart)) + 1e-9 * (1 + reach);
       surfaceOptions.frontier = undefined;
-      // A new frontier cannot serve even one more step when motion already
-      // consumes its margin. Keep the ordinary search for wide probes and cuts.
-      const margin: number = Math.max(radius, tolerance);
+      surfaceOptions.witness = undefined;
       if (room.frontiers && surfaceOptions.outsideProven && within > 0 &&
-        way < margin && within <= radius + margin &&
         rigid < 0 && shape.type === "surface" && shape.solid.kind === "mesh") {
-        const frontier: ISurfaceFrontier = collectSurfaceFrontier(
-          shape.tree, lies, within, margin,
-          room.frontiers.get(own),
+        let witness: ISurfaceWitness | undefined = room.frontiers.get(own);
+        if (witness?.tree !== shape.tree) {
+          witness = { tree: shape.tree, triangle: -1, weights: new Float64Array(6) };
+          room.frontiers.set(own, witness);
+        }
+        const margin: number = Math.max(radius, tolerance);
+        const frontier: ISurfaceFrontier | undefined = collectSurfaceFrontier(
+          shape.tree, lies, within, margin, witness.frontier,
+          way < margin && within <= radius + margin,
         );
-        room.frontiers.set(own, frontier);
+        if (frontier) witness.frontier = frontier;
         surfaceOptions.frontier = frontier;
+        surfaceOptions.witness = witness;
       }
       const nearer: boolean = readSolidDistance("apart", triSolid, 7 * solids.length, shape, 7 * solid, poses, within, work, surfaceOptions);
       if (facetEntry === undefined) {
@@ -293,6 +299,8 @@ export function pressFacets(run: ILooseRun): void {
         lever,
         up.map((value) => push * value),
       );
+      // The next solid sees the corners after this projection and any slip.
+      packedFacet = -1;
       const rests: number = Math.max(0, depth - push * light);
       // How far both have gone over each other in this step.
       const [first, last] = frames[solid];

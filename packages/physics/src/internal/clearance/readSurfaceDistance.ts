@@ -5,6 +5,7 @@ import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceSurface } from "./IClearanceSurface";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import type { ISurfaceFrontier } from "./ISurfaceFrontier";
+import type { ISurfaceWitness } from "./ISurfaceWitness";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { carryPoint } from "./carryPoint";
 import { copyReadout } from "./copyReadout";
@@ -63,6 +64,7 @@ export function readSurfaceDistance(
     readonly outsideProven?: boolean;
     readonly refineNear?: boolean;
     readonly frontier?: ISurfaceFrontier | undefined;
+    readonly witness?: ISurfaceWitness | undefined;
   },
 ): boolean {
   if (
@@ -119,11 +121,14 @@ export function readSurfaceDistance(
     const centreWayX: number = sign * spot[4]!;
     const centreWayY: number = sign * spot[5]!;
     const centreWayZ: number = sign * spot[6]!;
+    // In an unrounded apart query the comparison is directly against
+    // signed distance. Other shapes retain the original arithmetic.
+    const direct: boolean = sign === 1 && radius === 0 && spread === 0;
     out.near = centreSigned - corners.reach;
     let witnessed: boolean = false;
     for (let at: number = 0; at < 3 * corners.count; at += 3) {
       carryPoint(places, atA, corners.vertices, at, atB, point);
-      const distance: number = sign * readSurfaceSpot(b, point, work) - radius;
+      const distance: number = sign * readSurfaceSpot(b, point, work, direct ? -out.far : -Infinity) - radius;
       if (distance + spread >= out.far) continue;
       out.far = distance + spread;
       witnessed = true;
@@ -161,7 +166,7 @@ export function readSurfaceDistance(
         point[1] = my;
         point[2] = mz;
         carryPoint(places, atA, point, 0, atB, point);
-        const distance: number = sign * readSurfaceSpot(b, point, work) - radius;
+        const distance: number = sign * readSurfaceSpot(b, point, work, direct ? -out.far : -Infinity) - radius;
         if (distance + spread >= out.far) continue;
         out.far = distance + spread;
         witnessed = true;
@@ -320,7 +325,7 @@ export function readSurfaceDistance(
           qz - places[atB + 2]!,
           point,
         );
-        const probeDist: number = sign * readSurfaceSpot(b, point, work) - radius;
+        const probeDist: number = sign * readSurfaceSpot(b, point, work, direct ? -out.far : -Infinity) - radius;
         if (probeDist + spread < out.far) {
           out.far = probeDist + spread;
           turnDirection(
@@ -438,6 +443,7 @@ export function readSurfaceDistance(
           poses === places && limit === within && options?.frontier
             ? options.frontier
             : undefined,
+          poses === places && limit === within ? options?.witness : undefined,
         )
       : searchSurfaces(a.tree, first, b.tree, second, poses, limit, touch, work);
   }

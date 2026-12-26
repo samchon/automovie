@@ -104,6 +104,39 @@ function closedUnitBoxTopAtZero(): IAutoMovieRigSolidMesh {
 }
 
 describe("readSurfaceDistance closed-surface face and edge cuts", (): void => {
+  test("a deepest corner excludes shallower probes before winding without hiding a deeper cut", (): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [{ parent: -1, line: null, solids: [closedUnitBoxTopAtZero()] }],
+    });
+    assert.ok(prepared.success);
+    const solids = gatherClearanceSolids(prepared.value, 0, 1e-4);
+    const surface: IClearanceSurface = solids[0] as IClearanceSurface;
+    const poses: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    for (const x of [0, 0.49]) {
+      let rays: number = 0;
+      const counted: IClearanceSurface = {
+        ...surface,
+        holds: (tree, px, py, pz): boolean => {
+          ++rays;
+          return surface.holds(tree, px, py, pz);
+        },
+      };
+      const a: IClearanceConvex = {
+        type: "convex", solid: TRIANGLE_SOLID, spread: 0,
+        corners: packTriangle(Float64Array.of(x, 0, -0.5, -1, -0.2, -0.5, -1, 0.2, -0.5), 0),
+      };
+      const out = createClearanceReadout();
+      assert.ok(readSurfaceDistance("apart", a, 0, counted, 7, poses, 0.01, createClearanceWorkspace(solids), out, { refineNear: false }));
+      if (x === 0) {
+        assert.ok(Math.abs(out.far + 0.5) < 1e-12);
+        assert.equal(rays, 2);
+      } else {
+        assert.ok(out.far < -0.24);
+        assert.ok(rays > 2);
+      }
+    }
+  });
+
   test("orients inward normal and witnesses depth when all triangle corners lie outside a closed cylinder", (): void => {
     const radius: number = 0.11;
     const prepared = AutoMoviePhysicsClearancePreparing.prepare({
