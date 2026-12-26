@@ -10,8 +10,10 @@ const rank = (rows: readonly (readonly number[])[], lower: readonly number[], up
 });
 const solve = (size: number, ranks: readonly AutoMovieKinematicsRankedProgram.IRank[]): AutoMovieKinematicsRankedProgram.IStep =>
   acceptStaged(AutoMovieKinematicsRankedProgram.solve({ size, ranks, weights: new Float64Array(size).fill(1), start: null, rounds: 50 }));
-const near = (actual: ArrayLike<number> | undefined, expected: readonly number[]): void =>
-  expected.forEach((value, index) => assert.ok(Math.abs((actual?.[index] ?? Number.NaN) - value) < 1e-9, `${index}: ${actual?.[index]}`));
+const near = (actual: ArrayLike<number> | undefined, expected: readonly number[]): void => {
+  assert.ok(actual !== undefined && actual.length === expected.length);
+  expected.forEach((value, index) => assert.ok(Math.abs(actual[index]! - value) < 1e-9, `${index}: ${actual[index]}`));
+};
 
 describe("Ranks one inside the other", (): void => {
   test("a stronger rank stays exact, whatever a weaker one weighs", (): void => {
