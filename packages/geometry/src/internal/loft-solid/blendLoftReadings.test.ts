@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import type { ILoftComposition } from "./ILoftComposition";
 import { blendLoftReadings } from "./blendLoftReadings";
+import { measureLoftGap } from "./measureLoftGap";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 
 /** Width of the join, the cells of the finest part here, and their diagonal. */
@@ -78,10 +79,27 @@ test("a skin keeps its place beside a level one that never meets it, and two tha
   }
 });
 
+test("two level skins that run out pass over without a crease, whatever share each still has", (): void => {
+  const small: number = 1e-6;
+  for (const [coarse, slim] of [[1, 1], [0.5, 0.5], [0.2, 0.7], [0.9, 0], [0, 0]] as const) {
+    const at = (off: number): ILoftComposition.IReading => blendLoftReadings(
+      { ...read(COARSE, 1 + off, 0), hold: coarse }, { ...read(SLIM, 1 - off, 0), hold: slim }, RADIUS);
+    const [before, after] = [at(-small), at(small)];
+    // The slopes on both sides agree where the two distances lie on one line through the middle.
+    assert.ok(Math.abs(before.distance + after.distance - 2 * at(0).distance) < 1e-4 * small, `${coarse} ${slim}`);
+    const weight = ({ parts }: ILoftComposition.IReading): number => parts.find((entry) => entry.part === COARSE)!.weight;
+    assert.ok(Math.abs(weight(before) - weight(after)) < 1e-4, `${coarse} ${slim} ${weight(before)} ${weight(after)}`);
+    // A mean lies between both, so nothing swells.
+    for (const { distance } of [before, after]) assert.ok(distance >= 1 - small && distance <= 1 + small, `${distance}`);
+  }
+});
+
 test("the floor between two skins that face each other has no step where they change places", (): void => {
   // Two walls at the same distance on both sides of the middle line, and the floor that they stand on.
-  const web = (off: number): number => blendLoftReadings(
-    blendLoftReadings(read(COARSE, 0.3 + off, 0), read(SLIM, 0.3 - off, Math.PI), RADIUS), read(COARSE, 0.7, 0.3 * Math.PI), RADIUS).distance;
+  const web = (off: number): number => {
+    const [one, two, floor] = [read(COARSE, 0.3 + off, 0), read(SLIM, 0.3 - off, Math.PI), read(COARSE, 0.7, 0.3 * Math.PI)];
+    return blendLoftReadings(blendLoftReadings(one, two, RADIUS), floor, RADIUS, true, measureLoftGap([one, two], floor)).distance;
+  };
   for (const off of [1e-3, 1e-5]) assert.ok(Math.abs(web(off) - web(-off)) < 4 * off, `${web(off) - web(-off)}`);
 });
 

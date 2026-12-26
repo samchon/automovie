@@ -3,6 +3,7 @@ import type { ILoftSolidReading } from "./ILoftSolidReading";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { blendLoftReadings } from "./blendLoftReadings";
 import { cutLoftReading } from "./cutLoftReading";
+import { measureLoftGap } from "./measureLoftGap";
 import { measureLoftRoom } from "./measureLoftRoom";
 import { readLoftSolid } from "./readLoftSolid";
 import { turnLoftFrame } from "./turnLoftFrame";
@@ -96,6 +97,7 @@ function readNode(
   const room: number = measureLoftRoom(tree);
   if (tree.type === "union") {
     let result: ILoftComposition.IReading | null = null;
+    const joined: ILoftComposition.IReading[] = [];
     for (let i: number = 0; i < children.length; ++i) {
       const child: ILoftComposition = children[i]!;
       // Deep inside one child, another still matters where it is nearly as deep.
@@ -103,7 +105,9 @@ function readNode(
         ? Math.max(Math.max(result.distance, 0) + radius, room - Math.abs(result.distance))
         : Math.max(Math.max(limit, 0) + radius, room);
       const other: ILoftComposition.IReading | null = readNode(child, x, y, z, reach, windingEvidence, windSlot, false);
-      if (other) result = result ? blendLoftReadings(result, other, radius) : other;
+      if (!other) continue;
+      result = result ? blendLoftReadings(result, other, radius, true, measureLoftGap(joined, other)) : other;
+      joined.push(other);
     }
     return result;
   }

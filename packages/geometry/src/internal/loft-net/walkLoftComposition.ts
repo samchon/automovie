@@ -1,6 +1,7 @@
 import type { ILoftComposition } from "../loft-solid/ILoftComposition";
 import { blendLoftReadings } from "../loft-solid/blendLoftReadings";
 import { cutLoftReading } from "../loft-solid/cutLoftReading";
+import { measureLoftGap } from "../loft-solid/measureLoftGap";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftStand } from "./ILoftStand";
 import { walkOnStand } from "./walkOnStand";
@@ -46,9 +47,12 @@ export function walkLoftComposition(
     }
     return result;
   }
+  const joined: ILoftComposition.IReading[] = result ? [result] : [];
   for (let i: number = 1; i < children.length; ++i) {
     const other: ILoftComposition.IReading | null = walkLoftComposition(children[i]!, parts, x, y, z);
-    if (other) result = result ? blendLoftReadings(result, other, radius) : other;
+    if (!other) continue;
+    result = result ? blendLoftReadings(result, other, radius, true, measureLoftGap(joined, other)) : other;
+    joined.push(other);
   }
   return result;
 }
