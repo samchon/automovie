@@ -8,14 +8,23 @@ import type { ILoftComposition } from "./ILoftComposition";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { readLoftBeside } from "./readLoftBeside";
 
-/** Searches that go down from the root of a hierarchy. */
-const ROOTS: { count: number } = vi.hoisted(() => ({ count: 0 }));
-vi.mock(import("./searchLoftSubtree"), async (load) => {
-  const { searchLoftSubtree } = await load();
+/** Searches of a skin, and the triangles that they measure. */
+const WORK: { searches: number; triangles: number } = vi.hoisted(() => ({ searches: 0, triangles: 0 }));
+vi.mock(import("./nearestLoftTriangle"), async (load) => {
+  const { nearestLoftTriangle } = await load();
   return {
-    searchLoftSubtree: (...args: Parameters<typeof searchLoftSubtree>): number => {
-      if (args[1] === 0) ++ROOTS.count;
-      return searchLoftSubtree(...args);
+    nearestLoftTriangle: (...args: Parameters<typeof nearestLoftTriangle>): number => {
+      ++WORK.searches;
+      return nearestLoftTriangle(...args);
+    },
+  };
+});
+vi.mock(import("./projectLoftTriangle"), async (load) => {
+  const { projectLoftTriangle } = await load();
+  return {
+    projectLoftTriangle: (...args: Parameters<typeof projectLoftTriangle>): number => {
+      ++WORK.triangles;
+      return projectLoftTriangle(...args);
     },
   };
 });
@@ -40,7 +49,7 @@ const OPEN: ILoftBeside = { far: 2, cell: CELL, width: 0, fold: 0 };
 
 test("a ball reads the skin of another one near their crossing, and searches no whole ball for it", () => {
   const [part, other]: ILoftComposition.IPart[] = [ball(0), ball(13)];
-  ROOTS.count = 0;
+  Object.assign(WORK, { searches: 0, triangles: 0 });
   const { others, depth } = readLoftBeside({
     part: part!, joins: [{ part: other!, cell: CELL, width: 2, cuts: [] }], cutters: [], open: OPEN,
   });
@@ -59,7 +68,12 @@ test("a ball reads the skin of another one near their crossing, and searches no 
     else assert.ok(far === -Infinity || Math.abs(far - expected) < 0.03, `${far} instead of ${expected}`);
   }
   assert.ok(near > 50);
-  assert.ok(ROOTS.count <= near / 10, `${ROOTS.count} searches from the root for ${near} vertices`);
+  // The answer of the vertex before bounds the next one by a cell more than its distance d <= 2. A ball of radius
+  // 2 + 0.8 cuts a disc of radius sqrt(2.8 ** 2 - 2 ** 2) < 2 out of the skin, 12 square units or 38 triangles of
+  // 0.8 * 0.8 / 2, and the leaves that reach into it hold about as many again.
+  assert.ok(WORK.searches > near);
+  assert.ok(WORK.triangles <= 76 * WORK.searches, `${WORK.triangles} triangles in ${WORK.searches} searches`);
+  assert.ok(other!.solid.triangles.length / 3 > 760);
   // The depth of a vertex is measured only when somebody asks for more than is known of it.
   const deep: number = others.findIndex(({ far }) => far === -Infinity);
   assert.equal(depth(deep, 1), Infinity);
