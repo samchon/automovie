@@ -24,10 +24,8 @@ export function pruneCoveredHumanSkin(
   const indices: ArrayLike<number> | null = mesh.indices;
   const vertexCount: number = (positions.length / 3) | 0;
   const keepMask: Uint8Array = new Uint8Array(vertexCount).fill(1);
-  if (indices === null || indices.length === 0)
-    return pruneHumanSkinMeshVertices(mesh, keepMask, coordinates);
-
-  const faceCount: number = (indices.length / 3) | 0;
+  // Without indices the vertices themselves are the corners, in their order.
+  const faceCount: number = ((indices?.length ?? vertexCount) / 3) | 0;
   const covered: Uint8Array = new Uint8Array(faceCount);
   let coveredCount: number = 0;
   for (const tri of coveredTriangles) {
@@ -50,9 +48,9 @@ export function pruneCoveredHumanSkin(
   const hasUncovered: Uint8Array = new Uint8Array(vertexCount);
   for (let f: number = 0; f < faceCount; ++f) {
     const o: number = 3 * f;
-    const a: number = indices[o]!;
-    const b: number = indices[o + 1]!;
-    const c: number = indices[o + 2]!;
+    const a: number = indices ? indices[o]! : o;
+    const b: number = indices ? indices[o + 1]! : o + 1;
+    const c: number = indices ? indices[o + 2]! : o + 2;
     if (covered[f] === 1) {
       hasCovered[a] = 1;
       hasCovered[b] = 1;
