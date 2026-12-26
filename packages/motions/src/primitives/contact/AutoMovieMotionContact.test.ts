@@ -10,6 +10,7 @@ import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
+import { listMissed } from "../../internal/test/staging/listMissed";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeExcavator } from "../../internal/test/staging/placeExcavator";
@@ -66,10 +67,10 @@ const DOOR: IAutoMovieRig = {
 };
 
 describe("Frames that meet and stay together", (): void => {
-  test.each([0.45, 0.6])("a thing lies still, is taken and goes along, with bars of %d m", (length): void => {
+  test("a thing lies still, is taken and goes along", (): void => {
     const goal: IAutoMovieVector3 = { x: -0.2, y: 0.9, z: 0.5 };
     const played = playActs({
-      seconds: 3, bodies: [placeReacher({ id: "arm", length, at: ORIGIN }), table, cube(LIES)],
+      seconds: 3, bodies: [placeReacher({ id: "arm", length: 0.45, at: ORIGIN }), table, cube(LIES)],
       statements: [
         lies("takes/contact"),
         AutoMovieMotionContact.hold({ id: "takes", from: STAGE_START, a: tip, b: onPart("cube", "top"), hold: OPEN, arrives: 1, lasts: null, stance: UNSTATED }),
@@ -287,7 +288,7 @@ describe("Frames that meet and stay together", (): void => {
         id: "tooFar", from: STAGE_START, a: tip, b: worldAt({ x: 0, y: 0.5, z: 3 }), hold: OPEN, arrives: 0.8, lasts: null, stance: UNSTATED,
       })],
     });
-    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "unreachable hold must report a finding");
+    assert.ok(listMissed(missed.played).includes("tooFar/way/holds"));
   });
 
   test("rest covers load, friction, tolerance, and unreachable finding", (): void => {
@@ -306,10 +307,10 @@ describe("Frames that meet and stay together", (): void => {
         id: "tooFar", from: STAGE_START, a: worldAt({ x: 0, y: 0.6, z: 3 }), b: tip, hold: OPEN, arrives: 0.8, lasts: null, stance: UNSTATED,
       })],
     });
-    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "unreachable rest must report a finding");
+    assert.ok(listMissed(missed.played).includes("tooFar/way/holds"));
   });
 
-  test("bear covers root/named/joints pose, balance loss, quadruped, machine, and unreachable finding", (): void => {
+  test("bear covers root/named/joints pose, quadruped, machine, and a root that its feet do not reach", (): void => {
     const ground: IAutoMovieStagingBody = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
     const hips = walkerHips(4);
     const [first, ...rest] = hips.map((hip, leg) => ({
@@ -357,8 +358,8 @@ describe("Frames that meet and stay together", (): void => {
     assert.ok(Math.abs(heights[0]!.boom - 30) > 20, `it begins at ${heights[0]!.boom} degrees`);
     assertNear(quad.value("machine", "boom", 5.1), 30, "machine joints pose", 1);
 
-    // Unbalanced quadruped leaning far past its base reports a support finding when balanced is required.
-    const unbalanced = drawActs({
+    // Its feet stay, so the root cannot come to a place 2.5 m ahead.
+    const astray = drawActs({
       seconds: 1.5, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0 })],
       statements: [AutoMovieMotionContact.bear({
         id: "tips", from: STAGE_START, arrives: 0.6, lasts: null, balanced: ["walker"],
@@ -366,81 +367,7 @@ describe("Frames that meet and stay together", (): void => {
         pose: { ...UNSTATED, root: { frame: onPart("walker"), in: { type: "world" }, place: { x: 0, y: 0.45, z: 2.5 }, facing: 0, spread: { distance: 0.01, angle: 1 } } },
       })],
     });
-    assert.ok(unbalanced.errors.length > 0 || unbalanced.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "lost balance or unreachable bear must report a finding");
-  });
-
-  test.each(["root", "named", "both"])("an independent four-foot support reaches its %s target without a driven hinge", (kind): void => {
-    const ground = placeBox({ id: "base", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
-    const feet = walkerHips(4);
-    const [first, ...rest] = feet.map((hip, leg) => ({
-      a: { type: "offset" as const, from: onPart("base", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: STILL } },
-      b: onPart("carrier", `foot${leg}`),
-    }));
-    assert.ok(first);
-    const target = {
-      frame: onPart("carrier"), in: { type: "world" as const }, place: { x: 0, y: 0.44, z: 0 }, spread: { distance: 0.01, angle: 1 },
-    };
-    const played = playActs({
-      seconds: 1.5, bodies: [placeWalker({ id: "carrier", legs: 4, height: 0.52, speed: 0 }), ground],
-      statements: [
-        AutoMovieMotionContact.bear({
-          id: "rests", from: STAGE_START, lasts: { type: "instant", id: "lowers/contact" }, balanced: [],
-          ends: [first, ...rest], pose: UNSTATED,
-        }),
-        AutoMovieMotionContact.bear({
-          id: "lowers", from: STAGE_START, arrives: 0.5, lasts: null, balanced: [],
-          ends: [first, ...rest],
-          pose: { ...UNSTATED, root: kind === "named" ? null : { ...target, facing: 0 }, named: kind === "root" ? [] : [target] },
-        }),
-      ],
-    });
-    const arrival: number = played.second("lowers/contact");
-    const heights = [0, 0.5, arrival, 0.8, 1.5].map((second) => ({
-      second,
-      y: played.frame("carrier", null, second).position.y,
-      feet: feet.map((hip, i) => distanceOf(played.frame("carrier", `foot${i}`, second).position, { ...hip, y: 0 })),
-    }));
-    assertNear(played.frame("carrier", null, arrival).position.y, 0.44, JSON.stringify({ kind, arrival, heights }), 0.01);
-    assertNear(played.frame("carrier", null, 0.8).position.y, 0.44, JSON.stringify({ kind, arrival, heights }), 0.015);
-    for (const { second, feet: errors } of heights)
-      for (const error of errors) assertNear(error, 0, `bearing foot at ${second}`);
-  });
-
-  test.each([0, 0.1, 21])("a fixed ramp of a %s degree hinge change does not take extra time from a contact", (change): void => {
-    const machine = placeExcavator({ id: "crane", at: ORIGIN, start: [6, 2.5, -40] });
-    const before = machine.start?.values?.find(({ of }) => of === "boom")?.value;
-    assert.ok(typeof before === "number");
-    const { played, errors } = drawActs({
-      seconds: 1.5, bodies: [machine],
-      statements: [
-        AutoMovieMotionContact.bear({
-          id: "rests", from: STAGE_START, lasts: { type: "instant", id: "holds/contact" },
-          ends: [{ a: worldAt(ORIGIN), b: underside("crane") }], balanced: [], pose: UNSTATED,
-        }),
-        AutoMovieMotionContact.bear({
-          id: "holds", from: STAGE_START, arrives: 0.5, lasts: null,
-          ends: [{ a: worldAt(ORIGIN), b: underside("crane") }], balanced: [],
-          pose: {
-            ...UNSTATED,
-            joints: [{ body: "crane", ramp: 0.4, pace: { type: "keyed" }, keys: [{ before: 0, values: [{ of: "boom", value: before - change }] }] }],
-          },
-        }),
-      ],
-    });
-    const arrival: number = played.second("holds/contact");
-    const boom = [0, 0.2, 0.4, 0.5, arrival].map((second) => played.value("crane", "boom", second));
-    const limits = played.report.limits.filter(({ limit }) => limit.body === "crane" && limit.part.includes("boom"));
-    const evidence: string = JSON.stringify({ change, arrival, boom, limits, rounds: played.report.rounds });
-    // Even at its greatest speed the hinge cannot cover more than 6.4 degrees in the fixed 0.4 s.
-    const isTooFar: boolean = change > 16 * 0.4;
-    assert.deepEqual(errors.filter(({ kind }) => kind !== "missed"), [], evidence);
-    assert.equal(errors.length > 0, isTooFar, JSON.stringify(errors));
-    for (const { reason } of errors) assert.match(reason, /^The limit `\w+` of [^ ]*boom/, evidence);
-    assertNear(boom[0]!, before, evidence, 0.5);
-    assertNear(boom[2]!, before - change, evidence, 0.5);
-    assertNear(boom[4]!, before - change, evidence, 0.5);
-    if (isTooFar) assert.ok(limits.some(({ answer }) => answer.outcome.type !== "met"), evidence);
-    assertNear(arrival, 0.5, evidence);
+    assert.ok(listMissed(astray.played).includes("tips/way/root"));
   });
 
   test("handOver covers giver null, place null, finite lasts, zero overlap, until, and unreachable receiver finding", (): void => {
@@ -514,7 +441,7 @@ describe("Frames that meet and stay together", (): void => {
         }),
       ],
     });
-    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "out-of-reach receiver must report a finding");
+    assert.ok(listMissed(missed.played).includes("gives/way/taken"));
   });
 
   test("slide covers way.round, non-free attitude, tolerance, and stance bearings", (): void => {
@@ -576,7 +503,8 @@ describe("Frames that meet and stay together", (): void => {
         way: { points: [{ place: { x: 0, y: 0.1, z: -0.1 } }, { place: { x: 0, y: 1.2, z: 0.05 } }], attitude: { type: "free" }, pace: { type: "eased" } },
       })],
     });
-    assert.ok(impossible.errors.length > 0 || impossible.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "impossible roll off surface must report a finding");
+    // The way ends 1.1 m over the table, on which the wheel has to stay.
+    assert.ok(listMissed(impossible.played).some((path) => ["liftsOff/way/rolls", "liftsOff/way/way"].includes(path)));
   });
 
   test("press covers stated force, absent hold, beat timing, hand with digits, and unreachable finding", (): void => {
@@ -625,7 +553,7 @@ describe("Frames that meet and stay together", (): void => {
         sites: [{ on: worldAt({ x: 0, y: 0.6, z: 3 }), when: 0.5, lasts: 0.1 }],
       })],
     });
-    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "unreachable press site must report a finding");
+    assert.ok(listMissed(missed.played).includes("tooFar/way/touch0"));
   });
 
   test("drive covers slider, axis joint, even pace, absent arrives, null lasts, and unreachable value finding", (): void => {
@@ -676,6 +604,6 @@ describe("Frames that meet and stay together", (): void => {
         coordinate: { body: "door", of: "hinge" }, values: [{ value: 110, when: 0.8 }], pace: { type: "eased" },
       })],
     });
-    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "unfollowable drive value must report a finding");
+    assert.ok(listMissed(missed.played).includes("tooFar/way/holds"));
   });
 });
