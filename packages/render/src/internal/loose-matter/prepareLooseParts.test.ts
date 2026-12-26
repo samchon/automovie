@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 
 import { readBoundCollisionCapsules } from "../collision-inspection/readBoundCollisionCapsules";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import type { ILooseParts } from "./ILooseParts";
 import { prepareLooseParts } from "./prepareLooseParts";
 
@@ -351,6 +352,34 @@ describe("prepareLooseParts", (): void => {
 
     matter.write({ loose: [new Float32Array(0)], cells: [null] });
     assert.deepEqual([flag.visible, hem.visible, badge.position.toArray()], [true, true, [1, 0, 0.25]]);
+  });
+
+  test("lets a skinned part on the matter follow its points", (): void => {
+    const { object, flag }: ReturnType<typeof drawnFlag> = drawnFlag();
+    const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry(0.1, 0.1);
+    geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(new Uint16Array(16), 4));
+    geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
+    const button: PosedSkinnedMesh = new PosedSkinnedMesh(geometry, new THREE.MeshStandardMaterial());
+    const bone: THREE.Bone = new THREE.Bone();
+    button.position.set(1, 0, 0.25);
+    object.add(bone, button);
+    object.updateMatrixWorld(true);
+    button.bind(new THREE.Skeleton([bone]));
+    // The body stands somewhere else than where its skin was bound.
+    object.position.set(3, 0, 0);
+    const corner = (): THREE.Vector3 => {
+      object.updateMatrixWorld(true);
+      button.invalidatePose();
+      return button.getVertexPosition(0, new THREE.Vector3()).applyMatrix4(button.matrixWorld);
+    };
+    const loose: IAutoMovieRigLoose = { ...FLAG, carries: [{ part: "button", points: [{ index: 1, weight: 1 }] }] } as IAutoMovieRigLoose;
+    const matter: ILooseParts = prepareLooseParts({ object, parts: new Map<string, THREE.Object3D>([["flag", flag], ["button", button]]) }, rigOf(loose), new THREE.Matrix4());
+    // The corner rests at (0.95, 0.05, 0.25). A quarter turn about x takes y to z and z to -y.
+    // The points of a sample stand where the body stands, so they need its 3 m themselves.
+    matter.write({ loose: [Float32Array.of(3, 0, 0, 4, 0, 0, 4, 0, 1, 3, 0, 1)], cells: [null] });
+    assert.ok(corner().distanceTo(new THREE.Vector3(3.95, -0.25, 0.05)) <= 1e-6, corner().toArray().join(" "));
+    matter.write({ loose: [new Float32Array(0)], cells: [null] });
+    assert.ok(corner().distanceTo(new THREE.Vector3(3.95, 0.05, 0.25)) <= 1e-6, corner().toArray().join(" "));
   });
 
   test("bends a part with the matter below it, and shows it straight again without points", (): void => {

@@ -3,6 +3,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { ICarriedPart } from "./ICarriedPart";
 import type { ICarriedParts } from "./ICarriedParts";
 import { bendCarriedPart } from "./bendCarriedPart";
@@ -40,7 +41,9 @@ export function followCarriedParts(
       delete node.userData[GONE];
       const pieces: readonly ICarriedPart[] = bends
         ? meshesOf(node, every).map((mesh: THREE.Mesh): ICarriedPart => bendCarriedPart(loose, object, mesh, rest))
-        : [moveCarriedPart(loose, object, node, points, rest, turn)];
+        : [moveCarriedPart(
+          loose, object, node, meshesOf(node, every).filter(isAutoMovieSkinnedMesh), points, rest, turn,
+        )];
       for (const piece of pieces) own(piece);
       return [{ node, visible: node.visible, pieces }];
     },

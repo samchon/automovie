@@ -9,8 +9,10 @@ import { matrixIn } from "./matrixIn";
  * Move a stiff part, such as a badge on a coat, as a site on the points that carry it.
  *
  * It keeps the place and the attitude that it has beside its points at rest, so the model
- * has to be at rest now.
+ * has to be at rest now. A skin stands where it is bound whatever its node says, so its
+ * bind moves in place of the node.
  *
+ * @param skins The skinned meshes of the part, bound in the axes of the object.
  * @param rest The points at rest, in the axes of the object.
  * @param turn The attitude of the root link at rest in these axes.
  */
@@ -18,6 +20,7 @@ export function moveCarriedPart(
   loose: Exclude<IAutoMovieRigLoose, { readonly type: "joints" }>,
   object: THREE.Object3D,
   node: THREE.Object3D,
+  skins: readonly THREE.SkinnedMesh[],
   points: IAutoMovieRigLooseMatter.ICarried["points"],
   rest: Float32Array,
   turn: THREE.Quaternion,
@@ -27,9 +30,12 @@ export function moveCarriedPart(
   );
   const position: THREE.Vector3 = node.position.clone();
   const quaternion: THREE.Quaternion = node.quaternion.clone();
+  const binds: readonly THREE.Matrix4[] =
+    skins.map(({ bindMatrix }: THREE.SkinnedMesh): THREE.Matrix4 => bindMatrix.clone());
+  /** What turns the axes of the object into the frame of its site at rest. */
+  const toSite: THREE.Matrix4 = standing(whole!, rest, turn).invert();
   /** Where it stands in the frame of its site. */
-  const beside: THREE.Matrix4 =
-    standing(whole!, rest, turn).invert().multiply(matrixIn(object, node));
+  const beside: THREE.Matrix4 = toSite.clone().multiply(matrixIn(object, node));
   return {
     learn: (blocks: readonly IAutoMovieStagedLoose[]): ReturnType<ICarriedPart["learn"]> => {
       if (blocks.length === 0)
@@ -51,10 +57,19 @@ export function moveCarriedPart(
     if (now === null) {
       node.position.copy(position);
       node.quaternion.copy(quaternion);
-    } else if (site?.points.every((one: number): boolean => 3 * one < now.length))
-      matrixIn(object, node.parent!).invert()
-        .multiply(standing(site, now, turn)).multiply(beside)
-        .decompose(node.position, node.quaternion, new THREE.Vector3());
+      for (const [i, { bindMatrix }] of skins.entries()) bindMatrix.copy(binds[i]!);
+    } else if (site?.points.every((one: number): boolean => 3 * one < now.length)) {
+      const stands: THREE.Matrix4 = standing(site, now, turn);
+      if (skins.length === 0)
+        matrixIn(object, node.parent!).invert()
+          .multiply(stands).multiply(beside)
+          .decompose(node.position, node.quaternion, new THREE.Vector3());
+      else {
+        stands.multiply(toSite);
+        for (const [i, { bindMatrix }] of skins.entries())
+          bindMatrix.multiplyMatrices(stands, binds[i]!);
+      }
+    }
     if (!node.matrixAutoUpdate) node.updateMatrix();
     return now === null || site !== null;
   }
