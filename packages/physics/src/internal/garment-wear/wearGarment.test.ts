@@ -1,4 +1,4 @@
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentSupport } from "@automovie/interface";
+import type { IAutoMovieGarmentCut, IAutoMovieGarmentSupport, IAutoMovieGarmentTopology } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -7,9 +7,20 @@ import { createFindingReport } from "../findings/createFindingReport";
 import { prepareLoose } from "../loose-simulation/prepareLoose";
 import { readSheetPotential } from "../loose-simulation/readSheetPotential";
 import { settleLoose } from "../loose-simulation/settleLoose";
+import { closeGarmentSeams } from "./closeGarmentSeams";
+import { freeGarmentStart } from "./freeGarmentStart";
+import { levelGarment } from "./levelGarment";
+import { measureGarmentOpening } from "./measureGarmentOpening";
+import { openGarmentSeams } from "./openGarmentSeams";
 import { placeGarment } from "./placeGarment";
+import { prepareGarmentDistance } from "./prepareGarmentDistance";
 import { raiseObstacles } from "./raiseObstacles";
+import { readGarmentGap } from "./readGarmentGap";
+import { readGarmentNear } from "./readGarmentNear";
 import { requestGarment } from "./requestGarment";
+import { settleGarment } from "./settleGarment";
+import { suspendGarment } from "./suspendGarment";
+import { visitGarmentStrain } from "./visitGarmentStrain";
 import { wearGarment } from "./wearGarment";
 import { writeGarmentSheet } from "./writeGarmentSheet";
 
@@ -137,6 +148,109 @@ test("two separated panels close before the joined sheet settles under gravity",
   assert.match(brief.warnings![1]!.reason, /still moves with/u);
   for (let i: number = 1; i < brief.value.positions.length; i += 3)
     assert.ok(Math.abs(brief.value.positions[i]! - support.clearance) <= fabric.thickness);
+});
+
+test("the material chart stays fixed across temporary and retained seam holds", (): void => {
+  // A fan of equal 25 cm² triangles. Its centre belongs to every panel.
+  // Separating the pieces along X opens a slit at every radial seam.
+  const rim = [{ x: 0.1, y: 0 }, { x: 0.05, y: 0.05 }, { x: 0, y: 0.1 },
+    { x: -0.05, y: 0.05 }, { x: -0.1, y: 0 }];
+  const height: number = 0.02;
+  const zero = { x: 0, y: 0, z: 0 };
+  const gravity = { ...zero, y: -9.81 };
+  const obstacles = [{ ...block, clearance: support.clearance }];
+  const surfaces = [prepareGarmentDistance(block, true)];
+  const gap: number = readGarmentGap(obstacles, fabric.thickness);
+  const solids = raiseObstacles(obstacles, fabric.thickness);
+  // Keep the same world positions when the support origin moves up to the rim.
+  for (const [count, origin] of [[2, 0], [4, 0], [4, height]] as const) {
+    const given = { ...support, at: { ...zero, y: origin }, gravity, moves: { stitches: 1 / 4, weight: 1 / 2 } };
+    const panels = Array.from({ length: count }, (_, i) => ({
+      ...patch.pattern.panels[0]!, id: String(i),
+    }));
+    const pattern = { panels };
+    const topology: IAutoMovieGarmentTopology = {
+      flat: panels.flatMap((_, i) => [point, rim[i]!, rim[i + 1]!]),
+      panels: panels.flatMap(({ id }) => [id, id, id]),
+      particles: panels.flatMap((_, i) => [0, i + 1, i + 2]),
+      indices: Array.from({ length: 3 * count }, (_, i) => i),
+      masses: [count, 1, ...new Array<number>(count - 1).fill(2), 1]
+        .map((share) => share * fabric.density * 0.0025 / 3),
+      seams: panels.slice(1).map(({ id }, i) => ({
+        id, a: [3 * i, 3 * i + 2], b: [3 * i + 3, 3 * i + 4], notches: [null, null],
+      })),
+      rims: [{ particles: Array.from({ length: count + 2 }, (_, i) => i),
+        names: ["held", ...new Array<string>(count + 1).fill("edge")] }],
+    };
+    const cut: IAutoMovieGarmentCut = {
+      ...patch, pattern, topology, holds: count === 4 ? [{ opening: "held", level: height }] : [],
+      placements: Object.fromEntries(panels.map(({ id }, i) => [id, {
+        ...patch.placements.patch!, translation: { x: (count - 1 - 2 * i) * 0.006, y: height - origin, z: 0 },
+      }])),
+    };
+    const chart = topology.flat.map(({ x, y }) => ({ x, y }));
+    const open = openGarmentSeams(topology, fabric.density, pattern);
+    const placed: Float64Array = placeGarment(topology, cut.placements, given.at, left);
+    const initial: Float64Array = placed.slice();
+    const levels = levelGarment(cut, topology, given.at.y);
+    const pins = count === 2 ? suspendGarment(topology, placed) :
+      levels.flatMap(({ particle, height }) => open.copies[particle]!.map((copy) => ({ particle: copy, height })));
+    assert.equal(pins.filter(({ particle }) => particle % 3 === 0).length, count);
+    assert.equal(levels.some(({ particle }) => particle === 0), count === 4);
+    for (const level of levels) assert.ok(Math.abs(level.height - origin) < 1e-12);
+    const opening = measureGarmentOpening(open.topology, open.stitches, placed)!;
+    assert.ok(Math.abs(opening.gap - (count - 1) * 0.012) < 1e-12);
+    assert.equal(freeGarmentStart(open.topology, placed, surfaces, fabric.thickness, gap), false);
+    const pulled = settleGarment(cut, open.topology, fabric, placed, solids, pins, open.stitches, zero, given.moves.stitches);
+    const drawn = pulled.value;
+    const remaining = measureGarmentOpening(open.topology, open.stitches, drawn)!;
+    assert.ok(remaining.gap < opening.gap);
+    const joined = closeGarmentSeams(topology, drawn, open.weights);
+    // Equal areas and density give each copy the same share of the join.
+    for (const [particle, copies] of open.copies.entries())
+      for (let axis: number = 0; axis < 3; ++axis) {
+        const total: number = copies.reduce((sum, copy) => sum + drawn[3 * copy + axis]!, 0);
+        assert.ok(Math.abs(joined[3 * particle + axis]! - total / copies.length) < 1e-12);
+      }
+    const freed = joined.slice();
+    assert.equal(freeGarmentStart(topology, freed, surfaces, fabric.thickness, gap), false);
+    const settled = settleGarment(cut, topology, fabric, freed, solids, levels, [], gravity, given.moves.weight);
+    const worn = wearGarment(cut, given, left);
+    assert.ok(worn.value);
+    assert.deepEqual(worn.value.positions, settled.value);
+    assert.deepEqual(open.topology.flat, chart);
+    assert.deepEqual(topology.flat, chart);
+    const warnings = [pulled, settled].flatMap((stage) => [
+      ...(stage.success ? [] : stage.errors.filter(({ kind }) => kind === "undecided")),
+      ...(stage.warnings ?? []),
+    ]);
+    assert.deepEqual((worn.warnings ?? []).map(({ value, reason, fix }) => [value, reason, fix]),
+      warnings.map(({ value, reason, fix }) => [value, reason, fix]));
+    const strains = [initial, placed, drawn, joined, freed, settled.value].map((pose, stage) => {
+      const shape = stage < 3 ? open.topology : topology;
+      const ratios: number[] = [];
+      assert.ok(visitGarmentStrain(shape, pattern, pose, (face, principal, area, _shear, warp, weft) => {
+        assert.equal(face, ratios.length);
+        assert.ok(area > 0 && Math.max(warp, weft) <= principal + 1e-12);
+        ratios.push(principal);
+      }));
+      assert.equal(ratios.length, count);
+      return Math.max(0, ...ratios.map((ratio) => ratio - 1));
+    });
+    assert.ok(strains[0]! < 1e-12);
+    assert.equal(strains[5], worn.value.extension);
+    // Every copy has the same thickness. A gap outside the two distance
+    // tolerances must still name the open seam and its strain after sewing.
+    const allowance: number = fabric.thickness + 2 * readGarmentNear(fabric.thickness);
+    assert.equal(worn.success, remaining.gap <= allowance);
+    if (!worn.success) {
+      assert.equal(worn.errors.length, 1);
+      const error = worn.errors[0]!;
+      assert.equal(error.axis, "at");
+      assert.ok(error.reason.includes(`${remaining.place} is kept ${remaining.gap} m apart`));
+      assert.ok(error.reason.includes(`stretches by ${strains[2]},`));
+    }
+  }
 });
 
 test("stationary sheet forces differentiate the full potential on a stretched and folded patch", (): void => {
