@@ -23,8 +23,9 @@ const HEIGHT = 0.76;
 /** One or two uses of a sewn vest, put on a narrow stand and brought to rest there. */
 export const garmentFit: IMotionWorkload<ISource> = {
   name: "garment-fit",
-  // The cut without a spacing keeps only the vertices that its outlines need.
-  inputs: [{ width: Object.keys(DEPTHS), vests: ["2"], spacing: ["none"] }],
+  // The cut without a spacing keeps only the vertices that its outlines need. A cloth in
+  // balance stretches with its weight, which multiplies that of the knit.
+  inputs: [{ width: Object.keys(DEPTHS), vests: ["2"], spacing: ["none"], weight: ["1"] }],
   load: (read: IMotionWorkload.IRead): ISource => ({
     archetypes: read<typeof Archetypes>("@automovie/archetypes"),
     compiler: read<typeof Compiler>("@automovie/compiler"),
@@ -39,7 +40,8 @@ export const garmentFit: IMotionWorkload<ISource> = {
       AutoMovieArchetypeGarmentFabric: Fabric,
       AutoMovieArchetypeShirt: Shirt,
     } = archetypes;
-    const fabric = Fabric.declare({ preset: "interlock", thickness: 0.001 });
+    const knit = Fabric.declare({ preset: "interlock", thickness: 0.001 });
+    const fabric = { ...knit, density: Number(input.weight) * knit.density };
     const garment = Garment.draft(undefined, {
       id: "vest", density: fabric.density, parts: [Shirt.block(vest(fabric.density), { id: "shell" })],
       ...(input.spacing !== "none" && { spacing: Number(input.spacing) }),
