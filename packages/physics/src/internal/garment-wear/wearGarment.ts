@@ -165,8 +165,7 @@ export function wearGarment(
   // Clearing moves the joined points in place. Settling reads them unchanged.
   if (seam !== undefined)
     seam += `, ${measureGarmentExtension(topology, pattern, start).extension} immediately after joining`;
-  if (freeGarmentStart(topology, start, surfaces, fabric.thickness, gap))
-    warn("at", at, "the laid cloth still crosses itself where it begins to hang", "Place its pieces farther apart.");
+  tellCrossed(topology, freeGarmentStart(topology, start, surfaces, fabric.thickness, gap), "where it begins to hang");
   const settled: IAutoMovieStagingResult<Float64Array, Float64Array> = settleGarment(
     cut,
     topology,
@@ -249,8 +248,7 @@ export function wearGarment(
     const limit = (a: number, b: number): number => Math.min(gap, thicknessAt(a, b) + tolerance);
     const initial = measureGarmentOpening(open.topology, open.stitches, placed, limit);
     if (!initial || initial.gap <= limit(...initial.pair)) return placed;
-    if (freeGarmentStart(open.topology, placed, surfaces, fabric.thickness, gap))
-      warn("at", at, "the laid cloth still crosses itself before the seams are drawn together", "Place its pieces farther apart.");
+    tellCrossed(open.topology, freeGarmentStart(open.topology, placed, surfaces, fabric.thickness, gap), "before the seams are drawn together");
     const drawing: IAutoMovieStagingResult<Float64Array, Float64Array> = settleGarment(
       cut,
       open.topology,
@@ -279,6 +277,19 @@ export function wearGarment(
         `The maximum extensions per flat metre were ${before} before drawing the seams, ${extension} after drawing`;
     }
     return drawn;
+  }
+
+  /** Tell in how many places the laid cloth crosses itself, and name the first by its two pieces. */
+  function tellCrossed(sewn: IAutoMovieGarmentTopology, crossings: ReturnType<typeof freeGarmentStart>, when: string): void {
+    if (!crossings.length) return;
+    const place = (particle: number): string => {
+      const vertex: number = sewn.particles.indexOf(particle);
+      const { x, y } = sewn.flat[vertex]!;
+      return `"${sewn.panels[vertex]}" at (${x.toFixed(3)}, ${y.toFixed(3)})`;
+    };
+    const [edge, , face] = crossings[0]!;
+    warn("at", at, `the laid cloth still crosses itself ${when}, in ${crossings.length} places, first ${place(edge!)} through ${place(face!)}`,
+      "Place its pieces farther apart.");
   }
 
   /** Tell which pieces lie in the wearer. */

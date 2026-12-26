@@ -111,7 +111,7 @@ export function wrapGarment(props: {
     });
     const others: readonly IGarmentRing[] = beside[owner]!.map((i) => rings.get(names[i]!)!);
     for (const [draw, point] of laid) {
-      const { x, y, z } = others.length ? keepBeside(point, ring, others) : point;
+      const { x, y, z } = others.length ? keepBeside(point, ring, others, apart) : point;
       wrapped = true;
       places.set([x, y, z], 3 * draw);
     }
@@ -165,15 +165,24 @@ function readLaps(
   return new Map([...found].map(([layer, all]) => [layer, all.reduce((sum, lap) => sum + lap, 0) / all.length]));
 }
 
-/** Keep a place of one part on its own side of the border to the parts that share the wearer's surface with it. */
+/**
+ * Keep a place of one part on its own side of the border to the parts that share the wearer's surface with it.
+ *
+ * The cloths of two parts can both reach their border, so each keeps half the distance of two cloths from it.
+ */
 function keepBeside(
   point: IAutoMovieVector3,
   ring: IGarmentRing,
   others: readonly IGarmentRing[],
+  apart: number,
 ): IAutoMovieVector3 {
   const own = (at: IAutoMovieVector3): boolean => {
-    const share: number = ring.nearest(at, true).distance / ring.radius;
-    return others.every((other) => share <= other.nearest(at, true).distance / other.radius);
+    const mine = readShare(ring, at);
+    return others.every((other) => {
+      const theirs = readShare(other, at);
+      // The difference of both shares is zero on the border and grows by the length of its slope for each metre from it.
+      return theirs.share - mine.share >= apart / 2 * V.length(V.subtract(theirs.slope, mine.slope));
+    });
   };
   if (own(point)) return point;
   const from: IAutoMovieVector3 = ring.frame(ring.nearest(point, true).level).origin;
@@ -185,4 +194,11 @@ function keepBeside(
     else far = middle;
   }
   return V.addScaled(from, way, near);
+}
+
+/** Distance from the middle of a part as a share of its mean radius, and the way in which it grows most. */
+function readShare(ring: IGarmentRing, at: IAutoMovieVector3): { share: number; slope: IAutoMovieVector3 } {
+  const { distance, level } = ring.nearest(at, true);
+  const out: IAutoMovieVector3 = V.subtract(at, ring.frame(level).origin);
+  return { share: distance / ring.radius, slope: V.scale(out, distance > 0 ? 1 / (distance * ring.radius) : 0) };
 }

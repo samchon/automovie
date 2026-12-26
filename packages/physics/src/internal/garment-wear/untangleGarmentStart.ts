@@ -19,14 +19,14 @@ const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
  * This is the intersection contour minimization of Volino and Magnenat-Thalmann
  * 2006: where an edge passes through a face, both move so that the
  * line in which the two sheets cross becomes shorter. Features
- * that come too close also move apart in each round. Each vertex moves by the weighted mean
- * of what its contacts ask for, in which a crossing outweighs what would keep it.
+ * that come too close also move apart in each round, except the vertices of a crossing.
+ * Each vertex moves by the weighted mean of what its contacts ask for.
  *
  * @param points `XYZ` triples per particle, moved in place.
  * @param faces Particle triples.
  * @param thickness Metres that the cloth keeps from itself.
  * @param clear Move the particles that a round moved back out of the body.
- * @returns Whether the cloth still crosses itself.
+ * @returns Where the cloth still crosses itself: the two particles of an edge, then the three of the face it goes through.
  * @reference [Newton](https://github.com/newton-physics/newton): intersection contour
  *   untangling and proximity repulsion for self-crossing cloth
  */
@@ -35,7 +35,7 @@ export function untangleGarmentStart(props: {
   faces: readonly number[];
   thickness: number;
   clear: (moved: ReadonlySet<number>) => void;
-}): boolean {
+}): (readonly number[])[] {
   const { points, faces, thickness, clear } = props;
   const count: number = points.length / 3;
   const triangles: (readonly number[])[] = [];
@@ -59,21 +59,12 @@ export function untangleGarmentStart(props: {
   const wide: number = 2 * thickness;
   /** Metres that a crossing edge and face move apart in one round, twice the distance they keep as in the source. */
   const travel: number = 2 * wide;
-  const zeroMargins: readonly number[] = triangles.map(() => 0);
-  const wideMargins: readonly number[] = triangles.map(() => wide);
-  const tree: IBoxTree = buildBoxTree(boundTriangles(zeroMargins));
-  function boundTriangles(margins: readonly number[]): Float64Array {
-    return boundPoints([points], triangles, margins);
-  }
-  /** Prepare a reader of the faces whose boxes come as near to that of some particles, where everything lies now. */
-  function searchNear(
-    margins: readonly number[],
-  ): (particles: readonly number[], visit: (face: number) => void) => void {
-    const boxes: Float64Array = boundTriangles(margins);
-    refitBoxTree(tree, boxes);
-    return (particles, visit): void => {
-      for (const face of findBoxes(tree, boxes, boundPoints([points], [particles], [0]), 0)) visit(face);
-    };
+  const margins: readonly number[] = triangles.map(() => 0);
+  let boxes: Float64Array = boundPoints([points], triangles, margins);
+  const tree: IBoxTree = buildBoxTree(boxes);
+  /** Visit the faces whose boxes come as near to that of some particles, where the last `readFresh` found everything. */
+  function near(particles: readonly number[], margin: number, visit: (face: number) => void): void {
+    for (const face of findBoxes(tree, boxes, boundPoints([points], [particles], [margin]), 0)) visit(face);
   }
   const moves: Float64Array = new Float64Array(points.length);
   const shares: Float64Array = new Float64Array(count);
@@ -92,15 +83,21 @@ export function untangleGarmentStart(props: {
     shares[i]! += share;
   };
 
+  /**
+   * The particles of the features that cross in this round. They may lie on the wrong side, where
+   * keeping them apart from what they went through would hold them.
+   */
+  const torn: boolean[] = Array.from({ length: count }, () => false);
   for (let round: number = 0; round < ROUNDS; ++round) {
     moves.fill(0);
     shares.fill(0);
     const fresh: readonly boolean[] = readFresh();
+    torn.fill(false);
+    const crossed: boolean = shorten(fresh).length > 0;
     const close: boolean = separate(fresh);
-    const crossed: boolean = shorten(fresh);
     if (!close && !crossed) {
       // The first round has read all of it.
-      if (round === 0) return false;
+      if (round === 0) return [];
       break;
     }
     const moved: Set<number> = new Set();
@@ -119,7 +116,7 @@ export function untangleGarmentStart(props: {
   seen.fill(NaN);
   return shorten(readFresh());
 
-  /** Tell which particles have moved since the last round, and note where all lie now. */
+  /** Tell which particles have moved since the last round, note where all lie now and fit the boxes to them. */
   function readFresh(): readonly boolean[] {
     for (let i: number = 0; i < count; ++i) {
       const base: number = 3 * i;
@@ -129,20 +126,21 @@ export function untangleGarmentStart(props: {
         points[base + 2] !== seen[base + 2];
     }
     seen.set(points);
+    boxes = boundPoints([points], triangles, margins);
+    refitBoxTree(tree, boxes);
     return freshFlags;
   }
   /** Move an edge and a face that cross toward the end of their crossing. */
-  function shorten(fresh: readonly boolean[]): boolean {
-    let found: boolean = false;
-    const near = searchNear(zeroMargins);
+  function shorten(fresh: readonly boolean[]): (readonly number[])[] {
+    const found: (readonly number[])[] = [];
     for (const edge of edges.values())
       if (fresh[edge.ends[0]] || fresh[edge.ends[1]])
-        near(edge.ends, (slot) => part(edge, triangles[slot]!));
+        near(edge.ends, 0, (slot) => part(edge, triangles[slot]!));
     // What stood still meets only the faces that moved.
     for (const face of triangles)
       if (face.some((i) => fresh[i])) {
         const met: Set<string> = new Set();
-        near(face, (slot): void => {
+        near(face, 0, (slot): void => {
           for (const key of sides[slot]!) met.add(key);
         });
         for (const key of met) {
@@ -162,7 +160,8 @@ export function untangleGarmentStart(props: {
       const piercing = AutoMovieGeometryMeshInspectionOperations.readSegmentPiercing(p, q, [x, y, z]);
       if (!piercing) return;
       // A contour can be stationary or have no usable gradient and still intersect.
-      found = true;
+      found.push([a, b, ...face]);
+      for (const i of [a, b, ...face]) torn[i] = true;
       const { point: hit, shares: weights } = piercing;
       const normal: number[] | null = unit(cross(minus(y, x), minus(z, x)));
       const along: number[] | null = unit(minus(p, q));
@@ -197,14 +196,13 @@ export function untangleGarmentStart(props: {
   /** Move the features of a pair apart that come closer than the cloth is thick. */
   function separate(fresh: readonly boolean[]): boolean {
     let found: boolean = false;
-    const near = searchNear(wideMargins);
     const weights: Float64Array = new Float64Array(3);
-    for (let i: number = 0; i < count; ++i) if (fresh[i]) near([i], (slot) => raise(i, triangles[slot]!));
+    for (let i: number = 0; i < count; ++i) if (fresh[i]) near([i], wide, (slot) => raise(i, triangles[slot]!));
     // What stood still meets only the faces that moved.
     for (const face of triangles)
       if (face.some((i) => fresh[i])) {
         const met: Set<number> = new Set();
-        near(face, (slot): void => {
+        near(face, wide, (slot): void => {
           for (const i of triangles[slot]!) if (!fresh[i]) met.add(i);
         });
         for (const i of met) raise(i, face);
@@ -214,7 +212,7 @@ export function untangleGarmentStart(props: {
       if (!isFresh(edge)) continue;
       const { ends: [a, b] } = edge;
       const met: Set<string> = new Set();
-      near([a, b], (slot): void => {
+      near([a, b], wide, (slot): void => {
         // Of two edges that moved the one with the later key asks.
         for (const other of sides[slot]!) if (other < key || !isFresh(edges.get(other)!)) met.add(other);
       });
@@ -252,7 +250,7 @@ export function untangleGarmentStart(props: {
       const square: number = shares.reduce((sum, share) => sum + share * share, 0);
       const out: number[] = apart.map((value) => value / gap);
       for (const [corner, i] of corners.entries())
-        if (shares[corner])
+        if (shares[corner] && !torn[i])
           move(i, stiffness, (shares[corner]! * (wide - gap)) / square, out);
     }
   }
@@ -265,7 +263,7 @@ const CROSSING: number = 1;
 const CORNER: number = 0.5;
 const SIDE: number = 0.1;
 
-/** Most rounds over the cloth, as `clearGarmentStart` has them. A guess. */
+/** Most rounds over the cloth, as `clearGarmentStart` has them. A bound on the work: what still crosses then is told. */
 const ROUNDS: number = 40;
 
 interface IEdge {

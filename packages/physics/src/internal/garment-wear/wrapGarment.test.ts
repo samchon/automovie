@@ -476,7 +476,8 @@ describe("wrapGarment", () => {
 
   it("parts two legs below a body at the middle between them", () => {
     const wearer = fork(0.07, 0.17);
-    const xs: number[] = steps(-0.1, 0.17, 12);
+    // Two such widths make a tube of 0.108 m in radius, and the legs stand 0.1 m from the middle.
+    const xs: number[] = steps(-0.17, 0.17, 12);
     const ys: number[] = steps(-0.8, 0.2, 20);
     const cloth = wrap(Object.fromEntries([1, -1].flatMap((side) => [1, -1].map((face) => [
       `${side}${face}`,
@@ -486,8 +487,9 @@ describe("wrapGarment", () => {
       },
     ]))), wearer, []);
     for (const side of [1, -1]) for (const face of [1, -1]) for (let row: number = 0; row <= 20; ++row) for (let column: number = 0; column <= 12; ++column) {
+      // Two cloths of a garment lie 1 mm apart, so each keeps half of it from the middle.
       const [x] = cloth.at(`${side}${face}`, row, column);
-      assert.ok(x * side > -1e-6, `${side} ${face} ${row} ${column}: ${x}`);
+      assert.ok(x * side > 0.0005 - 1e-6, `${side} ${face} ${row} ${column}: ${x}`);
     }
   });
 

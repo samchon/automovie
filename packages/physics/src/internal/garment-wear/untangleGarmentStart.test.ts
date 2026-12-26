@@ -51,8 +51,39 @@ test("a corner of a cloth that passes through another sheet comes back out, and 
     });
   };
   assert.equal(new Set(side()).size, 2);
-  assert.equal(untangleGarmentStart({ points, faces, thickness, clear: () => {} }), false);
+  assert.deepEqual(untangleGarmentStart({ points, faces, thickness, clear: () => {} }), []);
   assert.equal(new Set(side()).size, 1);
+});
+
+test("a belly that hangs far through another sheet is not held there by the distance the two keep", (): void => {
+  const lower = sheet((x, y) => [x, 0, y]);
+  const count: number = lower.points.length;
+  for (const deep of [0.0025, 0.004, 0.006, 0.01]) {
+    const upper = sheet((x, y) => {
+      const [u, v] = [(x - 0.077) / 0.05, (y - 0.076) / 0.05];
+      return [x + 0.003, deep * (u * u + v * v - 1), y + 0.004];
+    }, count);
+    const thickness: number = 0.001;
+    const points: Float64Array = Float64Array.from([...lower.points, ...upper.points].flat());
+    const laid: Float64Array = points.slice();
+    const firsts: Float64Array[] = [];
+    const left = untangleGarmentStart({
+      points, faces: [...lower.faces, ...upper.faces], thickness, clear: () => { firsts.push(points.slice()); },
+    });
+    assert.deepEqual(left, []);
+    // An edge from above to below passes through the lower sheet. Its end below rises in the first
+    // round by more than the cloth is thick, however near to the wrong side of the sheet it lies.
+    const hung: Set<number> = new Set();
+    for (const [k, a] of upper.faces.entries()) {
+      const b: number = upper.faces[k % 3 === 2 ? k - 2 : k + 1]!;
+      // Both triangles of a cell lie in one plane, so the crossing runs straight over the side between them and asks nothing there.
+      if (Math.abs(a - b) === COUNT + 2) continue;
+      for (const [high, low] of [[a, b], [b, a]] as const) if (laid[3 * high + 1]! > 0 && laid[3 * low + 1]! < 0) hung.add(low);
+    }
+    assert.ok(hung.size > 0);
+    const rises: number[] = [...hung].map((i) => firsts[0]![3 * i + 1]! - laid[3 * i + 1]!);
+    assert.ok(Math.min(...rises) > thickness, `${deep}: ${rises}`);
+  }
 });
 
 test("a long edge that grazes thin triangles is taken out without tearing them apart", (): void => {
@@ -64,7 +95,7 @@ test("a long edge that grazes thin triangles is taken out without tearing them a
   const points: Float64Array = Float64Array.from([...fan, ...edge].flat());
   const laid: Float64Array = points.slice();
   const faces: number[] = [...Array.from({ length: 8 }, (_, i) => [0, i + 1, i + 2]).flat(), 10, 12, 11];
-  assert.equal(untangleGarmentStart({ points, faces, thickness, clear: () => {} }), false);
+  assert.deepEqual(untangleGarmentStart({ points, faces, thickness, clear: () => {} }), []);
   const apart = (from: Float64Array, a: number, to: Float64Array, b: number): number =>
     Math.sqrt([0, 1, 2].reduce((sum, k) => sum + (from[3 * a + k]! - to[3 * b + k]!) * (from[3 * a + k]! - to[3 * b + k]!), 0));
   for (let i: number = 1; i < 9; ++i) {
@@ -83,7 +114,11 @@ test("a cloth that is always put back where it crossed is told to cross still", 
   const upper = sheet((x, y) => [x + 0.003, 0.15 * (x + y) - 0.005, y + 0.004], lower.points.length);
   const points: Float64Array = Float64Array.from([...lower.points, ...upper.points].flat());
   const laid: Float64Array = points.slice();
-  assert.equal(untangleGarmentStart({ points, faces: [...lower.faces, ...upper.faces], thickness: 0.001, clear: () => points.set(laid) }), true);
+  const left = untangleGarmentStart({ points, faces: [...lower.faces, ...upper.faces], thickness: 0.001, clear: () => points.set(laid) });
+  assert.ok(left.length > 0);
+  // Each names an edge of one sheet and a face of the other.
+  const above = (particle: number): boolean => particle >= lower.points.length;
+  for (const [a, b, ...face] of left) assert.ok(above(a!) === above(b!) && face.every((c) => above(c) !== above(a!)), String([a, b, face]));
 });
 
 test("a held crossing near a triangle rim agrees with the supplied pose check at every scale", (): void => {
@@ -125,7 +160,7 @@ function checkHeldCrossing(points: Float64Array, faces: number[], thickness: num
   const laid = points.slice();
   const crossed = untangleGarmentStart({ points, faces, thickness, clear: () => points.set(laid) });
   assert.deepEqual(points, laid);
-  assert.equal(crossed, count > 0, `clearance found ${count} crossings at ${laid}`);
+  assert.equal(crossed.length > 0, count > 0, `clearance found ${count} crossings at ${laid}`);
 }
 
 test("two sheets that lie too close move apart until the cloth fits between them", (): void => {

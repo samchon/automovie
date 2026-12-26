@@ -241,7 +241,7 @@ test("the material chart stays fixed across temporary and retained seam holds", 
     for (const level of levels) assert.ok(Math.abs(level.height - origin) < 1e-12);
     const opening = measureGarmentOpening(open.topology, open.stitches, placed)!;
     assert.ok(Math.abs(opening.gap - (count - 1) * 0.012) < 1e-12);
-    assert.equal(freeGarmentStart(open.topology, placed, surfaces, fabric.thickness, gap), false);
+    assert.deepEqual(freeGarmentStart(open.topology, placed, surfaces, fabric.thickness, gap), []);
     const pulled = settleGarment(cut, open.topology, fabric, placed, solids, pins, open.stitches, zero, given.moves.stitches, given.stretch);
     const drawn = pulled.value;
     const remaining = measureGarmentOpening(open.topology, open.stitches, drawn)!;
@@ -254,7 +254,7 @@ test("the material chart stays fixed across temporary and retained seam holds", 
         assert.ok(Math.abs(joined[3 * particle + axis]! - total / copies.length) < 1e-12);
       }
     const freed = joined.slice();
-    assert.equal(freeGarmentStart(topology, freed, surfaces, fabric.thickness, gap), false);
+    assert.deepEqual(freeGarmentStart(topology, freed, surfaces, fabric.thickness, gap), []);
     const settled = settleGarment(cut, topology, fabric, freed, solids, levels, [], gravity, given.moves.weight, given.stretch);
     const before: number = grainReads;
     const worn = wearGarment(cut, given, left);

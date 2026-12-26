@@ -15,7 +15,7 @@ import { untangleGarmentStart } from "./untangleGarmentStart";
  * @param points World `XYZ` triples per particle, moved in place.
  * @param surfaces The body, then the garments worn on it, the innermost first.
  * @param gap Metres to keep off each.
- * @returns Whether the cloth still crosses itself.
+ * @returns Where the cloth still crosses itself, as `untangleGarmentStart` gives it.
  */
 export function freeGarmentStart(
   topology: IAutoMovieGarmentTopology,
@@ -23,7 +23,7 @@ export function freeGarmentStart(
   surfaces: readonly ReturnType<typeof prepareGarmentDistance>[],
   thickness: number,
   gap: number,
-): boolean {
+): ReturnType<typeof untangleGarmentStart> {
   const faces: readonly number[] = topology.indices.map((draw) => topology.particles[draw]!);
   const spots: (GarmentPoint | null)[] = topology.masses.map((_, i) => read(i));
   const incident: IGarmentStartIncident = buildGarmentStartIncident(faces, spots.length);
