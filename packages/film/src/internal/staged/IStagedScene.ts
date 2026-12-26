@@ -44,7 +44,7 @@ export interface IStagedScene {
     rates?: boolean,
   ): IAutoMovieStagedSample;
 
-  /** What each relation of the motion bears at a second, asked of the compiler. */
+  /** What each relation of the motion bears at a second. The compiler prepares it when first asked. */
   loads(
     second: number,
     side: AutoMovieCompilerSide,

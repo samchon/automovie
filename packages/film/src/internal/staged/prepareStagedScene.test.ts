@@ -1,13 +1,19 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieFrameReference, IAutoMovieRigidTransform, IAutoMovieShotSpatialSelectorFeature, IAutoMovieStagedMotion, IAutoMovieVector3,
+  AutoMovieCompilerSide, IAutoMovieCompilerStaging, IAutoMovieFrameReference, IAutoMovieRigidTransform, IAutoMovieShotSpatialSelectorFeature,
+  IAutoMovieStagedLoad, IAutoMovieStagedMotion, IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IBinding } from "../binding/IBinding";
+import { frameInputs } from "../camera/frameInputs";
 import { postMotion } from "../test/staged/postMotion";
 import { prepareTestScene } from "../test/staged/prepareTestScene";
+import { prepareStagedScene } from "./prepareStagedScene";
 import { stagedBody } from "./stagedBody";
+
+type IFinding = NonNullable<ReturnType<IAutoMovieCompilerStaging["loads"]>["warnings"]>[number];
 
 const FRAME: IAutoMovieRigidTransform = { position: { x: 7, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
@@ -61,6 +67,61 @@ test("every name that does not exist is reported at once, where it was written",
   assert.deepEqual(scene.errors.map(({ segments }) => segments.slice(0, 4)),
     [["subjects", 1, "frames", 1], ["events", 0, "predicates", 1], ["scene", "staging"]]);
   assert.deepEqual(scene.errors.map(({ value }) => value), ["lamp", "cart", "gate/1"]);
+});
+
+test("the loads of a scene are prepared once, when first asked, and answer for its motion after the session is closed", (): void => {
+  const error: IFinding = {
+    domain: "compiler", producer: "staging.motion", kind: "missed", severity: "error", path: "$.steps[0]",
+    segments: ["steps", 0], sources: [], iterations: [], value: 0.2,
+    expected: "The post at its mark.", reason: "The post stops short.", fix: "Move the mark.",
+  };
+  const warning: IFinding = { ...error, kind: "missing", severity: "warning", reason: "The mass is unknown." };
+  // The post bears one relation, up to 2 s and not after.
+  const borne = (second: number, side: AutoMovieCompilerSide): readonly (IAutoMovieStagedLoad | null)[] =>
+    [second < 2 || (second === 2 && side === "left") ? { type: "unknown", missing: `mass at ${second}` } : null];
+  const reads: readonly (readonly [number, AutoMovieCompilerSide])[] =
+    [[3, "right"], [2, "right"], [2, "left"], [0, "right"], [2, "left"], [1, "right"], [3, "right"]];
+  const shot = {
+    id: "shot", subjects: [], focus: { type: "distance", metres: 4 }, clearance: { type: "refuse", radius: 0 },
+    placement: { type: "fixed", frame: FRAME },
+  } as unknown as IBinding["shot"];
+  const stale = { success: false, value: null, errors: [{ ...error, kind: "stale", reason: "The session is closed." }] } as const;
+  for (const { beside, closes } of [
+    { beside: { success: true }, closes: "after the first read" },
+    { beside: { success: true, warnings: [warning] }, closes: "after the first read" },
+    { beside: { success: false, errors: [error], warnings: [warning] }, closes: "after the first read" },
+    { beside: { success: true }, closes: "before the first read" },
+  ] as const) {
+    const asked: string[] = [];
+    let open: boolean = true;
+    const request = { staging: {
+      compile: () => ({ success: true, value: { motion: moving(), report: { statements: [] } } }),
+      loads: ({ second, side }: IAutoMovieCompilerStaging.ILoadRequest) => {
+        asked.push("loads");
+        return open ? { ...beside, value: borne(second, side) } : stale;
+      },
+      prepareLoads: () => {
+        asked.push("prepareLoads");
+        return open ? { ...beside, value: {
+          read: ({ second, side }: Pick<IAutoMovieCompilerStaging.ILoadRequest, "second" | "side">) => borne(second, side),
+        } } : stale;
+      },
+    } } as unknown as Parameters<typeof prepareStagedScene>[0];
+    const scene: ReturnType<typeof prepareStagedScene> = prepareStagedScene(request, { shot, staging: {
+      selection: { target: "staging", id: "yard" }, tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 },
+      replaces: new Map(), grounds: new Set(),
+    } }, frameInputs(shot), [], null);
+    assert.ok(scene.success);
+    scene.value.read(1);
+    assert.deepEqual(asked, []);
+    if (closes === "before the first read") open = false;
+    for (const [second, side] of reads) {
+      assert.deepEqual(scene.value.loads(second, side),
+        closes === "before the first read" ? stale : { ...beside, value: borne(second, side) }, `${second} s ${side}, closed ${closes}`);
+      open = false;
+    }
+    assert.deepEqual(asked, ["prepareLoads"]);
+  }
 });
 
 test("a body is found by its own id and by that of the placement it stands for", (): void => {

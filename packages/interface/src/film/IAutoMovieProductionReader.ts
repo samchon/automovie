@@ -64,9 +64,11 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
    * Read what the relations of a play's staging bear at a second on the staging's own clock.
    *
    * There is one entry for each relation of its motion, in their order, and `null` for one
-   * that does not hold then or bears nothing. The compiler finds them when they are asked, so
-   * unlike all other reads this one needs its session. A closed or edited one is a `stale`
-   * finding. Refuse the same entries as `staging`. A failed read retains the compiler's
+   * that does not hold then or bears nothing. The compiler prepares them when a play is first
+   * asked, so unlike all other reads the first one needs its session. When that is closed or
+   * edited by then, this and every later read is a `stale` finding. Once prepared, they answer
+   * for the motion that this reader shows, also after an edit or the end of the session.
+   * Refuse the same entries as `staging`. A failed read retains the compiler's
    * partial array when available. A null array means no load information was available.
    */
   stagingLoads(

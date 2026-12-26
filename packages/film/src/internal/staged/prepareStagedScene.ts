@@ -157,6 +157,8 @@ export function prepareStagedScene(
       },
     };
   }
+  // Few films ask for loads, so the first question prepares them.
+  let borne: ReturnType<typeof request.staging.prepareLoads> | undefined;
   return conclude<IStagedScene | null>(
     {
       motion,
@@ -172,8 +174,12 @@ export function prepareStagedScene(
           ...(side ? { side } : {}),
           ...(rates ? { rates } : {}),
         }),
-      loads: (second, side): ReturnType<IStagedScene["loads"]> =>
-        request.staging.loads({ ...played, second, side }),
+      loads: (second, side): ReturnType<IStagedScene["loads"]> => {
+        borne ??= request.staging.prepareLoads(played);
+        return borne.success
+          ? { ...borne, value: borne.value.read({ second, side }) }
+          : { ...borne, value: borne.value && borne.value.read({ second, side }) };
+      },
     },
     told,
   );
