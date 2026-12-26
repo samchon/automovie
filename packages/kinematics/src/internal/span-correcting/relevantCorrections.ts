@@ -20,6 +20,7 @@ export function relevantCorrections(
   between: readonly number[],
   corrections: readonly IAutoMovieResolvedPieces[],
   gaps: readonly NonNullable<IMovement["gaps"]>[number][],
+  movement?: Pick<IMovement, "masses" | "runs">,
 ): readonly IAutoMovieResolvedPieces[] {
   if (corrections.length === 0) return [];
   const { staging, reads, holders, schedule } = timed;
@@ -63,9 +64,22 @@ export function relevantCorrections(
     staging.bodies[body]?.rig.rig.links.some((link) => link.solids.length > 0) ??
     false;
 
-  // Expand transitively through global clearance margins, kept gaps, holders, and meeting laws
-  // so carried bodies, global-margin obstacles, and kept-gap partners stay coupled.
+  // Expand transitively through global clearance margins, kept gaps, holders, movement-coupling
+  // statements (relations, couplings, bases, paths, additions, meetings), masses, and loose runs
+  // so the returned subset is closed under every dependency read by playMovement and solveSpan.
   const hasGlobalMargin: boolean = staging.staging.clearance !== null;
+  const expandedBodies: Set<number> = new Set();
+  const isCouplingStatement = (number: number): boolean => {
+    const type = staging.statements[number]?.statement.type;
+    return (
+      type === "relation" ||
+      type === "coupling" ||
+      type === "base" ||
+      type === "path" ||
+      type === "addition" ||
+      type === "meeting"
+    );
+  };
   let grew: boolean = true;
   while (grew) {
     grew = false;
@@ -78,6 +92,28 @@ export function relevantCorrections(
       if (bodies.has(gap.a.body) || bodies.has(gap.b.body)) {
         if (gap.a.body >= 0) bodies.add(gap.a.body);
         if (gap.b.body >= 0) bodies.add(gap.b.body);
+      }
+    }
+    for (const body of [...bodies]) {
+      if (expandedBodies.has(body)) continue;
+      expandedBodies.add(body);
+      const bodyReads = reads.bodies[body];
+      if (bodyReads !== undefined) {
+        for (const number of bodyReads.root)
+          if (isCouplingStatement(number)) addStatement(number);
+        for (const list of bodyReads.coordinates)
+          for (const number of list)
+            if (isCouplingStatement(number)) addStatement(number);
+      }
+      if (movement !== undefined) {
+        for (const mass of movement.masses) {
+          if (!mass.bodies.includes(body)) continue;
+          for (const member of mass.bodies) bodies.add(member);
+        }
+        for (const { run } of movement.runs) {
+          if (!run.pieces.some((piece) => piece.body === body)) continue;
+          for (const piece of run.pieces) bodies.add(piece.body);
+        }
       }
     }
     for (const held of holders) {

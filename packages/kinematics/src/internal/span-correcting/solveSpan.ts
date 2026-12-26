@@ -64,6 +64,7 @@ export function solveSpan(
     work.between,
     below.corrections,
     below.gaps ?? [],
+    below,
   );
   const isSame: boolean =
     work.under !== null &&

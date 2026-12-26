@@ -7,6 +7,9 @@ import type {
 
 import type { AutoMovieKinematicsPoseJoining } from "../../services/AutoMovieKinematicsPoseJoining";
 import { findingsOf } from "../finding-placing/findingsOf";
+import { delaysOfFrame } from "../frame-owners/delaysOfFrame";
+import type { ILocked } from "../joint-keeping/ILocked";
+import { holdLocks } from "../joint-keeping/holdLocks";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -38,6 +41,7 @@ export function joinSpan(
   below: readonly IAutoMovieResolvedPieces[],
   solved: readonly ISolvedKnot[],
   movement?: IMovement,
+  replay: typeof playMovement = playMovement,
 ): IJoined {
   const { passes, staging, schedule } = timed;
   const corrections: IAutoMovieResolvedPieces[] = [];
@@ -139,27 +143,190 @@ export function joinSpan(
   }
   corrections.push(...coordCorrections);
 
-  // When inner coordinate corrections move a bearer in the same span as a held root, replay them
+  // When inner coordinate corrections can causally move a bearer (or held body's own attachment)
+  // over a held root section in the same span, replay only those dependent coordinate corrections
   // through carryRoots so the root difference is measured against the post-coordinate carried base.
   let rootBase: readonly IAutoMovieResolvedPieces[] = below;
-  if (
-    movement !== undefined &&
-    coordCorrections.length > 0 &&
-    rootEntries.some(({ body, within }) =>
-      holdersOf(below, body, within).some(([, , holder]) => holder >= 0),
-    )
-  ) {
-    const replayed = playMovement(timed, {
-      ...movement,
-      corrections: [...movement.corrections, ...coordCorrections],
-    });
-    if (replayed.success) rootBase = replayed.value.pieces;
+  if (movement !== undefined && coordCorrections.length > 0 && rootEntries.length > 0) {
+    const dependent: readonly IAutoMovieResolvedPieces[] = dependentCoordCorrections(
+      timed,
+      below,
+      movement,
+      coordCorrections,
+      rootEntries,
+    );
+    if (dependent.length > 0) {
+      const replayed = replay(timed, {
+        ...movement,
+        corrections: [...movement.corrections, ...dependent],
+      });
+      if (replayed.success) rootBase = replayed.value.pieces;
+    }
   }
   for (const { body, life, within } of rootEntries)
     for (const [unknown, time, holder] of holdersOf(rootBase, body, within))
       joinPart(rootBase, body, life, within, unknown, time, holder, corrections);
 
   return { corrections, swings, findings };
+}
+
+/**
+ * Filter `coordCorrections` to those that can causally affect at least one held root section
+ * (`holder >= 0`) of `rootEntries` through `carryRoots`, `keepHolders`, or `layRolling`.
+ */
+function dependentCoordCorrections(
+  timed: ITimed,
+  below: readonly IAutoMovieResolvedPieces[],
+  movement: IMovement,
+  coordCorrections: readonly IAutoMovieResolvedPieces[],
+  rootEntries: readonly {
+    readonly body: number;
+    readonly within: IAutoMovieMotionInterval;
+  }[],
+): readonly IAutoMovieResolvedPieces[] {
+  const activeCoords: readonly IAutoMovieResolvedPieces[] = coordCorrections.filter((one) =>
+    one.coordinates.some((curve) => curve !== null),
+  );
+  if (activeCoords.length === 0) return [];
+  const heldSections: readonly (readonly [number, IAutoMovieMotionInterval, number])[] =
+    rootEntries.flatMap(({ body, within }) =>
+      holdersOf(below, body, within)
+        .filter(([, , holder]) => holder >= 0)
+        .map(([, time, holder]) => [body, time, holder] as const),
+    );
+  if (heldSections.length === 0) return [];
+
+  const { staging, reads, holders, schedule, rolling } = timed;
+  const needed: Set<IAutoMovieResolvedPieces> = new Set();
+  let locks: readonly ILocked[] | null = null;
+  const readLocks = (): readonly ILocked[] => {
+    locks ??= movement.locks ?? holdLocks(timed, below);
+    return locks;
+  };
+
+  for (const [heldBody, time, holder] of heldSections) {
+    const carriers: Set<number> = new Set([heldBody]);
+    const seenStatements: Set<number> = new Set();
+    const expandedBodies: Set<number> = new Set();
+    const addStatement = (number: number): void => {
+      if (seenStatements.has(number)) return;
+      seenStatements.add(number);
+      const resolved = staging.statements[number];
+      if (resolved !== undefined) {
+        for (const body of resolved.bodies) carriers.add(body);
+        for (const set of resolved.sets)
+          for (const part of set.parts) carriers.add(part.body);
+      }
+      const read = reads.statements[number];
+      if (read === undefined) return;
+      for (const one of read.unknowns) carriers.add(one.body);
+      for (const one of read.may) carriers.add(one.body);
+      for (const body of read.changes) carriers.add(body);
+      for (const body of read.loose) carriers.add(body);
+      for (const body of read.masses) carriers.add(body);
+      for (const body of read.carried) carriers.add(body);
+      for (const end of read.ends) carriers.add(end.body);
+    };
+    addStatement(holder);
+
+    let grew: boolean = true;
+    while (grew) {
+      grew = false;
+      const before: number = carriers.size;
+      for (const body of [...carriers]) {
+        if (expandedBodies.has(body)) continue;
+        expandedBodies.add(body);
+        for (const held of holders) {
+          if (held.body !== body) continue;
+          for (const relation of held.relations) addStatement(relation);
+        }
+        if (rolling.layers.some((layer) => layer.body === body)) {
+          const bodyReads = reads.bodies[body];
+          if (bodyReads !== undefined) {
+            for (const st of bodyReads.root)
+              if (staging.statements[st]?.statement.type === "relation")
+                addStatement(st);
+            for (const list of bodyReads.coordinates)
+              for (const st of list)
+                if (staging.statements[st]?.statement.type === "relation")
+                  addStatement(st);
+          }
+        }
+        for (const { run } of movement.runs) {
+          if (!run.pieces.some((piece) => piece.body === body)) continue;
+          for (const piece of run.pieces) carriers.add(piece.body);
+        }
+      }
+      grew = carriers.size > before;
+    }
+
+    let maxDelay: number = 0;
+    let cutEnd: number = time.end;
+    for (const st of seenStatements) {
+      const resolved = staging.statements[st];
+      if (resolved !== undefined) {
+        for (const frame of resolved.frames) {
+          for (const delay of delaysOfFrame(frame))
+            if (delay > maxDelay) maxDelay = delay;
+        }
+      }
+      const read = reads.statements[st];
+      if (read !== undefined) {
+        for (const kept of read.values) {
+          const second: number = schedule.seconds[kept.moment] ?? Infinity;
+          if (second > cutEnd) cutEnd = second;
+        }
+      }
+    }
+    const windowStart: number = time.start - maxDelay;
+
+    for (const corr of activeCoords) {
+      if (needed.has(corr)) continue;
+      if (!carriers.has(corr.body)) continue;
+      if (corr.interval.start > cutEnd) continue;
+      if (corr.interval.end >= windowStart) {
+        needed.add(corr);
+        continue;
+      }
+      // Strictly earlier correction (`corr.interval.end < windowStart`): only needed if a lock,
+      // loose run, rolling layer, or earlier held section can propagate it forward to `windowStart`.
+      const propagates: boolean =
+        readLocks().some(
+          (lock) =>
+            lock.body === corr.body &&
+            lock.interval.start >= corr.interval.start &&
+            lock.interval.start <= corr.interval.end &&
+            lock.interval.end >= windowStart,
+        ) ||
+        movement.runs.some(
+          ({ run }) =>
+            run.pieces.some(
+              (piece) =>
+                piece.body === corr.body &&
+                piece.interval.end >= corr.interval.start &&
+                piece.interval.start <= cutEnd,
+            ),
+        ) ||
+        rolling.layers.some(
+          (layer) =>
+            carriers.has(layer.body) &&
+            layer.leads.some(
+              (lead) =>
+                lead.interval.start <= corr.interval.end &&
+                corr.interval.start <= lead.interval.end,
+            ),
+        ) ||
+        below.some(
+          (piece) =>
+            carriers.has(piece.body) &&
+            piece.holder >= 0 &&
+            piece.interval.start <= corr.interval.end &&
+            corr.interval.start <= piece.interval.end,
+        );
+      if (propagates) needed.add(corr);
+    }
+  }
+  return activeCoords.filter((corr) => needed.has(corr));
 }
 
 /** The difference that a span lays on the movement. */

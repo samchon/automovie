@@ -44,6 +44,7 @@ export function correctSpans(
   step: number,
   targets: readonly IPosedTarget[],
   { growths, known }: IFrom,
+  play: typeof playMovement = playMovement,
 ): IAutoMovieStagingResult<ICorrected> {
   const ids: readonly string[] = timed.staging.bodies.map(({ id }) => id);
   const larger: IAutoMovieResolvedSpan[] = [];
@@ -129,12 +130,13 @@ export function correctSpans(
         work.between,
         otherCorrections,
         start.gaps ?? [],
+        start,
       );
       const below: IAutoMovieStagingResult<IMovement> = relevantOther.length === 0
         ? { success: true, value: start }
-        : playMovement(timed, {
+        : play(timed, {
             ...from,
-            corrections: [...start.corrections, ...otherCorrections],
+            corrections: [...start.corrections, ...relevantOther],
           });
       if (!below.success) return stop(below, work);
       const solved: IAutoMovieStagingResult<ISpanWork> = solveSpan(
@@ -146,7 +148,7 @@ export function correctSpans(
       if (!solved.success) return stop(solved, work);
       next[index] = solved.value;
     }
-    const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
+    const played: IAutoMovieStagingResult<IMovement> = play(timed, {
       ...from,
       corrections: [...start.corrections, ...correctionsOf(next)],
     });
