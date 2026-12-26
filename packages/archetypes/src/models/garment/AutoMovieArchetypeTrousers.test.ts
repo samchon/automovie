@@ -72,7 +72,7 @@ function jumpsuit(
   }, { id: "legs", attachedWaist: true, waistY });
   return cutGarment(G.draft(undefined, {
     id: "jumpsuit", density: params.density,
-    parts: [top, legs, ...G.QUARTERS.map((q) => G.join({
+    parts: [top, legs, ...G.QUARTERS.map((q: keyof AutoMovieArchetypeTrousers.IQuarters): G.IPart => G.join({
       id: q, a: top.ports[`waist.${q}`]!, b: legs.ports[`waist.${q}`]!,
     }))],
   }));
@@ -83,12 +83,12 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     for (const torso of [0.42, 0.46]) {
       const cut: ReturnType<typeof cutGarment> = jumpsuit(torso, params.pockets, "top.hemLevel");
       assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
-      const { placements, holds } = cut.value;
+      const { placements, holds }: IAutoMovieGarmentCut = cut.value;
       assert.deepEqual(holds, []);
       const hem: number = placements["top.left.front"]!.translation.y;
       assert.ok(nclose(hem, -torso, 1e-9));
       const lower: [string, IAutoMovieGarmentCut.IPlacement][] = Object.entries(placements)
-        .filter(([id]) => id.startsWith("legs."));
+        .filter(([id]: [string, IAutoMovieGarmentCut.IPlacement]): boolean => id.startsWith("legs."));
       assert.equal(lower.length, 8);
       for (const [id, { translation }] of lower)
         assert.ok(nclose(translation.y + params.rise, hem, 1e-9),

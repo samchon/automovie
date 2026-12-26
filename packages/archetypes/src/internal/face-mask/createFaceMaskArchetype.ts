@@ -115,17 +115,19 @@ export function createFaceMaskArchetype(
       color,
     }));
   // A cup's rim is an oval, narrower where the loops leave it.
-  const spread = (share: number): number => {
+  function spread(share: number): number {
     if (!cup) return 0.5;
     const ordinate: number = 2 * share - 1;
     return 0.5 * Math.sqrt(1 - ordinate * ordinate);
-  };
+  }
   const high: number = spread(loops.upper);
   const low: number = spread(loops.lower);
-  const roots = (sign: 1 | -1): readonly [Point, Point] => [
-    { x: scaled(sign * high, width), y: upper, z: 0 },
-    { x: scaled(sign * low, width), y: lower, z: 0 },
-  ];
+  function roots(sign: 1 | -1): readonly [Point, Point] {
+    return [
+      { x: scaled(sign * high, width), y: upper, z: 0 },
+      { x: scaled(sign * low, width), y: lower, z: 0 },
+    ];
+  }
   const endsOf: Record<keyof typeof ROOTS, readonly [Point, Point]> = {
     loopLeft: roots(1),
     loopRight: roots(-1),
@@ -286,9 +288,9 @@ export function createFaceMaskArchetype(
     },
     handle("leftEarLoop", halfWidth, 1),
     handle("rightEarLoop", west, -1),
-    ...(["loopLeft", "loopRight"] as const).flatMap((loopId) =>
+    ...(["loopLeft", "loopRight"] as const).flatMap((loopId: keyof typeof ROOTS): Node<IAutoMovieModelSite<Affordance>>[] =>
       ROOTS[loopId].map(
-        (id, index): Node<IAutoMovieModelSite<Affordance>> => ({
+        (id: Affordance, index: number): Node<IAutoMovieModelSite<Affordance>> => ({
           id,
           at: {
             part: null,
