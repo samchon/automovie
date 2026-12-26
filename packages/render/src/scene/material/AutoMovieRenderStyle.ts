@@ -3,6 +3,7 @@ import type * as THREE from "three";
 
 import { MESH_CARTOON_FORMS } from "../../internal/cartoon-drawing/MESH_CARTOON_FORMS";
 import { bindRenderStyle } from "../../internal/cartoon-drawing/bindRenderStyle";
+import { drawStyledScene } from "../../internal/cartoon-drawing/drawStyledScene";
 import type { IAutoMovieRenderCartoonForm } from "../mesh/IAutoMovieRenderCartoonForm";
 
 /** Public operations on the style a scene is drawn in. */
@@ -20,6 +21,20 @@ export namespace AutoMovieRenderStyle {
     style: IAutoMovieRenderStyle | null,
   ): void {
     bindRenderStyle(scene, style);
+  }
+
+  /**
+   * Draw a standalone view with the scene's bound style in the current target.
+   * The host keeps its exposure, tone mapping and shadows. Without a cartoon
+   * or under an override material this draws the native scene with its strands.
+   * Release the renderer's line buffers with AutoMovieRenderSceneResource.releaseRenderer.
+   */
+  export function draw(
+    renderer: THREE.WebGLRenderer,
+    scene: THREE.Scene,
+    camera: THREE.Camera,
+  ): void {
+    drawStyledScene(renderer, scene, camera);
   }
 
   /**

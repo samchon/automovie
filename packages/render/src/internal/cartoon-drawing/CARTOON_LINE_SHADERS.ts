@@ -66,7 +66,8 @@ vec4 mark( const in ivec2 offset ) {
 }
 float pixelAt( const in float depth ) { return uPixel.x + uPixel.y * depth; }
 float strokeAt( const in float depth ) { return min( uWidth, uStroke / pixelAt( depth ) ); }
-float sigmaOf( const in float width ) { return max( 0.5 * width, 1.2 ); } // a narrower bell shows the pixels
+float sigmaOf( const in float width ) { return max( 0.5 * width, ${writeGlslFloat(RULES.sigma)} ); }
+int filterReach( const in float sigma ) { return int( ceil( ${writeGlslFloat(RULES.span)} * sigma ) ); }
 /** Depth of the nearest body that a line over this pixel can belong to. */
 float depthNear() {
   vec2 centre = body( ivec2( 0 ) );
@@ -92,7 +93,7 @@ vec4 gather( const in ivec2 axis ) {
   float id = rules( centre.g ).r;
   float sum = 0.0, best = 0.0;
   vec3 source = vec3( 0.0 );
-  int reach = int( ceil( 2.5 * sigmaOf( uWidest ) ) );
+  int reach = filterReach( sigmaOf( uWidest ) );
   for ( int k = - reach; k <= reach; k ++ ) {
     vec4 one = sampleMark( k * axis );
     if ( one.r == 0.0 ) continue;
@@ -303,10 +304,10 @@ vec2 around() {
  */
 float follow( const in vec2 start, const in float width ) {
   const vec2 AROUND[ 8 ] = vec2[ 8 ]( vec2( 1, 0 ), vec2( 0, 1 ), vec2( - 1, 0 ), vec2( 0, - 1 ), vec2( 1, 1 ), vec2( 1, - 1 ), vec2( - 1, - 1 ), vec2( - 1, 1 ) );
-  float most = min( ${writeGlslFloat(RULES.hold)} * width, 64.0 );
+  float most = min( ${writeGlslFloat(RULES.hold)} * width, ${writeGlslFloat(RULES.walk)} );
   vec2 way = start, place = vec2( 0.0 );
   float sum = 0.0, gone = 0.0;
-  for ( int k = 0; k < 64 && gone < most; k ++ ) {
+  for ( int k = 0; k < ${RULES.walk} && gone < most; k ++ ) {
     vec2 at = round( place ), go = vec2( 0.0 );
     float best = 0.0, strength = 0.0;
     for ( int o = 0; o < 8; o ++ ) {
@@ -419,7 +420,7 @@ void main() {
   fragColor = gather( ivec2( 1, 0 ) );
   #else
   float sigma = sigmaOf( widthNear() );
-  int reach = int( ceil( 2.5 * sigma ) );
+  int reach = filterReach( sigma );
   float sum = 0.0;
   for ( int x = - reach; x <= reach; x ++ )
     sum += mark( ivec2( x, 0 ) ).r * exp( - 0.5 * float( x * x ) / ( sigma * sigma ) );
@@ -430,6 +431,7 @@ void main() {
 `,
 
   stroke: /* glsl */ `${COMMON}
+uniform vec2 uTile;
 /** Within a disc: the share of masses, that of the background, the depth of the masses times their share and the nearest depth. */
 vec4 around( const in float ring, out float owner ) {
   vec4 found = vec4( 0.0, 0.0, 0.0, 1e9 );
@@ -446,7 +448,7 @@ vec4 around( const in float ring, out float owner ) {
 float hole( const in float mass ) { return smoothstep( ${writeGlslFloat(RULES.hole - RULES.soft.hole)}, ${writeGlslFloat(RULES.hole + RULES.soft.hole)}, mass ); }
 
 void main() {
-  AT = ivec2( gl_FragCoord.xy );
+  AT = ivec2( gl_FragCoord.xy ) + ivec2( uTile );
   vec2 centre = body( ivec2( 0 ) );
   float depth = depthNear();
   float rim;
@@ -462,7 +464,7 @@ void main() {
   float sigma = sigmaOf( width );
   #else
   float sigma = sigmaOf( width );
-  int reach = int( ceil( 2.5 * sigma ) );
+  int reach = filterReach( sigma );
   float sum = 0.0;
   for ( int y = - reach; y <= reach; y ++ )
     sum += mark( ivec2( 0, y ) ).r * exp( - 0.5 * float( y * y ) / ( sigma * sigma ) );
@@ -471,14 +473,14 @@ void main() {
   float distance_ = sigma * sqrt( max( 0.0, - 2.0 * log( max( 1e-6, MARK * sum ) ) ) );
   float line = 1.0 - smoothstep( 0.5 * width - 0.5, 0.5 * width + 0.5, distance_ );
 
-  float ring = max( ${writeGlslFloat(RULES.rim)} * width, 5.0 ); // under five pixels the disc has too few to count
+  float ring = max( ${writeGlslFloat(RULES.rim)} * width, ${writeGlslFloat(RULES.disc)} );
   vec4 found = around( ring, rim );
   #ifdef MATERIAL_INK
     float edge = line;
     line = 0.0;
     if ( rim != 0.0 && ink( rim ).a != uWidth ) {
       width = max( min( ink( rim ).a, uStroke / pixelAt( found.w ) ), ${writeGlslFloat(RULES.finest)} );
-      ring = max( ${writeGlslFloat(RULES.rim)} * width, 5.0 );
+      ring = max( ${writeGlslFloat(RULES.rim)} * width, ${writeGlslFloat(RULES.disc)} );
       found = around( ring, rim );
     }
   #endif

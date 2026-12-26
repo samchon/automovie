@@ -42,6 +42,9 @@ export function checkCartoonInkCoverage(): string[] {
   const card: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> =
     new THREE.Mesh(new THREE.PlaneGeometry(1, 1), right);
   const mask: THREE.DataTexture = new THREE.DataTexture(Uint8Array.of(255, 255, 255, 128), 1, 1);
+  const ball: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial> =
+    new THREE.Mesh(new THREE.SphereGeometry(0.375, 48, 32), new THREE.MeshBasicMaterial());
+  ball.position.x = -0.5;
   mask.needsUpdate = true;
   scene.add(new THREE.Mesh(sheet, [left, right]));
   AutoMovieRenderStyle.bind(scene, style);
@@ -121,8 +124,38 @@ export function checkCartoonInkCoverage(): string[] {
     const clear: Uint8Array = draw();
     if (clear[4 * 63 + 3] !== 0 || clear[4 * 64 + 3] !== 255)
       errors.push("ink changed background alpha");
+
+    // A curved contour continues beyond the crop. Compare every channel,
+    // including the first and last columns, with the same full-gate samples.
+    scene.clear();
+    scene.add(ball);
+    scene.background = new THREE.Color(1, 1, 1);
+    for (const size of [256, 512])
+      for (const ink of [undefined, red]) {
+        ball.material.userData.automovieCartoonInk = ink;
+        const x: number = 7 * size / 32;
+        const y: number = size / 8;
+        const side: number = 3 * size / 4;
+        const gate: Uint8Array = new Uint8Array(4 * side * side);
+        const tile: Uint8Array = new Uint8Array(gate.length);
+        camera.clearViewOffset();
+        target.setSize(size, size);
+        renderer.setRenderTarget(target);
+        drawBeautyScene(renderer, scene, camera);
+        renderer.readRenderTargetPixels(target, x, size - y - side, side, side, gate);
+        camera.setViewOffset(size, size, x, y, side, side);
+        target.setSize(side, side);
+        renderer.setRenderTarget(target);
+        drawBeautyScene(renderer, scene, camera);
+        renderer.readRenderTargetPixels(target, 0, 0, side, side, tile);
+        const first: number = tile.findIndex((channel, index) => channel !== gate[index]);
+        if (first !== -1)
+          errors.push(`crop at ${size}, scale ${ink?.widthScale ?? 1}: byte ${first} differs`);
+      }
   } finally {
     disposeCartoonStage(renderer);
+    ball.geometry.dispose();
+    ball.material.dispose();
     for (const object of [target, sheet, card.geometry, left, right, mask]) object.dispose();
     renderer.dispose();
   }

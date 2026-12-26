@@ -24,6 +24,32 @@ The scene owns its current declaration and admission faults. A new bind clears o
 
 - satisfied: true
 
+# src/scene/material/AutoMovieRenderStyle.ts#AutoMovieRenderStyle.draw
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The scene's style and override material select the drawing operation. The outline reads surface identifiers, depth, material slots, projection and viewport. No mesh name or use participates.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+The standalone view shares the beauty pass's image-space edge detection and coherent line filtering. `CARTOON_LINE_SHADERS` cites Nienhaus and Döllner and Kang, Lee and Chui. `planCartoonTile` composes the edge stencil, the longest walk or gap search and one separable Gaussian radius per axis, taking the larger of that support and the rim disc. Widths are actual raster samples after supersampling. Only the depth and intermediate mark rasters grow by this border, bounded by the full gate. A texture limit reduces the available border and reports a camera warning.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+The host retains its renderer policy. The scene keeps its binding and materials. `drawCartoonLines` restores the original projection, inverse, target, layers and renderer state even on a draw failure. Materials release their shader copies. The renderer owns the palette and filtering stage until an unstyled draw, a draw failure or `AutoMovieRenderSceneResource.releaseRenderer`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+`drawCartoonScene.test.ts` exercises the public standalone draw over physical and standard meshes, glass and hidden detail with and without an override. It compares the host policy during each draw and verifies release on removal. The crop test preserves a shifted lens in perspective and parallel projection even on failure. `checkCartoonInkCoverage` compares every RGBA channel of cropped curved contours with the corresponding full-gate pixels at 256 and 512 pixels, with uniform and per-material widths.
+
+- satisfied: true
+
 # src/scene/material/AutoMovieRenderStyle.ts#AutoMovieRenderStyle.describe
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge

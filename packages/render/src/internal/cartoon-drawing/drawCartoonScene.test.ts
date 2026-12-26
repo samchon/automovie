@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { AutoMovieRenderSceneResource } from "../../scene/assembly/AutoMovieRenderSceneResource";
 import { AutoMovieRenderMaterial } from "../../scene/material/AutoMovieRenderMaterial";
 import { AutoMovieRenderStyle } from "../../scene/material/AutoMovieRenderStyle";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
@@ -239,6 +240,191 @@ describe("drawCartoonScene", (): void => {
     drawBeautyScene(set.gl, set.scene, set.camera);
     assert.equal(released, 1);
     assert.equal(CARTOON_STAGES.has(set.gl), false);
+  });
+
+  test("standalone style draw retains the host policy across override, edits and removal", (): void => {
+    const set = harness();
+    const { gl, scene, camera, body, crown, draws } = set;
+    gl.toneMapping = THREE.ReinhardToneMapping;
+    gl.toneMappingExposure = 0.5;
+    gl.shadowMap.enabled = true;
+    const native = gl.render;
+    gl.render = (object, lens): void => {
+      assert.equal(gl.toneMapping, THREE.ReinhardToneMapping);
+      assert.equal(gl.toneMappingExposure, 0.5);
+      assert.equal(gl.shadowMap.enabled, true);
+      native(object, lens);
+    };
+    AutoMovieRenderStyle.draw(gl, scene, camera);
+    AutoMovieRenderStyle.bind(scene, STYLE);
+    scene.overrideMaterial = new THREE.MeshNormalMaterial();
+    AutoMovieRenderStyle.draw(gl, scene, camera);
+    scene.overrideMaterial.dispose();
+    scene.overrideMaterial = null;
+    AutoMovieRenderStyle.draw(gl, scene, camera);
+    assert.equal(CARTOON_STAGES.has(gl), true);
+    AutoMovieRenderStyle.bind(scene, null);
+    AutoMovieRenderStyle.draw(gl, scene, camera);
+    assert.equal(CARTOON_STAGES.has(gl), false);
+    assert.equal(draws.length, 5);
+    for (const mesh of [body, crown]) {
+      for (const index of [0, 1, 4]) assert.equal(draws[index]!.worn.get(mesh), mesh.material);
+      assert.notEqual(draws[2]!.worn.get(mesh), mesh.material);
+    }
+    set.untouched();
+  });
+
+  test("retires the line targets before releasing the drawing device", (): void => {
+    for (const ink of [undefined, { widthScale: 2 }]) {
+      const set = harness();
+      (set.body.material as THREE.Material).userData.automovieCartoonInk = ink;
+      AutoMovieRenderStyle.bind(set.scene, STYLE);
+      drawBeautyScene(set.gl, set.scene, set.camera);
+      const stage = CARTOON_STAGES.get(set.gl)!;
+      const log: string[] = [];
+      for (const target of [stage.bodies, ...stage.marks])
+        target.addEventListener("dispose", (): void => { log.push("target"); });
+      stage.ink?.addEventListener("dispose", (): void => { log.push("ink"); });
+      set.gl.dispose = (): void => { log.push("device"); };
+      AutoMovieRenderSceneResource.releaseRenderer(set.gl);
+      assert.deepEqual(log, [
+        "target", ...(ink === undefined ? [] : ["ink"]), "target", "target", "device",
+      ]);
+      assert.equal(CARTOON_STAGES.has(set.gl), false);
+      set.untouched();
+    }
+  });
+
+  test("resets device state once before the canvas can be mounted again", (): void => {
+    const set = harness();
+    const order: string[] = [];
+    AutoMovieRenderStyle.bind(set.scene, STYLE);
+    set.gl.resetState = (): void => { order.push("reset"); };
+    set.gl.dispose = (): void => { order.push("dispose"); };
+    AutoMovieRenderStyle.draw(set.gl, set.scene, set.camera);
+    assert.deepEqual(order, []);
+    AutoMovieRenderSceneResource.releaseRenderer(set.gl);
+    assert.deepEqual(order, ["reset", "dispose"]);
+  });
+
+  test("retirement resets the shared context and attempts every resource after a failure", (): void => {
+    for (const failedDraw of [false, true]) {
+      const set = harness();
+      (set.body.material as THREE.Material).userData.automovieCartoonInk = { widthScale: 2 };
+      AutoMovieRenderStyle.bind(set.scene, STYLE);
+      AutoMovieRenderStyle.draw(set.gl, set.scene, set.camera);
+      const stage = CARTOON_STAGES.get(set.gl)!;
+      const resources = [
+        stage.bodies, stage.ink!, stage.hidden, ...stage.marks, ...stage.materials,
+        stage.quad.geometry,
+      ];
+      const first: Error = new Error("lost context");
+      const second: Error = new Error("failed render target disposal");
+      const third: Error = new Error("failed palette disposal");
+      const calls: string[] = [];
+      for (const [index, resource] of resources.entries())
+        resource.dispose = (): void => {
+          calls.push(String(index));
+          if (index === 0) throw second;
+          if (index === 1) throw third;
+        };
+      set.gl.resetState = (): void => { calls.push("reset"); };
+      set.gl.dispose = (): void => { calls.push("device"); };
+      const release = (): void => AutoMovieRenderSceneResource.releaseRenderer(set.gl);
+      set.gl.render = (): never => { throw first; };
+      assert.throws(
+        failedDraw ? () => AutoMovieRenderStyle.draw(set.gl, set.scene, set.camera) : release,
+        (error: unknown): boolean => {
+          assert.ok(error instanceof AggregateError);
+          assert.deepEqual(error.errors, failedDraw ? [first, second, third] : [second, third]);
+          return true;
+        },
+      );
+      if (failedDraw) release();
+      assert.deepEqual(calls, [...resources.keys()].map(String).concat("reset", "device"));
+      assert.equal(CARTOON_STAGES.has(set.gl), false);
+      set.untouched();
+    }
+  });
+
+  test("bounds repeated crop work by the device and reports a reduced border", (): void => {
+    const set = harness();
+    const { gl, scene, camera } = set;
+    const device = { maxTextureSize: 500 };
+    Object.assign(gl, { capabilities: device });
+    camera.setViewOffset(2000, 2000, 501, 137, 500, 500);
+    AutoMovieRenderStyle.bind(scene, STYLE);
+    let calls: number = 0;
+    const original = gl.render;
+    gl.render = (object, lens): void => {
+      ++calls;
+      original(object, lens);
+    };
+    const sizes: number[] = [];
+    for (const limit of [500, 2000, 500, 2000]) {
+      device.maxTextureSize = limit;
+      AutoMovieRenderStyle.draw(gl, scene, camera);
+      const stage = CARTOON_STAGES.get(gl)!;
+      sizes.push(stage.bodies.width);
+      assert.ok(stage.bodies.width <= limit && stage.bodies.height <= limit);
+      for (const mark of stage.marks) {
+        assert.equal(mark.width, stage.bodies.width);
+        assert.equal(mark.height, stage.bodies.height);
+      }
+      assert.deepEqual(readDrawFaults(camera).map(({ code }) => code),
+        limit === 500 ? ["cartoon-tile-limited"] : []);
+      set.untouched();
+    }
+    assert.equal(sizes[0], 500);
+    assert.ok(sizes[1]! > 500 && sizes[1]! < 2000);
+    assert.deepEqual(sizes.slice(2), sizes.slice(0, 2));
+    // Four pictures, each with one colour draw, one depth draw and four
+    // full-screen filters. The extra border needs no additional render.
+    assert.equal(calls, 24);
+    disposeCartoonStage(gl);
+  });
+
+  test("draws neighbouring samples for a cropped outline and restores the actual lens", (): void => {
+    for (const camera of [
+      new THREE.PerspectiveCamera(55, 2, 0.1, 10),
+      new THREE.OrthographicCamera(-2, 2, 1, -1, 0.1, 10),
+    ]) {
+      const set = harness();
+      AutoMovieRenderStyle.bind(set.scene, STYLE);
+      // An asymmetric crop at twice the sample density of the camera window.
+      // The first column is the gate boundary and nothing may appear before it.
+      camera.setViewOffset(1000, 500, 0, 61, 250, 250);
+      camera.projectionMatrix.elements[8] += 0.125;
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      const projection = camera.projectionMatrix.clone();
+      const inverse = camera.projectionMatrixInverse.clone();
+      const point = new THREE.Vector4(0.25, 0.75, -2, 1);
+      const expected = point.clone().applyMatrix4(projection);
+      let reads: number = 0;
+      set.gl.render = (object, lens): void => {
+        if (object !== set.scene) return;
+        if (++reads === 1) {
+          assert.deepEqual(lens.projectionMatrix, projection);
+          return;
+        }
+        const target = set.gl.getRenderTarget()!;
+        assert.ok(target.width > 500 && target.width < 2000);
+        assert.ok(target.height > 500 && target.height < 1000);
+        const projected = point.clone().applyMatrix4(lens.projectionMatrix);
+        // A shifted lens keeps the same sample centres. The x coordinate
+        // includes no margin at the gate's left edge. Allow 1e-10 pixels
+        // for the binary64 matrix product and conversion out of clip space.
+        const x = target.width * (1 + projected.x / projected.w) / 2;
+        assert.ok(Math.abs(x - 250 * (1 + expected.x / expected.w)) < 1e-10);
+        throw new Error("during body draw");
+      };
+      assert.throws(() => drawBeautyScene(set.gl, set.scene, camera), /during body draw/u);
+      assert.equal(reads, 2);
+      assert.deepEqual(camera.projectionMatrix, projection);
+      assert.deepEqual(camera.projectionMatrixInverse, inverse);
+      assert.equal(CARTOON_STAGES.has(set.gl), false);
+      set.untouched();
+    }
   });
 
   test("reports unusable ink independently and falls back to the scene for those fields", (): void => {

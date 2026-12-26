@@ -52,6 +52,18 @@ export const CARTOON_LINE_RULES = {
   /** Half of the length over which a line must hold: widths of the line, above 0. */
   hold: 14,
 
+  /** Longest walk, in one-pixel steps, after which the shader takes its mean. */
+  walk: 64,
+
+  /** Smallest Gaussian radius, pixels. A narrower bell shows the pixel grid. */
+  sigma: 1.2,
+
+  /** Half span of the truncated Gaussian filter in standard deviations. */
+  span: 2.5,
+
+  /** Minimum radius in pixels for the shader's disc to contain enough samples. */
+  disc: 5,
+
   /**
    * Mean strength over that length from which a line appears and at which it is as
    * wide as the style says: 0 to 1. One half is a step at its threshold all along.

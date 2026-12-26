@@ -7,7 +7,7 @@ import { CARTOON_STAGES } from "./CARTOON_STAGES";
 import type { ICartoonStage } from "./ICartoonStage";
 import { disposeCartoonStage } from "./disposeCartoonStage";
 
-/** Return a renderer's line stage with its targets at a raster's size. */
+/** The caller sizes the targets after reading the widest palette stroke. */
 export function prepareCartoonStage(
   renderer: THREE.WebGLRenderer,
   width: number,
@@ -19,11 +19,7 @@ export function prepareCartoonStage(
   const columns: number = Math.ceil(Math.sqrt(slots / 2));
   const rows: number = slots === 0 ? 0 : Math.ceil(slots / columns);
   if (held !== undefined && (held.ink?.image.width ?? 0) === 2 * columns &&
-      (held.ink?.image.height ?? 0) === rows) {
-    for (const target of [held.bodies, ...held.marks])
-      target.setSize(width, height);
-    return held;
-  }
+      (held.ink?.image.height ?? 0) === rows) return held;
   if (held !== undefined) disposeCartoonStage(renderer);
   const ink: THREE.DataTexture | null = slots === 0 ? null : new THREE.DataTexture(
     new Float32Array(8 * columns * rows), 2 * columns, rows, THREE.RGBAFormat, THREE.FloatType,
@@ -47,6 +43,7 @@ export function prepareCartoonStage(
     tMarks: { value: null },
     tInk: { value: ink },
     uBounds: { value: new THREE.Vector4() },
+    uTile: { value: new THREE.Vector2() },
     uWidest: { value: 1 },
     uPixel: { value: new THREE.Vector2() },
     uWidth: { value: 1 },

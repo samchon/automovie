@@ -8,6 +8,7 @@ import { isDrawn } from "../three-kinds/isDrawn";
 import { CARTOON_LINE_RULES } from "./CARTOON_LINE_RULES";
 import type { ICartoonStage } from "./ICartoonStage";
 import type { ICartoonUnit } from "./ICartoonUnit";
+import { planCartoonTile } from "./planCartoonTile";
 import { prepareCartoonBodyMaterial } from "./prepareCartoonBodyMaterial";
 import { prepareCartoonStage } from "./prepareCartoonStage";
 
@@ -97,19 +98,36 @@ export function drawCartoonLines(
     renderer.shadowMap.autoUpdate = false;
     renderer.autoClear = true;
     renderer.setClearColor(0x000000, 0);
+    const tile = planCartoonTile(camera, view, widest, renderer.capabilities?.maxTextureSize ?? Infinity);
+    const area: THREE.Vector4 = tile?.viewport ?? view;
+    if (tile !== null) size.set(area.z, area.w);
     for (const picture of [stage.bodies, ...stage.marks]) {
-      picture.viewport.copy(view);
-      picture.scissor.copy(view);
+      picture.setSize(size.x, size.y);
+      picture.viewport.copy(area);
+      picture.scissor.copy(area);
     }
     renderer.setRenderTarget(stage.bodies);
-    renderer.render(scene, camera);
+    if (tile === null) renderer.render(scene, camera);
+    else {
+      const { projectionMatrix, projectionMatrixInverse } = camera;
+      try {
+        camera.projectionMatrix = tile.projection;
+        camera.projectionMatrixInverse = tile.projection.clone().invert();
+        renderer.render(scene, camera);
+      } finally {
+        camera.projectionMatrix = projectionMatrix;
+        camera.projectionMatrixInverse = projectionMatrixInverse;
+      }
+    }
 
     const { materials, marks, quad, frame, camera: still }: ICartoonStage = stage;
     const { uniforms }: THREE.RawShaderMaterial = materials[0]!;
     uniforms.uBounds!.value.set(
-      Math.max(0, view.x), Math.max(0, view.y),
-      Math.min(size.x, view.x + view.z) - 1, Math.min(size.y, view.y + view.w) - 1,
+      Math.max(0, area.x), Math.max(0, area.y),
+      Math.min(size.x, area.x + area.z) - 1, Math.min(size.y, area.y + area.w) - 1,
     );
+    if (tile === null) uniforms.uTile!.value.set(0, 0);
+    else uniforms.uTile!.value.copy(tile.offset);
     uniforms.uWidest!.value = widest;
     uniforms.uPixel!.value.set(line.z, line.w);
     uniforms.uWidth!.value = line.x;

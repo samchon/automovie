@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
 
-Asks the producer for the film clock's second since the first frame and counts only completed frames; `Number.MAX_VALUE` in `startMountClock.ts:20` stands for a clock without an end, which the option's documentation states.
+Asks the producer for the film clock's second since the first frame and counts only completed frames. `Number.MAX_VALUE` in `startMountClock.ts` stands for a clock without an end. A producer that draws owns its frame. A default draw follows `AutoMovieRenderStyle.draw` in the fitted picture area with the host's renderer policy.
 
 - satisfied: true
 
@@ -20,7 +20,7 @@ Stop cancels the frame, closes the film clock, retires a held freeze, resets sha
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-Unproven through the public SDK: `src/internal/display/runViewerMount.test.ts` calls the internal helper, not this member (it drives the frame loop with recording ports (10 tests); it passed in CI `unit (rest)` 160235514070). Repair: drive the same cases through `AutoMovieViewer.mount`, with WebGL drawing inspected in a browser since no CI job covers it on unrelated inputs.
+`src/internal/display/mountViewer.test.ts` calls the public mount on a perspective box and parallel sphere. It switches styles during playback, checks the submitted materials and counts default and producer-owned drawings. The full clock, resizing and failure cases in `runViewerMount.test.ts` still need coverage through this public operation.
 
 - satisfied: false
 

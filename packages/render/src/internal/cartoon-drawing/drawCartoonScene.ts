@@ -2,6 +2,7 @@ import type { IAutoMovieRenderStyleCartoon } from "@automovie/interface";
 import * as THREE from "three";
 
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { ICartoonUnit } from "./ICartoonUnit";
 import { collectCartoonUnits } from "./collectCartoonUnits";
 import { disposeCartoonStage } from "./disposeCartoonStage";
@@ -24,11 +25,12 @@ export function drawCartoonScene(
   camera: THREE.Camera,
   style: IAutoMovieRenderStyleCartoon,
 ): void {
+  if (camera.userData.automovieDrawFaults !== undefined)
+    clearDrawFaults(camera, "cartoon-tile-limited");
   try {
     draw(renderer, scene, camera, style);
   } catch (error) {
-    disposeCartoonStage(renderer);
-    throw error;
+    restoreRenderModeState([(): void => disposeCartoonStage(renderer)], { error });
   }
 }
 
