@@ -75,6 +75,23 @@ export function readState(
     }
   }
 
+  const departure: Float64Array = departPose(problem, pose, near);
+  const { posture } = problem;
+  if (posture !== undefined)
+    for (const [unknown, weight] of posture.weights) {
+      const { kind, scale } = freedoms[unknown]!;
+      const { angle, distance } = staging.staging.tolerance;
+      const [unit, tolerance]: readonly ["deg" | "m", number] = kind === "slide" ? ["m", distance] : ["deg", angle];
+      const change: Float64Array = new Float64Array(freedoms.length);
+      change[unknown] = scale / tolerance;
+      const value: number = departure[unknown]! * scale;
+      const lack: number = -value / tolerance;
+      rows[posture.rank]!.push({
+        statement: -1, pair: -1, part: `posture ${unknown}`, limit: null, value, unit, tolerance, weight,
+        lower: lack, upper: lack, change, along: null, rate: 0, drift: null,
+      });
+    }
+
   const pruned: IPoseState.IPrunedPair[] | undefined = prune ? [] : undefined;
   for (const { rank, row } of pairRows(problem, scene, findings, readSolids, pruned))
     rankOf(1, rank).push(row);
@@ -102,7 +119,6 @@ export function readState(
       return { most, sum: most <= MET ? 0 : sum };
     },
   );
-  const departure: Float64Array = departPose(problem, pose, near);
   const poseByBody: Map<number, IAutoMovieResolvedPose.IBody> = new Map(
     pose.bodies.map((one) => [one.body, one]),
   );

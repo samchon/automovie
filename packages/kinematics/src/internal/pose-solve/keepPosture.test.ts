@@ -1,0 +1,54 @@
+import type { IAutoMovieResolvedPose } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { acceptStaged } from "../test/acceptStaged";
+import { askPose } from "../test/askPose";
+import { stateBodies } from "../test/stateBodies";
+import { supportRig } from "../test/support/supportRig";
+import { goalOnValue } from "../test/trial/goalOnValue";
+import { onBody } from "../test/trial/onBody";
+import { wishFrame } from "../test/wishFrame";
+import { solvePose } from "./solvePose";
+
+/** Thigh x, z, y, shank x, foot x, z, y in degrees. */
+function bend(lowered: number, aside: number, hip: number, knee: number): Float64Array {
+  const keys = [["leftThigh", hip], ["leftShank", knee], ["leftFoot", 0]] as const;
+  const stated = stateBodies({
+    // The hip stands 0.125 m beside the root, and the ankle 0.125 m above the sole.
+    bodies: [{
+      rig: supportRig(), fixed: true,
+      place: { position: { x: aside, y: 1 - lowered, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    }],
+    statements: [
+      wishFrame({
+        id: "foot", rank: 100, of: onBody("pair", "leftFoot"),
+        hold: { x: 0.125, y: 0.125, z: 0, turnX: 0, turnY: 0, turnZ: 0 },
+      }),
+      ...keys.map(([of, value]) => ({
+        ...goalOnValue({ id: of, at: { type: "instant", id: "start" }, body: "pair", of, axis: "x", value, spread: 0 }), rank: 1000,
+      })),
+    ],
+    tolerance: { angle: 1 },
+  });
+  const asked = askPose({ ...stated, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1, 2, 3, 4, 5, 6) }] }, { rounds: 20 });
+  const near: IAutoMovieResolvedPose = {
+    bodies: asked.near.bodies.map((one) => ({ ...one, values: one.values.map((value, index) => [hip, 0, 0, knee][index] ?? value) })),
+  };
+  const solved = acceptStaged(solvePose({ ...asked, near }));
+  const strays = solved.answers.flatMap(({ outcome, statement }) =>
+    (outcome.type !== "met" && statement === stated.numbers.get("foot") ? [outcome.type] : []));
+  assert.deepEqual(strays, [], `the foot after ${solved.rounds} rounds, ${solved.stopped}`);
+  return solved.pose.bodies[0]!.values;
+}
+
+describe("Wishes for joints that contradict a contact", (): void => {
+  test("a leg shares the contradiction in its plane and does not turn about its own length", (): void => {
+    const [x, , y, knee, ankle, , turn] = bend(0.0175, 0.005, -4.4, 4.9);
+    // Two bars of 0.375 and 0.5 m between a hip and an ankle that are 0.8575 m apart bend by 23.2 degrees.
+    assert.ok(Math.abs(knee! - 23.2) <= 1, `knee ${knee}`);
+    assert.ok(Math.abs(x! + 13) <= 1, `hip ${x}`);
+    assert.ok(Math.abs(ankle! + 10.2) <= 1, `ankle ${ankle}`);
+    assert.ok(Math.abs(y!) <= 1 && Math.abs(turn!) <= 1, `the leg turns by ${y}, the foot by ${turn}`);
+  });
+});

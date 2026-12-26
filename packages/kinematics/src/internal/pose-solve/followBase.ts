@@ -98,8 +98,9 @@ export function followBase(
       const tried = tryDirect(problem, here, half - rounds, spared);
       rounds += tried.rounds;
       followed = tried.state !== null;
-      if (tried.state !== null) {
-        ({ state } = tried);
+      const reached: IPoseState | null = tried.state ?? tried.nearest ?? null;
+      if (reached !== null) {
+        state = reached;
         progress = nextProgress;
         if (tried.rounds <= 4)
           stepSize = Math.min(1 - progress, ceiling * 0.99, stepSize * 2);
@@ -132,10 +133,12 @@ export function followBase(
   // Retry the direct solve only after a direct step succeeded. Otherwise
   // the same conflicting wishes can consume every round before ranks count.
   if (followed) {
-    const tried = tryDirect(problem, last, limit - rounds);
-    rounds += tried.rounds;
-    if (tried.state !== null)
-      return { state: tried.state, rounds, stopped: "settled", eased: true };
+    const { state: met, nearest, rounds: more } = tryDirect(problem, last, limit - rounds);
+    rounds += more;
+    if (met !== null)
+      return { state: met, rounds, stopped: "settled", eased: true };
+    if (nearest !== undefined)
+      return { state: nearest, rounds, stopped: "rounds", eased: false, contradicts: true };
   }
   const stepped: ISolvedSteps = solveSteps(problem, last, limit - rounds);
   return { ...stepped, rounds: rounds + stepped.rounds };

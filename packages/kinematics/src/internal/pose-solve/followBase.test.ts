@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -44,4 +45,33 @@ test("a stretched leg bends its stated knee for a foot that is held nearer", ():
     before = values[3]!;
   }
   assert.ok(before > 45, `the knee bends by ${before}`);
+});
+
+test("a stretched leg that leans a little bends its knee for a foot that is held nearer and to its side", (): void => {
+  const [aside, down]: readonly [number, number] = [0.0883, 0.8368];
+  const stated: stateBodies.IStated = stateBodies({
+    bodies: [{
+      rig: supportRig(), fixed: true,
+      place: { position: { x: -aside, y: down + 0.125, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      values: [{ of: "leftThigh", axis: "z", value: 0.491 }, { of: "leftFoot", axis: "z", value: -0.501 }],
+    }],
+    statements: [wishFrame({
+      id: "foot", rank: 1, of: onBody("pair", "leftFoot"),
+      hold: { x: 0.125, y: 0.125, z: 0, turnX: 0, turnY: 0, turnZ: 0 },
+    })],
+    tolerance: { angle: 1 },
+  });
+  const asked = askPose(
+    { ...stated, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1, 2, 3, 4, 5, 6) }] },
+    { rounds: 20 },
+  );
+  const solved = acceptStaged(solvePose(asked));
+  const values: Float64Array = solved.pose.bodies[0]!.values;
+  assert.ok(
+    solved.answers.every(({ outcome }) => outcome.type === "met"),
+    `${solved.stopped} after ${solved.rounds}, ${values.slice(0, 7).join(" ")}`,
+  );
+  // Two bars of 0.375 and 0.5 m whose ends are that far apart, by the law of cosines.
+  const bend: number = (AutoMovieGeometryMath.acos((aside * aside + down * down - 0.375 * 0.375 - 0.25) / 0.375) * 180) / Math.PI;
+  assert.ok(Math.abs(values[3]! - bend) <= 1, `the knee bends by ${values[3]} for ${bend}`);
 });

@@ -50,6 +50,9 @@ export interface IPoseProblem {
   /** Speeds that the statements want. Only the rates of the answer serve them. */
   readonly speeds: readonly IPoseProblem.ISpeed[];
 
+  /** Unknowns that stay where they are as far as wishes for joints that contradict stronger ones let them. */
+  readonly posture?: IPoseProblem.IPosture;
+
   /**
    * What was left out or assumed, whatever the pose is. The search adds what it could not
    * finish.
@@ -133,6 +136,15 @@ export namespace IPoseProblem {
 
     /** The stated rank, or 0. What a rig keeps has 0, and the couplings that are stated beside it 1. */
     readonly rank: number;
+  }
+
+  /** The unstated axes of joints whose wishes are missed. */
+  export interface IPosture {
+    /** Place of the rank of those wishes in `ranks`. */
+    readonly rank: number;
+
+    /** The weight in it of each unknown. */
+    readonly weights: ReadonlyMap<number, number>;
   }
 
   /** Two frames that stay in place against each other, by a rig or because a link has to stay. */

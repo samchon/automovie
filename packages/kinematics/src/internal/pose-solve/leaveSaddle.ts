@@ -92,6 +92,18 @@ export function leaveSaddle(
 
   const bends: IBends | null = readBends(problem, state, shares, steps);
   if (bends === null) return stays;
+  // Where wishes of one rank contradict each other, each has a slope of its own, and leaving costs its square.
+  for (const row of state.rows[rank]!) {
+    if (row.lower !== row.upper && rowError(row) === 0) continue;
+    const change: Float64Array = row.change.map((share, unknown) => share * steps[unknown]!);
+    change.forEach((share: number, unknown: number): void => {
+      if (share === 0) return;
+      const own: Float64Array = bends.matrix[unknown]!;
+      change.forEach((other: number, column: number): void => {
+        own[column] = own[column]! + row.weight * share * other;
+      });
+    });
+  }
   const fixed: Set<number> = new Set(bends.fixed);
   const lacks: number = wish.reduce((sum: number, row): number => sum + row.weight * rowError(row) * rowError(row), 0);
   /** Whether a fall by so much would count. */

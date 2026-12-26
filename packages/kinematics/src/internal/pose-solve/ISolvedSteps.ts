@@ -14,4 +14,10 @@ export interface ISolvedSteps {
 
   /** Whether the steps also came to rest, so that nothing near is easier. */
   readonly eased: boolean;
+
+  /**
+   * Whether it ended where the stronger wishes are met and what is missed contradicts them. The
+   * ranks have not shared out yet what is left. Absent, not.
+   */
+  readonly contradicts?: boolean;
 }

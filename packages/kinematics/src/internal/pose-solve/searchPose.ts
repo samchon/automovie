@@ -12,6 +12,7 @@ import { beginPose } from "./beginPose";
 import { comparePoses } from "./comparePoses";
 import { departPose } from "./departPose";
 import { followBase } from "./followBase";
+import { keepPosture } from "./keepPosture";
 import { leaveSaddle } from "./leaveSaddle";
 import { movePose } from "./movePose";
 import { proveMisses } from "./proveMisses";
@@ -25,7 +26,8 @@ import { warmPose } from "./warmPose";
  * Search the pose by the least work that finds it.
  *
  * One small matrix for each round serves as long as every wish can be met. Where it cannot,
- * the ranks decide, and from a stated pose the target is followed in parts. A search that ends
+ * the ranks decide from the pose on which that settled. Without one, the target is followed in
+ * parts from a stated pose. A search that ends
  * without a slope at a miss that is not proven goes on where the miss still curves toward its
  * goal. An unstated pose can also leave a stationary miss by bending inside the available joint
  * ranges.
@@ -73,16 +75,39 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
     }
   }
 
-  const { rounds, state } = tryDirect(problem, begun, limit - restored);
+  const { rounds, state, nearest } = tryDirect(problem, begun, limit - restored);
   const spent: number = restored + rounds;
   if (state !== null)
     return { state, rounds: spent, stopped: "settled", eased: true };
 
   const stated: boolean = freedoms.some(({ habit }) => !habit);
-  const solved: ISolvedSteps = stated
-    ? followBase(problem, begun, limit - spent)
-    : solveSteps(problem, begun, limit - spent);
-  let first: ISolvedSteps = { ...solved, rounds: spent + solved.rounds };
+  const solved: ISolvedSteps = nearest !== undefined
+    ? { state: nearest, rounds: 0, stopped: "rounds", eased: false, contradicts: true }
+    : stated
+      ? followBase(problem, begun, limit - spent)
+      : solveSteps(problem, begun, limit - spent);
+  const found: ISolvedSteps = { ...solved, rounds: spent + solved.rounds };
+  // Wishes that contradict each other are no lost way. The ranks share out what is left from there.
+  const shared: IPoseProblem = keepPosture(problem, solved.state);
+  if (shared === problem && solved.contradicts !== true) return searchOn(problem, begun, found, stated);
+
+  const read = (of: IPoseProblem, state: IPoseState): IPoseState =>
+    shared === problem ? state : readState(of, state.pose, undefined, true);
+  const parted: ISolvedSteps = solveSteps(shared, read(shared, solved.state), limit - found.rounds, undefined, true);
+  const ended: ISolvedSteps = searchOn(shared, begun, { ...parted, rounds: found.rounds + parted.rounds }, stated);
+  return { ...ended, state: read(problem, ended.state) };
+}
+
+/**
+ * Go on from what the steps have found.
+ *
+ * @param begun Where the whole search began.
+ * @param stated Whether the pose keeps to stated values.
+ */
+function searchOn(problem: IPoseProblem, begun: IPoseState, found: ISolvedSteps, stated: boolean): ISolvedSteps {
+  const { props, freedoms, ranks } = problem;
+  const { rounds: limit, solids } = props;
+  let first: ISolvedSteps = found;
   const misses = (by: number = 1): boolean => first.state.misses.some(
     ({ most }, rank: number): boolean => most > by && (ranks[rank]!.phase === 1 || ranks[rank]!.phase === 2),
   );

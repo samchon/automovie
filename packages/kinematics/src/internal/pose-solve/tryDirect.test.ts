@@ -5,6 +5,8 @@ import { describe, test } from "vitest";
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
+import { goalOnValue } from "../test/trial/goalOnValue";
+import { onBody } from "../test/trial/onBody";
 import { wishFrame } from "../test/wishFrame";
 import { beginPose } from "./beginPose";
 import { readState } from "./readState";
@@ -65,6 +67,39 @@ describe("tryDirect early exit on conflicting or stagnant unmet poses", (): void
     assert.equal(searched.stopped, "settled", "ranked solver must settle cleanly with the preserved round budget");
     // Higher-rank tip wish (rank 1) must be met within tolerance.
     assert.ok(searched.state.misses[1]!.most <= 1, `tip wish miss=${searched.state.misses[1]!.most}`);
+  });
+
+  test("the ranks go on from the pose that met all but the weakest wishes", (): void => {
+    const keys: readonly number[] = [40, -60, 50, -30];
+    const rig: IAutoMovieRig = drawChain("arm", keys.map(() => ({ length: 0.4 })));
+    // The keys put the tip at this place without a turn. It has to stand there turned by 24 degrees.
+    const stated = stateBodies({
+      bodies: [{ rig, fixed: true }],
+      statements: [
+        wishFrame({ id: "tip", rank: 10, of: onBody("arm", "tip"), hold: { y: 1.4287, z: 0.32031, turnX: 24 } }),
+        ...keys.map((value, index) => ({
+          ...goalOnValue({ id: `key-${index}`, at: { type: "instant", id: "start" }, body: "arm", of: `joint-${index + 1}`, axis: "turn", value, spread: 0 }),
+          rank: 1000,
+        })),
+      ],
+    });
+    const base = askPose(stated);
+    const near: IAutoMovieResolvedPose = {
+      bodies: base.near.bodies.map((one) => ({ ...one, values: Float64Array.from(keys) })),
+    };
+    const problem = stateProblem({ ...base, near, rounds: 20 });
+    const tip: number = problem.ranks.findIndex(({ phase }) => phase === 1);
+    const { state, nearest } = tryDirect(problem, readState(problem, beginPose(problem), undefined, true), 20);
+    assert.equal(state, null);
+    assert.ok(nearest !== undefined && nearest.misses[tip]!.most <= 0.1, `the first try leaves ${nearest?.misses[tip]!.most}`);
+
+    const searched = searchPose(problem);
+    assert.ok(searched.state.misses[tip]!.most <= 0.1, `the tip misses by ${searched.state.misses[tip]!.most}`);
+    assert.equal(searched.stopped, "settled", `after ${searched.rounds} rounds`);
+    assert.ok(
+      searched.state.misses[tip + 1]!.sum <= nearest.misses[tip + 1]!.sum * (1 + 1e-6),
+      `the keys miss ${searched.state.misses[tip + 1]!.sum} after ${nearest.misses[tip + 1]!.sum}`,
+    );
   });
 
   test("exits immediately at a stagnant unmet fixed point instead of spinning to the 12-round cap", (): void => {

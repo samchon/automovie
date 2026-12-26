@@ -27,6 +27,8 @@ import { stepRanks } from "./stepRanks";
  * Each of these steps also eases the pose, which can hide that a wish could still be met. So
  * when the box has become too small, the shortest steps toward the wishes have the last word.
  *
+ * @param contradicts Whether the start meets the stronger wishes and what it misses contradicts
+ *   them. No pose serves all of them then, so the order of the ranks judges from the first step.
  * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): trust-region least-squares step control.
  * @reference [Momentum](https://github.com/facebookresearch/momentum): trust-region QR solver step acceptance.
  */
@@ -35,6 +37,7 @@ export function solveSteps(
   start: IPoseState,
   limit: number,
   spared?: ReadonlyMap<number, readonly number[]>,
+  contradicts: boolean = false,
 ): ISolvedSteps {
   const { freedoms, ranks, findings } = problem;
   const wishes: number = ranks.filter(({ phase }) => phase <= 2).length;
@@ -52,7 +55,7 @@ export function solveSteps(
   let rounds: number = 0;
   let stopped: ISolvedSteps["stopped"] = "rounds";
   let eased: boolean = false;
-  for (const gathered of [wishes, 0]) {
+  for (const gathered of contradicts ? [0] : [wishes, 0]) {
     let [best, now]: [IPoseState, IPoseState] = [answer, answer];
     let radius: number = 1;
     let failures: number = 0;

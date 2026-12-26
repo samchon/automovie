@@ -6,6 +6,7 @@ import type { IPoseState } from "./IPoseState";
 import { MET } from "./MET";
 import { SETTLED } from "./SETTLED";
 import { SMALL } from "./SMALL";
+import { compareMisses } from "./compareMisses";
 import { keyRows } from "./keyRows";
 import { linesToward } from "./linesToward";
 import { movePose } from "./movePose";
@@ -69,7 +70,8 @@ export function tryDirect(
   };
   join(start);
 
-  let bestMiss: number = worstMiss(start);
+  /** The pose that misses least by the order of the ranks. A weaker one may give way for a stronger one. */
+  let best: IPoseState = start;
   let stalled: number = 0;
   let noProgress: number = 0;
 
@@ -199,27 +201,31 @@ export function tryDirect(
         joined.delete(key);
         wrong = true;
       });
-      if (!wrong) return { state: holds(next) ? next : null, rounds: round };
+      if (!wrong) return holds(next) ? { state: next, rounds: round } : handOver(next, round);
       series(null);
     }
-    const nextMiss: number = worstMiss(next);
-    if (nextMiss <= 1) {
-      bestMiss = Math.min(bestMiss, nextMiss);
-      stalled = 0;
-      noProgress = 0;
-    } else if (nextMiss < STALL_IMPROVE * bestMiss) {
-      bestMiss = nextMiss;
+    const gains: boolean = compareMisses(next.misses, best.misses, 0) > 0;
+    if (gains) best = next;
+    if (gains || worstMiss(next) <= 1) {
       stalled = 0;
       noProgress = 0;
     } else {
       ++noProgress;
       if (!anew) ++stalled;
-      if (stalled >= STALL_ROUNDS || noProgress >= CYCLE_ROUNDS)
-        return { state: null, rounds: round };
+      if (stalled >= STALL_ROUNDS || noProgress >= CYCLE_ROUNDS) return handOver(best, round);
     }
     now = next;
   }
-  return { state: null, rounds: Math.max(last, 0) };
+  return handOver(best, Math.max(last, 0));
+
+  /** End without an answer, and keep a pose that meets the strongest wish of those that the start misses. */
+  function handOver(state: IPoseState, rounds: number): IDirectTry {
+    const unmet = ({ misses }: IPoseState): number => {
+      const rank: number = misses.findIndex(({ most }) => most > MET);
+      return rank < 0 ? misses.length : rank;
+    };
+    return unmet(state) > unmet(start) ? { state: null, nearest: state, rounds } : { state: null, rounds };
+  }
 }
 
 /**
@@ -264,10 +270,7 @@ const PASSED: number = 0.01;
 /** Greatest number of rounds. A near target takes 3 to 7. */
 const ROUNDS: number = 12;
 
-/** Minimum fractional reduction in worst miss per round to count as progress on an unmet pose. */
-const STALL_IMPROVE: number = 0.99;
-
-/** Consecutive stagnant rounds without active-set changes before handing off to the ranked solver. */
+/** Consecutive rounds that better no rank, without active-set changes, before handing off to the ranked solver. */
 const STALL_ROUNDS: number = 3;
 
 /** Consecutive rounds without miss reduction (even across active-set toggles) before handing off. */
@@ -284,6 +287,13 @@ const SHIFT_TO_STEP: number = SHIFT / 0.5;
 interface IDirectTry {
   /** The answer, or `null` when the full solver has to look. */
   readonly state: IPoseState | null;
+
+  /**
+   * Without an answer, the best pose by the order of the ranks when it meets the strongest wish that the
+   * start misses. A row that contradicts stronger ones is left out, so what such a pose still misses is
+   * for the ranks to share out.
+   */
+  readonly nearest?: IPoseState;
 
   /** Rounds that it took. */
   readonly rounds: number;
