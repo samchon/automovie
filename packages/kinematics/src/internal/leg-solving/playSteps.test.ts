@@ -126,10 +126,17 @@ function inspect() {
     point(sample(side + "Sole").at.position, place, side + " sole " + label, allowed);
     at(Q.angle(sample(side + "Foot").at.rotation, TRIAL_ORIGIN.rotation), 0, side + " turn " + label, allowedTurn);
   };
+  const played: playSupport.IResult[] = [];
+  /** Play one of several movements of a case, and keep it for the message of a failure. */
+  const play = (props: playSupport.IProps): playSupport.IResult => {
+    const read = playSupport(props);
+    played.push(read);
+    return read;
+  };
   /** A failure also names what the movement itself tells, so an untold miss differs from a told one. */
   const done = (...reads: readonly playSupport.IResult[]): void =>
-    assert.deepEqual(misses.length === 0 ? [] : [...misses, ...reads.flatMap(tellMissed)], []);
-  return { check, at, point, level, done };
+    assert.deepEqual(misses.length === 0 ? [] : [...misses, ...[...played, ...reads].flatMap(tellMissed)], []);
+  return { check, at, point, level, play, done };
 }
 
 function centre(sample: playSupport.ISample): IAutoMovieVector3 {
@@ -275,13 +282,13 @@ test("successive hops preserve four arrivals and every planted sole point betwee
     report.check(duringFirst(name) >= gravity / 4 && duringLast(name) >= gravity / 4, name + " flight bound");
     report.at(all(name), Math.max(duringFirst(name), duringLast(name)), name + " union", 0);
   }
-  report.done();
+  report.done(read);
 });
 
 test("a deep squat keeps the capture point above both feet at the two posture keys", () => {
   const report = inspect();
   for (const legacy of [false, true]) {
-    const read = playSupport({
+    const read = report.play({
       times: [3, 4],
       rig: legacy ? { hipAhead: -0.06, heel: -0.04, toe: 0.16 } : {},
       statements: [
@@ -310,7 +317,7 @@ test("a deep squat keeps the capture point above both feet at the two posture ke
 test("a single bearing holds the mass above the sole until the other returns to its entry frame", () => {
   const report = inspect();
   for (const rig of [{}, { heel: -0.04, toe: 0.16 }]) {
-    const read = playSupport({
+    const read = report.play({
       times: [3, 3.25, 4], rig,
       statements: [
         pin("left", 2, 6), pin("right", 2, 3),
@@ -385,7 +392,7 @@ test("a widening stance lowers the pelvis enough for both legs", () => {
     report.check(reach <= 0.875 + 1e-9, `${side} needs ${reach}`);
     report.point(sample(side + "Foot").at.position, target, side + " ankle");
   }
-  report.done();
+  report.done(read);
 });
 
 test("a change of support inherits the ongoing turn between the two stated attitudes", () => {
@@ -452,7 +459,7 @@ test("a continuous stance can release and resume with zero lift", () => {
   }
   report.check(!planted(read, "left", 3.5) && planted(read, "left", 3.75), "wrong release or return");
   report.at(read.at(3.5)("leftSole").at.position.y, 0, "explicit zero lift");
-  report.done();
+  report.done(read);
 });
 
 test("the back remains against a fixed bench as the trunk turns", () => {
@@ -482,12 +489,12 @@ test("a seated rise and both scoots keep each foot over its original place", () 
   const seat = (from: number, to: number, x = 0) =>
     meetAt("seat" + when(from).id, during(from, to), offsetFrom(TRIAL_WORLD, xyz(x, 0.5, -0.28)), pair("seat"));
   const seated = xyz(0, 0.625, -0.28);
-  const sat = playSupport({ times: [3], statements: [...both(2, 6), seat(3, 6)] });
+  const sat = report.play({ times: [3], statements: [...both(2, 6), seat(3, 6)] });
   report.point(sat.at(6, "left")("pelvis").at.position, seated, "pelvis at the front of the seat");
   for (const z of [0, 0.375 - 0.28]) {
     const ankle = xyz(0.125, 0.125, z);
     const entry = { place: place(seated), values: posture(2, 90, 90).values };
-    const stood = playSupport({
+    const stood = report.play({
       times: [3, 4], entry,
       statements: [...both(2, 6, z), seat(2, 3), legKeys(posture(4), posture(6))],
     });
@@ -505,7 +512,7 @@ test("a seated rise and both scoots keep each foot over its original place", () 
       report.point(sample("leftFoot").at.position, ankle, "rise " + second);
     }
     for (const offset of [0.05, -0.05]) {
-      const moved = playSupport({
+      const moved = report.play({
         times: [3, 3.5, 4], entry,
         statements: [
           ...both(2, 6, z), seat(2, 3), seat(4, 6, offset),
@@ -560,7 +567,7 @@ test("the support frame retains its measured socket across seeks and a shorter h
   const prefix = read.read(3.375);
   report.check(prefix.motion.relations.every(({ interval }) => interval.end <= 3.375 && interval.start === 2), "future landing");
   report.point(prefix.at(3.375, "left")("pelvis").at.position, read.at(3.375, "left")("pelvis").at.position, "prefix");
-  report.done();
+  report.done(read);
 });
 
 test("a held aid transfers while an entered sole keeps its orientation", () => {
@@ -594,7 +601,7 @@ test("a held aid transfers while an entered sole keeps its orientation", () => {
   }
   report.check(read.at(3.5)("leftSole").at.position.y > 0.05, "low transfer");
   report.at(read.work(), count, "repeated work", 0);
-  report.done();
+  report.done(read);
 });
 
 function under(sample: playSupport.ISample, side: Side, z: number): IAutoMovieVector3 {
@@ -641,7 +648,7 @@ test("a floor step lifts before advancing and completes the transfer before land
   const passes = rolled.at(4.5)("leftSole").at.position;
   report.check(passes.y > 0.035 && passes.z > 0.05 && passes.z < 0.25, "step never passed the stance");
   report.point(rolled.at(6)("leftHeel").at.position, xyz(0.125, 0, 0.175), "heel");
-  report.done();
+  report.done(read, rolled);
 });
 
 function pivot(site: "Toe" | "Ball", from: number, to: number): IAutoMovieStagingRelation {
@@ -654,7 +661,7 @@ function pivot(site: "Toe" | "Ball", from: number, to: number): IAutoMovieStagin
 test("a trailing foot turns about the measured toe or ball and returns to the full sole", () => {
   const report = inspect();
   for (const site of ["Toe", "Ball"] as const) {
-    const read = playSupport({
+    const read = report.play({
       times: [2.5, 3, 3.25, 3.625, 4],
       statements: [
         pin("right", 2, 3), pivot(site, 3, 3.25),
@@ -675,7 +682,7 @@ test("a trailing foot turns about the measured toe or ball and returns to the fu
 test("a long advance bounds pelvis reversal and gives the derivative through the swing", () => {
   const report = inspect();
   for (const site of ["Toe", "Ball"] as const) {
-    const read = playSupport({
+    const read = report.play({
       start: 0.8, end: 1.53, times: [0.875, 0.95, 0.975, 1.0875, 1.2],
       statements: [
         pin("right", 0.8, 0.95), pivot(site, 0.95, 0.975),
@@ -739,13 +746,13 @@ test("a tandem swing clears the standing foot for all forty-nine frames", () => 
   report.at(ankle(6).x, 0, "ankle");
   report.at(read.at(6)("rightHeel").at.position.x, 0, "heel");
   report.at(read.work(), work, "extra preparation", 0);
-  report.done();
+  report.done(read);
 });
 
 test("a lunge holds on either side until the recovery cue", () => {
   const report = inspect();
   for (const side of sides) {
-    const read = playSupport({
+    const read = report.play({
       times: [2.5, 3, 3.25, 3.75, 4, 4.625],
       statements: [
         pin(side === "left" ? "right" : "left", 2, 6),
@@ -767,7 +774,7 @@ test("a shuffle lands in order and a dragging follower stays on the ground", () 
     const slide = (time: number, x: number): IAutoMovieStagingRelation =>
       ({ ...follower(time, x), hold: { x: { type: "open" } } });
     // A horizon at the last landing keeps its incoming side in the reader.
-    const read = playSupport({
+    const read = report.play({
       times: [2.5, 3, 4, 4.5, 5, 6], end: 7,
       statements: [
         swing("first", "right", 2.5, 0.04, 0, -0.375), pin("right", 3, 4, xyz(-0.625, 0, 0)),
@@ -811,7 +818,7 @@ test("a shuffle lands in order and a dragging follower stays on the ground", () 
 test("only a free swing needs clearance above the plane", () => {
   const report = inspect();
   for (const kind of ["swing", "stay", "slide"]) {
-    const read = playSupport({
+    const read = report.play({
       times: [3, 3.375, 3.75],
       statements: [
         pin("right", 2, 6),
@@ -872,7 +879,7 @@ test("the static mass fits only the part of the footprint that bears it", () => 
     report.check((reserve >= -0.001) === fits, `full ${full} mass at ${z} reserve ${reserve}`);
   }
   for (const [ahead, expected] of [[0, 0], [0.125, 0.125], [0.25, 0.2], [-0.1, -0.1], [-0.25, -0.125]] as const) {
-    const read = playSupport({ times: [], rig: { ahead }, statements: both(2, 6) });
+    const read = report.play({ times: [], rig: { ahead }, statements: both(2, 6) });
     const sample = read.at(3);
     report.point(sample("pelvis").at.position, xyz(0, 1, expected - ahead), "standing root " + ahead);
     report.at(centre(sample).z, expected, "mass over the support " + ahead);
@@ -896,7 +903,7 @@ test("opposing pins produce findings while an unsupported interval follows gravi
   for (const stopped of [false, true]) {
     const leaves = stopped ? 3.25 : 3;
     const mid = (leaves + 3.75) / 2;
-    const read = playSupport({
+    const read = report.play({
       times: [leaves, mid, 3.75], rig: { top: 0, lower: 1 },
       statements: [
         ...both(2, leaves), ...both(3.75, 6),
@@ -921,7 +928,7 @@ test.each(["feet", "pivot", "open"] as const)(
     for (const snapshot of [false, true]) {
       const target = goalOnPlace("return", when(5), pair(), snapshot ? origin : home);
       assert.equal(target.aim.type, "frame");
-      const read = playSupport({
+      const read = report.play({
         times: [3, 4, 5],
         statements: [
           ...both(2, 6),
@@ -1058,7 +1065,7 @@ test("the free hip between two jumps keeps the soles on their bearing patches", 
         report.point(sample(side + name).at.position, base(side + name).at.position, side + name + " " + time);
     }
   }
-  report.done();
+  report.done(read);
 });
 
 test.each([4.6, 5, 5.4])("a heel that returns at %d preserves a stated return to standing at five seconds", (lands) => {
@@ -1088,7 +1095,7 @@ test.each([4.6, 5, 5.4])("a heel that returns at %d preserves a stated return to
     for (const foot of sides)
       report.point(read.at(lands, side)(foot + "Heel").at.position, xyz(lateral(foot), 0, -0.125), side + foot, 0.001);
   }
-  report.done();
+  report.done(read);
 });
 
 test.each(["mass", "distance", "incompatible"] as const)(
