@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerReader,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
+  IAutoMovieStagedBody,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
 } from "@automovie/interface";
@@ -53,7 +54,7 @@ export function prepareFramePlayer(
       (body) => body >= 0,
     ),
   );
-  const roots: Int32Array = Int32Array.from(rules.flatMap((part) =>
+  const roots: Int32Array = Int32Array.from(rules.flatMap((part: IAutoMovieResolvedFrameDerived): number[] =>
     part.rule.type === "mass" ? [...part.bodies] : [],
   ));
   function prepare(motion: IAutoMovieStagedMotion): Reader {
@@ -64,23 +65,23 @@ export function prepareFramePlayer(
       const wants: Map<number, AutoMovieKinematicsTreeSweep.IWant> = new Map<number, AutoMovieKinematicsTreeSweep.IWant>();
       for (const body of weighed) wants.set(body, { mass: true });
       const playback: IPlayback = prepareStagedMotion(
-        motion, motion.bodies.map((_, i) => named.has(i) || weighed.has(i)), wants,
+        motion, motion.bodies.map((_: IAutoMovieStagedBody, i: number): boolean => named.has(i) || weighed.has(i)), wants,
       );
-      return (second, side) => {
+      return (second: number, side: AutoMovieCompilerSide): IReading => {
         const played: IPlayedMoment = playMoment(playback, second, side, true);
         return {
-          sweeps: motion.bodies.map((_, i) => played.bodies.get(i)?.links ?? null),
+          sweeps: motion.bodies.map((_: IAutoMovieStagedBody, i: number): Sweeps[number] => played.bodies.get(i)?.links ?? null),
           relations: played.section.relations,
         };
       };
     }
     const reader: IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample> = AutoMovieKinematicsMotionPlaying.prepare({
-      motion, bodies: Int32Array.from([...named].sort((a, b) => a - b)),
+      motion, bodies: Int32Array.from([...named].sort((a: number, b: number): number => a - b)),
     }).value;
-    return (second, side) => {
+    return (second: number, side: AutoMovieCompilerSide): IReading => {
       const sample: IAutoMovieStagedSample = reader.read({ second, side, rates: true });
       return {
-        sweeps: sample.bodies.map((body) => body.type === "absent" ? null : {
+        sweeps: sample.bodies.map((body: IAutoMovieStagedSample["bodies"][number]): Sweeps[number] => body.type === "absent" ? null : {
           frames: body.frames, velocities: body.velocities, derivatives: null, mass: null,
         }),
         relations: sample.relations,

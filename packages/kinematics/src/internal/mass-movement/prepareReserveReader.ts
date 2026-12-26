@@ -87,7 +87,7 @@ export function prepareReserveReader(
   const weighAt = (
     second: number,
   ): IAutoMovieStagingResult<readonly IMassPart[]> =>
-    weigh((body) =>
+    weigh((body: number): ArrayLike<number> =>
       readBodyValues(staging, pieces, body, part, second),
     );
   const listed: IAutoMovieStagingResult<readonly IMassPart[]> = weighAt(

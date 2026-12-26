@@ -1,5 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { ILoadPlace } from "./ILoadPlace";
 import type { ILoadRegion } from "./ILoadRegion";
@@ -28,14 +30,14 @@ export function trimLoadRegion(
   const height: number | undefined = contacts[0]?.corners[0]?.y;
   if (
     !friction || friction === Infinity ||
-    contacts.some((contact) =>
+    contacts.some((contact: AutoMovieKinematicsMassSupport.IContact): boolean =>
       contact.normal?.y !== 1 || contact.normal.x !== 0 || contact.normal.z !== 0 ||
       contact.friction !== friction || (contact.pull ?? 0) !== 0 ||
-      isLimitedContact(contact) || contact.corners.some((corner) => corner.y !== height),
+      isLimitedContact(contact) || contact.corners.some((corner: IAutoMovieVector3): boolean => corner.y !== height),
     )
   ) return undefined;
-  const { corners } = prepared ?? boundLoadPlaces(contacts.flatMap(({ corners }, owner) =>
-    corners.map(({ x, z }) => ({ x, z, bearers: [owner] })),
+  const { corners }: ILoadRegion = prepared ?? boundLoadPlaces(contacts.flatMap(({ corners }: AutoMovieKinematicsMassSupport.IContact, owner: number): ILoadPlace[] =>
+    corners.map(({ x, z }: IAutoMovieVector3): ILoadPlace => ({ x, z, bearers: [owner] })),
   ), near);
   if (corners.length < 2) return { bears: false, sides: [], corners: [] };
   const d: number = Math.abs(twist) / (friction * force.y);

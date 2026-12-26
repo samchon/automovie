@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
+  IAutoMovieRigLink,
   IAutoMovieRigMass,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -44,7 +45,7 @@ export function listMassParts(
     const masses: readonly IAutoMovieRigMass[] | string = declaredMasses(rig);
     if (typeof masses === "string")
       return refuseMass(MASS_READING, "missing", body, `The mass of ${masses}`, `The rig of ${id} does not state what ${masses} weighs, so nobody can tell whether ${id} stays on its contacts.`, `State the mass of ${masses}, 0 kilograms when it has none.`);
-    if (rig.rig.links.some(({ contents }) => contents?.length))
+    if (rig.rig.links.some(({ contents }: IAutoMovieRigLink): number | undefined => contents?.length))
       vessels.push({ body, rig, masses, before: fixed.length });
     else append(fixed, body, masses);
   }
@@ -53,7 +54,7 @@ export function listMassParts(
   const until: Map<number, Float64Array> = new Map<number, Float64Array>();
   for (const { body, interval, parted } of pieces) {
     if (!parted?.length || !bodies.includes(body)) continue;
-    const { links } = staging.bodies[body]!.rig;
+    const { links }: IAutoMovieResolvedRig = staging.bodies[body]!.rig;
     let ends: Float64Array | undefined = until.get(body);
     if (!ends) {
       ends = new Float64Array(links.length).fill(Infinity);
@@ -63,36 +64,39 @@ export function listMassParts(
       ends[link] = Math.min(ends[link]!, Math.max(interval.start, place.times[0]!));
   }
   for (const [body, ends] of until) {
-    const { links } = staging.bodies[body]!.rig;
+    const { links }: IAutoMovieResolvedRig = staging.bodies[body]!.rig;
     for (let link: number = 1; link < links.length; ++link)
       ends[link] = Math.min(ends[link]!, ends[links[link]!.parent]!);
   }
-  const remaining = (parts: readonly IMassPart[], start: number): Parts =>
-    finish(until.size ? parts.filter(({ body, link }) =>
+  function remaining(parts: readonly IMassPart[], start: number): Parts {
+    return finish(until.size ? parts.filter(({ body, link }: IMassPart): boolean =>
       start < (until.get(body)?.[link] ?? Infinity),
     ) : parts);
+  }
   if (!vessels.length) {
     // The two endpoints of a step can be reused only with the very same
     // list of masses. A cut changes that list at a part boundary.
     const whole: Parts = finish(fixed);
-    return { success: true, value: (start) => {
+    return { success: true, value: (start: number): Weigh => {
       const listed: Parts = until.size ? remaining(fixed, start) : whole;
-      return () => listed;
+      return (): Parts => listed;
     } };
   }
-  const read = (start: number): Weigh => (valuesOf) => {
-    const parts: IMassPart[] = [];
-    let copied: number = 0;
-    for (const { body, rig, masses, before } of vessels) {
-      while (copied < before) parts.push(fixed[copied++]!);
-      let values: ArrayLike<number> | undefined;
-      append(parts, body, AutoMoviePhysicsContentsWeighing.weigh({
-        rig, masses, read: (coordinate) => (values ??= valuesOf(body))[coordinate]!,
-      }));
-    }
-    while (copied < fixed.length) parts.push(fixed[copied++]!);
-    return remaining(parts, start);
-  };
+  function read(start: number): Weigh {
+    return (valuesOf: Values): Parts => {
+      const parts: IMassPart[] = [];
+      let copied: number = 0;
+      for (const { body, rig, masses, before } of vessels) {
+        while (copied < before) parts.push(fixed[copied++]!);
+        let values: ArrayLike<number> | undefined;
+        append(parts, body, AutoMoviePhysicsContentsWeighing.weigh({
+          rig, masses, read: (coordinate: number): number => (values ??= valuesOf(body))[coordinate]!,
+        }));
+      }
+      while (copied < fixed.length) parts.push(fixed[copied++]!);
+      return remaining(parts, start);
+    };
+  }
   return { success: true, value: read };
 }
 

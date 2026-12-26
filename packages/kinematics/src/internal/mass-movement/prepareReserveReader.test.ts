@@ -1,6 +1,8 @@
 import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
+  IAutoMovieResolvedLink,
+  IAutoMovieRigChannel,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
@@ -223,13 +225,13 @@ function draw(seed: number, size: number): IAsked {
 describe("The support of a movement at single seconds", (): void => {
   test("a detached subtree does not prevent reuse within one side of a cut", (): void => {
     const context: IMeasureContext = partedLoad();
-    const { staging } = context;
+    const { staging }: IMeasureContext = context;
     let visits: number = 0;
-    const watched: readonly IAutoMovieResolvedBody[] = staging.bodies.map((body) => ({
+    const watched: readonly IAutoMovieResolvedBody[] = staging.bodies.map((body: IAutoMovieResolvedBody): IAutoMovieResolvedBody => ({
       ...body,
       rig: {
         ...body.rig,
-        links: body.rig.links.map((link) => ({
+        links: body.rig.links.map((link: IAutoMovieResolvedLink): IAutoMovieResolvedLink => ({
           ...link,
           get joint(): number {
             ++visits;
@@ -238,7 +240,7 @@ describe("The support of a movement at single seconds", (): void => {
         })),
       },
     }));
-    const { read } = prepare({
+    const { read }: IReserveReader = prepare({
       ...context, staging: { ...staging, bodies: watched },
       bodies: Int32Array.of(1), phase: 0, applied: [], tolerance: 1e-4,
     });
@@ -251,7 +253,7 @@ describe("The support of a movement at single seconds", (): void => {
   });
 
   test("a detached subtree leaves the reserve on the right side of the split", (): void => {
-    const { read } = prepare({
+    const { read }: IReserveReader = prepare({
       ...partedLoad(), bodies: Int32Array.of(1), phase: 0, applied: [], tolerance: 1e-4,
     });
     for (const [second, side, expected] of [
@@ -331,22 +333,22 @@ describe("The support of a movement at single seconds", (): void => {
 
   test.each([32, 64])("a filling vessel beside %i dry links reads only its own coordinates for mass", (size: number): void => {
     const empty: IAutoMovieRigMass = point(1, ORIGIN.position);
-    const dry: IAutoMovieRig = chain(Array.from({ length: size }, (_, index) => ({
+    const dry: IAutoMovieRig = chain(Array.from({ length: size }, (_: unknown, index: number): Parameters<typeof chain>[0][number] => ({
       mass: empty,
       joint: index === 0 ? undefined : {
         motion: "turn" as const, direction: { x: 0, y: 1, z: 0 }, at: ORIGIN.position,
       },
     })), 1, 0.8);
-    const base: IAsked = stand(dry, Array.from({ length: size - 1 }, () => [0, 1]), 1);
+    const base: IAsked = stand(dry, Array.from({ length: size - 1 }, (): number[] => [0, 1]), 1);
     const jar: IAutoMovieRig = chain([{ mass: empty }], 1, 0.8);
     const liquid: IAutoMovieRigMass = point(1, { x: 0.5, y: 0, z: 0 });
     const vessel: IAsked = stand({
       ...jar, id: "vessel",
-      links: jar.links.map((link) => ({ ...link, contents: [{
+      links: jar.links.map((link: IAutoMovieRigLink): IAutoMovieRigLink => ({ ...link, contents: [{
         share: 0, channels: [{ id: "a", factor: 0.5 }, { id: "b", factor: 0.5 }],
         rows: [{ share: 0, mass: point(0, ORIGIN.position) }, { share: 1, mass: liquid }],
       }] })),
-      channels: ["a", "b"].map((id) => ({ id, unit: "share", range: { least: 0, most: 1 }, rest: 0 })),
+      channels: ["a", "b"].map((id: string): IAutoMovieRigChannel => ({ id, unit: "share", range: { least: 0, most: 1 }, rest: 0 })),
     }, [[0, 1], [0, 0.5]], 1);
     const body: IAutoMovieResolvedBody = base.staging.bodies[1]!;
     const dryPieces: IAutoMovieResolvedPieces = base.pieces[1]!;
@@ -357,7 +359,7 @@ describe("The support of a movement at single seconds", (): void => {
     const watched: IAutoMovieResolvedBody = {
       ...body, rig: { ...body.rig, rig: {
         ...body.rig.rig,
-        links: body.rig.rig.links.slice().reverse().map((link) => ({
+        links: body.rig.rig.links.slice().reverse().map((link: IAutoMovieRigLink): IAutoMovieRigLink => ({
           ...link, get id(): string { ++names; return link.id; },
         })),
       } },
@@ -373,7 +375,7 @@ describe("The support of a movement at single seconds", (): void => {
     };
     const contacts: Parameters<typeof prepareReserveReader>[0]["contacts"] = acceptStaged(AutoMovieKinematicsContactReading.read(props));
     names = dryReads = wetReads = 0;
-    const { read } = acceptStaged(prepareReserveReader({ ...props, contacts }));
+    const { read }: IReserveReader = acceptStaged(prepareReserveReader({ ...props, contacts }));
     const initial: Record<"names" | "dryReads" | "wetReads", number> = { names, dryReads, wetReads };
     for (const second of [1, 0.25, 0, 0.75, 0.25]) {
       const share: number = 0.75 * second;

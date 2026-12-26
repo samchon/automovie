@@ -19,7 +19,7 @@ export function carriedThrough(
   const group: Set<number> = new Set(bodies);
   if (!relations.length || !group.size) return group;
   const waiting: Map<number, ITransfer[]> = new Map<number, ITransfer[]>();
-  const ready: Queue.IBinaryMinHeap<ITransfer> = Queue.createBinaryMinHeap<ITransfer>((a, b) =>
+  const ready: Queue.IBinaryMinHeap<ITransfer> = Queue.createBinaryMinHeap<ITransfer>((a: ITransfer, b: ITransfer): boolean =>
     a.pass < b.pass || (a.pass === b.pass && a.order < b.order),
   );
   // A destination can unlock an earlier statement only on the next pass.
@@ -40,7 +40,7 @@ export function carriedThrough(
   }
   function visit(from: readonly number[], to: readonly number[], order: number): void {
     if (!to.length) return;
-    if (from.some((body) => group.has(body))) return carry(to, 1, order);
+    if (from.some((body: number): boolean => group.has(body))) return carry(to, 1, order);
     const edge: ITransfer = { order, targets: to, pass: 0 };
     for (const body of from) {
       const pending: ITransfer[] | undefined = waiting.get(body);
@@ -55,7 +55,7 @@ export function carriedThrough(
     if (lead < 1) visit(second, first, 2 * index + 1);
   }
   while (ready.size()) {
-    const { targets, pass, order } = ready.pop();
+    const { targets, pass, order }: ITransfer = ready.pop();
     carry(targets, pass, order);
   }
   return group;

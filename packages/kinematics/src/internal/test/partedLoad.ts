@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieRig,
+  IAutoMovieRigLink,
   IAutoMovieRigMass,
   IAutoMovieStagedBody,
   IAutoMovieStagedMotion,
@@ -15,28 +16,32 @@ import { TRIAL_ORIGIN } from "./trial/TRIAL_ORIGIN";
 
 /** An 8 kg base with a 2 kg load one metre aside, detached at a massless joint at 0.5 s. */
 export function partedLoad(): IMeasureContext {
-  const point = (mass: number, x: number): IAutoMovieRigMass => ({
-    mass, centre: { x, y: 0, z: 0 }, moments: TRIAL_ORIGIN.position, products: TRIAL_ORIGIN.position,
-  });
-  const patch = (id: string, bottom: boolean): IAutoMovieRig => ({
-    type: "rig", id, materials: [{ id: "steel", friction: 0.6 }],
-    links: [{ id: "base", solids: [], mass: point(8, 0) }],
-    sites: [{
-      id: "face", material: "steel",
-      on: {
-        type: "link", id: "base",
-        frame: bottom ? { ...TRIAL_ORIGIN, rotation: { x: 1, y: 0, z: 0, w: 0 } } : TRIAL_ORIGIN,
-      },
-      surface: {
-        type: "patch",
-        outline: [{ x: -0.5, z: -0.5 }, { x: 0.5, z: -0.5 }, { x: 0.5, z: 0.5 }, { x: -0.5, z: 0.5 }],
-      },
-    }],
-  });
+  function point(mass: number, x: number): IAutoMovieRigMass {
+    return {
+      mass, centre: { x, y: 0, z: 0 }, moments: TRIAL_ORIGIN.position, products: TRIAL_ORIGIN.position,
+    };
+  }
+  function patch(id: string, bottom: boolean): IAutoMovieRig {
+    return {
+      type: "rig", id, materials: [{ id: "steel", friction: 0.6 }],
+      links: [{ id: "base", solids: [], mass: point(8, 0) }],
+      sites: [{
+        id: "face", material: "steel",
+        on: {
+          type: "link", id: "base",
+          frame: bottom ? { ...TRIAL_ORIGIN, rotation: { x: 1, y: 0, z: 0, w: 0 } } : TRIAL_ORIGIN,
+        },
+        surface: {
+          type: "patch",
+          outline: [{ x: -0.5, z: -0.5 }, { x: 0.5, z: -0.5 }, { x: 0.5, z: 0.5 }, { x: -0.5, z: 0.5 }],
+        },
+      }],
+    };
+  }
   const chain: IAutoMovieRig = drawChain("arm", [{ length: 0.25 }, { length: 0.5 }]);
   const crate: IAutoMovieRig = {
     ...patch("crate", true), joints: chain.joints,
-    links: chain.links.map((link, i) => ({
+    links: chain.links.map((link: IAutoMovieRigLink, i: number): IAutoMovieRigLink => ({
       ...link, mass: [point(8, 0), point(0, 0), point(2, 1)][i]!,
     })),
   };

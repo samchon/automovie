@@ -33,7 +33,7 @@ export function measureFlatSupport(
   question: IBearingQuestion,
   prepared?: ILoadRegion,
 ): ILoadRegion | undefined {
-  const { contacts, force, twist, height, near } = question;
+  const { contacts, force, twist, height, near }: IBearingQuestion = question;
   if (twist !== 0 && force.x === 0 && force.z === 0 && force.y > 0)
     return trimLoadRegion(question, prepared);
   const normal: Vector | null | undefined = contacts[0]?.normal;

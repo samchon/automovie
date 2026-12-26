@@ -15,7 +15,7 @@ test.each([1, 4])("a yaw couple on a square of half-width %i preserves the reach
   const up: Vector = { x: 0, y: 1, z: 0 };
   const plate: AutoMovieKinematicsMassSupport.IContact = {
     normal: up, friction: 0.5, relation: 0, force: null, share: null, most: null, pull: null, habit: null,
-    corners: [-size, size].flatMap((x) => [-size, size].map((z) => ({ x, y: 0, z }))),
+    corners: [-size, size].flatMap((x: number): Vector[] => [-size, size].map((z: number): Vector => ({ x, y: 0, z }))),
   };
   const tolerance: number = 1e-5 * size;
   const reader: IBearingReader = prepareBearingReader([plate], gravity, tolerance);
@@ -43,7 +43,7 @@ test.each([
   const zero: Vector = { x: 0, y: 0, z: 0 };
   const plate: AutoMovieKinematicsMassSupport.IContact = {
     normal: up, friction, relation: 0, force: null, share: null, most: null, pull: null, habit: null,
-    corners: [-1, 1].flatMap((x) => [-1, 1].map((z) => ({ x: offset + x, y: 0, z }))),
+    corners: [-1, 1].flatMap((x: number): Vector[] => [-1, 1].map((z: number): Vector => ({ x: offset + x, y: 0, z }))),
   };
   const tolerance: number = 1e-5;
   const reader: IBearingReader = prepareBearingReader([plate], gravity, tolerance);
@@ -52,10 +52,12 @@ test.each([
   // must be at least torque / friction. Both adjacent edges attain this cut.
   const centre: Vector = { x: offset + 1, y: 1, z: 1 };
   const expected: number = -0.5 / Math.sqrt(2);
-  const measure = (z: number): AutoMovieKinematicsMassSupport.ISupport => acceptStaged(AutoMovieKinematicsMassSupport.measure({
-    mass: 1, gravity, centre: { ...centre, z }, acceleration: zero,
-    turning: moment, force: zero, moment: zero, contacts: [plate], tolerance, loads: true,
-  }));
+  function measure(z: number): AutoMovieKinematicsMassSupport.ISupport {
+    return acceptStaged(AutoMovieKinematicsMassSupport.measure({
+      mass: 1, gravity, centre: { ...centre, z }, acceleration: zero,
+      turning: moment, force: zero, moment: zero, contacts: [plate], tolerance, loads: true,
+    }));
+  }
   const corner: AutoMovieKinematicsMassSupport.ISupport = measure(1);
   const edge: AutoMovieKinematicsMassSupport.ISupport = measure(0);
   for (const reserve of [

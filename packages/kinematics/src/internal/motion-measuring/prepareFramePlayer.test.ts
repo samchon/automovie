@@ -1,6 +1,7 @@
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
+  IAutoMovieResolvedLink,
   IAutoMovieResolvedRig,
   IAutoMovieRig,
   IAutoMovieStagedBody,
@@ -131,7 +132,7 @@ test("a mass frame uses one sweep and follows the connected links on either side
   const body: IAutoMovieStagedBody = context.motion.bodies[1]!;
   const rig: IAutoMovieResolvedRig = {
     ...body.rig,
-    links: body.rig.links.map((link) => ({
+    links: body.rig.links.map((link: IAutoMovieResolvedLink): IAutoMovieResolvedLink => ({
       ...link, get joint(): number { ++visits; return link.joint; },
     })),
   };
