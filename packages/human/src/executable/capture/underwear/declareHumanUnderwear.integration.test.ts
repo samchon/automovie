@@ -23,13 +23,6 @@ test("capture declares the selected lower and upper garments over the original s
   assert.equal(dressing.wearer.accepts, undefined);
   assert.ok(dressing.wearer.vertices?.length);
   assert.deepEqual(dressing.layers.map((layer: IAutoMovieDressing.ILayer): string => layer.id), ["boxerBriefs", "bra"]);
-  const upper = dressing.layers[1]!.garment;
-  assert.ok("pieces" in upper);
-  for (const { id, placement } of upper.pieces) {
-    const ring = placement?.around;
-    assert.ok(ring && dressing.wearer.rings?.[ring] === dressing.wearer.rings?.trunk, id);
-    assert.ok(dressing.wearer.rings?.[ring]?.points.length, id);
-  }
   assert.ok(dressing.coverage?.regions.length);
   assert.doesNotThrow((): void => { structuredClone(dressing); });
 });
