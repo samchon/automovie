@@ -21,7 +21,9 @@ export function reachPieces<Pieces extends object>(
       return { pieces: written, tolerance: allowed };
     if (allowed >= size / 2) return { pieces: null, tolerance: allowed };
     const over: number = (written / MOST_PIECES) * (written / MOST_PIECES);
-    allowed = Math.min(size / 2, allowed * Math.max(HALF, over * over));
+    const next: number = Math.min(size / 2, allowed * Math.max(HALF, over * over));
+    if (next <= allowed) return { pieces: null, tolerance: allowed };
+    allowed = next;
   }
 }
 

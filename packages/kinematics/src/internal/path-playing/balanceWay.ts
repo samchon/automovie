@@ -71,11 +71,10 @@ export function balanceWay(
     for (let part = open.pop(); part !== undefined; part = open.pop()) {
       const [from, to] = part;
       const missed: number | null = miss(stretch, from, to);
+      const middle: number = (from + to) / 2;
       if (
         missed === null ||
-        (missed > tolerance &&
-        to - from <= SHORTEST * (last -
-        first))
+        (missed > tolerance && (to - from <= SHORTEST * (last - first) || middle <= from || middle >= to))
       ) {
         loose ??= from;
         parts.push({ to, ends: null });
@@ -83,7 +82,6 @@ export function balanceWay(
         error = Math.max(error, missed);
         parts.push({ to, ends: [turnAt(stretch, from), turnAt(stretch, to)] });
       } else {
-        const middle: number = (from + to) / 2;
         open.push([middle, to], [from, middle]);
       }
       if (parts.length > MOST_PIECES) return parts.length;
@@ -102,7 +100,7 @@ export function balanceWay(
       stretch.read(from).value,
       stretch.read(to).value,
     ];
-    const stray: number = ((to - from) ** 2 / 8) * sizes[2];
+    const stray: number = ((to - from) * (to - from) / 8) * sizes[2];
     if (Math.max(lift(begin), lift(end)) + 2 * stray <= none) return null;
     const least: number = leastLength(begin, end, stray);
     const upward: number = least + Math.min(begin[1]!, end[1]!) - stray;
@@ -127,7 +125,7 @@ export function balanceWay(
       [
         root,
         root / (2 * square),
-        (3 * root) / (4 * square ** 2),
+        (3 * root) / (4 * (square * square)),
         (15 * root) / (8 * AutoMovieGeometryMath.pow(square, 3)),
         (105 * root) / (16 * AutoMovieGeometryMath.pow(square, 4)),
       ],

@@ -25,53 +25,58 @@ export function listWaySpans(
       crossLine(spans, way.times, progress, pace);
       continue;
     }
-    const length: number = times[pace + 1]! - times[pace]!;
-    const at = (u: number): number => AutoMovieGeometryCubicPieceOperations.cubicValue(
-      coefficients,
-      4 * pace,
-      u,
-    );
-    const cuts: number[] = [0, length];
-    // Between two turns the progress goes one way, so it passes each knot once.
+    const start: number = times[pace]!;
+    const end: number = times[pace + 1]!;
+    const length: number = end - start;
+    const offset: number = 4 * pace;
     const turns: readonly number[] = [
       0,
-      ...AutoMovieGeometryCubicPieceOperations.cubicTurns(coefficients, 4 * pace, 0, length),
+      ...AutoMovieGeometryCubicPieceOperations.cubicTurns(coefficients, offset, 0, length),
       length,
     ];
+    let from: number = start;
+    let last: number = coefficients[offset]!;
     for (let turn: number = 1; turn < turns.length; ++turn) {
-      const [low, high] = [turns[turn - 1]!, turns[turn]!];
-      const [first, last] = [at(low), at(high)];
-      for (const knot of way.times.subarray(1, -1)) {
-        if (
-          Math.abs(first - knot) <= ROUNDING ||
-          Math.abs(last - knot) <= ROUNDING ||
-          first < knot === last < knot
-        )
-          continue;
-        cuts.push(
-          AutoMovieGeometryMath.bracketedBisection(
-            (u) => at(u) < knot === first < knot,
-            low,
-            high,
-            // ~4.5 binary64 ULPs (1e-15, dimensionless) scaled by total curve duration in seconds.
-            1e-15 * (times.at(-1)! - times[0]!),
-          ),
+      const low: number = turns[turn - 1]!;
+      const high: number = turns[turn]!;
+      const first: number = last;
+      last = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, offset, high);
+      // At a turn on a knot, follow the departing side. A maximum touches
+      // the left piece twice, whereas a stationary crossing changes sides.
+      const reverse: boolean = last < first;
+      let { piece }: ReturnType<typeof AutoMovieGeometryCubicPieceOperations.locateCurvePiece> =
+        AutoMovieGeometryCubicPieceOperations.locateCurvePiece(way.times, first, reverse ? "left" : "right");
+      for (;;) {
+        const index: number = reverse ? piece : piece + 1;
+        if (index === 0 || index === way.times.length - 1) break;
+        const knot: number = way.times[index]!;
+        if (reverse ? last >= knot : last <= knot) break;
+        // Subtract before evaluating so a small change near a knot keeps its sign.
+        const shift: number = coefficients[offset]! - knot;
+        const root: number = AutoMovieGeometryMath.bracketedBisection(
+          (u: number): boolean => {
+            const value: number = ((coefficients[offset + 3]! * u + coefficients[offset + 2]!) * u +
+              coefficients[offset + 1]!) * u + shift;
+            return reverse ? value > 0 : value < 0;
+          },
+          low,
+          high,
+          // Keep the original bisection width in seconds over the whole clock.
+          1e-15 * (times.at(-1)! - times[0]!),
         );
+        append(piece, Math.min(end, start + root));
+        piece += reverse ? -1 : 1;
       }
+      append(piece, high === length ? end : Math.min(end, start + high));
     }
-    cuts.sort((a, b) => a - b);
-    for (let cut: number = 1; cut < cuts.length; ++cut) {
-      const [from, to] = [
-        times[pace]! + cuts[cut - 1]!,
-        times[pace]! + cuts[cut]!,
-      ];
-      if (to <= from) continue;
-      const { piece } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
-        way.times,
-        at((cuts[cut - 1]! + cuts[cut]!) / 2),
-        "right",
-      );
-      spans.push({ pace, piece, from, to });
+
+    function append(piece: number, to: number): void {
+      if (from >= to) return;
+      const previous: IWaySpan | undefined = spans.at(-1);
+      if (previous?.pace === pace && previous.piece === piece)
+        spans[spans.length - 1] = { ...previous, to };
+      else spans.push({ pace, piece, from, to });
+      from = to;
     }
   }
   return spans;
@@ -119,6 +124,3 @@ function crossLine(
   }
   if (from < end) spans.push({ pace, piece, from, to: end });
 }
-
-/** Rounding of a progress, whose numbers lie between 0 and 1. */
-const ROUNDING = 1e-12;
