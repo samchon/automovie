@@ -15,6 +15,7 @@ import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { AutoMovieMotionHandling } from "../handling/AutoMovieMotionHandling";
 import { AutoMovieMotionCollaboration } from "./AutoMovieMotionCollaboration";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 
@@ -47,6 +48,76 @@ function playRelay(props: Parameters<typeof drawActs>[0]) {
   });
   assert.deepEqual(errors, [], detail);
   return { played, detail };
+}
+
+const BACK1: IAutoMovieVector3 = { x: 0, y: 0.85, z: 0.4 };
+const BACK3: IAutoMovieVector3 = { x: 0, y: 0.85, z: 1.8 };
+
+const onTable = (table: string, x: number): IAutoMovieFrameReference => ({ type: "offset", from: onPart(table, "top"), by: { position: { x, y: 0, z: 0 }, rotation: turnedBy("y", 0) } });
+const tableAt = (id: string, z: number): ReturnType<typeof placeBox> => placeBox({ id, half: { x: 0.25, y: 0.3, z: 0.08 }, mass: null, at: { x: 0, y: 0.3, z } });
+
+/** The first arm, a bucket on its table and a finger that can close on the bucket from the side. */
+const lifters = (): Parameters<typeof drawActs>[0]["bodies"] => [
+  placeReacher({ id: "one", length: 0.5, at: { x: 0, y: 0, z: 0 } }),
+  tableAt("source", 0.42),
+  placeBox({ id: "bucket", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { x: 0, y: 0.64, z: 0.42 } }),
+  placeReacher({ id: "finger", length: 0.4, at: { x: 0.6, y: 0.04, z: 0.42 }, facing: -90, values: { lift: 40, bend: -50 } }),
+];
+
+/** How the first arm takes the bucket up while the finger closes on it. */
+const LIFT = {
+  support: { a: onTable("source", 0), b: onPart("bucket", "bottom"), clear: 0.03 },
+  grip: { a: tip("one"), b: onPart("bucket", "top"), hold: OPEN }, arrives: 0.6, loads: 0.15,
+  closes: {
+    on: { bodies: ["bucket"] }, depth: 0, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -50 }],
+    members: [{ solid: { body: "finger", part: "far" }, by: [{ body: "finger", of: "bend" }], later: 0, spread: 0.5 }],
+    parts: null,
+  },
+} as const satisfies Partial<AutoMovieMotionHandling.IPickUp>;
+
+/** One bucket goes from the first arm to the second and on to the third, and the first arm withdraws. */
+function playTwoChanges(): ReturnType<typeof playRelay> {
+  const side = (id: string, z: number): IAutoMovieFrameReference => ({ type: "offset", from: onPart(id, "middle"), by: { position: { x: 0, y: 0, z }, rotation: turnedBy("x", z > 0 ? 90 : -90) } });
+  const meet1: IAutoMovieVector3 = { x: 0, y: 0.9, z: 0.6 };
+  const meet2: IAutoMovieVector3 = { x: 0, y: 0.9, z: 1.6 };
+  const [one, source, cube, finger] = lifters();
+  return playRelay({
+    seconds: 4.5,
+    bodies: [
+      one!,
+      placeReacher({ id: "two", length: 0.5, at: { x: 0, y: 0, z: 1.1 }, facing: 180 }),
+      placeReacher({ id: "three", length: 0.5, at: { x: 0, y: 0, z: 2.1 }, facing: 180 }),
+      source!, tableAt("goal", 1.75), cube!, finger!,
+    ],
+    statements: [AutoMovieMotionCollaboration.bucketBrigadePass({
+      id: "relay", from: STAGE_START,
+      bearings: [{ type: "stays", end: onPart("one"), on: worldAt({ x: 0, y: 0, z: 0 }) }],
+      balanced: [],
+      items: [{
+        lifts: {
+          ...LIFT,
+          carry: { end: onPart("bucket", "middle"), target: worldAt({ x: 0, y: 0.85, z: 0.5 }), arrives: 0.4, stance: UNSTATED },
+          stays: 0, pose: UNSTATED,
+        },
+        passes: [
+          {
+            offers: { end: onPart("bucket", "middle"), target: worldAt(meet1), arrives: 0.4, stance: UNSTATED }, dwell: 0.15, receives: UNSTATED,
+            returns: [{ end: tip("one"), target: worldAt(BACK1), arrives: 0.4, stance: UNSTATED }],
+            takes: { grip: { a: tip("two"), b: side("bucket", 0.04), hold: OPEN }, closes: null, opens: null },
+          },
+          {
+            offers: { end: onPart("bucket", "middle"), target: worldAt(meet2), arrives: 0.5, stance: UNSTATED }, dwell: 0.15, receives: UNSTATED,
+            returns: [],
+            takes: { grip: { a: tip("three"), b: side("bucket", -0.04), hold: OPEN }, closes: null, opens: null },
+          },
+        ],
+        stacks: {
+          place: { a: onTable("goal", 0), b: onPart("bucket", "bottom"), clear: 0.03 }, arrives: 0.5, releases: 0.1, opens: null,
+          returns: { end: tip("three"), target: worldAt(BACK3), arrives: 0.4, stance: UNSTATED }, stays: null, pose: UNSTATED,
+        },
+      }],
+    })],
+  });
 }
 
 describe("Work of several bodies", (): void => {
@@ -87,61 +158,61 @@ describe("Work of several bodies", (): void => {
   });
 
   test("covers a two-change relay line, bearings/balanced stance, carry, returns, and closing members", (): void => {
-    const side = (id: string, z: number): IAutoMovieFrameReference => ({ type: "offset", from: onPart(id, "middle"), by: { position: { x: 0, y: 0, z }, rotation: turnedBy("x", z > 0 ? 90 : -90) } });
-    const on = (table: string, x: number): IAutoMovieFrameReference => ({ type: "offset", from: onPart(table, "top"), by: { position: { x, y: 0, z: 0 }, rotation: turnedBy("y", 0) } });
-    const meet1: IAutoMovieVector3 = { x: 0, y: 0.9, z: 0.6 };
-    const meet2: IAutoMovieVector3 = { x: 0, y: 0.9, z: 1.6 };
-    const back1: IAutoMovieVector3 = { x: 0, y: 0.85, z: 0.4 };
-    const back3: IAutoMovieVector3 = { x: 0, y: 0.85, z: 1.8 };
-    const table = (id: string, z: number) => placeBox({ id, half: { x: 0.25, y: 0.3, z: 0.08 }, mass: null, at: { x: 0, y: 0.3, z } });
-    const cube = placeBox({ id: "bucket", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { x: 0, y: 0.64, z: 0.42 } });
-    const finger = placeReacher({ id: "finger", length: 0.4, at: { x: 0.6, y: 0.04, z: 0.42 }, facing: -90, values: { lift: 40, bend: -50 } });
-    const { played, detail } = playRelay({
-      seconds: 4.5,
-      bodies: [
-        placeReacher({ id: "one", length: 0.5, at: { x: 0, y: 0, z: 0 } }),
-        placeReacher({ id: "two", length: 0.5, at: { x: 0, y: 0, z: 1.1 }, facing: 180 }),
-        placeReacher({ id: "three", length: 0.5, at: { x: 0, y: 0, z: 2.1 }, facing: 180 }),
-        table("source", 0.42), table("goal", 1.75), cube, finger,
-      ],
-      statements: [AutoMovieMotionCollaboration.bucketBrigadePass({
-        id: "relay", from: STAGE_START,
-        bearings: [{ type: "stays", end: onPart("one"), on: worldAt({ x: 0, y: 0, z: 0 }) }],
-        balanced: [],
-        items: [{
-          lifts: {
-            support: { a: on("source", 0), b: onPart("bucket", "bottom"), clear: 0.03 },
-            grip: { a: tip("one"), b: onPart("bucket", "top"), hold: OPEN }, arrives: 0.6, loads: 0.15,
-            closes: {
-              on: { bodies: ["bucket"] }, depth: 0, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -50 }],
-              members: [{ solid: { body: "finger", part: "far" }, by: [{ body: "finger", of: "bend" }], later: 0, spread: 0.5 }],
-              parts: null,
-            },
-            carry: { end: onPart("bucket", "middle"), target: worldAt({ x: 0, y: 0.85, z: 0.5 }), arrives: 0.4, stance: UNSTATED },
-            stays: 0, pose: UNSTATED,
-          },
-          passes: [
-            {
-              offers: { end: onPart("bucket", "middle"), target: worldAt(meet1), arrives: 0.4, stance: UNSTATED }, dwell: 0.15, receives: UNSTATED,
-              returns: [{ end: tip("one"), target: worldAt(back1), arrives: 0.4, stance: UNSTATED }],
-              takes: { grip: { a: tip("two"), b: side("bucket", 0.04), hold: OPEN }, closes: null, opens: null },
-            },
-            {
-              offers: { end: onPart("bucket", "middle"), target: worldAt(meet2), arrives: 0.5, stance: UNSTATED }, dwell: 0.15, receives: UNSTATED,
-              returns: [],
-              takes: { grip: { a: tip("three"), b: side("bucket", -0.04), hold: OPEN }, closes: null, opens: null },
-            },
-          ],
-          stacks: {
-            place: { a: on("goal", 0), b: onPart("bucket", "bottom"), clear: 0.03 }, arrives: 0.5, releases: 0.1, opens: null,
-            returns: { end: tip("three"), target: worldAt(back3), arrives: 0.4, stance: UNSTATED }, stays: null, pose: UNSTATED,
-          },
-        }],
-      })],
-    });
+    const { played, detail } = playTwoChanges();
     assertNear(distanceOf(played.frame("bucket", "middle", 4.3).position, { x: 0, y: 0.64, z: 1.75 }), 0, `bucket passed across 2 changes to goal, ${detail}`);
-    assertNear(distanceOf(played.frame("one", "tip", 2.2).position, back1), 0, `first holder returned, ${detail}`);
-    assertNear(distanceOf(played.frame("three", "tip", played.second("relay/end")).position, back3), 0, `last holder returned, ${detail}`);
+    assertNear(distanceOf(played.frame("one", "tip", 2.2).position, BACK1), 0, `first holder returned, ${detail}`);
+    assertNear(distanceOf(played.frame("three", "tip", played.second("relay/end")).position, BACK3), 0, `last holder returned, ${detail}`);
+  });
+
+  test("a holder comes at the asked second, with and without a member that closes behind it", (): void => {
+    const rows = [false, true].map((closing: boolean) => {
+      const { played, errors } = drawActs({
+        seconds: 1.5, bodies: lifters(),
+        statements: [AutoMovieMotionHandling.pickUp({
+          ...LIFT, ...(closing ? {} : { closes: null }), id: "lifts", from: STAGE_START, holds: null, carry: null, stays: null, stance: UNSTATED,
+        })],
+      });
+      const { limits, rounds } = played.report;
+      return {
+        closing, contact: played.second("lifts/contact"), lifts: played.second("lifts/lifts"),
+        errors: errors.map(({ reason }) => reason), rounds, limits: limits.filter(({ answer }) => answer.outcome.type !== "met"),
+      };
+    });
+    // The far bar of the finger starts 10 degrees below level and meets the edge of the bucket at 37.1. From rest to
+    // rest in 0.15 s that needs at least 4 * 27.1 / 0.15^2 = 4818 of the 7200 degrees per second squared of its joint.
+    const detail: string = JSON.stringify(rows);
+    for (const { contact, lifts } of rows) {
+      assertNear(contact, 0.6, `contact, ${detail}`);
+      assertNear(lifts, 0.75, `lift, ${detail}`);
+    }
+  });
+
+  test("an arm that gives a thing away goes on from its pose, within its joint speed, and returns when its own return ends", (): void => {
+    const { played, detail } = playTwoChanges();
+    const { motion, reader } = played;
+    const secondOf = (...path: readonly string[]): number => {
+      const found = motion.instants.filter(({ statement }): boolean => statement.path.slice(-path.length).join("/") === path.join("/"));
+      assert.equal(found.length, 1, `${path.join("/")} is one moment, ${detail}`);
+      return found[0]!.second ?? assert.fail(`${path.join("/")} has no second, ${detail}`);
+    };
+    const back: number = secondOf("returns0", "end");
+    const index: number = motion.bodies.findIndex(({ id }): boolean => id === "one");
+    const rows = [secondOf("item0Step1", "offered"), secondOf("item0Step1", "leaves"), back].map((second: number) => {
+      const [before, after] = (["left", "right"] as const).map((side) => {
+        const state = reader.read({ second, side, rates: true }).bodies[index];
+        assert.ok(state?.type === "present" && state.rates !== null);
+        return { values: [...state.values], rates: [...state.rates], miss: distanceOf(played.frame("one", "tip", second, side).position, BACK1) };
+      });
+      return { second, before: before!, after: after! };
+    });
+    const trace: string = JSON.stringify(rows);
+    for (const { second, before, after } of rows)
+      for (const [place, { of }] of motion.bodies[index]!.rig.coordinates.entries()) {
+        // The staging of these acts states half a degree, and every joint of a reacher 720 degrees per second.
+        assertNear(after.values[place]!, before.values[place]!, `${of} at ${second}, ${trace}`, 0.5);
+        for (const { rates } of [before, after]) assert.ok(Math.abs(rates[place]!) <= 720, `speed of ${of} at ${second}, ${trace}`);
+      }
+    for (const { miss } of [rows[2]!.before, rows[2]!.after]) assertNear(miss, 0, `first holder at the end of its own return, ${trace}`);
   });
 });
 
