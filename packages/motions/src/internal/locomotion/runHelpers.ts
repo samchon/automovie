@@ -104,6 +104,14 @@ export namespace runHelpers {
       const sole = onPart(person, `${footed(index)}Sole`);
       return { frame: facing(sole), in: facing(held(sole, stood)), place: { y: limbs.leg(lifts) }, leans: 0, spread: spreads.swinging };
     };
+    /** Height alone leaves the foot free to travel and turn over the pads. */
+    const raised = (part: string, height: number): IAutoMovieMotionPlacing => {
+      const frame = onPart(person, part);
+      return { frame, in: facing(held(frame, stood)), place: { y: limbs.leg(height) }, spread: spreads.sole };
+    };
+    /** On the forefoot the heel stays halfway up while the pads bear. */
+    const bearing = (index: number): readonly IAutoMovieMotionPlacing[] =>
+      heels ? [] : [raised(`${footed(index)}Heel`, lifts / 2)];
     /** On landing, the trailing foot is still aloft between the two footfalls. */
     const trails = (index: number): IAutoMovieMotionPlacing => {
       const sole = onPart(person, `${footed(index - 1)}Sole`);
@@ -135,14 +143,20 @@ export namespace runHelpers {
           const { pelvis, chest: shoulders } = (own !== undefined ? own : trunk) ?? { pelvis: 0, chest: 0 };
           const sign: number = outOf(footed(index));
           const armBendsAt = armsAt(index);
+          // In a sprint each foot pivots about the pads. Lead both pads clear
+          // between the two pivots without fixing the pitch of either foot.
+          const air: number = !heels && flies > 0 ? flies / 2 : 0;
           return [
             beat(`leaves${index}`, index === 1 ? stands : stands / 2, {
               root: hipsTurn(index - 1, sign * pelvis),
               named: [...chest(index - 1, sign * shoulders, shoulders !== 0), lifted(index)],
               ...(armBendsAt.length === 0 ? {} : { bends: armBendsAt }),
             }),
-            beat(`land${index}`, flies, { root: hipsTurn(index, sign * pelvis), named: [trails(index)] }),
-            ...(index === each.length ? [] : [beat(`mid${index}`, steps[index]!.stands / 2, { root: hipsOver(index, -0.06), named: [passes(index)] })]),
+            ...(air > 0 ? [beat(`air${index}`, air, {
+              named: [index, index - 1].map((step) => raised(`${footed(step)}ToePads`, lifts)),
+            })] : []),
+            beat(`land${index}`, flies - air, { root: hipsTurn(index, sign * pelvis), named: [trails(index), ...bearing(index)] }),
+            ...(index === each.length ? [] : [beat(`mid${index}`, steps[index]!.stands / 2, { root: hipsOver(index, -0.06), named: [passes(index), ...bearing(index)] })]),
           ];
         }),
       ],
