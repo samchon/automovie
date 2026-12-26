@@ -92,6 +92,37 @@ test("keeps semantic owners across a reordered build and restores borrowed mater
   }
 });
 
+test("paints and restores the one colour buffer that the levels of a crowd share", () => {
+  const design = sceneFixture();
+  const crowd = new THREE.Group();
+  crowd.name = "crowd";
+  const level = (): THREE.InstancedMesh => new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 2);
+  const near = level();
+  const far = level();
+  near.setColorAt(0, new THREE.Color(0.25, 0.5, 0.75));
+  near.setColorAt(1, new THREE.Color(0.5, 0.25, 0));
+  far.instanceColor = near.instanceColor;
+  for (const mesh of [near, far]) mesh.userData.automovieSlots = [0, 1];
+  const scene = new THREE.Scene().add(crowd.add(near, far));
+  const own = [...near.instanceColor!.array];
+  const entry = { kind: "population", label: null, owner: null, slot: null, nodes: ["crowd"] };
+  const handle = AutoMovieRenderSemanticMask.apply({
+    scene, design, mask: {
+      version: 3, protocol: "automovie.semantic-mask.v3", background: "#000000", unaddressed: [], digest: "local",
+      entries: [
+        { ...entry, id: "crowd", color: "#FFFFFF" },
+        ...["#FF0000", "#0000FF"].map((color, index) => ({
+          ...entry, id: `crowd#${index}`, color, owner: "crowd", nodes: [], slot: { population: "crowd", index },
+        })),
+      ],
+    },
+  });
+  assert.deepEqual([...far.instanceColor!.array], [1, 0, 0, 0, 0, 1]);
+  handle.restore();
+  assert.equal(far.instanceColor, near.instanceColor);
+  assert.deepEqual([...near.instanceColor!.array], own);
+});
+
 test("paints index colours on both sides of a palette hue wrap", () => {
   const colors = [0, 1, 2, 3, 1].map((index) => AutoMovieRenderSemanticMask.colorForIndex(index));
   const hues = colors.map((color) => color.getHSL({ h: 0, s: 0, l: 0 }));

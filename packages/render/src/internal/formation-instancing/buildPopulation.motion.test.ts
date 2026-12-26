@@ -162,12 +162,11 @@ describe("cues of a population", (): void => {
     try {
       draw(0.5);
       upload(near);
-      upload(far);
       // The step-aside cue moves slot 1 (instance index 1) between 1 s and 2 s:
-      // one 16-element matrix per tier, at elements 16..31.
+      // one 16-element matrix for both tiers, at elements 16..31.
       draw(1.5);
+      assert.equal(near.instanceMatrix, far.instanceMatrix);
       assert.deepEqual(upload(near), [{ start: 16, count: 16 }]);
-      assert.deepEqual(upload(far), [{ start: 16, count: 16 }]);
       // No change uploads nothing.
       draw(1.5);
       assert.equal(near.instanceMatrix.updateRanges.length, 0);
@@ -346,12 +345,12 @@ describe("cues of a population", (): void => {
       assert.equal(nearMeshes.length, farMeshes.length);
       assert.ok(nearMeshes.length > 0);
       // Both tiers name one model: one flattened, baked representation
-      // uploads once, while each batch keeps its own matrices.
+      // uploads once, and both levels of a batch share its matrices.
       assert.equal(new Set(meshes.map((mesh) => mesh.geometry.getAttribute("position"))).size, 1);
       assert.equal(new Set(meshes.map((mesh) => mesh.material)).size, 1);
       assert.equal(new Set(meshes.map((mesh) => mesh.userData.automovieFormationClip)).size, 1);
       assert.equal(new Set(meshes.map((mesh) => mesh.geometry)).size, meshes.length);
-      assert.equal(new Set(meshes.map((mesh) => mesh.instanceMatrix)).size, meshes.length);
+      assert.equal(new Set(meshes.map((mesh) => mesh.instanceMatrix)).size, nearMeshes.length);
       const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
         50,
         16 / 9,

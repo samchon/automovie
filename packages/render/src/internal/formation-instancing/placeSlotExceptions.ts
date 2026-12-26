@@ -54,7 +54,9 @@ export function placeSlotExceptions(
         batch.mirrored,
         state,
       );
-      for (const mesh of batch.tiers.values()) {
+      // The levels share the matrices.
+      const [mesh] = batch.tiers.values();
+      if (mesh !== undefined) {
         mesh.setMatrixAt(index, placed);
         mesh.instanceMatrix.addUpdateRange(index * 16, 16);
         mesh.instanceMatrix.needsUpdate = true;

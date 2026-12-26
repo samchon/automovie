@@ -581,31 +581,14 @@ describe("buildPopulation", (): void => {
       const [near, far] = meshes as [THREE.InstancedMesh, THREE.InstancedMesh];
       // Both tiers name one source, so they draw one vertex set.
       assert.equal(near.geometry.getAttribute("position"), far.geometry.getAttribute("position"));
-      const nearTraits: THREE.BufferAttribute = near.geometry.getAttribute("automovieTrait0") as THREE.BufferAttribute;
-      const farTraits: THREE.BufferAttribute = far.geometry.getAttribute("automovieTrait0") as THREE.BufferAttribute;
-      const pairs: [ArrayLike<number>, ArrayLike<number>][] = [
-        [near.instanceMatrix.array, far.instanceMatrix.array],
-        [near.instanceColor!.array, far.instanceColor!.array],
-        [nearTraits.array, farTraits.array],
-        [near.userData.automovieSlots as number[], far.userData.automovieSlots as number[]],
-      ];
-      for (const [mine, theirs] of pairs) {
-        assert.notEqual(mine, theirs);
-        assert.deepEqual(Array.from(mine), Array.from(theirs));
-      }
-      const farColor: number[] = far.getColorAt(1, new THREE.Color()).toArray();
-      const farTrait: number = farTraits.getX(1);
-      const farMatrix: THREE.Matrix4 = new THREE.Matrix4();
-      far.getMatrixAt(1, farMatrix);
-      near.setColorAt(1, new THREE.Color(0, 0, 1));
-      // Traits lie in [0, 1], so one more is a different value.
-      nearTraits.setX(1, farTrait + 1);
-      near.setMatrixAt(1, new THREE.Matrix4().makeTranslation(0, 3, 0));
-      assert.deepEqual(far.getColorAt(1, new THREE.Color()).toArray(), farColor);
-      assert.equal(farTraits.getX(1), farTrait);
-      const farAfter: THREE.Matrix4 = new THREE.Matrix4();
-      far.getMatrixAt(1, farAfter);
-      assert.deepEqual(farAfter.elements, farMatrix.elements);
+      // The members stand alike in every tier, so one buffer serves them all.
+      assert.equal(near.instanceMatrix, far.instanceMatrix);
+      assert.equal(near.instanceColor, far.instanceColor);
+      assert.equal(
+        near.geometry.getAttribute("automovieTrait0"),
+        far.geometry.getAttribute("automovieTrait0"),
+      );
+      assert.deepEqual(near.userData.automovieSlots, far.userData.automovieSlots);
       for (const mesh of meshes)
         mesh.geometry.addEventListener("dispose", (): void => {
           disposals.set(mesh.geometry, (disposals.get(mesh.geometry) ?? 0) + 1);

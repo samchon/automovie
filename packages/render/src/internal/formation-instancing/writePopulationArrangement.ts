@@ -22,21 +22,20 @@ export function writePopulationArrangement(
   for (const chunk of chunks) {
     bounds.makeEmpty();
     for (const { members, mirrored, tiers } of chunk.batches) {
-      const [first, ...others] = tiers.values();
+      // The levels share the matrices.
+      const [mesh] = tiers.values();
       for (const [index, { slot, positionAt }] of members.entries()) {
         const designed: ReturnType<typeof positionAt> = positionAt(arrangement);
         offset(designed, point);
         if (arrangement !== null) bounds.expandByPoint(point);
-        first?.setMatrixAt(index, matrix(slot, designed, point, mirrored));
+        mesh?.setMatrixAt(index, matrix(slot, designed, point, mirrored));
       }
-      for (const mesh of others)
-        mesh.instanceMatrix.array.set(first!.instanceMatrix.array);
+      if (mesh === undefined) continue;
       // One whole range replaces the sparse ones that wait for an upload.
-      for (const { instanceMatrix } of tiers.values()) {
-        instanceMatrix.clearUpdateRanges();
-        instanceMatrix.addUpdateRange(0, instanceMatrix.array.length);
-        instanceMatrix.needsUpdate = true;
-      }
+      const { instanceMatrix } = mesh;
+      instanceMatrix.clearUpdateRanges();
+      instanceMatrix.addUpdateRange(0, instanceMatrix.array.length);
+      instanceMatrix.needsUpdate = true;
     }
     if (bounds.isEmpty()) {
       offset(chunk.runtime.centroid, chunk.center);

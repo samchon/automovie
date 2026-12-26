@@ -136,6 +136,12 @@ export function applySceneSemanticMask(
       mesh.material = materialOf(mesh, "#FFFFFF");
       const previous: THREE.InstancedBufferAttribute | null =
         instanced.instanceColor;
+      // The levels of a crowd share one buffer over the same members.
+      if (
+        previous !== null &&
+        colors.some(({ attribute }): boolean => attribute === previous)
+      )
+        return;
       colors.push({
         mesh: instanced,
         attribute: previous,
