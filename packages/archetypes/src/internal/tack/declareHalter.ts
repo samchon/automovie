@@ -4,11 +4,13 @@ import type {
 
 import type { AutoMovieArchetypeHalter } from "../../models/animals/equid/AutoMovieArchetypeHalter";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { HALTER_BUILD } from "./HALTER_BUILD";
 import { HALTER_COLORS } from "./HALTER_COLORS";
+import { TACK_DRESSES } from "./TACK_DRESSES";
 
 /**
  * Two strap loops round the head and a cheek strap down each side. The crown's
@@ -97,7 +99,7 @@ export function declareHalter(
     },
   ];
   const { parts, connections } = declareBoxes(straps);
-  return {
+  return dressModel<AutoMovieArchetypeHalter.Affordance, AutoMovieArchetypeHalter.Dimension>({
     type: "model",
     location: params.location,
     id: params.id ?? "halter",
@@ -147,5 +149,5 @@ export function declareHalter(
       { id: "seat", at: { part: null } },
     ]),
     physics: { mass, material: "leather" },
-  };
+  }, params.detail, TACK_DRESSES.halter);
 }

@@ -7,6 +7,7 @@ import type {
 import { HALTER_BUILD } from "../../../internal/tack/HALTER_BUILD";
 import { HALTER_COLORS } from "../../../internal/tack/HALTER_COLORS";
 import { declareHalter } from "../../../internal/tack/declareHalter";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A halter fitted to one equid's head. */
 export namespace AutoMovieArchetypeHalter {
@@ -21,7 +22,8 @@ export namespace AutoMovieArchetypeHalter {
    * Fremont lists an 11.5 in noseband and 27 in crown for a full horse, a cob's
    * smaller. `grip` is the crown's top, where a hand carries the halter. `open`
    * unbuckles the crown on the animal's left and turns its top strap back, so the
-   * halter goes on over the nose. Its own sizes are `build`.
+   * halter goes on over the nose. Its own sizes are `build`. High `detail` folds the
+   * edges of its rigid straps and frames the buckle.
    *
    * @param head The head it is fitted to: the head capsule's length from poll
    *   to nose and its radius, metres, with the optional model id.
@@ -103,7 +105,7 @@ export namespace AutoMovieArchetypeHalter {
   }
 
   /** The model's scene id and its own sizes. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `halter` when absent. */
     id?: string;

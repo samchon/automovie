@@ -6,6 +6,7 @@ import type {
 import { HOBBLE_BUILD } from "../../../internal/tack/HOBBLE_BUILD";
 import { HOBBLE_COLORS } from "../../../internal/tack/HOBBLE_COLORS";
 import { declareHobble } from "../../../internal/tack/declareHobble";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A fore hobble fitted to one equid's cannons. */
 export namespace AutoMovieArchetypeHobble {
@@ -17,7 +18,8 @@ export namespace AutoMovieArchetypeHobble {
    * length apart along `+X`, the left at `+X`. The strap is a line from the
    * inner side of one cuff to the inner side of the other, so it is drawn tight
    * when the middles stand that length apart and hangs slack when they stand
-   * closer. Its own sizes are `build`.
+   * closer. Its own sizes are `build`. High `detail` pads the cuffs under the straps
+   * that close them.
    *
    * @param fit The cannon radius, strap length and optional scene id.
    * @returns The hobble declaration with its cuff clearance requirement.
@@ -82,7 +84,7 @@ export namespace AutoMovieArchetypeHobble {
   }
 
   /** The strap's length between the cuffs and the model's scene id. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
     /**
      * The most the cuffs' middles stand apart, metres, greater than the two

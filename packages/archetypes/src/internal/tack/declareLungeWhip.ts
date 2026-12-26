@@ -7,9 +7,11 @@ import type {
 
 import type { AutoMovieArchetypeLungeWhip } from "../../models/animals/equid/AutoMovieArchetypeLungeWhip";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
 import { cordOf } from "../yielding-parts/cordOf";
 import { LUNGE_WHIP_BUILD } from "./LUNGE_WHIP_BUILD";
 import { LUNGE_WHIP_COLORS } from "./LUNGE_WHIP_COLORS";
+import { TACK_DRESSES } from "./TACK_DRESSES";
 
 /**
  * A handle up from the butt, the long stock that carries on from it, and the lash
@@ -80,7 +82,7 @@ export function declareLungeWhip(
     maximum: null,
     source,
   });
-  return {
+  return dressModel<AutoMovieArchetypeLungeWhip.Affordance, AutoMovieArchetypeLungeWhip.Dimension>({
     type: "model",
     location: params.location,
     id: params.id ?? "lungeWhip",
@@ -176,5 +178,5 @@ export function declareLungeWhip(
       },
     ]),
     physics: { mass, material: "wood" },
-  };
+  }, params.detail, TACK_DRESSES.lungeWhip);
 }

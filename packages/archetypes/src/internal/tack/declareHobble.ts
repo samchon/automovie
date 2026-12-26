@@ -5,8 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHobble } from "../../models/animals/equid/AutoMovieArchetypeHobble";
+import { dressModel } from "../detail-forms/dressModel";
 import { HOBBLE_BUILD } from "./HOBBLE_BUILD";
 import { HOBBLE_COLORS } from "./HOBBLE_COLORS";
+import { TACK_DRESSES } from "./TACK_DRESSES";
 import { shapeAnnularFitting } from "./shapeAnnularFitting";
 
 /** Two cuffs a strap's length apart along X, the left at +X. */
@@ -26,7 +28,7 @@ export function declareHobble(
     { part: "leftCuff", x: half },
     { part: "rightCuff", x: -half },
   ] as const;
-  return {
+  return dressModel<never, AutoMovieArchetypeHobble.Dimension>({
     type: "model",
     location: params.location,
     id: params.id ?? "hobble",
@@ -88,5 +90,5 @@ export function declareHobble(
       },
     ],
     physics: { mass, material: "leather" },
-  };
+  }, params.detail, TACK_DRESSES.hobble);
 }

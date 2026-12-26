@@ -3,6 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equid/AutoMovieArchetypeGroomingBrush";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
+import { TACK_DRESSES } from "../tack/TACK_DRESSES";
 import { GROOMING_BRUSH_COLORS } from "./GROOMING_BRUSH_COLORS";
 import { GROOMING_BRUSH_MODELS } from "./GROOMING_BRUSH_MODELS";
 import { GROOMING_BRUSH_UNITS } from "./GROOMING_BRUSH_UNITS";
@@ -24,7 +26,7 @@ export function createGroomingBrushArchetype(
   if (params.length !== undefined) fixed.length = params.length;
   if (params.width !== undefined) fixed.width = params.width;
   if (params.bristle !== undefined) fixed.bristle = params.bristle;
-  return {
+  return dressModel<AutoMovieArchetypeGroomingBrush.Affordance, string>({
     type: "model",
     id: params.id ?? "groomingBrush",
     location: params.location,
@@ -109,5 +111,5 @@ export function createGroomingBrushArchetype(
       },
     ]),
     physics: { mass: { dimension: "mass" }, material: "wood" },
-  };
+  }, params.detail, TACK_DRESSES.groomingBrush);
 }

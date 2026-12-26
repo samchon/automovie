@@ -11,6 +11,7 @@ import { GROOMING_BRUSH_MODELS } from "../../../internal/animal-care-props/GROOM
 import { GROOMING_BRUSH_UNITS } from "../../../internal/animal-care-props/GROOMING_BRUSH_UNITS";
 import { createGroomingBrushArchetype } from "../../../internal/animal-care-props/createGroomingBrushArchetype";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A body brush for the coat of a horse. */
 export namespace AutoMovieArchetypeGroomingBrush {
@@ -23,7 +24,8 @@ export namespace AutoMovieArchetypeGroomingBrush {
    * bristles face the way the palm does: `grip` is the back's top, facing up,
    * and `face` is the bristles' working face, facing down. Length, width and bristle depth stay
    * together in one product row, unless the brush is a specimen of the author's
-   * own. Supply the back thickness and mass.
+   * own. Supply the back thickness and mass. High `detail` shows the rows of tufts and
+   * rounds the back.
    *
    * @param params Any dimension the author fixes, and the model's id.
    * @param seed The seed for selecting a brush row.
@@ -54,7 +56,7 @@ export namespace AutoMovieArchetypeGroomingBrush {
    * The parameters: which brush it is, any dimension the author states, and the
    * model's id.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /**
      * Which maker's brush it is, or a specimen, whose dimensions the author states
      * all; drawn from the seed when absent.
