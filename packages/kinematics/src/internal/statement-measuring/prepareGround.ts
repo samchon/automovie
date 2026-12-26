@@ -31,10 +31,14 @@ import { sweepBodies } from "./sweepBodies";
  * A frame of another movement is read at each second by itself, because it moves on between them.
  * A frame that stays where it was is placed in the pose of its moment. The inner ones come
  * first, because an outer one may be made of them. What cannot be read is left out and told.
+ *
+ * @param purpose A solve can still add mass and speed constraints. A measurement already
+ * has all its requests, including which earlier poses it reads.
  */
 export function prepareGround(
   props: Omit<AutoMovieKinematicsStatementMeasuring.IProps, "statement" | "pose" | "unknowns">,
   statements: Iterable<number>,
+  purpose: "solve" | "measure" = "solve",
 ): IMeasuringGround {
   const { staging, second, side, seconds, solids, tracks = [] } = props;
   const asks: Map<number, readonly StatementAsk[]> = new Map();
@@ -53,38 +57,34 @@ export function prepareGround(
     "base",
   );
 
-  const stays: AutoMovieKinematicsFrameReading.IKept[] = [
-    ...readTracks(tracks, frames, second, side),
-  ];
+  const stays: AutoMovieKinematicsFrameReading.IKept[] = tracks.length === 0
+    ? []
+    : [...readTracks(tracks, frames, second, side)];
+  const masses = innerFrames(frames, "mass");
   const whole: Pick<IFrameScene, "bodies" | "relations"> = {
     bodies: staging.bodies,
-    relations: holdingRelations(staging, seconds, second, side),
+    relations: purpose === "solve" || masses.length > 0
+      ? holdingRelations(staging, seconds, second, side)
+      : [],
   };
-  // Precompute an immutable link-mass table once for all bodies referenced by mass frames.
-  const massBodies: Set<number> = new Set();
-  const collectMassBodies = (
-    list: readonly IAutoMovieResolvedFrame[],
-    relations: IFrameScene["relations"],
-  ): void => {
-    for (const frame of list) {
-      if (frame.type !== "derived") continue;
-      if (frame.rule.type === "mass")
-        for (const body of massGroup(relations, frame.bodies))
-          massBodies.add(body);
-      collectMassBodies(frame.of, relations);
-    }
-  };
-  collectMassBodies(frames, whole.relations);
-  for (const { moment } of props.kept) {
-    const thenRelations = holdingRelations(staging, seconds, seconds[moment]!, side);
-    collectMassBodies(frames, thenRelations);
-    collectMassBodies(held.flatMap(({ of }) => of), thenRelations);
-  }
   const precomputedMasses: Map<number, readonly IAutoMovieRigMass[]> = new Map();
-  for (const body of massBodies) {
-    const weighed = weighLinks(staging.bodies[body]!.rig);
-    precomputedMasses.set(body, weighed.masses);
-    findings.push(...weighed.findings);
+  const relationsAt: Map<number, IFrameScene["relations"]> = new Map();
+  if (masses.length > 0) {
+    // Keep the order of mass findings, including bodies carried only at a kept moment.
+    relationsAt.set(second, whole.relations);
+    for (const { moment } of props.kept) {
+      const at: number = seconds[moment]!;
+      if (!relationsAt.has(at))
+        relationsAt.set(at, holdingRelations(staging, seconds, at, side));
+    }
+    for (const relations of relationsAt.values())
+      for (const frame of masses)
+        for (const body of massGroup(relations, frame.bodies)) {
+          if (precomputedMasses.has(body)) continue;
+          const weighed = weighLinks(staging.bodies[body]!.rig);
+          precomputedMasses.set(body, weighed.masses);
+          findings.push(...weighed.findings);
+        }
   }
   const bases: IFrameScene["bases"] = props.bases !== null && based.length > 0
     ? sweepBodies(whole, props.bases, based.flatMap(({ of }) => of), null, true, null, precomputedMasses).links
@@ -99,19 +99,31 @@ export function prepareGround(
 
   const kept: Map<number, IMeasuringScene> = new Map();
   const scenes: AutoMovieKinematicsFrameReading.IKept[][] = [stays];
+  const needed: Set<number> | null = purpose === "measure" && props.kept.length > 0
+    ? new Set(held.map(({ moment }) => moment))
+    : null;
+  if (needed !== null)
+    for (const list of asks.values())
+      for (const ask of list) {
+        if (ask.type !== "hold") continue;
+        const from: number = ask.surfaces?.from ?? -1;
+        if (from >= 0) needed.add(from);
+        for (const direction of ask.directions)
+          if (direction?.type === "kept") needed.add(direction.moment);
+      }
+  const asked: readonly IAutoMovieResolvedFrame[] = held.length === 0
+    ? frames
+    : [...frames, ...held.flatMap(({ of }) => of)];
   for (const { moment, pose } of props.kept) {
+    if (needed !== null && !needed.has(moment)) continue;
     const then: Pick<IFrameScene, "bodies" | "relations"> = {
       bodies: staging.bodies,
-      relations: holdingRelations(staging, seconds, seconds[moment]!, side),
+      relations: relationsAt.get(seconds[moment]!) ?? [],
     };
-    const asked: readonly IAutoMovieResolvedFrame[] = [
-      ...frames,
-      ...held.flatMap(({ of }) => of),
-    ];
     const { links, moves } = sweepBodies(then, pose, asked, null, false, null, precomputedMasses);
-    const own: AutoMovieKinematicsFrameReading.IKept[] = [
-      ...readTracks(tracks, asked, seconds[moment]!, side),
-    ];
+    const own: AutoMovieKinematicsFrameReading.IKept[] = tracks.length === 0
+      ? []
+      : [...readTracks(tracks, asked, seconds[moment]!, side)];
     scenes.push(own);
     kept.set(moment, {
       pose,
