@@ -1,8 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type {
-  IAutoMovieStagingPace,
-  IAutoMovieStagingResult,
-} from "@automovie/interface";
+import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
 import { unrollPieces } from "../motion-addition/unrollPieces";
@@ -45,7 +42,7 @@ export function timePath(
       told.push(error);
   };
   const keyed: boolean = given.pace.type === "keyed" || marks.length > 0;
-  const pace: IAutoMovieStagingPace = keyed ? { type: "keyed" } : given.pace;
+  const pace: AutoMovieKinematicsPathTiming.IProps["pace"] = keyed ? { type: "keyed" } : given.pace;
   const along: readonly AutoMovieKinematicsPathTiming.ITrack[] = given.along.map(
     (
       track: AutoMovieKinematicsPathTiming.ITrack,

@@ -1,4 +1,5 @@
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieStagingPaceEven,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -19,7 +20,7 @@ import { refusePath } from "./refusePath";
  * get as long as there is room.
  */
 export function evenLaw(
-  { ramp }: IAutoMovieStagingPaceEven,
+  { ramp }: AutoMovieResolvedNumbers<IAutoMovieStagingPaceEven>,
   stretch: ITimingStretch,
   tolerance: number,
 ): IAutoMovieStagingResult<ITimingLaw> {

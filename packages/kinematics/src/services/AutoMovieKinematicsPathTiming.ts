@@ -1,4 +1,5 @@
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
   IAutoMovieStagingOpponentLimit,
@@ -20,8 +21,8 @@ export namespace AutoMovieKinematicsPathTiming {
      */
     readonly along: readonly ITrack[];
 
-    /** How time runs. */
-    readonly pace: IAutoMovieStagingPace;
+    /** How time runs, with its numbers read. */
+    readonly pace: AutoMovieResolvedNumbers<IAutoMovieStagingPace>;
 
     /** Change of the parameter per second at the begin, from the state there. */
     readonly start: number;

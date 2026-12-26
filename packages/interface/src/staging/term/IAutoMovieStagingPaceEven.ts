@@ -1,3 +1,5 @@
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
+
 /** One constant speed, with a ramp at each end. */
 export interface IAutoMovieStagingPaceEven {
   /** The variant. */
@@ -9,5 +11,5 @@ export interface IAutoMovieStagingPaceEven {
    *
    * @minimum 0
    */
-  readonly ramp: number;
+  readonly ramp: IAutoMovieStagingNumber;
 }

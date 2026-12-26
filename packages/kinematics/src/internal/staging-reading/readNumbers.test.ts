@@ -48,6 +48,23 @@ test("authored weights keep a preferred duration soft and an offset exact", (): 
   });
 });
 
+test("an even pace ramps for a declared share of its seconds, which bounds the time of its way", (): void => {
+  const goes = (left: number) => readStaged(createDrive([{
+    type: "path", id: "goes", during: { type: "interval", from: atMoment("half"), to: atMoment("end") },
+    pace: { type: "even", ramp: { type: "sum", terms: [{ value: 0.5 }, { value: 0.5, factor: -left }] } },
+    course: {
+      type: "points", frame: onBody("box"), in: TRIAL_WORLD, attitude: { type: "free" },
+      points: [{ place: { x: 1, y: 0, z: 0 } }, { place: { x: 1, y: 0, z: 3 } }],
+    },
+  }]));
+  const { statements, durations } = acceptStaged(goes(0.2));
+  const { statement, from, to } = statements.at(-1)!;
+  assert.ok(statement.type === "path" && statement.pace.type === "even");
+  near(statement.pace.ramp, 0.4, 1e-12, "four fifths of half a second");
+  assert.ok(durations.some((one) => one.from === from && one.to === to && Math.abs(one.least - 0.8) <= 1e-12), "both ramps fit in the way");
+  assert.ok(refuseStaged(goes(1.5)).some(({ segments }) => segments.includes("ramp")), "a ramp below 0");
+});
+
 test("an elapsed share reports a zero total at its own field", (): void => {
   const after: IAutoMovieInstantReference = {
     type: "between", from: atMoment("begin"), to: atMoment("half"), share: 0.25,
