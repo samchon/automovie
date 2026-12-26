@@ -27,8 +27,8 @@ export function prepareStrandLook(
   }
   look ??= createStrandLook(strands, source, patches);
   look.cells.automovieStrandWidth.value = strands.width;
-  look.solid.copy(source);
-  look.thin.copy(source);
+  copyMaterial(source, look.solid);
+  copyMaterial(source, look.thin);
   Object.assign(look.thin, {
     transparent: true,
     depthWrite: false,
@@ -41,6 +41,18 @@ export function prepareStrandLook(
     look.thin.needsUpdate = true;
   }
   return look;
+}
+
+/** Copy a material for one draw. Both read one `userData`, which a copy would write out and read again. */
+function copyMaterial(source: THREE.Material, copy: THREE.Material): void {
+  const { userData }: THREE.Material = source;
+  source.userData = {};
+  try {
+    copy.copy(source);
+  } finally {
+    source.userData = userData;
+  }
+  copy.userData = userData;
 }
 
 function createStrandLook(

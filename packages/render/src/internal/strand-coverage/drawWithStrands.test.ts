@@ -158,6 +158,21 @@ describe("drawWithStrands", (): void => {
     );
   });
 
+  test("shares the user data of the source instead of writing it out for each draw", (): void => {
+    const set: IStage = stage();
+    let written: number = 0;
+    set.material.userData = {
+      toJSON: (): object => {
+        ++written;
+        return {};
+      },
+    };
+    drawn(set);
+    written = 0;
+    for (const made of drawn(set)) assert.equal(made.userData, set.material.userData);
+    assert.equal(written, 0);
+  });
+
   test("compiles both parts from three's own programs", (): void => {
     const set: IStage = stage();
     for (const made of drawn(set))
