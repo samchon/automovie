@@ -85,7 +85,8 @@ export function fitRates(
     index,
   );
   if (!found.success) return found;
-  const arrivals: readonly IArrival[] = found.value;
+  // What a way can end with bounds a speed that is asked, and not that of a frame that moves on.
+  const arrivals: readonly IArrival[] = hasStatedSpeed ? found.value : found.value.map((one) => ({ ...one, most: null }));
   if (arrivals.length === 0) return { success: true, value: { target, plans } };
   const begin: number = second -
     Math.max(...arrivals.map(({ seconds }) => seconds));

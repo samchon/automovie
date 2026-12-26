@@ -128,7 +128,8 @@ describe("Fitting joint rates at a target without bending its pose", (): void =>
   });
 
   // The cart goes 0.1 m in 0.2 s and then on at 2 m/s. An even cubic ends that with (4 * 2 * 0.2 - 6 * 0.1) / 0.2² = 25 m/s².
-  test.each([100, 20])("what stays on a frame that moves on has its rate, with a limit of %s m/s²", (acceleration): void => {
+  // From rest it could come with less than 1 m/s, so a stated begin tells its miss as well.
+  test.each([[100, false], [20, false], [100, true]] as const)("what stays on a frame that moves on has its rate, with a limit of %s m/s² and a begin that is stated: %s", (acceleration, isBeginStated): void => {
     const rail = (id: string): IAutoMovieRig => ({
       type: "rig", id,
       materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
@@ -158,7 +159,7 @@ describe("Fitting joint rates at a target without bending its pose", (): void =>
       };
       const plan: IApproachPlan = {
         body: 1, freedom: 0, start: 0, until: 1, stands: false, paced: null,
-        meets: [{ target: 0, statement: 3, time: { begin: 0, peak: 0.5, share: null, stop: null }, isBeginStated: false, beside: [] }],
+        meets: [{ target: 0, statement: 3, time: { begin: 0, peak: 0.5, share: null, stop: null }, isBeginStated, beside: [] }],
       };
       const fitted = valueOf(fitRates(timed, { pieces, added: layAdded(timed, pieces, null) }, [target], [plan], 0));
       near(fitted.target.knot.pose.bodies.find(({ body }) => body === 1)!.rates![0]!, 2, 1e-6, "the rate of the frame");
