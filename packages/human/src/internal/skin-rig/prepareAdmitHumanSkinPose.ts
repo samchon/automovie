@@ -94,7 +94,19 @@ export function prepareAdmitHumanSkinPose(
       }
       later.add(key);
     }
-    const values: readonly IAutoMovieRigPose.IValue[] = spreadHumanFaceChannels(pose.values, has);
+    const values: readonly IAutoMovieRigPose.IValue[] = spreadHumanFaceChannels(
+      pose.values,
+      has,
+      (channel, value, taken): void => {
+        if (Math.abs(value - taken) > exactness("share"))
+          warn(
+            `The value ${value} of "${channel}" is past its limit. It is drawn at ${taken}.`,
+            "$input.values",
+            value,
+            "a value from 0 to 1",
+          );
+      },
+    );
     const drawn: IAutoMovieRigPose = { root, values };
     const { faults, values: settled, place } = inspect(drawn);
     for (const fault of faults) {
