@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
+import { preparePointSegmentLength } from "../segment-geometry/pointSegmentParameter";
 import { distance } from "../vectors/vector3";
 import type { ILineStop } from "./ILineStop";
 import { hangSpan } from "./hangSpan";
@@ -51,6 +52,40 @@ describe("the tight way of a line", (): void => {
     const { length, pieces } = tautLine([point(-1, 0, 0), disc(0, 0, 0.5, at(0, 1)), point(1, 0, 3)]);
     assert.ok(nclose(length, Math.hypot(over, 3), 1e-12));
     assert.ok(nclose(pieces[1]!.from.z, 3 * Math.sqrt(0.75) / over, 1e-12));
+  });
+
+  test("keeps every drawn edge outside the wrap radius on both sides of a sphere or a cylinder", (): void => {
+    const origin: IAutoMovieVector3 = at(0, 0);
+    for (const [radius, rise, within, axis] of [
+      [0.5, 0, 1e-3, null], [0.5, 0, 1e-3, AXIS], [0.5, 3, 1e-3, AXIS],
+      [0.001, 0, 1e-3, null], [20, 4, 1e-4, AXIS],
+    ] as const) for (const side of [1, -1]) {
+      const stops: ILineStop[] = [
+        point(-2 * radius, 0), disc(0, 0, radius, at(0, side), axis), point(2 * radius, 0, rise),
+      ];
+      const { points, taut, bars } = layLine(stops, null, within);
+      const tight = tautLine(stops);
+      const arc = tight.pieces[1]!;
+      assert.equal(taut, tight.length);
+      assert.deepEqual(points[1], arc.from);
+      assert.deepEqual(points.at(-2), arc.to);
+      const transverse = points.map(({ x, y }) => at(x, y));
+      for (let i: number = 1; i < points.length; ++i) {
+        const gap: number = preparePointSegmentLength(transverse[i - 1]!, transverse[i]!)(origin) - radius;
+        assert.ok(gap >= -1e-12, `radius ${radius}, axial rise ${rise}, edge ${i}, gap ${gap}`);
+        if (i + 1 === points.length) continue;
+        assert.ok(side * points[i]!.y > 0);
+        assert.ok(distance(origin, transverse[i]!) <= radius + within);
+      }
+      // Only assembly asks for mass bars. Their chord ends stay on the
+      // original curve while the drawing is identical in a posed read.
+      const rest = layLine(stops, null, within, undefined, true);
+      assert.equal(bars, undefined);
+      assert.deepEqual(rest.points, points);
+      assert.ok(rest.bars && along(rest.bars) < taut && along(points) > taut);
+      for (const { x, y } of rest.bars.slice(1, -1))
+        assert.ok(nclose(distance(origin, at(x, y)), radius, 1e-12));
+    }
   });
 
   test("crosses between two bodies that follow each other", (): void => {

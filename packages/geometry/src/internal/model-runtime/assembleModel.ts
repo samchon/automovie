@@ -511,7 +511,7 @@ export function assembleModel(
         ),
       };
       const resolved = resolveLine(spec, parts, affordances);
-      const { span, points, frames: turned } = resolved;
+      const { span, bars: points = resolved.points, frames: turned } = resolved;
       // A mechanism may miss the length by what the line measures across, and an elastic line is stretched.
       const reach = section ? section.thickness / 2 : radius!;
       if (length !== undefined && !matter?.stretch && span.length > length + reach)

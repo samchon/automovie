@@ -16,5 +16,6 @@ export function resolveLine(
     line,
     (id: string) => parts.find((part: IAutoMovieModelPart): boolean => part.id === id)?.transform,
     (id: string) => affordances.find((site: IAutoMovieModelPlace): boolean => site.id === id)?.frame,
+    true,
   );
 }

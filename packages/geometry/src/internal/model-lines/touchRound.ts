@@ -53,13 +53,13 @@ export function touchRound(
   const whole: number = before + arc + hypotBinary64(b.x - wrap.to.x, b.y - wrap.to.y);
   const [low, rise] = [dot(p, across), dot(q, across) - dot(p, across)];
   const start: number = atan2Binary64(wrap.from.y, wrap.from.x);
-  const at = (share: number): IAutoMovieVector3 => {
+  const at = (share: number, radius: number = body.radius): IAutoMovieVector3 => {
     const angle: number = start + share * wrap.turn;
     return addScaled(
       addScaled(
-        addScaled(body.at, u, body.radius * cosBinary64(angle)),
+        addScaled(body.at, u, radius * cosBinary64(angle)),
         v,
-        body.radius * sinBinary64(angle),
+        radius * sinBinary64(angle),
       ),
       across,
       low + rise * ((before + share * arc) / whole),
@@ -71,6 +71,7 @@ export function touchRound(
     to: at(1),
     length: hypotBinary64(arc, rise * (arc / whole)),
     turn: Math.abs(wrap.turn),
+    radius: body.radius,
     at,
   };
 }

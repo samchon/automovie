@@ -12,6 +12,9 @@ export interface ILineContact {
   /** Angle about the body, radians. */
   readonly turn: number;
 
-  /** The point at a share of the length. */
-  readonly at: (share: number) => IAutoMovieVector3;
+  /** Distance from the centre or axis to the line centre, metres. */
+  readonly radius: number;
+
+  /** Point at a share of the length, optionally at a different radial distance in metres. */
+  readonly at: (share: number, radius?: number) => IAutoMovieVector3;
 }

@@ -39,6 +39,7 @@ export function measureLine(
   line: IAutoMovieCompiledModel.ILine,
   part: (id: string) => IAutoMovieTransform | null | undefined,
   site: (id: string) => IAutoMovieTransform | undefined,
+  weigh: boolean = false,
 ): IResolvedLine {
   const frames: Map<string, IAutoMovieTransform> = new Map();
   const a: IAutoMovieVector3 = anchor(line.from);
@@ -65,6 +66,7 @@ export function measureLine(
     line.length === null ? null : line.length - tails,
     line.deviation ?? DRAWN_DEVIATION,
     line.hangs,
+    weigh,
   );
   // Own anchor separation norm can overflow binary64.
   if (laid.taut <= 0 || laid.taut === Infinity)
@@ -77,9 +79,12 @@ export function measureLine(
   if (metres === Infinity)
     throw new RangeError(`Line ${line.id} overhang exceeds the representable span`);
   // A straight line stays one bar with its tails.
-  const points: readonly IAutoMovieVector3[] = laid.points.length === 2
-    ? [from, to]
-    : [...(from === a ? [] : [from]), ...laid.points, ...(to === b ? [] : [to])];
+  function withTails(path: readonly IAutoMovieVector3[]): readonly IAutoMovieVector3[] {
+    if (path.length === 2) return [from, to];
+    if (from === a && to === b) return path;
+    return [...(from === a ? [] : [from]), ...path, ...(to === b ? [] : [to])];
+  }
+  const points: readonly IAutoMovieVector3[] = withTails(laid.points);
   const across: IAutoMovieVector3 | null = line.section &&
     carried(line.from, line.section.across);
   // Two unit directions in one line keep a cross product of their rounding alone.
@@ -95,6 +100,7 @@ export function measureLine(
     },
     direction: laid.from,
     points,
+    bars: laid.bars && withTails(laid.bars),
     across,
     frames,
   };
