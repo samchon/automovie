@@ -89,18 +89,17 @@ describe("buildSoftBodyObject", (): void => {
   });
 
   test("swaps in a new geometry when index width crosses the Uint16 primitive-restart threshold", (): void => {
-    const body: IAutoMovieRenderSoftBodyObject = buildSoftBodyObject({ surface: triangle(1, 0), status: "solved" });
+    // 65,536 vertices, of which the triangle names only some, so the frames differ in no size.
+    const positions: number[] = new Array<number>(3 * 0x10000).fill(0);
+    const reaching = (step: number, last: number): IAutoMovieSoftBodySurface => ({
+      ...triangle(step, 0),
+      mesh: { ...triangle(step, 0).mesh, positions, indices: [0, 2, last] },
+    });
+    const body: IAutoMovieRenderSoftBodyObject = buildSoftBodyObject({ surface: reaching(1, 1), status: "solved" });
     const previous: THREE.BufferGeometry = body.object.geometry;
     const retired: () => boolean = observeDispose(previous);
     assert.ok(previous.getIndex()?.array instanceof Uint16Array);
-    const wide: IAutoMovieSoftBodySurface = {
-      ...triangle(2, 0),
-      mesh: {
-        ...triangle(2, 0).mesh,
-        indices: [0, 2, 0xffff],
-      },
-    };
-    body.update({ surface: wide, status: "solved" });
+    body.update({ surface: reaching(2, 0xffff), status: "solved" });
     assert.notEqual(body.object.geometry, previous);
     assert.equal(retired(), true);
     assert.ok(body.object.geometry.getIndex()?.array instanceof Uint32Array);
