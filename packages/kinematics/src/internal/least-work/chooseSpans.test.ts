@@ -10,6 +10,7 @@ import { drawChain } from "../test/drawChain";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
@@ -103,6 +104,48 @@ describe("chooseSpans coordinate and attachment-chain target seeding", (): void 
       assert.deepEqual(result.value.flatMap(({ unknowns }) => unknowns), [
         { body: 0, root: false, coordinates: Int32Array.of(0) },
       ]);
+    });
+  });
+
+  test("a mass that leads its root keeps it from a span, and one that only shares the weight does not", (): void => {
+    const interval = { start: 0, end: 1 };
+    const during = spanOf(atMoment("begin"), atMoment("end"));
+    withTimed({
+      ...TRIAL_SETTING, id: "led-or-weighed", end: atMoment("end"),
+      bodies: [placeBody("arm", drawChain("arm", [{ length: 0.3 }]), { place: TRIAL_ORIGIN })],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 1),
+        {
+          ...baseOf("posture", "arm", during, [], { root: { in: { type: "world" }, keys: [{ at: atMoment("begin"), place: TRIAL_ORIGIN }] } }),
+          correction: { root: true },
+        },
+        {
+          type: "goal", id: "aim", when: during,
+          aim: {
+            type: "frame", in: { type: "world" }, frame: onBody("arm", "tip"),
+            hold: { x: { type: "open" }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          },
+        },
+      ],
+    }, ({ staging, schedule, reads }) => {
+      const statement: number = staging.statements.findIndex((one) => one.statement.id === "aim");
+      const opensRoot = (leads: boolean | undefined): boolean => {
+        const result = chooseSpans({
+          staging, schedule, reads, interval, pieces: [], clearances: [], wanted: [], last: null,
+          masses: [{
+            bodies: Int32Array.of(0), phase: 0, interval, mass: 1, load: null, ...(leads === undefined ? {} : { leads }),
+            centre: { kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12) },
+          }],
+        }, [{
+          statement, of: { type: "statement", statement: staging.statements[statement]!.address },
+          bodies: Int32Array.of(0), interval: { start: 0.25, end: 0.75 }, worst: 0.5,
+          weight: 2, cells: { first: 0, weights: Float64Array.of(2) },
+          remains: { value: 0.2, unit: "m" }, reads: [],
+        }]);
+        assert.ok(result.success);
+        return result.value.some(({ unknowns }) => unknowns.some(({ body, root }) => body === 0 && root));
+      };
+      assert.deepEqual([undefined, true, false].map(opensRoot), [false, false, true]);
     });
   });
 

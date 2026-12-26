@@ -41,7 +41,7 @@ export namespace AutoMovieKinematicsBaseChecking {
     readonly pieces: readonly IAutoMovieResolvedPieces[];
 
     /** The movements of the common masses that were found. */
-    readonly masses: readonly IAutoMovieResolvedMass[];
+    readonly masses: readonly IMass[];
 
     /**
      * What is known of the distances between the bodies, for every pair that was
@@ -111,6 +111,15 @@ export namespace AutoMovieKinematicsBaseChecking {
   > {
     /** Its answer. */
     readonly checked: IChecked;
+  }
+
+  /** The movement of a common mass, with what it decides. */
+  export interface IMass extends IAutoMovieResolvedMass {
+    /**
+     * Whether the roots of its bodies follow it. Where they do not, it only tells how what bears
+     * the bodies shares their weight, and something else decides the roots. Absent, they follow it.
+     */
+    readonly leads?: boolean;
   }
 
   /** What pushes some bodies over one phase. */

@@ -41,11 +41,11 @@ export function chooseSpans(
   const { roots, index: graph, placed: declared, holders: heldByAll }: IPreparedCheck.IGraph =
     props.prepared?.graph() ?? prepareGraph(props);
   if (!declared.success) return declared;
-  // The movement of a common mass decides the roots of its bodies.
+  // The movement of a common mass decides the roots of its bodies, unless it only shares their weight.
   const placed: readonly IPlacedUnknown[] = [
     ...declared.value,
-    ...props.masses.flatMap(({ bodies, interval }): readonly IPlacedUnknown[] =>
-      Array.from(bodies, (body: number): IPlacedUnknown => ({ unknown: roots[body]!, interval }))),
+    ...props.masses.flatMap(({ bodies, interval, leads }): readonly IPlacedUnknown[] =>
+      leads === false ? [] : Array.from(bodies, (body: number): IPlacedUnknown => ({ unknown: roots[body]!, interval }))),
   ];
 
   let drafts: readonly ISpanDraft[] = findings
