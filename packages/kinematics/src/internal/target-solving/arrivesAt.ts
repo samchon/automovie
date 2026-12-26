@@ -20,7 +20,8 @@ import type { IStrike } from "../strike-resolving/IStrike";
  * Read the meeting of both sides at the declared second, or return null for a miss.
  *
  * The end of a goal has to be where it is wanted, in the directions that the goal holds at a number. A
- * world target does not name a surface, so the two selected links must also meet there. A
+ * world target does not name a surface, so the two selected links must also meet there. An end that
+ * stops short of its place because the surfaces of both links touch first meets it all the same. A
  * touch that was found needs its two points at one place, because another movement may have led them
  * apart since. The sides of a declared relation are together by its own statement.
  *
@@ -79,11 +80,11 @@ export function arrivesAt(
         : null;
     return typeof value !== "number" || Math.abs(way[name] - value) <= (own?.distance ?? tolerance.distance);
   });
-  if (!reached) return null;
-  if (b.frame !== null) return { strike, end: end.at };
+  if (reached && b.frame !== null) return { strike, end: end.at };
   const near: ReturnType<ReturnType<typeof prepareGapReader>> =
     (gap ?? prepareGapReader(timed, pieces))(a, b, second, side, strike.meeting);
-  if (near === null || near.distance > tolerance.distance) return null;
+  // Two that overlap short of the place have met before, on another way.
+  if (near === null || (reached ? near.distance : Math.abs(near.distance)) > tolerance.distance) return null;
   const point: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
     AutoMovieGeometryVector3.add(near.pointA, near.pointB),
     0.5,

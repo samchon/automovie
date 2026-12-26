@@ -297,6 +297,14 @@ describe("An impact between two bodies that are led", (): void => {
     assert.deepEqual([met, gains.size], [0, 0]);
   });
 
+  test("an end that the surface of the other one keeps from its place meets it there", (): void => {
+    // Two cubes of 0.2 m touch while their middles are 0.2 m apart. Equal masses swap 2 kg at 3 m/s.
+    const { met, gains } = gainsOf(ELASTIC, 0.2);
+    assert.equal(met, 1);
+    near(gains.get(0)!, -6, EXACT, "the hand gives its push");
+    near(gains.get(1)!, 6, EXACT, "the block gets it");
+  });
+
   test("the masses get it as pushes whose sum is nothing", (): void => {
     const pushes = playBlow({ law: ELASTIC }, (timed, pieces) => meetOutside(timed, pieces, EMPTY_OUTSIDE, 0).influences.pushes);
     assert.deepEqual(pushes.map(({ second }) => second), pushes.map(() => 1));
