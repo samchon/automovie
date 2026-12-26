@@ -26,6 +26,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { basesAt } from "../root-carrying/basesAt";
 import type { IRateBound } from "../schedule-setting/IRateBound";
 import { countsOnSide } from "../schedule-setting/countsOnSide";
+import { orderSeconds } from "../schedule-setting/orderSeconds";
 import type { ILeadPart } from "../solve-order/ILeadPart";
 import type { IRelationLead } from "../solve-order/IRelationLead";
 import type { IRelationShareRow } from "../solve-order/IRelationShareRow";
@@ -97,6 +98,23 @@ export function solveSecond(
     solvePose: (unit, asked) => {
       if (rated !== undefined)
         return timed.passes.solvePose(unit, { ...asked, rounds: 0 });
+      // A constant measure can ask the same question at both ends of a hold.
+      // Keep the named moments in order and all input poses, including the
+      // approach. Neither the side nor which bodies pass affects this solve.
+      if (isConstantPose(asked)) {
+        const body = asked.staging.bodies[asked.part.unknowns[0]!.body]!;
+        return timed.passes.solvePose(
+          `${asked.staging.staging.id}/constant/${body.id}`,
+          {
+            ...asked,
+            ...orderSeconds({
+              second: asked.seconds.find(Number.isFinite) ?? 0,
+              seconds: asked.seconds,
+            }),
+            side: "right",
+          },
+        );
+      }
       const passing: Int32Array = Int32Array.from(
         asked.part.unknowns.flatMap(({ body }) => {
           const { from, to } = timed.staging.bodies[body]!;
@@ -291,6 +309,24 @@ export function solveSecond(
   );
   if (!answer.success) return answer;
   return { success: true, value: { second, ...answer.value } };
+}
+
+/** Whether every measurement of this part is independent of the clock. */
+function isConstantPose(asked: AutoMovieKinematicsPoseSolve.IProps): boolean {
+  return asked.rates === null &&
+    asked.reach === null &&
+    asked.masses.length === 0 &&
+    !asked.tracks?.length &&
+    asked.near.bodies.every(({ velocity, rates }) => velocity === null && rates === null) &&
+    asked.staging.statements.every(({ statement, frames }) => {
+      if (statement.type === "meeting") return true;
+      if (statement.type !== "goal" || statement.aim.type !== "measure")
+        return false;
+      const { least, most } = statement.aim.within;
+      return (least === undefined || typeof least === "number") &&
+        (most === undefined || typeof most === "number") &&
+        frames.every((frame) => frame.type === "fixed");
+    });
 }
 
 /** Moments whose poses some statements read, each once. */
