@@ -28,8 +28,8 @@ import { findRigRules } from "./findRigRules";
 import { joinPairs } from "./joinPairs";
 import { listedGap } from "./listedGap";
 import { placeUnits } from "./placeUnits";
+import { preparePairRecall } from "./preparePairRecall";
 import { readPairs } from "./readPairs";
-import { recallPair } from "./recallPair";
 import { reportPairs } from "./reportPairs";
 
 function makeBoxRig(
@@ -173,7 +173,7 @@ function exhaustiveReportPairs(
               law.type === "inside" ||
               (law.type === "solid" && law.statement >= 0)
                 ? null
-                : recallPair(measured, law, one, other, interval);
+                : preparePairRecall(measured)(law, one, other, interval);
             if (known === null) asked.push({ a, b: a + 1 + step, law });
             else
               recalled.push(

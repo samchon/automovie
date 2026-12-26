@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 import type { IPairLaw } from "./IPairLaw";
 import type { ISolidUnit } from "./ISolidUnit";
 import { listedGap } from "./listedGap";
-import { recallPair } from "./recallPair";
+import { preparePairRecall } from "./preparePairRecall";
 
 const law = (more: Partial<IPairLaw> = {}): IPairLaw => ({
   type: "clear",
@@ -50,9 +50,9 @@ describe("What the last check has read of a pair", (): void => {
   const whole = { start: 0, end: 4 };
 
   test("a miss is told within the time that is asked, whichever link stands first", (): void => {
-    const known = [measured("below", { start: 1, end: 3 }, 0.04)];
+    const recall = preparePairRecall([measured("below", { start: 1, end: 3 }, 0.04)]);
     for (const [a, b] of [[one, other], [other, one]] as const) {
-      const [found, ...more] = recallPair(known, law(), a, b, { start: 2, end: 4 })!;
+      const [found, ...more] = recall(law(), a, b, { start: 2, end: 4 })!;
       assert.equal(more.length, 0);
       assert.deepEqual([found!.interval, found!.least, found!.worst], [{ start: 2, end: 3 }, 0.04, 2]);
       const { outcome } = found!;
@@ -61,16 +61,16 @@ describe("What the last check has read of a pair", (): void => {
   });
 
   test("a pair that kept its law says nothing, and one that could not be tested says why", (): void => {
-    assert.deepEqual(recallPair([measured("clear", whole, 0.2)], law(), one, other, whole), []);
-    const [found] = recallPair([measured("untested", whole, null, { missing: "a solid" })], law(), one, other, whole)!;
+    assert.deepEqual(preparePairRecall([measured("clear", whole, 0.2)])(law(), one, other, whole), []);
+    const [found] = preparePairRecall([measured("untested", whole, null, { missing: "a solid" })])(law(), one, other, whole)!;
     assert.deepEqual(found!.outcome, { type: "untested", missing: "a solid" });
   });
 
   test("another pair, another gap and another statement are no answer", (): void => {
-    const known = [measured("clear", whole, 0.2)];
-    assert.equal(recallPair(known, law(), one, unit(1, 4), whole), null);
-    assert.equal(recallPair(known, law({ gap: 0.2 }), one, other, whole), null);
-    assert.equal(recallPair(known, law({ statement: 5 }), one, other, whole), null);
+    const recall = preparePairRecall([measured("clear", whole, 0.2)]);
+    assert.equal(recall(law(), one, unit(1, 4), whole), null);
+    assert.equal(recall(law({ gap: 0.2 }), one, other, whole), null);
+    assert.equal(recall(law({ statement: 5 }), one, other, whole), null);
   });
 });
 
