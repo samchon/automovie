@@ -37,7 +37,7 @@ export function writeGarmentSheet(
   over: readonly string[],
   measured: ReturnType<typeof AutoMovieGeometryGarment.measureThickness> =
     AutoMovieGeometryGarment.measureThickness({ panels, indices, plies }, pattern, fabric.thickness),
-): IAutoMovieRigLooseSheet {
+): IAutoMovieRigLooseSheet & { readonly flat: Float64Array } {
   const counts: number[] = [];
   for (const particle of particles) counts[points[particle]!] = (counts[points[particle]!] ?? 0) + 1;
   const rest: Float64Array = new Float64Array(3 * counts.length);

@@ -177,6 +177,7 @@ export function wearGarment(
     listGarmentTies(topology, fastened),
     gravity ?? Gravity.down(),
     moves.weight,
+    stretch,
     measured,
   );
   const positions: Float64Array = settled.value;
@@ -265,6 +266,7 @@ export function wearGarment(
       open.stitches,
       { x: 0, y: 0, z: 0 },
       moves.stitches,
+      stretch,
       measured,
     );
     report(drawing);

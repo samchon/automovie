@@ -8,6 +8,7 @@ import type {
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { meshSweepCost } from "../loose-simulation/meshSweepCost";
+import { GARMENT_STEP } from "./GARMENT_STEP";
 import type { IGarmentLevel } from "./IGarmentLevel";
 import type { IRaisedSolid } from "./IRaisedSolid";
 import { readGarmentNear } from "./readGarmentNear";
@@ -62,7 +63,7 @@ export function requestGarment(
   const points: number = sheet.rest.length / 3;
   const candidates: number = points * (corners / 3) + corners * (corners - 1) / 2;
   // comeToRest takes whole 60 Hz frames, then runLoose plays one more.
-  const steps: number = (Math.ceil((seconds ?? 0.5) / SECONDS.end) + 1) * (960 * SECONDS.end);
+  const steps: number = (Math.ceil((seconds ?? 0.5) / SECONDS.end) + 1) * (SECONDS.end / GARMENT_STEP);
   const holdPasses: number =
     stitches.length > 0 || levels.length > 0 || sheet.ties?.length
       ? 7 * meshSweepCost(corners, 0, points, 0)

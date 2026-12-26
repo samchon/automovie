@@ -66,6 +66,7 @@ function draw(
   seams: readonly (readonly number[])[],
   levels: readonly IGarmentLevel[] = [],
   obstacles: readonly IGarmentObstacle[] = [],
+  fabric: IAutoMovieGarmentFabric = knit,
 ): IDrawn {
   const flat: IAutoMovieVector2[] = pieces.flatMap((piece: IPiece): readonly IAutoMovieVector2[] => piece.flat);
   const panels: string[] = pieces.flatMap(({ id, flat }: IPiece): string[] => flat.map((): string => id));
@@ -87,9 +88,9 @@ function draw(
   };
   const open: IOpenGarment = openGarmentSeams(sewn, knit.density, pattern);
   const { value } = settleGarment(
-    { name: "cloth", pattern }, open.topology, knit,
+    { name: "cloth", pattern }, open.topology, fabric,
     Float64Array.from(pieces.flatMap((piece: IPiece): number[] => piece.places.flat())),
-    raiseObstacles(obstacles, knit.thickness), levels, open.stitches, { x: 0, y: 0, z: 0 }, 1 / 4,
+    raiseObstacles(obstacles, knit.thickness), levels, open.stitches, { x: 0, y: 0, z: 0 }, 1 / 4, 1 / 2,
   );
   const strains: Record<string, number> = {};
   assert.ok(visitGarmentStrain(open.topology, pattern, value, (face: number, principal: number): void => {
@@ -155,6 +156,39 @@ test("a suspended seam closes past a round bar between its sides, and keeps its 
     assert.ok(Math.abs(read.below.places[3 * row + 1]! + 1.5 * radius) <= readGarmentNear(knit.thickness), told);
 });
 
+test.each([[2, knit], [8, knit], [8, { ...knit, warp: 600, weft: 400 }]] as const)("two strips of %i rows drawn a tenth beyond their length share the strain evenly", (rows, fabric): void => {
+  const pieces: readonly IPiece[] = [strip("low", 0.025, 0.2, rows, [0, 0, 0]), strip("high", 0.025, 0.2, rows, [0, 0.24, 0])];
+  const last: number = 2 * rows;
+  const levels: IGarmentLevel[] = [0, 1].flatMap((corner: number): IGarmentLevel[] => [
+    { particle: corner, height: 0 }, { particle: 2 * last + 2 + corner, height: 0.44 },
+  ]);
+  const { gap, strains } = draw(pieces, [0, 1].map((corner: number): number[] => [last + corner, last + 2 + corner]), levels, [], fabric);
+  const told: string = JSON.stringify({ gap, strains });
+  assert.ok(gap <= shut, told);
+  // Two lengths of 0.2 m span 0.44 m, and the tension is the same in every row. Both ends of a row are known to within
+  // the tolerance.
+  const most: number = (2 * readGarmentNear(fabric.thickness)) / (0.2 / rows);
+  for (const strain of Object.values(strains)) assert.ok(Math.abs(strain - 0.1) <= most, told);
+});
+
+test("a cloth that is held along one edge falls and hangs down its whole length", (): void => {
+  const { flat, indices, places }: IPiece = strip("cloth", 0.05, 0.3, 12, [0, 0, 0]);
+  const pattern: IAutoMovieGarmentPattern = { panels: [{ id: "cloth", grain: { x: 0, y: 1 }, edges: [] }] };
+  const cloth: IAutoMovieGarmentTopology = {
+    flat, indices, panels: flat.map((): string => "cloth"), particles: flat.map((_: IAutoMovieVector2, i: number): number => i),
+    masses: flat.map((): number => knit.density * 0.05 * 0.3 / flat.length), seams: [], rims: [],
+  };
+  // It starts halfway between level and upright, so its free end goes down by the most of a third of its length.
+  const start: Float64Array = Float64Array.from(places.flatMap(([x, y]): number[] => [x, -Math.SQRT1_2 * y, Math.SQRT1_2 * y]));
+  const { value } = settleGarment(
+    { name: "cloth", pattern }, cloth, knit, start, [], [0, 1].map((particle: number): IGarmentLevel => ({ particle, height: 0 })),
+    [], { x: 0, y: -9.81, z: 0 }, 1 / 2, 1 / 2,
+  );
+  const lowest: number = Math.min(...[24, 25].map((row: number): number => value[3 * row + 1]!));
+  // Its own weight stretches it by less than half a percent.
+  assert.ok(lowest <= -0.3 * 0.99 && lowest >= -0.3 * 1.01, String(lowest));
+});
+
 test("a strip settles the same alone and beside one of another size", (): void => {
   /** Two halves between levels that are a fifth of a half too far apart for them. */
   function pair(id: string, half: number, rows: number, x: number): readonly IPiece[] {
@@ -187,7 +221,8 @@ test("a strip settles the same alone and beside one of another size", (): void =
   const alone: Readonly<Record<string, number>> = { ...stretch([short]), ...stretch([long]) };
   const both: Readonly<Record<string, number>> = stretch([short, long]);
   assert.equal(Object.keys(alone).length, 4);
-  // A micrometre in each metre is far below what a tape or a finding tells.
-  for (const [id, strain] of Object.entries(alone))
-    assert.ok(strain > 0 && Math.abs(strain - both[id]!) <= 1e-6, `${id}: ${JSON.stringify({ alone, both })}`);
+  // Every row is 25 mm high and gives a tenth, whatever lies beside it. Both of its ends are known to within the tolerance.
+  const most: number = (2 * readGarmentNear(knit.thickness)) / 0.025;
+  for (const [id, strain] of [...Object.entries(alone), ...Object.entries(both)])
+    assert.ok(Math.abs(strain - 0.1) <= most, `${id}: ${JSON.stringify({ alone, both })}`);
 });
