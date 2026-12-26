@@ -189,19 +189,16 @@ export function planApproaches(
   }
   return plans;
 
-  /** An explicit approach reaches the shared boundary from the preceding
-   * open section. Starting it in the next one would leave no time to meet it.
-   * A new contact on its own still starts with the following section. */
+  /**
+   * Whether a wish decides the root where two open sections meet.
+   *
+   * It wants its pose at that second, so the way to it is in the section before. In the next one it
+   * would have no time. A new contact on its own still starts with the following section.
+   */
   function arrivesFromBefore(target: IPosedTarget, body: number): boolean {
-    return decidersOf(target, body, "root").some((number) => {
-      const entry = staging.statements[number]!;
-      if (entry.statement.type !== "goal" || entry.statement.approach?.from === undefined)
-        return false;
-      if (!timed.reads.statements[number]!.may.some((one) => one.body === body && one.root))
-        return false;
-      const from = approachOf(entry)?.from;
-      return from !== undefined && from !== null && seconds[from]! < target.second;
-    });
+    return decidersOf(target, body, "root").some((number) =>
+      staging.statements[number]!.statement.type === "goal" &&
+      timed.reads.statements[number]!.may.some((one) => one.body === body && one.root));
   }
 
   /** Statements of a target that decide a freedom there, by their part of the pose. */
