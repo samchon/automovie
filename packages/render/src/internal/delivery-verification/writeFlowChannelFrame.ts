@@ -24,14 +24,15 @@ export async function writeFlowChannelFrame(
   width: number,
   height: number,
 ): Promise<void> {
-  const valid: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4);
-  let known: number = 0;
-  for (let at: number = 0; at < width * height; ++at) {
-    const shade: number = flow[at * 2] === FLOW_UNKNOWN ? 0 : 255;
-    if (shade !== 0) ++known;
-    valid.fill(shade, at * 4, at * 4 + 3);
-    valid[at * 4 + 3] = 255;
-  }
+  const valid: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4).fill(255);
+  let known: number = width * height;
+  for (let at: number = 0; at < width * height; ++at)
+    if (flow[at * 2] === FLOW_UNKNOWN) {
+      --known;
+      valid[at * 4] = 0;
+      valid[at * 4 + 1] = 0;
+      valid[at * 4 + 2] = 0;
+    }
   const files: Record<keyof IAutoMovieControlRecordFlow.IFiles, Uint8Array> = {
     flow: encodeFlowFile(flow, width, height),
     valid: await encodeRasterPng({ width, height, pixels: valid }),
