@@ -12,6 +12,9 @@ import { STAIRS_COLORS } from "../../../internal/building-access/STAIRS_COLORS";
 import { STAIRS_LANDING } from "../../../internal/building-access/STAIRS_LANDING";
 import { STAIRS_OCCUPANCIES } from "../../../internal/building-access/STAIRS_OCCUPANCIES";
 import { STAIRS_UNITS } from "../../../internal/building-access/STAIRS_UNITS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createStairsArchetype } from "../../../internal/building-access/createStairsArchetype";
 
 /**
@@ -41,7 +44,8 @@ export namespace AutoMovieArchetypeStairs {
     AutoMovieArchetypeStairs.Affordance,
     AutoMovieArchetypeStairs.Dimension
   > {
-    return createStairsArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createStairsArchetype(own, seed), detail, FIXTURE_DETAILS.stairs);
   }
 
   /** Handrail selection seen while facing uphill along `+Z`. */
@@ -150,7 +154,7 @@ export namespace AutoMovieArchetypeStairs {
    * for treads of 11 in, 0.279 m (IBC 1011.5.2), and gives the ranges a seed draws
    * from. An author may state sizes outside them.
    */
-  export interface IParams extends Partial<
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<
     Record<Exclude<Dimension, "slant">, number>
   > {
     readonly location?: IAutoMovieCompilerLocation;

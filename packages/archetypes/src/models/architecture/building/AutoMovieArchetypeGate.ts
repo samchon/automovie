@@ -12,6 +12,9 @@ import { GATE_BUILD } from "../../../internal/building-openings/GATE_BUILD";
 import { GATE_COLORS } from "../../../internal/building-openings/GATE_COLORS";
 import { GATE_PASSAGES } from "../../../internal/building-openings/GATE_PASSAGES";
 import { GATE_UNITS } from "../../../internal/building-openings/GATE_UNITS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createGateArchetype } from "../../../internal/building-openings/createGateArchetype";
 
 /** Constructs a turnstile or a speed gate beside the lane it closes. */
@@ -40,7 +43,8 @@ export namespace AutoMovieArchetypeGate {
     AutoMovieArchetypeGate.Affordance,
     AutoMovieArchetypeGate.Dimension
   > {
-    return createGateArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createGateArchetype(own, seed), detail, FIXTURE_DETAILS.gate);
   }
 
   /** Selects a one-cabinet `turnstile` or two-cabinet `speedGate`. */
@@ -109,7 +113,7 @@ export namespace AutoMovieArchetypeGate {
    * Required gate kind, optional lane and scene ID, and dimensions applicable
    * to that kind.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     mass: number;
 

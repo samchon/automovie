@@ -11,6 +11,9 @@ import { ESCALATOR_BUILD } from "../../../internal/passenger-conveyance/ESCALATO
 import { ESCALATOR_COLORS } from "../../../internal/passenger-conveyance/ESCALATOR_COLORS";
 import { ESCALATOR_GROUNDS } from "../../../internal/passenger-conveyance/ESCALATOR_GROUNDS";
 import { ESCALATOR_UNITS } from "../../../internal/passenger-conveyance/ESCALATOR_UNITS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createEscalatorArchetype } from "../../../internal/passenger-conveyance/createEscalatorArchetype";
 import { declareEscalatorWay } from "../../../internal/passenger-conveyance/declareEscalatorWay";
 
@@ -46,7 +49,8 @@ export namespace AutoMovieArchetypeEscalator {
     AutoMovieArchetypeEscalator.Affordance,
     AutoMovieArchetypeEscalator.Dimension
   > {
-    return createEscalatorArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createEscalatorArchetype(own, seed), detail, FIXTURE_DETAILS.conveyance);
   }
 
   /**
@@ -231,7 +235,7 @@ export namespace AutoMovieArchetypeEscalator {
   }
 
   /** What every escalator's author states. */
-  interface ISharedParams extends Partial<Record<Drawn, number>> {
+  interface ISharedParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Drawn, number>> {
     /** Source of the builder call. */
     location?: IAutoMovieCompilerLocation;
 

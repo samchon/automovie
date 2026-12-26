@@ -11,6 +11,9 @@ import { ELEVATOR_COLORS } from "../../../internal/passenger-conveyance/ELEVATOR
 import { ELEVATOR_DOORS } from "../../../internal/passenger-conveyance/ELEVATOR_DOORS";
 import { ELEVATOR_REFERENCE } from "../../../internal/passenger-conveyance/ELEVATOR_REFERENCE";
 import { ELEVATOR_UNITS } from "../../../internal/passenger-conveyance/ELEVATOR_UNITS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createElevatorArchetype } from "../../../internal/passenger-conveyance/createElevatorArchetype";
 
 /** Declares the car of a passenger lift at a landing. */
@@ -46,7 +49,8 @@ export namespace AutoMovieArchetypeElevator {
     AutoMovieArchetypeElevator.Affordance,
     AutoMovieArchetypeElevator.Dimension
   > {
-    return createElevatorArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createElevatorArchetype(own, seed), detail, FIXTURE_DETAILS.conveyance);
   }
 
   /**
@@ -208,7 +212,7 @@ export namespace AutoMovieArchetypeElevator {
    * value. One left out keeps the published figure or is drawn from its published
    * range.
    */
-  export interface IParams extends Partial<
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<
     Record<Exclude<Dimension, "height" | "doorHeight">, number>
   > {
     /** Position of the builder call. */
