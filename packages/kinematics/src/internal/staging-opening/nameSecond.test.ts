@@ -5,6 +5,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { momentAt } from "../test/trial/momentAt";
+import { neverComes } from "../test/trial/neverComes";
 import { timeStaging } from "../test/trial/timeStaging";
 import { nameSecond } from "./nameSecond";
 import { prepareSecondNamer } from "./prepareSecondNamer";
@@ -38,17 +39,16 @@ describe("The name of a second", (): void => {
         i === 5 ? 1.0 : i === 11 ? 2.5 : i * 0.25;
       return momentAt(`m${i}`, t);
     });
+    // An event that never comes has no second, so it names none.
+    const never = neverComes("never");
     const base: ITimed = timeStaging({
       ...TRIAL_SETTING,
       id: "many-moments",
       end: atMoment("m31"),
-      bodies: [],
-      statements,
+      bodies: [never.body],
+      statements: [...statements, never.event],
     });
-    // Include an unreached NaN moment to confirm NaN moments are skipped identically.
-    const secondsWithNan: Float64Array = base.schedule.seconds.slice();
-    secondsWithNan[secondsWithNan.length - 1] = Number.NaN;
-    const schedule = { ...base.schedule, seconds: secondsWithNan };
+    const { schedule } = base;
 
     let momentKeyBuilds: number = 0;
     const instrumentedStaging = {
@@ -82,6 +82,8 @@ describe("The name of a second", (): void => {
       1,
       "64 prepared queries must trigger 0 additional momentKeys constructions",
     );
+
+    assert.ok(preparedNames.every((name) => !name.includes("never")));
 
     const referenceTimed = { staging: base.staging, schedule };
     for (let i: number = 0; i < queries.length; ++i) {
