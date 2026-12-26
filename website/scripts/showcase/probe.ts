@@ -66,7 +66,16 @@ async function metadata(selected: IStudy[]): Promise<void> {
 }
 
 /** Include animated vertex buffers. A vessel can fill without moving a single object matrix. */
-function pose(scene: THREE.Scene): string {
+interface IMeshState {
+  readonly path: string;
+  readonly matrix: number[];
+  readonly weights?: number[];
+  readonly count: number;
+  readonly positions: string;
+}
+
+/** Keep per-mesh evidence only at review points. The native playback hash is unchanged. */
+function pose(scene: THREE.Scene, evidence?: IMeshState[]): string {
   scene.updateMatrixWorld(true);
   const hash = createHash("sha256");
   let count = 0;
@@ -77,11 +86,69 @@ function pose(scene: THREE.Scene): string {
     assert.ok(object.matrixWorld.elements.every((component) => Math.abs(component) <= FLOAT32_MAX),
       object.name + " cannot be represented in a shader matrix");
     hash.update(JSON.stringify([object.name, object.matrixWorld.elements, object.morphTargetInfluences]));
-    hash.update(new Uint8Array(position.array.buffer, position.array.byteOffset, position.array.byteLength));
+    const bytes = new Uint8Array(position.array.buffer, position.array.byteOffset, position.array.byteLength);
+    hash.update(bytes);
+    if (evidence) {
+      const path: string[] = [];
+      for (let node: THREE.Object3D | null = object; node && node !== scene; node = node.parent)
+        path.push(node.name || node.type);
+      evidence.push({
+        path: path.reverse().join("/"),
+        matrix: object.matrixWorld.toArray(),
+        weights: object.morphTargetInfluences?.slice(),
+        count: position.count,
+        positions: createHash("sha256").update(bytes).digest("hex"),
+      });
+    }
     count += position.count;
   });
   assert.ok(count, "The placed scene has no vertices");
   return hash.digest("hex");
+}
+
+/** Copy the inputs of this exact placement before the reader reuses its buffers. */
+function inputs(review: IInspection) {
+  const sample = review.current();
+  assert.ok(sample);
+  return {
+    second: sample.second,
+    side: sample.side,
+    bodies: sample.bodies.map((body) => body.type === "absent" ? null : {
+      frames: Array.from(body.frames),
+      values: Array.from(body.values),
+    }),
+  };
+}
+
+interface ICheckpoint {
+  digest: string;
+  meshes: IMeshState[];
+  inputs: ReturnType<typeof inputs>;
+}
+
+function compare(
+  id: string,
+  second: number,
+  stage: "reverse" | "playback",
+  scene: THREE.Scene,
+  actual: string,
+  expected: ICheckpoint,
+  review: IInspection,
+): void {
+  if (actual !== expected.digest) {
+    report("placement mismatch", { id, second, stage, before: expected.inputs, after: inputs(review) });
+    const meshes: IMeshState[] = [];
+    pose(scene, meshes);
+    for (let index = 0; index < Math.max(meshes.length, expected.meshes.length); ++index) {
+      const before = expected.meshes[index];
+      const after = meshes[index];
+      if (JSON.stringify(before) !== JSON.stringify(after))
+        report("mesh mismatch", { id, second, stage, index, before, after });
+    }
+  }
+  const reason = stage === "reverse" ? "A reverse seek changed the placed geometry at " + second
+    : "A frame changed during playback";
+  assert.equal(actual, expected.digest, reason);
 }
 
 async function playback(study: IStudy): Promise<void> {
@@ -99,7 +166,10 @@ async function playback(study: IStudy): Promise<void> {
     const data = structuredClone(session.data);
     report("compiled", {
       id, interval: data.motion?.interval, findings: diagnostics(data.findings), notes: data.notes,
-      audit: data.audit.state, events: data.events,
+      audit: data.audit.state, events: data.events, bodies: data.motion?.bodies.map(({ id }) => id),
+    });
+    data.audit.items.forEach((item, index) => {
+      if (item.state !== "passed") report("audit item", { id, index, ...item });
     });
     let review: IInspection | undefined;
     picture = draw(data, (inspection) => { review = inspection; }, close);
@@ -109,17 +179,18 @@ async function playback(study: IStudy): Promise<void> {
     const fps = picture.fps;
     assert.ok(fps > 0 && end > 0 && end * fps <= Number.MAX_SAFE_INTEGER, "Invalid native frame range");
     const times = [...new Set([0, end / 2, end, ...data.events.map(({ seconds }) => seconds)])].sort((a, b) => a - b);
-    const poses = new Map<number, string>();
+    const poses = new Map<number, ICheckpoint>();
     for (const second of times) {
       assert.ok(second >= 0 && second <= end, "A review time is outside the scene");
       await picture.seek(second);
-      const digest = pose(picture.scene);
-      poses.set(second, digest);
+      const meshes: IMeshState[] = [];
+      const digest = pose(picture.scene, meshes);
+      poses.set(second, { digest, meshes, inputs: inputs(review) });
       report("seek", { id, second, digest, active: Array.from(review.active()) });
     }
     for (const second of [...times].reverse()) {
       await picture.seek(second);
-      assert.equal(pose(picture.scene), poses.get(second), "A reverse seek changed the placed geometry at " + second);
+      compare(id, second, "reverse", picture.scene, pose(picture.scene), poses.get(second)!, review);
     }
     report("playing native frames", { id, fps });
     const count = Math.ceil(end * fps);
@@ -128,8 +199,9 @@ async function playback(study: IStudy): Promise<void> {
       const second = frame / fps;
       await picture.seek(second);
       const digest = pose(picture.scene);
-      if (poses.has(second)) assert.equal(digest, poses.get(second), "A frame changed during playback");
-      if (digest !== poses.get(0)) changed = true;
+      const expected = poses.get(second);
+      if (expected) compare(id, second, "playback", picture.scene, digest, expected, review);
+      if (digest !== poses.get(0)!.digest) changed = true;
     }
     report("placed", { id, count, changed, raster: "unexecuted" });
     report("reading loads", { id });
