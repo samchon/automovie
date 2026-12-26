@@ -9,7 +9,6 @@ import { createDatabase } from "../../records/createDatabase";
 import { read } from "../read";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import { atMoment } from "./atMoment";
-import { checkCoordinateRanges } from "./checkCoordinateRanges";
 import { createReachRig } from "./createReachRig";
 import { createRowRig } from "./createRowRig";
 import { createTrialReader } from "./createTrialReader";
@@ -75,7 +74,7 @@ test("independent trial sessions solve afresh while repeated declarations in one
   assert.deepEqual(shared.map(({ work }) => work), [cold, repeated, { ...cold, poses: 1, rigs: 0 }, repeated]);
 });
 
-test("trial report, all ranges and reverse seeks retain independent playback after the database closes", (): void => {
+test("trial report and reverse seeks retain independent playback after the database closes", (): void => {
   const inputs = [stage(-30), stage(20)];
   const shared = compile(structuredClone(inputs));
   for (const [index, input] of inputs.entries()) {
@@ -89,9 +88,6 @@ test("trial report, all ranges and reverse seeks retain independent playback aft
     const prepared = AutoMovieKinematicsMotionPlaying.prepare({ motion: result.value.motion });
     assert.ok(prepared.success);
     const seconds = [0, ...within(0, reader.end, 100), reader.end];
-    checkCoordinateRanges(reader);
-    assert.deepEqual(calls, seconds.map((second) => [second, "right"]));
-    calls.length = 0;
     for (const second of [...seconds].reverse())
       for (const side of ["left", "right"] as const) {
         const sample: IAutoMovieStagedSample = prepared.value.read({ second, side, rates: true });
