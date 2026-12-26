@@ -17,6 +17,9 @@ const LANDED: number = 0.01;
 /** Most steps that bring a vertex onto the skin. A blend is steeper or flatter than a distance by a part only, so each leaves a part of the way. */
 const STEPS: number = 4;
 
+/** Most times that a crossing is looked for. ESTIMATE: the shift spreads far with each, so what stays lost after a few does not meet. */
+const PASSES: number = 8;
+
 type Vector = [number, number, number];
 
 /**
@@ -56,16 +59,30 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
   /** Vertices beside a crossing, whose shift is known. */
   const held: Uint8Array = new Uint8Array(count);
   const lost: ILoftSkinNet.ICrossing[] = [];
-  /** Shift the vertices beside the crossings of so many parts, and spread the shifts that are known so far. */
+  /**
+   * Shift the vertices beside the crossings of so many parts, and spread the shifts that are known
+   * so far. A crossing that is not found goes with those beside it, and is looked for again from there.
+   */
   const shift = (size: number, ahead: Float64Array | null): Float64Array => {
+    let open: readonly ILoftSkinNet.ICrossing[] = crossings.filter(({ on }) => on.length === size);
+    for (let times: number = 1;; ++times) {
+      const left: ILoftSkinNet.ICrossing[] = [];
+      const next: Float64Array = pass(open, ahead, left);
+      if (left.length === 0 || left.length === open.length || times === PASSES) {
+        lost.push(...left);
+        return next;
+      }
+      [open, ahead] = [left, next];
+    }
+  };
+  const pass = (open: readonly ILoftSkinNet.ICrossing[], ahead: Float64Array | null, left: ILoftSkinNet.ICrossing[]): Float64Array => {
     const next: Float64Array = new Float64Array(3 * count);
     if (ahead) held.forEach((isHeld, id) => {
       if (isHeld) next.set(ahead.subarray(3 * id, 3 * id + 3), 3 * id);
     });
     const met: Uint8Array = new Uint8Array(count);
-    for (const crossing of crossings) {
+    for (const crossing of open) {
       const { vertices, on, meets } = crossing;
-      if (on.length !== size) continue;
       const own: ILoftStand[] = on.map(({ part }) => stands[part]!);
       const before: ILoftPlace[] = on.map(({ station, turn }, i) => placeOnStand(own[i]!, station, turn));
       const base: Readonly<Vector> = before[0]!.at;
@@ -75,7 +92,10 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
       const way = (a: number): number => (ahead ? ahead[3 * (lead % count) + a]! : 0);
       const from: Vector = [base[0] + flip * way(0), base[1] + way(1), base[2] + way(2)];
       const found = meets ? meetLoftStands({ stands: own, cells: before.map(({ cell }) => cell), from }) : null;
-      if (meets && !found) lost.push(crossing);
+      if (meets && !found) {
+        left.push(crossing);
+        continue;
+      }
       const now: readonly ILoftPlace[] = found?.places ??
         before.map((place, i) => (i === 0 ? place : walkOnStand(own[i]!, place.cell, ...base)));
       for (const id of vertices) {
