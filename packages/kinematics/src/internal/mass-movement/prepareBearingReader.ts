@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBearingReader } from "./IBearingReader";
 import type { IBoundedProjection } from "./IBoundedProjection";
@@ -24,6 +24,7 @@ import { certifyMultiLevelSupport } from "./certifyMultiLevelSupport";
 import { isLimitedContact } from "./isLimitedContact";
 import { measureBoundedSupport } from "./measureBoundedSupport";
 import { measureFlatSupport } from "./measureFlatSupport";
+import { measureMassSupport } from "./measureMassSupport";
 import { measureRegionReserve } from "./measureRegionReserve";
 import { measureSupportRegion } from "./measureSupportRegion";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
@@ -369,7 +370,7 @@ export function prepareBearingReader(
       }
     }
     const zero: Vector = { x: 0, y: 0, z: 0 };
-    const answer: IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> = AutoMovieKinematicsMassSupport.measure(
+    const answer: IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> = measureMassSupport(
       {
         mass: 1,
         gravity,
@@ -382,6 +383,7 @@ export function prepareBearingReader(
         tolerance,
         loads: false,
       },
+      getSolver().search,
     );
     return answer.success
       ? { success: true, value: answer.value.reserve }

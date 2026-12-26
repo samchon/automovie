@@ -12,15 +12,13 @@ import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedProjection } from "./IBoundedProjection";
 import type { IBoundedReach } from "./IBoundedReach";
 import type { IBoundedSupportSolver } from "./IBoundedSupportSolver";
-import type { IBoundedSystem } from "./IBoundedSystem";
+import type { IBoundedValues } from "./IBoundedValues";
 import type { ILevelPoint } from "./ILevelPoint";
-import type { IMassCscPlan } from "./IMassCscPlan";
 import type { IMassSolution } from "./IMassSolution";
-import { buildBoundedSystem } from "./buildBoundedSystem";
 import { certifyTwoPointSupport } from "./certifyTwoPointSupport";
 import { extractActiveProjection } from "./extractActiveProjection";
 import { isLimitedContact } from "./isLimitedContact";
-import { prepareMassCsc } from "./prepareMassCsc";
+import { prepareBoundedProgram } from "./prepareBoundedProgram";
 import { solveActiveProjection } from "./solveActiveProjection";
 
 /** Inscribed circle factor of the regular friction pyramid (`cos(pi / FRICTION_EDGES)`). */
@@ -41,9 +39,12 @@ const PYRAMID_INRADIUS: number = AutoMovieGeometryMath.cos(
  *   prepared directional symbolic pattern across consecutive loads with matching contact topology.
  */
 export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
-  const feasibilitySlot: IPreparedMassSlot = createSlot();
-  const projectionSlot: IPreparedMassSlot = createSlot();
-  const directionalSlot: IPreparedMassSlot = createSlot();
+  const feasibility = prepareBoundedProgram(0);
+  const projection = prepareBoundedProgram(1);
+  const directional = prepareBoundedProgram(0);
+  let prevFeasible: Float64Array | null = null;
+  let active: IActiveProjectionState | null = null;
+  let activePattern: Quadratic.IPrepared | null = null;
 
   function testFeasible(
     question: IBearingQuestion,
@@ -60,42 +61,42 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     // Exact 0-LP closed-form witness for 2 distinct unrestricted point contacts.
     if (allCorners.length === 2 && certifyTwoPointSupport(question, about, length))
       return true;
-    if (feasibilitySlot.prevFeasible !== null) {
+    if (prevFeasible !== null) {
       const warm: Float64Array | null = tryWarmFeasible(
         question,
         about,
         length,
-        feasibilitySlot.prevFeasible,
+        prevFeasible,
       );
       if (warm !== null) {
-        feasibilitySlot.prevFeasible = warm;
+        prevFeasible = warm;
         return true;
       }
     }
-    const system: IBoundedSystem | null = buildBoundedSystem(
+    const ready = feasibility(
       question,
       about,
       length,
       null,
     );
-    if (system === null) {
-      feasibilitySlot.prevFeasible = null;
+    if (ready === null) {
+      prevFeasible = null;
       return false;
     }
-    const ready: IReadyMassSlot = syncSlot(feasibilitySlot, system, 0);
+    const { system } = ready;
     ready.linear.fill(0);
     const result: Quadratic.IResult = ready.prepared.solve({
       hessian: ready.hessian,
       linear: ready.linear,
-      constraints: ready.csc.matrix,
+      constraints: ready.matrix,
       lower: system.lower,
       upper: system.upper,
     });
     if (!result.success) {
-      feasibilitySlot.prevFeasible = null;
+      prevFeasible = null;
       return false;
     }
-    feasibilitySlot.prevFeasible = extractCornerForces(system, result.value.x);
+    prevFeasible = extractCornerForces(system, result.value.x);
     return true;
   }
 
@@ -121,15 +122,17 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     // Solve unboxed (farthest = Infinity): the squared-distance objective is strictly convex
     // and coercive in `(x, z)`, so infeasibility certifies global emptiness over all of R^2
     // without artificial box cutoffs.
-    const system: IBoundedSystem | null = buildBoundedSystem(
+    const ready = projection(
       question,
       about,
       length,
       Infinity,
     );
-    if (system === null) return { type: "fallback" };
-    const ready: IReadyMassSlot = syncSlot(projectionSlot, system, 1);
-    if (projectionSlot.active !== null) {
+    if (ready === null) return { type: "fallback" };
+    const { system } = ready;
+    if (activePattern !== ready.prepared) active = null;
+    activePattern = ready.prepared;
+    if (active !== null) {
       const hit = solveActiveProjection(
         question,
         line,
@@ -138,11 +141,11 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
         targetX,
         targetZ,
         system,
-        ready.csc.matrix,
-        projectionSlot.active,
+        ready.matrix,
+        active,
       );
       if (hit !== null) {
-        projectionSlot.active = hit.nextState;
+        active = hit.nextState;
         return hit.result;
       }
     }
@@ -152,12 +155,12 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     const result: Quadratic.IResult = ready.prepared.solve({
       hessian: ready.hessian,
       linear: ready.linear,
-      constraints: ready.csc.matrix,
+      constraints: ready.matrix,
       lower: system.lower,
       upper: system.upper,
     });
     if (!result.success) {
-      projectionSlot.active = null;
+      active = null;
       const empty: boolean = result.errors.some(
         ({ quadraticStatus }) => quadraticStatus === "infeasible",
       );
@@ -167,17 +170,17 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     const px: number = raw[0]! * length;
     const pz: number = raw[1]! * length;
     if (!(Math.abs(px) < Infinity) || !(Math.abs(pz) < Infinity)) {
-      projectionSlot.active = null;
+      active = null;
       return { type: "fallback" };
     }
     const rowViolSum: number | null = verifyPrimalFeasible(
-      ready.csc.matrix,
+      ready.matrix,
       raw,
       system.lower,
       system.upper,
     );
     if (rowViolSum === null) {
-      projectionSlot.active = null;
+      active = null;
       return { type: "fallback" };
     }
     const posErr: number | null = measureColdPosErr(
@@ -191,14 +194,14 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       rowViolSum,
     );
     if (posErr === null) {
-      projectionSlot.active = null;
+      active = null;
       return { type: "fallback" };
     }
     const dx: number = px - (line.x - about.x);
     const dz: number = pz - (line.z - about.z);
     const dist: number = AutoMovieGeometryMath.hypot(dx, dz);
     if (!(dist < Infinity)) {
-      projectionSlot.active = null;
+      active = null;
       return { type: "fallback" };
     }
     // Strictly preserve `near` AND bound induced positional error `posErr` in metres:
@@ -207,8 +210,8 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     // or with `posErr` exceeding `near - dist`, test exact feasibility at `(targetX, targetZ)`
     // via the 5-check interior equality projection (which also enforces `posErr <= near`).
     if (dist + posErr <= near) {
-      projectionSlot.active = extractActiveProjection(
-        ready.csc.matrix,
+      active = extractActiveProjection(
+        ready.matrix,
         raw,
         system.lower,
         system.upper,
@@ -224,7 +227,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     // or within 1e-7 * scale (dimensionless Clarabel interior-point stopping margin).
     if (dist <= Math.max(near, 1e-7 * scale)) {
       const exactInterior = extractActiveProjection(
-        ready.csc.matrix,
+        ready.matrix,
         raw,
         system.lower,
         system.upper,
@@ -239,11 +242,11 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
           targetX,
           targetZ,
           system,
-          ready.csc.matrix,
+          ready.matrix,
           exactInterior,
         );
         if (hit !== null && hit.result.type === "certified" && hit.result.reserve === 0) {
-          projectionSlot.active = hit.nextState;
+          active = hit.nextState;
           return hit.result;
         }
       }
@@ -252,8 +255,8 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     // Clarabel separation margin) and induced positional error is <= 1e-4 of `dist` (0.01% relative).
     const clearOutside: number = Math.max(near, 1e-5 * scale);
     if (dist > clearOutside && posErr <= 1e-4 * dist && dist - posErr > near) {
-      projectionSlot.active = extractActiveProjection(
-        ready.csc.matrix,
+      active = extractActiveProjection(
+        ready.matrix,
         raw,
         system.lower,
         system.upper,
@@ -261,7 +264,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       );
       return { type: "certified", reserve: -dist };
     }
-    projectionSlot.active = null;
+    active = null;
     return { type: "fallback" };
   }
 
@@ -272,18 +275,18 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     farthest: number,
     witnesses: boolean = true,
   ): (x: number, z: number) => IBoundedReach {
-    const system: IBoundedSystem | null = buildBoundedSystem(
+    const ready = directional(
       question,
       about,
       length,
       farthest,
     );
-    if (system === null)
+    if (ready === null)
       return (): IBoundedReach => ({
         type: "stalled",
         place: { x: 0, z: 0, bearers: [] },
       });
-    const ready: IReadyMassSlot = syncSlot(directionalSlot, system, 0);
+    const { system } = ready;
     const { units, lower, upper, corners, size } = system;
     const count: number = system.columns;
     const linear: number[] = ready.linear;
@@ -295,7 +298,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       const result: Quadratic.IResult = ready.prepared.solve({
         hessian: ready.hessian,
         linear,
-        constraints: ready.csc.matrix,
+        constraints: ready.matrix,
         lower,
         upper,
       });
@@ -343,100 +346,6 @@ const MAX_TARGET: number = 1e8;
 
 /** Share of the whole force below which a contact counts as unloaded, as the program rounds. */
 const LOADED: number = 1e-6;
-
-interface IPreparedMassSlot {
-  csc: IMassCscPlan | null;
-  hessian: Quadratic.IMatrix | null;
-  prepared: Quadratic.IPrepared | null;
-  linear: number[];
-  active: IActiveProjectionState | null;
-  prevFeasible: Float64Array | null;
-}
-
-interface IReadyMassSlot {
-  readonly csc: IMassCscPlan;
-  readonly hessian: Quadratic.IMatrix;
-  readonly prepared: Quadratic.IPrepared;
-  readonly linear: number[];
-}
-
-function createSlot(): IPreparedMassSlot {
-  return {
-    csc: null,
-    hessian: null,
-    prepared: null,
-    linear: [],
-    active: null,
-    prevFeasible: null,
-  };
-}
-
-function buildDiagonalHessian(
-  count: number,
-  diag01: number,
-): Quadratic.IMatrix {
-  const start: number[] = new Array<number>(count + 1);
-  const index: number[] = new Array<number>(count);
-  const value: number[] = new Array<number>(count);
-  for (let col: number = 0; col < count; ++col) {
-    start[col] = col;
-    index[col] = col;
-    value[col] = col < 2 ? diag01 : 0;
-  }
-  start[count] = count;
-  return { rows: count, columns: count, start, index, value };
-}
-
-function syncSlot(
-  slot: IPreparedMassSlot,
-  system: IBoundedSystem,
-  diag01: number,
-): IReadyMassSlot {
-  if (
-    slot.csc !== null &&
-    slot.hessian !== null &&
-    slot.prepared !== null &&
-    slot.csc.matches(
-      system.rows,
-      system.columns,
-      system.entryRows,
-      system.entryCols,
-      system.entryCount,
-    )
-  ) {
-    slot.csc.fill(system.entryVals, system.entryCount);
-    return {
-      csc: slot.csc,
-      hessian: slot.hessian,
-      prepared: slot.prepared,
-      linear: slot.linear,
-    };
-  }
-  const csc: IMassCscPlan = prepareMassCsc(
-    system.rows,
-    system.columns,
-    system.entryRows,
-    system.entryCols,
-    system.entryVals,
-    system.entryCount,
-  );
-  const hessian: Quadratic.IMatrix = buildDiagonalHessian(
-    system.columns,
-    diag01,
-  );
-  const prepared: Quadratic.IPrepared = Quadratic.prepare({
-    hessian,
-    constraints: csc.matrix,
-  });
-  const linear: number[] = new Array<number>(system.columns).fill(0);
-  slot.csc = csc;
-  slot.hessian = hessian;
-  slot.prepared = prepared;
-  slot.linear = linear;
-  slot.active = null;
-  slot.prevFeasible = null;
-  return { csc, hessian, prepared, linear };
-}
 
 function verifyPrimalFeasible(
   matrix: Quadratic.IMatrix,
@@ -507,7 +416,7 @@ function measureColdPosErr(
   { contacts, force, twist }: IBearingQuestion,
   about: Vector,
   length: number,
-  system: IBoundedSystem,
+  system: IBoundedValues,
   x: readonly number[],
   px: number,
   pz: number,
@@ -570,7 +479,7 @@ function measureColdPosErr(
 
 /** Extract unscaled 3D corner force triples from a solved feasibility system. */
 function extractCornerForces(
-  system: IBoundedSystem,
+  system: IBoundedValues,
   x: readonly number[],
 ): Float64Array {
   const count: number = system.corners.length;

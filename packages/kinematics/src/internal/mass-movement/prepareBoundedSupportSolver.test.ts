@@ -12,9 +12,12 @@ import { buildBoundedSystem } from "./buildBoundedSystem";
 import { compressMassColumns } from "./compressMassColumns";
 import { isScalarNormalContact } from "./isScalarNormalContact";
 import { measureBoundedSupport } from "./measureBoundedSupport";
+import { measureMassSupport } from "./measureMassSupport";
 import { prepareBearingReader } from "./prepareBearingReader";
+import { prepareBoundedProgram } from "./prepareBoundedProgram";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { prepareMassCsc } from "./prepareMassCsc";
+import { solveActiveProjection } from "./solveActiveProjection";
 import { stateContactRows } from "./stateContactRows";
 
 describe("V8 profile Ranks #1, #2, #3 bounded-support optimization guards", (): void => {
@@ -179,24 +182,16 @@ describe("V8 profile Ranks #1, #2, #3 bounded-support optimization guards", (): 
     assert.equal(projSys.rows, 25);
 
     // Scalar stateContactRows emits 17 rows (1 most + 16 pull) vs 3D 49 rows (1 most + 16 pull + 32 tangent equalities).
-    const scalarRows = stateContactRows(
-      frictionlessContact,
-      corners16.map((_, idx) => idx),
-      null,
-      200,
-      true,
-      true,
-    );
-    const full3dRows = stateContactRows(
-      frictionlessContact,
-      corners16.map((_, idx) => 3 * idx),
-      null,
-      200,
-      true,
-      false,
-    );
-    assert.equal(scalarRows.length, 17);
-    assert.equal(full3dRows.length, 49);
+    function countRows(scalar: boolean): number {
+      let count: number = 0;
+      stateContactRows(frictionlessContact, 0, corners16.length, null, 200, scalar, {
+        term: () => {},
+        finish: () => { ++count; },
+      });
+      return count;
+    }
+    assert.equal(countRows(true), 17);
+    assert.equal(countRows(false), 49);
 
     // Verify exact wrench and support polygon match on tilted frictionless contact with share, pull, passes, and cap.
     const tiltedNormal = V.normalize({ x: 0.3, y: 0.9, z: 0.2 });
@@ -560,5 +555,106 @@ describe("V8 profile Ranks #1, #2, #3 bounded-support optimization guards", (): 
     assert.equal(readerEmpty.value, -Infinity);
     const outlineEmpty = measureBoundedSupport(infeasibleQuestion, 1e-3, false);
     assert.ok(outlineEmpty !== undefined && outlineEmpty.bears === false);
+  });
+});
+
+describe("bounded contact layouts", (): void => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const up = { x: 0, y: 1, z: 0 };
+  const contact: AutoMovieKinematicsMassSupport.IContact = {
+    relation: 12, normal: up, pull: 2, friction: 0.5, most: 200,
+    force: null, share: null, habit: null,
+    corners: [
+      { x: -1, y: 0, z: -1 }, { x: 1, y: 0, z: -1 },
+      { x: -1, y: 0, z: 1 }, { x: 1, y: 0, z: 1 },
+    ],
+  };
+
+  test("full load witnesses and findings survive interleaved directional searches", (): void => {
+    const { search } = prepareBoundedSupportSolver();
+    const props: AutoMovieKinematicsMassSupport.IProps = {
+      mass: 10, gravity: { x: 0, y: -10, z: 0 }, centre: up,
+      force: zero, moment: zero, turning: zero, acceleration: zero,
+      contacts: [contact], loads: true, tolerance: 1e-4,
+    };
+    let searches: number = 0;
+    for (const mass of [10, 14, 10]) {
+      const request = { ...props, mass };
+      const answer = measureMassSupport(request, (...args) => {
+        ++searches;
+        assert.equal(args[4], true);
+        return search(...args);
+      });
+      assert.deepEqual(answer, measureMassSupport(request));
+      assert.ok(answer.success && answer.value.loads);
+      assert.deepEqual([...answer.value.binding], [12]);
+      assert.ok(Math.abs(answer.value.loads[0]!.force.y - mass * 10) <= 1e-6);
+    }
+    assert.equal(searches, 3);
+    const missing = { ...props, contacts: [{ ...contact, friction: null }] };
+    assert.deepEqual(measureMassSupport(missing, search), measureMassSupport(missing));
+    const q = { contacts: [contact], force: { ...up, y: 100 }, twist: 0 };
+    const a = search(q, zero, 1, 1000);
+    const before = a(1, 0);
+    const b = search({ ...q, twist: 2 }, up, 2, 1000, false);
+    assert.equal(b(0, 1).type, "solved");
+    assert.deepEqual(a(1, 0), before);
+  });
+
+  test("alternating layouts reuse only their own scatter offsets and symbolic solve", (): void => {
+    const prepare = prepareBoundedProgram(0);
+    const patterns: Quadratic.IPrepared[] = [];
+    const layouts: AutoMovieKinematicsMassSupport.IContact[] = [
+      contact,
+      { ...contact, friction: 0, share: 0.5 },
+      { ...contact, slides: { against: { x: 1, y: 0, z: 0 }, friction: 0.25 } },
+      { ...contact, pull: Infinity, force: 10 },
+      { ...contact, pull: 0, passes: { along: up, least: 0, most: 10 } },
+      { ...contact, normal: null },
+    ];
+    for (const scale of [1, 2, 1]) {
+      for (const [i, one] of layouts.entries()) {
+        const question = {
+          contacts: [one], force: { x: 0, y: 100 * scale, z: -0 }, twist: scale,
+        };
+        const program = prepare(question, up, scale, 1000);
+        assert.ok(program);
+        const fresh = prepareBoundedProgram(0)(question, up, scale, 1000);
+        assert.ok(fresh);
+        assert.deepEqual(program.matrix, fresh.matrix);
+        assert.deepEqual(program.system.lower, fresh.system.lower);
+        assert.deepEqual(program.system.upper, fresh.system.upper);
+        if (patterns[i]) assert.equal(program.prepared, patterns[i]);
+        else patterns.push(program.prepared);
+      }
+    }
+    assert.equal(new Set(patterns).size, layouts.length);
+  });
+
+  test("local sliding equalities leave only wrench rows even beyond 128 columns", (): void => {
+    for (const count of [48, 96]) {
+      const question: IBearingQuestion = {
+        contacts: Array.from({ length: count }, (_, i) => ({
+          ...contact, relation: i, pull: 0, most: null,
+          corners: [{ x: i % 2 ? 1 : -1, y: 0, z: 0 }],
+          slides: { against: { x: 1, y: 0, z: 0 }, friction: 0 },
+        })),
+        force: up, height: 0, twist: 0, near: 1e-9,
+      };
+      const program = prepareBoundedProgram(1)(question, zero, 1, Infinity);
+      assert.ok(program);
+      const { system, matrix } = program;
+      const prevX: Float64Array = new Float64Array(matrix.columns);
+      for (const { first } of system.corners) prevX[first + 1] = 1 / count;
+      const hit = solveActiveProjection(
+        question, { x: 0.25, z: 0 }, zero, 1, 0.25, 0, system, matrix,
+        { prevX, interior: true, activeRows: [], activeSides: [] },
+      );
+      assert.deepEqual(hit?.result, { type: "certified", reserve: 0 });
+      for (const [i, { first }] of system.corners.entries()) {
+        const weight: number = (i % 2 ? 1.25 : 0.75) / count;
+        assert.ok(Math.abs(hit!.nextState.prevX[first + 1]! - weight) <= 1e-12);
+      }
+    }
   });
 });

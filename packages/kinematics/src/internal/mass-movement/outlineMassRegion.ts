@@ -42,7 +42,7 @@ export function outlineMassRegion(
   turning: Vector,
   burdens: readonly IMassBurden[],
   habit: boolean,
-  { frame, gravity, fall, tolerance, close }: IMassWorld,
+  { frame, gravity, fall, tolerance, close, search }: IMassWorld,
 ): ILevelRegion | null {
   const { mass, applied } = stretch.source;
   const own: Vector = frame.leave(centre);
@@ -83,7 +83,7 @@ export function outlineMassRegion(
       : contacts,
     tolerance,
     loads: false,
-  });
+  }, search);
   if (!value?.edges.length) return null;
   // The load moves by less than the mass, because what is fixed stays.
   const load: number = mass * (fall + change.y) - frame.enter(force).y;

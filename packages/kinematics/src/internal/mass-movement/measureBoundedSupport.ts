@@ -11,7 +11,7 @@ import type { ILoadRegion } from "./ILoadRegion";
 import { boundLoadPlaces } from "./boundLoadPlaces";
 import { findBoundedFeasiblePlace } from "./findBoundedFeasiblePlace";
 import { probeUnboxedDirection } from "./probeUnboxedDirection";
-import { searchBoundedLoad } from "./searchBoundedLoad";
+import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 
 /**
  * Outline what contacts with limits bear on any planes.
@@ -33,7 +33,7 @@ export function measureBoundedSupport(
   question: IBearingQuestion,
   tolerance: number,
   witnesses: boolean = true,
-  prepareSearch: IBoundedSupportSolver["search"] = searchBoundedLoad,
+  prepareSearch: IBoundedSupportSolver["search"] = prepareBoundedSupportSolver().search,
 ): ILoadRegion | undefined {
   const { contacts, height, near } = question;
   const corners: readonly Vector[] = contacts.flatMap(

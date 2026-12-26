@@ -15,6 +15,7 @@ import type { IMassCourse } from "./IMassCourse";
 import type { IMassLaid } from "./IMassLaid";
 import type { IMassWorld } from "./IMassWorld";
 import { layMassCourse } from "./layMassCourse";
+import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 import { prepareMassBearers } from "./prepareMassBearers";
 import { readMassCourses } from "./readMassCourses";
@@ -72,6 +73,7 @@ export function moveCommonMasses(
     )),
   );
   const world: IMassWorld = {
+    search: prepareBoundedSupportSolver().search,
     frame: prepareLevelFrame(
       fall > 0 ? V.scale(gravity, -1 / fall) : { x: 0, y: 1, z: 0 },
     ),

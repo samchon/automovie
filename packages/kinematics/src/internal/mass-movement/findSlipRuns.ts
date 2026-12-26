@@ -41,7 +41,8 @@ export function findSlipRuns(
         const second: number = part === count
           ? end
           : stretch.start + (part * (end - stretch.start)) / count;
-        const one: Vector | null = slip(stretch, second);
+        const sample: number = index * (PARTS + 1) + (part * PARTS) / count;
+        const one: Vector | null = slip(stretch, second, sample);
         if (!one) return null;
         found.push({ stretch, second, slip: one });
       }

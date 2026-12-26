@@ -203,6 +203,36 @@ function fixedSide(body: number, link: number): IRelationSide {
 }
 
 describe("Post-V8 Rank #2 collectPhaseLinks and link-pruned preparePhasePlacing guards", (): void => {
+  test("only prepared knots share moving sweeps beyond one placement", (): void => {
+    const interval: IAutoMovieMotionInterval = { start: 0, end: 1 };
+    const rig = buildBranchedRig("moving", 2, 5);
+    const staging = {
+      staging: { tolerance: { distance: 1e-4, angle: 1e-2 } },
+      bodies: [{ id: "moving", rig, start: null, fixed: false, from: 0 }],
+      statements: [],
+    } as unknown as IAutoMovieResolvedStaging;
+    const pieces = [makePieces(0, rig.coordinates.length, interval, -1)];
+    const at = preparePhasePlacing(
+      "test", staging, pieces, true, undefined, new Set([0, 0.5, 1]),
+    );
+    const knot = at(interval, 0.5).now(0);
+    assert.equal(knot.success, true);
+    const probe = at(interval, 0.25);
+    const first = probe.now(0);
+    assert.equal(first.success, true);
+    assert.equal(probe.now(0), first);
+    for (let i: number = 1; i < 128; ++i) {
+      const now = at(interval, i / 128).now(0);
+      assert.equal(now.success, true);
+      if (i === 32) {
+        assert.notEqual(now, first);
+        assert.deepEqual(now, first);
+      }
+    }
+    assert.equal(at(interval, 0.5, true).now(0), knot);
+    assert.notEqual(at({ start: 0, end: 0.5 }, 0.5).now(0), knot);
+  });
+
   test("fixed chain with N and 2N irrelevant branches evaluates exact ancestor-union links per sweep", (): void => {
     const chainDepth: number = 3;
     const interval: IAutoMovieMotionInterval = { start: 0, end: 1 };

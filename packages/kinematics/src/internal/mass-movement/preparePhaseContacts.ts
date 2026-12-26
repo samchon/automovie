@@ -6,7 +6,6 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
   IAutoMovieResolvedFrame,
@@ -24,7 +23,6 @@ import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKi
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinematicsNumberWriting";
-import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { takeStaged } from "../staged-answers/takeStaged";
@@ -250,6 +248,7 @@ export function preparePhaseContacts(
       slipKnown,
       followFindingFree,
       anchorSlides: new Map(),
+      slipGrid: [],
       roundSlidesComputed: false,
       roundSlides: [],
       roundPassComputed: false,
@@ -259,53 +258,25 @@ export function preparePhaseContacts(
 
   const phaseLinks: ReadonlyMap<number, Int32Array | null> | undefined =
     collectPhaseLinks(staging, pieces, interval, relationSides);
+  const phaseKnots: Set<number> = new Set([interval.start, interval.end]);
   const placingAt = preparePhasePlacing(
     SERVICE,
     staging,
     pieces,
     slips && lasts,
     phaseLinks,
+    phaseKnots,
   );
 
-  // Per-(frame, side, second) placed-frame cache shared across slip probes and outer samples.
-  const placedSideCache: Map<
-    IAutoMovieResolvedFrame,
-    Record<AutoMovieCompilerSide, Map<string, IPlacedSideEntry>>
-  > = new Map();
-
-  function placeSideCached(
-    sideObj: IRelationSide,
-    stretch: IAutoMovieMotionInterval,
+  function placePair(
+    order: readonly [IRelationSide, IRelationSide],
+    { now }: IBodyPlacing,
     at: number,
-  ): IAutoMovieStagingResult<IPlaced> {
-    const side: AutoMovieCompilerSide = at < stretch.end ? "right" : "left";
-    const tKey: string = exactNumberKey(at);
-    let bySide = placedSideCache.get(sideObj.frame);
-    if (bySide === undefined) {
-      bySide = { left: new Map(), right: new Map() };
-      placedSideCache.set(sideObj.frame, bySide);
-    }
-    const cached: IPlacedSideEntry | undefined = bySide[side].get(tKey);
-    const owns: readonly (IAutoMovieResolvedPieces | undefined)[] =
-      sideObj.bodies.map((body) => findBodyPieces(pieces, body, stretch));
-    const sweep: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> | null =
-      sideObj.body >= 0 ? placingAt(stretch, at, true).now(sideObj.body) : null;
-    if (
-      cached !== undefined &&
-      cached.sweep === sweep &&
-      sameOwns(cached.owns, owns)
-    )
-      return cached.result;
-    const { now }: IBodyPlacing = placingAt(stretch, at, true);
-    const result: IAutoMovieStagingResult<IPlaced> = placeRelationSide(
-      SERVICE,
-      props,
-      sideObj.frame,
-      now,
-      at,
-    );
-    bySide[side].set(tKey, { owns, sweep, result });
-    return result;
+  ): IPlacedPair | null {
+    const bearer = placeRelationSide(SERVICE, props, order[0].frame, now, at);
+    if (!bearer.success) return null;
+    const other = placeRelationSide(SERVICE, props, order[1].frame, now, at);
+    return other.success ? [bearer.value, other.value] : null;
   }
 
   function isKnownSlipSide({ body, slides }: IRelationSide): boolean {
@@ -477,7 +448,7 @@ export function preparePhaseContacts(
         known && slipKnown && maySlide && friction !== null && friction < Infinity;
       let knots: readonly number[] = [];
       if (traceSlides || (known && round !== null)) {
-        if (entry.knots === null)
+        if (entry.knots === null) {
           entry.knots = listMovementKnots(
             staging,
             pieces,
@@ -485,6 +456,8 @@ export function preparePhaseContacts(
             [],
             interval,
           );
+          for (const knot of entry.knots) phaseKnots.add(knot);
+        }
         knots = entry.knots;
       }
 
@@ -510,15 +483,14 @@ export function preparePhaseContacts(
           }
           slides = entry.roundSlides;
         } else {
-          const bearerPlaced = placeSideCached(order[0], interval, second);
-          const otherPlaced = placeSideCached(order[1], interval, second);
-          if (bearerPlaced.success && otherPlaced.success) {
+          const pair: IPlacedPair | null = placePair(order, placing, second);
+          if (pair !== null) {
             const middle: Vector = V.mean(area.corners);
-            const own: Vector = Rigid.prepareLocalPoint(bearerPlaced.value.at)(
+            const own: Vector = Rigid.prepareLocalPoint(pair[0].at)(
               middle,
             );
             const back: IAutoMovieQuaternion = Q.inverse(
-              bearerPlaced.value.at.rotation,
+              pair[0].at.rotation,
             );
             const upright: Vector = Q.rotateVector(back, area.normal!);
             const anchorKey: string = `${exactNumberKey(own.x)},${exactNumberKey(own.y)},${exactNumberKey(own.z)},${exactNumberKey(upright.x)},${exactNumberKey(upright.y)},${exactNumberKey(upright.z)}`;
@@ -528,41 +500,48 @@ export function preparePhaseContacts(
             if (cachedSlides !== undefined) {
               slides = cachedSlides;
             } else {
-              const slip: ContactSlip = (stretch, at) => {
-                const p0 = placeSideCached(order[0], stretch, at);
-                if (!p0.success || !p0.value.velocity) return null;
-                const p1 = placeSideCached(order[1], stretch, at);
-                if (!p1.success || !p1.value.velocity) return null;
-                const point: Vector = Rigid.preparePoint(p0.value.at)(own);
+              const slip: ContactSlip = (stretch, at, sample) => {
+                // Only the fixed grid recurs across anchors. Keep its two frames,
+                // releasing the full sweeps and all adaptive probes after use.
+                let frames: IPlacedPair | null | undefined =
+                  sample === undefined ? undefined : entry.slipGrid[sample];
+                if (frames === undefined) {
+                  frames = placePair(order, placingAt(stretch, at, true), at);
+                  if (sample !== undefined) entry.slipGrid[sample] = frames;
+                }
+                if (!frames) return null;
+                const [p0, p1] = frames;
+                if (!p0.velocity || !p1.velocity) return null;
+                const point: Vector = Rigid.preparePoint(p0.at)(own);
                 const under: Vector = V.add(
-                  p0.value.velocity.linear,
+                  p0.velocity.linear,
                   V.scale(
                     V.cross(
-                      p0.value.velocity.angular,
-                      V.subtract(point, p0.value.at.position),
+                      p0.velocity.angular,
+                      V.subtract(point, p0.at.position),
                     ),
                     AutoMovieGeometryMath.radians(1),
                   ),
                 );
                 const over: Vector = V.add(
-                  p1.value.velocity.linear,
+                  p1.velocity.linear,
                   V.scale(
                     V.cross(
-                      p1.value.velocity.angular,
-                      V.subtract(point, p1.value.at.position),
+                      p1.velocity.angular,
+                      V.subtract(point, p1.at.position),
                     ),
                     AutoMovieGeometryMath.radians(1),
                   ),
                 );
                 const up: Vector = Q.rotateVector(
-                  p0.value.at.rotation,
+                  p0.at.rotation,
                   upright,
                 );
                 const passed: Vector = V.subtract(over, under);
                 return V.addScaled(passed, up, -V.dot(passed, up));
               };
               slides = traceContactSlides(slip, knots, slipFriction, tolerance);
-              entry.anchorSlides.set(anchorKey, slides);
+              if (phaseKnots.has(second)) entry.anchorSlides.set(anchorKey, slides);
             }
           }
         }
@@ -655,16 +634,6 @@ export function preparePhaseContacts(
 
 function exactNumberKey(value: number): string {
   return Object.is(value, -0) ? "-0" : String(value);
-}
-
-function sameOwns(
-  a: readonly (IAutoMovieResolvedPieces | undefined)[],
-  b: readonly (IAutoMovieResolvedPieces | undefined)[],
-): boolean {
-  if (a.length !== b.length) return false;
-  for (let i: number = 0; i < a.length; ++i)
-    if (a[i] !== b[i]) return false;
-  return true;
 }
 
 /** Direction from the side that bears to the other one, or `null` when neither names a site. */
@@ -856,11 +825,7 @@ function findHolderSide(
   return null;
 }
 
-interface IPlacedSideEntry {
-  readonly owns: readonly (IAutoMovieResolvedPieces | undefined)[];
-  readonly sweep: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> | null;
-  readonly result: IAutoMovieStagingResult<IPlaced>;
-}
+type IPlacedPair = readonly [IPlaced, IPlaced];
 
 type IPreparedLoad =
   | { readonly kind: "none" }
@@ -911,6 +876,7 @@ type IPhaseEntry =
       knots: readonly number[] | null;
       readonly slipKnown: boolean;
       readonly followFindingFree: boolean;
+      readonly slipGrid: (IPlacedPair | null)[];
       readonly anchorSlides: Map<
         string,
         readonly AutoMovieKinematicsMassMovement.ISlide[]

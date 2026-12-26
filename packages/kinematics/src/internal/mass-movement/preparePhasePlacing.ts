@@ -33,10 +33,9 @@ type Sweep = AutoMovieKinematicsTreeSweep.ISweep;
 const ZERO: Vector = { x: 0, y: 0, z: 0 };
 
 /**
- * Prepare a phase-scoped body placing reader that reuses tree sweeps per distinct `(body, second, side)`
- * whenever the resolved piece and holder match.
+ * Share sweeps at prepared knots on the same side of a phase.
  *
- * All stored sweeps are owned by the returned closure for one immutable `(staging, pieces)` set.
+ * Other sweeps live only as long as the placement reading them.
  *
  * @param alwaysSpeeds Whether every sweep includes link velocities so outer placements and inner
  *   slip probes share a single sweep per distinct `(body, second, side)`.
@@ -47,6 +46,7 @@ export function preparePhasePlacing(
   pieces: readonly IAutoMovieResolvedPieces[],
   alwaysSpeeds: boolean,
   linksByBody?: ReadonlyMap<number, Int32Array | null>,
+  knots: ReadonlySet<number> = new Set(),
 ): (
   interval: IAutoMovieMotionInterval,
   second: number,
@@ -186,7 +186,11 @@ export function preparePhasePlacing(
   ): IBodyPlacing => {
     const side: AutoMovieCompilerSide = second < interval.end ? "right" : "left";
     const effectiveSpeeds: boolean = speeds || alwaysSpeeds;
-    const key: string = Object.is(second, -0) ? "-0" : String(second);
+    const key: string | null = knots.has(second)
+      ? Object.is(second, -0) ? "-0" : String(second)
+      : null;
+    let byBody: Map<number, ISweepEntry> | undefined =
+      key === null ? undefined : sweepCache[side].get(key);
     const local: Map<number, IAutoMovieStagingResult<Sweep>> = new Map();
 
     const begun = (body: number): IAutoMovieStagingResult<Sweep> =>
@@ -201,8 +205,6 @@ export function preparePhasePlacing(
         body,
         interval,
       );
-      let byBody: Map<number, ISweepEntry> | undefined =
-        sweepCache[side].get(key);
       const cached: ISweepEntry | undefined = byBody?.get(body);
       if (
         cached !== undefined &&
@@ -384,11 +386,11 @@ export function preparePhasePlacing(
         }
       }
 
-      if (byBody === undefined) {
+      if (key !== null && byBody === undefined) {
         byBody = new Map();
         sweepCache[side].set(key, byBody);
       }
-      byBody.set(body, {
+      byBody?.set(body, {
         own,
         holderBody,
         holderResult,
