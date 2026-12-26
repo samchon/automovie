@@ -7,6 +7,7 @@ import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawActs } from "../../../internal/test/staging/drawActs";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
@@ -38,51 +39,69 @@ describe("Running and running to a stop through the SDK", (): void => {
     assertNear(played.frame("a", null, 0).position.z, 0, "the lean starts at the stated position");
     // Sample every millisecond of flight. A clear midpoint can hide a
     // toe crossing the floor just after release or just before touchdown.
-    const misses: { part: string; second: number; height: number }[] = [];
-    for (const [step, side] of [[1, "left"], [2, "right"], [3, "left"]] as const) {
+    interface IHeight {
+      readonly part: string;
+      readonly second: number;
+      readonly height: number;
+    }
+    interface IToe {
+      readonly part: string;
+      readonly high: number;
+      low?: IHeight;
+    }
+    const misses: IHeight[] = [];
+    function aboveFloor(part: string, second: number, height: number): void {
+      if (height > 0) return;
+      misses.push({ part, second, height });
+    }
+    const flights = ([[1, "left"], [2, "right"], [3, "left"]] as const).map(([step, side]) => {
       const off = played.second(`runs/leaves${step}`);
       const land = played.second(`runs/land${step}`);
       assertNear(land - off, STEPS[step - 1]!.flies, `flight ${step} lasts as stated`, 0.001);
       const heel = `${side}Heel`;
-      const stance = step === 3 ? [land] : [land, played.second(`runs/mid${step}`)];
-      for (const second of stance) {
-        const height = played.frame("a", heel, second).position.y;
-        if (!(height > 0)) misses.push({ part: heel, second, height });
+      const landing = played.pose("a", land);
+      aboveFloor(heel, land, landing(heel).position.y);
+      if (step < 3) {
+        const mid = played.second(`runs/mid${step}`);
+        aboveFloor(heel, mid, played.frame("a", heel, mid).position.y);
       }
-      for (const foot of ["left", "right"]) {
-        const part = `${foot}ToePads`;
-        const middle = (off + land) / 2;
-        const high = played.frame("a", part, middle).position.y;
-        if (!(high > 0)) misses.push({ part, second: middle, height: high });
-        let low = { part, second: off, height: Infinity };
-        for (let i = 1; off + i / 1000 < land; ++i) {
-          const second = off + i / 1000;
-          const height = played.frame("a", part, second).position.y;
-          assert.ok(Number.isFinite(height), `${part} has a finite height at ${second}`);
-          if (height < low.height) low = { part, second, height };
+      const middle = (off + land) / 2;
+      const air = played.pose("a", middle);
+      const toes: IToe[] = ["leftToePads", "rightToePads"].map((part) => ({ part, high: air(part).position.y }));
+      for (let i = 1; off + i / 1000 < land; ++i) {
+        const second = off + i / 1000;
+        const pose = second === middle ? undefined : played.pose("a", second);
+        for (const toe of toes) {
+          const { part } = toe;
+          const height = pose === undefined ? toe.high : pose(part).position.y;
+          // The support plane allows the distance tolerance of compileActs. A measured height must fit in binary64.
+          if (height >= -0.001 && height <= Number.MAX_VALUE) continue;
+          if (toe.low === undefined || height < toe.low.height) toe.low = { part, second, height };
         }
-        // Use the distance tolerance of compileActs for the support plane.
-        if (!(low.height >= -0.001)) misses.push(low);
       }
-    }
+      for (const { part, high, low } of toes) {
+        aboveFloor(part, middle, high);
+        if (low !== undefined) misses.push(low);
+      }
+      return { land, landing, air, toes };
+    });
     assert.deepEqual(misses, [], "the heels stay lifted and the toes clear the floor");
     // Left foot leaves first (`first: "left"`), so leftSole lands ahead at land1.
-    const land1: number = played.second("runs/land1");
-    assert.ok(played.frame("a", "leftToePads", land1).position.z > played.frame("a", "rightToePads", land1).position.z + 0.3, "first: left lands ahead");
+    const first = flights[0]!;
+    assert.ok(first.landing("leftToePads").position.z > first.landing("rightToePads").position.z + 0.3, "first: left lands ahead");
     // Airborne mid-flight clears ground.
-    const air2: number = (played.second("runs/leaves2") + played.second("runs/land2")) / 2;
-    assert.ok(played.frame("a", "leftSole", air2).position.y > 0.03 && played.frame("a", "rightSole", air2).position.y > 0.03, "both feet airborne during flight");
-    for (const side of ["left", "right"] as const)
-      assert.ok(played.frame("a", `${side}ToePads`, air2).position.y > 0, `${side} toes clear the ground`);
+    const { air, toes } = flights[1]!;
+    assert.ok(air("leftSole").position.y > 0.03 && air("rightSole").position.y > 0.03, "both feet airborne during flight");
+    for (const { part, high } of toes)
+      assert.ok(high > 0, `${part} clear the ground`);
     for (const [step, side] of [[1, "right"], [2, "left"], [3, "right"]] as const) {
       const off = played.second(`runs/leaves${step}`);
       assertNear(played.frame("a", `${side}ToePads`, off, "left").position.y, 0, `${side} pushes off at step ${step}`);
     }
-    const final = played.second("runs/land3");
-    assertNear(played.frame("a", "leftToePads", final).position.y, 0, "the last landing bears the runner");
+    assertNear(flights[2]!.landing("leftToePads").position.y, 0, "the last landing bears the runner");
     // Continuity at landing join.
-    const l = played.frame("a", null, land1, "left").position;
-    const r = played.frame("a", null, land1).position;
+    const l = played.frame("a", null, first.land, "left").position;
+    const r = first.landing(null).position;
     assertNear(distanceOf(l, r), 0, "hip continuity at landing join", 0.005);
   });
 
@@ -103,9 +122,65 @@ describe("Running and running to a stop through the SDK", (): void => {
     const r = played.frame("a", null, land3).position;
     assertNear(distanceOf(l, r), 0, "continuity from last landing into stop", 0.005);
     // Standing with both feet grounded at `stands`.
+    const standing = played.pose("a", stands);
     for (const side of ["left", "right"] as const) {
-      assertNear(played.frame("a", `${side}Sole`, stands).position.y, 0, `${side} sole grounded at stands`, 0.03);
+      assertNear(standing(`${side}Sole`).position.y, 0, `${side} sole grounded at stands`, 0.03);
     }
+  });
+
+  test("runAndStop closes the free foot after a single landing", (): void => {
+    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const played = playActs({
+      bodies: [body], declarations: [declaration],
+      statements: [AutoMovieMotionRun.runAndStop({
+        id: "halts", from: STAGE_START, body: "a", by: "leg", steps: [STEPS[0]],
+        first: "right", leans: 0.35, lifts: 0.12, heels: true,
+      })],
+    });
+    const landing: number = played.second("halts/land1");
+    const stands: number = played.second("halts/stands");
+    assertNear(stands - landing, 1, "stop after one landing", 0.05);
+    assertNear(played.second("halts/end"), stands, "ends standing");
+    const left = played.frame("a", null, landing, "left").position;
+    const right = played.frame("a", null, landing).position;
+    assertNear(distanceOf(left, right), 0, "continuity at landing", 0.005);
+    const standing = played.pose("a", stands);
+    for (const side of ["left", "right"])
+      assertNear(standing(`${side}Sole`).position.y, 0, `${side} sole at rest`, 0.03);
+  });
+
+  test("a left landing brings the right foot alongside and keeps both feet down at rest", (): void => {
+    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const { played, errors } = drawActs({
+      bodies: [body], declarations: [declaration],
+      statements: [AutoMovieMotionRun.runAndStop({
+        id: "halts", from: STAGE_START, body: "a", by: "leg", steps: [STEPS[0]],
+        first: "left", leans: 0.35, lifts: 0.12, heels: true,
+      })],
+    });
+    const sites = ["leftHeel", "leftToePads", "leftSole", "rightHeel", "rightToePads", "rightSole"];
+    const landing = played.second("halts/land1");
+    const arriving = played.pose("a", landing, "left");
+    const heights = (pose: typeof arriving) => Object.fromEntries(sites.map((site) => [site, pose(site).position.y]));
+    const steps = ["land1", "slows", "closes", "stands"].map((name) => {
+      const second = name === "land1" ? landing : played.second(`halts/${name}`);
+      const left = name === "land1" ? arriving : played.pose("a", second, "left");
+      const right = played.pose("a", second, "right");
+      return { name, second, left: heights(left), right: heights(right), root: right(null).position };
+    });
+    const standing = steps[3]!;
+    const joins = distanceOf(arriving(null).position, steps[0]!.root);
+    const missed = played.report.statements.flatMap(({ statement, answers }) => answers
+      .filter(({ interval, outcome }) => interval.end >= standing.second && outcome.type !== "met")
+      .map(({ outcome, worst }) => ({ name: statement.path.join("/"), outcome, worst })));
+    const trace = JSON.stringify({ steps, missed, joins, errors });
+    assert.deepEqual(errors, [], trace);
+    assertNear(standing.second - landing, AutoMovieMotionRun.HALT, trace, 0.05);
+    assertNear(played.second("halts/end"), standing.second, trace);
+    assertNear(joins, 0, trace, 0.005);
+    for (const site of sites)
+      for (const side of ["left", "right"] as const)
+        assertNear(standing[side][site]!, 0, `${site} on the ${side}: ${trace}`, 0.03);
   });
 
   test("runHelpers declares a forefoot flight without adding time to the stride", (): void => {
