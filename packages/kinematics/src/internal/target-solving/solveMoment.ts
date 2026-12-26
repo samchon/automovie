@@ -113,7 +113,7 @@ export function solveMoment(
           new Set(bodies),
           new Set(),
           new Set(part.statements),
-          { staging, unknowns: part.unknowns },
+          { staging, reads, unknowns: part.unknowns },
         );
     const known: AutoMovieKinematicsPoseSolve.ISolved | null = masses.length === 0 && solids === null
       ? settleJoint({ staging, part, second: props.second, side: props.side, seconds: props.seconds, near: pose, ...weights })

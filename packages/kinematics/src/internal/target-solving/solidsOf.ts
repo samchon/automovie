@@ -1,5 +1,6 @@
 import type {
   IAutoMovieResolvedPart,
+  IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
@@ -12,7 +13,8 @@ import { bodyOfLink } from "../frame-owners/bodyOfLink";
  * A pose that moves neither side of a pair can do nothing for it, and its question then does not hold it.
  * When `scope` is given for one solved part, explicit clearance/inside `goal` pairs belonging to other
  * parts are excluded (so they never leak into `kept` separation rows), and kept pairs whose links are
- * unmovable by the part's unknowns are omitted.
+ * unmovable by the part's unknowns are omitted. A statement asks only those unknowns that it lets
+ * move, so a thing that a member stops at is not pushed out of its place by the member.
  *
  * @param all Number of the first link of each body, also of those that `solids` leaves out.
  * @param without Bodies whose pairs are left out whatever else they belong to.
@@ -26,34 +28,20 @@ export function solidsOf(
   scope?: ISolidsScope,
 ): Solids {
   if (solids === null) return null;
-  let movedByBody: Map<number, Uint8Array | null> | null = null;
-  if (scope !== undefined) {
-    movedByBody = new Map();
-    for (let i: number = 0; i < scope.unknowns.length; ++i) {
-      const { body, root, coordinates } = scope.unknowns[i]!;
-      if (root) {
-        movedByBody.set(body, null);
-        continue;
-      }
-      const existing = movedByBody.get(body);
-      if (existing === null) continue;
-      const rig = scope.staging.bodies[body]?.rig;
-      if (rig === undefined) continue;
-      const mask: Uint8Array = existing ?? new Uint8Array(rig.links.length);
-      for (let k: number = 0; k < coordinates.length; ++k) {
-        const coord = rig.coordinates[coordinates[k]!];
-        if (coord === undefined || coord.link < 0) continue;
-        const linkInfo = rig.links[coord.link];
-        if (linkInfo === undefined) continue;
-        const last: number = Math.min(linkInfo.last, rig.links.length - 1);
-        for (let l: number = coord.link; l <= last; ++l) mask[l] = 1;
-      }
-      movedByBody.set(body, mask);
-    }
-  }
-  const linkMoves = (body: number, globalLink: number): boolean => {
-    if (movedByBody === null) return bodies.has(body);
-    const entry = movedByBody.get(body);
+  // What a part may move of each statement, and under `null` what it may move at all.
+  const moved: Map<number | null, IMovedLinks> = new Map();
+  const movedFor = (statement: number | null): IMovedLinks => {
+    let known: IMovedLinks | undefined = moved.get(statement);
+    if (known === undefined)
+      moved.set(statement, known = movedLinks(
+        scope!.staging,
+        statement === null ? scope!.unknowns : commonUnknowns(scope!.unknowns, scope!.reads.statements[statement]!.may),
+      ));
+    return known;
+  };
+  const linkMoves = (statement: number | null, body: number, globalLink: number): boolean => {
+    if (scope === undefined) return bodies.has(body);
+    const entry = movedFor(statement).get(body);
     if (entry === undefined) return false;
     if (entry === null) return true;
     const start: number = all[body]!;
@@ -76,7 +64,7 @@ export function solidsOf(
     const bodyB: number = bodyOfLink(all, pair.b);
     const counts: boolean =
       (statement !== null && required.has(statement)) ||
-      ((linkMoves(bodyA, pair.a) || linkMoves(bodyB, pair.b)) &&
+      ((linkMoves(statement, bodyA, pair.a) || linkMoves(statement, bodyB, pair.b)) &&
         !without.has(bodyA) &&
         !without.has(bodyB));
     if (counts) {
@@ -94,8 +82,45 @@ export function solidsOf(
       };
 }
 
+/** The links of each body that some unknowns move. `null` stands for all of them. */
+function movedLinks(
+  { bodies }: ISolidsScope["staging"],
+  unknowns: ISolidsScope["unknowns"],
+): IMovedLinks {
+  const found: Map<number, Uint8Array | null> = new Map();
+  for (const { body, root, coordinates } of unknowns) {
+    if (root) {
+      found.set(body, null);
+      continue;
+    }
+    const existing = found.get(body);
+    if (existing === null) continue;
+    const { links, coordinates: own } = bodies[body]!.rig;
+    const mask: Uint8Array = existing ?? new Uint8Array(links.length);
+    for (const coordinate of coordinates) {
+      const { link } = own[coordinate]!;
+      if (link >= 0) mask.fill(1, link, links[link]!.last + 1);
+    }
+    found.set(body, mask);
+  }
+  return found;
+}
+
+/** The unknowns that two lists share. */
+function commonUnknowns(
+  own: ISolidsScope["unknowns"],
+  others: ISolidsScope["unknowns"],
+): ISolidsScope["unknowns"] {
+  return own.flatMap(({ body, root, coordinates }) => others.flatMap((other) => other.body !== body ? [] : [{
+    body, root: root && other.root, coordinates: coordinates.filter((one) => other.coordinates.includes(one)),
+  }]));
+}
+
+type IMovedLinks = ReadonlyMap<number, Uint8Array | null>;
+
 interface ISolidsScope {
   readonly staging: Pick<IAutoMovieResolvedStaging, "bodies" | "statements">;
+  readonly reads: Pick<IAutoMovieResolvedReads, "statements">;
   readonly unknowns: readonly IAutoMovieResolvedPart.IUnknown[];
 }
 

@@ -257,6 +257,61 @@ describe("solidsAt", (): void => {
     assert.ok(Math.abs(jaw - 0.02) <= 0.0021, `closed=${jaw}`);
   });
 
+  test.each([
+    // Something else places a block that is held whole, so no goal turns it. One that may turn is left out by name.
+    { holds: "whole", hold: {}, limit: {} },
+    { holds: "by its middle", hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } }, limit: { roots: [] } },
+  ] as const)("a jaw that alone gives way goes out of a block that is held $holds, and the block stays", ({ holds, hold, limit }): void => {
+    const level = (y: number) => ({ place: { position: { x: 0, y, z: 0 }, rotation: STILL } });
+    const entered: Set<number> = new Set();
+    // The jaw stands above the middle of the block and 5 mm in it, so a turn of the block would let it out as well.
+    const timed: ITimed = timeStaging({
+      ...TRIAL_SETTING, id: `gives-way-${holds}`, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, end: atMoment("end"),
+      bodies: [
+        placeBody("vice", VICE, { ...level(0.06), values: [{ of: "left", value: 0.015 }] }, true),
+        placeBody("block", BLOCK, level(0)),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 1),
+        {
+          type: "relation", id: "held", during: spanOf(atMoment("begin")), meet: "frames", lead: 1, hold,
+          a: { type: "world" }, b: { type: "body", body: "block", frame: "box" },
+        },
+        {
+          type: "meeting", id: "solid", during: spanOf(atMoment("begin")),
+          a: { bodies: ["vice"], only: [{ body: "vice", part: "leftJaw" }] }, b: { bodies: ["block"] }, law: { type: "solid", depth: 0, moves: "a" },
+        },
+        {
+          type: "goal", id: "closes", when: spanOf(atMoment("begin")), by: [{ body: "vice", of: "left" }], ...limit,
+          aim: {
+            type: "measure", within: { most: 0 },
+            measure: { type: "clearance", a: { bodies: ["vice"], only: [{ body: "vice", part: "leftJaw" }] }, b: { bodies: ["block"] } },
+          },
+        },
+      ],
+    });
+    const base = layBase(timed);
+    assert.ok(base.success, JSON.stringify(base));
+    const solved = solveSecond({
+      ...timed,
+      passes: {
+        ...timed.passes,
+        solvePose: (unit, asked) => {
+          if (asked.solids !== null && asked.solids.pairs.length > 0) for (const { body } of asked.part.unknowns) entered.add(body);
+          return timed.passes.solvePose(unit, asked);
+        },
+      },
+    }, {
+      unit: "gives-way", second: 1, pieces: base.value.pieces, stated: () => false, solved: [],
+      open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }, { body: 1, root: true, coordinates: new Int32Array(0) }],
+    });
+    assert.ok(solved.success, JSON.stringify(solved));
+    const [vice, block] = [0, 1].map((body) => solved.value.pose.bodies.find((one) => one.body === body)!);
+    assert.ok(Math.abs(vice!.values[0]! - 0.02) <= 0.0011, `the jaw at ${vice!.values[0]}`);
+    assert.ok(Math.abs(block!.root.rotation.w) >= 1 - 1e-9, `the block turned to ${JSON.stringify(block!.root)}`);
+    assert.deepEqual([...entered], [0], "only the jaw is asked to give way");
+  });
+
   for (const mode of ["shared-margin", "explicit-margin", "second-carried-link"] as const) {
     test(`carried payload retains clearance against fixed obstacle (${mode})`, (): void => {
       const carrierRig: IAutoMovieRig = {

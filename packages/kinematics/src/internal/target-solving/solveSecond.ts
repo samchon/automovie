@@ -16,7 +16,6 @@ import { readPose } from "../frame-moving/readPose";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { bodyOfLink } from "../frame-owners/bodyOfLink";
 import { followDelays } from "../frame-owners/followDelays";
-import { linksOfPart } from "../frame-owners/linksOfPart";
 import type { ILocked } from "../joint-keeping/ILocked";
 import type { IStated } from "../joint-keeping/IStated";
 import type { followTies } from "../joint-keeping/followTies";
@@ -43,6 +42,7 @@ import type { IPoseSolids } from "./IPoseSolids";
 import { approachOf } from "./approachOf";
 import { clearEntry } from "./clearEntry";
 import { openOwnMoment } from "./openOwnMoment";
+import { prepareCarriedMoves } from "./prepareCarriedMoves";
 import { solidsAt } from "./solidsAt";
 import { solveMoment } from "./solveMoment";
 
@@ -262,6 +262,7 @@ export function solveSecond(
     staging,
     reads,
     active,
+    openForOrder,
     carriedHolders,
     solids,
     near,
@@ -552,17 +553,18 @@ function expandCarriedOpen(
 }
 
 /**
- * Keep a carrying relation in `solvePose` rows whenever its carried body is read by another
- * active statement, an explicit solid statement, or a global clearance pair that lies within
- * clearance margin at `near` or `guess` — except when the paired link rides rigidly inside the
- * carrier's `holder.on` subtree (e.g., fingers closing on a held object in the same hand), where
- * moving `holder.on` or its ancestors shifts both identically.
+ * Keep a carrying relation in `solvePose` rows whenever another active statement lets its holders
+ * move for the carried body, or a global clearance pair lies within clearance margin at `near` or
+ * `guess` — except when the paired link rides rigidly inside the carrier's `holder.on` subtree
+ * (e.g., fingers closing on a held object in the same hand), where moving `holder.on` or its
+ * ancestors shifts both identically. Any other carried body follows its holder without a solve.
  */
 function carriedRows(
   passes: ITimed["passes"],
   staging: ITimed["staging"],
   reads: ITimed["reads"],
   active: Int32Array,
+  open: readonly IAutoMovieResolvedPart.IUnknown[],
   carried: ReadonlyMap<number, { readonly relation: number; readonly holder: IBodyHolder }>,
   solids: IPoseSolids | null,
   near: IAutoMovieResolvedPose,
@@ -573,7 +575,6 @@ function carriedRows(
     carriedBody: number,
     otherBody: number,
     otherLocalLink: number,
-    strict: boolean = false,
   ): boolean => {
     if (otherBody < 0 || otherLocalLink < 0) return false;
     const seen: Set<number> = new Set();
@@ -587,83 +588,22 @@ function carriedRows(
       if (otherBody === bearer) {
         const bearerLink = staging.bodies[bearer]!.rig.links[holderLink];
         if (bearerLink === undefined) return false;
-        return strict
-          ? otherLocalLink > holderLink && otherLocalLink <= bearerLink.last
-          : otherLocalLink >= holderLink && otherLocalLink <= bearerLink.last;
+        return otherLocalLink >= holderLink && otherLocalLink <= bearerLink.last;
       }
       at = bearer;
     }
     return false;
   };
-  const isBearerSubtreeRelativeGoal = (
-    resolved: ITimed["staging"]["statements"][number],
-    readStmt: ITimed["reads"]["statements"][number],
-    carriedBody: number,
-  ): boolean => {
-    const { statement, sets } = resolved;
-    if (
-      statement.type !== "goal" ||
-      statement.roots !== undefined ||
-      statement.aim.type !== "measure" ||
-      (statement.aim.measure.type !== "clearance" &&
-        statement.aim.measure.type !== "inside") ||
-      sets.length < 2
-    )
-      return false;
-    const isBearerOfCarried = (body: number): boolean => {
-      const seen: Set<number> = new Set();
-      let at: number = carriedBody;
-      while (at >= 0 && !seen.has(at)) {
-        seen.add(at);
-        const info = carried.get(at);
-        if (info === undefined) return false;
-        if (info.holder.holder === body) return true;
-        at = info.holder.holder;
-      }
-      return false;
-    };
-    for (const { body, coordinates } of readStmt.may) {
-      if (body === carriedBody) {
-        if (coordinates.length > 0) return false;
-        continue;
-      }
-      if (!isBearerOfCarried(body)) return false;
-      const rig = staging.bodies[body]!.rig;
-      for (let k: number = 0; k < coordinates.length; ++k) {
-        const coord = rig.coordinates[coordinates[k]!];
-        if (
-          coord === undefined ||
-          !ridesOnBearerSubtree(carriedBody, body, coord.link, true)
-        )
-          return false;
-      }
-    }
-    for (let s: number = 0; s < 2; ++s) {
-      for (const part of sets[s]!.parts) {
-        if (part.body === carriedBody) continue;
-        const links = linksOfPart(staging.bodies[part.body]!.rig, part);
-        if (links.length === 0) return false;
-        for (let k: number = 0; k < links.length; ++k) {
-          if (!ridesOnBearerSubtree(carriedBody, part.body, links[k]!))
-            return false;
-        }
-      }
-    }
-    return true;
-  };
-
+  const takesAlong = prepareCarriedMoves(staging, carried, open);
   const coupled: Set<number> = new Set();
   for (let i: number = 0; i < active.length; ++i) {
     const statement: number = active[i]!;
     const resolved = staging.statements[statement]!;
     if (resolved.rank === null && resolved.statement.type !== "coupling")
       continue;
-    const readStmt = reads.statements[statement]!;
-    for (const { body } of readStmt.unknowns) {
+    for (const { body } of reads.statements[statement]!.unknowns) {
       const info = carried.get(body);
-      if (info === undefined || info.relation === statement) continue;
-      if (isBearerSubtreeRelativeGoal(resolved, readStmt, body)) continue;
-      coupled.add(body);
+      if (info !== undefined && info.relation !== statement && takesAlong(statement, body)) coupled.add(body);
     }
   }
   if (solids !== null && solids.solids.pairs.length > 0) {
@@ -689,8 +629,8 @@ function carriedRows(
         bCarried && !ridesOnBearerSubtree(b, a, localA);
       if (!coupleA && !coupleB) continue;
       if (statement !== null) {
-        if (coupleA) coupled.add(a);
-        if (coupleB) coupled.add(b);
+        if (coupleA && takesAlong(statement, a)) coupled.add(a);
+        if (coupleB && takesAlong(statement, b)) coupled.add(b);
       } else {
         globalCandidates.push({ pair, a, b, coupleA, coupleB });
       }
