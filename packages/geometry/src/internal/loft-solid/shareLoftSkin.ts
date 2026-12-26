@@ -39,7 +39,8 @@ const CROSSING = { from: 0.17, to: 0.34 } as const;
  * a fold that lies near it. Raised details need no such care, since a join only
  * adds to a body.
  *
- * What a difference takes away is no part of the body and keeps its share.
+ * What a difference takes away is no part of the body and keeps its share. A part that is
+ * laid over a body again, to cover what was cut from it, joins as wide as it did before.
  *
  * @param symmetric The composition is its own reflection across x = 0.
  * @reference [Implicit Blending Revisited](https://webhome.cs.uvic.ca/~blob/publications/ibr.pdf): the reach of a blend from the radius of the small details beside it
@@ -125,7 +126,10 @@ function settleSkin(
   // solid-angle summation.
   let baseOpen: ILoftBeside = { far: solid.detail, cell: solid.detail, width: 0, fold: 0 };
   const nearJoins: Parameters<typeof readLoftBeside>[0]["joins"][number][] = [];
-  for (const [other, { width, cutters: cuts }] of joins) {
+  // Where a skin stands twice, the widest of its joins is met first and counts.
+  for (const [other, { width, cutters: cuts }] of [...joins].sort(([, a], [, b]) => b.width - a.width)) {
+    // The part itself, laid over a body once more, is the same skin and takes no share from it.
+    if (other.solid === solid && isSameLoftFrame(other.frame, part.frame)) continue;
     const cell: number = Math.min(solid.detail, other.solid.detail);
     const span: number = Math.max(cell, width);
     if (span > baseOpen.far) baseOpen = { far: span, cell, width: 0, fold: 0 };
