@@ -633,6 +633,28 @@ describe("A recorded chain on a chain", (): void => {
     assert.deepEqual(spans((second) => V.create(0, 1, 0.2 * second), 0.05, 0.005), []);
   });
 
+  test("a found touch reports the two adjacent seconds when a finer clock cannot split them", (): void => {
+    const rig: IAutoMovieResolvedRig = admit(createChain([1]));
+    const recorded: IRecordedChain = straight((second) => V.create(0, 1 + second, 0), 1, { rate: 1, interpolation: "linear" });
+    const contact: IAutoMovieClipContact = touch({ type: "found", speed: 3, distance: 0.5, gap: 0, least: 0 }, {});
+    const answer = AutoMovieKinematicsClipFitting.fit({
+      ...recordChain(recorded), rig, body: "chain", from: { type: "instant", id: "start" },
+      map: mapOf([1], { contacts: [contact] }),
+      tolerance: { ...TOLERANCE, time: Number.EPSILON / 16 },
+    });
+    assert.ok(answer.success);
+    const spans = answer.value.report.contacts[0]!.spans;
+    assert.equal(spans.length, 1);
+    assert.equal(spans[0]!.start, 0);
+    assert.ok(Math.abs(spans[0]!.end - 0.5) <= Number.EPSILON);
+    assert.deepEqual(answer.warnings?.map(({ kind, segments }) => [kind, segments]), [
+      ["undecided", ["map", "contacts", 0, "when"]],
+    ]);
+    const [before, after] = answer.warnings![0]!.value as readonly [number, number];
+    assert.ok(before <= spans[0]!.end && spans[0]!.end <= after);
+    assert.ok(before < after && (before + after) / 2 === spans[0]!.end);
+  });
+
   test("simultaneous contact edges keep the same joint rate in every order", (): void => {
     const rig: IAutoMovieResolvedRig = admit(createChain([1], () => ({
       type: "axes", axes: [{ id: "bend", motion: "turn", direction: X, range: { least: -90, most: 90 }, rest: 0 }],

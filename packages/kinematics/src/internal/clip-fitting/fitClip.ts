@@ -201,8 +201,19 @@ export function fitClip(
   const spans: readonly IClipSpan[] = touches.flatMap((touch, contact) => {
     const { when } = touch.entry;
     const read = rated ? (second: number): Float64Array => seeAt(touch, readFrame(second, false)) : null;
-    return (when.type === "found" ? findContactSpans(when, first, see(touch, first), tolerance.time, read) : when.spans)
-      .map(({ start, end }) => ({ contact, during: { start: snap(start), end: snap(end) } }));
+    const intervals = when.type === "found"
+      ? findContactSpans(when, first, see(touch, first), tolerance.time, read, (before, after) => {
+          tell([clipFinding("warning", {
+            kind: "undecided",
+            segments: ["map", "contacts", contact, "when"],
+            value: [before, after],
+            expected: `A contact edge within ${tolerance.time} s`,
+            reason: `The midpoint between ${before} s and ${after} s rounds to an endpoint, so the edge is placed there.`,
+            fix: "State the contact span explicitly if the edge must lie at a particular second.",
+          })]);
+        })
+      : when.spans;
+    return intervals.map(({ start, end }) => ({ contact, during: { start: snap(start), end: snap(end) } }));
   });
   const frames: readonly IClipFrame[] = addClipSeconds(
     readFrame,
