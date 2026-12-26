@@ -863,7 +863,7 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
     );
   });
 
-  test("planted meet:'frames' footholds with locked tangential holds never emit kinetic slides, while open/bounded/surfaces contacts still slide", (): void => {
+  test("a contact whose level directions are held never slides while it drifts, and one that leaves them open or bounded does", (): void => {
     const floor = slab("floor", square(5), { id: "floor", friction: 0.61 });
     const foot = slab("foot", square(0.1), { id: "foot", friction: 0.61 });
     const knots: readonly number[] = [0, 0.5, 1.0];
@@ -940,10 +940,20 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
     });
     assert.ok((boundedSlide.slides?.length ?? 0) > 0);
 
-    // Surface contact (`meet: "surfaces"`) DOES trace kinetic slides.
-    const surfaceSlide = readFor("surfaces", {
-      turnX: { type: "held", value: 180 },
-    });
-    assert.ok((surfaceSlide.slides?.length ?? 0) > 0);
+    // Two surfaces whose level directions are held do not slip, so a drift that no round has
+    // repaired yet is no slide. The contact keeps its place, its static friction and its whole cone.
+    for (const level of [{}, { x: { type: "rested" }, z: { type: "held", value: 0 } }]) {
+      const drifting = readFor("surfaces", level);
+      assert.equal(drifting.slides, undefined);
+      assert.equal(drifting.moves, null);
+      assert.ok(Math.abs(drifting.at.friction! - 0.61) < 1e-12);
+    }
+
+    // The same surfaces with an open or a bounded level direction DO trace kinetic slides.
+    for (const x of [{ type: "open" }, { type: "bounded", least: -0.5, most: 0.5 }]) {
+      const sliding = readFor("surfaces", { x });
+      assert.ok((sliding.slides?.length ?? 0) > 0);
+      assert.notEqual(sliding.moves, null);
+    }
   });
 });

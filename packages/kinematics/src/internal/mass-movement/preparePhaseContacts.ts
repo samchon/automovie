@@ -392,22 +392,21 @@ export function preparePhaseContacts(
           }
         }
       }
-      // Only trace kinetic slides when the relation permits tangential motion:
-      // surface contacts may roll or skid, while frame contacts may slide only when `hold`
-      // leaves at least one direction with a non-zero tangential component free or time-varying.
-      // Planted frame contacts with constant tangential holds never physically slide; any
-      // tangential drift before span correction is an unrepaired residual, not kinetic friction.
+      // A contact may slide only where its `hold` leaves at least one direction with a non-zero
+      // tangential component free or time-varying, whether two frames or two surfaces meet. Two
+      // surfaces that are held do not slip, so a round one rolls. A tangential drift of a held
+      // contact is a miss of its statement that no round has repaired yet. It gives friction no
+      // direction, and the contact keeps its whole cone.
       const maySlide: boolean =
-        isSurfaces ||
-        (area.normal !== null &&
-          slidingLocalAxes.some((axis) => {
-            const worldAxis: Vector = Q.rotateVector(getAnchorRotation(), axis);
-            const normalPart: number = V.dot(worldAxis, area.normal!);
-            return (
-              V.length(V.addScaled(worldAxis, area.normal!, -normalPart)) >
-              OPEN_NORMAL_TOL
-            );
-          }));
+        area.normal !== null &&
+        slidingLocalAxes.some((axis) => {
+          const worldAxis: Vector = Q.rotateVector(getAnchorRotation(), axis);
+          const normalPart: number = V.dot(worldAxis, area.normal!);
+          return (
+            V.length(V.addScaled(worldAxis, area.normal!, -normalPart)) >
+            OPEN_NORMAL_TOL
+          );
+        });
       if (typeof found === "string")
         findings.push(
           ...refuseMass(
