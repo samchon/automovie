@@ -38,6 +38,11 @@ export function pressMaterials(
       told.push(createFinding(PRODUCER, "range", [pressure, most], "a pressure within the measured rows", `"${material.id}" was pressed with at most ${most} pascals and carries ${pressure} here. Its rows go on as steeply as before, and it gives way by ${depth} metres.`, "Measure it under a greater force, or let the load lie on a larger area."));
     return depth;
   }
+  // Without a load nothing gives way, whatever it is made of.
+  if (load > 0)
+    for (const [side, material] of materials.entries())
+      if (material === null)
+        told.push(createFinding(PRODUCER, "missing", side, "a material on each side", `Nobody states what the ${side === 0 ? "first" : "second"} side is made of. It is taken to give way by nothing under ${load} newtons.`, "Name the material of that side."));
   const [first, second] = materials;
   const depths: readonly [number, number] = [sink(first), sink(second)];
   return answerWith({

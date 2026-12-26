@@ -20,12 +20,12 @@ No module state. Each material is read by itself, so their order only swaps the 
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`pressMaterials.ts` now reports a `range` finding for a negative or non-finite force, while a `null` material still gives depth 0 with no finding (as callers depend on rigid undeclared sides producing no warning). Repair: decide whether absent materials should warn and update callers.
+`pressMaterials.ts` tells a negative or non-finite force and an area that is not above 0 as `range`, a pressure beyond the measured rows with the greatest measured one, and under a load each side whose material is `null` as `missing`. That side gives way by nothing. A side that is rigid on purpose has a material without rows and compliance, as `sinkContacts.ts` in kinematics gives a frame without a site.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsPressing.test.ts` covers pressure invariance, compliance, force/length/area/row dimensional rescaling, and `"range"` findings for negative/non-finite loads and zero area, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
+`src/services/AutoMoviePhysicsPressing.test.ts` covers pressure invariance, compliance, force/length/area/row dimensional rescaling, `"range"` findings for negative/non-finite loads and zero area, and `"missing"` for either or both sides without a material, but not for a rigid one or without a load.
 
 - satisfied: true

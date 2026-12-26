@@ -166,8 +166,13 @@ interface ISide {
   readonly frame: IAutoMovieResolvedFrame;
   readonly site: IAutoMovieRigSite | null;
   readonly surface: IAutoMovieRigSite["surface"] | null;
+
+  /** `null` where the site has a surface and nobody states what it is made of. */
   readonly material: IAutoMovieRigMaterial | null;
 }
+
+/** What a frame without a site is made of. It is a place and no matter, so nothing presses it in. */
+const RIGID: IAutoMovieRigMaterial = { id: "" };
 
 function sideOf(
   bodies: ITimed["staging"]["bodies"],
@@ -175,7 +180,7 @@ function sideOf(
 ): ISide {
   if (frame.type === "derived" && frame.rule.type === "offset")
     return sideOf(bodies, frame.of[0]!);
-  const none: ISide = { frame, site: null, surface: null, material: null };
+  const none: ISide = { frame, site: null, surface: null, material: RIGID };
   if (frame.type !== "fixed" || frame.body === -1 || frame.site === -1)
     return none;
   const { sites = [], materials = [] } = bodies[frame.body]!.rig.rig;

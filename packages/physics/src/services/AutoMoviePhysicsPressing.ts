@@ -9,7 +9,10 @@ import { pressMaterials } from "../internal/loose-simulation/pressMaterials";
 export namespace AutoMoviePhysicsPressing {
   /** One touch under a load. */
   export interface IProps {
-    /** Material of each side, or `null` for one that nobody states. */
+    /**
+     * Material of each side, or `null` for one that nobody states, which is told. A side that is
+     * rigid on purpose has a material without rows and without a compliance.
+     */
     readonly materials: readonly [
       IAutoMovieRigMaterial | null,
       IAutoMovieRigMaterial | null,
@@ -39,7 +42,8 @@ export namespace AutoMoviePhysicsPressing {
    * sleeper on a mattress and a wheel in snow are one reading each, and nothing of soil or filling is solved.
    *
    * @returns The depths. A load beyond the measured rows is told with the greatest measured pressure, and the rows go on as
-   *   steeply as before, up to the depth that nothing passes.
+   *   steeply as before, up to the depth that nothing passes. A side under a load whose material nobody states gives way
+   *   by nothing, with a warning.
    */
   export function press(
     props: IProps,

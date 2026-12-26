@@ -47,6 +47,21 @@ describe("How deep a load presses matter", (): void => {
     near(read.value.depths, [0.05, 0]);
   });
 
+  test("a side of which nobody states the matter is told under a load, and a rigid one is not", (): void => {
+    const told = (materials: AutoMoviePhysicsPressing.IProps["materials"], force: number): readonly unknown[] => {
+      const read = AutoMoviePhysicsPressing.press({ materials, force, area: 0.01 });
+      assert.ok(read.success);
+      near(read.value.depths, materials.map((one) => (one === sand && force > 0 ? 0.02 : 0)));
+      return (read.warnings ?? []).map(({ kind, value }) => [kind, value]);
+    };
+    const rigid: IAutoMovieRigMaterial = { id: "stone" };
+    assert.deepEqual(told([sand, null], 100), [["missing", 1]]);
+    assert.deepEqual(told([null, sand], 100), [["missing", 0]]);
+    assert.deepEqual(told([null, null], 100), [["missing", 0], ["missing", 1]]);
+    assert.deepEqual(told([sand, rigid], 100), []);
+    assert.deepEqual(told([sand, null], 0), []);
+  });
+
   test("refuses negative or non-finite load and rescales depths and stays by force and length units", (): void => {
     for (const bad of [-50, Number.POSITIVE_INFINITY]) {
       const read = press(bad, 0.01, rubber);
