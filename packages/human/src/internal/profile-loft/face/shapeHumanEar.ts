@@ -144,7 +144,9 @@ export function shapeHumanEar(
         previous = out;
         prior = gap;
         out += step;
-        if (out === previous || !Number.isFinite(out)) break;
+        // Detect overflow of the secant step before projecting another point.
+        if (out !== previous && Math.abs(out) < Infinity) continue;
+        break;
       }
       return best;
     }
