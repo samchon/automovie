@@ -312,15 +312,6 @@ describe("Using a stored compilation that goes on from another motion", (): void
     assert.deepEqual(kept.errors.map(({ kind, segments, value }) => [kind, segments, value]), [["range", ["continues", "second"], 5]]);
     accept(await open([slide(1)]).keep(storage, { continues: { ...before(1, 2), second: 2 } }), "restored");
   });
-
-  test("an earlier motion that cannot be read is told, and the staging is compiled without it", async (): Promise<void> => {
-    const { motion, second } = before(1, 2);
-    const damaged: IAutoMovieStagedMotion = { ...motion, orders: [] };
-    const kept: Kept = await open([slide(1)]).keep(createStorage(), { continues: { motion: damaged, second } });
-    assert.ok(!kept.success && kept.value !== null);
-    assert.equal(endOf(kept.value.compilation), 1);
-    assert.ok(kept.errors.every(({ kind, segments }) => kind === "damaged" && segments[0] === "continues"));
-  });
 });
 
 test("the engine's own compile of a barrier is restored to the last bit, and another angle is reached", async (): Promise<void> => {

@@ -5,11 +5,13 @@ import type {
   IAutoMovieStagingContinuation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMovieKinematicsMotionChecking, AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 
 /**
  * Read the state just before the second at which a staging goes on, and what is wrong with
- * the motion or the second that were handed over. Without a state nothing goes before.
+ * the second that was handed over. Without a state nothing goes before.
+ *
+ * The form of the motion was tested where it was written or loaded.
  */
 export function readJoin(continues: IAutoMovieStagingContinuation | undefined): {
   readonly state: IAutoMovieStagedState | null;
@@ -17,11 +19,8 @@ export function readJoin(continues: IAutoMovieStagingContinuation | undefined): 
 } {
   if (!continues) return { state: null, findings: [] };
   const { motion, second }: IAutoMovieStagingContinuation = continues;
-  const checked = AutoMovieKinematicsMotionChecking.check({ motion });
-  const read: IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState | null> =
-    checked.success
-      ? AutoMovieKinematicsMotionPlaying.state({ motion, second, side: "left" })
-      : { success: false, value: null, errors: checked.errors };
+  const read: IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState> =
+    AutoMovieKinematicsMotionPlaying.state({ motion, second, side: "left" });
   const findings: readonly Finding[] = [
     ...(read.success ? [] : read.errors),
     ...(read.warnings ?? []),
