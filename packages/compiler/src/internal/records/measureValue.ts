@@ -26,14 +26,18 @@ export function measureValue(
   const owners: Map<object, number> = new Map();
   const active: Set<object> = new Set();
   let bytes: number = 0;
+  let depth: number = 0;
 
   function visit(item: unknown): unknown {
     bytes += 8;
-    if (typeof item === "string") bytes += 2 * item.length;
-    if (typeof item === "bigint") bytes += 2 * String(item).length;
-    if (typeof item === "function" || typeof item === "symbol")
-      throw new TypeError("A compiler value cannot retain a function or symbol");
-    if (item === null || typeof item !== "object") return item;
+    if (typeof item !== "object") {
+      if (typeof item === "string") bytes += 2 * item.length;
+      else if (typeof item === "bigint") bytes += 2 * String(item).length;
+      else if (typeof item === "function" || typeof item === "symbol")
+        throw new TypeError("A compiler value cannot retain a function or symbol");
+      return item;
+    }
+    if (item === null) return item;
     if (store.handles.has(item))
       throw new Error("A query handle escaped its request");
     const kept: IKept | undefined = store.kept.get(item);
@@ -43,15 +47,25 @@ export function measureValue(
     }
     if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer)
       return visitBinary(item);
-    if (active.has(item)) throw new TypeError("Recursive compiler data");
-    active.add(item);
+    // Data that holds itself goes down without an end, so only what lies this deep is remembered.
+    const deep: boolean = ++depth > 32;
+    if (deep) {
+      if (active.has(item)) throw new TypeError("Recursive compiler data");
+      active.add(item);
+    }
     const own: unknown = Array.isArray(item)
       ? visitList(item)
       : item instanceof Map
         ? visitMap(item)
         : visitRecord(item);
-    active.delete(item);
+    if (deep) active.delete(item);
+    --depth;
     return own;
+  }
+
+  function count(item: number): number {
+    bytes += 8;
+    return item;
   }
 
   function visitBinary(item: ArrayBuffer | ArrayBufferView): unknown {
@@ -109,8 +123,10 @@ export function measureValue(
     if (prototype !== null && prototype !== Object.prototype)
       throw new TypeError("Expected plain compiler data");
     let own: Record<string, unknown> | undefined = detach ? {} : undefined;
-    for (const [name, part] of Object.entries(item)) {
-      const next: unknown = visit(part);
+    // Names alone, because a pair for each field of each corner of a mesh costs more than its visit.
+    for (const name of Object.keys(item)) {
+      const part: unknown = (item as Readonly<Record<string, unknown>>)[name];
+      const next: unknown = typeof part === "number" ? count(part) : visit(part);
       if (own !== undefined) {
         if (name === "__proto__")
           Object.defineProperty(own, name, {
