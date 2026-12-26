@@ -8,9 +8,9 @@ import type {
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { isSameFrame } from "../frame-moving/isSameFrame";
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { orderSeconds } from "../schedule-setting/orderSeconds";
 import { hasCurve } from "../staging-opening/hasCurve";
+import { bodiesOfPose } from "./bodiesOfPose";
 
 type IProps = AutoMovieKinematicsPoseSolve.IProps;
 
@@ -24,7 +24,7 @@ interface INarrowed {
   ) => AutoMovieKinematicsPoseSolve.ISolved;
 }
 
-/** Stands for a body that a question does not read, so that the others keep their numbers. */
+/** Stands for a body that a question does not read, so that the others keep their numbers until it is asked. */
 const UNREAD: IAutoMovieResolvedBody = {
   id: "",
   fixed: true,
@@ -50,8 +50,9 @@ const UNREAD: IAutoMovieResolvedBody = {
  * Leave out of a solve what it does not read.
  *
  * An answer is found again only when its whole question is the same. So a question holds the
- * statements of its part, the bodies that these read and the moments that they name, each
- * numbered among themselves. Another statement, body or moment then changes nothing in it.
+ * statements of its part, the bodies that these read and the moments that they name. Statements
+ * and moments are numbered among themselves here, and the bodies by `numberBodies` when it is
+ * asked. Another statement, body or moment then changes nothing in it.
  * Ranks count by their order alone, so they are numbered as well.
  *
  * Seconds count so too unless something in the question changes over time: a solve then asks only
@@ -109,19 +110,7 @@ export function narrowPose(props: IProps): INarrowed {
       ...(solids?.pairs ?? []).map(({ rank }) => rank),
     ]),
   ].sort((a, b) => a - b);
-  const bodies: ReadonlySet<number> = new Set([
-    ...part.unknowns.map(({ body }) => body),
-    ...masses.flatMap((mass) => [...mass.bodies]),
-    ...Array.from(solids?.first ?? [], (first, body) => (first === -1 ? -1 : body)).filter((
-      body,
-    ) => body !== -1),
-    ...asked.flatMap((one) => [
-      ...one.frames.flatMap(bodiesOfFrame),
-      ...one.bodies,
-      ...one.coordinates.map(({ body }) => body),
-      ...one.sets.flatMap(({ parts }) => parts.map(({ body }) => body)),
-    ]),
-  ]);
+  const bodies: ReadonlySet<number> = new Set(bodiesOfPose(props, asked));
 
   const statementIndex: Map<number, number> = new Map();
   for (let i: number = 0; i < statements.length; ++i)
