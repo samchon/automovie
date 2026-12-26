@@ -19,8 +19,8 @@ export function drawHumanTube(
   lay: IHumanLimbTube["at"] = tube.at,
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const { from, to } = tube.reach;
-  const rows: AutoMovieVector3Tuple[][] = placeHumanSketches(tube, turns, step, [from + CLOSE, to - CLOSE])
-    .map((place) => turns.map((turn) => lay(place, turn)));
+  const places: readonly number[] = placeHumanSketches(tube, turns, step, [from + CLOSE, to - CLOSE]);
+  const rows: AutoMovieVector3Tuple[][] = places.map((place) => turns.map((turn) => lay(place, turn)));
   const close = (place: number): AutoMovieVector3Tuple =>
     V.scale(
       turns.reduce<AutoMovieVector3Tuple>(
@@ -29,7 +29,7 @@ export function drawHumanTube(
       ),
       1 / turns.length,
     );
-  return { detail, rows, start: close(from), end: close(to) };
+  return { detail, rows, places, start: close(from), end: close(to) };
 }
 
 /** A round end is sketched up to this share of a bone before it closes in a point. */
