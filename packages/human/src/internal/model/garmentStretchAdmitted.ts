@@ -30,8 +30,9 @@ export function garmentStretchAdmitted(
     const grid: bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid(
       values,
     );
-    const scale: bigint = grid[0]! ** 2n;
-    const limit: bigint = (grid[0]! + grid[1]!) ** 2n;
+    const scale: bigint = grid[0]! * grid[0]!;
+    const extended: bigint = grid[0]! + grid[1]!;
+    const limit: bigint = extended * extended;
     function gram(first: number, last: number, a: number, b: number): bigint {
       let sum: bigint = 0n;
       for (let j: number = first; j < last; ++j)

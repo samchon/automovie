@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieModelProducts,
   IAutoMovieVector3,
@@ -89,7 +89,7 @@ function frame(
     origin,
   );
   const n: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(u, v);
-  const length: number = Math.hypot(n.x, n.y, n.z);
+  const length: number = AutoMovieGeometryMath.hypot(n.x, n.y, n.z);
   // Detects arithmetic overflow in triangle normal length.
   if (length <= 0 || length === Infinity) return undefined;
   return {

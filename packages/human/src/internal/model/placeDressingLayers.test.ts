@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
@@ -55,6 +56,114 @@ test("flat charts keep their material points and cannot overlap another layer", 
   assert.ok(!overlap.success);
   assert.equal(overlap.errors[0]!.kind, "uncertain");
 });
+
+for (const pitch of [-90, 90]) {
+  test(`a flat chart turns about X by ${pitch} degrees with its outward normal`, (): void => {
+    const tilted = { ...cut, placements: { panel: {
+      ...cut.placements.panel!, turn: { x: pitch, y: 0, z: 0 },
+    } } };
+    const raised = { ...layer, at: { x: 0, y: 0, z: 2 } };
+    const result = placeDressingLayers(surface, [raised], [tilted], {});
+    assert.ok(result.success);
+    const mesh = result.value[0]!.surface.mesh;
+    // A quarter turn sends +Y to ±Z and +Z to ∓Y. Allow binary64
+    // roundoff for the quaternion products and addition at metre scale.
+    const expected = [0, 0, 2, 1, 0, 2, 0, 0, pitch > 0 ? 3 : 1];
+    for (const [i, value] of expected.entries())
+      assert.ok(nclose(mesh.positions[i]!, value, 16 * Number.EPSILON));
+    for (const row of [0, 3, 6])
+      for (const [axis, value] of [0, pitch > 0 ? -1 : 1, 0].entries())
+        assert.ok(nclose(mesh.normals![row + axis]!, value, 16 * Number.EPSILON));
+  });
+}
+
+test("a chart turns in Y X Z order about its pivot before the wearer's left axis is applied", (): void => {
+  const turned = { ...cut, placements: { panel: {
+    pivot: { x: 1 / 4, y: 1 / 2 }, translation: { x: 1 / 2, y: -1 / 4, z: 1 / 8 },
+    turn: { y: 90, x: 90, z: 90 },
+  } } };
+  // Three quarter turns map the chart axes to -X and +Z. Its outer
+  // normal points up. Turning the support maps these axes to -Z and -X.
+  for (const direction of [-1, 1]) {
+    const wearer = {
+      ...surface, pairs: [["a", "b"]] as const,
+      joints: { a: { x: 0, y: 1, z: direction }, b: { x: 0, y: 0, z: -2 * direction } },
+    };
+    const result = placeDressingLayers(wearer, [{ ...layer, at: { x: 0, y: 0, z: 4 } }], [turned], {});
+    assert.ok(result.success);
+    const mesh = result.value[0]!.surface.mesh;
+    const x = direction * 3 / 8;
+    const z = 4 + direction * 3 / 4;
+    const expected = [x, -1 / 4, z, x, -1 / 4, z - direction, x - direction, -1 / 4, z];
+    // Allow accumulated binary64 roundoff of three turns at the 4 m origin.
+    for (const [i, value] of expected.entries()) {
+      assert.ok(nclose(mesh.positions[i]!, value, 32 * Number.EPSILON));
+      assert.ok(nclose(mesh.normals![i]!, i % 3 === 1 ? 1 : 0, 32 * Number.EPSILON));
+    }
+  }
+});
+
+for (const around of [undefined, "post", "missing"]) {
+  test(`a single panel uses its declared ring, request ${around ?? "none"}`, (): void => {
+    const compiler = new AutoMovieCompiler();
+    const corners = [
+      { x: -1 / 8, z: 1 / 16 }, { x: 1 / 8, z: 1 / 16 },
+      { x: 1 / 8, z: -1 / 16 }, { x: -1 / 8, z: -1 / 16 },
+    ];
+    const garment: IAutoMovieGarmentDeclaration = {
+      type: "garment", id: "strip", name: "strip", density: 1, spacing: 1 / 16, seams: [],
+      pieces: [{
+        id: "wrap", grain: { x: 0, y: 1 },
+        placement: { translation: { x: 0, y: 0, z: 1 / 2 }, ...(around && { around }) },
+        runs: [
+          { x: -1 / 4, y: -1 / 16 }, { x: 1 / 4, y: -1 / 16 },
+          { x: 1 / 4, y: 1 / 16 }, { x: -1 / 4, y: 1 / 16 },
+        ].map((from, i) => ({ id: "edge" + i, from, allowance: 0, opening: "rim" })),
+      }],
+    };
+    try {
+      const result = compiler.model.product({
+        type: "dressing", id: "cover",
+        wearer: {
+          type: "surface", joints: {},
+          positions: [-1 / 4, 1 / 4].flatMap((y) => corners.flatMap(({ x, z }) => [x, y, z])),
+          indices: [
+            0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7,
+            ...corners.flatMap((_, i) => {
+              const j = (i + 1) % 4;
+              return [i, j, j + 4, i, j + 4, i + 4];
+            }),
+          ],
+          rings: { post: {
+            points: corners.map((v) => ({ ...v, y: 0 })),
+            line: [-1 / 4, 1 / 4].map((y) => ({ x: 0, y, z: 0 })),
+            front: { x: 0, y: 0, z: 1 },
+          } },
+        },
+        layers: [{
+          id: layer.id, fabric: layer.fabric, clearance: layer.clearance,
+          at: { x: 0, y: 0, z: 0 }, garment, stretch: 1, color: "#123456",
+        }],
+      }, { type: "layers" });
+      const errors = result.success ? [] : result.errors;
+      assert.deepEqual(result.value?.map(({ id }) => id), ["patch"], JSON.stringify(errors));
+      const points = result.value![0]!.surface.mesh.positions;
+      const depth = points.filter((_, i) => i % 3 === 2);
+      if (around === "missing") {
+        assert.ok(!result.success);
+        assert.match(errors.map(({ reason }) => reason).join(), /ring.*missing/u);
+      } else {
+        assert.ok(result.success, JSON.stringify(errors));
+        // A strip twice as wide as the front of the post continues round
+        // its sides. The same strip with no ring stands flat in front.
+        if (around) assert.ok(Math.min(...depth) < Math.max(...depth));
+        else for (const z of depth) assert.ok(nclose(z, 1 / 2, Number.EPSILON));
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+}
 
 test("a head covering and both back layers name each branch crossing while remaining drawn", () => {
   const obstacle = (id: string, z: number) => ({
@@ -238,6 +347,7 @@ test("the solver meets a coarser skin and keeps its deviation as further clearan
   assert.deepEqual(support.wearer.joints, dense.joints);
   assert.deepEqual(support.wearer.rings, rings);
   assert.equal(support.clearance, layer.clearance + WEARER_DEVIATION);
+  assert.equal(support.deviation, WEARER_DEVIATION);
 });
 
 test("a dressing states how far the skin that bears its cloth leaves the drawn one", (): void => {
@@ -268,11 +378,15 @@ test("a dressing states how far the skin that bears its cloth leaves the drawn o
     const { warnings = [] } = placeDressingLayers(
       { positions, indices, joints: {} }, [layer, { ...layer, id: "outer" }], [folded, folded], {}, undefined, solver, [], deviation,
     );
-    return { vertices: support!.wearer.positions.length / 3, clearance: support!.clearance, warnings };
+    return {
+      vertices: support!.wearer.positions.length / 3, clearance: support!.clearance,
+      deviation: support!.deviation, warnings,
+    };
   }
   const [close, wide] = [place(0.00001), place(0.005)];
   assert.ok(close.vertices > wide.vertices, `${close.vertices} is not above ${wide.vertices}`);
   assert.deepEqual([close.clearance, wide.clearance], [layer.clearance + 0.00001, layer.clearance + 0.005]);
+  assert.deepEqual([close.deviation, wide.deviation], [0.00001, 0.005]);
   assert.deepEqual([close.warnings, wide.warnings], [[], []]);
   assert.equal(place(0).clearance, layer.clearance);
   // What is no distance is told once for the dressing, and the garments hang all the same.
@@ -506,7 +620,7 @@ test("dressing scenes draw the solids of a layer at their sites, each with its o
   assert.deepEqual(scene.materials.map(({ id }) => id), ["layer.patch/stud"]);
   // The first corner of the patch lies at z = 1, and the stud 1 cm out of it.
   const { x, y, z } = scene.parts[1]!.transform!.translation;
-  assert.ok(Math.hypot(x, y, z - 1.01) < 1e-9);
+  assert.ok(AutoMovieGeometryMath.hypot(x, y, z - 1.01) < 1e-9);
   // Closing a stop carries the solid to that stop's place on the cloth.
   const travelling: typeof patch = {
     ...worn,
@@ -526,7 +640,7 @@ test("dressing scenes draw the solids of a layer at their sites, each with its o
     body: [], layers: [travelling], coverage: [], report: null,
   });
   const top = shut.parts[1]!.transform!.translation;
-  assert.ok(Math.hypot(top.x, top.y - 1, top.z - 1.01) < 1e-9);
+  assert.ok(AutoMovieGeometryMath.hypot(top.x, top.y - 1, top.z - 1.01) < 1e-9);
 });
 
 test("dressing scenes keep static skin and garment meshes separate and detach draw colours", (): void => {

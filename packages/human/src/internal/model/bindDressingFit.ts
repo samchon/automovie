@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryGarment, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -15,11 +15,13 @@ import type {
 import { garmentWearerRows } from "../garment-wearer/garmentWearerRows";
 import { bounds } from "./bounds";
 import { branchClearance } from "./branchClearance";
+import { garmentBranchMargins } from "./garmentBranchMargins";
 import { garmentStretchAdmitted } from "./garmentStretchAdmitted";
 import { garmentSurfaceBinding } from "./garmentSurfaceBinding";
 import { humanFinding } from "./humanFinding";
 import { prepareDressingCoverage } from "./prepareDressingCoverage";
 import { readRigidMotion } from "./readRigidMotion";
+import { requiresGarmentDrape } from "./requiresGarmentDrape";
 import { separated } from "./separated";
 
 /**
@@ -103,12 +105,12 @@ export function bindDressingFit(
       layer.positions.slice(),
   );
   const limits = worn.map(({ declared: layer, cut }) => ({
-    clearance: layer.clearance, thickness: layer.fabric.thickness, stretch: layer.stretch,
+    clearance: layer.clearance, stretch: layer.stretch,
+    thickness: AutoMovieGeometryGarment.measureThickness(cut.topology!, cut.pattern, layer.fabric.thickness),
     fabric: structuredClone(layer.fabric),
-    sewn: cut.holds.length > 0 || cut.topology!.seams.length > 0 ||
-      cut.pattern.panels.length > 1,
+    sewn: requiresGarmentDrape(cut, cut.topology!),
     flat: structuredClone(cut.topology!),
-    held: cut.holds.map(({ opening }) => opening),
+    held: AutoMovieGeometryGarment.heldParticles(cut, cut.topology!).map(({ particle }) => particle),
     fastened: new Set(layer.fastened),
   }));
   const indices = limits.map(({ flat }) =>
@@ -141,11 +143,11 @@ export function bindDressingFit(
       bindingErrors[index] = carrier.errors.map(({ reason }) => reason);
       return undefined;
     }
-    const { clearance, thickness, stretch, flat: { flat, particles, closures = [], overlays = [], rims }, fastened, held } = limits[index]!;
+    const { clearance, thickness, stretch, flat: { flat, particles, closures = [], overlays = [] }, fastened, held } = limits[index]!;
     const bound = carrier.value.bind({
-      positions: gather(chart, index), indices: indices[index]!, clearance,
+      positions: gather(chart, index), indices: indices[index]!, clearance, thickness,
       flat: limits[index]!.flat.indices.map((row) => flat[row]!), stretch,
-      held: rims.flatMap((rim) => rim.particles.filter((_, i) => held.includes(rim.names[i]!))),
+      held,
       ties: [
         ...closures.filter(({ id }) => fastened.has(id)).map((
           { left, right },
@@ -154,7 +156,8 @@ export function bindDressingFit(
       ],
       under: limits.slice(0, index).map((lower, i) => ({
         positions: gather(charts[i]!, i), indices: indices[i]!,
-        clearance: (lower.thickness + thickness) / 2,
+        thickness: lower.thickness,
+        clearance: AutoMovieGeometryMath.midpoint(lower.thickness.base, thickness.base),
       })),
     });
     if (!bound.success) {
@@ -195,6 +198,7 @@ export function bindDressingFit(
     : undefined;
   const obstacles = wearer.obstacles?.length && charts.length ? structuredClone(wearer.obstacles) : undefined;
   const faces = obstacles && topology.map(({ indices }) => [...indices]);
+  const margins = obstacles && limits.map(({ clearance, thickness }) => garmentBranchMargins(clearance, thickness));
   interface IChecked {
     report: IAutoMovieGarmentStretchFit.IReport;
     boxes: readonly IAutoMovieSoftBounds[];
@@ -281,7 +285,7 @@ export function bindDressingFit(
       for (const [i, layer] of topology.entries()) {
         const reasons = inspect({
           positions: buffers[i]!, indices: faces![i]!, normals: null, uvs: null, skin: null,
-        }, boxes[i]!, limits[i]!.clearance);
+        }, boxes[i]!, margins![i]!);
         for (const reason of reasons) findings.push(layer.name + ": " + reason);
       }
       return snapshot;
@@ -371,7 +375,7 @@ export function bindDressingFit(
         for (let i: number = 0; i < chart.length; ++i)
           buffer[i] = chart[i]! + delta[i %
           3]!;
-      } else if (motion && limits[index]!.sewn) motion(chart, buffer);
+      } else if (motion) motion(chart, buffer);
       else {
         const binding = bind(index);
         const beneath: Float64Array[] = [];
@@ -396,22 +400,25 @@ export function bindDressingFit(
         );
       }
       const box: IAutoMovieSoftBounds = bounds(buffer);
-      const overlap = !separated(box, body, limit.clearance) || boxes.some(
-        (other: IAutoMovieSoftBounds, i: number): boolean =>
-          !separated(box, other, (limits[i]!.thickness + limit.thickness) / 2),
-      );
+      const under: IAutoMovieGarmentSolver.IObstacle[] = [];
+      for (let i = 0; i < index; ++i) {
+        const lower = limits[i]!.thickness;
+        if (separated(box, boxes[i]!, AutoMovieGeometryMath.midpoint(lower.maximum, limit.thickness.maximum)))
+          continue;
+        if (!solver) return refuse("Overlapping bounds require a clearance solver.");
+        const positions = welded(i);
+        if (!positions) return tear(i);
+        under.push({
+          positions, indices: indices[i]!, thickness: lower,
+          clearance: AutoMovieGeometryMath.midpoint(lower.base, limit.thickness.base),
+        });
+      }
+      const overlap = under.length > 0 ||
+        !separated(box, body, Math.max(limit.clearance, limit.thickness.maximum / 2));
       if (overlap || (solver && (!translation || limit.sewn))) {
         if (!solver) return refuse("Overlapping bounds require a clearance solver.");
         const pose = welded(index);
         if (!pose) return tear(index);
-        const under: IAutoMovieGarmentSolver.IObstacle[] = [];
-        for (let i = 0; i < index; ++i) {
-          const clearance = (limits[i]!.thickness + limit.thickness) / 2;
-          if (separated(box, boxes[i]!, clearance)) continue;
-          const positions = welded(i);
-          if (!positions) return tear(i);
-          under.push({ positions, indices: indices[i]!, clearance });
-        }
         const clear = solver.prepareClearance({
           support: {
             wearer: { ...neutral, positions: skin },
@@ -419,6 +426,7 @@ export function bindDressingFit(
             clearance: limit.clearance,
           },
           under,
+          thickness: limit.thickness,
           indices: indices[index]!,
           count: limit.flat.masses.length,
         });
@@ -433,11 +441,10 @@ export function bindDressingFit(
       contacts: IAutoMovieGarmentStretchFit.IContact[],
     ): IAutoMovieGarmentStretchFit.IReport | undefined {
       const beneath: {
-        inner: string | null; thickness: number; measure: ReturnType<IAutoMovieGarmentSolver["prepareGap"]>;
+        inner: string | null; measure: ReturnType<IAutoMovieGarmentSolver["prepareGap"]>;
       }[] = [
         {
           inner: null,
-          thickness: 0,
           measure: solver.prepareGap({
             inner: { positions: skin, indices: neutral.indices },
             solid: true,
@@ -450,19 +457,20 @@ export function bindDressingFit(
         const surface: IAutoMovieGarmentSolver.ISurface = {
           positions,
           indices: indices[i]!,
+          thickness,
         };
         const outer: string = topology[i]!.name;
-        for (const { inner, thickness: under, measure } of beneath) {
+        for (const { inner, measure } of beneath) {
           const { distance, at } = measure(surface);
           contacts.push({
             inner,
             outer,
-            gap: distance - (thickness + under) / 2,
+            gap: distance,
             at,
           });
         }
         if (i + 1 < limits.length)
-          beneath.push({ inner: outer, thickness, measure: solver.prepareGap({ inner: surface, solid: false }) });
+          beneath.push({ inner: outer, measure: solver.prepareGap({ inner: surface, solid: false }) });
       }
       return undefined;
     }
