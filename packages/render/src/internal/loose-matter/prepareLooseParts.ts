@@ -296,6 +296,8 @@ function prepareMatter(
   }
   const scratchPoint: THREE.Vector3 = new THREE.Vector3();
   let hereBuffer: Float32Array = new Float32Array(0);
+  /** The motion whose points the geometry shows, while it is shown. */
+  let drawnBy: IReader | undefined;
   const cordRadius: number =
     loose.type === "cord"
       ? loose.flat?.thickness !== undefined
@@ -363,6 +365,7 @@ function prepareMatter(
       }
       if (!points || !isDrawn) {
         reader.carry(null, null);
+        drawnBy = undefined;
         return;
       }
       if (hereBuffer.length < points.length)
@@ -371,13 +374,17 @@ function prepareMatter(
         hereBuffer.length === points.length
           ? hereBuffer
           : hereBuffer.subarray(0, points.length);
-      movedInto(points, toBody, scratchPoint, here);
+      const movedOn: boolean = movedInto(points, toBody, scratchPoint, here);
       const cells: Uint32Array | null = learned === undefined ? raw : learned;
       const pointCount: number = here.length / 3;
       const found: ITopologyState | undefined = learned === undefined ? undefined : reader.known.get(cells);
       const state: ITopologyState | undefined = found?.count === pointCount ? found : undefined;
-      reader.carry(here, state ? cells : undefined);
-      if (made !== cells || count !== pointCount || active !== state) build(cells, here, state);
+      const cut: boolean = made !== cells || count !== pointCount || active !== state;
+      // Matter that rests is drawn already, and so is everything that lies on it.
+      const rests: boolean = !movedOn && !cut && drawnBy === reader;
+      drawnBy = reader;
+      if (!rests) reader.carry(here, state ? cells : undefined);
+      if (cut) build(cells, here, state);
       if (model) {
         mesh.castShadow = model.castShadow;
         mesh.receiveShadow = model.receiveShadow;
@@ -392,6 +399,7 @@ function prepareMatter(
         mesh.castShadow = true;
         mesh.receiveShadow = true;
       }
+      if (rests) return;
       const { position, normal }: THREE.NormalBufferAttributes = mesh.geometry.attributes;
       surface.place(here, position!.array as Float32Array, normal!.array as Float32Array);
       if (capsuleRecord !== null && loose.type === "cord") {
@@ -515,15 +523,26 @@ function plainMaterial(
   return material;
 }
 
-/** Points in other axes, writing into a caller-owned output buffer. */
+/**
+ * Points in other axes, writing into a caller-owned output buffer.
+ *
+ * @returns Whether a number of the buffer changed.
+ */
 function movedInto(
   points: ArrayLike<number>,
   by: THREE.Matrix4,
   scratch: THREE.Vector3,
   out: Float32Array,
-): void {
-  for (let first: number = 0; first < points.length; first += 3)
+): boolean {
+  let changed: boolean = false;
+  for (let first: number = 0; first < points.length; first += 3) {
+    const x: number = out[first]!;
+    const y: number = out[first + 1]!;
+    const z: number = out[first + 2]!;
     scratch.fromArray(points, first).applyMatrix4(by).toArray(out, first);
+    changed ||= out[first] !== x || out[first + 1] !== y || out[first + 2] !== z;
+  }
+  return changed;
 }
 
 /** Points in other axes. */

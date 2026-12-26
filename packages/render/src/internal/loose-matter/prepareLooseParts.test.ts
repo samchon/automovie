@@ -296,6 +296,24 @@ describe("prepareLooseParts", (): void => {
     assert.deepEqual([flag.visible, cloth.visible], [true, false]);
   });
 
+  test("uploads a sheet that rests once, and again when it moves, comes back or the object moves under it", (): void => {
+    const { object, flag }: ReturnType<typeof drawnFlag> = drawnFlag();
+    const parts: ILooseParts = prepareLooseParts({ object, parts: new Map([["flag", flag]]) }, rigOf(FLAG), new THREE.Matrix4());
+    const cloth: THREE.Mesh = matterOf(object, "flag");
+    const uploads = (...points: readonly number[]): number => {
+      parts.write({ loose: [Float32Array.from(points)], cells: [null] });
+      return (cloth.geometry.getAttribute("position") as THREE.BufferAttribute).version;
+    };
+    const hung: readonly number[] = [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1];
+    assert.equal(uploads(...hung), 1);
+    for (let frame: number = 0; frame < 60; ++frame) assert.equal(uploads(...hung), 1);
+    assert.equal(uploads(...hung.slice(0, 11), 2), 2);
+    parts.write({ loose: [new Float32Array(0)], cells: [null] });
+    assert.equal(uploads(...hung.slice(0, 11), 2), 3);
+    object.position.set(1, 0, 0);
+    assert.equal(uploads(...hung.slice(0, 11), 2), 4);
+  });
+
   test("keeps the texture of the points of a cut that was prepared, and names one that was not", (): void => {
     const { object, flag }: ReturnType<typeof drawnFlag> = drawnFlag();
     const parts: ILooseParts = prepareLooseParts({ object, parts: new Map([["flag", flag]]) }, rigOf(FLAG), new THREE.Matrix4());
