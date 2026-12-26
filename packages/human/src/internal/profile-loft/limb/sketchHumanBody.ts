@@ -195,7 +195,9 @@ export function sketchHumanBody(
     const { sole, parts } = sketchHumanFoot(own, body, ankle, told, drawing);
     return { told, parts, leg: { ...drawLeg(leg, tapes, ankle, sole, detail, step), half: leg.girdle } };
   });
-  const torso: ISketch = drawTrunk(trunk, detail, step);
+  // The throat meets the breastbone and the nape the back at an angle. Between two sketches a straight line would cut it off.
+  const angles: number[] = trunkForm.stations.flatMap(({ place, corner }) => (corner ? [place] : [])).sort((a, b) => a - b);
+  const torso: ISketch = drawTrunk(trunk, detail, step, undefined, angles);
   const limbs = sides.map((_, side) => {
     const a = upper.length === 1 ? 0 : side;
     const b = lower.length === 1 ? 0 : side;
@@ -248,11 +250,14 @@ function backArc(trunk: ISketch, waist: number, neck: number): number {
   return length;
 }
 
-/** @param range Places between which the trunk is drawn. Without it the whole trunk is. */
-function drawTrunk(trunk: IHumanLimbTube, detail: number, step: number, range?: readonly [number, number]): ISketch {
+/**
+ * @param range Places between which the trunk is drawn. Without it the whole trunk is.
+ * @param angles Places above the hip, upwards, at which the whole trunk has a sketch of its own.
+ */
+function drawTrunk(trunk: IHumanLimbTube, detail: number, step: number, range?: readonly [number, number], angles: readonly number[] = []): ISketch {
   const turns: number[] = Array.from({ length: HALF }, (_, i) => -90 + 180 * i / (HALF - 1));
   const { from, to, root } = trunk.reach;
-  const places: readonly number[] = range ? placeHumanSketches(trunk, turns, step, range) : placeAcross(trunk, turns, step, [from, to], [root]);
+  const places: readonly number[] = range ? placeHumanSketches(trunk, turns, step, range) : placeAcross(trunk, turns, step, [from, to], [root, ...angles]);
   const rows: AutoMovieVector3Tuple[][] = places.map((place) => {
     const left: AutoMovieVector3Tuple[] = turns.map((turn, i) => {
       const [x, y, z]: AutoMovieVector3Tuple = buryHumanEnd(trunk, place, turn, KEPT.trunk);

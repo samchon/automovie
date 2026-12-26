@@ -107,9 +107,9 @@ function widthOf(head: IHumanSkinSketch): number {
 
 /** How far a section of one part lies to the left, and behind and before on the median line. */
 function extentOf(cut: readonly (readonly [side: number, forward: number])[]): IExtent | null {
-  if (!cut.length) return null;
-  // Each part has a row of points on the median line.
+  // Each part has a row of points on the median line. The first ring of the head leans, and a level through its rim alone meets that line nowhere.
   const depths: number[] = cut.filter(([x]) => Math.abs(x) < 1e-6).map(([, z]) => z);
+  if (!depths.length) return null;
   return { side: Math.max(...cut.map(([x]) => x)), back: Math.min(...depths), front: Math.max(...depths) };
 }
 
