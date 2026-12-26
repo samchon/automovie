@@ -1,11 +1,12 @@
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieRig } from "@automovie/interface";
+import type { AutoMovieCompilerSide, IAutoMovieRig, IAutoMovieStagingAimMeasure, IAutoMovieStagingGoal } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 import { test } from "vitest";
 
 import { layBase } from "../root-carrying/layBase";
 import { acceptStaged } from "../test/acceptStaged";
+import { drawRig } from "../test/drawRig";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -129,20 +130,28 @@ test("a named end moves only the connected joints while the support stays", (): 
   }
 });
 
+/** Ask how far the tip of an arm hangs below its hinge, which only a search over poses can answer. */
+const hang = (
+  id: string,
+  when: IAutoMovieStagingGoal["when"],
+  within: IAutoMovieStagingAimMeasure["within"],
+): IAutoMovieStagingGoal => ({
+  type: "goal", id, when,
+  aim: {
+    type: "measure", within,
+    measure: { type: "distance", from: TRIAL_WORLD, to: onBody("arm", "tip"), along: { x: 0, y: -1, z: 0 } },
+  },
+});
+
 test("a held measure repeats one pose question until its input or bound changes", (): void => {
-  const goal = goalOnValue({ id: "bend", at: atMoment("middle"), body: "arm", of: "h0", axis: "turn", value: 20, spread: 0 });
-  assert.ok(goal.aim.type === "measure");
-  const rising = { keys: [{ at: atMoment("middle"), value: 20 }, { at: atMoment("end"), value: 40 }] };
-  for (const least of [20, rising]) {
+  const rising = { keys: [{ at: atMoment("middle"), value: 0.34 }, { at: atMoment("end"), value: 0.64 }] };
+  for (const least of [0.34, rising]) {
     withTimed({
       ...TRIAL_SETTING, id: "hold", end: atMoment("end"),
       bodies: [placeBody("arm", createReachRig("arm", ["x"], 1, 0), {}, true)],
       statements: [
         momentAt("begin", 0), momentAt("middle", 1), momentAt("end", 2),
-        {
-          ...goal, when: { type: "interval", from: atMoment("middle"), to: null },
-          aim: { ...goal.aim, within: { least } },
-        },
+        hang("low", { type: "interval", from: atMoment("middle"), to: null }, { least }),
       ],
     }, (timed) => {
       const { pieces } = acceptStaged(layBase(timed));
@@ -191,7 +200,7 @@ test("equal measures at separate moments keep their own pose records", (): void 
       momentAt("begin", 0),
       ...moments.flatMap((id, index) => [
         momentAt(id, index + 1),
-        goalOnValue({ id: id + "Goal", at: atMoment(id), body: "arm", of: "h0", axis: "turn", value: 20, spread: 0 }),
+        hang(id + "Goal", { type: "moment", at: atMoment(id) }, { least: 0.34, most: 0.34 }),
       ]),
     ],
   }, (timed) => {
@@ -249,7 +258,7 @@ test("a hinge at its stop can leave inward only on a one-sided solve", (): void 
 
 test("placing a carried root depends on the holder alone across independent solves", (): void => {
   const results = [];
-  for (const moves of [false, true]) for (const count of [0, 2, 4]) {
+  for (const rated of [true, false]) for (const moves of [false, true]) for (const count of [0, 2, 4]) {
     const names = Array.from({ length: count }, (_, i) => "other" + i);
     const carrier = count === 4 ? "crane" : "arm";
     const length = count === 4 ? 2 : 1;
@@ -313,6 +322,9 @@ test("placing a carried root depends on the holder alone across independent solv
       open: bodies.flatMap((body, index) => body === load ? [] : [
         { body: index, root: false, coordinates: Int32Array.of(0) },
       ]),
+      ...(rated ? {} : { near: { bodies: staging.bodies.map(({ rig }, body) => ({
+        body, root: TRIAL_ORIGIN, values: new Float64Array(rig.coordinates.length), rates: null, velocity: null,
+      })) } }),
     }));
     const { x, y, z } = knot.pose.bodies.find(({ body }) => body === carried)!.root.position;
     near(x, moves ? length : 0, TRIAL_SETTING.tolerance.distance, "carried x");
@@ -320,13 +332,54 @@ test("placing a carried root depends on the holder alone across independent solv
     near(z, moves ? 0 : length, TRIAL_SETTING.tolerance.distance, "carried z");
     assert.deepEqual(knot.parts.flatMap(({ answers }) => answers.map(({ outcome }) => outcome.type)),
       Array.from({ length: count + Number(moves) }, () => "met"));
-    results.push({ count, moves, work });
+    // Without its rate a joint takes its own value without a question. So no load has to stand before it moves.
+    const [solves, places]: readonly [number, number] = rated ? [count + Number(moves), 1 + Number(moves)] : [0, 1];
+    results.push({ count, moves, rated, solves, places, work });
   }
   // One declared lead needs one read of its value and at most one presence check.
   // An independent solve cannot change the frames that place the load.
-  assert.ok(results.every(({ count, moves, work }) =>
-    work.before + work.ordering <= 2 && work.solves === count + Number(moves) &&
-    work.placements <= 1 + Number(moves) && work.sweeps <= 1 + Number(moves)), JSON.stringify(results));
+  assert.ok(results.every(({ solves, places, work }) =>
+    work.before + work.ordering <= 2 && work.solves === solves &&
+    work.placements <= places && work.sweeps <= places), JSON.stringify(results));
+});
+
+test("a load stays where it is while a search moves another branch than the one that bears it", (): void => {
+  const placed = ["l4", "l2"].map((bearer) => {
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "branches", end: atMoment("end"),
+      bodies: [
+        placeBody("tree", drawRig([-1, 0, 1, 0, 3]), {}, true),
+        placeBody("load", createBlockRig({ id: "load", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] })),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 1),
+        { type: "relation", id: "held", during: spanOf(atMoment("begin")),
+          meet: "frames", a: onBody("tree", bearer), b: onBody("load"), lead: 1 },
+        { type: "goal", id: "lean", when: { type: "moment", at: atMoment("end") }, aim: {
+          type: "measure", within: { least: 0.5, most: 0.5 },
+          measure: { type: "distance", from: TRIAL_WORLD, to: onBody("tree", "l4"), along: { x: 0, y: 0, z: 1 } },
+        } },
+      ],
+    });
+    const { pieces } = acceptStaged(layBase(timed));
+    let sweeps: number = 0;
+    const knot = acceptStaged(solveSecond({
+      ...timed, passes: {
+        ...timed.passes,
+        sweepTree: (props) => {
+          if (props.pose.body === 1) ++sweeps;
+          return timed.passes.sweepTree(props);
+        },
+      },
+    }, {
+      unit: "lean", second: 1, pieces, solved: [], stated: () => true,
+      open: [{ body: 0, root: false, coordinates: Int32Array.of(2, 3) }],
+    }));
+    assert.deepEqual(knot.parts.flatMap(({ answers }) => answers.map(({ outcome }) => outcome.type)), ["met"]);
+    near(knot.pose.bodies[1]!.root.position.z, bearer === "l4" ? 0.5 : 0, TRIAL_SETTING.tolerance.distance, bearer);
+    return sweeps;
+  });
+  assert.ok(placed[1]! < placed[0]!, `${placed[1]} sweeps beside the search and ${placed[0]} on its branch`);
 });
 
 test("solving independent hinges cannot move an offset grip a second time", (): void => {
