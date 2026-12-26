@@ -33,6 +33,9 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 /** How far inside the near edge a loose sheet is pinched unless stated, metres. */
 const PINCH: number = 0.02;
 
+/** Uncoated paper scatters light evenly. Estimated. */
+const UNCOATED: number = 0.9;
+
 function createSheet(
   params: AutoMovieArchetypePaper.ISheetParams,
   seed: number | undefined,
@@ -53,6 +56,7 @@ function createSheet(
         id: "sheet",
         shape: { type: "box", width, height: thickness, depth: length },
         color: colors.paper,
+        roughness: UNCOATED,
         ...sheetOf(sheet, "z", ["grip"]),
       },
     ],
@@ -116,8 +120,13 @@ function createMap(
     name: STATIONERY_DRAW_NAMES.map,
     draw: drawStationery("map", fixed, seed),
     parts: [
-      { id: "map", shape, color: colors.paper },
-      ...folds.map(({ part }) => ({ id: part, shape, color: colors.folded })),
+      { id: "map", shape, color: colors.paper, roughness: UNCOATED },
+      ...folds.map(({ part }) => ({
+        id: part,
+        shape,
+        color: colors.folded,
+        roughness: UNCOATED,
+      })),
     ],
     connections: [
       { parent: { part: null }, child: { part: "map", align: { y: "min" } } },

@@ -16,6 +16,18 @@ import { declareDeviceEdgeButton } from "./declareDeviceEdgeButton";
 import { declareDeviceGrips } from "./declareDeviceGrips";
 import { deviceOutline } from "./deviceOutline";
 
+/** Bead-blasted aluminium of the frame and its key. This and the finishes below are estimates. */
+const BLASTED: number = 0.45;
+
+/** Polished glass, and the display behind it. */
+const POLISHED: number = 0.05;
+
+/** The matt glass of the back. */
+const ETCHED: number = 0.4;
+
+/** The openings of the receiver and the microphone. */
+const MESH: number = 0.7;
+
 /**
  * A metal frame between two plates of glass, standing on its bottom edge with
  * the front toward `+Z`: the display and the receiver on the front plate, the
@@ -102,15 +114,21 @@ export function declarePhone(
     ...header,
     name: "smartphone",
     parts: [
-      extrudedPart("body", deviceOutline(build.corner, { "x-max": key }), frame, colors.frame),
-      extrudedPart("glass", deviceOutline(build.corner), plate, colors.glass),
-      extrudedPart("back", deviceOutline(build.corner), plate, colors.back, [
-        circleOutline(lensRadius, { x: lensX, y: scaled(lens.y - 0.5, height) }),
-      ]),
+      {
+        ...extrudedPart("body", deviceOutline(build.corner, { "x-max": key }), frame, colors.frame),
+        roughness: BLASTED,
+      },
+      { ...extrudedPart("glass", deviceOutline(build.corner), plate, colors.glass), roughness: POLISHED },
+      {
+        ...extrudedPart("back", deviceOutline(build.corner), plate, colors.back, [
+          circleOutline(lensRadius, { x: lensX, y: scaled(lens.y - 0.5, height) }),
+        ]),
+        roughness: ETCHED,
+      },
       // Its rim stands clear of the opening's flat sides.
-      roundPart("lensGlass", scaled(lens.glass, lensRadius), plate, colors.lens),
-      ...key.parts,
-      ...marks.map(({ part }) => part),
+      { ...roundPart("lensGlass", scaled(lens.glass, lensRadius), plate, colors.lens), roughness: POLISHED },
+      ...key.parts.map((part) => ({ ...part, roughness: BLASTED })),
+      ...marks.map(({ part }, index) => ({ ...part, roughness: index === 0 ? POLISHED : MESH })),
     ],
     connections: [
       placeAt("body", { y: middle }),

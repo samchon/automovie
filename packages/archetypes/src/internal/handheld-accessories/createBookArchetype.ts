@@ -42,13 +42,16 @@ export function createBookArchetype(
     offset: { y: { operator: "*", left: 0.5, right: leaf } },
   } as const;
   const upright = { out: { x: 0, y: 0, z: 1 } } as const;
-  const sheets = [
-    boxPart<StationeryDrawDimension>("backCover", width, cover, length, colors.cover),
-    boxPart<StationeryDrawDimension>("back", width, pages, length, colors.pages),
-    boxPart<StationeryDrawDimension>("leaf", width, leaf, length, colors.pages),
-    boxPart<StationeryDrawDimension>("front", width, pages, length, colors.pages),
-    boxPart<StationeryDrawDimension>("frontCover", width, cover, length, colors.cover),
-  ];
+  const sheets = ([
+    ["backCover", cover, "cover"],
+    ["back", pages, "pages"],
+    ["leaf", leaf, "pages"],
+    ["front", pages, "pages"],
+    ["frontCover", cover, "cover"],
+  ] as const).map(([part, thick, look]) => ({
+    ...boxPart<StationeryDrawDimension>(part, width, thick, length, colors[look]),
+    roughness: FINISH[look],
+  }));
   return {
     type: "model", location, id: id ?? "stationery",
     name: STATIONERY_DRAW_NAMES.book,
@@ -153,3 +156,6 @@ export function createBookArchetype(
 
 /** Estimated thickness of a paperback's cover, metres. */
 const COVER: number = 0.0003;
+
+/** A laminated card cover and uncoated pages. Estimated. */
+const FINISH = { cover: 0.4, pages: 0.9 } as const;

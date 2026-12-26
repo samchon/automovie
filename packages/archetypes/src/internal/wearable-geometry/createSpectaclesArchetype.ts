@@ -25,6 +25,9 @@ type Affordance = AutoMovieArchetypeSpectacles.Affordance;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
+/** A polished acetate frame, coated lenses and silicone pads. Estimated. */
+const FINISH = { frame: 0.25, lens: 0.05, pads: 0.5 } as const;
+
 /**
  * The two sides. `back` is how many thicknesses behind the front each hinge
  * stands: the left temple folds first and the right one lies behind it.
@@ -114,12 +117,14 @@ export function createSpectaclesArchetype(
                 depth: thickness,
               },
               color: colors.frame,
+              roughness: FINISH.frame,
               surface: "plastic",
             },
             {
               id: lens,
               shape: { type: "extrusion", outer: lensOutline, depth: half },
               color: colors.lens,
+              roughness: FINISH.lens,
               opacity: opacities.lens,
             },
             {
@@ -129,6 +134,7 @@ export function createSpectaclesArchetype(
                 radii: { x: half, y: scaled(0.5, quantity("padHeight")), z: half },
               },
               color: colors.pads,
+              roughness: FINISH.pads,
               opacity: opacities.pads,
             },
             {
@@ -150,6 +156,7 @@ export function createSpectaclesArchetype(
                 },
               },
               color: colors.frame,
+              roughness: FINISH.frame,
             },
             {
               id: temple,
@@ -167,6 +174,7 @@ export function createSpectaclesArchetype(
                 ),
               },
               color: colors.frame,
+              roughness: FINISH.frame,
               surface: "plastic",
             },
           ] satisfies Node<IAutoMovieModelElement>[],
@@ -186,6 +194,7 @@ export function createSpectaclesArchetype(
           },
         },
         color: colors.frame,
+        roughness: FINISH.frame,
         surface: "plastic",
       },
     ],

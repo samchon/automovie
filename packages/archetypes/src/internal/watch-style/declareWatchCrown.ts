@@ -45,6 +45,8 @@ export function declareWatchCrown(left: boolean, color: string): {
         },
       },
       color,
+      // Steel dulled by its fine knurl. Estimated.
+      roughness: 0.4,
       surface: "steel",
     },
     joint: {

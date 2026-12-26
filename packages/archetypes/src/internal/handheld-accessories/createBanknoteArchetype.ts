@@ -36,6 +36,8 @@ export function createBanknoteArchetype(
           depth: quantity("width"),
         },
         color: colors.note,
+        // Printed cotton paper, sized but not coated. Estimated.
+        roughness: 0.85,
         ...sheetOf(params.sheet, "x", ["grip"]),
       },
     ],

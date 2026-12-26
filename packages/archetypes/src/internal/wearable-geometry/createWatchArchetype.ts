@@ -51,6 +51,8 @@ export function createWatchArchetype(
           depth: caseLength,
         },
         color: colors.case,
+        // Polished metal round a glass. Estimated.
+        roughness: 0.2,
       },
       ...(crown === null ? [] : [crown.part]),
       ...hands.parts,
