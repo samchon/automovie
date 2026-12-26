@@ -67,7 +67,13 @@ test("a chain of coupled hinges needs a standing leader only when no base leads 
   const small: IChain = read(4, true);
   const large: IChain = read(8, true);
   const unled: IChain = read(8, false);
-  assert.deepEqual(read(8, true, true).result, large.result);
+  const reversed: IChain = read(8, true, true);
+  assert.deepEqual(reversed.result, large.result);
+  // In whatever order the couplings stand, each is asked when what leads it gets known.
+  const [shorter, longer]: readonly [IChain, IChain] = [read(16, true, true), read(32, true, true)];  assert.ok(
+    longer.reads - shorter.reads <= 2.25 * (shorter.reads - reversed.reads),
+    `${reversed.reads}, ${shorter.reads} and ${longer.reads} coupling reads`,
+  );
   assert.ok(unled.reads > large.reads);
   assert.ok(large.reads <= 2 * small.reads, `${small.reads} to ${large.reads} coupling reads`);
 });

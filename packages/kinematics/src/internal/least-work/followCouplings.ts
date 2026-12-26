@@ -49,9 +49,8 @@ export function followCouplings(
     one,
     tolerance,
   );
-  // Coordinates whose movement is known, and couplings that were not used yet.
+  // Coordinates whose movement is known.
   const known: Set<number> = new Set(named);
-  const left: Set<IAutoMovieResolvedRig.ICoupling> = new Set(rig.couplings);
 
   const follow = (
     coupling: IAutoMovieResolvedRig.ICoupling,
@@ -139,12 +138,38 @@ export function followCouplings(
         ];
   };
 
+  // Whether a coupling can be followed changes only when one of its coordinates gets known.
+  const { couplings } = rig;
+  const ties: Map<number, number[]> = new Map();
+  for (const [index, coupling] of couplings.entries())
+    for (const one of couplingCoordinates(rig, coupling)) {
+      const own: number[] | undefined = ties.get(one);
+      if (own === undefined) ties.set(one, [index]);
+      else own.push(index);
+    }
+  const left: Set<number> = new Set(couplings.keys());
+  const asked: Set<number> = new Set(left);
+  let next: number = 0;
+  const learn = (one: number): void => {
+    known.add(one);
+    for (const index of ties.get(one) ?? [])
+      if (left.has(index)) {
+        asked.add(index);
+        next = Math.min(next, index);
+      }
+  };
+  const led = couplings.flatMap((coupling, index) =>
+    listLedCoordinates({ couplings: [coupling] }).map((one) => ({ ...one, index })),
+  );
+  let waiting: number = 0;
+
   while (left.size > 0) {
-    let used: IAutoMovieResolvedRig.ICoupling | undefined;
-    for (const coupling of left) {
-      const followed: IFollowed | null = follow(coupling);
+    // The first coupling in the order of the rig that can be followed goes first.
+    for (; next < couplings.length; ++next) {
+      if (!asked.delete(next)) continue;
+      const followed: IFollowed | null = follow(couplings[next]!);
       if (followed === null) continue;
-      used = coupling;
+      left.delete(next);
       const starts = ([, own]: IFollowed[number]): number => (own instanceof Float64Array
         ? own[0]!
         : readKnot(own, life.start, "right").value[0]!);
@@ -162,20 +187,20 @@ export function followCouplings(
           joints.still[one] = starts(part);
           joints.coordinates[one] = own instanceof Float64Array ? null : own;
         }
-      for (const [one] of followed) known.add(one);
-      break;
-    }
-    if (used !== undefined) {
-      left.delete(used);
-      continue;
+      for (const [one] of followed) learn(one);
+      // What was learned may lead one that stands before this one.
+      --next;
     }
     // Where nothing leads any more, a leader that nothing moves stands where it is.
-    const standing: number | undefined = listLedCoordinates({ couplings: [...left] })
-      .filter(({ follower }): boolean => !known.has(follower))
-      .flatMap(({ leaders }): readonly number[] => leaders)
-      .find((leader: number): boolean => !known.has(leader));
+    let standing: number | undefined;
+    for (; waiting < led.length && standing === undefined; ++waiting) {
+      const { index, follower, leaders } = led[waiting]!;
+      if (left.has(index) && !known.has(follower)) standing = leaders.find((leader: number): boolean => !known.has(leader));
+    }
     if (standing === undefined) break;
-    known.add(standing);
+    // The same follower may wait for another leader.
+    --waiting;
+    learn(standing);
   }
   return joints;
 }
