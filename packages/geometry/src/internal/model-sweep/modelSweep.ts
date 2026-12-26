@@ -8,15 +8,16 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieGeometryPhysicsGjkTypes } from "../../physics/collision/AutoMovieGeometryPhysicsGjkTypes";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { admitModelSolid } from "../model-runtime/admitModelSolid";
-import { modelSolidCore } from "../model-runtime/modelSolidCore";
 import type { modelState } from "../model-runtime/modelState";
 import type { poseModel } from "../model-runtime/poseModel";
 import { posedPartSolids } from "../model-runtime/posedPartSolids";
+import type { prepareModelCores } from "../model-runtime/prepareModelCores";
 import { compose } from "../rigid-transforms/transform/compose";
+import type { ISeparationCore } from "../shape-separation/ISeparationCore";
+import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore";
 import type { ISweepPair } from "./ISweepPair";
 import type { ISweepRoot } from "./ISweepRoot";
 import { advanceSweep } from "./advanceSweep";
@@ -30,13 +31,13 @@ import { sweepSeparated } from "./sweepSeparated";
 /**
  * Find the first contact on the way between two states. Boxes that one hinge or slide
  * carries are solved exactly. Every other solid, chain of joints and bent transmission,
- * and each pair whose exact roots cannot be told apart, is advanced by its certified gap.
+ * and each pair whose exact roots cannot be told apart, is advanced by its gap.
  *
  * An end past its stop is told and swept as asked. An obstacle that cannot be read and a
  * moving part without a collider are told and left out.
  */
 export function modelSweep(
-  record: IModelRecord, request: IAutoMovieModelSweepRequest,
+  record: IModelRecord, cores: ReturnType<typeof prepareModelCores>, request: IAutoMovieModelSweepRequest,
   state: ReturnType<typeof modelState>, pose: ReturnType<typeof poseModel>, issues: ModelIssues,
 ): IAutoMovieModelSweepSample {
   type State = IAutoMovieModelReader.IState;
@@ -47,14 +48,14 @@ export function modelSweep(
   /** The box around each readable obstacle, with its place in the request. */
   const obstacles: (readonly [number, IAutoMoviePhysicalShapeBox])[] = [];
   /** What an advanced pair is measured against, by the place in the request. */
-  const cores: AutoMovieGeometryPhysicsGjkTypes.ISolid[] = [];
+  const solids: (IAutoMoviePhysicalShape | null)[] = [];
   for (const [i, obstacle] of request.obstacles.entries()) {
     const read = issues.attempt(producer, ["obstacles", i], () => {
       const solid: IAutoMoviePhysicalShape = admitModelSolid(obstacle);
-      return { box: sweepEnclosure(solid), core: modelSolidCore(solid) };
+      return { box: sweepEnclosure(solid), solid };
     });
     if (read) obstacles.push([i, read.box]);
-    cores.push(read?.core ?? { points: [], radius: 0 });
+    solids.push(read?.solid ?? null);
   }
   const clear: IAutoMovieModelSweepSample = {
     type: "sweep",
@@ -198,7 +199,7 @@ export function modelSweep(
     return order === undefined || order < 0 || (order === 0 && pair.part < winner);
   }).map(([pair]) => pair);
   const met = rest.length
-    ? advanceSweep(record, pose, moments, rest, cores, exact?.phase ?? 1)
+    ? advanceSweep(record, cores, pose, moments, rest, placeObstacles(rest), exact?.phase ?? 1)
     : null;
   if (
     !met ||
@@ -215,6 +216,12 @@ export function modelSweep(
     return state(request[key], (segments, reason, value) =>
       issues.tell(producer, "range", [key, ...segments], reason, value),
     );
+  }
+
+  /** Prepare the obstacles that these pairs name. */
+  function placeObstacles(pairs: readonly ISweepPair[]): readonly (ISeparationCore | null)[] {
+    const named: Set<number> = new Set(pairs.map(({ obstacle }) => obstacle));
+    return solids.map((solid, i) => solid && named.has(i) ? prepareSeparationCore(solid) : null);
   }
 
   /** Read an exact answer, or nothing where the arithmetic cannot certify one. */

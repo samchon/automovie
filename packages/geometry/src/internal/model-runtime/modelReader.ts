@@ -45,6 +45,7 @@ import { posedMesh } from "./posedMesh";
 import { posedParts } from "./posedParts";
 import { posedPoint } from "./posedPoint";
 import { posedSolids } from "./posedSolids";
+import { prepareModelCores } from "./prepareModelCores";
 import { siteFrame } from "./siteFrame";
 import { splitModel } from "./splitModel";
 
@@ -105,6 +106,7 @@ export function modelReader(
   }
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
+  const cores: ReturnType<typeof prepareModelCores> = prepareModelCores(record);
   type RestFinding = readonly [
     readonly (string | number)[],
     string,
@@ -240,7 +242,7 @@ export function modelReader(
       const lost = (field: string) => (reason: string, id: string): void =>
         told.tell("model.reader", "reference", [field], reason, id);
       if (request.type === "sweep")
-        return modelSweep(record, request, state, pose, told);
+        return modelSweep(record, cores, request, state, pose, told);
       if (request.type === "repose") {
         const contacts = new Map(Object.entries(request.contacts));
         const affordances = record.model.affordances.map((a) => {
@@ -363,7 +365,7 @@ export function modelReader(
         case "gap":
           return {
             type: "gap",
-            metres: modelGap(record, posed, request, told),
+            metres: modelGap(record, cores, posed, request, told),
           };
         case "distance":
         case "crossings": {
@@ -468,7 +470,7 @@ export function modelReader(
         case "cavity":
           if (!sites.has(request.id))
             throw new RangeError(`Unprepared site ${request.id}`);
-          return modelCavity(record, posed, resolved, request, told);
+          return modelCavity(record, cores, posed, resolved, request, told);
       }
     }
   }
