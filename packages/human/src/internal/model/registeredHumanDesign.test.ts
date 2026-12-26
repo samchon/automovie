@@ -87,6 +87,8 @@ describe("an asymmetric design through the public wearer, posed skin and detache
     posed = wearer(true);
     assert.equal(count("human.boundSkin"), 1);
     assert.equal(count("human.skinArchive"), 0);
+    // A fitting stance reads the live joints. Its pose supplies the frames.
+    assert.equal(posed.frames, undefined);
     const span = ({ joints }: typeof posed): number =>
       V.distance(joints.rightHand!, joints.rightLowerArm!);
     // The same rigid segment in the native and posed frames, in metres.

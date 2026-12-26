@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryMeshReduction as Reduction,
-  AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
@@ -33,6 +32,7 @@ import { attachRegisteredSkinTopology } from "../skin-rig/attachRegisteredSkinTo
 import { bindRegisteredHumanSkin } from "../skin-rig/bindRegisteredHumanSkin";
 import { registeredBodyMesh } from "../skin-rig/registeredBodyMesh";
 import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
+import { registeredHumanWearerLandmarks } from "../skin-rig/registeredHumanWearerLandmarks";
 import { restoreHumanSkin } from "../skin-rig/restoreHumanSkin";
 import { trimHumanSkin } from "../skin-rig/trimHumanSkin";
 import { humanFinding } from "./humanFinding";
@@ -226,17 +226,7 @@ export function installModelSkin(
       if (!result.success) return result;
       const { mesh, skeleton, bind } = result.value;
       const rig = registeredHumanSkinRig(skeleton, bind, input.identity);
-      const joints: IRegisteredWearer["neutral"]["joints"] = Object.fromEntries(
-        rig.skeleton.bones.map(({ bone }) => {
-          const [x, y, z] = rig.jointPositions.get(bone)!;
-          return [bone, { x, y, z }];
-        }),
-      );
-      // A point keeps its place in the bone from the skin to every pose, so
-      // the way back from the bone is the bone's own frame in this skin.
-      const frames: IRegisteredWearer["neutral"]["frames"] = Object.fromEntries(
-        rig.skeleton.bones.map(({ bone }) => [bone, Rigid.inverse(rig.bindings.get(bone)!.inverseBind)]),
-      );
+      const { joints, frames } = registeredHumanWearerLandmarks(rig);
       const { leftUpperLeg: left, rightUpperLeg: right } = joints;
       const orientation: IRegisteredWearer["neutral"]["orientation"] = Object.fromEntries(
         (["hips", "spine", "chest", "upperChest"] as const)
