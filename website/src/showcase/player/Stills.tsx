@@ -6,7 +6,11 @@ import { type ReactElement, useState } from "react";
 import type { IInspection } from "../runtime/draw";
 import styles from "./showcase.module.css";
 
-export const capture = ["automovie", "capture", "--module", "src/showcase/subjects/index.ts"] as const;
+/** Launch the checked-out CLI with the website as its production root. */
+export const capture = [
+  "./node_modules/.bin/ttsx.ps1", "--no-plugins", "-P", "../packages/cli/tsconfig.json",
+  "../packages/cli/src/bin.ts", "capture", "--module", "src/showcase/subjects/index.ts",
+] as const;
 
 interface IProps {
   readonly id: string;
@@ -73,7 +77,8 @@ export function Stills(props: IProps): ReactElement {
   return (
     <details>
       <summary>Capture stills</summary>
-      <p>Generate PowerShell commands for the website directory. Each round uses the delivery camera and two orthographic views.</p>
+      <p>Run these PowerShell commands from the website directory of a Windows checkout with workspace dependencies installed.</p>
+      <p>Each round uses the delivery camera and two orthographic views.</p>
       <div className={styles.beats}>
         <button type="button" onClick={() => plan("current")}>Use this frame</button>
         <button type="button" onClick={() => plan("review")}>Plan the full review</button>
