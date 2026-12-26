@@ -154,9 +154,12 @@ describe("Ends that hold each other or a thing", (): void => {
   });
 
   test("a thing that nobody holds stays where it is, and the pull that misses is told", (): void => {
-    const { middle, bars, told } = pulls("unheld");
+    const { middle, bars, told, played } = pulls("unheld");
     for (const bar of bars) assertNear(distanceOf(bar, middle), 0, "nothing moves it");
-    for (const index of [0, 1]) assert.ok(told.some((one) => one.startsWith("missed at") && one.includes(`moves/way/arrives${index}`)), told.join("\n"));
+    // A place is a wish unless the author requires it, so its answer tells the 0.1 m that are missing and no error does.
+    const missing = played.report.statements.flatMap(({ statement, answers }) => answers.flatMap(({ outcome }) =>
+      outcome.type === "met" ? [] : [[statement.path.join("/"), outcome.type === "nearest" ? outcome.remains.value.toFixed(3) : outcome.type]]));
+    assert.deepEqual([told, missing], [[], [["moves/way/arrives0", "0.100"], ["moves/way/arrives1", "0.100"]]]);
   });
 
   test("two ends that lock a thing between them tell what their joints cannot do", (): void => {
