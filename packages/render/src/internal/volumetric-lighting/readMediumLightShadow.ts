@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { FittedSunShadow } from "../environment-lighting/FittedSunShadow";
 import type { ILightKind } from "../light-kinds/ILightKind";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isWebGLCubeRenderTarget } from "../three-kinds/isWebGLCubeRenderTarget";
 import type { IMediumLightShadow } from "./IMediumLightShadow";
 
@@ -29,6 +30,8 @@ export function readMediumLightShadow(
   if (kind.faces === 6 && moments) return null;
   const texture: THREE.Texture | null = moments ? map.texture : depth;
   if (texture === null) return null;
+  // The caster of a panel is a light of its own beneath it.
+  if (caster !== light) updateWorldPlacement(caster);
   return {
     kind:
       kind.faces === 6

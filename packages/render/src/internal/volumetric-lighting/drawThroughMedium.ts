@@ -32,7 +32,7 @@ export function drawThroughMedium(
   renderer: Pick<THREE.WebGLRenderer, "render">,
   scene: THREE.Scene,
   camera: THREE.Camera,
-  march: () => IFilmHaze | null,
+  march: (shown?: readonly THREE.Object3D[]) => IFilmHaze | null,
   shown?: readonly THREE.Object3D[],
 ): void {
   const late: Set<THREE.Material> = new Set();
@@ -43,7 +43,7 @@ export function drawThroughMedium(
           if (takesHaze(material)) late.add(material);
   if (late.size === 0) {
     renderer.render(scene, camera);
-    march();
+    march(shown);
     return;
   }
 
@@ -55,7 +55,7 @@ export function drawThroughMedium(
     (_: THREE.Object3D, one: THREE.Material): boolean => !late.has(one),
     (): void => gl.render(scene, camera),
   );
-  const haze: IFilmHaze | null = march();
+  const haze: IFilmHaze | null = march(shown);
   if (haze === null) throw new Error("The media of a scene were not marched");
   for (const material of late) {
     const patch: IAutoMovieRenderMaterialShaderPatch =
