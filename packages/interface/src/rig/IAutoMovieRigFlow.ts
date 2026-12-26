@@ -18,7 +18,7 @@ export interface IAutoMovieRigFlow {
 
   /**
    * Share of critical damping with which it settles on the surface of a fluid. At 1 it follows the
-   * surface without a swing. Absent, a quarter.
+   * surface without a swing. Absent, a quarter is assumed.
    *
    * @minimum 0
    */

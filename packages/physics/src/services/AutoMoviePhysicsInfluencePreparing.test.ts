@@ -156,6 +156,38 @@ describe("Forces as a function of the state", (): void => {
     assert.deepEqual(told([{ ...air, density: 0, viscosity: 1 }], null), []);
   });
 
+  test("a share of settling that no rig states is told where a surface makes it act", (): void => {
+    const told = (law: Law, solid: IAutoMovieRigSolid, flow: IAutoMovieRigFlow) =>
+      (ask([solid], [law], flow).warnings ?? []).map(({ kind, value }) => [kind, value]);
+    assert.deepEqual(told(fluid(), sphere(0.5), { drag: 1 }), [["missing", [3, 0, 0.25, 0]]]);
+    assert.deepEqual(told(fluid(), sphere(0.5), { drag: 1, settles: 0 }), []);
+    // Without a surface, a weight or a volume nothing swings.
+    assert.deepEqual(told(fluid({ bounded: false }), sphere(0.5), { drag: 1 }), []);
+    assert.deepEqual(told(fluid({ density: 0 }), sphere(0.5), { drag: 1 }), []);
+    const sail: IAutoMovieRigSolid = { ...at, kind: "mesh", id: "sail", closed: false, positions: Float64Array.of(0, 0, 0, 0, 2, 0, 0, 0, 2), indices: Uint32Array.of(0, 1, 2) };
+    assert.deepEqual(told(fluid({ density: 1.2 }), sail, { drag: 1 }), []);
+  });
+
+  test("a rule that may name no frame is told when nobody takes such seconds, also inside of another", (): void => {
+    const place = { position: vector(), rotation: still };
+    const aimed = (undecided?: AutoMoviePhysicsInfluencePreparing.IFrameMade["undecided"]): AutoMoviePhysicsInfluencePreparing.IFrameMade => ({
+      type: "made", at: place, rule: { type: "aimed", axis: vector(1), upright: null },
+      members: [{ frame: world, weight: 1 }, { frame: world, weight: 0 }], ...(undecided === undefined ? {} : { undecided }),
+    });
+    const mean = (frame: AutoMoviePhysicsInfluencePreparing.IFrame): AutoMoviePhysicsInfluencePreparing.IFrameMade => ({ type: "made", at: place, members: [{ frame, weight: 1 }] });
+    const doubts: string[] = [];
+    const heard = aimed((_, doubt): void => void doubts.push(doubt));
+    for (const [frame, count] of [[aimed(), 1], [mean(aimed()), 1], [heard, 0], [mean(heard), 0], [mean(world), 0]] as const) {
+      const push: Law = { ...base, type: "force", at: link(0, 0, 0), in: frame, force: vector(2), moment: null };
+      const answer = ask([], [push, push]);
+      assert.ok(answer.success);
+      assert.deepEqual((answer.warnings ?? []).map(({ kind, value }) => [kind, value]), count === 0 ? [] : [["missing", 3]]);
+      // Heard or not, the push is the same.
+      near(read(answer.value, state())[0], 4, 1e-12);
+    }
+    assert.ok(doubts.length > 0);
+  });
+
   test("a thick fluid holds a ball as slow flow does", (): void => {
     const radius = 0.01;
     const syrup = prepare([sphere(radius)], [fluid({ bounded: false, viscosity: 1 })], calm);
@@ -190,7 +222,7 @@ describe("Forces as a function of the state", (): void => {
       near(read(two.value, state(), second)[1], (9.81 * density * Math.PI) / 6, 1e-8);
     assert.ok(two.value.jumps.includes(300));
     // Oil lies over water: half of the ball is in the one, and the rest of it in the other.
-    const layers = ask([sphere(0.5)], [water, fluid({ statement: 5, density: 800, surface: moves([0, 1, 0]) })], { drag: 1 });
+    const layers = ask([sphere(0.5)], [water, fluid({ statement: 5, density: 800, surface: moves([0, 1, 0]) })], { drag: 1, settles: 0.25 });
     assert.ok(layers.success);
     assert.deepEqual(layers.warnings?.map(({ kind, value }) => [kind, value]), [["missing", [4, 5, 0, 600]]]);
     near(read(layers.value, state())[1], (9.81 * 1800 * Math.PI) / 12, 1e-8);

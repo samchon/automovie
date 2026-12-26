@@ -107,7 +107,8 @@ export namespace AutoMoviePhysicsInfluencePreparing {
 
     /**
      * Takes a second at which the rule names no single frame, and why. The rule
-     * assumes one then. Absent, nobody is told.
+     * assumes one then. Absent, the findings of the request say that such seconds
+     * pass unheard, unless the rule always names a frame.
      */
     readonly undecided?: (
       second: number,
@@ -487,7 +488,7 @@ export namespace AutoMoviePhysicsInfluencePreparing {
    * speed against the stream, the area that it shows and one stated number.
    *
    * There are functions for every request, and findings tell beside them what differs
-   * from it. A mass that nobody stated is assumed, and an open mesh displaces nothing.
+   * from it. A mass, a drag or a settling that nobody stated is assumed, and an open mesh displaces nothing.
    * Of two fluids at one place the first one is there, and one that ends at a surface
    * comes before one that fills all space. A statement that cannot be read is left out.
    *

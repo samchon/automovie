@@ -16,8 +16,10 @@ import type { IFluidSurface } from "./IFluidSurface";
 import type { IFrameReader } from "./IFrameReader";
 import type { IPreparedInfluence } from "./IPreparedInfluence";
 import type { IPreparedPush } from "./IPreparedPush";
+import { SETTLES } from "./SETTLES";
 import { assumeMass } from "./assumeMass";
 import { carriersOf } from "./carriersOf";
+import { isUnheard } from "./isUnheard";
 import { prepareFieldLaw } from "./prepareFieldLaw";
 import { prepareFlowSolid } from "./prepareFlowSolid";
 import { prepareFluidLaw } from "./prepareFluidLaw";
@@ -73,6 +75,8 @@ export function prepareInfluences(
 
   /** Read frames, or tell once that the statement is left out. */
   const strangers: Set<number> = new Set();
+  /** The statements whose open frames nobody takes, which is told as well. */
+  const unheard: Set<number> = new Set();
   const readFrames = (
     { statement }: Law,
     frames: readonly AutoMoviePhysicsInfluencePreparing.IFrame[],
@@ -91,6 +95,14 @@ export function prepareInfluences(
       ));
       strangers.add(statement);
       return null;
+    }
+    if (!unheard.has(statement) && frames.some(isUnheard)) {
+      unheard.add(statement);
+      told.push(createFinding(
+        producer, "missing", statement, "somebody who takes the seconds at which a rule names no single frame",
+        `A frame of statement ${statement} is aimed or projected, and nobody takes the seconds at which that names no single frame. One is assumed there.`,
+        "Give the frame an `undecided`, which takes each such second and why.",
+      ));
     }
     return readers;
   };
@@ -306,6 +318,18 @@ export function prepareInfluences(
           producer, "missing", [statement, given.body, DRAG, ...plain], "how strongly a stream pushes each link",
           `Nobody states how strongly the fluid of statement ${statement} pushes ${plain.length === 1 ? "link" : "links"} ${plain.join(", ")} of body ${given.body}. ${DRAG} times half of the density times the squared speed and the area that is shown is taken.`,
           "State the `drag` of these links, where a trial tells another number.",
+        ));
+      // Only what displaces some of a fluid with a weight swings on its surface.
+      const swings: readonly number[] = law.bounded && law.density > 0
+        ? [...new Set(own.flatMap(({ link, volume }) => (volume > 0 ? [link] : [])))].filter(
+          (link) => given.links[link].flow?.settles === undefined,
+        )
+        : [];
+      if (swings.length > 0)
+        told.push(createFinding(
+          producer, "missing", [statement, given.body, SETTLES, ...swings], "how fast each link settles on a surface",
+          `Nobody states how fast ${swings.length === 1 ? "link" : "links"} ${swings.join(", ")} of body ${given.body} ${swings.length === 1 ? "settles" : "settle"} on the fluid of statement ${statement}. A share of ${SETTLES} of critical damping is taken.`,
+          "State the share as `settles` of these links.",
         ));
       const rivals: readonly IFluidRival[] = readRivals(body, law);
       const fields: readonly { readonly law: AutoMoviePhysicsInfluencePreparing.ILaw.IField; readonly read: IFrameReader }[] = laws.flatMap((
