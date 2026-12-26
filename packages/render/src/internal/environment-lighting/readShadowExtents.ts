@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { REPEAT_BATCHES } from "../repeat-batching/REPEAT_BATCHES";
+
 /** The bounds of what throws and what receives shadows, in world space. */
 export function readShadowExtents(root: THREE.Object3D): {
   /** Null when one of them has no known bounds. */
@@ -12,6 +14,8 @@ export function readShadowExtents(root: THREE.Object3D): {
   let receivers: THREE.Sphere[] | null = [];
   root.traverseVisible((object: THREE.Object3D): void => {
     if (!object.castShadow && !object.receiveShadow) return;
+    // The meshes that it stands for are listed with their closer bounds.
+    if (REPEAT_BATCHES.has(object)) return;
     const drawn: THREE.Object3D & {
       geometry?: THREE.BufferGeometry;
       boundingSphere?: THREE.Sphere | null;

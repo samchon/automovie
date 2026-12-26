@@ -1,4 +1,5 @@
 import { disposeCartoonStage } from "../cartoon-drawing/disposeCartoonStage";
+import { disposeRepeatPool } from "../repeat-batching/disposeRepeatPool";
 import { disposeSubsurfaceStage } from "../subsurface-scattering/disposeSubsurfaceStage";
 import type { IDrawBeauty } from "./IDrawBeauty";
 import { disposeBeautyDisplay } from "./disposeBeautyDisplay";
@@ -13,5 +14,6 @@ export function disposeDrawBeauty(beauty: IDrawBeauty): void {
   disposeFilmIndirectStage(beauty.indirect);
   disposeTransitionDisplays(beauty.displays);
   disposeSubsurfaceStage(beauty.renderer);
+  disposeRepeatPool(beauty.renderer);
   disposeCartoonStage(beauty.renderer);
 }

@@ -7,6 +7,7 @@ import { drawCartoonScene } from "../cartoon-drawing/drawCartoonScene";
 import { DIRECT_FAULTS } from "../draw-faults/DIRECT_FAULTS";
 import { withSceneLightPatterns } from "../light-kinds/withSceneLightPatterns";
 import { drawWithMaskEdges } from "../mask-coverage/drawWithMaskEdges";
+import { drawWithRepeats } from "../repeat-batching/drawWithRepeats";
 import { drawWithStrands } from "../strand-coverage/drawWithStrands";
 import { drawWithSubsurface } from "../subsurface-scattering/drawWithSubsurface";
 import type { IFilmHaze } from "../volumetric-lighting/IFilmHaze";
@@ -14,8 +15,8 @@ import { drawThroughMedium } from "../volumetric-lighting/drawThroughMedium";
 
 /**
  * Draw a scene's beauty into the renderer's current target, with its bound
- * strands and masked edges blended by coverage and the light of its scattering
- * surfaces spread, or as the cartoon its style asks for. A scene under one
+ * strands and masked edges blended by coverage, the light of its scattering
+ * surfaces spread and its repeated meshes drawn as instances, or as the cartoon its style asks for. A scene under one
  * override material shows no material of its own, so no style applies to it.
  *
  * @param march Marches the scene's media over the linear light that is drawn;
@@ -39,11 +40,13 @@ export function drawBeautyScene(
     if (cartoon === undefined)
       disposeCartoonStage(renderer as THREE.WebGLRenderer);
     drawWithStrands(scene, (): void =>
-      drawWithMaskEdges(renderer, scene, (): void =>
-        drawWithSubsurface(renderer, scene, camera, (): void => {
-          if (march === undefined) renderer.render(scene, camera);
-          else drawThroughMedium(renderer, scene, camera, march);
-        }),
+      drawWithRepeats(renderer, scene, (): void =>
+        drawWithMaskEdges(renderer, scene, (): void =>
+          drawWithSubsurface(renderer, scene, camera, (): void => {
+            if (march === undefined) renderer.render(scene, camera);
+            else drawThroughMedium(renderer, scene, camera, march);
+          }),
+        ),
       ),
     );
   });
