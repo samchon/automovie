@@ -1,6 +1,6 @@
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
-import { cutCurve } from "./cutCurve";
+import { coverTime } from "../curve-writing/coverTime";
 
 /**
  * Write curves that follow each other in time as one. Between two of them the value of
@@ -12,11 +12,10 @@ export function chainCurves(
   const parts: IAutoMovieStagedCurve[] = curves.map(
     (curve: IAutoMovieStagedCurve, index: number): IAutoMovieStagedCurve => {
       const next: IAutoMovieStagedCurve | undefined = curves[index + 1];
-      return cutCurve(
-        curve,
-        curve.times[0]!,
-        next ? next.times[0]! : curve.times.at(-1)!,
-      );
+      return coverTime(curve, {
+        start: curve.times[0]!,
+        end: next ? next.times[0]! : curve.times.at(-1)!,
+      });
     },
   );
   return {

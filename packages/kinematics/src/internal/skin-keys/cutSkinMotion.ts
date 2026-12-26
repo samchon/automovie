@@ -5,7 +5,7 @@ import type {
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
-import { cutCurve } from "../staged-motion/cutCurve";
+import { cutCurve } from "../curve-writing/cutCurve";
 import { holdValue } from "../staged-motion/holdValue";
 
 /**
@@ -26,7 +26,7 @@ export function cutSkinMotion(
   const curves: IAutoMovieStagedCurve[] = [];
   const own: Int32Array = coordinates.map((number) => {
     const curve: IAutoMovieStagedCurve | undefined = motion.curves[number];
-    return curve ? curves.push(cutCurve(curve, interval)) - 1 : -1;
+    return curve ? curves.push(cutCurve(curve, start, end)) - 1 : -1;
   });
   const place: number = curves.push(holdValue("place", [0, 0, 0], interval)) - 1;
   const attitude: number = curves.push(holdValue("attitude", [0, 0, 0, 1], interval)) - 1;

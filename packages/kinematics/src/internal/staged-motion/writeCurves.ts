@@ -5,21 +5,20 @@ import type {
   IAutoMovieStagedEvent,
   IAutoMovieStagedLayer,
   IAutoMovieStagedMotion,
+  IAutoMovieStagedRelation,
   IAutoMovieStagedSurface,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { CurveList } from "./CurveList";
+import type { IJoinedCoordinates } from "./IJoinedCoordinates";
+import type { IWritingBase } from "./IWritingBase";
 import { InstantList } from "./InstantList";
 import type { ReportFinding } from "./ReportFinding";
 import { admitWriting } from "./admitWriting";
-import { coverBody } from "./coverBody";
 import { endStagedMotion } from "./endStagedMotion";
 import { openRings } from "./openRings";
-import { partLinks } from "./partLinks";
-import { readHolders } from "./readHolders";
-import { spanOf } from "./spanOf";
-import { writeCoordinates } from "./writeCoordinates";
+import { prepareWriting } from "./prepareWriting";
 import { writeLayers } from "./writeLayers";
 import { writeLoose } from "./writeLoose";
 import { writeOpened } from "./writeOpened";
@@ -29,10 +28,16 @@ import { writePlacements } from "./writePlacements";
 import { writeRelations } from "./writeRelations";
 import { writeSurfaces } from "./writeSurfaces";
 
-/** Write curves, stored states, placements and relations as one motion that a player can read. */
+/**
+ * Write curves, stored states, placements and relations as one motion that a player can read.
+ *
+ * @param base What `prepareWriting` has found for this staging and these seconds, where somebody
+ *   has it already.
+ */
 export function writeCurves(
   props: AutoMovieKinematicsMotionWriting.IProps,
   report: ReportFinding,
+  base?: IWritingBase,
 ): IWrittenCurves {
   const admitted: ReturnType<typeof admitWriting> = admitWriting(props, report);
   const { staging, schedule, end } = admitted;
@@ -44,34 +49,14 @@ export function writeCurves(
     admitted,
     end,
   );
-  const held = readHolders(staging, schedule);
-  const spans: readonly (readonly IAutoMovieMotionInterval[])[] = staging.bodies.map(
-    ({ from, to }) => {
-      const span: IAutoMovieMotionInterval | null = spanOf(
-        schedule,
-        from,
-        to,
-        [],
-        end,
-      );
-      return span ? [span] : [];
-    },
-  );
+  const { cover, join, relations: prepared, spans }: IWritingBase = base ?? prepareWriting(staging, schedule, end);
+  const { numbers } = prepared;
   const entries: readonly (readonly IAutoMovieResolvedPieces[])[] = spans.map(
-    ([span], body) =>
-      partLinks(
-        staging.bodies[body]!.id,
-        coverBody(
-          staging,
-          schedule,
-          end,
-          body,
-          span ?? null,
-          pieces.filter((one) => one.body === body).sort(
-            (a, b) => a.interval.start - b.interval.start,
-          ),
-          held,
-          report,
+    (_, body) =>
+      cover(
+        body,
+        pieces.filter((one) => one.body === body).sort(
+          (a, b) => a.interval.start - b.interval.start,
         ),
         report,
       ),
@@ -82,14 +67,20 @@ export function writeCurves(
 
   const list: CurveList = new CurveList();
   const instants: InstantList = new InstantList(staging, schedule, interval);
-  const { relations, numbers } = writeRelations(
+  const relations: readonly IAutoMovieStagedRelation[] = writeRelations(
     staging,
-    schedule,
-    interval,
+    prepared,
     list,
     instants,
     report,
   );
+  const numberCoordinates = (body: number): Pick<IAutoMovieStagedBody, "coordinates" | "still"> => {
+    const { curves, still }: IJoinedCoordinates = join(body, entries[body]!, report);
+    return {
+      coordinates: Int32Array.from(curves, (curve) => (curve === null ? -1 : list.add(curve))),
+      still,
+    };
+  };
   const bodies: readonly IAutoMovieStagedBody[] = openRings(
     interval,
     staging.bodies.map((body, number) => ({
@@ -97,7 +88,7 @@ export function writeCurves(
       rig: body.rig,
       exists: spans[number]!,
       loose: parts[number]!,
-      ...writeCoordinates(body, entries[number]!, list, report),
+      ...numberCoordinates(number),
       placements: writePlacements(
         staging,
         entries[number]!,

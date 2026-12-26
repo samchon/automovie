@@ -9,7 +9,8 @@ import { standCurve } from "./standCurve";
  *
  * A piece that is cut keeps its cubic, and the one that begins at the cut has it written
  * from there. A curve that repeats is unrolled over the cut first, and a cut outside the
- * curve's times holds the nearer end value over the asked interval.
+ * curve's times holds the nearer end value over the asked interval. An infinite second cuts
+ * nothing on its side.
  */
 export function cutCurve(
   written: IAutoMovieStagedCurve,
@@ -34,9 +35,10 @@ export function cutCurve(
       before ? "left" : "right",
       value,
     );
+    const [earlier, later]: readonly [number, number] = [Math.min(start, end), Math.max(start, end)];
     return standCurve(curve.kind, value, {
-      start: Math.min(start, end),
-      end: Math.max(start, end),
+      start: earlier > -Infinity ? earlier : later - 1,
+      end: later < Infinity ? later : earlier,
     });
   }
   const first: number = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(

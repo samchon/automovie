@@ -5,7 +5,7 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
  * The four coefficients of one component of a curve from a second on, in seconds since
  * it. They hold up to the next knot. Outside its times the curve is constant.
  */
-export function cutCurve(
+export function cubicFrom(
   curve: IAutoMovieStagedCurve,
   component: number,
   second: number,

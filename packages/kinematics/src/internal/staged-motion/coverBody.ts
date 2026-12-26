@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
+import { cutCurve } from "../curve-writing/cutCurve";
 import type { ReportFinding } from "./ReportFinding";
 import { curveValue } from "./curveValue";
-import { cutCurve } from "./cutCurve";
 import { holdValue } from "./holdValue";
 import { overlaps } from "./overlaps";
 import { startRoot } from "./startRoot";
@@ -188,7 +188,7 @@ export function coverBody(
     ];
     if (start === -Infinity && end === Infinity) return entry;
     const cut = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve =>
-      cutCurve(curve, { start, end });
+      cutCurve(curve, start, end);
     return {
       ...entry,
       place: entry.place && cut(entry.place),

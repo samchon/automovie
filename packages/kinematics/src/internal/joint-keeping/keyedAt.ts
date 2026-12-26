@@ -1,7 +1,7 @@
 import type { IAutoMovieResolvedStatement, IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { curveOfKeys } from "../motion-addition/curveOfKeys";
-import { cutCurve } from "../motion-measuring/cutCurve";
+import { cubicFrom } from "../motion-measuring/cubicFrom";
 import { listKeys } from "./listKeys";
 
 /**
@@ -51,7 +51,7 @@ export function keyedAt(
       );
       if (way === null || typeof way === "number") continue;
       if (second < way.times[0]! || way.times.at(-1)! < second) continue;
-      const [value, rate] = cutCurve(way, 0, second);
+      const [value, rate] = cubicFrom(way, 0, second);
       one = { value: isAlone ? value! : null, rate: isAlone ? rate! : null };
     }
     for (let i: number = 0; i < coordinates.length; ++i)

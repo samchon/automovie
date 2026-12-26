@@ -3,7 +3,7 @@ import type {
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
-import { cutCurve } from "./cutCurve";
+import { cubicFrom } from "./cubicFrom";
 
 /**
  * The four coefficients of a coordinate from a second on, in its own unit. A coordinate
@@ -18,5 +18,5 @@ export function coordinateCubic(
   const curve: number = body.coordinates[coordinate]!;
   return curve < 0
     ? Float64Array.of(body.still[coordinate]!, 0, 0, 0)
-    : cutCurve(motion.curves[curve]!, 0, second);
+    : cubicFrom(motion.curves[curve]!, 0, second);
 }

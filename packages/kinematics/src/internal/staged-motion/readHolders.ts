@@ -20,14 +20,16 @@ import { spanOf } from "./spanOf";
  * Who leads is asked of the order of the solve, so a body is written in the frame of the
  * one that carries it there. What is added is the time: a holder counts for a whole
  * phase.
+ *
+ * @param shares The share of each relation of each phase, where somebody has them already.
  */
 export function readHolders(
   staging: IAutoMovieResolvedStaging,
   schedule: IAutoMovieResolvedSchedule,
+  shares: readonly (readonly IRelationShareRow[])[] = schedule.phases.map((_, phase) =>
+    relationShares(staging, schedule, phase)),
 ): readonly AutoMovieKinematicsHolderReading.IHeld[] {
-  const phases: readonly IPhaseHolders[] = schedule.phases.map((_, phase) =>
-    holdPhase(staging, relationShares(staging, schedule, phase)),
-  );
+  const phases: readonly IPhaseHolders[] = shares.map((rows) => holdPhase(staging, rows));
   return staging.bodies.flatMap((one, body) => {
     const existence: IAutoMovieMotionInterval | null = spanOf(
       schedule,

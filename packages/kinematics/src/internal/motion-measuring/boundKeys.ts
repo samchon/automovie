@@ -3,7 +3,7 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import { curveOfKeys } from "../motion-addition/curveOfKeys";
 import type { IMeasureBound } from "./IMeasureBound";
 import { boundNumber } from "./boundNumber";
-import { cutCurve } from "./cutCurve";
+import { cubicFrom } from "./cubicFrom";
 
 /**
  * A bound that goes through given values as cubics and keeps its value outside of its keys.
@@ -16,5 +16,5 @@ export function boundKeys(
   const curve: IAutoMovieStagedCurve | number | null = curveOfKeys(keys);
   return curve === null || typeof curve === "number"
     ? boundNumber(curve ?? Number.NaN)
-    : { cuts: [...curve.times], from: (second) => cutCurve(curve, 0, second) };
+    : { cuts: [...curve.times], from: (second) => cubicFrom(curve, 0, second) };
 }

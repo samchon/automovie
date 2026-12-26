@@ -8,8 +8,8 @@ import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovie
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
 import { cubicLevels } from "../least-work/cubicLevels";
+import { cubicFrom } from "../motion-measuring/cubicFrom";
 import { curveKnots } from "../motion-measuring/curveKnots";
-import { cutCurve } from "../motion-measuring/cutCurve";
 import { curveEnd } from "../staged-motion/curveEnd";
 import type { ITaken } from "./ITaken";
 
@@ -80,7 +80,7 @@ export function takenValues(
         (one, power) => one - below[power]!,
       );
       const additions: readonly Float64Array[] = over.map((number) =>
-        cutCurve(parts[number]!.curve, 0, from),
+        cubicFrom(parts[number]!.curve, 0, from),
       );
       const shares: readonly Float64Array[] = additions.map((one) =>
         one.map((value, power) => value + correction[power]!),
