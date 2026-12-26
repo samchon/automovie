@@ -6,10 +6,13 @@ import type {
 import { TRANSIT_BUS } from "../../../internal/road-vehicle-geometry/TRANSIT_BUS";
 import { TRANSIT_BUS_COLORS } from "../../../internal/road-vehicle-geometry/TRANSIT_BUS_COLORS";
 import { createTransitBusArchetype } from "../../../internal/road-vehicle-geometry/createTransitBusArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { TRANSIT_BUS_DRESS } from "../../../internal/vehicle-detail/TRANSIT_BUS_DRESS";
 import type { IStandingFittings } from "../../../internal/vehicle-structures/IStandingFittings";
 import type { IVehicleBeam } from "../../../internal/vehicle-structures/IVehicleBeam";
 import type { IVehicleLenses } from "../../../internal/vehicle-structures/IVehicleLenses";
 import type { StandingRailAffordance } from "../../../internal/vehicle-structures/StandingRailAffordance";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a low-floor city bus with passenger contacts, doors and steering. */
 export namespace AutoMovieArchetypeTransitBus {
@@ -48,12 +51,12 @@ export namespace AutoMovieArchetypeTransitBus {
     AutoMovieArchetypeTransitBus.Affordance,
     AutoMovieArchetypeTransitBus.Dimension
   > {
-    return createTransitBusArchetype(params, seed);
+    return dressModel(createTransitBusArchetype(params, seed), params.detail, TRANSIT_BUS_DRESS);
   }
 
   /* Authorable passenger contacts and door controls in the bus frame. */
   /** Source location, optional scene identifier, aisle width and build. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 
