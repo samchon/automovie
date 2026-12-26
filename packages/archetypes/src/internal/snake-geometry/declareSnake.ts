@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
-import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { ANIMAL_DETAILS } from "../animal-detail/ANIMAL_DETAILS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
-import { ovalBody } from "../profile-loft/ovalBody";
+import { dressModel } from "../detail-forms/dressModel";
 import { SNAKE_BANDS } from "./SNAKE_BANDS";
 import { SNAKE_BUILD } from "./SNAKE_BUILD";
 import { SNAKE_COLORS } from "./SNAKE_COLORS";
@@ -129,12 +129,7 @@ export function declareSnake(
     joints,
     physics: { mass: { dimension: "mass" }, material: "skin", acoustic: "soft" },
   };
-  if (detail !== "high") return model;
-  const radius = params.headRadius;
-  return AutoMovieArchetypeDetail.apply(model, {
-    detail,
-    drawings: [{ part: "head", form: ovalBody<Dimension>(radius, radius, radius) }],
-  });
+  return dressModel(model, detail, ANIMAL_DETAILS.snake);
 }
 
 type Dimension = AutoMovieArchetypeSnake.Dimension;

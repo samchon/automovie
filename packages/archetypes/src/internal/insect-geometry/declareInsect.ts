@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
-import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { ANIMAL_DETAILS } from "../animal-detail/ANIMAL_DETAILS";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { dressModel } from "../detail-forms/dressModel";
 import { declareJointedBuild } from "../jointed-legs/declareJointedBuild";
-import { drawJointedBodies } from "../jointed-legs/drawJointedBodies";
 import { jointedCopies } from "../jointed-legs/jointedCopies";
 import { strayRides } from "../jointed-legs/strayRides";
 import { INSECT_BANDS } from "./INSECT_BANDS";
@@ -63,11 +63,7 @@ export function declareInsect(
       acoustic: "soft",
     },
   };
-  if (detail !== "high") return model;
-  return AutoMovieArchetypeDetail.apply(model, {
-    detail,
-    drawings: drawJointedBodies<AutoMovieArchetypeInsect.Dimension>(body, { dimension: "length" }),
-  });
+  return dressModel(model, detail, ANIMAL_DETAILS.insect);
 }
 type Dimension = AutoMovieArchetypeInsect.Dimension;
 type Affordance = AutoMovieArchetypeInsect.Affordance;

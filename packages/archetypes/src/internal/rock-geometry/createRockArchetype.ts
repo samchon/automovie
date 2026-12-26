@@ -4,7 +4,6 @@ import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDe
 import type { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { touching } from "../contact-surfaces/touching";
-import { ovalBody } from "../profile-loft/ovalBody";
 import { ROCK_BANDS } from "./ROCK_BANDS";
 import { ROCK_COLOR } from "./ROCK_COLOR";
 import { ROCK_UNITS } from "./ROCK_UNITS";
@@ -124,14 +123,10 @@ export function createRockArchetype(
       ground: params.ground,
     },
   };
-  if (detail !== "high") return model;
+  // A stone worn to a ball has no edge that high detail could break.
+  if (detail !== "high" || form === "ball") return model;
   return AutoMovieArchetypeDetail.apply(model, {
     detail,
-    drawings: [{
-      part: "stone",
-      form: params.form === "irregular"
-        ? { type: "truncate", share: 1 / 8 }
-        : ovalBody(radius, radius, radius),
-    }],
+    drawings: [{ part: "stone", form: { type: "truncate", share: 1 / 8 } }],
   });
 }

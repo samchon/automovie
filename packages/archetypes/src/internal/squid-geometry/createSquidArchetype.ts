@@ -1,15 +1,15 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
-import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { ANIMAL_DETAILS } from "../animal-detail/ANIMAL_DETAILS";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { dressModel } from "../detail-forms/dressModel";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { declareRadialLimbs } from "../jointed-legs/declareRadialLimbs";
-import { ovalBody } from "../profile-loft/ovalBody";
 import { SQUID_BUILD } from "./SQUID_BUILD";
 import { SQUID_COLORS } from "./SQUID_COLORS";
 import { SQUID_UNITS } from "./SQUID_UNITS";
@@ -265,10 +265,5 @@ export function createSquidArchetype(
       acoustic: "soft",
     },
   };
-  if (detail !== "high") return model;
-  const radius = share(made.headRadius);
-  return AutoMovieArchetypeDetail.apply(model, {
-    detail,
-    drawings: [{ part: "head", form: ovalBody(radius, radius, radius) }],
-  });
+  return dressModel(model, detail, ANIMAL_DETAILS.squid);
 }
