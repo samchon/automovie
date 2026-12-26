@@ -161,19 +161,12 @@ export function prepareHumanLidExterior(
     ++fIdx;
   }
 
-  // Reusable per-call scratch buffers and last exact 4-channel CG solves
-  // (scoped strictly to this eye's prepared surface closure).
+  // Reusable per-call scratch buffers, scoped to this eye's prepared surface.
   const innerDelta: Float64Array = new Float64Array(4 * innerCount);
   const outerPresent: Uint8Array = new Uint8Array(outerCount);
   const outerDelta: Float64Array = new Float64Array(4 * outerCount);
   // The three parts of the turn and the distance of each row in turn.
   const load: Float64Array = new Float64Array(4 * nUnknowns);
-  const lastInnerLoad: Float64Array = new Float64Array(4 * nUnknowns);
-  const lastInnerSolution: Float64Array = new Float64Array(4 * nUnknowns);
-  let hasLastInner: boolean = false;
-  const lastOuterLoad: Float64Array = new Float64Array(4 * nUnknowns);
-  const lastOuterSolution: Float64Array = new Float64Array(4 * nUnknowns);
-  let hasLastOuter: boolean = false;
 
   /** Turn and distance that a vertex gained since rest. */
   function writeDelta(
@@ -202,16 +195,7 @@ export function prepareHumanLidExterior(
       const w: number = inEdgeWeight[e]!;
       for (let k: number = 0; k < 4; ++k) load[4 * row + k]! += w * innerDelta[4 * slot + k]!;
     }
-    if (hasLastInner && sameLoad(load, lastInnerLoad)) return lastInnerSolution;
-    lastInnerLoad.set(load);
-    if (hasLastOuter && sameLoad(load, lastOuterLoad)) {
-      lastInnerSolution.set(lastOuterSolution);
-      hasLastInner = true;
-      return lastInnerSolution;
-    }
-    lastInnerSolution.set(field.solve(load, 4));
-    hasLastInner = true;
-    return lastInnerSolution;
+    return field.solve(load, 4);
   }
 
   function solveOuter(): Float64Array {
@@ -223,16 +207,7 @@ export function prepareHumanLidExterior(
       const w: number = outEdgeWeight[e]!;
       for (let k: number = 0; k < 4; ++k) load[4 * row + k]! += w * outerDelta[4 * slot + k]!;
     }
-    if (hasLastOuter && sameLoad(load, lastOuterLoad)) return lastOuterSolution;
-    lastOuterLoad.set(load);
-    if (hasLastInner && sameLoad(load, lastInnerLoad)) {
-      lastOuterSolution.set(lastInnerSolution);
-      hasLastOuter = true;
-      return lastOuterSolution;
-    }
-    lastOuterSolution.set(field.solve(load, 4));
-    hasLastOuter = true;
-    return lastOuterSolution;
+    return field.solve(load, 4);
   }
 
   function project(
@@ -325,11 +300,4 @@ export function prepareHumanLidExterior(
   }
 
   return { project, extend };
-}
-
-/** Exact entrywise identity of two 4-channel CG load vectors, distinguishing +0 from -0. */
-function sameLoad(a: Float64Array, b: Float64Array): boolean {
-  for (let i: number = 0; i < a.length; ++i)
-    if (!Object.is(a[i]!, b[i]!)) return false;
-  return true;
 }
