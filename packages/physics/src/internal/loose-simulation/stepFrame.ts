@@ -380,7 +380,7 @@ export function stepFrame(
       ({
         step,
         watch,
-      } = sweepMeshes(one, span, state, step, begin, watch, budget, settles));
+      } = sweepMeshes(one, span, state, step, begin, watch, budget, settles, fault === null));
       if (budget.left < 0) return null;
       if (step.depth > own) sinks = Math.max(sinks, step.depth);
     }

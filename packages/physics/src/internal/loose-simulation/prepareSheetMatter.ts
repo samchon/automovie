@@ -3,6 +3,7 @@ import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseThreadMatter } from "./ILooseThreadMatter";
 import type { IPreparedSheetBend } from "./IPreparedSheetBend";
 import type { IPreparedSheetMatter } from "./IPreparedSheetMatter";
+import { readSheetGives } from "./readSheetGives";
 
 /**
  * Prepare fold indices, thread coefficients and triangle masks for one rest shape.
@@ -100,5 +101,11 @@ export function prepareSheetMatter(
       }
     return { points: points.slice(), seats };
   });
-  return { bends, singleMask, threads: preparedThreads, matters };
+  return {
+    bends,
+    gives: fabrics.map((fabric, cell) => readSheetGives(fabric, areas[cell]!)),
+    singleMask,
+    threads: preparedThreads,
+    matters,
+  };
 }

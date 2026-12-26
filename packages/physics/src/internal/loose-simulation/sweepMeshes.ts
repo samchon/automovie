@@ -83,6 +83,8 @@ const EMPTY_F64: Float64Array = new Float64Array(0);
  * @param budget Operations that are left. They are counted down.
  * @param settles Whether only the place of rest is wanted. No point then goes farther in a step than a share of an
  *   edge, so that matter which begins far out of its shape comes back to it over some steps and not in one leap.
+ * @param tells Whether `missed` also counts what the matter and its holds leave unmet. A frame tells only its first
+ *   fault, so behind that one nobody reads it.
  * @reference Macklin, Storey, Lu, Terdiman, Chentanez, Jeschke and Müller, Small steps in physics simulation, SCA 2019.
  * @reference [Newton](https://github.com/newton-physics/newton): cloth, soft bodies and rigid bodies that give way to each other in one sweep
  */
@@ -95,6 +97,7 @@ export function sweepMeshes(
   known: ILooseWatch | null,
   budget: { left: number },
   settles: boolean,
+  tells: boolean = true,
 ): ISwept {
   const { meshes, strung, masses, solids, carriers, movers, rigids, holds, ties, distance } = one;
   const own: ILooseMeshSpan = span.meshes!;
@@ -236,6 +239,7 @@ export function sweepMeshes(
     meshes!.sheets.length,
   );
   const allSingleMasks: Uint8Array[] = new Array(meshes!.sheets.length);
+  const allGives: IPreparedSheetMatter["gives"][] = new Array(meshes!.sheets.length);
   const allBends: IPreparedSheetMatter["bends"][] = new Array(meshes!.sheets.length);
   for (let number: number = 0; number < meshes!.sheets.length; ++number) {
     const sheet = meshes!.sheets[number]!;
@@ -256,6 +260,7 @@ export function sweepMeshes(
     updateSheetThreadWear(sheet, now, prepared, stays, matterHooks?.onThreadWear);
     allThreadMatters[number] = prepared.matters;
     allSingleMasks[number] = prepared.singleMask;
+    allGives[number] = prepared.gives;
     allBends[number] = prepared.bends;
   }
   const strains: readonly ILooseStrain[] = meshes!.sheets.map(
@@ -278,6 +283,7 @@ export function sweepMeshes(
         threadScratch,
         sheetScratch,
         allSingleMasks[number],
+        allGives[number],
       );
     },
   );
@@ -387,6 +393,7 @@ export function sweepMeshes(
           threadScratch,
           sheetScratch,
           allSingleMasks[number],
+          allGives[number],
         );
       }
       const more = holdMeshes(
@@ -690,14 +697,17 @@ export function sweepMeshes(
   for (const { points, damping } of meshes!.groups)
     dampPoints(damping, points, masses, led, places, speeds, length);
 
-  let missing: number = missMeshes(meshes!, shape, own.orders, sweep, wear, {
-    strains,
-    sizes,
-  }, settles, allThreadMatters, missScratch, allSingleMasks);
-  for (const index of own.pairsHeld ?? []) {
-    const { a, b, gap }: ILooseHold = holds[index]!;
-    if (gap !== undefined)
-      missing = Math.max(missing, Math.abs(measurePair(places, a.points[0]!, b.points[0]!) - gap));
+  let missing: number = 0;
+  if (tells) {
+    missing = missMeshes(meshes!, shape, own.orders, sweep, wear, {
+      strains,
+      sizes,
+    }, settles, allThreadMatters, missScratch, allSingleMasks);
+    for (const index of own.pairsHeld ?? []) {
+      const { a, b, gap }: ILooseHold = holds[index]!;
+      if (gap !== undefined)
+        missing = Math.max(missing, Math.abs(measurePair(places, a.points[0]!, b.points[0]!) - gap));
+    }
   }
   const depth: number = [...run.touches.values()].reduce(
     (most, sum) => Math.max(most, sum.depth),

@@ -153,6 +153,19 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     assert.deepEqual(rebuilt.step.state.speeds, fresh.step.state.speeds);
   });
 
+  test("a step whose miss nobody reads goes to the same places without measuring it", (): void => {
+    const { one, span, state } = makeTriangleCase();
+    const dt: number = 1 / 960;
+    const places: Float64Array = state.places.slice();
+    places[3 * 2 + 1]! += 0.05;
+    const drawn = { ...state, places };
+    const [told, untold] = [true, false].map((tells) =>
+      sweepMeshes(one, span, drawn, makeDummyStep(drawn, dt, dt), 0, null, { left: 1e9 }, false, tells).step);
+    assert.deepEqual(untold!.state, told!.state);
+    assert.ok(told!.missed > 0);
+    assert.equal(untold!.missed, 0);
+  });
+
   test("calm steps do not read the wide list that a leap has made", (): void => {
     const dt: number = 1 / 960;
     const side: number = 9;
