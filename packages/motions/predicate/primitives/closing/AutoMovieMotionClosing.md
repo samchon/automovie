@@ -2,19 +2,19 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-States that members end at no clearance to a body set: a solid meeting with the authored `depth`, a wished open value of each listed joint, one clearance goal per member over the joints it names, and optional wished values before the hold ends. Where each member stops is left to the compiler.
+States that members end at no clearance to a body set: a solid meeting with the authored `depth`, a wished open value of each listed joint, one clearance goal per member over the joints it names, and optional wished values before the hold ends. Where each member stops is left to the compiler. For a thing of a known size `stands` states the closed values instead, and with no member neither the meetings nor the clearance goals are stated.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Members, joints, seconds, depth and spread are inputs, and no closed angle is stated. The builder only maps them to statements, collects the member bodies, and drops `parts` when the authored hold never ends.
+Members, joints, seconds, depth and spread are inputs, and a closed angle is stated only where the author gives it as `stands`. The builder only maps them to statements, collects the member bodies, and drops `parts` when the authored hold never ends.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionClosing.test.ts` plays `close` through the public SDK covering two sliding jaws stopping on blocks of different widths, `later` offsets, parting before the end, a member too short to reach (asserting the finding and unmet member goal in the report beside the nearest motion), a multi-joint turning-joint member (`placeReacher`), and early `until` cancellation.
+`AutoMovieMotionClosing.test.ts` plays `close` through the public SDK covering two sliding jaws stopping on blocks of different widths, `later` offsets, parting before the end, a member too short to reach (asserting the finding and unmet member goal in the report beside the nearest motion), a multi-joint turning-joint member (`placeReacher`), and early `until` cancellation. `AutoMovieMotionClosing.stands.test.ts` plays two joints that come to stated closed values together, stay there and stand open at the end of the hold.
 
 - satisfied: true
 

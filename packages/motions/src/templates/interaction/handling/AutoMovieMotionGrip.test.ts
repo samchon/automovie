@@ -35,6 +35,14 @@ describe("A hand that closes on a thing in its palm", (): void => {
     ]);
   });
 
+  test("stands closed in the asked shape and looks for no touch, but for the digits that hold something else", (): void => {
+    const { members, stands = [] } = grip.closes({ body: "a", side: "left", on: "bar", digits: ["Thumb", "Middle"], closed: "fist" });
+    assert.deepEqual(members, []);
+    assert.deepEqual(new Set(stands.map(({ coordinate }) => coordinate.of)), new Set([...joints("left")].filter(([part]) => /Thumb|Middle/.test(part)).flatMap(([, names]) => names.map((name) => `left${name}`))));
+    // A fist has every finger folded far over.
+    assert.ok(stands.filter(({ coordinate }) => coordinate.of.startsWith("leftMiddle")).every(({ value }) => typeof value === "number" && value > 45));
+  });
+
   test("opens in the asked shape before it closes", (): void => {
     const { opens, parts } = grip.closes({ body: "a", side: "right", on: "ball", open: "flat" });
     assert.deepEqual(parts?.bends, opens);

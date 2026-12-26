@@ -120,6 +120,9 @@ export namespace grip {
     readonly on: string;
     readonly digits?: readonly (typeof DIGITS)[number][];
     readonly open?: Shape;
+
+    /** The shape of the closed digits, for a thing whose size is known. Its digits come together, so only `begins` counts of the numbers below. */
+    readonly closed?: Shape;
     readonly later?: Readonly<Partial<Record<(typeof DIGITS)[number], number>>>;
     readonly depth?: number;
     readonly spread?: number;
@@ -127,10 +130,16 @@ export namespace grip {
     readonly solid?: number;
   }
 
-  /** Digits that close on a body until each segment touches it, and open again when the hold ends. */
-  export function closes({ body, side, on, digits = DIGITS, open = "cupped", later = {}, depth = 0.002, spread = 0.015, begins = 0.15, solid = 0.05 }: ICloses): AutoMovieMotionClosing.IGrasp {
+  /** Digits that close on a body until each segment touches it or has the angles of a shape, and open again when the hold ends. */
+  export function closes({ body, side, on, digits = DIGITS, open = "cupped", closed, later = {}, depth = 0.002, spread = 0.015, begins = 0.15, solid = 0.05 }: ICloses): AutoMovieMotionClosing.IGrasp {
     const posture: IFingers = FINGERS[open];
-    const [first, ...others] = digits.flatMap((digit): readonly AutoMovieMotionClosing.IClose.IMember[] => {
+    const opens = shape({ body, side }, open);
+    const grasp = { on: { bodies: [on] }, opens, depth, parts: { bends: opens, begins, solid } };
+    if (closed !== undefined) {
+      const fingers: IFingers = FINGERS[closed];
+      return { ...grasp, members: [], stands: bends({ body, side }, Object.fromEntries(digits.flatMap((digit) => (fingers[digit] === undefined ? [] : [[digit, fingers[digit]]])))) };
+    }
+    const members = digits.flatMap((digit): readonly AutoMovieMotionClosing.IClose.IMember[] => {
       const bend = (joint: string): IAutoMovieCoordinateReference => bodyOf.joint(body, `${side}${digit}${joint}`, "flexion");
       const [base, middle] = digit === "Thumb" ? (["Metacarpal", "Proximal"] as const) : (["Proximal", "Intermediate"] as const);
       const member = (segment: string, by: AutoMovieMotionClosing.IClose.IMember["by"]): AutoMovieMotionClosing.IClose.IMember =>
@@ -148,8 +157,7 @@ export namespace grip {
         : [bend(base), bend(middle), bodyOf.joint(body, `${side}${digit}${base}`, "abduction")];
       return [member(middle, first), member("Distal", tip)];
     });
-    const opens = shape({ body, side }, open);
-    return { on: { bodies: [on] }, opens, members: [first!, ...others], depth, parts: { bends: opens, begins, solid } };
+    return { ...grasp, members };
   }
 
   /** Where the surface of a hand is, where its fingers point and what its palm looks at. */
