@@ -38,8 +38,10 @@ export function prepareWays(
     const goes = ({ body, link }: IReadSource["ends"][number]): boolean => moved.ends.some(
       (end) => end.body === body && end.link === link,
     );
+    const named: ReadonlySet<number> = new Set(moved.unknowns);
     const may: Set<number> = new Set();
-    compared.forEach(({ ends }, index) => {
+    compared.forEach(({ ends, unknowns }, index) => {
+      for (const unknown of unknowns) if (named.has(unknown)) may.add(unknown);
       const own: readonly ILinkWalk[] = ends.filter(goes).map(walk);
       if (own.length === 0) return;
       const others: readonly ILinkWalk[] = ends.filter((end) => !goes(end)).map(walk);
