@@ -134,6 +134,7 @@ export function wearGarment(
   }
   const gap: number = readGarmentGap(obstacles, fabric.thickness);
   const levels: readonly IGarmentLevel[] = levelGarment(cut, topology, at.y);
+  const heights: ReadonlySet<number> = new Set(levels.map(({ particle }) => particle));
   const measured = AutoMovieGeometryGarment.measureThickness(topology, pattern, fabric.thickness);
   const wrapped: boolean = rings !== undefined && wrapGarment({
     topology,
@@ -142,6 +143,7 @@ export function wearGarment(
     surfaces: obstacles,
     places: placed,
     shut: (topology.closures ?? []).filter(({ id }) => fastened?.includes(id)).map(({ left: a, right: b }) => [a, b]),
+    held: new Set([...topology.particles.keys()].filter((draw) => heights.has(topology.particles[draw]!))),
     gap,
     apart: 2 * fabric.thickness,
   });

@@ -20,12 +20,14 @@ import { spotGarmentOutline } from "./spotGarmentOutline";
  * Lay pieces round a part of a wearer.
  *
  * At each section the outline of the part is moved out until it is as long as the cloth that goes round
- * it there, and each layer lies on the one below. The pieces slide round until their seams come together. Where
- * two pieces of a layer cover the same place, the one stated first lies on the other, and so
- * does the last end of a piece that goes round more than once.
+ * it there, and each layer lies on the one below. Up and down from its seat the cloth runs along these outlines,
+ * so that a side of the part that lies square to its line takes cloth too. The pieces slide round until their
+ * seams come together. Where two pieces of a layer cover the same place, the one stated first lies on the other,
+ * and so does the last end of a piece that goes round more than once.
  *
  * @param strips The pieces, in the order in which they are stated.
  * @param sections The part at equal steps of level, from `low` on.
+ * @param seat Level at which the cloth lies as high as it does flat.
  * @param seams Pairs of draw vertices that are sewn or closed.
  * @param laps Metres of cloth of each layer that lie on its other end once it is closed.
  * @param gap Metres that the innermost cloth keeps from the part.
@@ -39,12 +41,13 @@ export function layGarmentRing(props: {
   sections: readonly IGarmentSection[];
   low: number;
   step: number;
+  seat: number;
   seams: readonly (readonly [number, number])[];
   laps: ReadonlyMap<number, number>;
   gap: number;
   apart: number;
 }): Map<number, IAutoMovieVector3> {
-  const { ring, strips, sections, low, step, seams, laps, gap, apart } = props;
+  const { ring, strips, sections, low, step, seat, seams, laps, gap, apart } = props;
   const last: number = sections.length - 1;
   const spans = strips.map(({ levels }) => {
     let start: number = last;
@@ -104,8 +107,7 @@ export function layGarmentRing(props: {
   const laid: Map<number, IAutoMovieVector3> = new Map();
   for (const [i, strip] of strips.entries())
     for (const draw of strip.draws) {
-      const level: number = strip.levels.get(draw)!;
-      const at: number = rowOf(level);
+      const { at, level } = reach(i, strip.levels.get(draw)!, strip.ways.get(draw)!);
       const row: number = Math.min(Math.floor(at), Math.max(0, last - 1));
       const [p, q] = [spot(i, row, strip.ways.get(draw)!), spot(i, Math.min(last, row + 1), strip.ways.get(draw)!)];
       const { origin, side, front } = ring.frame(level);
@@ -123,9 +125,49 @@ export function layGarmentRing(props: {
   function lengthOf(i: number, row: number): number {
     return outlines.get(strips[i]!.layer)![row]!.cumulative[GARMENT_LANES]!;
   }
+  /**
+   * The section, with its share of the way to the next, that a place of the flat cloth reaches from the seat.
+   *
+   * The height of the flat cloth runs along the outlines. Where they widen or narrow it is used up on the way
+   * out or in, and the cloth reaches less far along the line. The line's own bend counts for nothing.
+   * The way is measured straight between neighbouring sections, so a side square to the line is slanted by as much
+   * as they lie apart there.
+   */
+  function reach(i: number, level: number, way: number): { at: number; level: number } {
+    if (step === 0) return { at: 0, level };
+    let at: number = rowOf(seat);
+    let left: number = level - (low + at * step);
+    const sign: number = left < 0 ? -1 : 1;
+    left *= sign;
+    let p: readonly [number, number] = between(i, at, way);
+    while (left > 0) {
+      const next: number = sign > 0 ? Math.min(last, Math.floor(at) + 1) : Math.max(0, Math.ceil(at) - 1);
+      if (next === at) break;
+      const q: readonly [number, number] = between(i, next, way);
+      const run: number = AutoMovieGeometryMath.hypot((next - at) * step, q[0] - p[0], q[1] - p[1]);
+      if (run >= left) {
+        at += (next - at) * left / run;
+        break;
+      }
+      left -= run;
+      [at, p] = [next, q];
+    }
+    return { at, level: low + at * step };
+  }
+  /** The place on the outlines between two sections, without the plies below. */
+  function between(i: number, at: number, way: number): readonly [number, number] {
+    const row: number = Math.floor(at);
+    const p: readonly [number, number] = rest(i, row, way);
+    if (row === at) return p;
+    const q: readonly [number, number] = rest(i, row + 1, way);
+    return [p[0] + (at - row) * (q[0] - p[0]), p[1] + (at - row) * (q[1] - p[1])];
+  }
+  function rest(i: number, row: number, way: number): readonly [number, number] {
+    const outline: IGarmentOutline = outlines.get(strips[i]!.layer)![row]!;
+    return spotGarmentOutline(outline, laneGarmentOutline(outline, anchors[i]![row]! + way + moves[i]!));
+  }
   function spot(i: number, row: number, way: number): readonly [number, number] {
     const { layer, least, most } = strips[i]!;
-    const outline: IGarmentOutline = outlines.get(layer)![row]!;
     const length: number = lengthOf(i, row);
     const target: number = anchors[i]![row]! + way + moves[i]!;
     // The perimeter and both anchors accumulate one rounded chord per lane.
@@ -142,7 +184,7 @@ export function layGarmentRing(props: {
       if ((into > rounding && into < span - rounding) ||
         (into <= rounding && into + length < span - rounding)) ++lifts;
     }
-    const [x, z] = spotGarmentOutline(outline, laneGarmentOutline(outline, target));
+    const [x, z] = rest(i, row, way);
     const [u, v] = sections[row]!.centre;
     const out: number = 1 + lifts * apart / AutoMovieGeometryMath.hypot(x - u, z - v);
     return [u + out * (x - u), v + out * (z - v)];

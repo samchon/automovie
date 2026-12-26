@@ -47,9 +47,9 @@ function post(from: Point, to: Point, radius: number, front: Point): { positions
 
 /** Flat pieces, each a net of rows, and what holds them together. */
 function wrap(
-  pieces: Readonly<Record<string, { xs: readonly number[]; ys: readonly number[]; placement: Partial<Placement> & Pick<Placement, "translation"> }>>,
+  pieces: Readonly<Record<string, { xs: readonly number[]; ys: readonly number[]; held?: number; placement: Partial<Placement> & Pick<Placement, "translation"> }>>,
   wearer: { positions: number[]; indices: number[]; rings: Record<string, IAutoMovieGarmentRing> },
-  seams: readonly (readonly [string, number, string, number])[],
+  seams: readonly (readonly [string, number, string, number, (readonly number[])?])[],
   scale: number = 1,
   clearance = { gap: 0.002 * scale, apart: 0.001 * scale },
   across: readonly (readonly [string, string, number, readonly number[]])[] = [],
@@ -79,9 +79,9 @@ function wrap(
     topology: {
       flat, panels, indices,
       seams: [
-        ...seams.map(([a, from, b, to]) => ({
-          id: `${a}-${b}`, notches: pieces[a]!.ys.map(() => null),
-          a: pieces[a]!.ys.map((_, row) => drawOf(a, row, from)), b: pieces[b]!.ys.map((_, row) => drawOf(b, row, to)),
+        ...seams.map(([a, from, b, to, rows = [...pieces[a]!.ys.keys()]]) => ({
+          id: `${a}-${b}`, notches: rows.map(() => null),
+          a: rows.map((row) => drawOf(a, row, from)), b: rows.map((row) => drawOf(b, row, to)),
         })),
         ...across.map(([a, b, row, columns]) => ({
           id: `${a}-${b}-across`, notches: columns.map(() => null),
@@ -93,6 +93,7 @@ function wrap(
     placements,
     rings: new Map(Object.entries(wearer.rings).map(([name, ring]) => [name, prepareGarmentRing(ring)!])),
     surfaces: [wearer], places, shut: [], ...clearance,
+    held: new Set(Object.entries(pieces).flatMap(([id, { xs, held }]) => held === undefined ? [] : [...xs.keys()].map((column) => drawOf(id, held, column)))),
   });
   return {
     at: (id, row, column) => {
@@ -371,16 +372,110 @@ describe("wrapGarment", () => {
     }
   });
 
-  it("parts two legs below a body at the middle between them", () => {
-    const legs = [1, -1].map((side) => post([0.1 * side, -1, 0], [0.1 * side, 0, 0], 0.07, [0, 0, 1]));
-    const trunk = post([0, 0, 0], [0, 0.6, 0], 0.17, [0, 0, 1]);
+  it("runs over a step in a post, down or up from the edge that is held", (): void => {
+    const [narrow, wide, half] = [0.1, 0.2, 0.2];
+    for (const scale of [1, 0.1]) {
+      const lower = post([0, -0.6 * scale, 0], [0, 0, 0], narrow * scale, [0, 0, 1]);
+      const upper = post([0, 0, 0], [0, 0.6 * scale, 0], wide * scale, [0, 0, 1]);
+      const wearer = {
+        positions: [...lower.positions, ...upper.positions],
+        indices: [...lower.indices, ...upper.indices.map((k) => k + lower.positions.length / 3)],
+        rings: { column: { ...lower.ring, line: [lower.ring.line[0]!, upper.ring.line[1]!] } },
+      };
+      const xs: number[] = steps(-0.03 * scale, 0.03 * scale, 6);
+      const ys: number[] = steps(-half * scale, half * scale, 40);
+      for (const [held, free, sign] of [[40, 0, -1], [0, 40, 1]] as const) {
+        const { at } = wrap({
+          strip: { xs, ys, held, placement: { translation: { x: 0, y: 0, z: 0.4 * scale }, around: "column" } },
+        }, wearer, [], scale);
+        assert.ok(Math.abs(at("strip", held, 3)[1] + sign * half * scale) < 1e-9);
+        // The width of the step is taken from the height. The outline crosses it between two sections, which lie an
+        // eighth of the radius apart, instead of square.
+        const end: number = at("strip", free, 3)[1] / scale;
+        assert.ok(Math.abs(end - sign * (half - (wide - narrow))) < narrow / 8 + 1e-9, String(end));
+        for (let row: number = 1; row < ys.length; ++row)
+          assert.ok(apart(at("strip", row, 3), at("strip", row - 1, 3)) <= (ys[row]! - ys[row - 1]!) * (1 + 1e-9));
+      }
+    }
+  });
+
+  /** Two upright posts, 0.1 m to each side of the middle, that end at the level 0 below a wider one, or above it. */
+  function fork(branch: number, stem: number, scale: number = 1, up: 1 | -1 = 1) {
+    const legs = [1, -1].map((side) => post([0.1 * scale * side, -scale * up, 0], [0.1 * scale * side, 0, 0], branch * scale, [0, 0, 1]));
+    const trunk = post([0, 0, 0], [0, 0.6 * scale * up, 0], stem * scale, [0, 0, 1]);
     const all = [...legs, trunk];
     const starts: number[] = all.map((_, i) => all.slice(0, i).reduce((sum, { positions }) => sum + positions.length / 3, 0));
-    const wearer = {
+    return {
       positions: all.flatMap(({ positions }) => positions),
       indices: all.flatMap(({ indices }, i) => indices.map((k) => k + starts[i]!)),
       rings: { left: legs[0]!.ring, right: legs[1]!.ring, trunk: trunk.ring },
     };
+  }
+
+  it.each([["below", 1], ["above", -1]] as const)("lays four pieces round a stem and two branches %s it, each rim round its own branch and no piece stretched", (_, up) => {
+    const wrong: unknown[] = [];
+    for (const scale of [1, 0.1]) {
+      const [branch, stem] = [0.09, 0.19];
+      // One piece is a quarter of the stem and half of a branch wide, with a twentieth more than each needs.
+      const wide: number = 1.05 * Math.PI * Math.max((stem + 0.004) / 2, branch + 0.004) * scale;
+      const xs: number[] = steps(0, wide, 16);
+      const ys: number[] = steps(-0.2 * scale, 0.2 * scale, 20);
+      const branched: number[] = [...ys.keys()].filter((row) => up * ys[row]! < -1e-9);
+      const joined: number[] = [...ys.keys()].filter((row) => up * ys[row]! > -1e-9);
+      const [free, held] = up > 0 ? [0, ys.length - 1] : [ys.length - 1, 0];
+      const pieces = Object.fromEntries([1, -1].flatMap((side) => [1, -1].map((face) => [
+        `${side}${face}`,
+        {
+          // It is held at its edge on the stem, so that the way over the stem's end is taken from what reaches the branches.
+          xs: side * face > 0 ? xs : xs.map((x) => -x).reverse(), ys, held,
+          placement: { translation: { x: 0, y: 0, z: 0.4 * scale * face }, turn: face > 0 ? { y: 0, z: 0 } : BACK, around: side > 0 ? "left" : "right" },
+        },
+      ])));
+      // The first column of a piece with positive `side * face` lies in the middle, the last column of the others.
+      const [middle, outer] = [(id: string) => id === "11" || id === "-1-1" ? 0 : -1, (id: string) => id === "11" || id === "-1-1" ? -1 : 0];
+      const cloth = wrap(pieces, fork(branch, stem, scale, up), [
+        ...["1", "-1"].flatMap((side) => {
+          const [front, back] = [`${side}1`, `${side}-1`];
+          return [
+            [front, outer(front), back, outer(back)] as const,
+            [front, middle(front), back, middle(back), branched] as const,
+          ];
+        }),
+        ...["1", "-1"].map((face) => [`1${face}`, middle(`1${face}`), `-1${face}`, middle(`-1${face}`), joined] as const),
+      ], scale);
+      for (const side of [1, -1]) {
+        const lane = (id: string, from: number): Point[] => {
+          const row: Point[] = [...xs.keys()].map((column) => cloth.at(id, free, column));
+          return from === 0 ? row : row.reverse();
+        };
+        const [front, back] = [`${side}1`, `${side}-1`];
+        const rim: Point[] = [...lane(front, middle(front)), ...lane(back, outer(back))];
+        for (const [at, expected] of [[side, 1], [-side, 0]] as const) {
+          const angles: number[] = rim.map(([x, , z]) => AutoMovieGeometryMath.atan2(z, x - 0.1 * scale * at));
+          const turned: number = angles.reduce((sum, angle, i) => {
+            const step: number = angles[(i + 1) % angles.length]! - angle;
+            return sum + step - 2 * Math.PI * Math.round(step / (2 * Math.PI));
+          }, 0) / (2 * Math.PI);
+          if (Math.round(Math.abs(turned)) !== expected) wrong.push({ scale, rim: side, round: at, turned });
+        }
+      }
+      // `readGarmentStrip` promises a tube that takes a piece without stretching it. Half of an edge's length more is
+      // what the knits of the wearing cases admit at the end of the fit, so a start beyond it is no start at all.
+      let worst = { ratio: 0, id: "", row: 0, column: 0 };
+      for (const id of Object.keys(pieces)) for (const row of ys.keys()) for (const column of xs.keys())
+        for (const [down, along] of [[0, 1], [1, 0], [1, 1]] as const) {
+          if (row + down >= ys.length || column + along >= xs.length) continue;
+          const [a, b] = [cloth.flat(id, row, column), cloth.flat(id, row + down, column + along)];
+          const ratio: number = apart(cloth.at(id, row, column), cloth.at(id, row + down, column + along)) / AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y);
+          if (ratio > worst.ratio) worst = { ratio, id, row, column };
+        }
+      if (worst.ratio > 1.5) wrong.push({ scale, ...worst });
+    }
+    assert.deepEqual(wrong, []);
+  });
+
+  it("parts two legs below a body at the middle between them", () => {
+    const wearer = fork(0.07, 0.17);
     const xs: number[] = steps(-0.1, 0.17, 12);
     const ys: number[] = steps(-0.8, 0.2, 20);
     const cloth = wrap(Object.fromEntries([1, -1].flatMap((side) => [1, -1].map((face) => [
@@ -416,10 +511,19 @@ describe("wrapGarment", () => {
       for (const [piece, side, radius] of [["a", -sign, 0.06], ["b", sign, 0.08]] as const) {
         for (let i: number = 0; i < ys.length; ++i) {
           const [x, y, z] = paired.at(piece, i, 2);
-          assert.ok(Math.abs(y - ys[i]!) < 1e-9);
+          // Beside the branch the cloth goes straight up. Under the stem it goes outwards first, so it ends lower.
+          assert.ok(y < ys[i]! + 1e-9);
           assert.ok(x * side > 0 && z > 0);
-          if (y < -0.2) assert.ok(Math.abs(z - (radius + 0.002)) < CHORD, String([piece, x, y, z]));
+          if (ys[i]! >= -0.2) continue;
+          assert.ok(Math.abs(y - ys[i]!) < 1e-9);
+          assert.ok(Math.abs(z - (radius + 0.002)) < CHORD, String([piece, x, y, z]));
         }
+        // The stem's front lies at the root of 0.2² - 0.11² over the line of a branch, so between the two sections beside
+        // its lower end the cloth goes out by the rest over the branch's radius. 0.6 m in 15 sections, a mean edge of the
+        // cloth each, lie 0.04 m apart. What the slant is longer than that is missing at the upper edge.
+        const out: number = Math.sqrt(0.2 ** 2 - 0.11 ** 2) - radius;
+        const top: number = 0.1 - (Math.sqrt(0.04 * 0.04 + out * out) - 0.04);
+        assert.ok(Math.abs(paired.at(piece, ys.length - 1, 2)[1] - top) < CHORD, String([piece, top, paired.at(piece, ys.length - 1, 2)]));
       }
     }
   });

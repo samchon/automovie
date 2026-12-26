@@ -16,14 +16,18 @@ import { spanGarmentStrip } from "./spanGarmentStrip";
  * Lay the pieces of a garment round the parts of its wearer that they name.
  *
  * A piece is told by where it stands flat: its plane says on which side of the part it lies, its
- * height says at which level. Pieces that go round one part come together at their seams. What joins two parts, such
- * as a sleeve and its armhole, stays open, for the stitches to draw together. A piece that names no part, or that lies
+ * height says at which level. Pieces that go round one part come together at their seams. What joins two parts
+ * stays open, for the stitches to draw together. A piece that names no part, or that lies
  * across the line of its part, keeps its flat start.
+ *
+ * The height of the flat cloth is counted along the surface, from the level at which the cloth is held. Only where
+ * nothing round a part is held is it counted from the part's curve, about which the pieces are placed.
  *
  * @param rings Every part that the wearer states.
  * @param surfaces The wearer, then the garments below, the innermost first.
  * @param places World `XYZ` triples per draw vertex, the pieces flat. Moved in place.
  * @param shut Pairs of draw vertices at the closures that are shut.
+ * @param held Draw vertices that the wearer holds at their level.
  * @param gap Metres that the cloth keeps from what lies below.
  * @returns Whether any piece was actually wrapped.
  * @param apart Metres between two cloths of the garment that lie on each other.
@@ -35,10 +39,11 @@ export function wrapGarment(props: {
   surfaces: readonly { positions: ArrayLike<number>; indices: ArrayLike<number> }[];
   places: Float64Array;
   shut: readonly (readonly [number, number])[];
+  held: ReadonlySet<number>;
   gap: number;
   apart: number;
 }): boolean {
-  const { topology, placements, rings, surfaces, places, shut, gap, apart } = props;
+  const { topology, placements, rings, surfaces, places, shut, held, gap, apart } = props;
   const { flat, indices, panels } = topology;
   const names: string[] = [...new Set(Object.values(placements).flatMap(({ around }) => around === undefined ? [] : [around]))];
   if (!names.length) return false;
@@ -87,8 +92,10 @@ export function wrapGarment(props: {
       ...strip,
       ...spanGarmentStrip(strip, faces, (level) => step > 0 ? Math.max(0, Math.min(count, (level - low) / step)) : 0, count + 1),
     }));
+    const kept: number[] = read.flatMap(({ levels }) => [...levels].flatMap(([draw, level]) => held.has(draw) ? [level] : []));
     const laid = layGarmentRing({
       ring,
+      seat: kept.length ? kept.reduce((sum, level) => sum + level, 0) / kept.length : 0,
       strips,
       sections: cutGarmentRing(
         ring,
