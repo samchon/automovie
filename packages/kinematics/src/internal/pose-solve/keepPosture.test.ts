@@ -11,9 +11,13 @@ import { onBody } from "../test/trial/onBody";
 import { wishFrame } from "../test/wishFrame";
 import { solvePose } from "./solvePose";
 
-/** Thigh x, z, y, shank x, foot x, z, y in degrees. */
-function bend(lowered: number, aside: number, hip: number, knee: number): Float64Array {
-  const keys = [["leftThigh", hip], ["leftShank", knee], ["leftFoot", 0]] as const;
+/**
+ * Thigh x, z, y, shank x, foot x, z, y in degrees, from a leg that stands as its keys say.
+ *
+ * @param missed Metres by which a weaker wish than that of the foot, but a stronger one than the keys, asks for another place.
+ */
+function bend(lowered: number, aside: number, hip: number, knee: number, foot: number = 0, missed: number = 0): Float64Array {
+  const keys = [["leftThigh", hip], ["leftShank", knee], ["leftFoot", foot]] as const;
   const stated = stateBodies({
     // The hip stands 0.125 m beside the root, and the ankle 0.125 m above the sole.
     bodies: [{
@@ -25,6 +29,7 @@ function bend(lowered: number, aside: number, hip: number, knee: number): Float6
         id: "foot", rank: 100, of: onBody("pair", "leftFoot"),
         hold: { x: 0.125, y: 0.125, z: 0, turnX: 0, turnY: 0, turnZ: 0 },
       }),
+      ...(missed === 0 ? [] : [wishFrame({ id: "beside", rank: 500, of: onBody("pair", "leftFoot"), hold: { z: missed } })]),
       ...keys.map(([of, value]) => ({
         ...goalOnValue({ id: of, at: { type: "instant", id: "start" }, body: "pair", of, axis: "x", value, spread: 0 }), rank: 1000,
       })),
@@ -51,4 +56,15 @@ describe("Wishes for joints that contradict a contact", (): void => {
     assert.ok(Math.abs(ankle! + 10.2) <= 1, `ankle ${ankle}`);
     assert.ok(Math.abs(y!) <= 1 && Math.abs(turn!) <= 1, `the leg turns by ${y}, the foot by ${turn}`);
   });
+
+  // The ankle is 0.799 m below the hip, which bends the knee by 48.6 degrees where its key says 8.
+  for (const [name, missed] of [["alone", 0], ["below a wish that is missed within its tolerance", 5e-4]] as const)
+    test(`a leg far from its keys spends no round on turning, ${name}`, (): void => {
+      const low: Float64Array = bend(0.076, 0, 0, 8, -8, missed);
+      const told: string = low.join(" ");
+      assert.ok(Math.abs(low[2]!) <= 1 && Math.abs(low[6]!) <= 1, told);
+      assert.ok(Math.abs(low[3]! - 48.6) <= 1, told);
+      // Two millimetres more take 0.7 degrees from the knee, and no joint goes another way there.
+      bend(0.074, 0, 0, 8, -8, missed).forEach((value, joint) => assert.ok(Math.abs(value - low[joint]!) <= 3, `${told}, joint ${joint}: ${value}`));
+    });
 });

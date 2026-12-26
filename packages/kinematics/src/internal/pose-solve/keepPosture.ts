@@ -15,23 +15,28 @@ import { weightOf } from "./weightOf";
  * to spare a knee a few degrees. So the others are then asked in the same rank to stay where they
  * are, and all axes of these joints share what is left.
  *
- * @param state A pose that meets every wish which is stronger than those for joints.
- * @returns The problem itself where the first missed rank asks for something else, or where its
- *   joints have no other axis.
+ * What stronger ranks miss does not matter. Their order keeps them from losing anything to it, and a
+ * contact or a mass that is a hair off would otherwise let the leg turn again.
+ *
+ * @param state A pose as near to the wishes as the search has come.
+ * @returns The problem itself where no rank misses wishes for joints alone, or where these joints have no
+ *   other axis.
  * @reference [mink](https://github.com/kevinzakka/mink): the posture task, one cost for every joint.
  * @reference [TSID](https://github.com/stack-of-tasks/tsid): `TaskJointPosture` below the contacts.
  */
 export function keepPosture(problem: IPoseProblem, state: IPoseState): IPoseProblem {
   const { props: { staging }, ground, statements, ranks, bodies, bodyIndex } = problem;
-  const first: number = state.misses.findIndex(({ most }, rank) => most > MET && ranks[rank]!.phase === 1);
-  if (first < 0) return problem;
+  // A pair of solids can count for a statement that is not asked here.
   const usesOf = (number: number): readonly IAutoMovieResolvedCoordinateUse[] =>
-    ground.asks.get(number)!.flatMap(usesOfAsk);
-  const own: readonly number[] = statements.filter((number) =>
-    staging.statements[number]!.rank === ranks[first]!.rank && usesOf(number).length > 0,
+    ground.asks.get(number)?.flatMap(usesOfAsk) ?? [];
+  const missed: number = state.misses.findIndex(({ most }, rank) =>
+    most > MET && ranks[rank]!.phase === 1 &&
+      state.rows[rank]!.every((row) => Math.abs(rowError(row)) <= MET || usesOf(row.statement).length > 0),
   );
-  if (state.rows[first]!.some((row) => Math.abs(rowError(row)) > MET && !own.includes(row.statement)))
-    return problem;
+  if (missed < 0) return problem;
+  const own: readonly number[] = statements.filter((number) =>
+    staging.statements[number]!.rank === ranks[missed]!.rank && usesOf(number).length > 0,
+  );
 
   const unknownOf = (body: number, coordinate: number): number =>
     (bodyIndex?.get(body) ?? bodies.find((one) => one.body === body))?.columns[coordinate] ?? -1;
@@ -55,7 +60,7 @@ export function keepPosture(problem: IPoseProblem, state: IPoseState): IPoseProb
     }
   return weights.size === 0
     ? problem
-    : { ...problem, posture: { rank: first, weights } };
+    : { ...problem, posture: { rank: missed, weights } };
 }
 
 function usesOfAsk(ask: StatementAsk): readonly IAutoMovieResolvedCoordinateUse[] {
