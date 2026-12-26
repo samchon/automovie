@@ -343,17 +343,18 @@ describe("Something that is met with speed", (): void => {
     const machine = placeExcavator({ id: "machine", at: ORIGIN, start: [6, 2.5, -40] });
     const restHook = playActs({ seconds: 0.1, gravity: 0, bodies: [machine], statements: [] }).frame("machine", "hook", 0).position;
     const swung = playActs({
-      seconds: 4,
+      seconds: 5,
       bodies: [machine, away("pad"), placeBox({ id: "wrecking", half: { x: 0.2, y: 0.2, z: 0.2 }, mass: 50, at: restHook })],
       statements: [AutoMovieMotionStrike.swing({
         id: "dig", from: STAGE_START, end: onPart("wrecking", "middle"), target: worldAt({ x: 0, y: 2.5, z: 7 }),
         speed: null, windup: { type: "place", turn: { x: 0, y: 0, z: -0.5 } },
         between: { a: { bodies: ["wrecking"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
-        preparation: 1.5, delivery: 1.5, finish: 0.5, ...alone, holds: null,
+        // The stick turns by 6.3 degrees and back by 6.51 at no more than 11.5 deg/s2. An eased pace does that in 2 and 2.04 s.
+        preparation: 2.1, delivery: 2.1, finish: 0.5, ...alone, holds: null,
         grips: [{ a: onPart("machine", "hook"), b: onPart("wrecking", "middle"), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
       })],
     });
-    assertNear(distanceOf(swung.frame("wrecking", "middle", 3).position, { x: 0, y: 2.5, z: 7 }), 0, "second body swung held thing");
+    assertNear(distanceOf(swung.frame("wrecking", "middle", 4.2).position, { x: 0, y: 2.5, z: 7 }), 0, "second body swung held thing");
   });
 
   test("a grip on a thing that lies out of reach is told", (): void => {

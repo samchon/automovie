@@ -17,9 +17,6 @@ import { AutoMovieMotionContact } from "./AutoMovieMotionContact";
 
 useStageCompiler();
 
-/** Metres within which a hold is kept. */
-const MET: number = 0.005;
-
 /** Two machines whose roots stay, and where a load goes from the hook of the first to that of the second. */
 const HOOKS: readonly IAutoMovieStagingBody[] = [
   placeExcavator({ id: "one", at: ORIGIN, start: [6, 2.5, -40] }),
@@ -28,8 +25,11 @@ const HOOKS: readonly IAutoMovieStagingBody[] = [
 const [GIVER, RECEIVER]: readonly [IAutoMovieFrameBody, IAutoMovieFrameBody] = [onPart("one", "hook"), onPart("other", "hook")];
 const PLACE: IAutoMovieVector3 = { x: 0, y: 3, z: 7 };
 
-/** Half of the edge of the load, the seconds until the receiver has it, and those of the whole. */
-const [HALF, ARRIVES, SECONDS] = [0.3, 4, 5] as const;
+/**
+ * Half of the edge of the load, the seconds until the receiver has it, and those of the whole. The bucket of the
+ * giver turns by 60 degrees at no more than 11.5 deg/s2, which an eased pace does in 6.18 s.
+ */
+const [HALF, ARRIVES, SECONDS] = [0.3, 6.5, 8] as const;
 
 /** Hand a load from hook to hook, with this hold of the receiver. */
 function pass(hold?: IAutoMovieDirections): ReturnType<typeof drawActs> {
@@ -56,14 +56,14 @@ test("a load goes from hook to hook without a gap", (): void => {
   const [contact, parts] = [played.second("pass/contact"), played.second("pass/parts")];
   assertNear(contact, ARRIVES, "the receiver has it");
   assertNear(parts, ARRIVES + 0.2, "the giver lets go");
-  assertNear(distanceOf(played.frame("load", "middle", contact).position, PLACE), 0, "place", MET);
+  assertNear(distanceOf(played.frame("load", "middle", contact).position, PLACE), 0, "place");
   const gap = (hook: IAutoMovieFrameBody, face: string, second: number, side: "left" | "right"): number =>
     distanceOf(played.frame(hook.body, hook.frame!, second, side).position, played.frame("load", face, second, side).position);
   // The giver has it from the begin on and the receiver to the end.
   for (const [second, side] of [[0, "right"], [2, "left"], [contact, "right"], [parts, "left"]] as const)
-    assertNear(gap(GIVER, "top", second, side), 0, `giver at ${second}`, MET);
+    assertNear(gap(GIVER, "top", second, side), 0, `giver at ${second}`);
   for (const [second, side] of [[contact, "right"], [parts, "left"], [parts, "right"], [SECONDS, "left"]] as const)
-    assertNear(gap(RECEIVER, "bottom", second, side), 0, `receiver at ${second}`, MET);
+    assertNear(gap(RECEIVER, "bottom", second, side), 0, `receiver at ${second}`);
   // The load is at one place on both sides of each change.
   for (const second of [contact, parts])
     assertNear(distanceOf(played.frame("load", null, second, "left").position, played.frame("load", null, second).position), 0, `change at ${second}`);

@@ -122,7 +122,8 @@ describe("One blow on bodies of every kind", (): void => {
       statements: [AutoMovieMotionStrike.strike({
         id: "digs", from: STAGE_START, end: onPart("machine", "teeth"), target: worldAt({ x: 0, y: height, z: radius }), speed: { along: { x: 0, y: 0, z: 1 }, value: 0.5, tolerance: 0.05 },
         windup: { type: "place", turn: { x: 0, y: 0, z: -0.5 } }, between: { a: { bodies: ["machine"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
-        preparation: 2, delivery: 2, finish: 1, ...alone,
+        // On the way to the turn the boom takes 6.25 degrees at no more than 8 deg/s2, which an eased pace does in 2.39 s.
+        preparation: 2.4, delivery: 2, finish: 1, ...alone,
         // The pitch of the bucket is the author's, at the turn and at the contact.
         free: ["turn", "contact"].map((id) => ({
           type: "goal" as const, id: `pitch-${id}`, when: { type: "moment" as const, at: { type: "instant" as const, id: `digs/${id}` } },
@@ -134,10 +135,10 @@ describe("One blow on bodies of every kind", (): void => {
       })],
     });
     // Three hinges have one pose for a place and a pitch, by the law of cosines.
-    for (const [second, ahead] of [[2, radius - 0.5], [4, radius]] as const)
+    for (const [second, ahead] of [[2.4, radius - 0.5], [4.4, radius]] as const)
       for (const [joint, value] of Object.entries(excavatorPose(ahead, height, pitch))) assertNear(played.value("machine", joint, second), value, `${joint} at ${second}`, TURN);
-    assertNear((played.frame("machine", "teeth", 4.0005).position.z - played.frame("machine", "teeth", 3.9995).position.z) / 0.001, 0.5, "speed", 0.05);
-    assertInRange(played, "machine", 2, 5);
+    assertNear((played.frame("machine", "teeth", 4.4005).position.z - played.frame("machine", "teeth", 4.3995).position.z) / 0.001, 0.5, "speed", 0.05);
+    assertInRange(played, "machine", 2.4, 5.4);
   });
 
   test.each([0, 0.4])("a person strikes from a front foot that stands %d m further ahead", (ahead): void => {
