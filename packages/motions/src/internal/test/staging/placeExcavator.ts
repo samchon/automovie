@@ -2,7 +2,7 @@ import type { IAutoMovieRigAxis, IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMov
 
 import { EXCAVATOR } from "./EXCAVATOR";
 import { excavatorPose } from "./excavatorPose";
-import { turnedBy } from "../../statement/turnedBy";
+import { rotatedBy } from "./rotatedBy";
 
 /**
  * An excavator on standing tracks, whose house turns by `swing` and whose `boom`, `stick`
@@ -35,16 +35,16 @@ export function placeExcavator(props: {
     id: name, mass: null,
     solids: [{
       kind: "capsule", id: `${name}Hull`, material: "steel", radius, halfLength: (to - from) / 2 - radius,
-      transform: { position: { x: 0, y: height, z: (from + to) / 2 }, rotation: turnedBy("x", 90) },
+      transform: { position: { x: 0, y: height, z: (from + to) / 2 }, rotation: rotatedBy("x", 90) },
     }],
   });
-  const site = (name: string, rotation: ReturnType<typeof turnedBy>): IAutoMovieRigSite =>
+  const site = (name: string, rotation: ReturnType<typeof rotatedBy>): IAutoMovieRigSite =>
     ({ id: name, material: "steel", surface: { type: "point" }, on: { type: "link", id: "bucketLink", frame: { position: { x: 0, y: 0, z: EXCAVATOR.bucket }, rotation } } });
   const pose = excavatorPose(...start);
   return {
     id, fixed: true,
     start: {
-      in: { type: "world" }, place: { position: at, rotation: turnedBy("y", facing) },
+      in: { type: "world" }, place: { position: at, rotation: rotatedBy("y", facing) },
       values: [{ of: "swing", value: 0 }, { of: "boom", value: pose.boom }, { of: "stick", value: pose.stick }, { of: "bucket", value: pose.bucket }],
     },
     rig: {
@@ -60,7 +60,7 @@ export function placeExcavator(props: {
         joint("stick", "boomLink", "stickLink", { x: 0, y: 0, z: EXCAVATOR.boom }, axis("stick", { least: -172, most: -22 }, -100, 23)),
         joint("bucket", "stickLink", "bucketLink", { x: 0, y: 0, z: EXCAVATOR.stick }, axis("bucket", { least: -160, most: 60 }, -20, 23)),
       ],
-      sites: [site("teeth", level), site("hook", turnedBy("x", 90))],
+      sites: [site("teeth", level), site("hook", rotatedBy("x", 90))],
     },
   };
 }

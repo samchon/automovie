@@ -1,6 +1,6 @@
 import type { IAutoMovieRigSite, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
-import { turnedBy } from "../../statement/turnedBy";
+import { rotatedBy } from "./rotatedBy";
 
 /**
  * An even box with the sites `top`, `bottom` and `middle`.
@@ -21,7 +21,7 @@ export function placeBox(props: {
   const level = { x: 0, y: 0, z: 0, w: 1 };
   const face = (site: string, y: number): IAutoMovieRigSite => ({
     id: site, material: "wood",
-    on: { type: "link", id: "box", frame: { position: { x: 0, y, z: 0 }, rotation: y < 0 ? turnedBy("z", 180) : level } },
+    on: { type: "link", id: "box", frame: { position: { x: 0, y, z: 0 }, rotation: y < 0 ? rotatedBy("z", 180) : level } },
     surface: { type: "patch", outline: [{ x: -half.x, z: -half.z }, { x: half.x, z: -half.z }, { x: half.x, z: half.z }, { x: -half.x, z: half.z }] },
   });
   return {

@@ -2,10 +2,10 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieHumanParameters } from "@automovie/human";
 import type { IAutoMovieHumanInput, IAutoMovieRig, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
-import { turnedBy } from "../../statement/turnedBy";
 import type { IPlacedModel } from "./IPlacedModel";
 import { STAGED_PEOPLE } from "./STAGED_PEOPLE";
 import { assure } from "./assure";
+import { rotatedBy } from "./rotatedBy";
 import { withStageCompiler } from "./withStageCompiler";
 
 /**
@@ -62,7 +62,7 @@ export namespace placePerson {
         declaration, height,
         body: {
           id, rig: { type: "reference", target: "human", id },
-          start: { in: { type: "world" }, place: { position: { ...at, y: at.y + height }, rotation: turnedBy("y", facing) }, values },
+          start: { in: { type: "world" }, place: { position: { ...at, y: at.y + height }, rotation: rotatedBy("y", facing) }, values },
         },
       },
     };

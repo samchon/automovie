@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieRigAxis, IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
-import { turnedBy } from "../../statement/turnedBy";
+import { rotatedBy } from "./rotatedBy";
 import { walkerHips } from "./walkerHips";
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
@@ -58,11 +58,11 @@ export function placeWalker(props: { readonly id: string; readonly legs: number;
       sites: [
         ...hips.map((_: IAutoMovieVector3, leg: number) => ({
           id: `foot${leg}`, material: "rubber", surface: { type: "point" as const }, holds: OPEN,
-          on: { type: "link" as const, id: `shank${leg}`, frame: { position: { x: 0, y: -0.3, z: 0 }, rotation: turnedBy("z", 180) } },
+          on: { type: "link" as const, id: `shank${leg}`, frame: { position: { x: 0, y: -0.3, z: 0 }, rotation: rotatedBy("z", 180) } },
         })),
         ...[1, -1].map((side: number, index: number) => ({
           id: `flank${index}`, material: "rubber", surface: { type: "point" as const }, holds: OPEN,
-          on: { type: "link" as const, id: "trunk", frame: { position: { x: 0.1 * side, y: 0.06, z: 0 }, rotation: turnedBy("z", -90 * side) } },
+          on: { type: "link" as const, id: "trunk", frame: { position: { x: 0.1 * side, y: 0.06, z: 0 }, rotation: rotatedBy("z", -90 * side) } },
         })),
       ],
     },

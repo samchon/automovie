@@ -2,10 +2,10 @@ import type { IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interf
 
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { LEVEL } from "../../statement/LEVEL";
 import { onPart } from "../../statement/onPart";
 import { STAGE_START } from "./STAGE_START";
 import { assure } from "./assure";
-import { turnedBy } from "../../statement/turnedBy";
 import { walkerHips } from "./walkerHips";
 
 /** Share of a pass for which each foot stands. */
@@ -25,10 +25,9 @@ export function walkerSteps(props: { readonly legs: number; readonly height: num
   readonly seconds: number;
 } {
   const { legs, height, stride, passes } = props;
-  const still = turnedBy("y", 0);
   const hips: readonly IAutoMovieVector3[] = walkerHips(legs);
   const spot = (hip: IAutoMovieVector3, leg: number, pass: number): IAutoMovieFrameOffset =>
-    ({ type: "offset", from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z + stride * (pass + leg / legs + STANCE / 2) }, rotation: still } });
+    ({ type: "offset", from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z + stride * (pass + leg / legs + STANCE / 2) }, rotation: LEVEL } });
   const [first, ...others] = hips.map((hip, leg): AutoMovieMotionPassage.ISteps.IEnd => ({
     id: `leg${leg}`, phase: leg / legs, limb: null, hangs: leg > 0 && leg / legs + STANCE <= 1,
     contacts: [{ a: spot(hip, leg, 0), b: onPart("walker", `foot${leg}`), from: 0, to: STANCE, begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 } }],
@@ -39,7 +38,7 @@ export function walkerSteps(props: { readonly legs: number; readonly height: num
     seconds,
     steps: {
       ends: [first, ...others], period: { least: 1, most: 1 }, count: passes, balanced: [],
-      shift: { in: onPart("ground", "top"), by: { position: { x: 0, y: 0, z: stride }, rotation: still } },
+      shift: { in: onPart("ground", "top"), by: { position: { x: 0, y: 0, z: stride }, rotation: LEVEL } },
       // A foot that lands late in a pass still stands on the place of the pass before.
       beside: hips.flatMap((hip, leg) => [
         ...(leg / legs + STANCE <= 1 ? [] : [{

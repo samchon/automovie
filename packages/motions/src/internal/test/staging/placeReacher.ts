@@ -1,7 +1,7 @@
 import type { IAutoMovieRigAxis, IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { REACHER_HEIGHT } from "./REACHER_HEIGHT";
-import { turnedBy } from "../../statement/turnedBy";
+import { rotatedBy } from "./rotatedBy";
 
 /**
  * A standing post with an arm of two equal bars and the site `tip` at its end.
@@ -32,13 +32,13 @@ export function placeReacher(props: {
     mass: { mass: 2, centre: { x: 0, y: 0, z: length / 2 }, moments: { x: across, y: across, z: 0.0004 }, products: { x: 0, y: 0, z: 0 } },
     solids: [{
       kind: "capsule", id: `${name}Hull`, material: "steel", radius: 0.02, halfLength: length / 2 - 0.02,
-      transform: { position: { x: 0, y: 0, z: length / 2 }, rotation: turnedBy("x", 90) },
+      transform: { position: { x: 0, y: 0, z: length / 2 }, rotation: rotatedBy("x", 90) },
     }],
   });
   return {
     id, fixed: true,
     start: {
-      in: { type: "world" }, place: { position: at, rotation: turnedBy("y", facing) },
+      in: { type: "world" }, place: { position: at, rotation: rotatedBy("y", facing) },
       values: [{ of: "turn", value: values.turn ?? 0 }, { of: "lift", value: values.lift ?? 40 }, { of: "bend", value: values.bend ?? -80 }],
     },
     rig: {
@@ -62,7 +62,7 @@ export function placeReacher(props: {
       ],
       sites: [{
         id: "tip", material: "steel", surface: { type: "point" },
-        on: { type: "link", id: "far", frame: { position: { x: 0, y: 0, z: length }, rotation: turnedBy("x", 90) } },
+        on: { type: "link", id: "far", frame: { position: { x: 0, y: 0, z: length }, rotation: rotatedBy("x", 90) } },
       }],
     },
   };
