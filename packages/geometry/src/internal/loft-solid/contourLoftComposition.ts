@@ -65,7 +65,11 @@ const RIM: number = 0.05;
 /** Weight of the spring that holds a vertex, for each plane that pulls it. One twentieth leaves the planes to decide wherever they do. */
 const SPRING: number = 0.05;
 
-/** Share of the finest cell within which a vertex lies on the surface. */
+/**
+ * Share of its cell within which a vertex lies on the surface. A cell stays whole while
+ * the surface turns by less than 10 degrees in it, and an arc of that turn leaves its
+ * chord by 0.022 of the cell, so the faces miss more than the vertices do.
+ */
 const LANDED: number = 0.01;
 
 /** Most steps that bring a vertex onto the surface. A blend is steeper or flatter than a distance by a part only, so each step leaves a part of the way. */
@@ -425,9 +429,14 @@ export function contourLoftComposition(
       // Without a limit nothing is too far for an answer.
       ?? readLoftComposition(rooted, ax, ay, az) as ILoftComposition.IReading;
   };
-  /** Bring a vertex onto the surface along its gradient. */
-  const land = (id: number): ILoftComposition.IReading => {
+  /**
+   * Bring a vertex onto the surface along its gradient. A vertex that evens out
+   * afterwards leaves the surface again, so one step is enough before that.
+   */
+  const land = (id: number, steps: number = STEPS): ILoftComposition.IReading => {
     const o: number = 3 * id;
+    // Cells reach two sizes far.
+    const landed: number = (LANDED * reaches[id]!) / 2;
     for (let step = 1;; ++step) {
       const reading: ILoftComposition.IReading = look(id);
       slopeInto(reading, slopeScratch);
@@ -441,7 +450,7 @@ export function contourLoftComposition(
       normals[o + 1] = ny;
       normals[o + 2] = nz;
       // A blend is no exact distance, so one step may fall short.
-      if (step === STEPS || Math.abs(reading.distance) < LANDED * unit)
+      if (step === steps || Math.abs(reading.distance) < landed)
         return reading;
     }
   };
@@ -643,7 +652,7 @@ export function contourLoftComposition(
         ),
       ),
     );
-    land(id);
+    land(id, 1);
   }
   thinLoftCreases({ faces, creased });
   // Release octree and dual-edge tables once every vertex has its home cell.
@@ -765,7 +774,7 @@ export function contourLoftComposition(
     for (let i = 0; i < moves.length; ++i) positions[i]! += moves[i]!;
     // Only the final round supplies the parts and shares for the charts.
     if (round + 1 === ROUNDS) landed = reaches.map((_, id) => land(id));
-    else for (let id: number = 0; id < count; ++id) land(id);
+    else for (let id: number = 0; id < count; ++id) land(id, 1);
     reflect();
     // One reading knows one side of a crease only. The tangent planes around a
     // vertex on it meet where both sides do.
@@ -983,6 +992,9 @@ export function contourLoftComposition(
     indices: Uint32Array.from(indices),
     owners: Int32Array.from(owners),
     charts: Float64Array.from(charts),
+    partners: symmetric
+      ? Uint32Array.from({ length: total }, (_, id) => (id < count ? id + count : id - count))
+      : null,
     parts: names,
     turned: {
       count: turned.length,

@@ -123,6 +123,7 @@ export function meshLoftGrid({ name, solid, frame }: ILoftComposition.IPart): IL
     positions, normals, charts,
     indices: Uint32Array.from(indices),
     owners: new Int32Array(count),
+    partners: null,
     parts: [name],
     turned: { count: 0, at: null },
   };
