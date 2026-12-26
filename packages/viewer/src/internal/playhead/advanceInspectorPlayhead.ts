@@ -10,9 +10,9 @@ export function advanceInspectorPlayhead(
   state: IInspectorPlayheadState,
   wallSeconds: number,
 ): void {
-  if (!Number.isFinite(wallSeconds) || wallSeconds < 0)
+  if (wallSeconds < 0)
     throw new RangeError(
-      `Wall seconds must be finite and non-negative, got ${wallSeconds}.`,
+      `Wall seconds must be non-negative, got ${wallSeconds}.`,
     );
   const { clock }: IInspectorPlayheadState = state;
   if (!clock.transport.playing || wallSeconds === 0) return;

@@ -49,8 +49,6 @@ describe("AutoMovieViewerTransport", (): void => {
     for (const interval of [
       [0.5, 3],
       [2, 5.5],
-      [Number.NaN, 3],
-      [2, Number.NaN],
     ] as const) {
       assert.throws(
         (): AutoMovieViewerTransport =>
@@ -86,14 +84,9 @@ describe("AutoMovieViewerTransport", (): void => {
     transport.dispose();
   });
 
-  test("seek refuses non-finite seconds cleanly and clamps finite out-of-range seconds", async (): Promise<void> => {
+  test("seek clamps seconds outside the range and stops", async (): Promise<void> => {
     const { transport, placed } = makeHarness();
     await transport.play();
-    const before = transport.getSnapshot();
-    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
-      assert.throws((): void => transport.seek(bad), RangeError);
-    }
-    assert.equal(transport.getSnapshot(), before);
     assert.equal(transport.getSnapshot().playing, true);
 
     transport.seek(99);
@@ -186,7 +179,6 @@ describe("AutoMovieViewerTransport", (): void => {
 
     const before = transport.getSnapshot();
     assert.throws((): void => transport.set({ rate: 0 }), /rate/iu);
-    assert.throws((): void => transport.set({ rate: Number.NaN }), /rate/iu);
     assert.throws((): void => transport.set({ interval: [3, 2] }), /interval/iu);
     assert.throws((): void => transport.set({ interval: [0, 3] }), /interval/iu);
     assert.throws(

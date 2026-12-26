@@ -8,13 +8,12 @@
  *
  * @param value The number.
  * @param props Its unit, its resolution and how it is shown.
- * @returns The number with its unit, or in words when it is not finite.
+ * @returns The number with its unit, or a word for one without a bound.
  */
 export function formatQuantity(
   value: number,
   props: IFormatQuantityProps = {},
 ): string {
-  if (Object.is(value, NaN)) return "not a number";
   if (Math.abs(value) === Infinity) return value < 0 ? "-infinite" : "infinite";
   const { resolution, unit } = props;
   const locale: string = props.locale ?? readPageLanguage();

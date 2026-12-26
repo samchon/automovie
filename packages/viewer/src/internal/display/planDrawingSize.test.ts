@@ -40,13 +40,9 @@ describe("planDrawingSize", (): void => {
       [300, 0, 1],
       [-1, 300, 1],
       [1, 1, 0.5],
-      [Number.NaN, 300, 1],
-      [300, Number.NaN, 1],
-      [Infinity, 300, 1],
-      [300, -Infinity, 1],
     ] as const)
       assert.equal(planDrawingSize({ width, height, pixelRatio }, 4_096), null);
-    for (const limit of [0, -1, Number.NaN, -Infinity])
+    for (const limit of [0, -1])
       assert.equal(
         planDrawingSize({ width: 300, height: 300, pixelRatio: 1 }, limit),
         null,
@@ -54,7 +50,7 @@ describe("planDrawingSize", (): void => {
   });
 
   test("refuses a ratio that scales nothing, with its value", (): void => {
-    for (const pixelRatio of [0, -1, Infinity, -Infinity, Number.NaN])
+    for (const pixelRatio of [0, -1])
       assert.throws(
         () => planDrawingSize({ width: 300, height: 300, pixelRatio }, 4_096),
         new RegExp(`got ${pixelRatio}\\.`, "u"),

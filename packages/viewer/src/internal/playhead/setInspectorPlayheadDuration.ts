@@ -12,7 +12,7 @@ export function setInspectorPlayheadDuration(
   state: IInspectorPlayheadState,
   durationSeconds: number,
 ): void {
-  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0)
+  if (durationSeconds <= 0)
     throw new Error(
       `Inspector duration ${durationSeconds} is not a positive number of seconds`,
     );

@@ -24,10 +24,7 @@ export function initializeViewerTransport(
     options.settings?.interval;
   if (
     interval !== undefined &&
-    (!Number.isFinite(interval[0]) ||
-      !Number.isFinite(interval[1]) ||
-      interval[0] < available.start ||
-      interval[1] > available.end)
+    (interval[0] < available.start || interval[1] > available.end)
   )
     throw new Error(
       `Review interval must remain inside [${available.start},${available.end}]`,

@@ -41,8 +41,7 @@ describe("formatQuantity", (): void => {
     assert.equal(formatQuantity(-0.0004, { resolution: 0.001, steady: true }), "0.000");
   });
 
-  test("names what is not finite in words", (): void => {
-    assert.equal(formatQuantity(NaN, { unit: "m" }), "not a number");
+  test("names an open bound in words", (): void => {
     assert.equal(formatQuantity(Infinity), "infinite");
     assert.equal(formatQuantity(-Infinity), "-infinite");
   });

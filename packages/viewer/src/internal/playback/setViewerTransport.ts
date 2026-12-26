@@ -32,9 +32,7 @@ export function setViewerTransport(
   assertViewerTransport(state);
   if (
     change.interval !== undefined &&
-    (!Number.isFinite(change.interval[0]) ||
-      !Number.isFinite(change.interval[1]) ||
-      change.interval[0] < state.available.start ||
+    (change.interval[0] < state.available.start ||
       change.interval[1] > state.available.end)
   )
     throw new Error(

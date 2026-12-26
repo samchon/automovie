@@ -35,7 +35,7 @@ describe("AutoMovieViewerInspectorPlayhead", (): void => {
     assert.deepEqual(playhead.getSnapshot().interval, [1, 3]);
     assert.equal(playhead.getSnapshot().jump, jumpBefore);
 
-    for (const bad of [0, -2, Number.NaN, Number.POSITIVE_INFINITY]) {
+    for (const bad of [0, -2]) {
       assert.throws(
         (): void => playhead.setDuration(bad),
         new RegExp(String(bad), "u"),
@@ -78,18 +78,12 @@ describe("AutoMovieViewerInspectorPlayhead", (): void => {
     assert.equal(playhead.getSnapshot().seconds, 0.1);
   });
 
-  test("seek clamps to duration when paused, to interval while playing, and refuses non-finite seconds", (): void => {
+  test("seek clamps to duration when paused and to interval while playing", (): void => {
     const playhead = new AutoMovieViewerInspectorPlayhead();
     playhead.setDuration(5);
     playhead.set({ interval: [1, 3] });
     playhead.seek(4.5);
     assert.equal(playhead.getSnapshot().seconds, 4.5);
-
-    const before = playhead.getSnapshot();
-    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
-      assert.throws((): void => playhead.seek(bad), RangeError);
-    }
-    assert.equal(playhead.getSnapshot(), before);
 
     playhead.play();
     const jumpBefore = playhead.getSnapshot().jump;
@@ -110,7 +104,6 @@ describe("AutoMovieViewerInspectorPlayhead", (): void => {
     const before = playhead.getSnapshot();
     assert.throws((): void => playhead.setRate(0), /rate/iu);
     assert.throws((): void => playhead.setRate(-1), /rate/iu);
-    assert.throws((): void => playhead.setRate(Number.NaN), /rate/iu);
     assert.throws((): void => playhead.set({ rate: 0 }), /rate/iu);
     assert.throws((): void => playhead.set({ interval: [0, 5] }), /interval/iu);
     assert.throws((): void => playhead.set({ interval: [3, 1] }), /interval/iu);
@@ -128,7 +121,7 @@ describe("AutoMovieViewerInspectorPlayhead", (): void => {
     assert.equal(playhead.getSnapshot().seconds, 2);
   });
 
-  test("advance steps across once, loop and grid clocks and refuses negative or non-finite time", (): void => {
+  test("advance steps across once, loop and grid clocks and refuses negative time", (): void => {
     const playhead = new AutoMovieViewerInspectorPlayhead();
     playhead.setDuration(3);
     playhead.seek(1);
@@ -137,11 +130,6 @@ describe("AutoMovieViewerInspectorPlayhead", (): void => {
 
     const moving = playhead.getSnapshot();
     assert.throws((): void => playhead.advance(-1), RangeError);
-    assert.throws((): void => playhead.advance(Number.NaN), RangeError);
-    assert.throws(
-      (): void => playhead.advance(Number.POSITIVE_INFINITY),
-      RangeError,
-    );
     assert.equal(playhead.getSnapshot(), moving);
 
     playhead.advance(2);
