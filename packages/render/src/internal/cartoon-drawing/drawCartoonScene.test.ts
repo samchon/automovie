@@ -176,6 +176,76 @@ describe("drawCartoonScene", (): void => {
     disposeCartoonStage(set.gl);
   });
 
+  test("tracks edited cartoon cutouts in both the colour and the line draw", (): void => {
+    const set: ReturnType<typeof harness> = harness();
+    const source = set.body.material as THREE.MeshPhysicalMaterial;
+    const first: THREE.Texture = new THREE.Texture();
+    const second: THREE.Texture = new THREE.Texture();
+    first.offset.set(0.25, 0);
+    second.offset.set(0.75, 0);
+    source.alphaTest = 0.4;
+    const version: number = source.version;
+    const programs: Set<THREE.Material> = new Set();
+    AutoMovieRenderStyle.bind(set.scene, STYLE);
+    try {
+      for (const [map, alphaMap] of [[first, second], [second, first], [first, second]] as const) {
+        source.map = map;
+        source.alphaMap = alphaMap;
+        map.matrix.identity();
+        alphaMap.matrix.identity();
+        AutoMovieRenderStyle.draw(set.gl, set.scene, set.camera);
+        const colour = set.draws.at(-2)!.worn.get(set.body) as THREE.MeshPhysicalMaterial;
+        const lines = set.draws.at(-1)!.worn.get(set.body) as THREE.ShaderMaterial;
+        programs.add(lines);
+        lines.onBeforeRender(set.gl, set.scene, set.camera, set.body.geometry, set.body, null as unknown as THREE.Group);
+        assert.equal(source.version, version);
+        assert.equal(colour.map, map);
+        assert.equal(colour.alphaMap, alphaMap);
+        assert.equal(lines.uniforms.map!.value, map);
+        assert.equal(lines.uniforms.alphaMap!.value, alphaMap);
+        assert.equal(lines.uniforms.mapTransform!.value.elements[6], map.offset.x);
+        assert.equal(lines.uniforms.alphaMapTransform!.value.elements[6], alphaMap.offset.x);
+        set.untouched();
+      }
+      assert.equal(programs.size, 1);
+    } finally {
+      disposeCartoonStage(set.gl);
+      for (const material of set.own) material.dispose();
+      first.dispose();
+      second.dispose();
+    }
+  });
+
+  test("uses the same tuft cut for the painted mass and its silhouette", (): void => {
+    const set: ReturnType<typeof harness> = harness();
+    const source = set.crown.material as THREE.MeshStandardMaterial;
+    const map: THREE.Texture = new THREE.Texture();
+    source.map = map;
+    AutoMovieRenderStyle.bind(set.scene, STYLE);
+    try {
+      for (const cut of [0.5, 0.3, 0, 0.5]) {
+        source.alphaToCoverage = cut === 0.5;
+        source.alphaTest = source.alphaToCoverage ? 0 : cut;
+        AutoMovieRenderStyle.draw(set.gl, set.scene, set.camera);
+        const colour = compileMaterialShaderSource(set.draws.at(-2)!.worn.get(set.crown)!);
+        const lines = set.draws.at(-1)!.worn.get(set.crown) as THREE.ShaderMaterial;
+        lines.onBeforeRender(set.gl, set.scene, set.camera, set.crown.geometry, set.crown, null as unknown as THREE.Group);
+        assert.equal(colour.uniforms.automovieCartoonCut!.value, cut);
+        assert.equal(lines.uniforms.automovieCartoonCut!.value, cut);
+        if (cut > 0) {
+          assert.equal(lines.uniforms.map!.value, map);
+          assert.match(lines.fragmentShader, /textureLod\( map, vMapUv/u);
+          assert.equal(lines.alphaTest, 0, "the tuft determines coverage without a second alpha threshold");
+        }
+        set.untouched();
+      }
+    } finally {
+      disposeCartoonStage(set.gl);
+      for (const material of set.own) material.dispose();
+      map.dispose();
+    }
+  });
+
   test("draws no bodies for a style without lines", (): void => {
     const set = harness();
     AutoMovieRenderStyle.bind(set.scene, { ...STYLE, line: null });

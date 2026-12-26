@@ -11,6 +11,7 @@ import { readVertexDeformations } from "../vertex-deformation/readVertexDeformat
 import { CARTOON_BODY_MATERIALS } from "./CARTOON_BODY_MATERIALS";
 import { CARTOON_PAINT_GLSL } from "./CARTOON_PAINT_GLSL";
 import { cartoonTuftGlsl } from "./cartoonTuftGlsl";
+import { readCartoonCut } from "./readCartoonCut";
 
 /**
  * The material that writes a mesh's view depth, its body number and the slope of
@@ -24,7 +25,7 @@ import { cartoonTuftGlsl } from "./cartoonTuftGlsl";
  */
 export function prepareCartoonBodyMaterial(
   mesh: THREE.Mesh,
-  source: THREE.Material,
+  source: IBaseColorSource,
   mass: boolean,
   numbers: ReadonlyMap<THREE.Object3D, number>,
   line: THREE.Vector4,
@@ -38,9 +39,11 @@ export function prepareCartoonBodyMaterial(
   }
   const deformations: readonly IVertexDeformation[] =
     readVertexDeformations(mesh);
+  const cut: number = mass ? readCartoonCut(source) : source.alphaTest;
   const key: string = [
     identifyVertexDeformations(deformations),
     mass,
+    cut > 0,
     source.version,
   ].join(" ");
   let material: THREE.ShaderMaterial | undefined = materials.get(key);
@@ -51,14 +54,18 @@ export function prepareCartoonBodyMaterial(
         materials.delete(old);
         stale.dispose();
       }
-    material = create(source as IBaseColorSource & THREE.Material, mass);
+    material = create(source, mass, cut);
     installVertexDeformations(material, deformations);
     // Both the cutout and the deformations fill their uniforms before a draw.
     material.userData.cartoonUniforms = material.onBeforeRender;
     materials.set(key, material);
     if (materials.size === 1) source.addEventListener("dispose", release);
   }
-  const own: THREE.ShaderMaterial = material;
+  const own: THREE.ShaderMaterial & IBaseColorSource = material;
+  if (cut > 0) {
+    own.map = source.map ?? null;
+    own.alphaMap = source.alphaMap ?? null;
+  }
   const fill: THREE.Material["onBeforeRender"] =
     own.userData.cartoonUniforms;
   own.onBeforeRender = (...draw): void => {
@@ -70,7 +77,7 @@ export function prepareCartoonBodyMaterial(
       ? first + Math.sign(first) * (group?.materialIndex ?? 0)
       : first;
     // Changes between two positive cutoffs do not advance Material.version.
-    own.uniforms.automovieCartoonCut!.value = source.alphaTest;
+    own.uniforms.automovieCartoonCut!.value = cut;
     if (own.uniforms.alphaTest !== undefined) {
       own.uniforms.alphaTest.value = source.alphaTest;
       own.uniforms.opacity!.value = source.opacity;
@@ -89,8 +96,9 @@ function release({ target }: { target: THREE.Material }): void {
 }
 
 function create(
-  source: IBaseColorSource & THREE.Material,
+  source: IBaseColorSource,
   mass: boolean,
+  cut: number,
 ): THREE.ShaderMaterial {
   const material: THREE.ShaderMaterial = new THREE.ShaderMaterial({
     clipping: true,
@@ -98,7 +106,7 @@ function create(
       uBody: { value: 0 },
       automovieCartoonLine: { value: new THREE.Vector4() },
       automovieCartoonDetail: { value: 0 },
-      automovieCartoonCut: { value: source.alphaTest },
+      automovieCartoonCut: { value: cut },
     },
     vertexShader: createSurfaceVertexShader(
       "varying float vViewZ;",
@@ -114,8 +122,11 @@ function create(
         gl_FragColor = vec4( vViewZ, uBody, dFdx( vViewZ ), dFdy( vViewZ ) );
       }`,
   });
-  applyGuideCoverage(source, material);
-  if (mass)
+  applyGuideCoverage(source, material, cut > 0);
+  if (mass) {
+    // As in beauty, only the tuft sample decides which fragments survive.
+    material.alphaTest = 0;
+    material.vertexColors = false;
     // A mass that is not cut out has no picture to read.
     material.fragmentShader = editShader(material.fragmentShader, [
       {
@@ -124,5 +135,6 @@ function create(
       },
       { place: "map_fragment", replace: cartoonTuftGlsl("mass"), optional: true },
     ]);
+  }
   return material;
 }

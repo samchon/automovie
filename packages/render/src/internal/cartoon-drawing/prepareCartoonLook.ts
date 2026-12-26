@@ -22,6 +22,7 @@ import type { ICartoonCells } from "./ICartoonCells";
 import type { ICartoonIllustration } from "./ICartoonIllustration";
 import type { ICartoonLook } from "./ICartoonLook";
 import { createCartoonPatch } from "./createCartoonPatch";
+import { readCartoonCut } from "./readCartoonCut";
 
 /**
  * The material that draws a mesh's source material as a cartoon now.
@@ -133,7 +134,7 @@ export function prepareCartoonLook(
   cells.automovieCartoonBright.value = style.bright ?? CARTOON_TONES.bright;
   cells.automovieCartoonDetail.value = illustration?.detail ?? style.detail ?? CARTOON_TONES.detail;
   cells.automovieCartoonLine.value.copy(line);
-  cells.automovieCartoonCut.value = readCut(source);
+  cells.automovieCartoonCut.value = readCartoonCut(source);
   follow(look.material, source);
   Object.assign(look.material, PLAIN);
   if (form === "mass" || form === "ink")
@@ -179,17 +180,6 @@ const PLAIN: Readonly<Record<string, null>> = {
   bumpMap: null,
   clearcoatNormalMap: null,
 };
-
-/**
- * The coverage at which a material cuts its picture. One that blends or covers
- * samples instead has no such share, and is cut at the half where it covers most.
- */
-function readCut(material: THREE.Material): number {
-  if (material.alphaTest > 0) return material.alphaTest;
-  return material.transparent || material.alphaToCoverage || material.alphaHash
-    ? 0.5
-    : 0;
-}
 
 function isLit(material: THREE.Material): boolean {
   return (

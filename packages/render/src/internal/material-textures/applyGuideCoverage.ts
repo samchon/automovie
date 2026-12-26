@@ -11,10 +11,13 @@ import { applyMaskCoverage } from "./applyMaskCoverage";
 /**
  * Snapshot a beauty slot's cutout for a structural pass. The original owns
  * the textures. Keep their channels and transforms, never their colour.
+ *
+ * @param cutout Whether the pass reads a mask, including a custom discard.
  */
 export function applyGuideCoverage(
   source: IBaseColorSource,
   target: THREE.Material,
+  cutout: boolean = source.alphaTest > 0,
 ): void {
   target.visible = source.visible;
   target.side = source.side;
@@ -22,10 +25,10 @@ export function applyGuideCoverage(
   target.polygonOffset = source.polygonOffset;
   target.polygonOffsetFactor = source.polygonOffsetFactor;
   target.polygonOffsetUnits = source.polygonOffsetUnits;
-  if (source.alphaTest <= 0) return;
+  if (!cutout) return;
   const map: THREE.Texture | null = source.map ?? null;
   const alphaMap: THREE.Texture | null = source.alphaMap ?? null;
-  Object.assign(target, {
+  const slot: IBaseColorSource = Object.assign(target, {
     map,
     alphaMap,
     opacity: source.opacity,
@@ -50,6 +53,16 @@ export function applyGuideCoverage(
       alphaMapTransform: { value: alphaMap?.matrix },
     });
     target.onBeforeRender = (): void => {
+      // A reused slot may borrow a different picture with the same program.
+      const { map, alphaMap }: IBaseColorSource = slot;
+      if (map !== target.uniforms.map!.value) {
+        target.uniforms.map!.value = map;
+        target.uniforms.mapTransform!.value = map?.matrix;
+      }
+      if (alphaMap !== target.uniforms.alphaMap!.value) {
+        target.uniforms.alphaMap!.value = alphaMap;
+        target.uniforms.alphaMapTransform!.value = alphaMap?.matrix;
+      }
       if (map?.matrixAutoUpdate) map.updateMatrix();
       if (alphaMap !== map && alphaMap?.matrixAutoUpdate)
         alphaMap.updateMatrix();
