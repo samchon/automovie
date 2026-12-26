@@ -27,7 +27,7 @@ export function trimLoadRegion(
   const friction = contacts[0]?.friction;
   const height = contacts[0]?.corners[0]?.y;
   if (
-    !friction || !Number.isFinite(friction) ||
+    !friction || friction === Infinity ||
     contacts.some((contact) =>
       contact.normal?.y !== 1 || contact.normal.x !== 0 || contact.normal.z !== 0 ||
       contact.friction !== friction || (contact.pull ?? 0) !== 0 ||
