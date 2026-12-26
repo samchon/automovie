@@ -57,15 +57,18 @@ test("reads a held ring and its two physical derivatives in different section fr
   }
 });
 
-test("prepares each distinct station once per reader for shuffled rings and jets", () => {
+test("prepares each distinct station of a declared grid once per reader for shuffled rings and jets", () => {
   const readings: number[][] = [];
   const expected: number[][] = [];
   for (const count of [3, 13, 26]) {
     const input = Circles.source("round", 16, 24);
+    const stations = Array.from({ length: count }, (_, i) => (count - i) / count);
     let at = 0;
     let jets = 0;
     const create = () => requireGeometryValue(AutoMovieGeometryLoftViewFullSource.create({
       ...input,
+      // A reader keeps the stations that are declared, and of the others one section at a time.
+      stations: [0, ...stations].sort((a, b) => a - b),
       axis: {
         at(s) {
           ++at;
@@ -79,7 +82,6 @@ test("prepares each distinct station once per reader for shuffled rings and jets
     }));
     const left = create();
     const right = create();
-    const stations = Array.from({ length: count }, (_, i) => (count - i) / count);
     for (const order of [stations, [...stations].reverse(), stations]) {
       assert.match(readGeometryRefusal(left.jet(-1, 0)), /domain/);
       for (const [index, s] of order.entries()) {
