@@ -53,7 +53,8 @@ import { registerSurfaces } from "./registerSurfaces";
  *
  * Ephemeral intra-compilation round helpers (`checkBase`, `measureClearances`)
  * run unrecorded so per-round narrowed incremental diffs never thrash binary
- * encoding, SHA-256, input cloning or `store.beside`. Incremental pose and
+ * encoding, SHA-256, input cloning or `store.beside`. A session observes each
+ * run of them as a service. Incremental pose and
  * approach passes (`solvePose`, `layApproach`) stay recorded so unchanged
  * moments reuse across edits, rounds and legs. Canonical declaration rigs and
  * per-rig solid BVHs are shared across all bodies, stagings and shared stores.
@@ -237,11 +238,11 @@ export function registerPasses(
       rigs.length === 0
         ? emptyClearance()
         : prepareAssembledClearance(context, rigs),
-    // Ephemeral per-round diff helpers run unrecorded to avoid record thrashing.
+    // Ephemeral per-round diff helpers run unrecorded to avoid record thrashing. Observers still see each run.
     measureClearances: (_unit, props) =>
-      AutoMovieKinematicsClearanceMeasuring.measure(props),
+      context.service("stagingCompilation.clearances", AutoMovieKinematicsClearanceMeasuring.measure, props),
     checkBase: (_unit, props) =>
-      AutoMovieKinematicsBaseChecking.check(staged(context, props)),
+      context.service("stagingCompilation.check", AutoMovieKinematicsBaseChecking.check, staged(context, props)),
     writeMotion: writeMotion(context),
     reportStaging: reportStaging(context),
     cutPhases: AutoMovieKinematicsPhaseCut.cut,

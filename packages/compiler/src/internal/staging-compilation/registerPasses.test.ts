@@ -90,6 +90,7 @@ describe("registerPasses memoization and unrecorded-pass guarantees", (): void =
     const computes: Map<string, number> = new Map();
     const observedExecutes: Map<string, number> = new Map();
     const observedReuses: Map<string, number> = new Map();
+    const observedServices: Map<string, number> = new Map();
     const definitions: Map<string, { readonly frozen?: boolean }> = new Map();
 
     const bump = (map: Map<string, number>, key: string): void => {
@@ -100,6 +101,7 @@ describe("registerPasses memoization and unrecorded-pass guarantees", (): void =
       observe(event) {
         if (event.type === "execute") bump(observedExecutes, event.name);
         if (event.type === "reuse") bump(observedReuses, event.name);
+        if (event.type === "service") bump(observedServices, event.name);
       },
     });
     try {
@@ -362,6 +364,8 @@ describe("registerPasses memoization and unrecorded-pass guarantees", (): void =
       assert.ok(ephemeralRes.reach.value.most > 0.5);
       assert.ok(ephemeralRes.cleared.success);
       assert.ok(ephemeralRes.checked.success);
+      // Both are asked once, and an observer counts each of them.
+      assert.deepEqual([...observedServices], [["stagingCompilation.clearances", 1], ["stagingCompilation.check", 1]]);
       for (const ephemeral of [
         "stagingCompilation.check",
         "stagingCompilation.clearances",

@@ -14,7 +14,7 @@ The meeting-contact round limit (`AutoMovieKinematicsTouchFinding.ROUNDS_OF_BODY
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-Exhausted rounds now emit `undecided` findings (`src/internal/staging-compilation/tellMissed.ts`, verified in `demandAndLazy.test.ts`, 9/9 PASS locally), and jointed-rig edit-versus-fresh parity is verified in `src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally). Still awaits CI confirmation: on CI at `d7d2963f66`, `AutoMovieCompilerStagingTrial.test.ts` passed 5 of 25 and `AutoMovieCompilerStagingPartners.test.ts` passed 1 of 16 before its time limit, and later kinematics/physics fixes have not yet completed a CI run. Repair: confirm those suites pass on CI.
+Exhausted rounds now emit `undecided` findings (`src/internal/staging-compilation/tellMissed.ts`, verified in `demandAndLazy.test.ts`, 9/9 PASS locally), and jointed-rig edit-versus-fresh parity is verified in `src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally). Still awaits CI confirmation: on CI at `d7d2963f66`, `AutoMovieCompilerStagingTrial.integration.test.ts` passed 5 of 25 and `AutoMovieCompilerStagingPartners.test.ts` passed 1 of 16 before its time limit, and later kinematics/physics fixes have not yet completed a CI run. Repair: confirm those suites pass on CI.
 
 - satisfied: false
 
@@ -34,6 +34,6 @@ One `played` record serves `compile`, `motion`, `report`, `loads` and `prepareLo
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-`loadReader`, `prepareLoads` and `loads` (`src/services/AutoMovieCompilerStagingCompilation.ts`, `src/internal/staging/installStaging.ts`) now propagate the played motion's errors and warnings beside the fallback reader and load values (verified in `src/internal/staging-compilation/demandAndLazy.test.ts`, 9/9 PASS locally), and `tellMissed.ts` emits `undecided` findings for exhausted rounds. Still awaits CI confirmation on `AutoMovieCompilerStagingTrial.test.ts` and `AutoMovieCompilerStagingPartners.test.ts`. Repair: confirm those suites pass on CI.
+`loadReader`, `prepareLoads` and `loads` (`src/services/AutoMovieCompilerStagingCompilation.ts`, `src/internal/staging/installStaging.ts`) now propagate the played motion's errors and warnings beside the fallback reader and load values (verified in `src/internal/staging-compilation/demandAndLazy.test.ts`, 9/9 PASS locally), and `tellMissed.ts` emits `undecided` findings for exhausted rounds. Still awaits CI confirmation on `AutoMovieCompilerStagingTrial.integration.test.ts` and `AutoMovieCompilerStagingPartners.test.ts`. Repair: confirm those suites pass on CI.
 
 - satisfied: false
