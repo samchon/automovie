@@ -3,7 +3,7 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
 /**
  * The one section of the wrist, with its middle on the bone. Its two calipers face the side and the front of
  * a forearm whose palm looks at the body. Derived: 57 of breadth by 38 of depth at a girth of 151.2, the
- * means of the surveys behind `wristSkinBreadth` and `wristDepth`.
+ * proportion of `HUMAN_BODY_RELATIONS`.
  */
 const WRIST: Omit<IHumanLimbForm.IStation, "place"> = {
   girth: { wristCircumference: 1 }, ratio: 1.5, square: 0.044, side: 0, front: 0, calipers: ["wristDepth", "wristSkinBreadth"],
@@ -32,8 +32,13 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     { place: 1.18, girth: { axillaryArmCircumference: 1 }, ratio: 0.828, square: -0.028, side: -0.372, front: 0.047 },
     { place: 1.36, girth: { axillaryArmCircumference: 0.508, upperArmCircumference: 0.482 }, ratio: 0.901, square: -0.012, side: -0.06, front: 0 },
     { place: 1.55, girth: { upperArmCircumference: 1 }, ratio: 0.858, square: -0.01, side: 0.105, front: -0.106 },
-    { place: 1.998, girth: { elbowCircumference: 1 }, ratio: 0.744, square: 0.045, side: 0.15, front: -0.32 },
-    { place: 2.248, girth: { forearmCircumference: 1 }, ratio: 0.851, square: -0.015, side: 0.097, front: -0.30, section: "forearm" },
+    // An elbow is deeper than broad. `broadenHumanElbow` gives the breadth, and the tape the depth.
+    { place: 1.998, girth: { elbowCircumference: 1 }, ratio: 1.11, square: 0.045, side: 0.15, front: -0.22, calipers: ["elbowSkinBreadth"] },
+    // The forearm's tape is the greatest one below the elbow, so the fuller elbow of a slender arm has ended here.
+    // ESTIMATE: 3 cm below the joint, past the olecranon and the head of the radius. The section is that between its neighbours.
+    { place: 2.13, girth: { forearmCircumference: 0.99 }, ratio: 0.966, square: 0.013, side: 0.122, front: -0.261 },
+    // The greatest girth of the forearm lies where both of its muscles are fullest, between the marks of the flexors and the extensors.
+    { place: 2.21, girth: { forearmCircumference: 1 }, ratio: 0.851, square: -0.015, side: 0.097, front: -0.30, section: "forearm" },
     // The tape and the calipers lie over the tip of the radius, 1.5 mm from the joint.
     { place: 2.98, ...WRIST },
     // The arm goes on past the wrist with the same section, and the palm runs out of it (`leadHumanPalm`).
@@ -49,7 +54,6 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     biceps: { place: 1.72, direction: 86.7, tissue: "muscle", height: 0.45, above: 0.228, below: 0.172, width: 53.7 },
     brachialis: { place: 1.876, direction: 125, tissue: "muscle", height: 0.181, above: 0.234, below: 0.094, width: 31.7 },
     olecranon: { place: 2.019, direction: 261.3, tissue: "bone", bone: "elbowBreadth", height: 0.178, above: 0.16, below: 0.18, width: 34 },
-    medialEpicondyle: { place: 1.974, direction: 354.5, tissue: "bone", bone: "elbowBreadth", height: 0.01, above: 0.066, below: 0.058, width: 24.2 },
     elbowHollow: { place: 2.005, direction: 85.3, tissue: "fold", height: 0.42, above: 0.16, below: 0.16, width: 43.8 },
     brachioradialis: { place: 2.314, direction: 180, tissue: "muscle", height: 0.12, above: 0.202, below: 0.198, width: 58.3 },
     extensors: { place: 2.222, direction: 180, tissue: "muscle", height: 0.14, above: 0.29, below: 0.6, width: 50.1 },
