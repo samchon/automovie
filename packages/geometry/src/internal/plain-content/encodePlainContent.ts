@@ -102,9 +102,20 @@ export function encodePlainContent(
   function list(items: readonly unknown[]): void {
     tag(PLAIN_KINDS.list);
     length(items.length);
-    for (let i: number = 0; i < items.length; ++i)
-      if (items[i] !== undefined || Object.hasOwn(items, i)) write(items[i]);
+    for (let i: number = 0; i < items.length; ++i) {
+      const item: unknown = items[i];
+      // Most long lists hold numbers alone.
+      if (typeof item === "number") number(item);
+      else if (item !== undefined || Object.hasOwn(items, i)) write(item);
       else tag(PLAIN_KINDS.hole);
+    }
+  }
+
+  function number(item: number): void {
+    const at: number = reserve(9);
+    bytes[at] = PLAIN_KINDS.number;
+    if (Number.isNaN(item)) view.setBigUint64(at + 1, 0x7ff8000000000000n, true);
+    else view.setFloat64(at + 1, item, true);
   }
 
   function map(entries: ReadonlyMap<unknown, unknown>): void {
@@ -144,14 +155,8 @@ export function encodePlainContent(
         return tag(PLAIN_KINDS.undefined);
       case "boolean":
         return tag(item ? PLAIN_KINDS.true : PLAIN_KINDS.false);
-      case "number": {
-        tag(PLAIN_KINDS.number);
-        const at: number = reserve(8);
-        if (Number.isNaN(item))
-          view.setBigUint64(at, 0x7ff8000000000000n, true);
-        else view.setFloat64(at, item, true);
-        return;
-      }
+      case "number":
+        return number(item);
       case "string":
         tag(PLAIN_KINDS.string);
         return string(item);
