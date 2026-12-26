@@ -11,16 +11,19 @@ import { reachedSpans } from "../span-correcting/reachedSpans";
 /**
  * List what is stated at a second about the touches of one link, the statement that counts first in
  * front.
+ *
+ * @param asked Number of the only statement to look at, or `null` for all.
  */
 export function meetingsOf(
   timed: Pick<ITimed, "staging" | "holders" | "schedule">,
   second: number,
   part: IPart,
+  asked: number | null = null,
 ): readonly IMeeting[] {
   const { staging, schedule: { seconds } } = timed;
   const found: IMeeting[] = [];
   for (const [number, { statement, sets }] of staging.statements.entries()) {
-    if (statement.type !== "meeting") continue;
+    if (statement.type !== "meeting" || (asked !== null && number !== asked)) continue;
     const during: IAutoMovieMotionInterval = statementInterval(
       staging,
       seconds,

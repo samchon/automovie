@@ -35,12 +35,10 @@ export function appendTouches(
   found: readonly IFoundTouch[],
 ): IAppended {
   if (found.length === 0) return { staging, touches: [], seconds: [] };
-  const keys: readonly string[] = momentKeys(staging);
+  let keys: readonly string[] | undefined;
   const numbers: ReadonlyMap<string, number> = new Map(
-    staging.statements.map(({ address }, number) => [
-      addressKey(address),
-      number,
-    ]),
+    staging.statements.flatMap(({ statement, address }, number): (readonly [string, number])[] =>
+      statement.type === "meeting" ? [[addressKey(address), number]] : []),
   );
   const statements: IAutoMovieResolvedStatement[] = [...staging.statements];
   const moments: IAutoMovieResolvedMoment[] = [...staging.moments];
@@ -72,7 +70,7 @@ export function appendTouches(
       return moments.push({ statement: address, side, second: at, between: null, shift: 0 }) -
         1;
     };
-    const known: number = moment === null ? -1 : keys.indexOf(moment);
+    const known: number = moment === null ? -1 : (keys ??= momentKeys(staging)).indexOf(moment);
     const id: string = address.path.at(-1)!;
     const world = { type: "world" } as const;
     const laid = {

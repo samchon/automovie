@@ -6,6 +6,7 @@ import {
 import type {
   AutoMovieCompilerSide,
   AutoMovieResolvedNumbers,
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedBody,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
@@ -91,9 +92,12 @@ export function findTouches(timed: ITimed, props: {
   const { staging, schedule: { seconds } } = timed;
   const { pieces, measured, touches, counts, begin } = props;
   const { tolerance } = staging.staging;
-  if (!staging.statements.some(({ statement }) => lawOf(statement) !== null))
-    return { next: null, open: [], fresh: [] };
-  const keys: readonly string[] = momentKeys(staging);
+  const laws: ReadonlySet<string> = new Set(staging.statements.flatMap(({ statement }) => lawOf(statement)?.type ?? []));
+  if (laws.size === 0) return { next: null, open: [], fresh: [] };
+  // A round changes no statement, so each of these is written once, by the first that asks for it.
+  let names: readonly string[] | undefined;
+  let numbers: ReadonlyMap<string, number> | undefined;
+  let joins: ReadonlyMap<number, readonly IJoin[]> | undefined;
   const missed: readonly IOpenTouch[] = touches.flatMap(listMissed);
   let cachedMotion: IAutoMovieStagedMotion | null | undefined;
   const readMotion = (): IAutoMovieStagedMotion | null => {
@@ -152,7 +156,7 @@ export function findTouches(timed: ITimed, props: {
    * another body does changes nothing between these two.
    */
   function cutsOf({ body: a }: IPart, { body: b }: IPart): readonly number[] {
-    const key: number = Math.min(a, b) * staging.bodies.length + Math.max(a, b);
+    const key: number = pairOf(a, b);
     let own: readonly number[] | undefined = turns.get(key);
     if (own === undefined) {
       const bodies: ReadonlySet<number> = borneBodies(staging, pieces, [a, b]);
@@ -179,9 +183,7 @@ export function findTouches(timed: ITimed, props: {
       [a.body, b.body].forEach((body) =>
         changes.set(body, Math.min(second, changes.get(body) ?? Infinity)));
     const added: ReadonlySet<IFoundTouch> = new Set(
-      fresh.map(({ touch }) => stayOutside(timed, pieces, touch, staging.statements.findIndex(
-        ({ address }) => addressKey(address) === touch.meeting,
-      ), cutsOf(touch.a, touch.b), overlapsOf(touch))),
+      fresh.map(({ touch }) => stayOutside(timed, pieces, touch, meetingOf(touch.meeting) ?? -1, cutsOf(touch.a, touch.b), overlapsOf(touch))),
     );
     added.forEach((touch) => change(touch, touch.second));
     parted.forEach((touch) => change(touch, touch.until!));
@@ -227,7 +229,7 @@ export function findTouches(timed: ITimed, props: {
     if (second <= begin) return [];
     const at: number = moment === null
       ? second
-      : (seconds[keys.indexOf(moment)] ?? second);
+      : (seconds[momentNames().indexOf(moment)] ?? second);
     const both: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
       timed,
       pieces,
@@ -250,12 +252,14 @@ export function findTouches(timed: ITimed, props: {
 
   /** The goals that bring two together which stick then. */
   function listArrivals(): readonly IMet[] {
+    if (!laws.has("stick")) return [];
     return staging.statements.flatMap((
       { statement, from },
       number,
     ): readonly IMet[] => {
-      if (statement.type !== "goal") return [];
-      const moment: string | undefined = keys[from];
+      // Nothing of a goal before the leg is new, and a goal strikes at its first moment.
+      if (statement.type !== "goal" || !(seconds[from]! > begin)) return [];
+      const moment: string | undefined = momentNames()[from];
       return strikesOf(timed, number).flatMap((strike): readonly IMet[] => {
         const { a, b, second, holds, isTurned } = strike;
         if (
@@ -318,7 +322,7 @@ export function findTouches(timed: ITimed, props: {
             low = time;
             explained = true;
             prior = time === touch.second && touch.through !== undefined &&
-              touch.meeting === addressKey(staging.statements[statement]!.address) &&
+              meetingOf(touch.meeting) === statement &&
               !missed.some((one: IOpenTouch): boolean => one.touch === touch) ? touch : undefined;
           }
       }
@@ -483,12 +487,7 @@ export function findTouches(timed: ITimed, props: {
 
   /** Pairs whose loose run caught a stick meeting as an impact. */
   function listStuck(): readonly IMet[] {
-    if (timed.requests.length === 0) return [];
-    const stickByKey: Map<string, number> = new Map();
-    for (const [number, { statement, address }] of staging.statements.entries())
-      if (statement.type === "meeting" && statement.law.type === "stick")
-        stickByKey.set(addressKey(address), number);
-    if (stickByKey.size === 0) return [];
+    if (timed.requests.length === 0 || !laws.has("stick")) return [];
     const motion: IAutoMovieStagedMotion | null = readMotion();
     if (motion === null) return [];
     const found: IMet[] = [];
@@ -501,10 +500,8 @@ export function findTouches(timed: ITimed, props: {
         event.normal === null
       )
         continue;
-      const statement: number | undefined = stickByKey.get(
-        addressKey(event.statement),
-      );
-      if (statement === undefined) continue;
+      const statement: number | undefined = meetingOf(addressKey(event.statement));
+      if (statement === undefined || lawOf(staging.statements[statement]!.statement)?.type !== "stick") continue;
       const bodyA: number = event.bodies[0]!;
       const bodyB: number = event.bodies[1]!;
       const side: AutoMovieCompilerSide = sideAt(
@@ -561,9 +558,7 @@ export function findTouches(timed: ITimed, props: {
     let bestGap: number = Infinity;
     for (let linkA: number = 0; linkA < linksA; ++linkA) {
       const a: IPart = { body: bodyA, link: linkA };
-      const meeting = meetingsOf(timed, second, a).find(
-        (one) => one.statement === statement,
-      );
+      const [meeting]: ReturnType<typeof meetingsOf> = meetingsOf(timed, second, a, statement);
       if (meeting === undefined) continue;
       for (const b of meeting.others) {
         if (b.body !== bodyB) continue;
@@ -596,8 +591,8 @@ export function findTouches(timed: ITimed, props: {
     readonly statement: number | null;
     readonly through?: number | undefined;
   }): readonly IMet[] {
-    const law = meetingsOf(timed, second, a).find((one) =>
-      (statement === null || one.statement === statement) && one.others.some((
+    const law = meetingsOf(timed, second, a, statement).find((one) =>
+      one.others.some((
         { body, link },
       ) => body === b.body && link === b.link));
     if (law === undefined) return [];
@@ -665,13 +660,41 @@ export function findTouches(timed: ITimed, props: {
 
   /** Whether a relation between two links goes on behind a second. */
   function isJoined(a: IPart, b: IPart, second: number): boolean {
-    return staging.statements.some(({ statement, frames }, number) => {
-      if (statement.type !== "relation") return false;
-      const { start, end } = statementInterval(staging, seconds, number);
-      if (!(start <= second && second < end)) return false;
-      const [one, other] = [rigidFrame(frames[0]!), rigidFrame(frames[1]!)];
-      return one !== null && other !== null && isTouchPair({ a: one, b: other }, a, b);
-    });
+    joins ??= listJoins();
+    return joins.get(pairOf(a.body, b.body))?.some((join: IJoin): boolean =>
+      join.start <= second && second < join.end && isTouchPair(join, a, b)) ?? false;
+  }
+
+  /** The relations between two links, by the pair of their bodies. */
+  function listJoins(): ReadonlyMap<number, readonly IJoin[]> {
+    const found: Map<number, IJoin[]> = new Map();
+    for (const [number, { statement, frames }] of staging.statements.entries()) {
+      if (statement.type !== "relation") continue;
+      const [a, b] = [rigidFrame(frames[0]!), rigidFrame(frames[1]!)];
+      if (a === null || b === null) continue;
+      const pair: number = pairOf(a.body, b.body);
+      const join: IJoin = { ...statementInterval(staging, seconds, number), a, b };
+      const known: IJoin[] | undefined = found.get(pair);
+      if (known === undefined) found.set(pair, [join]);
+      else known.push(join);
+    }
+    return found;
+  }
+
+  /** One number for two bodies in either order. The world counts as body -1. */
+  function pairOf(a: number, b: number): number {
+    return (Math.min(a, b) + 1) * (staging.bodies.length + 1) + Math.max(a, b) + 1;
+  }
+
+  function momentNames(): readonly string[] {
+    return names ??= momentKeys(staging);
+  }
+
+  /** The number of the meeting that has an address. */
+  function meetingOf(address: string): number | undefined {
+    numbers ??= new Map(staging.statements.flatMap(({ statement, address: own }, number): (readonly [string, number])[] =>
+      statement.type === "meeting" ? [[addressKey(own), number]] : []));
+    return numbers.get(address);
   }
 }
 
@@ -684,6 +707,9 @@ const CORNERS: number = 4;
 
 /** A link of a body. */
 type IPart = Pick<IStrike.IStruck, "body" | "link">;
+
+/** Two links that a relation holds together, with the time over which it does. */
+interface IJoin extends IAutoMovieMotionInterval, Pick<IFoundTouch, "a" | "b"> {}
 
 /** A touch with the speed at which both came together, metres per second. */
 interface IMet {
