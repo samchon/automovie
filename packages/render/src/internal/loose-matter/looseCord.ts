@@ -94,8 +94,8 @@ export function looseCord(
       for (let side: number = 0; side < AROUND; ++side) {
         points.push(chain.at(-end)!);
         coordinates.push(
-          0.5 + AutoMovieGeometryMath.cos((2 * Math.PI * side) / AROUND) / 2,
-          0.5 + AutoMovieGeometryMath.sin((2 * Math.PI * side) / AROUND) / 2,
+          0.5 + RING.cosines[side]! / 2,
+          0.5 + RING.sines[side]! / 2,
         );
         if (side > 1)
           triangles.push(cap, ...(end ? [cap + side - 1, cap + side] : [cap + side, cap + side - 1]));
@@ -140,16 +140,16 @@ export function looseCord(
           ++vertex;
         }
         const binormals: readonly THREE.Vector3[] = sides.map((side, i): THREE.Vector3 => tangents[i]!.clone().cross(side));
-        function ringAngle(i: number, side: number): number {
-          return (2 * Math.PI * side) / AROUND + (turn * i) / (at.length - 1);
-        }
-        for (const { i, angle } of rows[number]!)
+        for (const { i, angle } of rows[number]!) {
+          // The last ring of a closed cord is the first one, without the rounding of the turn.
+          const from: number = closed && i === at.length - 1 ? 0 : i;
+          // An open cord spreads no turn, so all of its rings stand alike.
+          const ring: IRing = closed ? turnRing((turn * from) / (at.length - 1)) : RING;
+          const cosA: number = AutoMovieGeometryMath.cos(angle);
+          const sinA: number = AutoMovieGeometryMath.sin(angle);
           for (let side: number = 0; side <= AROUND; ++side) {
-            // The last ring of a closed cord is the first one, without the rounding of the turn.
-            const from: number = closed && i === at.length - 1 ? 0 : i;
-            const theta: number = ringAngle(from, side);
-            const cosT: number = AutoMovieGeometryMath.cos(theta);
-            const sinT: number = AutoMovieGeometryMath.sin(theta);
+            const cosT: number = ring.cosines[side]!;
+            const sinT: number = ring.sines[side]!;
             const a: number = flat !== undefined ? flat.halfThickness : radii[from]!;
             const b: number = flat !== undefined ? flat.halfWidth : radii[from]!;
             const c: number = Math.min(a, b);
@@ -157,8 +157,6 @@ export function looseCord(
             const bn: THREE.Vector3 = binormals[from]!;
             const t: THREE.Vector3 = tangents[from]!;
             if (angle !== 0) {
-              const cosA: number = AutoMovieGeometryMath.cos(angle);
-              const sinA: number = AutoMovieGeometryMath.sin(angle);
               const offset: THREE.Vector3 = s
                 .clone()
                 .multiplyScalar(a * cosA * cosT)
@@ -191,17 +189,17 @@ export function looseCord(
               write(from, offset, normal);
             }
           }
+        }
         if (closed || ends === "round") continue;
         for (const end of [0, at.length - 1]) {
           const normal: THREE.Vector3 = tangents[end]!.clone().multiplyScalar(end ? 1 : -1);
           const a: number = flat !== undefined ? flat.halfThickness : radii[end]!;
           const b: number = flat !== undefined ? flat.halfWidth : radii[end]!;
           for (let side: number = 0; side < AROUND; ++side) {
-            const theta: number = ringAngle(end, side);
             const offset: THREE.Vector3 = sides[end]!
               .clone()
-              .multiplyScalar(a * AutoMovieGeometryMath.cos(theta))
-              .addScaledVector(binormals[end]!, b * AutoMovieGeometryMath.sin(theta));
+              .multiplyScalar(a * RING.cosines[side]!)
+              .addScaledVector(binormals[end]!, b * RING.sines[side]!);
             write(end, offset, normal);
           }
         }
@@ -236,6 +234,26 @@ interface IRestFrame {
 
 /** Sides of the tube, by the rule of every cord that is drawn without a view. */
 const AROUND: number = countCordSides(1, measureCordError([], 1, undefined));
+
+/** Where the corners of a ring stand about the cord, the first one again at the end. */
+interface IRing {
+  readonly cosines: Float64Array;
+  readonly sines: Float64Array;
+}
+
+/** The corners of a ring that is turned about the cord, radians. */
+function turnRing(turn: number): IRing {
+  const angles: Float64Array = Float64Array.from(
+    { length: AROUND + 1 },
+    (_: unknown, side: number): number => (2 * Math.PI * side) / AROUND + turn,
+  );
+  return {
+    cosines: angles.map((angle): number => AutoMovieGeometryMath.cos(angle)),
+    sines: angles.map((angle): number => AutoMovieGeometryMath.sin(angle)),
+  };
+}
+
+const RING: IRing = turnRing(0);
 
 /** The points before and after one, by their places in the chain. */
 function beside(
