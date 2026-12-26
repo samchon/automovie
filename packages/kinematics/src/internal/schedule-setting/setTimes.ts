@@ -27,6 +27,7 @@ import { silenceReading } from "../staging-opening/silenceReading";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import type { IWay } from "../way-playing/IWay";
 import { freeWay } from "../way-playing/freeWay";
+import { joinPasses } from "../way-playing/joinPasses";
 import { passesOnWays } from "../way-playing/passesOnWays";
 import { playWay } from "../way-playing/playWay";
 import type { IAskedDuration } from "./IAskedDuration";
@@ -172,7 +173,7 @@ export function setTimes(props: ILegRead & {
   const failed: Map<number, readonly IPasses.IFinding[]> = new Map();
   const played: IPlayedWay[] = [];
   const approaches: Map<string, IAskedDuration> = new Map();
-  for (const way of ways) {
+  for (const way of joinPasses(settled, ways, schedule.seconds)) {
     if (settled.statements[way.statement]!.statement.type !== "path") continue;
     const one: IAutoMovieStagingResult<IPlayedWay> = playWay({
       passes: {
