@@ -176,10 +176,10 @@ export const SIGNS = {
 
   // Calls with the palm up, with one finger and with the palm down.
   beckon: called({ fingers: FINGERS.eased, at: { out: 0.24, up: -0.02, ahead: 0.47, fingers: { x: -0.1, y: 0.4, z: 1 }, palm: UPWARD } },
-    { ...FINGERS.eased, Index: [60, 70, 35, 4], Middle: [65, 72, 35], Ring: [67, 75, 38], Little: [70, 78, 38, -6] }, { x: -0.1, y: 0.75, z: 1 }, 2, 0.55),
+    { ...FINGERS.eased, Index: [60, 70, 35, 4], Middle: [65, 72, 35], Ring: [67, 75, 38], Little: [70, 78, 38, 6] }, { x: -0.1, y: 0.75, z: 1 }, 2, 0.55),
   beckonFinger: called({ fingers: FINGERS.one, at: { out: 0.22, up: 0, ahead: 0.45, fingers: { x: -0.1, y: 0.4, z: 1 }, palm: UPWARD } }, { ...FINGERS.one, Index: [45, 75, 40] }, { x: -0.1, y: 0.58, z: 1 }, 2, 0.5),
   beckonDown: called({ fingers: FINGERS.eased, at: { out: 0.31, up: 0.12, ahead: 0.6, fingers: { x: 0, y: 0.1, z: 1 }, palm: DOWN } },
-    { ...FINGERS.eased, Index: [65, 65, 35, 4], Middle: [70, 67, 35], Ring: [72, 70, 38], Little: [75, 73, 38, -6] }, { x: 0, y: -0.35, z: 1 }, 3, 0.45),
+    { ...FINGERS.eased, Index: [65, 65, 35, 4], Middle: [70, 67, 35], Ring: [72, 70, 38], Little: [75, 73, 38, 6] }, { x: 0, y: -0.35, z: 1 }, 3, 0.45),
 
   // Signs that stand for a word.
   thumbUp: shown("thumbUp", THUMB, NODS),
@@ -286,7 +286,7 @@ export const SIGNS = {
   appeal: shown("five", { out: 0.38, up: -0.16, ahead: 0.52, fingers: { x: 0.15, y: 0.1, z: 1 }, palm: { x: -0.15, y: 1, z: 0 } }, { both: true, times: { arrives: 0.5, lasts: 0.8 }, bends: { "chest.flexion": 8 }, face: { browInnerUp: 0.4 } }),
   dismiss: swayed("eased", { out: 0.24, up: 0.16, ahead: 0.36, fingers: { x: -0.2, y: 0.9, z: 0.6 }, palm: { x: -0.3, y: -0.4, z: -1 } }, { out: 0.4, up: 0, ahead: 0.52, fingers: { x: 0.3, y: -0.7, z: 1 }, palm: { x: 0, y: -1, z: -0.7 } },
     { arrives: 0.35, passes: 1, cycle: 0.45, lasts: 0 }, { bends: { "head.twist": -10 } }),
-  quote: { ...shown("two", QUOTED), far: { lead: { fingers: { ...FINGERS.two, Index: [40, 75, 40, 6], Middle: [40, 75, 40, -6] }, at: QUOTED } }, both: true, times: { arrives: 0.4, passes: 2, cycle: 0.36, lasts: 0.15 } },
+  quote: { ...shown("two", QUOTED), far: { lead: { fingers: { ...FINGERS.two, Index: [40, 75, 40, 12], Middle: [40, 75, 40, -12] }, at: QUOTED } }, both: true, times: { arrives: 0.4, passes: 2, cycle: 0.36, lasts: 0.15 } },
   askMoment: shown("eased", { out: 0.24, up: 0, ahead: 0.52, fingers: { x: -0.1, y: 1, z: 0.4 }, palm: { x: 0, y: -0.3, z: 1 } }, { times: { arrives: 0.5, lasts: 0.5 } }),
   askMomentFinger: shown("one", { out: 0.28, up: 0.22, ahead: 0.4, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.4, y: 0, z: 1 } }, { times: { arrives: 0.5, lasts: 0.5 } }),
 
@@ -314,7 +314,7 @@ export const SIGNS = {
   // The middle finger bends across the index until both skins meet.
   crossFingers: {
     near: {
-      lead: { fingers: { Thumb: FINGERS.one.Thumb, Index: [0, 0, 0, -6], Middle: [20, 25, 10, 18], Ring: FINGERS.one.Ring, Little: FINGERS.one.Little }, at: { out: 0.34, up: 0.21, ahead: 0.38, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.2, y: 0, z: 1 } } },
+      lead: { fingers: { Thumb: FINGERS.one.Thumb, Index: [0, 0, 0, -3], Middle: [20, 25, 10, 6.4], Ring: FINGERS.one.Ring, Little: FINGERS.one.Little }, at: { out: 0.34, up: 0.21, ahead: 0.38, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.2, y: 0, z: 1 } } },
       meets: [{ end: "leadMiddlePad", on: "leadIndexPad", hold: tilted(40) }],
     },
     times: { arrives: 0.4, lasts: 1.5 }, face: FACES.hopeful,
