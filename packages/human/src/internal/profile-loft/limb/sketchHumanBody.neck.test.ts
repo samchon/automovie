@@ -28,11 +28,19 @@ import { sliceHumanSkin } from "./sliceHumanSkin";
 const BUDGET: number = 2;
 /** What the skin's accuracy hides is neither a turn nor a hollow. */
 const HIDDEN: number = 1000 * HUMAN_SKIN_ACCURACY;
+/** Height over which a step of the back is read, in millimetres. */
+const RISE: number = 4;
+/** ESTIMATE: under the occiput the muscles keep the skin of the nape nearer to upright than to level. */
+const SHELF: number = RISE;
+/** Directions before and behind the sides, in degrees from the left side towards the front. A roll there shows on no outline from the front. */
+const OBLIQUE: readonly number[] = [-60, -30, 30, 60];
+/** Levels of an oblique course lie this far apart at most, in millimetres. */
+const ROLL: number = 2;
 
-const PEOPLE: readonly (readonly [string, IAutoMovieHumanParameters])[] = [
-  ...(["averageWoman", "averageMan", "heavyMan", "smallWoman", "largeMan", "child"] as const).map((name) => [name, HUMAN_TEST_PEOPLE[name].params] as const),
-  ["F1", F1_PARAMETERS],
-  ...["eli", "alex"].map((name) => [name, HUMAN_CAST[name]!.parameters] as const),
+const PEOPLE: readonly (readonly [string, () => IAutoMovieHumanParameters])[] = [
+  ...(["averageWoman", "averageMan", "heavyMan", "smallWoman", "largeMan", "child"] as const).map((name) => [name, () => HUMAN_TEST_PEOPLE[name].params] as const),
+  ["F1", () => F1_PARAMETERS],
+  ...["eli", "alex"].map((name) => [name, () => HUMAN_CAST[name]!.parameters] as const),
 ];
 
 interface IExtent {
@@ -49,6 +57,8 @@ interface INeck {
   readonly head: IHumanSkinSketch;
   /** Height at which the floor under the chin meets the throat. */
   readonly cervical: number;
+  /** Height of the lowest point of the chin. */
+  readonly chin: number;
   readonly notes: readonly IAutoMovieConstructionDiagnostic[];
   /** The skin of the trunk and the head, joined as in the assembly of the whole skin. */
   readonly skin: { readonly positions: Float64Array; readonly normals: Float64Array; readonly indices: Uint32Array };
@@ -77,7 +87,7 @@ function draw(params: IAutoMovieHumanParameters): INeck {
   const skin: INeck["skin"] = {
     positions: turn(surface.positions, 1000), normals: turn(surface.normals, 1), indices: Uint32Array.from(surface.indices),
   };
-  return { joints, body, trunk, head, notes, skin, cervical: face.landmarks.cervical[1], cut: prepareHumanSkinContours(skin) };
+  return { joints, body, trunk, head, notes, skin, cervical: face.landmarks.cervical[1], chin: face.landmarks.menton[1], cut: prepareHumanSkinContours(skin) };
 }
 
 /** The join of the product's assembly at which the trunk meets the head. */
@@ -113,6 +123,63 @@ function around({ cut }: INeck, level: number): IExtent {
   };
 }
 
+/** How far the joined skin lies from the middle between the back and the front of a level, in a direction in degrees from the left side towards the front. */
+function outOf(neck: INeck, level: number, turn: number): number {
+  const { joints: { neck: root, atlas }, cut } = neck;
+  const middle: number = root![2] + (atlas![2] - root![2]) * (level - root![1]) / (atlas![1] - root![1]);
+  const [cos, sin]: [number, number] = [Math.cos(turn * Math.PI / 180), Math.sin(turn * Math.PI / 180)];
+  return Math.max(...cut({ x: 0, y: level, z: 0 }, { x: 0, y: 1, z: 0 }).flatMap(({ points, chords }) => chords.flatMap(([i, k]) => {
+    const [a, b]: [IAutoMovieVector3, IAutoMovieVector3] = [points[i]!, points[k]!];
+    const [p, q]: [number, number] = [(a.z - middle) * cos - a.x * sin, (b.z - middle) * cos - b.x * sin];
+    if (p * q > 0 || p === q) return [];
+    const t: number = p / (p - q);
+    return [(a.x + (b.x - a.x) * t) * cos + (a.z + (b.z - a.z) * t - middle) * sin];
+  })));
+}
+
+/** Shortest way from a point to the skin of a part, whose faces are read at quarters of their sides. */
+function wayTo(point: AutoMovieVector3Tuple, rows: IHumanSkinSketch["rows"]): number {
+  let least: number = Infinity;
+  for (let i: number = 1; i < rows.length; ++i) rows[i]!.forEach((a, k, row) => {
+    const next: number = (k + 1) % row.length;
+    const [b, c, d]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [row[next]!, rows[i - 1]![k]!, rows[i - 1]![next]!];
+    // No point of a face lies farther from its corner than both of its sides together.
+    if (V.norm(V.sub(a, point)) - 2 * Math.max(V.norm(V.sub(b, a)), V.norm(V.sub(c, a)), V.norm(V.sub(d, a))) > least) return;
+    for (let u: number = 0; u < 1; u += 0.25) for (let v: number = 0; v < 1; v += 0.25)
+      least = Math.min(least, V.norm(V.sub(V.combine([[(1 - u) * (1 - v), a], [u * (1 - v), b], [(1 - u) * v, c], [u * v, d]]), point)));
+  });
+  return least;
+}
+
+/** Where a course over the levels turns by more than the skin's accuracy hides. */
+function turnsOf(levels: readonly number[], read: (level: number) => number): string[] {
+  const course: number[] = levels.map(read);
+  const turns: string[] = [];
+  let [way, extreme, at]: [number, number, number] = [0, course[0]!, 0];
+  course.forEach((value, i) => {
+    if (way * (value - extreme) > 0) [extreme, at] = [value, i];
+    else if (Math.abs(value - extreme) > HIDDEN) {
+      if (way) turns.push(`${extreme.toFixed(1)} at ${levels[at]!.toFixed(1)}`);
+      [way, extreme, at] = [Math.sign(value - extreme), value, i];
+    }
+  });
+  return turns;
+}
+
+interface IStep {
+  readonly level: number;
+  readonly step: number;
+}
+
+/** The greatest way that the back runs forward or back within one rise, from the back neck point up to the atlas. */
+function stepOf(neck: INeck): IStep {
+  const { joints: { atlas }, body: { cervicaleHeight } } = neck;
+  const course: IStep[] = Array.from({ length: Math.floor(atlas![1] - cervicaleHeight) + 1 }, (_, i) =>
+    ({ level: cervicaleHeight + i, step: around(neck, cervicaleHeight + i).back }));
+  return course.slice(0, -RISE).map(({ level, step }, i): IStep => ({ level, step: Math.abs(course[i + RISE]!.step - step) }))
+    .reduce((most, one) => (one.step > most.step ? one : most));
+}
+
 /** Levels from one to another, both ends among them. */
 const levelsOf = (from: number, to: number, steps: number): number[] =>
   Array.from({ length: steps + 1 }, (_, i) => from + i * (to - from) / steps);
@@ -133,10 +200,10 @@ function tell(neck: INeck): string {
   ].join("\n");
 }
 
-describe.each(PEOPLE)("the neck of %s", (_, params): void => {
+describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
   // All cases read the same drawing.
   let drawn: INeck | undefined;
-  const drawOnce = (): INeck => (drawn ??= draw(params));
+  const drawOnce = (): INeck => (drawn ??= draw(stated()));
 
   test("stands in the trunk over the whole throat and nape", (): void => {
     const neck: INeck = drawOnce();
@@ -156,23 +223,30 @@ describe.each(PEOPLE)("the neck of %s", (_, params): void => {
     const neck: INeck = drawOnce();
     const { joints: { atlas }, body } = neck;
     // From the back neck point to the atlas the nape is one hollow, and the sides from the side neck points on are another.
-    const sweep = (from: number, read: (one: IExtent) => number): string[] => {
-      const levels: number[] = levelsOf(from, atlas![1], 32);
-      const course: number[] = levels.map((level) => read(around(neck, level)));
-      const turns: string[] = [];
-      let [way, extreme, at]: [number, number, number] = [0, course[0]!, 0];
-      course.forEach((value, i) => {
-        if (way * (value - extreme) > 0) [extreme, at] = [value, i];
-        else if (Math.abs(value - extreme) > HIDDEN) {
-          if (way) turns.push(`${extreme.toFixed(1)} at ${levels[at]!.toFixed(1)}`);
-          [way, extreme, at] = [Math.sign(value - extreme), value, i];
-        }
-      });
-      return turns;
-    };
+    const sweep = (from: number, read: (one: IExtent) => number): string[] =>
+      turnsOf(levelsOf(from, atlas![1], 32), (level) => read(around(neck, level)));
     const sides: string[] = sweep(body.sideNeckPointHeight, ({ side }) => side);
     const nape: string[] = sweep(body.cervicaleHeight, ({ back }) => -back);
     assert.ok(sides.length <= 1 && nape.length <= 1, `sides turn at ${sides.join(", ")}; nape turns at ${nape.join(", ")}\n${tell(neck)}`);
+  });
+
+  test("carries no roll before or behind its sides", (): void => {
+    const neck: INeck = drawOnce();
+    const { joints: { atlas }, body, cervical } = neck;
+    const rolls: string[] = OBLIQUE.flatMap((turn) => {
+      // Before the sides the floor under the chin ends the neck.
+      const high: number = turn > 0 ? Math.min(atlas![1], cervical) : atlas![1];
+      const low: number = body.sideNeckPointHeight;
+      const turns: string[] = turnsOf(levelsOf(low, high, Math.max(1, Math.ceil((high - low) / ROLL))), (level) => outOf(neck, level, turn));
+      return turns.length > 1 ? [`${turn} degrees: ${turns.join(", ")}`] : [];
+    });
+    assert.deepEqual(rolls, [], tell(neck));
+  });
+
+  test("has no shelf in the nape", (): void => {
+    const neck: INeck = drawOnce();
+    const { level, step }: IStep = stepOf(neck);
+    assert.ok(step <= SHELF, `the back runs ${step.toFixed(1)} mm in ${RISE} mm of height at ${level.toFixed(1)}\n${tell(neck)}`);
   });
 
   test("runs the throat straight up from the notch", (): void => {
@@ -188,6 +262,19 @@ describe.each(PEOPLE)("the neck of %s", (_, params): void => {
         ? [`${(front - straight).toFixed(1)} at ${level.toFixed(1)}`] : [];
     });
     assert.deepEqual(off, [], tell(neck));
+  });
+
+  test("buries each end of the join more than two of its radii deep", (): void => {
+    const { trunk, head } = drawOnce();
+    const { radius } = joinOf(HUMAN_SKIN_ASSEMBLY)!;
+    assert.ok(typeof radius !== "number" && radius.of.join() === "head");
+    // The two skins pass into each other over one radius on either side. A shallower end would show in the seam.
+    const asked: number = 2 * radius.share * head.half!;
+    const shallow: string[] = ([["trunk", trunk.rows.at(-1)!, head.rows], ["head", head.rows[0]!, trunk.rows]] as const).flatMap(([part, ring, rows]) => {
+      const least: number = Math.min(...ring.map((point) => wayTo(point, rows)));
+      return least > asked ? [] : [`${part} ${least.toFixed(1)}`];
+    });
+    assert.deepEqual(shallow, [], `for ${asked.toFixed(1)}`);
   });
 
   test("turns no face over where the head joins the trunk", (): void => {
@@ -209,12 +296,16 @@ describe.each(PEOPLE)("the neck of %s", (_, params): void => {
 
   test("has the stated girth of its base", (): void => {
     const neck: INeck = drawOnce();
-    const { cut, body } = neck;
+    const { cut, body, trunk, chin } = neck;
     const { cervicaleHeight, sideNeckPointHeight, neckBaseCircumference } = body;
+    const { back, front } = around(neck, sideNeckPointHeight);
+    // Where the chin hangs lower than the side neck points, as a child's does, it stands before the ring. The tape runs under it, on the throat.
+    const throat: number = chin < sideNeckPointHeight ? extentOf(sliceHumanSkin(sideNeckPointHeight, [trunk.rows], []))!.front : Infinity;
     const girth: number = readHumanNeckBaseGirth({
-      cut,
+      cut: (point, normal) => cut(point, normal).map((contour) =>
+        ({ ...contour, points: contour.points.map((one) => ({ ...one, z: Math.min(one.z, throat) })) })),
       neckBack: { x: 0, y: cervicaleHeight, z: around(neck, cervicaleHeight).back },
-      sideNeckCenter: { x: 0, y: sideNeckPointHeight, z: (around(neck, sideNeckPointHeight).back + around(neck, sideNeckPointHeight).front) / 2 },
+      sideNeckCenter: { x: 0, y: sideNeckPointHeight, z: (back + Math.min(front, throat)) / 2 },
     });
     assert.ok(Math.abs(girth - neckBaseCircumference) <= Math.max(BUDGET, 0.005 * neckBaseCircumference),
       `${girth.toFixed(1)} mm for ${neckBaseCircumference.toFixed(1)}\n${tell(neck)}`);
@@ -223,9 +314,10 @@ describe.each(PEOPLE)("the neck of %s", (_, params): void => {
   test("passes through the back and the front neck point", (): void => {
     const neck: INeck = drawOnce();
     const { body } = neck;
-    // Robbins 1983 (UMTRI-83-53-2) has 138 mm between cervicale and suprasternale on the
-    // midsize man, who has 81 mm between their heights and 408.4 mm round the neck base in ANSUR 1988.
-    const ahead: number = body.cervicaleForward + Math.sqrt(138 * 138 - 81 * 81) * body.neckBaseCircumference / 408.4;
+    // Both points end on bones of the upper chest: Robbins 1983 (UMTRI-83-53-2) has them
+    // 0.318 of the breadth over the acromia apart on a woman and 0.353 on men.
+    const [way, down]: [number, number] = [(body.sex === "female" ? 0.318 : 0.353) * body.biacromialBreadth, body.cervicaleHeight - body.suprasternaleHeight];
+    const ahead: number = body.cervicaleForward + Math.sqrt(way * way - down * down);
     const errors: [string, number][] = [
       ["cervicale", around(neck, body.cervicaleHeight).back - body.cervicaleForward],
       ["suprasternale", around(neck, body.suprasternaleHeight).front - ahead],
