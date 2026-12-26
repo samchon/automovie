@@ -168,6 +168,31 @@ describe("missMeshes pure-shear, all-held, inverted-tet, and scratch reuse guard
       true,
     );
     assert.ok(missTet > 0.5, `expected nonzero miss on all-held inverted tetrahedron, got ${missTet}`);
+
+    // Each edge on the long branch has length 13. The signed volume ratio
+    // is +48 or -48, with a volume constraint offset of 1.5 and one third
+    // of the residual per direction. No single edge spans 26.
+    const chain: ILooseMeshOrder = {
+      ...orderAllHeld,
+      branches: [
+        { cell: 0, parent: 0, point: 1 },
+        { cell: 0, parent: 1, point: 2 },
+        { cell: 0, parent: 0, point: 3 },
+      ],
+    };
+    for (const [z, expected] of [[-2, 403], [2, 429]] as const) {
+      const places: Float64Array = Float64Array.of(0, 0, 0, 3, 4, 12, 6, 0, 0, 0, 0, z);
+      const miss: number = missMeshes(
+        meshes,
+        shape,
+        [chain],
+        makeSweep(places),
+        identityWear,
+        { strains: [], sizes: [Float64Array.of(0)] },
+        true,
+      );
+      assert.ok(Math.abs(miss - expected) <= Number.EPSILON * expected, String(miss));
+    }
   });
 
   test("reuses all four scratch buffers below high water and ignores poisoned inactive tails", (): void => {

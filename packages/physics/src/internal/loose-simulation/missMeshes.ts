@@ -259,12 +259,12 @@ export function missMeshes(
     for (const { cell, point, parent } of orders[matter]!.branches) {
       far[point] = far[parent]!;
       if (!(sizes[cell]! > 0)) continue;
-      const long: number = Math.sqrt(
-        [0, 1, 2].reduce(
-          (sum, axis) => sum + (places[3 * (first + point) + axis]! - places[3 * (first + parent) + axis]!) ** 2,
-          0,
-        ),
-      );
+      const a: number = 3 * (first + point);
+      const b: number = 3 * (first + parent);
+      const dx: number = places[a]! - places[b]!;
+      const dy: number = places[a + 1]! - places[b + 1]!;
+      const dz: number = places[a + 2]! - places[b + 2]!;
+      const long: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
       far[point]! += (cellMisses[cell]! / 3) * long;
       most = Math.max(most, Math.abs(far[point]!));
     }
