@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IFaceSpanTable } from "./IFaceSpanTable";
 import type { IPoint } from "./IPoint";
 import type { IProjection } from "./IProjection";
@@ -17,7 +19,7 @@ export function faceProjection(
     const a: IPoint | undefined = sites[from];
     const b: IPoint | undefined = sites[to];
     if (!a || !b) return NaN;
-    return Math.hypot(a.x - b.x, a.y - b.y, spatial ? a.depth - b.depth : 0);
+    return AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y, spatial ? a.depth - b.depth : 0);
   }
   const unit: number = distance(table.unit);
   const spans: Record<string, number> = {};

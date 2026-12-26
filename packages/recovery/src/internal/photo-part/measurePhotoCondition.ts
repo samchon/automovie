@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IPhotoPart } from "../../photo/IPhotoPart";
 import type { IPhotoFacePoint } from "../../photo/runtime/structures/IPhotoFacePoint";
 
@@ -13,7 +15,7 @@ export function measurePhotoCondition(
   function distance([from, to]: readonly [string, string]): number {
     const a: IPhotoFacePoint | undefined = places.get(from);
     const b: IPhotoFacePoint | undefined = places.get(to);
-    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : NaN;
+    return a && b ? AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y) : NaN;
   }
   const ratio: number = Math.max(0, ...condition.pairs.map(distance)) /
     distance(condition.unit);

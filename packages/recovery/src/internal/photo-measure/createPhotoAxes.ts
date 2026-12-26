@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /** Complete one to three perpendicular unit vectors to a frame. */
@@ -23,7 +23,7 @@ export function createPhotoAxes(
 }
 
 function unit(vector: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  const length: number = Math.hypot(...vector);
+  const length: number = AutoMovieGeometryMath.hypot(...vector);
   return vector.map(
     (value: number): number => value / length,
   ) as AutoMovieVector3Tuple;
