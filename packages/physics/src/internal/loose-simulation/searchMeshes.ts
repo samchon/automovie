@@ -55,6 +55,9 @@ export function searchMeshes(
     const second: number = oa < ob ? ob : oa;
     return second >= cordCount && crosses.has(first * matterCount + second);
   }
+  /** Whether each matter may meet any other one or itself. What meets nothing asks for nothing. */
+  const asks: boolean[] = matters.map((_, own) =>
+    matters.some((_other, other) => Math.max(own, other) >= cordCount && crosses.has(Math.min(own, other) * matterCount + Math.max(own, other))));
   function isOne(a: number, b: number): boolean {
     return a === b || (joins !== null && joins[a] === joins[b]);
   }
@@ -110,6 +113,7 @@ export function searchMeshes(
   const corners: number[] = [];
   for (let at: number = 0; at < pointCount; ++at) {
     const point: number = points[at]!;
+    if (!asks[owners[point]!]) continue;
     const pointReachBase: number = radii[point]! + slack;
     for (const facet of findBoxes(tree, around, spots, at)) {
       const f0: number = facets[3 * facet]!;
@@ -163,6 +167,7 @@ export function searchMeshes(
   const pairs: number[] = [];
   for (let edge: number = 0; edge < edgeCount; ++edge) {
     const a: number = edges[2 * edge]!;
+    if (!asks[owners[a]!]) continue;
     const bPt: number = edges[2 * edge + 1]!;
     const longEdge: number = long[edge]!;
     for (const other of findBoxes(rows, along, along, edge, edge + 1)) {
