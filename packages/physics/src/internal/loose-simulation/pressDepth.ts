@@ -3,6 +3,7 @@ import { AutoMovieGeometryIllinois } from "@automovie/geometry";
 import type { ILooseRule } from "./ILooseRule";
 import { easePress } from "./easePress";
 import { isSoft } from "./isSoft";
+import { prepareLayers } from "./prepareLayers";
 import { pressMatter } from "./pressMatter";
 import { readRunOut } from "./readRunOut";
 
@@ -31,12 +32,16 @@ export function pressDepth(
 ): number {
   if (!(depth > 0)) return 0;
   if (!isSoft(rule)) return light > 0 ? depth / light : 0;
+  const layers: ReturnType<typeof prepareLayers> | undefined = rule.layers.length > 0
+    ? prepareLayers(rule.layers)
+    : undefined;
   function press(own: number): number {
     const { force, give, first } = pressMatter(
       rule,
       firm,
       { area, part: 1 },
       own,
+      layers,
     );
     if (!(force > 0)) return 0;
     const late: number = light > 0
