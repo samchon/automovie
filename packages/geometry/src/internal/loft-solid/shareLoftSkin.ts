@@ -5,6 +5,7 @@ import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftLinks } from "./ILoftLinks";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftWays } from "./ILoftWays";
+import { SAME_SKIN } from "./SAME_SKIN";
 import { isSameLoftFrame } from "./isSameLoftFrame";
 import { leaveLoftFrame } from "./leaveLoftFrame";
 import { measureLoftFold } from "./measureLoftFold";
@@ -13,8 +14,6 @@ import { nearestLoftTrianglePacket } from "./nearestLoftTrianglePacket";
 import { readLoftBeside } from "./readLoftBeside";
 import { reflectLoftFrame } from "./reflectLoftFrame";
 
-/** Surfaces closer than half a cell of the finer part are one skin to the mesh that is cut from them. */
-const SAME_SKIN: number = 1 / 2;
 /**
  * Sines of the angles at which two skins begin to cross and at which they only
  * cross, 10 and 20 degrees. ESTIMATE from the cells of the mesh: the skins part

@@ -1,5 +1,6 @@
 import type { ILoftComposition } from "./ILoftComposition";
 import { LOFT_ROOM } from "./LOFT_ROOM";
+import { SAME_SKIN } from "./SAME_SKIN";
 
 /**
  * Join two solids at a point, within a radius of equal distance.
@@ -7,7 +8,9 @@ import { LOFT_ROOM } from "./LOFT_ROOM";
  * The angle between the two surfaces shapes the seam, as in the gradient-based
  * blend of Gourmel and others (ACM TOG 32(2), 2013). Surfaces that cross round
  * into each other by a compact cubic smooth minimum. A surface that runs on in
- * the other passes over into it by their mean, which cannot swell. Surfaces that
+ * the other passes over into it by their mean, which cannot swell. That passage is as
+ * wide as the turn between the two asks for, since a wider one lifts the lower surface
+ * towards one that never meets it. Surfaces that
  * face each other keep the gap between them as far as a ball of `LOFT_ROOM` cells
  * of the finest part rolls into it, whatever the radius is. The cells would break the
  * narrower end of a gap or a wall off in steps, whose sides lie turned over.
@@ -49,14 +52,17 @@ export function blendLoftReadings(
     : 0;
   const h: number = apart < radius ? 1 - apart / radius : 0;
   const share: number = h * h / 2;
+  // Skins that run level have one direction, so their mean needs no more room than the grid that carries it.
+  const narrow: number = Math.min(radius, Math.max(radius * Math.sqrt(crossing), SAME_SKIN * cell));
+  const level: number = apart < narrow ? 1 - apart / narrow : 0;
   // Shares of both skins. Where the lower one runs out, the higher one remains.
   const own: number = passing ? low.hold : 1;
   const other: number = passing ? high.hold : 1;
   const both: number = own * other;
   const over: number = other * (1 - own) * h * h * (3 - 2 * h);
-  const weight: number = both * (crossing * share * (1 - 2 * behind) + running * h * (1.5 * h - 1) + behind) + over;
+  const weight: number = both * (crossing * share * (1 - 2 * behind) + running * level * (1.5 * level - 1) + behind) + over;
   return {
-    distance: low.distance + both * (running * share * apart - crossing * h * share * radius / 3 - filled) + over * apart,
+    distance: low.distance + both * (running * level * level * apart / 2 - crossing * h * share * radius / 3 - filled) + over * apart,
     hold: own + h * (1 - own) * other,
     fold: low.fold + weight * (high.fold - low.fold),
     parts: [

@@ -66,6 +66,18 @@ test("the distance has no step where the round begins and where the angle passes
   }
 });
 
+test("a skin keeps its place beside a level one that never meets it, and two that meet pass over without a crease", (): void => {
+  assert.equal(blend(1, RADIUS / 3, 0).distance, 1);
+  const { distance } = blend(1, 0.1, 0);
+  assert.ok(distance > 1 && distance < 1.1, `${distance}`);
+  // Both skins change places at the same distance, so by symmetry the distance runs level there.
+  const small: number = 1e-6;
+  for (const turn of [0, 0.1, 0.5]) for (const side of [-1, 1]) {
+    const off: number = blendLoftReadings(read(COARSE, 1 + side * small, 0), read(SLIM, 1 - side * small, turn), RADIUS).distance;
+    assert.ok(Math.abs(off - blend(1, 0, turn).distance) < 1e-4 * small, `${turn} ${side}`);
+  }
+});
+
 test("the floor between two skins that face each other has no step where they change places", (): void => {
   // Two walls at the same distance on both sides of the middle line, and the floor that they stand on.
   const web = (off: number): number => blendLoftReadings(
