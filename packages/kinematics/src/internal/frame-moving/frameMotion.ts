@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { bodiesRead } from "../frame-owners/bodiesRead";
+import { linksRead } from "../frame-owners/linksRead";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ILooseFollowed } from "../loose-running/ILooseFollowed";
 import type { IMoving } from "./IMoving";
@@ -32,6 +33,7 @@ export function frameMotion(
   const bodies: readonly number[] = [
     ...new Set(frames.flatMap((frame) => bodiesRead(staging, frame))),
   ];
+  const links: ReturnType<typeof linksRead> = linksRead(frames);
   let starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> | null = null;
   const read = (
     at: number,
@@ -42,6 +44,7 @@ export function frameMotion(
       staging,
       pieces,
       bodies,
+      links,
       second: at,
       side: from,
     });

@@ -3,13 +3,16 @@ import type {
   IAutoMovieResolvedParted,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
+  IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { readFrameCurves } from "../curve-writing/readFrameCurves";
 import { holderLink } from "../frame-owners/holderLink";
 import type { IPasses } from "../leg-solving/IPasses";
+import { linkChain } from "../motion-measuring/linkChain";
 import { findPieces } from "../pose-joining/findPieces";
 import type { IMoving } from "./IMoving";
 import { WORLD } from "./WORLD";
@@ -24,15 +27,42 @@ import { velocityOfLink } from "./velocityOfLink";
  * A held body is placed by the link that holds it, whatever that one follows itself. A
  * body whose curves say nothing of its root is left out, because no place of it is known.
  * A link that has come off stands in the world by its own curves.
+ *
+ * A bearer that nobody names only places the link on which its load hangs, so only the joints above
+ * that link are read of it.
  */
 export function readPose(props: {
   readonly passes: Pick<IPasses, "sweepTree">;
   readonly staging: IAutoMovieResolvedStaging;
   readonly pieces: readonly IAutoMovieResolvedPieces[];
   readonly bodies: Iterable<number>;
+  /**
+   * The links of each body whose places are asked. The joints that move none of them stay at `still`.
+   * Absent or `null` for a body, all of its joints are read.
+   */
+  readonly links?: ReadonlyMap<number, readonly number[] | null>;
   readonly second: number;
   readonly side: AutoMovieCompilerSide;
 }): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
+  const asked: Map<number, Set<number> | null> = new Map();
+  for (const body of props.bodies) {
+    const links: readonly number[] | null = props.links?.get(body) ?? null;
+    asked.set(body, links && new Set(links));
+  }
+  const named: readonly number[] = [...asked.keys()];
+  /** The curves of a body with the link that holds it, or `null` where no place of it is known. */
+  const entries: Map<number, IEntry | null> = new Map();
+  // What bears a body is asked behind it, so the walk also comes to the bearers.
+  for (const body of asked.keys()) {
+    const entry: IEntry | null = findEntry(body);
+    entries.set(body, entry);
+    if (entry === null || entry.holder.body === -1) continue;
+    const { holder } = entry;
+    const links: Set<number> | null | undefined = asked.get(holder.body);
+    if (links === undefined) asked.set(holder.body, new Set([holder.link]));
+    else links?.add(holder.link);
+  }
+
   const found: Map<number, IAutoMovieResolvedPose.IBody | null> = new Map();
   const read = (
     body: number,
@@ -43,49 +73,37 @@ export function readPose(props: {
     if (known !== undefined) return { success: true, value: known };
     // A body that would hold itself through others finds nothing and ends the walk.
     found.set(body, null);
-    const pieces: IAutoMovieResolvedPieces | null = findPieces(
-      props.pieces,
-      body,
-      props.second,
-      props.side,
-    );
-    if (pieces === null || pieces.place === null || pieces.attitude === null)
-      return { success: true, value: null };
+    const entry: IEntry | null | undefined = entries.get(body);
+    if (!entry) return { success: true, value: null };
+    const { pieces, holder: link }: IEntry = entry;
     let holder: IMoving = WORLD;
-    if (pieces.holder !== -1) {
-      const link: { readonly body: number; readonly link: number } | null = holderLink(
-        props.staging,
-        body,
-        pieces.holder,
+    if (link.body !== -1) {
+      const carrier: IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> = read(
+        link.body,
       );
-      if (link === null) return { success: true, value: null };
-      if (link.body !== -1) {
-        const carrier: IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> = read(
-          link.body,
-        );
-        if (!carrier.success || carrier.value === null) return carrier;
-        const swept: ReturnType<IPasses["sweepTree"]> = props.passes.sweepTree({
-          rig: props.staging.bodies[link.body]!.rig,
-          pose: carrier.value,
-          want: { links: Int32Array.of(link.link), velocities: true },
-        });
-        if (!swept.success) return swept;
-        holder = {
-          at: frameOfLink(swept.value.frames, link.link),
-          velocity: velocityOfLink(swept.value.velocities!, link.link),
-        };
-      }
+      if (!carrier.success || carrier.value === null) return carrier;
+      const swept: ReturnType<IPasses["sweepTree"]> = props.passes.sweepTree({
+        rig: props.staging.bodies[link.body]!.rig,
+        pose: carrier.value,
+        want: { links: Int32Array.of(link.link), velocities: true },
+      });
+      if (!swept.success) return swept;
+      holder = {
+        at: frameOfLink(swept.value.frames, link.link),
+        velocity: velocityOfLink(swept.value.velocities!, link.link),
+      };
     }
     const { at: root, velocity }: IMoving = carryMotion(
       holder,
-      readFrameCurves(pieces.place, pieces.attitude, props.second, props.side),
+      readFrameCurves(entry.place, entry.attitude, props.second, props.side),
     );
     const rates = new Float64Array(pieces.still.length);
+    const links: ReadonlySet<number> | null = asked.get(body) ?? null;
     const value: IAutoMovieResolvedPose.IBody = {
       body,
       root,
       velocity,
-      values: readJointValues(pieces, props.second, props.side, rates),
+      values: readJointValues(pieces, props.second, props.side, rates, links === null ? undefined : jointsAbove(props.staging.bodies[body]!.rig, links)),
       rates,
       ...partedOf(pieces, props.second, props.side),
     };
@@ -94,7 +112,7 @@ export function readPose(props: {
   };
 
   const bodies: IAutoMovieResolvedPose.IBody[] = [];
-  for (const body of new Set(props.bodies)) {
+  for (const body of named) {
     const one: IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> = read(
       body,
     );
@@ -102,6 +120,39 @@ export function readPose(props: {
     if (one.value !== null) bodies.push(one.value);
   }
   return { success: true, value: { bodies } };
+
+  function findEntry(body: number): IEntry | null {
+    const pieces: IAutoMovieResolvedPieces | null = findPieces(
+      props.pieces,
+      body,
+      props.second,
+      props.side,
+    );
+    if (pieces === null || pieces.place === null || pieces.attitude === null) return null;
+    const holder: IEntry["holder"] | null = pieces.holder === -1
+      ? { body: -1, link: -1 }
+      : holderLink(props.staging, body, pieces.holder);
+    return holder && { pieces, place: pieces.place, attitude: pieces.attitude, holder };
+  }
+}
+
+/** The curves of a body that hold at the second. */
+interface IEntry extends Record<"place" | "attitude", IAutoMovieStagedCurve> {
+  readonly pieces: IAutoMovieResolvedPieces;
+
+  /** The link in whose axes its root is stated. A body of -1 is the world. */
+  readonly holder: { readonly body: number; readonly link: number };
+}
+
+/** The coordinates of all joints that move some links of a rig against its root. */
+function jointsAbove(rig: IAutoMovieResolvedRig, links: Iterable<number>): Iterable<number> {
+  const found: Set<number> = new Set();
+  for (const link of links)
+    for (const one of linkChain(rig, link)) {
+      const { first, count } = rig.links[one]!;
+      for (let coordinate: number = first; coordinate < first + count; ++coordinate) found.add(coordinate);
+    }
+  return found;
 }
 
 /** The links that are off then. Seen from the left, one that comes off at the second itself still holds. */

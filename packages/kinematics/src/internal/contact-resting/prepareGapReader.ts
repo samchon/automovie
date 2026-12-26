@@ -33,25 +33,26 @@ export function prepareGapReader(
   const readers: Map<number, AutoMoviePhysicsClearance.Reader> = new Map<number, AutoMoviePhysicsClearance.Reader>();
   const places: Float64Array = new Float64Array(14);
   return (a: IPart, b: IPart, second: number, side: AutoMovieCompilerSide, statement?: number): AutoMoviePhysicsClearanceReading.IReading | null => {
+    // Read and sweep only the chains of the queried links instead of whole rigs.
+    const links: ReadonlyMap<number, readonly number[]> = a.body === b.body
+      ? new Map([[a.body, [a.link, b.link]]])
+      : new Map([[a.body, [a.link]], [b.body, [b.link]]]);
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
       staging,
       pieces,
-      bodies: [a.body, b.body],
+      bodies: links.keys(),
+      links,
       second,
       side,
     });
-    if (!pose.success || pose.value.bodies.length < (a.body === b.body ? 1 : 2))
+    if (!pose.success || pose.value.bodies.length < links.size)
       return null;
     for (const one of pose.value.bodies) {
-      // Sweep only the queried link's ancestor chain instead of the whole rig.
-      const links: Int32Array = a.body === b.body
-        ? Int32Array.of(a.link, b.link)
-        : Int32Array.of(one.body === a.body ? a.link : b.link);
       const swept: ReturnType<typeof passes.sweepTree> = passes.sweepTree({
         rig: staging.bodies[one.body]!.rig,
         pose: one,
-        want: { links },
+        want: { links: Int32Array.from(links.get(one.body)!) },
       });
       if (!swept.success) return null;
       const { frames }: AutoMovieKinematicsTreeSweep.ISweep = swept.value;
