@@ -4,13 +4,11 @@ import type {
   IAutoMovieRigSolid,
 } from "@automovie/interface";
 
-import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
-import { missGeometry } from "../geometry-result/missGeometry";
-import { listMeshCorners } from "../surface-gap/listMeshCorners";
 import type { ISurfaceLineBody } from "./ISurfaceLineBody";
 import { prepareConvexLine } from "./prepareConvexLine";
 import { prepareGroundLine } from "./prepareGroundLine";
 import { prepareTriangleLine } from "./prepareTriangleLine";
+import { readLineFaces } from "./readLineFaces";
 
 /**
  * Prepare a solid once for all lines that are met with it.
@@ -29,27 +27,10 @@ export function prepareSurfaceLine(
   if (solid.kind === "terrain")
     return { success: true, value: prepareGroundLine(solid.ground) };
   const errors: IAutoMovieGeometryError[] = [];
-  const value: ISurfaceLineBody | null = read(solid);
-  if (value === null)
-    errors.push(missGeometry("surface", `Solid ${solid.id} has no face, so no line meets it.`, {
-      path: "$input", value: solid.id, expected: "One triangle with an area, or a hull with a volume", fix: "Give the points that span the solid.",
-    }));
+  const faces: ReturnType<typeof readLineFaces> = readLineFaces(solid, (finding) => void errors.push(finding));
+  const value: ISurfaceLineBody | null = faces &&
+    (faces.type === "triangles" ? prepareTriangleLine(faces.corners) : prepareConvexLine(faces.solid));
   return value !== null && errors.length === 0
     ? { success: true, value }
     : { success: false, value, errors };
-
-  function read(
-    one: Exclude<IAutoMovieRigSolid, { readonly kind: "terrain" }>,
-  ): ISurfaceLineBody | null {
-    if (one.kind === "mesh") {
-      const { corners } = listMeshCorners(
-        one,
-        (finding) => void errors.push(finding),
-      );
-      return corners.length === 0 ? null : prepareTriangleLine(corners);
-    }
-    return one.kind === "hull" && readPhysicalShapeHull(one).faces.length === 0
-      ? null
-      : prepareConvexLine(one);
-  }
 }

@@ -4,15 +4,14 @@ import type {
   IAutoMovieRigSolid,
 } from "@automovie/interface";
 
-import { missGeometry } from "../geometry-result/missGeometry";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
 import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore";
 import { prepareSeparationHull } from "../shape-separation/prepareSeparationHull";
 import { prepareSeparationRound } from "../shape-separation/prepareSeparationRound";
 import type { ISurfaceGapBody } from "./ISurfaceGapBody";
 import type { ISurfaceGapPoints } from "./ISurfaceGapPoints";
-import { listGroundCorners } from "./listGroundCorners";
-import { listMeshCorners } from "./listMeshCorners";
+import { listSurfaceTriangles } from "./listSurfaceTriangles";
+import { missSurface } from "./missSurface";
 import { packSurfaceGapParts } from "./packSurfaceGapParts";
 import { packSurfaceGapTriangles } from "./packSurfaceGapTriangles";
 
@@ -37,10 +36,6 @@ export function prepareSurfaceGap(
     finding,
   );
   const value: ISurfaceGapBody | null = read();
-  if (value === null)
-    errors.push(missGeometry("mesh", "Nothing here is a surface, so it has no gap from anything.", {
-      path: "$input", value: source.kind, expected: "One point, one triangle with an area or a ground with an area at least", fix: "Give the surface that is meant.",
-    }));
   return value !== null && errors.length === 0
     ? { success: true, value }
     : { success: false, value, errors };
@@ -54,23 +49,13 @@ export function prepareSurfaceGap(
             ? prepareSeparationHull(points, radius)
             : prepareSeparationRound(points, disc.axis, disc.radius, radius),
       );
-      return cores.length === 0 ? null : packSurfaceGapParts(cores);
+      if (cores.length > 0) return packSurfaceGapParts(cores);
+      tell(missSurface(source.kind));
+      return null;
     }
-    if (source.kind === "terrain") {
-      const drawn = listGroundCorners(source.ground, tell);
-      return drawn &&
-        packSurfaceGapTriangles(drawn.corners, drawn);
-    }
-    if (source.kind !== "mesh")
+    if (source.kind !== "terrain" && source.kind !== "mesh")
       return packSurfaceGapParts([prepareSeparationCore(source)]);
-    const { corners, holds, seeds } = listMeshCorners(source, tell);
-    return corners.length === 0
-      ? null
-      : packSurfaceGapTriangles(corners, {
-          holds,
-          seeds,
-          floor: null,
-          spread: 0,
-        });
+    const drawn: ReturnType<typeof listSurfaceTriangles> = listSurfaceTriangles(source, tell);
+    return drawn && packSurfaceGapTriangles(drawn.corners, drawn);
   }
 }

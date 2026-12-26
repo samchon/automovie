@@ -5,5 +5,6 @@
  */
 export type { ISurfaceLineBody } from "../internal/surface-line/ISurfaceLineBody";
 export type { ISurfaceMeeting } from "../internal/surface-line/ISurfaceMeeting";
+export { checkSurfaceLine } from "../internal/surface-line/checkSurfaceLine";
 export { meetSurfaceLine } from "../internal/surface-line/meetSurfaceLine";
 export { prepareSurfaceLine } from "../internal/surface-line/prepareSurfaceLine";

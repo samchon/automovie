@@ -3,7 +3,7 @@ import {
   AutoMovieGeometrySurfaceGapOperations,
   AutoMovieGeometrySurfaceLineOperations,
 } from "@automovie/geometry";
-import type { IAutoMovieRigSolid } from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieRigSolid } from "@automovie/interface";
 
 import { checkHull } from "./checkHull";
 import { checkMesh } from "./checkMesh";
@@ -61,37 +61,23 @@ export function checkRigLinks(
     if (solid.kind === "hull") checkHull(report, segments, solid.points);
     if (solid.kind === "mesh") checkMesh(report, segments, solid);
     if (solid.kind === "terrain" && layout.whole) checkGround(link, segments);
-    if (report.errors.length === before) {
-      if (solid.kind === "hull" || solid.kind === "mesh") {
-        const line = AutoMovieGeometrySurfaceLineOperations.prepareSurfaceLine(solid);
-        if (!line.success)
-          for (const error of line.errors)
-            Reading.addFinding(report, {
-              kind: "range",
-              segments,
-              value: solid.id,
-              expected: error.expected ?? "A solid with a surface",
-              reason: error.reason,
-              fix: error.fix ?? "Give a valid surface solid.",
-            });
-      }
-      if (
-        report.errors.length === before &&
-        (solid.kind === "terrain" || solid.kind === "mesh")
-      ) {
-        const gap = AutoMovieGeometrySurfaceGapOperations.prepareSurfaceGap(solid);
-        if (!gap.success)
-          for (const error of gap.errors)
-            Reading.addFinding(report, {
-              kind: "range",
-              segments,
-              value: solid.id,
-              expected: error.expected ?? "A solid with a valid surface gap",
-              reason: error.reason,
-              fix: error.fix ?? "Give a valid surface solid.",
-            });
-      }
-    }
+    if (report.errors.length > before) return;
+    // Both only ask what is wrong. Whoever reads gaps or lines later builds the search tree for it. The
+    // triangles of a mesh are the same for both.
+    const errors: readonly IAutoMovieGeometryError[] = solid.kind === "terrain"
+      ? AutoMovieGeometrySurfaceGapOperations.checkSurfaceGap(solid)
+      : solid.kind === "hull" || solid.kind === "mesh"
+        ? AutoMovieGeometrySurfaceLineOperations.checkSurfaceLine(solid)
+        : [];
+    for (const error of errors)
+      Reading.addFinding(report, {
+        kind: "range",
+        segments,
+        value: solid.id,
+        expected: error.expected ?? "A solid with a surface",
+        reason: error.reason,
+        fix: error.fix ?? "Give a valid surface solid.",
+      });
   }
 
   function checkGround(link: number, segments: Reading.ReadingPath): void {
