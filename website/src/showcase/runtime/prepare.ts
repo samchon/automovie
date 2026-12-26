@@ -51,7 +51,11 @@ export function prepare(
         const bones = collect(findings, compiler.model.product(
           { target: "human", id: actor.id }, { type: "polygonBind" },
         ));
-        if (bones !== null) drawings.set(actor.id, { type: "polygon", bones });
+        const humanoid = collect(findings, compiler.model.product(
+          { target: "human", id: actor.id }, { type: "humanoid" },
+        ));
+        if (bones !== null && humanoid !== null)
+          drawings.set(actor.id, { type: "polygon", bones, humanoid });
       }
       for (const { model } of recipe.props ?? []) {
         const visual = collect(findings, compiler.model.product(model.id, { type: "scene" }));

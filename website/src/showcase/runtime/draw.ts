@@ -22,6 +22,7 @@ import type { Drawing, ILoads, IPerformance, IReview } from "./types";
 
 export interface IInspection extends IReview {
   readonly relations: readonly { name: string; interval: IAutoMovieMotionInterval }[];
+  current(): IAutoMovieStagedSample | undefined;
   active(): Int32Array;
   measured(): ILoads | undefined;
 }
@@ -33,14 +34,9 @@ function bind(
   release: (() => void)[],
 ): IAutoMovieRenderBodyBinding {
   if (drawing?.type === "polygon") {
-    const bones = [...drawing.bones];
     const figure = AutoMovieRenderHumanPolygon.createFigure({
-      evaluate: () => ({
-        bones,
-        posed: bones.map(({ bone, position: [x, y, z] }) => ({
-          bone, position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 },
-        })),
-      }),
+      bones: drawing.bones,
+      humanoid: drawing.humanoid,
       profile: rig.rig,
     });
     release.push(() => figure.dispose());
@@ -74,6 +70,7 @@ export function draw(
   let measured: (() => ILoads | undefined) | undefined;
   const inspection: IInspection = {
     findings, events, checks, audit, notes, relations, roles, props,
+    current: () => current,
     active: () => current?.relations ?? new Int32Array(),
     measured: () => measured?.(),
   };

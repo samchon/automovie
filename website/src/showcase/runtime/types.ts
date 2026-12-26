@@ -1,6 +1,6 @@
 import type {
   IAutoMovieErrorBase,
-  IAutoMovieFigureBone,
+  IAutoMovieHumanProducts,
   IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieStagedLoad,
@@ -11,7 +11,11 @@ import type { IAutoMovieRenderDrawScene } from "@automovie/render";
 import type { ISceneRecipe } from "../catalog/stage";
 
 export type Drawing =
-  | { type: "polygon"; bones: readonly IAutoMovieFigureBone[] }
+  | {
+    type: "polygon";
+    bones: IAutoMovieHumanProducts["polygonBind"];
+    humanoid: IAutoMovieHumanProducts["humanoid"];
+  }
   | { type: "model"; model: IAutoMovieModel; joints: IAutoMovieModelProducts["joints"] };
 
 export interface IReview {
