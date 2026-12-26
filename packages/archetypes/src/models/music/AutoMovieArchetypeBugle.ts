@@ -4,11 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { BUGLE_BUILD } from "../../internal/instrument-construction/BUGLE_BUILD";
 import { BUGLE_COLORS } from "../../internal/instrument-construction/BUGLE_COLORS";
 import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
 import type { InstrumentDimension } from "../../internal/instrument-construction/InstrumentDimension";
 import { createBugleArchetype } from "../../internal/instrument-construction/createBugleArchetype";
+import { drawBugle } from "../../internal/instrument-construction/drawBugle";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a bugle of one coiled tube with a flared bell. */
 export namespace AutoMovieArchetypeBugle {
@@ -30,7 +33,9 @@ export namespace AutoMovieArchetypeBugle {
     AutoMovieArchetypeBugle.Affordance,
     InstrumentDimension
   > {
-    return createBugleArchetype(params, seed);
+    const { detail, ...own } = params;
+    const model = createBugleArchetype(own, seed);
+    return dressModel(model, detail, [], () => drawBugle(model, own));
   }
 
   /**
@@ -60,7 +65,7 @@ export namespace AutoMovieArchetypeBugle {
    * Authored sizes in metres and mass in kilograms: `tube` is the tube's
    * outside diameter and `flare` the bell's length.
    */
-  export type IParams = Record<Dimension, number> & {
+  export type IParams = Record<Dimension, number> & AutoMovieArchetypeDetail.IOptions & {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     tube: number;

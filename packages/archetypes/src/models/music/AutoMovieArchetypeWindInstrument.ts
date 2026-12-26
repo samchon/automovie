@@ -6,11 +6,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import type { IWindBuild } from "../../internal/wind-instrument/IWindBuild";
 import { WIND_BUILD } from "../../internal/wind-instrument/WIND_BUILD";
 import { WIND_COLORS } from "../../internal/wind-instrument/WIND_COLORS";
+import { WIND_DRESS } from "../../internal/wind-instrument/WIND_DRESS";
 import { WIND_UNITS } from "../../internal/wind-instrument/WIND_UNITS";
 import { createWindInstrumentArchetype } from "../../internal/wind-instrument/createWindInstrumentArchetype";
+import { drawWindInstrument } from "../../internal/wind-instrument/drawWindInstrument";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares the wind instruments a player blows and fingers. */
 export namespace AutoMovieArchetypeWindInstrument {
@@ -26,7 +30,9 @@ export namespace AutoMovieArchetypeWindInstrument {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createWindInstrumentArchetype(params, seed);
+    const { detail, ...own } = params;
+    const model = createWindInstrumentArchetype(own, seed);
+    return dressModel(model, detail, WIND_DRESS[own.kind], () => drawWindInstrument(model, own));
   }
 
   /** The kind of instrument. */
@@ -121,7 +127,7 @@ export namespace AutoMovieArchetypeWindInstrument {
     | "mass";
 
   /** Source location, optional scene ID, the kind and its dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;

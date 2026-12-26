@@ -5,12 +5,15 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { INSTRUMENT_BANDS } from "../../internal/instrument-construction/INSTRUMENT_BANDS";
 import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
 import type { InstrumentDimension } from "../../internal/instrument-construction/InstrumentDimension";
 import { SIDE_DRUM_BUILD } from "../../internal/instrument-construction/SIDE_DRUM_BUILD";
 import { SIDE_DRUM_COLORS } from "../../internal/instrument-construction/SIDE_DRUM_COLORS";
 import { createSideDrumArchetype } from "../../internal/instrument-construction/createSideDrumArchetype";
+import { sideDrumDress } from "../../internal/instrument-construction/sideDrumDress";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeDrumKit } from "./AutoMovieArchetypeDrumKit";
 
 /** Declares a side drum with its two skins, hoops and snares. */
@@ -33,7 +36,8 @@ export namespace AutoMovieArchetypeSideDrum {
     AutoMovieArchetypeSideDrum.Affordance,
     InstrumentDimension
   > {
-    return createSideDrumArchetype(params, seed);
+    const { detail, ...drum } = params;
+    return dressModel(createSideDrumArchetype(drum, seed), detail, sideDrumDress(drum.build));
   }
 
   /**
@@ -65,7 +69,7 @@ export namespace AutoMovieArchetypeSideDrum {
    * Authored sizes in metres and mass in kilograms. A size the author leaves
    * out is the published drum's.
    */
-  export type IParams = Partial<Record<Dimension, number>> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Partial<Record<Dimension, number>> & {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

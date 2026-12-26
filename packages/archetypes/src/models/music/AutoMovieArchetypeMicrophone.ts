@@ -8,12 +8,16 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { MICROPHONE_BANDS } from "../../internal/instrument-construction/MICROPHONE_BANDS";
 import { MICROPHONE_UNITS } from "../../internal/instrument-construction/MICROPHONE_UNITS";
 import { createMicrophoneArchetype } from "../../internal/instrument-construction/createMicrophoneArchetype";
 import { MICROPHONE_REFERENCE } from "../../internal/microphone/MICROPHONE_REFERENCE";
 import { MICROPHONE_BUILDS } from "../../internal/microphone/MICROPHONE_BUILDS";
 import { MICROPHONE_COLORS } from "../../internal/microphone/MICROPHONE_COLORS";
+import { MICROPHONE_DRESS } from "../../internal/microphone/MICROPHONE_DRESS";
+import { drawMicrophone } from "../../internal/microphone/drawMicrophone";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a microphone, or a stand that holds one. */
 export namespace AutoMovieArchetypeMicrophone {
@@ -52,7 +56,9 @@ export namespace AutoMovieArchetypeMicrophone {
     AutoMovieArchetypeMicrophone.Affordance,
     AutoMovieArchetypeMicrophone.Dimension
   > {
-    return createMicrophoneArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createMicrophoneArchetype(own, seed), detail, MICROPHONE_DRESS[own.kind],
+      () => drawMicrophone(own.kind));
   }
 
   /**
@@ -204,7 +210,7 @@ export namespace AutoMovieArchetypeMicrophone {
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export type IParams = Partial<Record<Dimension, number>> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Partial<Record<Dimension, number>> & {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     /** `published` when absent. */

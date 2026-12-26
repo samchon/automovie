@@ -5,10 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { DJ_BUILD } from "../../internal/dj-deck/DJ_BUILD";
 import { DJ_COLORS } from "../../internal/dj-deck/DJ_COLORS";
+import { DJ_DRESS } from "../../internal/dj-deck/DJ_DRESS";
 import { DJ_UNITS } from "../../internal/dj-deck/DJ_UNITS";
 import { createDjDeckArchetype } from "../../internal/dj-deck/createDjDeckArchetype";
+import { drawDjDeck } from "../../internal/dj-deck/drawDjDeck";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a two-platter DJ controller. */
 export namespace AutoMovieArchetypeDjDeck {
@@ -23,7 +27,9 @@ export namespace AutoMovieArchetypeDjDeck {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createDjDeckArchetype(params, seed);
+    const { detail, ...console } = params;
+    return dressModel(createDjDeckArchetype(console, seed), detail, DJ_DRESS,
+      () => drawDjDeck(console.build));
   }
 
   /**
@@ -68,7 +74,7 @@ export namespace AutoMovieArchetypeDjDeck {
     | "mass";
 
   /** Source location, optional scene ID and every dimension. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

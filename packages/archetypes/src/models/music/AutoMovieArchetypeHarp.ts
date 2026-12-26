@@ -4,11 +4,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { HARP_BUILD } from "../../internal/harp/HARP_BUILD";
 import { HARP_COLORS } from "../../internal/harp/HARP_COLORS";
+import { HARP_DRESS } from "../../internal/harp/HARP_DRESS";
 import { HARP_REFERENCE } from "../../internal/harp/HARP_REFERENCE";
 import { HARP_UNITS } from "../../internal/harp/HARP_UNITS";
 import { createHarpArchetype } from "../../internal/harp/createHarpArchetype";
+import { drawHarpNeck } from "../../internal/harp/drawHarpNeck";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a floor harp. */
 export namespace AutoMovieArchetypeHarp {
@@ -34,7 +38,9 @@ export namespace AutoMovieArchetypeHarp {
     AutoMovieArchetypeHarp.Affordance,
     AutoMovieArchetypeHarp.Dimension
   > {
-    return createHarpArchetype(params, seed);
+    const { detail, ...harp } = params;
+    const model = createHarpArchetype(harp, seed);
+    return dressModel(model, detail, HARP_DRESS, () => drawHarpNeck(model));
   }
 
   /**
@@ -77,7 +83,7 @@ export namespace AutoMovieArchetypeHarp {
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
