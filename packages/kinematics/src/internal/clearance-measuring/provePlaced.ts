@@ -33,6 +33,7 @@ export function provePlaced(
     breaches: [] as IPairBreach[],
     open: [] as IProvenPair["open"][number][],
   }));
+  const prove: AutoMoviePhysicsClearanceProof.Prove = AutoMoviePhysicsClearanceProof.prepare(bodies);
   // One proof has one slack for all of its pairs.
   const slacks: ReadonlySet<number> = new Set(pairs.map(({ law }) => law.slack));
   for (const slack of slacks) {
@@ -45,8 +46,7 @@ export function provePlaced(
     );
     for (let part: number = 1; part < borders.length; ++part) {
       const interval: IAutoMovieMotionInterval = { start: borders[part - 1]!, end: borders[part]! };
-      const answers = AutoMoviePhysicsClearanceProof.prove({
-        bodies,
+      const answers = prove({
         pairs: asked,
         domain: [{ from: interval.start, to: interval.end }],
         place: (at, out) => place(at[0]!, at[0]! > interval.start && at[0]! >= interval.end ? "left" : "right", out),

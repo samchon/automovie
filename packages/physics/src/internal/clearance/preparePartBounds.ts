@@ -1,0 +1,54 @@
+import type { IClearancePair } from "./IClearancePair";
+import type { IClearancePart } from "./IClearancePart";
+import type { IPartBounds } from "./IPartBounds";
+
+/**
+ * Add a bound of both sides of each pair, with the bound of one part worked out once for a span.
+ *
+ * Many pairs share a part, and each asks for its bound when it is read, when it is judged and when
+ * it is halved. All of them ask from the same link on where the parts of a body meet a stranger.
+ *
+ * @param bound The bound of one part, seen from a link that carries it.
+ */
+export function preparePartBounds(
+  pairs: readonly IClearancePair[],
+  bound: (part: IClearancePart, common: number) => number,
+): IPartBounds {
+  const parts: IClearancePart[] = [];
+  const commons: number[] = [];
+  const slots: Map<IClearancePart, Map<number, number>> = new Map();
+  const slotOf = (part: IClearancePart, common: number): number => {
+    let own: Map<number, number> | undefined = slots.get(part);
+    if (own === undefined) {
+      own = new Map();
+      slots.set(part, own);
+    }
+    let slot: number | undefined = own.get(common);
+    if (slot === undefined) {
+      slot = parts.length;
+      own.set(common, slot);
+      parts.push(part);
+      commons.push(common);
+    }
+    return slot;
+  };
+  const first: Int32Array = Int32Array.from(pairs, ({ a, common }) => slotOf(a, common));
+  const second: Int32Array = Int32Array.from(pairs, ({ b, common }) => slotOf(b, common));
+  const values: Float64Array = new Float64Array(parts.length);
+  /** The span for which a value was worked out. */
+  const spans: Int32Array = new Int32Array(parts.length);
+  let span: number = 1;
+  const read = (slot: number): number => {
+    if (spans[slot] !== span) {
+      values[slot] = bound(parts[slot]!, commons[slot]!);
+      spans[slot] = span;
+    }
+    return values[slot]!;
+  };
+  return {
+    of: (index) => read(first[index]!) + read(second[index]!),
+    renew: () => {
+      ++span;
+    },
+  };
+}

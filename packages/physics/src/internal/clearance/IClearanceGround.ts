@@ -1,4 +1,4 @@
-import type { IAutoMovieRigSolidGround } from "@automovie/interface";
+import type { IAutoMovieRigSolidGround, IAutoMovieVector2 } from "@automovie/interface";
 
 /** A flat ground, solid without end below its face and within its boundary. */
 export interface IClearanceGround {
@@ -8,4 +8,8 @@ export interface IClearanceGround {
   readonly height: number;
   readonly slopeX: number;
   readonly slopeZ: number;
+  /** Metres along the height for each metre straight out of the face. */
+  readonly steep: number;
+  /** The boundary and behind it the rims of the holes, each point as x and z of the world. */
+  readonly rings: readonly (readonly IAutoMovieVector2[])[];
 }

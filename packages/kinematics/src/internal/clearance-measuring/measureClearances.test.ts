@@ -72,14 +72,21 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
   preparePairTable(openContext({ staging: observed, schedule, pieces }), prepared.rules);
   const setup = decisions;
   decisions = 0;
-  const prove = AutoMoviePhysicsClearanceProof.prove;
-  const proof = vi.spyOn(AutoMoviePhysicsClearanceProof, "prove").mockImplementation((props) => prove({
-    ...props,
-    place: (at, out) => {
-      ++poses;
-      return props.place(at, out);
-    },
-  }));
+  let proven = 0;
+  const { prepare } = AutoMoviePhysicsClearanceProof;
+  const proof = vi.spyOn(AutoMoviePhysicsClearanceProof, "prepare").mockImplementation((bodies) => {
+    const prove = prepare(bodies);
+    return (asked) => {
+      proven += asked.pairs.length;
+      return prove({
+        ...asked,
+        place: (at, out) => {
+          ++poses;
+          return asked.place(at, out);
+        },
+      });
+    };
+  });
   const impact = vi.spyOn(AutoMoviePhysicsImpact, "resolve");
   try {
     const measured = acceptStaged(measureClearances({
@@ -92,7 +99,6 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
       };
     }));
     const candidates = decisions - setup;
-    const proven = proof.mock.calls.reduce((total, [{ pairs }]) => total + pairs.length, 0);
     const hits = withTimed(staging.staging, (timed) => [...strikesAt(timed).values()].flatMap((at) =>
       acceptStaged(impactsAt(timed, pieces, at)).met));
     assert.equal(hits.length, Number(type === "solid"));

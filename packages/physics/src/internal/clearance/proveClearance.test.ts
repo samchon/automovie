@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
-import { proveClearance } from "./proveClearance";
+import { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
 
 describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and linear cost guards", (): void => {
   const ball = { centre: { x: 0, y: 0, z: 0 }, radius: 0 } as const;
@@ -44,7 +43,7 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     for (const dims of [1, 2] as const) {
       const domain = Array.from({ length: dims }, () => ({ from: 0, to: 1 }));
       const resolution = Float64Array.from({ length: dims }, () => 0.1);
-      const res = proveClearance({
+      const res = AutoMoviePhysicsClearanceProof.prove({
         bodies,
         pairs: [makePair(0, 1, -0.1), makePair(2, 3, 0.2)],
         domain,
@@ -67,7 +66,7 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     for (const dims of [1, 2] as const) {
       const domain = Array.from({ length: dims }, () => ({ from: 0, to: 1 }));
       const resolution = Float64Array.from({ length: dims }, () => 0.1);
-      const res = proveClearance({
+      const res = AutoMoviePhysicsClearanceProof.prove({
         bodies,
         pairs: [makePair(0, 1, Infinity), makePair(2, 3, 0.2)],
         domain,
@@ -83,7 +82,7 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     }
 
     // 3. Allowed +Infinity travel -> untested; finite constant 1e308 -> clear with finite least <= 1e308 (not Infinity).
-    const infTravel = proveClearance({
+    const infTravel = AutoMoviePhysicsClearanceProof.prove({
       bodies,
       pairs: [makePair(0, 1, 0.5), makePair(2, 3, 1e308)],
       domain: [{ from: 0, to: 1 }],
@@ -105,7 +104,7 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     for (const dims of [1, 2] as const) {
       const domain = Array.from({ length: dims }, () => ({ from: 0, to: 1 }));
       const resolution = Float64Array.from({ length: dims }, () => 0.1);
-      const res = proveClearance({
+      const res = AutoMoviePhysicsClearanceProof.prove({
         bodies,
         pairs: [makePair(2, 3, 0.2)],
         closed: [makePair(0, 1, Infinity)],
@@ -130,7 +129,7 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     let bendCalls: number = 0;
 
     // Coincident ends [0, 0]: 1 pair read, 0 vary calls, <= 1 loop read.
-    const coinc = proveClearance({
+    const coinc = AutoMoviePhysicsClearanceProof.prove({
       bodies,
       pairs: [{
         type: "measured", a: 0, b: 1, gap: 0, ballA: ball, ballB: ball,
@@ -157,7 +156,7 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     // Non-degenerate root span [0, 1] with closed loop: root vary called ONCE, closed loop read ONCE per pose (2 poses total).
     varyCalls = 0;
     loopReads = 0;
-    const spanRes = proveClearance({
+    const spanRes = AutoMoviePhysicsClearanceProof.prove({
       bodies,
       pairs: [{ type: "measured", a: 0, b: 1, gap: 0, ballA: ball, ballB: ball, read: () => 0.5 }],
       closed: [{
@@ -191,7 +190,7 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
         ballB: ball,
         read: () => { ++reads; return 0.1 + idx * 0.01; },
       }));
-      const res = proveClearance({
+      const res = AutoMoviePhysicsClearanceProof.prove({
         bodies,
         pairs,
         domain: [{ from: 0, to: 1 }],

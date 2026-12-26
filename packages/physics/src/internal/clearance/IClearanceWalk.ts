@@ -6,7 +6,7 @@ import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 
 /** A request in the form in which its domain is walked. */
 export interface IClearanceWalk {
-  readonly props: AutoMoviePhysicsClearanceProof.IProps;
+  readonly props: AutoMoviePhysicsClearanceProof.IAsked;
   readonly links: readonly AutoMoviePhysicsClearancePreparing.ILink[];
   readonly pairs: readonly IClearancePair[];
   /** Distances that are 0 in every admitted pose. */

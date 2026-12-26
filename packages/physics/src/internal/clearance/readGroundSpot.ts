@@ -2,9 +2,10 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryPlanarGeometry,
 } from "@automovie/geometry";
-import type { IAutoMovieEnvironmentPlanPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import type { IClearanceGround } from "./IClearanceGround";
+import { heightOverGround } from "./heightOverGround";
 
 /**
  * Read how far a world point is out of a flat ground, negative within it.
@@ -17,76 +18,82 @@ import type { IClearanceGround } from "./IClearanceGround";
  *   the point comes nearer to the ground.
  */
 export function readGroundSpot(
-  { solid, height, slopeX, slopeZ }: IClearanceGround,
+  ground: IClearanceGround,
   x: number,
   y: number,
   z: number,
   out: Float64Array,
 ): number {
-  const { boundary, holes } = solid.ground;
-  const length: number = AutoMovieGeometryMath.hypot(slopeX, 1, slopeZ);
-  const up: readonly [number, number, number] = [
-    -slopeX / length,
-    1 / length,
-    -slopeZ / length,
-  ];
-  const offset: number = (y - face(x, z)) / length;
+  const { height, rings, slopeX, slopeZ, steep } = ground;
+  const upX: number = -slopeX / steep;
+  const upY: number = 1 / steep;
+  const upZ: number = -slopeZ / steep;
+  const offset: number = heightOverGround(ground, x, y, z);
   const inside: boolean = offset < 0 && holds(x, z);
   const sign: number = inside ? -1 : 1;
   let least: number = Infinity;
-  const footX: number = x -
-    offset * up[0], footY: number = y -
-    offset * up[1], footZ: number = z -
-    offset * up[2];
+  const footX: number = x - offset * upX;
+  const footY: number = y - offset * upY;
+  const footZ: number = z - offset * upZ;
   if (holds(footX, footZ)) {
     least = Math.abs(offset);
+    write(footX, footY, footZ);
     // Down into the ground, whether the point stands above its face or below it.
-    out.set([sign * least, footX, footY, footZ, -up[0], -up[1], -up[2]]);
+    turnDown();
   }
-  for (const ring of [boundary, ...holes])
-    for (const [corner, from] of ring.entries()) {
-      const to: IAutoMovieEnvironmentPlanPoint = ring[(corner +
-        1) %
-        ring.length]!;
-      const ex: number = to.x - from.x, ez: number = to.z - from.z;
+  for (const ring of rings)
+    for (let corner: number = 0; corner < ring.length; ++corner) {
+      const from: IAutoMovieVector2 = ring[corner]!;
+      const to: IAutoMovieVector2 = ring[(corner + 1) % ring.length]!;
+      const ex: number = to.x - from.x;
+      const ez: number = to.y - from.y;
       const flat: number = ex * ex + ez * ez;
       if (flat === 0) continue;
       let share: number = Math.max(
         0,
-        Math.min(1, ((x - from.x) * ex + (z - from.z) * ez) / flat),
+        Math.min(1, ((x - from.x) * ex + (z - from.y) * ez) / flat),
       );
       let wallY: number = y;
-      if (y > face(from.x + share * ex, from.z + share * ez)) {
+      if (y > face(from.x + share * ex, from.y + share * ez)) {
         // Above the wall its upper edge is nearest.
         const rise: number = slopeX * ex + slopeZ * ez;
-        const start: number = face(from.x, from.z);
+        const start: number = face(from.x, from.y);
         share =
-          Math.max(0, Math.min(1, ((x - from.x) * ex + (z - from.z) * ez + (y - start) * rise) / (flat + rise * rise)));
+          Math.max(0, Math.min(1, ((x - from.x) * ex + (z - from.y) * ez + (y - start) * rise) / (flat + rise * rise)));
         wallY = start + share * rise;
       }
-      const wallX: number = from.x +
-        share * ex, wallZ: number = from.z +
-        share * ez;
+      const wallX: number = from.x + share * ex;
+      const wallZ: number = from.y + share * ez;
       const distance: number = AutoMovieGeometryMath.hypot(wallX - x, wallY - y, wallZ - z);
       if (distance >= least) continue;
       least = distance;
-      out.set([sign * distance, wallX, wallY, wallZ]);
-      if (distance > 0)
-        out.set([(sign * (wallX - x)) / distance, (sign * (wallY - y)) / distance, (sign * (wallZ - z)) / distance], 4);
-      else out.set([-up[0], -up[1], -up[2]], 4);
+      write(wallX, wallY, wallZ);
+      if (distance > 0) {
+        out[4] = (sign * (wallX - x)) / distance;
+        out[5] = (sign * (wallY - y)) / distance;
+        out[6] = (sign * (wallZ - z)) / distance;
+      } else turnDown();
     }
   return out[0]!;
 
+  function write(placeX: number, placeY: number, placeZ: number): void {
+    out[0] = sign * least;
+    out[1] = placeX;
+    out[2] = placeY;
+    out[3] = placeZ;
+  }
+  function turnDown(): void {
+    out[4] = -upX;
+    out[5] = -upY;
+    out[6] = -upZ;
+  }
   function face(px: number, pz: number): number {
     return height + slopeX * px + slopeZ * pz;
   }
   function holds(px: number, pz: number): boolean {
-    return place(boundary) >= 0 && !holes.some((hole) => place(hole) > 0);
-    function place(ring: readonly IAutoMovieEnvironmentPlanPoint[]): number {
-      return AutoMovieGeometryPlanarGeometry.placeInRing(
-        { x: px, y: pz },
-        ring.map((point) => ({ x: point.x, y: point.z })),
-      );
-    }
+    const point: IAutoMovieVector2 = { x: px, y: pz };
+    return rings.every((ring, number) => number === 0
+      ? AutoMovieGeometryPlanarGeometry.placeInRing(point, ring) >= 0
+      : AutoMovieGeometryPlanarGeometry.placeInRing(point, ring) <= 0);
   }
 }

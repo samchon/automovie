@@ -1,11 +1,12 @@
 import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
 import type { IClearanceEnd } from "./IClearanceEnd";
 import type { IClearanceFinding } from "./IClearanceFinding";
-import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePose } from "./IClearancePose";
 import type { IClearanceWalk } from "./IClearanceWalk";
-import { boundPairTravel } from "./boundPairTravel";
+import type { IPartBounds } from "./IPartBounds";
+import { boundPartTravel } from "./boundPartTravel";
 import { placeClearancePose } from "./placeClearancePose";
+import { preparePartBounds } from "./preparePartBounds";
 import { readClearanceEnd } from "./readClearanceEnd";
 
 /**
@@ -49,6 +50,13 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     new Float64Array(3 * links.length),
   ];
   const scratch: Float64Array = new Float64Array(3);
+  /** The places at the centre of the box that is looked at. */
+  let middle: Float64Array = new Float64Array(0);
+  /** By each entry of `moves` from there, first for each pair and then for each closed distance. */
+  const travels: readonly IPartBounds[] = moves.map((own) =>
+    preparePartBounds([...pairs, ...closed], (part, common) =>
+      boundPartTravel(links, part, common, middle, middle, own, scratch)));
+  const whole: IPartBounds = travels[0]!;
   /** The travel that settles each pair in the box that was read last, not above 0 when none does. */
   const rooms: Float64Array = new Float64Array(pairs.length);
   // An admitted centre can be the only witness, on the common face of both children.
@@ -83,7 +91,9 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       (from, k) => from + (box.to[k]! - from) / 2,
     );
     const pose: IClearancePose = placeClearancePose(walk, centre);
+    middle = pose.places;
     measure(box, centre);
+    for (const bounds of travels) bounds.renew();
     /** What the travel of each closed distance may not reach if the box is to be dropped. */
     const rawLoops: readonly number[] = closed.map((loop, idx) => {
       const cached: number | undefined = pose.loops?.[idx];
@@ -95,9 +105,9 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     const misses: readonly number[] = rawLoops.map((v) => Math.abs(v) - open);
     if (
       closed.some(
-        (loop, index) =>
+        (_, index) =>
           !Number.isFinite(rawLoops[index]!) ||
-          Number.isNaN(travelOf(loop, pose, 0)),
+          Number.isNaN(whole.of(pairs.length + index)),
       )
     ) {
       for (const index of box.pairs) {
@@ -110,7 +120,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       }
       continue;
     }
-    if (closed.some((loop, index) => travelOf(loop, pose, 0) < misses[index]!))
+    if (closed.some((_, index) => whole.of(pairs.length + index) < misses[index]!))
       continue;
     admitted ||= pose.counts;
     // A side that no number divides counts as fine.
@@ -136,17 +146,16 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       if (nearest(read) !== null) continue;
     }
     const goals: readonly IGoal[] = [
-      ...closed.map((loop, index): IGoal => ({ times: timesOf(travelOf(loop, pose, 0), misses[index]!), pairs: [loop] })),
+      ...closed.map((_, index): IGoal => ({ times: timesOf(whole.of(pairs.length + index), misses[index]!), pairs: [pairs.length + index] })),
       ...(last ? [] : [{
-        times: kept.reduce((sum, index) => Math.max(sum, timesOf(travelOf(pairs[index]!, pose, 0), rooms[index]!)), 0),
-        pairs: kept.map((index) => pairs[index]!),
+        times: kept.reduce((sum, index) => Math.max(sum, timesOf(whole.of(index), rooms[index]!)), 0),
+        pairs: kept,
       }]),
     ];
     const across: number = widest(
       goals.reduce<IGoal | null>((best, goal) => best === null || goal.times <= best.times ? goal : best, null)?.pairs ?? [],
       box,
       centre,
-      pose,
     );
     const [left, right]: readonly [Float64Array, Float64Array] = [
       box.to.slice(),
@@ -187,7 +196,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     const { box: { from, to }, pose, fine } = read;
     const finding: IClearanceFinding = findings[index]!;
     if (finding.done) return true;
-    const travel: number = travelOf(pairs[index]!, pose, 0);
+    const travel: number = whole.of(index);
     if (Number.isNaN(travel)) {
       rooms[index] = 0;
       finding.unbound = true;
@@ -264,21 +273,20 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
    * none of them adds any, it is the one that is farthest from its resolution.
    */
   function widest(
-    asking: readonly IClearancePair[],
+    asking: readonly number[],
     { from, to }: IBox,
     centre: Float64Array,
-    pose: IClearancePose,
   ): number {
     let [most, steps]: [number, number] = [-1, -1];
     let across: number = 0;
-    for (const [k, middle] of centre.entries()) {
-      if (middle <= from[k]! || middle >= to[k]!) continue;
+    for (const [k, value] of centre.entries()) {
+      if (value <= from[k]! || value >= to[k]!) continue;
       const left: number = (to[k]! - from[k]!) / resolution[k]!;
       // Beyond its resolution a side is halved only when no other one is left.
       const part: number = left <= 1
         ? 0
         : asking.reduce(
-            (sum, pair) => Math.max(sum, travelOf(pair, pose, k + 1)),
+            (sum, pair) => Math.max(sum, travels[k + 1]!.of(pair)),
             0,
           );
       if (part < most || (part === most &&
@@ -290,18 +298,11 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     return across;
   }
 
-  function travelOf(
-    pair: IClearancePair,
-    { places }: IClearancePose,
-    which: number,
-  ): number {
-    return boundPairTravel(links, pair, places, places, moves[which]!, scratch);
-  }
 
   /** Ask for the moves of each parameter alone, on both sides of the centre, and add the greater ones. */
   function measure({ from, to }: IBox, centre: Float64Array): void {
-    const [whole, ...parts] = moves as readonly [Float64Array, ...Float64Array[]];
-    whole.fill(0);
+    const [all, ...parts] = moves as readonly [Float64Array, ...Float64Array[]];
+    all.fill(0);
     for (const [k, part] of parts.entries()) {
       const [low, high]: readonly [Float64Array, Float64Array] = [
         centre.slice(),
@@ -318,13 +319,13 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
         const combined: number =
           !(value >= 0) || !(other >= 0) ? NaN : Math.max(value, other);
         part[at] = combined;
-        if (at % 3 < 2) whole[at]! += combined;
+        if (at % 3 < 2) all[at]! += combined;
       }
     }
     if (count === 0) return;
     // How far a link stands from its turning point depends on all parameters together.
     props.vary(from, to, halves[0]);
-    for (let at: number = 2; at < whole.length; at += 3)
+    for (let at: number = 2; at < all.length; at += 3)
       for (
       const each of
       moves
@@ -362,5 +363,7 @@ interface IRead {
 interface IGoal {
   /** The travel in units of the one that settles it. */
   readonly times: number;
-  readonly pairs: readonly IClearancePair[];
+
+  /** Numbers in the order of `travels`. */
+  readonly pairs: readonly number[];
 }

@@ -5,12 +5,14 @@ import type { IClearanceOpen } from "./IClearanceOpen";
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePose } from "./IClearancePose";
 import type { IClearanceWalk } from "./IClearanceWalk";
-import { boundPairBend } from "./boundPairBend";
-import { boundPairTravel } from "./boundPairTravel";
+import type { IPartBounds } from "./IPartBounds";
 import { boundPairWidth } from "./boundPairWidth";
+import { boundPartBend } from "./boundPartBend";
+import { boundPartTravel } from "./boundPartTravel";
 import { deeperBreach } from "./deeperBreach";
 import { joinUnproven } from "./joinUnproven";
 import { placeClearancePose } from "./placeClearancePose";
+import { preparePartBounds } from "./preparePartBounds";
 import { readClearanceEnd } from "./readClearanceEnd";
 
 /**
@@ -38,8 +40,13 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   const rates: Float64Array = new Float64Array(4 * links.length);
   const scratch: Float64Array = new Float64Array(3);
   let placed: number = 0;
-  let variedFrom: number = NaN;
-  let variedTo: number = NaN;
+  /** The span of which `moves` tells. */
+  let varied: readonly [IClearancePose, IClearancePose] | null = null;
+  /** Over that span, first for each pair and then for each closed distance. */
+  const travels: IPartBounds = preparePartBounds([...pairs, ...closed], (part, common) =>
+    boundPartTravel(links, part, common, varied![0].places, varied![1].places, moves, scratch));
+  const accelerations: IPartBounds = preparePartBounds(pairs, (part, common) =>
+    boundPartBend(links, part, common, varied![0].places, varied![1].places, moves, rates, scratch));
   /** Where the walk writes what it finds of each pair. */
   const found: IClearanceFinding[] = [...findings];
   const loopCache: Map<IClearancePose, Float64Array> = new Map();
@@ -88,7 +95,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         from: start,
         to: end,
         pairs: asked.map((index) => {
-          const enough: number = travelOf(index, start, end);
+          const enough: number = travels.of(index);
           const first: IClearanceEnd = read(index, start, enough);
           return {
             index,
@@ -143,7 +150,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       const between: IClearancePose = place(middle);
       // What reaches beyond the travel of the whole span clears both halves.
       const readings: readonly IClearanceEnd[] = kept.map(({ index }) =>
-        read(index, between, travelOf(index, span.from, span.to)),
+        read(index, between, travels.of(index)),
       );
       const earlier: ISpan = {
         from: span.from,
@@ -235,7 +242,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     const { index, first, last: second }: IClearanceOpen = open;
     const finding: IClearanceFinding = found[index]!;
     if (finding.done) return true;
-    const travel: number = travelOf(index, span.from, span.to);
+    const travel: number = travels.of(index);
     if (Number.isNaN(travel)) {
       finding.unbound = true;
       finding.done = true;
@@ -316,10 +323,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     if (!bends.known) bend(span.from.at[0]!, span.to.at[0]!, rates);
     bends.known = true;
     const time: number = span.to.at[0]! - span.from.at[0]!;
-    return width -
-      (time *
-      time *
-      boundPairBend(links, pair, one, other, moves, rates, scratch)) / 8;
+    return width - (time * time * accelerations.of(index)) / 8;
   }
 
   function place(at: number): IClearancePose {
@@ -329,25 +333,12 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   function vary(one: IClearancePose, other: IClearancePose): void {
     const a: number = one.at[0]!;
     const b: number = other.at[0]!;
-    if (a === variedFrom && b === variedTo) return;
-    variedFrom = a;
-    variedTo = b;
+    if (varied !== null && a === varied[0].at[0] && b === varied[1].at[0]) return;
+    varied = [one, other];
+    travels.renew();
+    accelerations.renew();
     if (b > a) props.vary(one.at, other.at, moves);
     else moves.fill(0);
-  }
-  function travelOf(
-    index: number,
-    one: IClearancePose,
-    other: IClearancePose,
-  ): number {
-    return boundPairTravel(
-      links,
-      pairs[index]!,
-      one.places,
-      other.places,
-      moves,
-      scratch,
-    );
   }
   function read(
     index: number,
@@ -385,13 +376,10 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   function checkLoops(span: ISpan): "invalid" | "open" | "closed" {
     if (closed.length === 0) return "closed";
     let anyOpen: boolean = false;
-    const one: Float64Array = span.from.places;
-    const other: Float64Array = span.to.places;
     for (let i: number = 0; i < closed.length; ++i) {
-      const loop: IClearancePair = closed[i]!;
       const r1: number = readLoopAt(span.from, i);
       const r2: number = span.to === span.from ? r1 : readLoopAt(span.to, i);
-      const travel: number = boundPairTravel(links, loop, one, other, moves, scratch);
+      const travel: number = travels.of(pairs.length + i);
       if (!Number.isFinite(r1) || !Number.isFinite(r2) || Number.isNaN(travel))
         return "invalid";
       if (Math.abs(r1) / 2 + Math.abs(r2) / 2 - travel / 2 > gape)

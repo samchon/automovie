@@ -89,7 +89,7 @@ export function prepareClearanceReader(
     ball.normal.z = 0;
     const far: boolean =
       near !== undefined &&
-      readBallDistance(type, bodies.balls, a, b, places, ball) >= within;
+      readBallDistance(type, bodies.balls, a, b, places, 7 * a, 7 * b, work, ball) >= within;
     const { best } = work;
     let hit: boolean = false;
     if (!far)

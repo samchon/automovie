@@ -3,16 +3,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IClearanceGrounds } from "../internal/clearance/IClearanceGrounds";
+import { prepareClearanceGrounds } from "../internal/clearance/prepareClearanceGrounds";
 import { proveClearance } from "../internal/clearance/proveClearance";
 import type { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
 
 /** Prove how near solids come to each other over a time or over a range of joints. */
 export namespace AutoMoviePhysicsClearanceProof {
-  /** What is asked. */
-  export interface IProps {
+  /** What is asked of some solids. */
+  export interface IProps extends IAsked {
     /** The solids. */
     readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
+  }
 
+  /** What is asked of solids that are at hand. */
+  export interface IAsked {
     /** The pairs. */
     readonly pairs: readonly (IPair | IMeasured)[];
 
@@ -289,6 +294,23 @@ export namespace AutoMoviePhysicsClearanceProof {
   export function prove(
     props: IProps,
   ): IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]> {
-    return proveClearance(props);
+    return proveClearance(prepareClearanceGrounds(props.bodies), props);
   }
+
+  /**
+   * Take solids for several proofs, each of which answers as `prove` does.
+   *
+   * What a proof reads of a solid is made once for each slack, and all proofs share their buffers.
+   *
+   * @param bodies They stay as they are for as long as the proofs are asked.
+   */
+  export function prepare(bodies: AutoMoviePhysicsClearancePreparing.IPrepared): Prove {
+    const grounds: IClearanceGrounds = prepareClearanceGrounds(bodies);
+    return (asked) => proveClearance(grounds, asked);
+  }
+
+  /** Prove over the solids that were taken. */
+  export type Prove = (
+    asked: IAsked,
+  ) => IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]>;
 }
