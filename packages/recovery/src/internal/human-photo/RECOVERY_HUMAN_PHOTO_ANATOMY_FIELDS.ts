@@ -49,6 +49,7 @@ export const RECOVERY_HUMAN_PHOTO_ANATOMY_FIELDS: readonly (keyof IAutoMovieHuma
     waistDepth: null,
     hipBreadth: null,
     buttockDepth: null,
+    buttockHeight: null,
     bideltoidBreadth: null,
     bicristalBreadth: null,
     elbowBreadth: null,

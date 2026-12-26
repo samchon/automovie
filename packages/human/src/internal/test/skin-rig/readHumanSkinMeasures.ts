@@ -216,8 +216,9 @@ export function readHumanSkinMeasures(input: {
     waistDepth: span(waistSection, "z"),
     highHipCircumference: hipAt((waist + seat) / 2, "highHipCircumference").girth,
     hipCircumference: seatSection.girth,
-    hipBreadth: span(hipAt(best(stated.glutealFurrowHeight, spine.y, (y) => span(hipAt(y), "x")), "hipBreadth"), "x"),
+    hipBreadth: span(seatSection, "x"),
     buttockDepth: span(seatSection, "z"),
+    buttockHeight: seat - low,
     neckCircumference: round("neck", "atlas", best(0, 1, (share) => -round("neck", "atlas", share).girth), "neckCircumference").girth,
     neckBaseCircumference: readHumanNeckBaseGirth({
       cut,

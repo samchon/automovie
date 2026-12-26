@@ -85,6 +85,7 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           waistDepth: { type: "measure", sign: "positive", optional: true },
           hipBreadth: { type: "measure", sign: "positive", optional: true },
           buttockDepth: { type: "measure", sign: "positive", optional: true },
+          buttockHeight: { type: "measure", sign: "positive", optional: true },
           bideltoidBreadth: { type: "measure", sign: "positive", optional: true },
           bicristalBreadth: { type: "measure", sign: "positive", optional: true },
           elbowBreadth: { type: "measure", sign: "positive", optional: true },

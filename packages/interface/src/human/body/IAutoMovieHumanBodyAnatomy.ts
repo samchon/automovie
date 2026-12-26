@@ -408,11 +408,11 @@ export interface IAutoMovieHumanBodyAnatomy {
   waistDepth?: number;
 
   /**
-   * Hip breadth: the maximum horizontal breadth across the hips, between the
-   * most lateral points of the buttocks, standing, soft tissue included (ISO
-   * 7250-1 6.1.12 hip breadth, standing; ANSUR 1988 and ANSUR II hip breadth).
-   * It is the front outline's knot at its own widest level. ANSUR 1988: 342.7
-   * (22.4) and 341.8 (20.3); ANSUR II: 353.8 (26.7) and 345.7 (24.2).
+   * Hip breadth: horizontal, between the outermost skin of both sides at the
+   * buttock height, standing, soft tissue included (ANSUR 1988 hip breadth,
+   * NATICK/TR-90/032 pp. 22 and 37; ANSUR II, NATICK/TR-15/007 pp. 26 and 127).
+   * The thighs may be broader below that level. ANSUR 1988: 342.7 (22.4) and
+   * 341.8 (20.3); ANSUR II: 353.8 (26.7) and 345.7 (24.2).
    *
    * @exclusiveMinimum 0
    */
@@ -428,6 +428,18 @@ export interface IAutoMovieHumanBodyAnatomy {
    * @exclusiveMinimum 0
    */
   buttockDepth?: number;
+
+  /**
+   * Buttock height: the level of the buttocks' maximum posterior protrusion
+   * above the standing surface, standing (ANSUR II buttock height). The hip
+   * girth, the hip breadth and the buttock depth are taken at this level, and
+   * the top hip girth midway between it and the natural waist. Absent, it lies
+   * above the crotch by a share of the stature. ANSUR II: 833.7 and 887.9
+   * (means).
+   *
+   * @exclusiveMinimum 0
+   */
+  buttockHeight?: number;
 
   /**
    * Bideltoid breadth: the maximum horizontal breadth across the deltoid

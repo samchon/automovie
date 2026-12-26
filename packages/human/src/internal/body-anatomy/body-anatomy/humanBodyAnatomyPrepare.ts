@@ -25,11 +25,13 @@ import { HUMAN_BODY_RELATIONS } from "./HUMAN_BODY_RELATIONS";
 import { HUMAN_STATED_MEASURES } from "./HUMAN_STATED_MEASURES";
 import type { IHumanBodyDefinition } from "./IHumanBodyDefinition";
 import { humanBodyAnatomySexOf } from "./humanBodyAnatomySexOf";
+import { humanSeatHeightOf } from "./humanSeatHeightOf";
 
 /**
  * Every body measure of a person under its published name: the person's own, else the
  * most likely one for a person with all the measures that are known
- * (`estimateHumanMeasures`), else that of `HUMAN_BODY_RELATIONS`.
+ * (`estimateHumanMeasures`), else that of `HUMAN_BODY_RELATIONS` or, for the seat, of
+ * `humanSeatHeightOf`.
  *
  * @param params Public input.
  * @returns The shared measures and each hand's, arm's, foot's and leg's own dimensions in world mm.
@@ -80,6 +82,10 @@ export function humanBodyAnatomyPrepare(
     measures[depth] = placed.depth;
     measures[girth] = placed.girth;
   }
+  measures.buttockHeight = given.buttockHeight ?? humanSeatHeightOf(sex, {
+    stature: measures.stature,
+    crotchHeight: (leg("left").inseam + foot("left").ankle + leg("right").inseam + foot("right").ankle) / 2,
+  });
   measures.bodyFatPercentage = given.bodyFatPercentage ?? humanBodyFatNavy(
     sex, measures.stature, measures.neckCircumference, measures.waistCircumference, measures.hipCircumference, notes,
   );

@@ -89,6 +89,7 @@ export function humanDesignShape(
   if (left.trunkLength !== neutral.left.trunkLength || rise !== 0) {
     const crotch: number = measures.cervicaleHeight - neutral.left.trunkLength;
     anatomy.waistHeight = crotch + rise + (measures.waistHeight - crotch) * left.trunkLength / neutral.left.trunkLength;
+    anatomy.buttockHeight += rise;
     anatomy.glutealFurrowHeight += rise;
     anatomy.backNeckToWaist *= left.trunkLength / neutral.left.trunkLength;
   }

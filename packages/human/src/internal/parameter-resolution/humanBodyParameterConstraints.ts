@@ -121,13 +121,14 @@ export function humanBodyParameterConstraints(
 
 type HeightField =
   | "stature" | "cervicaleHeight" | "sideNeckPointHeight" | "suprasternaleHeight" | "acromialHeight" | "axillaHeight"
-  | "waistHeight" | "glutealFurrowHeight" | "midpatellaHeight" | "calfHeight" | "inseam";
+  | "waistHeight" | "buttockHeight" | "glutealFurrowHeight" | "midpatellaHeight" | "calfHeight" | "inseam";
 
 /** Places of the standing body, each list from above to below. */
 const PLACES_DOWNWARD: readonly (readonly HeightField[])[] = [
-  ["stature", "acromialHeight", "axillaHeight", "waistHeight", "glutealFurrowHeight", "midpatellaHeight", "calfHeight"],
+  ["stature", "acromialHeight", "axillaHeight", "waistHeight", "buttockHeight", "glutealFurrowHeight", "midpatellaHeight", "calfHeight"],
   ["stature", "cervicaleHeight"],
   ["stature", "sideNeckPointHeight"],
   ["stature", "suprasternaleHeight"],
-  ["stature", "inseam"],
+  // The inseam starts at the ankle, so the crotch lies higher still.
+  ["stature", "waistHeight", "buttockHeight", "inseam"],
 ];
