@@ -17,7 +17,8 @@ import type {
  * overlap in more than half of the sampled turns of the two joints. The turns are samples, so
  * an overlap between them is not found.
  *
- * @param parts The parts, parents first.
+ * @param parts The parts, in any order. One whose chain of parents reaches no root has no place
+ *   at rest and is in no pair.
  * @param turns Sampled turns of the joint that carries a part, from its rest. Absent, only the rest is read.
  * @reference The method of a disabled collision matrix, as in MoveIt 2 and cuRobo.
  */
@@ -29,8 +30,17 @@ export function overlappingParts(
   const parents: readonly number[] = parts.map(({ parent }) =>
     parent === null ? -1 : bones.indexOf(parent),
   );
-  const depths: number[] = [];
-  for (const parent of parents) depths.push(parent < 0 ? 0 : depths[parent]! + 1);
+  const children: readonly number[][] = parts.map((): number[] => []);
+  // Every part behind the one that carries it, whatever order they are given in.
+  const order: number[] = [];
+  for (const [index, parent] of parents.entries())
+    (parent < 0 ? order : children[parent]!).push(index);
+  const depths: number[] = new Array<number>(parts.length);
+  for (const index of order) {
+    const parent: number = parents[index]!;
+    depths[index] = parent < 0 ? 0 : depths[parent]! + 1;
+    order.push(...children[index]!);
+  }
   const joints: readonly { parent: string; child: string }[] = parts.flatMap(
     ({ bone, parent }) => (parent === null ? [] : [{ parent, child: bone }]),
   );
@@ -83,14 +93,17 @@ export function overlappingParts(
   function pairsOf(wanted: (first: number, second: number) => boolean) {
     return AutoMovieGeometrySeparationOperations.prepareSeparationSet({
       bodies: [{ bones, segments: parts, joints }],
-      gap: (first, second) => (wanted(first.index, second.index) ? 0 : null),
+      gap: (first, second) =>
+        depths[first.index] !== undefined && depths[second.index] !== undefined &&
+        wanted(first.index, second.index) ? 0 : null,
     });
   }
 
   function placed(turn: (index: number) => IAutoMovieQuaternion | null): Float64Array {
     const pose: Float64Array = new Float64Array(7 * parts.length);
     const frames: { position: IAutoMovieVector3; rotation: IAutoMovieQuaternion }[] = [];
-    for (const [index, { origin }] of parts.entries()) {
+    for (const index of order) {
+      const { origin } = parts[index]!;
       const parent: number = parents[index]!;
       const own: IAutoMovieQuaternion = turn(index) ?? Q.identity();
       const carrier = frames[parent];
@@ -103,7 +116,7 @@ export function overlappingParts(
             ),
             rotation: Q.multiply(carrier.rotation, own),
           };
-      frames.push(frame);
+      frames[index] = frame;
       const { position: p, rotation: r } = frame;
       pose.set([p.x, p.y, p.z, r.x, r.y, r.z, r.w], 7 * index);
     }

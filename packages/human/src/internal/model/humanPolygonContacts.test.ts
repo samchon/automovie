@@ -58,4 +58,18 @@ test("the rig of a person gives its neighbours across a link without solids, and
   const read = humanPolygonContacts.input(profile, ["hips"]);
   assert.deepEqual(read.segments, ["hips", "chest", "leftUpperArm", "head"].map((bone) => ({ bone, shapes: [`${bone}.0`] })));
   assert.deepEqual(read.pairs, [["hips", "chest"], ["chest", "leftUpperArm"], ["chest", "head"], ["hips", "leftUpperArm"]]);
+  // The order in which a rig names its links and joints says nothing about the body.
+  const turned = humanPolygonContacts.input({ links: [...profile.links].reverse(), joints: [...profile.joints].reverse() }, ["hips"]);
+  const names = (pairs: readonly (readonly [string, string])[]): string[] => pairs.map((pair) => [...pair].sort().join("/")).sort();
+  assert.deepEqual(names(turned.pairs), names(read.pairs));
+
+  // A missing parent and a circle are both named.
+  const broken = humanPolygonContacts({ ...humanPolygonContacts.input({
+    links: profile.links,
+    joints: [joint("nobody", "chest", 0, 0.5), joint("head", "leftUpperArm", 0, 0), joint("leftUpperArm", "head", 0, 0)],
+  }, ["hips"]) });
+  assert.ok(!broken.success);
+  assert.deepEqual(broken.errors.slice(0, 2).map(({ segments, value }) => [segments, value]), [
+    [["joints", 0, "parent"], "nobody"], [["joints", 1, "parent"], "leftUpperArm"],
+  ]);
 });
