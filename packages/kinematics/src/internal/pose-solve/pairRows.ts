@@ -241,6 +241,13 @@ export function pairRows(
   };
 
   // Batch all exact bounded statement buckets into one deduplicated clearance read per pose.
+  const pairKey = (
+    pair: NonNullable<typeof solids>["pairs"][number]["pair"],
+  ): string =>
+    pair.type === "inside"
+      ? `inside:${pair.a}:${pair.b}`
+      : `apart:${pair.a <= pair.b ? `${pair.a}:${pair.b}` : `${pair.b}:${pair.a}`}`;
+  const boundedMost: Map<string, number> = new Map();
   const boundedEntries: {
     readonly own: readonly number[];
     readonly asked: IAskedRange;
@@ -250,6 +257,14 @@ export function pairRows(
   for (const [number, { asked, tolerance }] of bounded) {
     const rawOwn: readonly number[] = byBounded.get(number) ?? [];
     if (rawOwn.length === 0) continue;
+    if (asked.most < Infinity) {
+      for (let i: number = 0; i < rawOwn.length; ++i) {
+        const key: string = pairKey(pairs[rawOwn[i]!]!.pair);
+        const prev: number | undefined = boundedMost.get(key);
+        if (prev === undefined || asked.most < prev)
+          boundedMost.set(key, asked.most);
+      }
+    }
     let own: readonly number[] = rawOwn;
     if (
       prunedOut !== undefined &&
@@ -394,9 +409,22 @@ export function pairRows(
       const close = read(scene, solids, keptQuery, near, findings).filter(
         ({ pair, distance, exact }): boolean => exact || distance <= gapOf(pair) + near,
       );
-      boundSolids(close, gapOf, null, slack, staging.staging.tolerance.distance).forEach(
-        add,
-      );
+      if (boundedMost.size === 0) {
+        boundSolids(close, gapOf, null, slack, staging.staging.tolerance.distance).forEach(
+          add,
+        );
+      } else {
+        const keptLeast = (pair: number): number => {
+          const own = pairs[pair]!.pair;
+          const cap: number | undefined = boundedMost.get(pairKey(own));
+          return cap === undefined
+            ? own.gap + slack
+            : Math.min(own.gap + slack, Math.max(own.gap, cap));
+        };
+        boundSolids(close, keptLeast, null, 0, staging.staging.tolerance.distance).forEach(
+          add,
+        );
+      }
     }
   }
   return found;

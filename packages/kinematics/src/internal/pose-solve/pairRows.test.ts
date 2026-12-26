@@ -576,4 +576,37 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
     assert.equal(rowsKept.length, 1);
     assert.equal(rowsKept[0]!.row.pair, 0);
   });
+
+  test("clamps kept solid slack against active bounded most on the same link pair while preserving uncapped kept slack", (): void => {
+    const scenario = buildScenario({ xsA: [0], xsB: [0.5, 0.8], least: -Infinity, most: 0 });
+    const baseSolids = scenario.problem.props.solids!;
+    const slack: number = 0.0005;
+    const boundedPair = baseSolids.pairs[0]!;
+    const uncappedPair = baseSolids.pairs[1]!;
+    // Pair 0: bounded statement (most = 0) on (a, b0).
+    // Pair 1: kept solid meeting (gap = 0) on the SAME (a, b0) pair -> must clamp least to 0 (no +slack wall).
+    // Pair 2: kept solid meeting (gap = 0) on uncapped (a, b1) pair -> must keep least = 0 + slack.
+    const mixedSolids = {
+      ...baseSolids,
+      slack,
+      pairs: [
+        boundedPair,
+        { pair: { ...boundedPair.pair, gap: 0 }, statement: null, rank: 200 },
+        { pair: { ...uncappedPair.pair, gap: 0 }, statement: null, rank: 200 },
+      ],
+    };
+    const mixedProblem = {
+      ...scenario.problem,
+      props: { ...scenario.problem.props, solids: mixedSolids },
+    };
+    const rows = pairRows(mixedProblem, scenario.scene, []);
+    const cappedKept = rows.find(({ row }) => row.pair === 1)!;
+    const uncappedKept = rows.find(({ row }) => row.pair === 2)!;
+    assert.ok(cappedKept !== undefined && uncappedKept !== undefined);
+    // lower = (least - value) / tolerance => least = value + lower * tolerance.
+    const cappedLeast: number = cappedKept.row.value + cappedKept.row.lower * cappedKept.row.tolerance;
+    const uncappedLeast: number = uncappedKept.row.value + uncappedKept.row.lower * uncappedKept.row.tolerance;
+    assert.ok(Math.abs(cappedLeast - 0) < 1e-12, `capped kept pair least must be 0, got ${cappedLeast}`);
+    assert.ok(Math.abs(uncappedLeast - slack) < 1e-12, `uncapped kept pair least must remain +slack (${slack}), got ${uncappedLeast}`);
+  });
 });
