@@ -1,9 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingInstant, IAutoMovieStagingInterval, IAutoMovieStagingManner } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieNumberDrawn, IAutoMovieStagingInstant, IAutoMovieStagingInterval, IAutoMovieStagingManner } from "@automovie/interface";
 
 import { after } from "../../internal/statement/after";
 import { at } from "../../internal/statement/at";
 import { shifted } from "../../internal/statement/shifted";
-import { drawnOff } from "../../internal/variation/drawnOff";
 
 /**
  * Nobody does a thing twice alike: skill, habit and chance of whoever acts.
@@ -13,43 +12,46 @@ import { drawnOff } from "../../internal/variation/drawnOff";
  * {@link manner} gives them their seed. Without a manner nothing is missed.
  */
 export namespace AutoMovieMotionVariation {
+  /** How far something is missed, about the place or moment that is meant. */
+  export type ISpread = Pick<IAutoMovieNumberDrawn, "deviation"> & Required<Pick<IAutoMovieNumberDrawn, "most">>;
+
+  /** How far a place is missed along its axes, metres. An axis that is absent is met exactly. */
+  export interface ISpreadPlace {
+    readonly x?: ISpread;
+    readonly y?: ISpread;
+    readonly z?: ISpread;
+  }
+
   /** How somebody misses. */
-  export interface IMiss {
-    /**
-     * Share of the variance that is the habit of the body, the same at every occasion. The rest is
-     * chance and differs each time. From 0 to 1.
-     */
-    readonly habit: number;
+  export interface IMiss<Spread> {
+    /** What the body misses by at every occasion alike. Absent, it has no such habit. */
+    readonly habit?: Spread;
+
+    /** What it misses by besides, anew each time. Absent, nothing is left to chance. */
+    readonly chance?: Spread;
 
     /** Tells the draws from others of the body. Equal where it misses by the same habit. */
     readonly key: string;
-
-    /**
-     * Standard deviations at which each draw is cut off.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly cut: number;
   }
 
   /** A place that is missed. */
-  export interface IOffPlace extends IMiss {
+  export interface IOffPlace extends IMiss<ISpreadPlace> {
     /** Where it is meant to be. */
     readonly target: IAutoMovieFrameReference;
-
-    /** Standard deviation along the axes of the place, metres. An axis that is absent is met exactly. */
-    readonly by: { readonly x?: number; readonly y?: number; readonly z?: number };
   }
 
   /** The place that is met instead of the one that is meant. */
-  export function offPlace({ target, by, habit, key, cut }: IOffPlace): IAutoMovieFrameReference {
-    const axes = (["x", "y", "z"] as const).flatMap((axis) => (by[axis] === undefined ? [] : [[axis, by[axis]] as const]));
-    const drawn = (per: "body" | "occurrence", share: number) => Object.fromEntries(axes.map(([axis, deviation]) => [axis, drawnOff(deviation, share, per, `${key} ${axis}`, cut)]));
-    return shifted(shifted(target, drawn("body", habit)), drawn("occurrence", 1 - habit));
+  export function offPlace({ target, habit = {}, chance = {}, key }: IOffPlace): IAutoMovieFrameReference {
+    const drawn = (per: IAutoMovieNumberDrawn["per"], { x, y, z }: ISpreadPlace) => ({
+      ...(x === undefined ? {} : { x: missed(x, per, `${key} x`) }),
+      ...(y === undefined ? {} : { y: missed(y, per, `${key} y`) }),
+      ...(z === undefined ? {} : { z: missed(z, per, `${key} z`) }),
+    });
+    return shifted(shifted(target, drawn("body", habit)), drawn("occurrence", chance));
   }
 
-  /** A moment that is missed. */
-  export interface IOffMoment extends IMiss {
+  /** A moment that is missed, by seconds. */
+  export interface IOffMoment extends IMiss<ISpread> {
     /** Id of the moment as it comes. */
     readonly id: string;
 
@@ -58,9 +60,6 @@ export namespace AutoMovieMotionVariation {
 
     /** When it is meant to be. */
     readonly planned: IAutoMovieInstantReference;
-
-    /** Standard deviation, seconds. */
-    readonly by: number;
   }
 
   /**
@@ -68,10 +67,13 @@ export namespace AutoMovieMotionVariation {
    *
    * What comes later counts from its own plan, so chance does not add up.
    */
-  export function offMoment({ id, location, planned, by, habit, key, cut }: IOffMoment): readonly [habit: IAutoMovieStagingInstant, moment: IAutoMovieStagingInstant] {
+  export function offMoment({ id, location, planned, habit, chance, key }: IOffMoment): readonly [habit: IAutoMovieStagingInstant, moment: IAutoMovieStagingInstant] {
     const first: string = `${id} by habit`;
     const atLocation = location === undefined ? {} : { location };
-    return [{ ...after(first, planned, drawnOff(by, habit, "body", key, cut)), ...atLocation }, { ...after(id, at(first), drawnOff(by, 1 - habit, "occurrence", key, cut)), ...atLocation }];
+    return [
+      { ...after(first, planned, habit === undefined ? 0 : missed(habit, "body", key)), ...atLocation },
+      { ...after(id, at(first), chance === undefined ? 0 : missed(chance, "occurrence", key)), ...atLocation },
+    ];
   }
 
   /** Whose misses are drawn. */
@@ -87,4 +89,9 @@ export namespace AutoMovieMotionVariation {
   export function manner(props: IManner): IAutoMovieStagingManner {
     return { type: "manner", ...props };
   }
+}
+
+/** One draw about what is meant. It has no seed of its own: a manner of the body gives one, and without it nothing is drawn. */
+function missed(spread: AutoMovieMotionVariation.ISpread, per: IAutoMovieNumberDrawn["per"], key: string): IAutoMovieNumberDrawn {
+  return { type: "drawn", law: "normal", mean: 0, ...spread, per, key };
 }

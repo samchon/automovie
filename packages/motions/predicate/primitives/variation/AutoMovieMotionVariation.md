@@ -2,19 +2,19 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-States the meant frame, the deviations along its axes, the share that is habit, the key and the cut, and declares drawn numbers that the compiler draws by a manner (`AutoMovieMotionVariation.ts:56-60`).
+States the meant frame, how far habit and chance each miss it along its axes and the key, and declares drawn numbers that the compiler draws by a manner (`AutoMovieMotionVariation.ts:44-51`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`cut` is a required authored input of `IMiss` (`AutoMovieMotionVariation.ts:31`, `src/internal/variation/drawnOff.ts:23`); the builder chooses no default policy and emits drawn numbers strictly from the authored deviation, share, key, and cut.
+Each draw carries the deviation and the greatest miss that the author states for it (`AutoMovieMotionVariation.ts:95-97`). No number is derived from another one, and an axis or a kind of miss that is absent declares no draw.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionVariation.test.ts` plays `offPlace` through the public SDK covering `cut` bounds, `habit: 0` vs `habit: 1`, and an absent axis met exactly, alongside declaration shape checks and `variationCases.test.ts`. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionVariation.test.ts` checks the declared draws of habit and chance and plays `offPlace` through the public SDK: the greatest miss, a habit that repeats, chance that differs, and an absent axis met exactly. `variationCases.test.ts` compares its levels.
 
 - satisfied: true
 
@@ -22,19 +22,19 @@ States the meant frame, the deviations along its axes, the share that is habit, 
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-States the planned moment, the deviation in seconds, the habit share and the key, and declares two moments with drawn offsets (`AutoMovieMotionVariation.ts:82-85`).
+States the planned moment, how many seconds habit and chance each miss it by and the key, and declares two moments with drawn offsets (`AutoMovieMotionVariation.ts:70-77`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`cut` is a required authored input of `IMiss` (`AutoMovieMotionVariation.ts:31`, `src/internal/variation/drawnOff.ts:23`); both habit and occurrence draws use the authored deviation, share, key, and cut with no default policy.
+Both draws carry the deviation and the greatest miss that the author states (`AutoMovieMotionVariation.ts:95-97`). A kind of miss that is absent declares an offset of 0.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionVariation.test.ts` plays `offMoment` through the public SDK covering `cut` bounds and `habit: 0` vs `habit: 1`, alongside declaration shape checks and `variationCases.test.ts`. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionVariation.test.ts` checks which draws are declared and plays `offMoment` through the public SDK: the greatest miss, a habit that repeats and chance that differs. `variationCases.test.ts` compares its levels.
 
 - satisfied: true
 
@@ -42,7 +42,7 @@ States the planned moment, the deviation in seconds, the habit share and the key
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-States the body, the seed, the acts and moments that it draws and how long it acts so (`AutoMovieMotionVariation.ts:97-99`). The draws are the compiler's.
+States the body, the seed, the acts and moments that it draws and how long it acts so (`AutoMovieMotionVariation.ts:89-91`). The draws are the compiler's.
 
 - satisfied: true
 
@@ -54,6 +54,6 @@ It passes the input through as one manner statement.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionVariation.test.ts` plays `manner` through the public SDK covering differing seeds, finite `during` bounds, ids omitted from `of`, and an unknown id in `of` producing a compiler finding. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionVariation.test.ts` plays `manner` through the public SDK covering differing seeds, finite `during` bounds, ids omitted from `of`, and an unknown id in `of` producing a compiler finding.
 
 - satisfied: true
