@@ -26,6 +26,17 @@ describe("Choosing the next solves of one step", (): void => {
     assert.deepEqual([plan.works?.[0]!.knots, plan.works?.[0]!.halved, plan.works?.[0]!.under], [[], [], null]);
   });
 
+  test("a worst second that nothing states gives way to a newer one, but not across a stated second", (): void => {
+    const missing = (start: number, worst: number, end: number, ...violations: readonly number[]): IAutoMovieResolvedSpan =>
+      ({ ...spanAt(start, end, ...violations), worst, seconds: Float64Array.of(worst) });
+    const known: ISpanWork = solvedOf(missing(1.19, 1.199, 1.21));
+    const secondsOf = (works: readonly ISpanWork[], targets: readonly { second: number; statements: readonly number[] }[]) =>
+      planSpans(works, [missing(1, 1.206, 2, 0)], checkedAt(1.206), true, IDS, [], targets).works?.map(({ span }) => [...span.seconds]);
+    assert.deepEqual(secondsOf([known], []), [[1.206]]);
+    assert.deepEqual(secondsOf([known], [{ second: 1.199, statements: [0] }]), [[1.199, 1.206]]);
+    assert.deepEqual(secondsOf([known, solvedOf({ ...spanAt(1.2, 1.2), seconds: Float64Array.of(1.2, 1.25) })], []), [[1.199, 1.2, 1.206, 1.25]]);
+  });
+
   test("when no growth is left it is told, and other spans are still halved", (): void => {
     const known: ISpanWork = solvedOf(spanAt(0, 1));
     const other: ISpanWork = solvedOf(spanAt(4, 5));

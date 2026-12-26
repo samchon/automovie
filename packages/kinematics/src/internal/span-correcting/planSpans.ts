@@ -10,6 +10,7 @@ import type { ISpanWork } from "./ISpanWork";
 import { SPAN_GROWTHS } from "./SPAN_GROWTHS";
 import { coversSpan } from "./coversSpan";
 import { halveSpan } from "./halveSpan";
+import { isUnstated } from "./isUnstated";
 import { uniteSpans } from "./uniteSpans";
 
 /**
@@ -57,11 +58,8 @@ export function planSpans(
       // The correction can already cover a contact whose boundary only
       // now enters the violated interval. Keep that second exactly. A lone
       // worst second without a target moves as the correction improves.
-      for (const second of span.seconds) {
+      for (const second of isUnstated(span, targets) ? [] : span.seconds) {
         if (held.span.seconds.includes(second) || held.between.includes(second)) continue;
-        if (span.seconds.length === 1 && second === span.worst &&
-            !targets.some((target) => target.second === second &&
-              target.statements.some((number) => span.statements.includes(number)))) continue;
         const required = missing.get(held.span) ?? new Set<number>();
         required.add(second);
         missing.set(held.span, required);
@@ -80,7 +78,7 @@ export function planSpans(
         violations: new Int32Array(0),
       }),
     );
-    const widens: boolean = uniteSpans([...own, ...older]).length <=
+    const widens: boolean = uniteSpans([...own, ...older], targets).length <=
       older.length;
     if (widens && !mayGrow) {
       ended.push({
@@ -114,7 +112,7 @@ export function planSpans(
     const span = { ...work.span, seconds: Float64Array.from([...work.span.seconds, ...required]).sort() };
     prepared.set(span, { work: { ...work, span, under: null }, ended: [] });
   }
-  const next: readonly ISpanWork[] = uniteSpans([...news, ...prepared.keys()]).map((
+  const next: readonly ISpanWork[] = uniteSpans([...news, ...prepared.keys()], targets).map((
     span,
   ): ISpanWork => {
     const halving: ReturnType<typeof halveSpan> | undefined = prepared.get(span);
