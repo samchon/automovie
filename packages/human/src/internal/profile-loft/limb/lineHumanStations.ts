@@ -1,16 +1,21 @@
-import { AutoMovieGeometrySweep } from "@automovie/geometry";
+import { AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
+import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+
+/** A cubic whose slope at a station is at most this many times the lesser slope beside it stays between its stations. */
+const STEEPEST: number = 3;
 
 /**
  * Run the size of a limb from station to station, and straight on beyond both ends.
  *
  * A station is where a person is measured, and a waist or a hip is measured at the least or the
  * greatest section. So the line turns at no other place than at a station: it is level at one that is
- * less or greater than both its neighbours, and between two it stays between their sizes.
+ * less or greater than both its neighbours, and between two it stays between their sizes. Everywhere
+ * else it is the natural spline, which bends least of all lines and spreads a turn over the whole way.
  *
  * @param places Places of the stations, upwards, at least two on each side of a corner.
  * @param corner The station at which two forms meet at an angle, as the breastbone and the throat do. One line ends there
  *   and another begins.
- * @reference Fritsch and Carlson (1980), "Monotone piecewise cubic interpolation", SIAM J Numer Anal 17:238-246.
+ * @reference Hyman (1983), "Accurate monotonicity preserving cubic interpolation", SIAM J Sci Stat Comput 4:645-654.
  */
 export function lineHumanStations(places: readonly number[], sizes: readonly number[], corner?: number): (place: number) => number {
   if (corner !== undefined) {
@@ -18,10 +23,24 @@ export function lineHumanStations(places: readonly number[], sizes: readonly num
     const after: (place: number) => number = lineHumanStations(places.slice(corner), sizes.slice(corner));
     return (place: number): number => (place < places[corner]! ? before(place) : after(place));
   }
-  const line: (place: number) => number = AutoMovieGeometrySweep.interpolateMonotone({ knots: places, values: sizes });
   const last: number = places.length - 1;
-  const straight = (from: number, to: number, place: number): number =>
-    sizes[from]! + (place - places[from]!) * (sizes[to]! - sizes[from]!) / (places[to]! - places[from]!);
-  return (place: number): number =>
-    place < places[0]! ? straight(0, 1, place) : place > places[last]! ? straight(last, last - 1, place) : line(place);
+  const rises: number[] = places.slice(1).map((place, i) => (sizes[i + 1]! - sizes[i]!) / (place - places[i]!));
+  const spline: IAutoMovieNaturalCubicSpline = AutoMovieGeometryNaturalSpline.create(places, sizes);
+  const slopes: number[] = places.map((place, i) => {
+    const [below, above]: [number, number] = [rises[Math.max(0, i - 1)]!, rises[Math.min(last - 1, i)]!];
+    if (below * above <= 0) return 0;
+    const steepest: number = STEEPEST * Math.min(Math.abs(below), Math.abs(above));
+    const slope: number = Math.min(steepest, Math.max(0, AutoMovieGeometryNaturalSpline.derivative(spline, place)[0] * Math.sign(above)));
+    return slope * Math.sign(above);
+  });
+  return (place: number): number => {
+    if (place <= places[0]!) return sizes[0]! + (place - places[0]!) * rises[0]!;
+    if (place >= places[last]!) return sizes[last]! + (place - places[last]!) * rises[last - 1]!;
+    let from: number = 0;
+    while (places[from + 1]! < place) ++from;
+    const way: number = places[from + 1]! - places[from]!;
+    const [near, far]: [number, number] = [(place - places[from]!) / way, (places[from + 1]! - place) / way];
+    return sizes[from]! * far * far * (1 + 2 * near) + sizes[from + 1]! * near * near * (1 + 2 * far)
+      + near * far * way * (slopes[from]! * far - slopes[from + 1]! * near);
+  };
 }

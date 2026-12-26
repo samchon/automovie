@@ -1,3 +1,5 @@
+import { AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
+import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -29,6 +31,23 @@ describe("lineHumanStations", (): void => {
     for (let place: number = 2; place <= 3; place += 0.05) assert.ok(Math.abs(line(place) - (10 + 10 * (place - 2))) < 1e-9, `${line(place)} at ${place}`);
     assert.ok(line(1.9) > 11, "the chest still falls just before the notch");
     assert.equal(line(1), 30);
+  });
+
+  // A shank above its ankle, in millimetres. Its least station has one neighbour 34 below and one 38 above, and the next is far off.
+  test("turns beside a least station no more sharply than the natural spline does, and leaves no two stations' sizes", (): void => {
+    const [places, sizes]: [number[], number[]] = [[-44.9, -17, 16.6, 54.1, 279], [59, 42.9, 33, 44.5, 83]];
+    const line: (place: number) => number = lineHumanStations(places, sizes);
+    const spline: IAutoMovieNaturalCubicSpline = AutoMovieGeometryNaturalSpline.create(places, sizes);
+    /** Change of slope between the 10 millimetres before the least station and those after it. */
+    const turn = (size: (place: number) => number): number => (size(26.6) - 2 * size(16.6) + size(6.6)) / 10;
+    const natural: number = turn((place) => AutoMovieGeometryNaturalSpline.evaluate(spline, place));
+    assert.ok(turn(line) <= natural, `${turn(line)} for ${natural}`);
+    for (let i: number = 1; i < places.length; ++i)
+      for (let share: number = 0; share <= 1; share += 0.02) {
+        const size: number = line(places[i - 1]! + share * (places[i]! - places[i - 1]!));
+        const [least, most]: [number, number] = [Math.min(sizes[i - 1]!, sizes[i]!), Math.max(sizes[i - 1]!, sizes[i]!)];
+        assert.ok(size >= least - 1e-9 && size <= most + 1e-9, `${size} between ${least} and ${most}`);
+      }
   });
 
   test("goes straight on beyond both ends", (): void => {
