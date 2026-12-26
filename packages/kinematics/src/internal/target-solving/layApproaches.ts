@@ -25,6 +25,7 @@ import { placeStarts } from "../frame-moving/placeStarts";
 import { readPose } from "../frame-moving/readPose";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { holderLink } from "../frame-owners/holderLink";
+import type { IStated } from "../joint-keeping/IStated";
 import { layKeys } from "../joint-keeping/layKeys";
 import { layRates } from "../joint-keeping/layRates";
 import { statedBy } from "../joint-keeping/statedBy";
@@ -120,6 +121,10 @@ export function layApproaches(
       previous,
     );
     if (!laid.success) return laid;
+    if (laying >= most) {
+      held.release();
+      return laid;
+    }
     previous = laid.value.movement;
     ({ added } = previous);
     const next: readonly IPosedTarget[] = lessAll(added, targets);
@@ -127,7 +132,7 @@ export function layApproaches(
     const isSame: boolean =
       next.every(({ knot, second }, index) => isSamePose(staging, lengthAt(second), knot.pose, led[index]!.knot.pose)) &&
       between.every(({ pose, second }, index) => isSamePose(staging, lengthAt(second), pose, drawn[index]!.pose));
-    if (laying >= most || isSame) {
+    if (isSame) {
       held.release();
       return laid;
     }
@@ -187,8 +192,9 @@ function isSamePose(
   a: IAutoMovieResolvedPose,
   b: IAutoMovieResolvedPose,
 ): boolean {
-  return a.bodies.every((one, index) => {
+  return a === b || a.bodies.every((one, index) => {
     const other: IAutoMovieResolvedPose.IBody = b.bodies[index]!;
+    if (one === other) return true;
     const { rig } = bodies[one.body]!;
     return one.values.every((value, coordinate) => {
       const off: number = Math.abs(value - other.values[coordinate]!);
@@ -234,6 +240,17 @@ function layOnce(
   const taken: IMovement.ITaken[] = [...start.taken];
   const beyond: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
   const sections: ReturnType<typeof rootSections> = rootSections(timed, true);
+  /** What the bases that go on behind a second state, by that second. */
+  const statedBehind: Map<number, IStated> = new Map();
+  const isStatedBehind = (body: number, freedom: "root" | number, second: number): boolean => {
+    let stated: IStated | undefined = statedBehind.get(second);
+    if (stated === undefined) {
+      stated = statedBy(staging, basesAt(staging, schedule.seconds, second).filter((number) =>
+        statementInterval(staging, schedule.seconds, number).end > second));
+      statedBehind.set(second, stated);
+    }
+    return stated(body, freedom);
+  };
   /** The second at which a later leg begins, or negative infinity. */
   const resumed: number = timed.begin === 0
     ? -Infinity
@@ -332,13 +349,15 @@ function layOnce(
     const last: IPlayed = isBefore ? before! : played;
     const join = <One extends { readonly body: number }>(old: readonly One[], now: readonly One[]): readonly One[] =>
       needed === null ? now : [...old.filter(({ body }) => !needed.has(body)), ...now.filter(({ body }) => needed.has(body))];
+    const known: Map<number, IPlayed["corrections"][number][]> = new Map();
+    for (const one of last.corrections) known.set(one.body, [...known.get(one.body) ?? [], one]);
     const inputs: IPlayed = {
       stated: stated.map((one, index) =>
         needed === null || needed.has(one.body) ? reuseCurves(one, last.stated[index]) : last.stated[index]!),
       led: join(last.led, led),
       taken: join(last.taken, taken),
       corrections: join(last.corrections, corrections.map(
-        (one) => last.corrections.find((other) => reuseCurves(one, other) === other) ?? one,
+        (one) => known.get(one.body)?.find((other) => reuseCurves(one, other) === other) ?? one,
       )),
     };
     const answer: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
@@ -586,13 +605,7 @@ function layOnce(
       const runs: boolean = timed.rates.some(
         (one) => one.body === body && one.coordinate === freedom && one.interval.start === plan.until,
       );
-      const continuingBases: readonly number[] = basesAt(
-        staging,
-        schedule.seconds,
-        plan.until,
-      ).filter((number) => statementInterval(staging, schedule.seconds, number).end > plan.until);
-      const hasBase: boolean = statedBy(staging, continuingBases)(body, freedom);
-      if (!runs && hasBase) {
+      if (!runs && isStatedBehind(body, freedom, plan.until)) {
         flushCoords();
         const over: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = takeOver(
           {
@@ -835,10 +848,11 @@ function groupPlans(
   plans: readonly IApproachPlan[],
   passed: readonly IPassedPose[],
 ): readonly (readonly IApproachPlan[])[] {
-  const meetKey = ({ target, statement }: IApproachPlan.IMeet): string =>
-    passed.some((one) => one.target === target && one.statement === statement)
-      ? `${target}:${statement}`
-      : `${target}`;
+  const straighter: ReadonlySet<string> = new Set(passed.map(({ target, statement }) => `${target}:${statement}`));
+  const meetKey = ({ target, statement }: IApproachPlan.IMeet): string => {
+    const name: string = `${target}:${statement}`;
+    return straighter.has(name) ? name : `${target}`;
+  };
   const groups: Map<string, IApproachPlan[]> = new Map();
   for (const plan of plans) {
     const key: string = `${plan.body}/${plan.start}/${plan.stands}/${plan.paced?.statement}/${plan.meets.map(meetKey).join(",")}`;
