@@ -86,6 +86,14 @@ describe("auditDeliveryFormat", () => {
       );
     }
   });
+
+  test("starts FFmpeg only when no earlier log lists the streams", async () => {
+    for (const listed of [false, true]) {
+      let runs: number = 0;
+      assert.deepEqual(await audit({ streams: [HEVC, AAC], sound: true, listed, ran: () => { ++runs; } }), []);
+      assert.equal(runs, listed ? 0 : 1);
+    }
+  });
 });
 
 /** Audit a file whose boxes and FFmpeg listing are given apart. */
@@ -94,12 +102,28 @@ async function audit({
   video = VIDEO,
   sound = false,
   ordered = sound,
+  listed = false,
+  ran,
 }: {
   streams: readonly string[];
   video?: typeof VIDEO & { offsets?: readonly number[] };
   sound?: boolean;
   ordered?: boolean;
+
+  /** Whether an earlier run logged the streams. */
+  listed?: boolean;
+
+  /** Hears each run of FFmpeg. */
+  ran?: () => void;
 }): Promise<IDeliveryProfileFinding[]> {
+  const log: string = [
+    "Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'film.mp4':",
+    ...streams.map(
+      (stream: string, index: number): string =>
+        `  Stream #0:${index}[0x${index + 1}](und): ${stream}`,
+    ),
+    "Stream mapping:",
+  ].join("\n");
   const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-format-"));
   try {
     const file: string = path.join(root, "film.mp4");
@@ -129,15 +153,11 @@ async function audit({
       frameCount: 48,
       frameRate: { numerator: 24, denominator: 1 },
       audio: ordered ? 1 : 0,
-      run: async (): Promise<string> =>
-        [
-          "Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'film.mp4':",
-          ...streams.map(
-            (stream: string, index: number): string =>
-              `  Stream #0:${index}[0x${index + 1}](und): ${stream}`,
-          ),
-          "Stream mapping:",
-        ].join("\n"),
+      listing: listed ? log : undefined,
+      run: async (): Promise<string> => {
+        ran?.();
+        return log;
+      },
     });
   } finally {
     await fs.rm(root, { recursive: true });

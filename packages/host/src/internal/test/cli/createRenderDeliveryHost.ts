@@ -37,6 +37,8 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
     sceneError: false,
     sceneFindings: undefined,
     includeAudio: false,
+    soundSamples: 12_000,
+    sourcesDecoded: 0,
     refuseEncode: false,
     encoderEndsAfter: undefined,
     streamed: [],
@@ -136,12 +138,13 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
     // the length its filter asks for, as FFmpeg does.
     const cut: RegExpExecArray | null =
       /atrim=end(_sample)?=([\d.]+)/u.exec(args.join(" "));
+    if (cut !== null) ++state.sourcesDecoded;
     const samples: number =
       cut === null
         ? 72_000
         : Number(cut[2]) * (cut[1] === undefined ? 48_000 : 1);
     const pcm: Buffer = Buffer.alloc(samples * 4);
-    for (let sample: number = 0; sample < 12_000; sample++)
+    for (let sample: number = 0; sample < Math.min(state.soundSamples, samples); sample++)
       pcm.writeFloatLE(0.5, sample * 4);
     output?.stderr?.(
       `[Parsed_ashowinfo_1 @ abc] n:0 pts:0 pts_time:0 fmt:flt channels:1 chlayout:mono rate:48000 nb_samples:${samples} checksum:00\n`,

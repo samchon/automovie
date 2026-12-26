@@ -20,16 +20,19 @@ import { readDeliveryStreams } from "./readDeliveryStreams";
  *
  * @param binary The FFmpeg executable.
  * @param path The file to read.
+ * @param listing The log of an earlier run that opened the file. FFmpeg lists the streams of an
+ *   input before it decodes any, so a run of its own is needed only without one.
  * @throws When the file cannot be read, or the two sources disagree on the
  *   number of streams.
  */
 export async function readDeliveryPresentation(
   binary: string,
   path: string,
+  listing?: string,
   run: typeof runFfmpeg = runFfmpeg,
 ): Promise<IAutoMovieAuditEncodedPresentationProbe> {
   const streams: ReturnType<typeof readDeliveryStreams> = readDeliveryStreams(
-    await run(binary, [
+    listing ?? await run(binary, [
       ...planDeliveryInput(path),
       ...["-map", "0", "-c", "copy", "-f", "null", "-"],
     ]),

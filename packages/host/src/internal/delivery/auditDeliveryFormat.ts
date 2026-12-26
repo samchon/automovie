@@ -30,11 +30,12 @@ export async function auditDeliveryFormat({
   frameCount,
   frameRate,
   audio,
+  listing,
   run = runFfmpeg,
 }: IAuditDeliveryFormatInput): Promise<IDeliveryProfileFinding[]> {
   let probe: IAutoMovieAuditEncodedPresentationProbe;
   try {
-    probe = await readDeliveryPresentation(ffmpeg, path, run);
+    probe = await readDeliveryPresentation(ffmpeg, path, listing, run);
   } catch (error) {
     return [
       {
@@ -92,6 +93,9 @@ interface IAuditDeliveryFormatInput {
 
   /** How many sound tracks the encoder muxed. */
   audio: number;
+
+  /** The log of an earlier decode of the file, or undefined when there is none. */
+  listing: string | undefined;
 
   /** The FFmpeg process owner. */
   run?: typeof runFfmpeg;

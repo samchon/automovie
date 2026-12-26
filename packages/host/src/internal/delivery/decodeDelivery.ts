@@ -9,7 +9,11 @@ import { prepareDeliveryAudioTracks } from "./prepareDeliveryAudioTracks";
 import { readDeliveryDecode } from "./readDeliveryDecode";
 import { runDeliveryAudioDecode } from "./runDeliveryAudioDecode";
 
-/** Decode the picture and every sound track of a delivery into stream audit evidence. */
+/**
+ * Decode the picture and every sound track of a delivery into stream audit evidence.
+ *
+ * @param heard Takes the log of the picture's decode, which begins with the listing of all streams.
+ */
 export async function decodeDelivery(
   binary: string,
   artifact: string,
@@ -20,12 +24,14 @@ export async function decodeDelivery(
   thresholds: IAutoMovieDeliveryContentAudit.IThresholds,
   run: typeof runFfmpeg = runFfmpeg,
   meter?: DeliveryLoudnessMeter,
+  heard?: (log: string) => void,
 ): Promise<IAutoMovieDeliveryContentAudit.IProps["streams"]> {
   try {
     const log: string = await run(
       binary,
       planDeliveryDecode(artifact, expected.frameRate, thresholds),
     );
+    heard?.(log);
     const decoded: IDeliveryDecode = await readDeliveryDecode(log, expected);
     if (decoded.audioIndices.length === 0)
       return { video: decoded.video, audio: decoded.audio };

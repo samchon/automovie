@@ -1096,6 +1096,23 @@ describe("render delivery", () => {
     });
   });
 
+  test("decodes a soundtrack only when its delivered track has a silence to compare with it", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      host.state.intent = { audio: { path: "sound/accompaniment.wav", required: true } };
+      host.state.includeAudio = true;
+      host.state.encoded = host.soundtrack(1000);
+      for (const [samples, decoded] of [[72_000, 0], [12_000, 1]] as const) {
+        host.state.soundSamples = samples;
+        host.state.sourcesDecoded = 0;
+        await host.render();
+        const { delivery } = await host.readReport();
+        assert.equal(host.state.sourcesDecoded, decoded);
+        assert.equal(delivery.streams.audio[0].success, true);
+        assert.equal(delivery.reference.audio[0].success, decoded === 1);
+      }
+    });
+  });
+
   test("publishes a film without its required audio stream, and tells that the stream is absent", async () => {
     await withHost(async (host: Host): Promise<void> => {
       host.state.intent = { audio: { path: null, required: true } };

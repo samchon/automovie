@@ -672,51 +672,66 @@ export async function renderVideoImplementation(
           props.host.render.createAutoMovieLoudnessMeter ??
           AutoMovieFilmSound.createLoudnessMeter;
 
-        async function decodeReference(): Promise<IAutoMovieDeliveryContentAudit.IStreams> {
-          const videoStream: IAutoMovieDeliveryContentAudit.IStream =
-            referenceVideo.success
-              ? (await referenceVideo.value.finish(expected)).video
-              : {
-                  success: false,
-                  type: "uncovered",
-                  reason: referenceVideo.errors
-                    .map(({ reason }) => reason)
-                    .join("\n"),
-                };
+        async function decodeReferencePicture(): Promise<IAutoMovieDeliveryContentAudit.IStream> {
+          return referenceVideo.success
+            ? (await referenceVideo.value.finish(expected)).video
+            : {
+                success: false,
+                type: "uncovered",
+                reason: referenceVideo.errors
+                  .map(({ reason }) => reason)
+                  .join("\n"),
+              };
+        }
+        /**
+         * Decode the soundtracks whose delivered track, at the same place of the file, has a
+         * silence. The audit reads a source only to tell where a silence comes from.
+         */
+        async function decodeReferenceSound(
+          delivered: readonly IAutoMovieDeliveryContentAudit.IStream[],
+        ): Promise<IAutoMovieDeliveryContentAudit.IStream[]> {
+          const asked: readonly boolean[] = result.audio.map((_track, place): boolean => {
+            const stream: IAutoMovieDeliveryContentAudit.IStream | undefined = delivered[place];
+            return stream?.success === true && stream.observations.length > 0;
+          });
           const soundFormat: IDeliverySoundFormat | null =
-            result.audio.length === 0
+            !asked.includes(true)
               ? null
               : (format?.audio ??
                 (await readDeliverySoundFormat(
                   candidate,
                   props.host.render.AutoMovieRenderMp4SrgbColour,
                 )));
-          const audioStreams: IAutoMovieDeliveryContentAudit.IStream[] =
-            await Promise.all(
-              result.audio.map(
-                ({
-                  source,
-                }: IAutoMovieVideoSoundTrack): Promise<IAutoMovieDeliveryContentAudit.IStream> =>
-                  runDeliverySourceAudioDecode(
-                    props.ffmpeg,
-                    source,
-                    (result.frames.length * result.frameRate.denominator) /
-                      result.frameRate.numerator,
-                    soundFormat,
-                    thresholds.silence,
-                    run,
-                  ),
-              ),
-            );
-          return { video: videoStream, audio: audioStreams };
+          return Promise.all(
+            result.audio.map(
+              async (
+                { source }: IAutoMovieVideoSoundTrack,
+                place: number,
+              ): Promise<IAutoMovieDeliveryContentAudit.IStream> =>
+                asked[place]
+                  ? runDeliverySourceAudioDecode(
+                      props.ffmpeg,
+                      source,
+                      (result.frames.length * result.frameRate.denominator) /
+                        result.frameRate.numerator,
+                      soundFormat,
+                      thresholds.silence,
+                      run,
+                    )
+                  : {
+                      success: false,
+                      type: "uncovered",
+                      reason: "The delivered track has no silence to compare with its source",
+                    },
+            ),
+          );
         }
 
-        // Decode the staged delivery and its drawn/soundtrack reference in
-        // parallel: both read immutable inputs before the frame scratch is
-        // released.
-        const [streams, reference]: [
+        // Both read immutable inputs before the frame scratch is released.
+        let listing: string | undefined;
+        const [streams, referencePicture]: [
           IAutoMovieDeliveryContentAudit.IProps["streams"],
-          NonNullable<IAutoMovieDeliveryContentAudit.IProps["reference"]>,
+          IAutoMovieDeliveryContentAudit.IStream,
         ] = await Promise.all([
           decodeDelivery(
             props.ffmpeg,
@@ -725,9 +740,14 @@ export async function renderVideoImplementation(
             thresholds,
             run,
             createLoudnessMeter,
+            (log: string): void => { listing = log; },
           ),
-          decodeReference(),
+          decodeReferencePicture(),
         ]);
+        const reference: IAutoMovieDeliveryContentAudit.IStreams = {
+          video: referencePicture,
+          audio: await decodeReferenceSound(streams.audio),
+        };
         attempt.delivery = props.host.render.AutoMovieRenderDelivery.auditContent(
           {
             source: attempt.source,
@@ -759,6 +779,7 @@ export async function renderVideoImplementation(
                 frameCount: result.frames.length,
                 frameRate: result.frameRate,
                 audio: result.audio.length,
+                listing,
                 run,
               })
             : await auditDeliveryProfile({
