@@ -10,6 +10,9 @@ import type { ObstacleDimension } from "../../../internal/mounted-fixtures/Obsta
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
 import { OBSTACLE_BANDS } from "../../../internal/outdoor-structures/OBSTACLE_BANDS";
 import { JERSEY_BARRIER_LOWER_FACE } from "../../../internal/street-fixtures/JERSEY_BARRIER_LOWER_FACE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createJerseyBarrierArchetype } from "../../../internal/street-fixtures/createJerseyBarrierArchetype";
 
 /** Declares a concrete road barrier with sloped sides. */
@@ -35,7 +38,8 @@ export namespace AutoMovieArchetypeJerseyBarrier {
     AutoMovieArchetypeJerseyBarrier.Affordance,
     ObstacleDimension
   > {
-    return createJerseyBarrierArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createJerseyBarrierArchetype(own, seed), detail, FIXTURE_DETAILS.kerb);
   }
 
   /**
@@ -74,7 +78,7 @@ export namespace AutoMovieArchetypeJerseyBarrier {
   export type Colored = "block";
 
   /** The numeric overrides and optional scene identifier. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;

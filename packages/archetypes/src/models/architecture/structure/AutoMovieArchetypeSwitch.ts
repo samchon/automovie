@@ -8,6 +8,9 @@ import type {
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SWITCH_BANDS } from "../../../internal/mounted-fixtures/SWITCH_BANDS";
 import { SWITCH_UNITS } from "../../../internal/mounted-fixtures/SWITCH_UNITS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createSwitchArchetype } from "../../../internal/mounted-fixtures/createSwitchArchetype";
 
 /** Declares a control on a wall that a finger presses, a rocker or a button. */
@@ -35,7 +38,9 @@ export namespace AutoMovieArchetypeSwitch {
     AutoMovieArchetypeSwitch.Affordance,
     AutoMovieArchetypeSwitch.Dimension
   > {
-    return createSwitchArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createSwitchArchetype(own, seed), detail,
+      params.kind === "button" ? FIXTURE_DETAILS.callButton : FIXTURE_DETAILS.rocker);
   }
 
   /**
@@ -101,7 +106,7 @@ export namespace AutoMovieArchetypeSwitch {
    * published range is only what a seed draws from. The ADA Standards ask for a
    * call button 3/4 in (19 mm) across (407.2.1.2), and an author may state another.
    */
-  export interface IParams extends Partial<Record<AuthoredDimension, number>> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<AuthoredDimension, number>> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

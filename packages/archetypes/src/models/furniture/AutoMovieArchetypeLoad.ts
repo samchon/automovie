@@ -10,6 +10,9 @@ import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { LOAD_BANDS } from "../../internal/furniture-geometry/LOAD_BANDS";
 import { LOAD_CRATE_BUILD } from "../../internal/furniture-geometry/LOAD_CRATE_BUILD";
 import { LOAD_UNITS } from "../../internal/furniture-geometry/LOAD_UNITS";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { createLoadArchetype } from "../../internal/furniture-geometry/createLoadArchetype";
 
 /**
@@ -36,7 +39,8 @@ export namespace AutoMovieArchetypeLoad {
     AutoMovieArchetypeLoad.Affordance,
     AutoMovieArchetypeLoad.Dimension
   > {
-    return createLoadArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createLoadArchetype(own, seed), detail, FIXTURE_DETAILS.load);
   }
 
   /**
@@ -128,7 +132,7 @@ export namespace AutoMovieArchetypeLoad {
   }
 
   /** Where the load is declared, its measured box and its own mass. */
-  interface ISharedParams {
+  interface ISharedParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     length: number;
     height: number;

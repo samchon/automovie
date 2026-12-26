@@ -11,6 +11,9 @@ import { BARREL_BANDS } from "../../internal/furniture-geometry/BARREL_BANDS";
 import { BARREL_DRUMS } from "../../internal/furniture-geometry/BARREL_DRUMS";
 import { BARREL_UNITS } from "../../internal/furniture-geometry/BARREL_UNITS";
 import { BARREL_WALLS } from "../../internal/furniture-geometry/BARREL_WALLS";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { createBarrelArchetype } from "../../internal/furniture-geometry/createBarrelArchetype";
 
 /** Constructs an upright steel drum or beer keg, empty or filled, with two rim grips. */
@@ -34,7 +37,8 @@ export namespace AutoMovieArchetypeBarrel {
     AutoMovieArchetypeBarrel.Affordance,
     AutoMovieArchetypeBarrel.Dimension
   > {
-    return createBarrelArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createBarrelArchetype(own, seed), detail, FIXTURE_DETAILS.barrel);
   }
 
   /**
@@ -86,7 +90,7 @@ export namespace AutoMovieArchetypeBarrel {
    * Barrel kind, optional scene ID, steel drum model and applicable finite
    * dimensions.
    */
-  export type IParams = {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     diameter?: number;

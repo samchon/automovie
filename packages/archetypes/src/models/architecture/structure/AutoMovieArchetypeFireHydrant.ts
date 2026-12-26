@@ -8,6 +8,9 @@ import type {
 import { STREET_FIXTURE_BANDS } from "../../../internal/street-fixtures/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
 import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureDimension";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createFireHydrantArchetype } from "../../../internal/street-fixtures/createFireHydrantArchetype";
 
 /** Declares a fire hydrant with its operating nut and its outlets. */
@@ -32,7 +35,8 @@ export namespace AutoMovieArchetypeFireHydrant {
     AutoMovieArchetypeFireHydrant.Affordance,
     StreetFixtureDimension
   > {
-    return createFireHydrantArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createFireHydrantArchetype(own, seed), detail, FIXTURE_DETAILS.fireHydrant);
   }
 
   /**
@@ -83,7 +87,7 @@ export namespace AutoMovieArchetypeFireHydrant {
   export type Colored = "body" | "nut";
 
   /** The numeric overrides and optional scene identifier. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
     mass: number;
     diameter: number;

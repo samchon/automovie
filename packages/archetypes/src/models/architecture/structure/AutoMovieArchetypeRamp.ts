@@ -9,6 +9,9 @@ import { RAMP_BANDS } from "../../../internal/building-access/RAMP_BANDS";
 import { RAMP_BUILD } from "../../../internal/building-access/RAMP_BUILD";
 import { RAMP_COLORS } from "../../../internal/building-access/RAMP_COLORS";
 import { RAMP_UNITS } from "../../../internal/building-access/RAMP_UNITS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createRampArchetype } from "../../../internal/building-access/createRampArchetype";
 
 /** Creates a straight incline with a level top landing and handrails. */
@@ -34,7 +37,8 @@ export namespace AutoMovieArchetypeRamp {
     AutoMovieArchetypeRamp.Affordance,
     AutoMovieArchetypeRamp.Dimension
   > {
-    return createRampArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createRampArchetype(own, seed), detail, FIXTURE_DETAILS.ramp);
   }
 
   /**
@@ -124,7 +128,7 @@ export namespace AutoMovieArchetypeRamp {
    * Standards ask for a slope of at most 1:12 (405.2) and a clear width of 36 in,
    * 0.915 m (405.5). An author may state others.
    */
-  export interface IParams extends Partial<Record<Exclude<Dimension, "run" | "length">, number>> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Exclude<Dimension, "run" | "length">, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     width: number;
     mass: number;

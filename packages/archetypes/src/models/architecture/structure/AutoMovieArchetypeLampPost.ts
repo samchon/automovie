@@ -8,6 +8,9 @@ import type {
 import { STREET_FIXTURE_BANDS } from "../../../internal/street-fixtures/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
 import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureDimension";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createLampPostArchetype } from "../../../internal/street-fixtures/createLampPostArchetype";
 
 /** Declares a lamp post with a luminaire on its top. */
@@ -32,7 +35,8 @@ export namespace AutoMovieArchetypeLampPost {
     AutoMovieArchetypeLampPost.Affordance,
     StreetFixtureDimension
   > {
-    return createLampPostArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createLampPostArchetype(own, seed), detail, FIXTURE_DETAILS.lampPost);
   }
 
   /**
@@ -74,7 +78,7 @@ export namespace AutoMovieArchetypeLampPost {
     STREET_FIXTURE_BANDS.lampPost;
 
   /** The numeric overrides and optional scene identifier. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
     mass: number;
     /** A unique scene identifier, defaulting to the saved family name. */

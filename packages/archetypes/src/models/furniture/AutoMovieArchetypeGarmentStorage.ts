@@ -9,6 +9,9 @@ import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { GARMENT_STORAGE_BANDS } from "../../internal/garment-storage/GARMENT_STORAGE_BANDS";
 import { GARMENT_STORAGE_REFERENCE } from "../../internal/garment-storage/GARMENT_STORAGE_REFERENCE";
 import { GARMENT_STORAGE_UNITS } from "../../internal/garment-storage/GARMENT_STORAGE_UNITS";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { createGarmentStorageArchetype } from "../../internal/garment-storage/createGarmentStorageArchetype";
 import { CLOTHES_HANGER_BUILD } from "../../internal/garment-storage/CLOTHES_HANGER_BUILD";
 import { GARMENT_STORAGE_COLORS } from "../../internal/garment-storage/GARMENT_STORAGE_COLORS";
@@ -35,7 +38,8 @@ export namespace AutoMovieArchetypeGarmentStorage {
     AutoMovieArchetypeGarmentStorage.Affordance,
     AutoMovieArchetypeGarmentStorage.Dimension
   > {
-    return createGarmentStorageArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createGarmentStorageArchetype(own, seed), detail, FIXTURE_DETAILS.rack);
   }
 
   /**
@@ -144,7 +148,7 @@ export namespace AutoMovieArchetypeGarmentStorage {
   export const BUILD: Readonly<IHangerBuild> = CLOTHES_HANGER_BUILD;
 
   /** Measurements of a clothes hanger. */
-  export interface IClothesHangerParams extends Record<
+  export interface IClothesHangerParams extends AutoMovieArchetypeDetail.IOptions, Record<
     ClothesHangerDimension,
     number
   > {
@@ -171,7 +175,7 @@ export namespace AutoMovieArchetypeGarmentStorage {
   }
 
   /** Measurements of a garment rack. */
-  export interface IGarmentRackParams extends Record<
+  export interface IGarmentRackParams extends AutoMovieArchetypeDetail.IOptions, Record<
     GarmentRackDimension,
     number
   > {

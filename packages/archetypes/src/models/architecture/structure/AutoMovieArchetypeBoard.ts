@@ -10,6 +10,9 @@ import { BOARD_BANDS } from "../../../internal/mounted-fixtures/BOARD_BANDS";
 import { BOARD_FORMS } from "../../../internal/mounted-fixtures/BOARD_FORMS";
 import { BOARD_SIZES } from "../../../internal/mounted-fixtures/BOARD_SIZES";
 import { BOARD_UNITS } from "../../../internal/mounted-fixtures/BOARD_UNITS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createBoardArchetype } from "../../../internal/mounted-fixtures/createBoardArchetype";
 
 /** Declares a whiteboard, a blackboard or a notice board on a wall. */
@@ -38,7 +41,8 @@ export namespace AutoMovieArchetypeBoard {
     AutoMovieArchetypeBoard.Affordance,
     AutoMovieArchetypeBoard.Dimension
   > {
-    return createBoardArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createBoardArchetype(own, seed), detail, FIXTURE_DETAILS.board);
   }
 
   /**
@@ -165,7 +169,7 @@ export namespace AutoMovieArchetypeBoard {
   }
 
   /** What every board states. */
-  interface ISharedParams extends Partial<Record<Dimension, number>> {
+  interface ISharedParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

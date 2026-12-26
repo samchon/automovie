@@ -11,6 +11,9 @@ import { BAR_BANDS } from "../../../internal/mounted-fixtures/BAR_BANDS";
 import { BAR_FORMS } from "../../../internal/mounted-fixtures/BAR_FORMS";
 import { BAR_UNITS } from "../../../internal/mounted-fixtures/BAR_UNITS";
 import { BAR_WALLS } from "../../../internal/mounted-fixtures/BAR_WALLS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createBarArchetype } from "../../../internal/mounted-fixtures/createBarArchetype";
 import { BAR_REFERENCE } from "../../../internal/mounted-fixtures/BAR_REFERENCE";
 
@@ -40,7 +43,8 @@ export namespace AutoMovieArchetypeBar {
     AutoMovieArchetypeBar.Affordance,
     AutoMovieArchetypeBar.Dimension
   > {
-    return createBarArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createBarArchetype(own, seed), detail, FIXTURE_DETAILS.bar);
   }
 
   /**
@@ -183,7 +187,7 @@ export namespace AutoMovieArchetypeBar {
   }
 
   /** What every bar states. */
-  interface ISharedParams extends Partial<Record<Dimension, number>> {
+  interface ISharedParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

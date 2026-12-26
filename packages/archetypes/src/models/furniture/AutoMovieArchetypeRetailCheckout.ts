@@ -9,6 +9,9 @@ import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { RETAIL_CHECKOUT_BANDS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_BANDS";
 import { RETAIL_CHECKOUT_REFERENCE } from "../../internal/retail-checkout/RETAIL_CHECKOUT_REFERENCE";
 import { RETAIL_CHECKOUT_UNITS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_UNITS";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { createRetailCheckoutArchetype } from "../../internal/retail-checkout/createRetailCheckoutArchetype";
 import { RETAIL_CHECKOUT_COLORS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_COLORS";
 
@@ -36,7 +39,8 @@ export namespace AutoMovieArchetypeRetailCheckout {
     AutoMovieArchetypeRetailCheckout.Affordance,
     AutoMovieArchetypeRetailCheckout.Dimension
   > {
-    return createRetailCheckoutArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createRetailCheckoutArchetype(own, seed), detail, FIXTURE_DETAILS.counter);
   }
 
   /**
@@ -134,7 +138,7 @@ export namespace AutoMovieArchetypeRetailCheckout {
     RETAIL_CHECKOUT_UNITS;
 
   /** Measurements of a barcode scanner. */
-  export interface IBarcodeScannerParams extends Record<
+  export interface IBarcodeScannerParams extends AutoMovieArchetypeDetail.IOptions, Record<
     BarcodeScannerDimension,
     number
   > {
@@ -155,7 +159,7 @@ export namespace AutoMovieArchetypeRetailCheckout {
   }
 
   /** Measurements of a checkout counter. */
-  export interface ICheckoutCounterParams extends Record<
+  export interface ICheckoutCounterParams extends AutoMovieArchetypeDetail.IOptions, Record<
     CheckoutCounterDimension,
     number
   > {
