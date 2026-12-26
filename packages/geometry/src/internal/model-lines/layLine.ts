@@ -4,20 +4,20 @@ import { cosBinary64 } from "../binary64/binary64Operations";
 import { roundSegments } from "../model-form/roundSegments";
 import { equals, normalize, scale, subtract } from "../vectors/vector3";
 import { normalizationScale } from "../vectors/vector3/normalizationScale";
-import type { IHangingSpan } from "./IHangingSpan";
 import type { ILaidLine } from "./ILaidLine";
+import type { ILineContact } from "./ILineContact";
 import type { ILineSpan } from "./ILineSpan";
 import type { ILineStop } from "./ILineStop";
 import type { ITautLine } from "./ITautLine";
-import { hangSpan } from "./hangSpan";
+import { hangSupportedSpan } from "./hangSupportedSpan";
 import { tautLine } from "./tautLine";
 
 /**
  * Lay a line along its stops, tight or hanging.
  *
  * What it is longer than its tight path hangs in the free stretches that `hangs` counts
- * from the first end, or in all of them, shared by their length. The places at which it
- * touches a body stay those of the tight line.
+ * from the first end, or in all of them, shared by their length. A stretch spends
+ * its share on both the hanging curve and any further contact with the guides.
  *
  * @param length Its length, metres, or `null` for one that is always tight.
  * @param within Greatest distance of a drawn edge from the line, metres.
@@ -35,39 +35,63 @@ export function layLine(
   const more: number = length !== null && length > taut && share > 0 ? length - taut : 0;
   const points: IAutoMovieVector3[] = [free[0]!.from];
   let bars: IAutoMovieVector3[] | undefined;
-  const ways: IAutoMovieVector3[] = [];
-  for (const piece of pieces) {
+  let from: IAutoMovieVector3 | undefined;
+  let to: IAutoMovieVector3 = NOWHERE;
+  let lastArc: ILineContact | undefined;
+  for (const [i, piece] of pieces.entries()) {
     if (piece.type === "contact") {
-      if (piece.turn > 0) {
-        const degrees: number = piece.turn * (180 / Math.PI);
-        if (weigh) {
-          // A drawing outside the arc must not add mass to the line. Only
-          // assembly needs its straight bars between points on the curve.
-          bars ??= points.slice();
-          const chords: number = roundSegments(piece.length / piece.turn, degrees, { within });
-          for (let i: number = 1; i < chords; ++i) append(bars, piece.at(i / chords));
-        }
-        // Consecutive tangents meet on the angle bisector at r / cos(half turn).
-        // Keep the axial rise linear, including on the two end half-edges.
-        const count: number = roundSegments(piece.radius, degrees, { within, touch: "face" });
-        const radius: number = piece.radius / cosBinary64(piece.turn / (2 * count));
-        for (let i: number = 0; i < count; ++i) append(points, piece.at((i + 0.5) / count, radius));
-      }
-      push(piece.to);
+      contact(piece);
     } else if (piece.length > 0) {
       if (more > 0 && loose.has(piece)) {
-        const hung: IHangingSpan = hangSpan(piece.from, piece.to, piece.length * (1 + more / share), within);
-        hung.points.forEach(push);
-        ways.push(hung.from, hung.to);
+        const before = pieces[i - 1];
+        const after = pieces[i + 1];
+        const sections = hangSupportedSpan(
+          piece, piece.length * (1 + more / share), within,
+          before?.type === "contact" ? before.body : undefined,
+          after?.type === "contact" ? after.body : undefined,
+        );
+        for (const section of sections) {
+          if ("type" in section) contact(section);
+          else {
+            section.points.forEach(push);
+            from ??= section.from;
+            to = section.to;
+            lastArc = undefined;
+          }
+        }
       } else {
         const way: IAutoMovieVector3 = subtract(piece.to, piece.from);
         const unit: IAutoMovieVector3 = normalizationScale(way) ? normalize(way) : scale(way, 1 / piece.length);
         push(piece.to);
-        ways.push(unit, unit);
+        from ??= unit;
+        to = unit;
+        lastArc = undefined;
       }
     }
   }
-  return { taut, points, bars, from: ways[0] ?? NOWHERE, to: ways.at(-1) ?? NOWHERE };
+  return { taut, points, bars, from: from ?? NOWHERE, to: lastArc?.tangent(1) ?? to };
+
+  function contact(piece: ILineContact): void {
+    if (piece.turn > 0) {
+      // A held end on the guide has no free stretch to give it a direction.
+      from ??= piece.tangent(0);
+      lastArc = piece;
+      const degrees: number = piece.turn * (180 / Math.PI);
+      if (weigh) {
+        // A drawing outside the arc must not add mass to the line. Only
+        // assembly needs its straight bars between points on the curve.
+        bars ??= points.slice();
+        const chords: number = roundSegments(piece.length / piece.turn, degrees, { within });
+        for (let i: number = 1; i < chords; ++i) append(bars, piece.at(i / chords));
+      }
+      // Consecutive tangents meet on the angle bisector at r / cos(half turn).
+      // Keep the axial rise linear, including on the two end half-edges.
+      const count: number = roundSegments(piece.radius, degrees, { within, touch: "face" });
+      const radius: number = piece.radius / cosBinary64(piece.turn / (2 * count));
+      for (let i: number = 0; i < count; ++i) append(points, piece.at((i + 0.5) / count, radius));
+    }
+    push(piece.to);
+  }
 
   /** Add a corner, unless the line has not left the last one. */
   function push(point: IAutoMovieVector3): void {
