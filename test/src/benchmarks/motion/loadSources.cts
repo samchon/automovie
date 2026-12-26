@@ -3,11 +3,12 @@ import type {} from "node:module";
 const assert: typeof import("node:assert/strict") = require(
   "node:assert/strict",
 );
-const { execFileSync }: typeof import("node:child_process") = require(
+const { execFile }: typeof import("node:child_process") = require(
   "node:child_process",
 );
+const { availableParallelism }: typeof import("node:os") = require("node:os");
 const fs: typeof import("node:fs") = require("node:fs");
-const { Module, createRequire }: typeof import("node:module") = require(
+const { Module, SourceMap, createRequire }: typeof import("node:module") = require(
   "node:module",
 );
 const path: typeof import("node:path") = require("node:path");
@@ -16,11 +17,23 @@ interface ICompilableModule extends NodeJS.Module {
   _compile(code: string, filename: string): void;
 }
 
+/** One question of esbuild to a plugin. */
+interface IAsked {
+  readonly path: string;
+  readonly importer: string;
+}
+
+interface IBuild {
+  onResolve(options: { filter: RegExp }, resolve: (asked: IAsked) => { path: string }): void;
+  onLoad(options: { filter: RegExp }, load: (asked: IAsked) => { contents: string; loader: "ts" | "tsx" }): void;
+}
+
 interface IEsbuild {
   transformSync(
     content: string,
     options: { format: "cjs"; loader: "ts" | "tsx"; sourcefile: string; target: string },
   ): { code: string };
+  build(options: Readonly<Record<string, unknown>>): Promise<{ outputFiles: { path: string; text: string }[] }>;
 }
 
 /** The checkouts and the compile target of one run. */
@@ -37,6 +50,21 @@ interface ISources {
   readonly overlay?: readonly string[];
 }
 
+/** The modules of one version, and where the functions of its bundles stand. */
+interface ILoaded {
+  read(specifier: string): unknown;
+  /** The source and the line of a place in a bundle, all counted from zero. Any other place is given back. */
+  locate(url: string, line: number, column: number): { url: string; line: number };
+}
+
+/** A package compiled into one module, or what stopped that. */
+type Bundle = { readonly code: string; readonly map: string } | { readonly error: unknown };
+
+/** The packages that a workload can read. */
+const PACKAGES: readonly string[] = [
+  "archetypes", "compiler", "geometry", "human", "kinematics", "motions", "physics", "render",
+].map((name: string): string => `@automovie/${name}`);
+
 /** Test folders of the benchmark's checkout that an older one reads as its own. */
 const SHARED: readonly string[] = [
   "test/src/benchmarks/motion",
@@ -45,28 +73,26 @@ const SHARED: readonly string[] = [
 /**
  * Read the modules of a checkout from its sources, compiled in memory.
  *
- * Both versions run the benchmark of `benchmarkRoot`. Its files keep the path
- * they would have in `root`, so everything they import is that version's own.
- * A package is read by its name, and a file by a path from the benchmark's
- * folder.
+ * Every package is one bundle, and all are built at the same time. One that does not compile
+ * stops only the workload that reads it. Both versions run the benchmark of `benchmarkRoot`.
+ * Its files keep the path they would have in `root`, so everything they import is that
+ * version's own. A package is read by its name, and a file by a path from the benchmark's folder.
  *
  * With a `tree`, only the TypeScript sources of the packages come from it. The benchmark, the
  * manifests and the installed modules are those on disk.
  */
-function loadSources(
+async function loadSources(
   { root, benchmarkRoot, target, tree, overlay = [] }: ISources,
-): (
-  specifier: string,
-) => unknown {
+): Promise<ILoaded> {
   assert(tree !== undefined || overlay.length === 0, "Sources lie over those of a tree only");
-  const stored: Map<string, Buffer> | undefined = tree === undefined
+  const stored: Map<string, string> | undefined = tree === undefined
     ? undefined
-    : readTree(root, tree);
+    : await readTree(root, tree);
   for (const file of overlay) {
     const place: string = path.join(root, file);
     // A file that is gone from disk is gone from this version as well.
-    if (fs.existsSync(place)) stored!.set(file, fs.readFileSync(place));
-    else assert(stored!.delete(file), `Neither the disk nor ${tree} holds ${file}`);
+    if (fs.existsSync(place)) stored!.set(place, fs.readFileSync(place, "utf8"));
+    else assert(stored!.delete(place), `Neither the disk nor ${tree} holds ${file}`);
   }
   const fromRunner: NodeJS.Require = createRequire(
     path.join(benchmarkRoot, "test/package.json"),
@@ -74,7 +100,7 @@ function loadSources(
   const fromRoot: NodeJS.Require = createRequire(
     path.join(root, "package.json"),
   );
-  const { transformSync }: IEsbuild = fromRunner("esbuild");
+  const { build, transformSync }: IEsbuild = fromRunner("esbuild");
   const shared: readonly string[] = SHARED.map((folder: string): string =>
     path.join(benchmarkRoot, folder),
   );
@@ -82,11 +108,64 @@ function loadSources(
     content,
     {
       format: "cjs",
-      loader: file.endsWith(".tsx") ? "tsx" : "ts",
+      loader: loaderOf(file),
       sourcefile: file,
       target,
     },
   ).code;
+  const bundles: ReadonlyMap<string, Bundle> = new Map(await Promise.all(
+    reachedEntries(root).map(async (entry: string): Promise<[string, Bundle]> => [entry, await bundle(entry)]),
+  ));
+
+  /** Compile a package without what it imports from others, which Node then loads once for all. */
+  async function bundle(entry: string): Promise<Bundle> {
+    try {
+      const { outputFiles } = await build({
+        absWorkingDir: root,
+        entryPoints: [entry],
+        outfile: entry.replace(/\.ts$/u, ".cjs"),
+        bundle: true,
+        packages: "external",
+        write: false,
+        format: "cjs",
+        platform: "node",
+        target,
+        // The settings of a checkout are no part of what is measured.
+        tsconfigRaw: "{}",
+        sourcemap: "external",
+        sourcesContent: false,
+        logLevel: "silent",
+        plugins: stored === undefined ? [] : [{ name: "automovie:stored-sources", setup: serveStored }],
+      });
+      const [map, code] = [".map", ".cjs"].map((ending: string): string =>
+        outputFiles.find((output): boolean => output.path.endsWith(ending))!.text);
+      return { map: map!, code: code! };
+    } catch (error: unknown) {
+      return { error };
+    }
+  }
+
+  /** Give esbuild the sources of the tree, whatever lies on disk. */
+  function serveStored(asked: IBuild): void {
+    asked.onResolve({ filter: /^\./ }, ({ path: request, importer }): { path: string } => {
+      const file: string | undefined = storedFile(request, importer);
+      assert(file, `${tree} holds no ${request} for ${importer}`);
+      return { path: file };
+    });
+    asked.onLoad({ filter: /\.tsx?$/ }, ({ path: file }) => {
+      const contents: string | undefined = stored!.get(file);
+      assert(contents !== undefined, `${tree} holds no ${file}`);
+      return { contents, loader: loaderOf(file) };
+    });
+  }
+
+  /** The source of the tree that a relative import of one of its files names. */
+  function storedFile(request: string, importer: string): string | undefined {
+    const wanted: string = path.resolve(path.dirname(importer), request);
+    return ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]
+      .map((ending: string): string => path.normalize(wanted + ending))
+      .find((file: string): boolean => stored!.has(file));
+  }
 
   /** The benchmark's own file for a path of the measured checkout that lacks it. */
   function sharedFile(wanted: string): string | undefined {
@@ -99,17 +178,7 @@ function loadSources(
       .find((file: string): boolean => fs.existsSync(file) && fs.statSync(file).isFile());
   }
 
-  /** The source of the tree that a relative import of one of its files names. */
-  function storedFile(request: string, parent: string | undefined): string | undefined {
-    if (stored === undefined || !request.startsWith(".") || parent === undefined || !stored.has(pathIn(root, parent)))
-      return undefined;
-    const wanted: string = path.resolve(path.dirname(parent), request);
-    return ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]
-      .map((ending: string): string => path.normalize(wanted + ending))
-      .find((file: string): boolean => stored.has(pathIn(root, file)));
-  }
-
-  if (root !== benchmarkRoot || stored !== undefined) {
+  if (root !== benchmarkRoot) {
     const internals = Module as typeof Module & {
       _resolveFilename(
         request: string,
@@ -120,8 +189,6 @@ function loadSources(
     };
     const resolve = internals._resolveFilename;
     internals._resolveFilename = (request, parent, isMain, options): string => {
-      const known: string | undefined = storedFile(request, parent?.filename);
-      if (known !== undefined) return known;
       try {
         return resolve.call(internals, request, parent, isMain, options);
       } catch (error: unknown) {
@@ -153,10 +220,12 @@ function loadSources(
         native(module, file);
         return;
       }
-      if (stored !== undefined && isWithin(path.join(root, "packages"), file)) {
-        const content: Buffer | undefined = stored.get(pathIn(root, file));
-        assert(content, `${tree} holds no ${pathIn(root, file)}`);
-        (module as ICompilableModule)._compile(compile(content.toString("utf8"), file), file);
+      if (isWithin(path.join(root, "packages"), file)) {
+        const built: Bundle | undefined = bundles.get(file);
+        // A file inside a package would be a second copy of what its bundle holds.
+        assert(built, `No package entry that a benchmark reads: ${file}`);
+        if ("error" in built) throw built.error;
+        (module as ICompilableModule)._compile(built.code, file);
         return;
       }
       const source: string = fs.existsSync(file) ? file : (sharedFile(file) ?? file);
@@ -164,26 +233,61 @@ function loadSources(
     };
   }
 
-  return (specifier: string): unknown => {
-    if (specifier.startsWith(".")) {
-      const file: string = path.join(
-        root,
-        "test/src/benchmarks/motion",
-        specifier,
-      );
-      if (root === benchmarkRoot) return fromRoot(file);
-      // An older checkout may hold a benchmark of its own at this path, which must not run.
-      const shown: string | undefined = sharedFile(file);
-      if (shown === undefined) return fromRoot(file);
-      const module = new Module(file) as ICompilableModule;
-      module.filename = file;
-      module.paths = createRequire(file).resolve.paths("three")!;
-      module._compile(compile(fs.readFileSync(shown, "utf8"), file), file);
-      return module.exports;
-    }
-    const entry: string | undefined = packageEntry(root, specifier);
-    return entry === undefined ? fromRunner(specifier) : fromRoot(entry);
+  const maps: Map<string, InstanceType<typeof SourceMap>> = new Map();
+  return {
+    read(specifier: string): unknown {
+      if (specifier.startsWith(".")) {
+        const file: string = path.join(
+          root,
+          "test/src/benchmarks/motion",
+          specifier,
+        );
+        if (root === benchmarkRoot) return fromRoot(file);
+        // An older checkout may hold a benchmark of its own at this path, which must not run.
+        const shown: string | undefined = sharedFile(file);
+        if (shown === undefined) return fromRoot(file);
+        const module = new Module(file) as ICompilableModule;
+        module.filename = file;
+        module.paths = createRequire(file).resolve.paths("three")!;
+        module._compile(compile(fs.readFileSync(shown, "utf8"), file), file);
+        return module.exports;
+      }
+      const entry: string | undefined = packageEntry(root, specifier);
+      return entry === undefined ? fromRunner(specifier) : fromRoot(entry);
+    },
+    locate(url: string, line: number, column: number): { url: string; line: number } {
+      const built: Bundle | undefined = bundles.get(url);
+      if (built === undefined || "error" in built) return { url, line };
+      const map: InstanceType<typeof SourceMap> = maps.get(url) ?? new SourceMap(JSON.parse(built.map));
+      maps.set(url, map);
+      const entry = map.findEntry(line, column);
+      return "originalSource" in entry
+        ? { url: path.resolve(path.dirname(url), entry.originalSource), line: entry.originalLine }
+        : { url, line };
+    },
   };
+}
+
+function loaderOf(file: string): "ts" | "tsx" {
+  return file.endsWith(".tsx") ? "tsx" : "ts";
+}
+
+/** The entries of the packages that a workload can read and of those that they need when they run. */
+function reachedEntries(root: string): readonly string[] {
+  const reached: Set<string> = new Set(PACKAGES);
+  for (const name of reached) {
+    const entry: string | undefined = packageEntry(root, name);
+    // An older checkout may lack a package.
+    if (entry === undefined) {
+      reached.delete(name);
+      continue;
+    }
+    const { dependencies = {} }: { dependencies?: object } = JSON.parse(
+      fs.readFileSync(path.join(path.dirname(entry), "../package.json"), "utf8"),
+    );
+    for (const needed of Object.keys(dependencies)) if (needed.startsWith("@automovie/")) reached.add(needed);
+  }
+  return [...reached].map((name: string): string => packageEntry(root, name)!);
 }
 
 /** The source entry of a workspace package named by its scope. */
@@ -200,41 +304,49 @@ function packageEntry(root: string, specifier: string): string | undefined {
   return name !== null && fs.existsSync(file) ? file : undefined;
 }
 
-/** Read the TypeScript sources of the packages at a commit or tree, by their path from the root. */
-function readTree(root: string, tree: string): Map<string, Buffer> {
-  const git = (args: readonly string[], input: string): Buffer => execFileSync("git", args, {
-    cwd: root,
-    input,
-    maxBuffer: 1024 ** 3,
-    stdio: ["pipe", "pipe", "inherit"],
-    windowsHide: true,
+/**
+ * Read the TypeScript sources of the packages at a commit or tree, by the path where they would lie.
+ *
+ * Git keeps a new object in a file of its own and opens one after the other, so many processes read at once.
+ */
+async function readTree(root: string, tree: string): Promise<Map<string, string>> {
+  const git = (args: readonly string[], input: string): Promise<Buffer> => new Promise((resolve, reject): void => {
+    const child = execFile(
+      "git",
+      args,
+      { cwd: root, encoding: "buffer", maxBuffer: 1024 ** 3, windowsHide: true },
+      (error, output): void => (error === null ? resolve(output) : reject(error)),
+    );
+    child.stdin!.end(input);
   });
-  const files: readonly (readonly [object: string, file: string])[] = git(
+  const listed: Buffer = await git(
     ["ls-tree", "-r", "-z", "--full-tree", "--format=%(objectname) %(path)", tree, "packages"],
     "",
-  ).toString("utf8").split("\0")
+  );
+  const files: readonly (readonly [object: string, file: string])[] = listed.toString("utf8").split("\0")
     .filter((line: string): boolean => /(?<!\.test)\.tsx?$/u.test(line))
     .map((line: string): readonly [string, string] => [
       line.slice(0, line.indexOf(" ")),
       line.slice(line.indexOf(" ") + 1),
     ]);
-  const output: Buffer = git(
-    ["cat-file", "--buffer", "--batch=%(objectsize)"],
-    files.map(([object]): string => `${object}\n`).join(""),
-  );
-  // Each source follows a line with its size and ends with a line break of its own.
-  let at: number = 0;
-  return new Map(files.map(([, file]): [string, Buffer] => {
-    const begin: number = output.indexOf("\n", at) + 1;
-    const end: number = begin + Number(output.toString("latin1", at, begin - 1));
-    at = end + 1;
-    return [file, output.subarray(begin, end)];
+  const share: number = Math.ceil(files.length / availableParallelism());
+  const shares: (typeof files)[] = [];
+  for (let from: number = 0; from < files.length; from += share) shares.push(files.slice(from, from + share));
+  const read: [string, string][][] = await Promise.all(shares.map(async (part): Promise<[string, string][]> => {
+    const output: Buffer = await git(
+      ["cat-file", "--buffer", "--batch=%(objectsize)"],
+      part.map(([object]): string => `${object}\n`).join(""),
+    );
+    // Each source follows a line with its size and ends with a line break of its own.
+    let at: number = 0;
+    return part.map(([, file]): [string, string] => {
+      const begin: number = output.indexOf("\n", at) + 1;
+      const end: number = begin + Number(output.toString("latin1", at, begin - 1));
+      at = end + 1;
+      return [path.join(root, file), output.toString("utf8", begin, end)];
+    });
   }));
-}
-
-/** The path that Git gives a file of a checkout. */
-function pathIn(root: string, file: string): string {
-  return path.relative(root, file).replaceAll("\\", "/");
+  return new Map(read.flat());
 }
 
 function isWithin(folder: string, file: string): boolean {

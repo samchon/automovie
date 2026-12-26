@@ -1,3 +1,5 @@
+import type { Profiler } from "node:inspector/promises";
+
 import type { IMotionRow } from "./IMotionRow.ts";
 import type { IMotionWorkload } from "./IMotionWorkload.ts";
 import type { countWork } from "./internal/countWork.ts";
@@ -13,10 +15,14 @@ const { nodeTarget }: typeof import("@automovie/config/node-target") = require(
 const { loadSources }: {
   loadSources(
     sources: { root: string; benchmarkRoot: string; target: string; tree?: string; overlay?: readonly string[] },
-  ): (
-    specifier: string,
-  ) => unknown;
+  ): Promise<ILoaded>;
 } = require("./loadSources.cts");
+
+/** The modules of the version under test, and where the functions of their bundle stand. */
+interface ILoaded {
+  readonly read: IMotionWorkload.IRead;
+  locate(url: string, line: number, column: number): { url: string; line: number };
+}
 
 interface IEsbuild {
   readonly version: string;
@@ -87,10 +93,10 @@ function readSeed(text: string): number {
   return seed;
 }
 
-/** Load the version under test and return the work of every input. */
+/** Load the version under test and return the work of every input, and where its functions stand. */
 async function prepareInputs(
   { workload, chosen, seed, tree, overlay, counts }: IRun,
-): Promise<() => Promise<void>> {
+): Promise<{ readonly work: () => Promise<void>; readonly locate: ILoaded["locate"] }> {
   const { expandInputs } = await import("./internal/expandInputs.ts");
   const { measure } = await import("./internal/measure.ts");
   const { countWork } = await import("./internal/countWork.ts");
@@ -99,11 +105,10 @@ async function prepareInputs(
     chosen,
   );
   const target: string = nodeTarget(path.join(benchmarkRoot, "test"));
-  const load = measure((): unknown =>
-    workload.load(
-      loadSources({ root, benchmarkRoot, target, tree, overlay }) as IMotionWorkload.IRead,
-    ),
-  );
+  const before: number = performance.now();
+  const { read, locate }: ILoaded = await loadSources({ root, benchmarkRoot, target, tree, overlay });
+  const bundleMs: number = performance.now() - before;
+  const load = measure((): unknown => workload.load(read));
   print("module-load", {
     workload: workload.name,
     seed,
@@ -111,9 +116,10 @@ async function prepareInputs(
     v8: process.versions.v8,
     esbuild: (fromRunner("esbuild") as IEsbuild).version,
     cpu: os.cpus()[0]?.model,
+    bundleMs,
     ...load.timing,
   });
-  return async (): Promise<void> => {
+  const work = async (): Promise<void> => {
     for (const input of inputs) {
       const counter: countWork.ICounter | undefined = counts && countWork();
       try {
@@ -140,6 +146,7 @@ async function prepareInputs(
       }
     }
   };
+  return { work, locate };
 }
 
 async function main(): Promise<void> {
@@ -174,13 +181,20 @@ async function main(): Promise<void> {
   const { summarizeCpuProfile } = await import(
     "./internal/summarizeCpuProfile.ts"
   );
-  const work: () => Promise<void> = await prepareInputs(run);
-  if (values.profile)
-    print("cpu-profile", {
-      workload: workload.name,
-      ...summarizeCpuProfile(await recordCpuProfile(work), [root, benchmarkRoot]),
-    });
-  else await work();
+  const { work, locate } = await prepareInputs(run);
+  if (!values.profile) return await work();
+  const profile: Profiler.Profile = await recordCpuProfile(work);
+  print("cpu-profile", {
+    workload: workload.name,
+    ...summarizeCpuProfile({
+      ...profile,
+      nodes: profile.nodes.map((node: Profiler.ProfileNode): Profiler.ProfileNode => {
+        const { callFrame } = node;
+        const { url, line } = locate(callFrame.url, callFrame.lineNumber, callFrame.columnNumber);
+        return { ...node, callFrame: { ...callFrame, url, lineNumber: line } };
+      }),
+    }, [root, benchmarkRoot]),
+  });
 }
 
 main().catch((error: unknown): void => printError({}, error));
