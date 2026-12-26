@@ -13,6 +13,7 @@ import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { geared } from "../rig-ties/geared";
+import { dressHelicopter } from "../vehicle-detail/dressHelicopter";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
@@ -53,7 +54,7 @@ export function createHelicopter(
   params: AutoMovieArchetypeHelicopter.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHelicopter.Affordance, Dimension> {
-  const { location, id, sizes, build: stated, colors: painted, ...fixed } = params;
+  const { location, id, sizes, detail, build: stated, colors: painted, ...fixed } = params;
   const build: AutoMovieArchetypeHelicopter.IBuild = {
     ...HELICOPTER_BUILD,
     ...stated,
@@ -276,7 +277,7 @@ export function createHelicopter(
     "rightFrontDoor",
     "rightRearDoor",
   ]);
-  return {
+  return dressHelicopter({
     type: "model",
     id: id ?? "helicopter",
     location,
@@ -436,5 +437,9 @@ export function createHelicopter(
       ],
     },
     physics: { mass: quantity<Dimension>("mass"), material: "aluminium" },
-  };
+  }, detail, {
+    back, stern, tail, floor, roof, half, boom, boomHalf, boomTip, fin,
+    blades: { rotor: main.blades, tail: rear.blades },
+    cabin: cabin.drawings!,
+  });
 }

@@ -11,6 +11,7 @@ import { HELICOPTER_BUILD } from "../../../internal/helicopter-geometry/HELICOPT
 import { HELICOPTER_COLORS } from "../../../internal/helicopter-geometry/HELICOPTER_COLORS";
 import { HELICOPTER_UNITS } from "../../../internal/helicopter-geometry/HELICOPTER_UNITS";
 import { createHelicopter } from "../../../internal/helicopter-geometry/createHelicopter";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a light helicopter with one main and one tail rotor. */
 export namespace AutoMovieArchetypeHelicopter {
@@ -134,7 +135,8 @@ export namespace AutoMovieArchetypeHelicopter {
   export interface IParams
     extends
       Partial<Record<DrawnDimension, number>>,
-      Record<FormDimension, number> {
+      Record<FormDimension, number>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 
