@@ -61,7 +61,48 @@ export function summarizeCpuProfile(
         b: summarizeCpuProfile.ISpot,
       ): number => b.selfMs - a.selfMs)
       .slice(0, 20),
+    stages: listStages(profile, selfUs, roots),
   };
+}
+
+/** Give the time of the workspace's functions with everything they call, the longest first. */
+function listStages(
+  { nodes }: Profiler.Profile,
+  selfUs: ReadonlyMap<number, number>,
+  roots: readonly string[],
+): readonly summarizeCpuProfile.IStage[] {
+  const parents: Map<number, Profiler.ProfileNode> = new Map(
+    nodes.flatMap((node: Profiler.ProfileNode) =>
+      (node.children ?? []).map((child: number): [number, Profiler.ProfileNode] => [child, node])),
+  );
+  const stages: Map<string, summarizeCpuProfile.IStage> = new Map();
+  for (const node of nodes) {
+    const us: number | undefined = selfUs.get(node.id);
+    if (us === undefined) continue;
+    // A function that calls itself counts once for each sample.
+    const seen: Set<string> = new Set();
+    for (
+      let at: Profiler.ProfileNode | undefined = node;
+      at !== undefined;
+      at = parents.get(at.id)
+    ) {
+      const { functionName: name, url, lineNumber } = at.callFrame;
+      const key: string = JSON.stringify([name, url, lineNumber]);
+      if (name === "" || seen.has(key)) continue;
+      seen.add(key);
+      const totalMs: number = us / 1000 + (stages.get(key)?.totalMs ?? 0);
+      stages.set(key, { name, file: url, totalMs });
+    }
+  }
+  return [...stages.values()]
+    .map((stage: summarizeCpuProfile.IStage) => ({ stage, place: locate(stage.file, roots) }))
+    .filter(({ place }): boolean => place.member.startsWith("packages/"))
+    .map(({ stage, place }): summarizeCpuProfile.IStage => ({ ...stage, file: place.file }))
+    .sort((
+      a: summarizeCpuProfile.IStage,
+      b: summarizeCpuProfile.IStage,
+    ): number => b.totalMs - a.totalMs)
+    .slice(0, 60);
 }
 
 /** The result of {@link summarizeCpuProfile}. */
@@ -81,6 +122,18 @@ export declare namespace summarizeCpuProfile {
     readonly selfMs: number;
   }
 
+  /** One function of the workspace with the time of everything it calls. */
+  export interface IStage {
+    /** The function's name. */
+    readonly name: string;
+
+    /** Path from the checkout. */
+    readonly file: string;
+
+    /** Milliseconds from its calls to their returns. */
+    readonly totalMs: number;
+  }
+
   /** Where the time of one profile went. */
   export interface ISummary {
     /** Milliseconds in which some function ran. */
@@ -94,6 +147,9 @@ export declare namespace summarizeCpuProfile {
 
     /** The twenty functions with the most self time. */
     readonly functions: readonly ISpot[];
+
+    /** The sixty named functions of the workspace that took longest with what they call. */
+    readonly stages: readonly IStage[];
   }
 }
 
