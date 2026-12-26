@@ -82,7 +82,7 @@ export function answerInstant(
     ): IAutoMovieStagingAnswer => {
       const { from, to } = staging.durations[duration]!;
       return {
-        interval: { start: Math.min(seconds[from]!, seconds[to]!), end: Math.max(seconds[from]!, seconds[to]!) }, part: "prefers", worst: seconds[to]!,
+        interval: { start: Math.min(seconds[from]!, seconds[to]!), end: Math.max(seconds[from]!, seconds[to]!) }, part: "prefers", wish: true, worst: seconds[to]!,
         outcome: { type: "nearest", remains: { value: by, unit: "s" }, against: [] },
       };
     }),

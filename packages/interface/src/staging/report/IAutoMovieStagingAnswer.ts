@@ -12,6 +12,12 @@ export interface IAutoMovieStagingAnswer {
    */
   readonly part: string | null;
 
+  /**
+   * Stands where the statement prefers this and lets it give way, such as the wanted seconds
+   * of an instant, so that a miss is no fault. Absent for what has to hold.
+   */
+  readonly wish?: true;
+
   /** The outcome. */
   readonly outcome: IAutoMovieStagingOutcome;
 

@@ -191,6 +191,16 @@ describe("What a motion shows of its staging", (): void => {
     assert.equal(report(30).statements.length, writeBoom(30).staging.statements.length);
   });
 
+  test("wanted seconds that gave way are a wish that is missed", (): void => {
+    const { staging, schedule, motion } = writeBoom(30);
+    const duration: number = staging.durations.findIndex(({ statement }) => statement !== null);
+    const { statements } = acceptStaged(AutoMovieKinematicsStagingReporting.report({
+      staging, schedule: { ...schedule, missed: [{ duration, by: 0.8 }] }, motion, laid: null, masses: [], held: [], rounds: [], untested: [], assumed: [],
+    }));
+    const { outcome, wish } = statements.flatMap(({ answers }) => answers).find(({ part }) => part === "prefers")!;
+    assert.deepEqual([wish, outcome], [true, { type: "nearest", remains: { value: 0.8, unit: "s" }, against: [] }]);
+  });
+
   test("a statement whose moment nothing gives is untested, and the rest is told", (): void => {
     const { staging, schedule, motion } = writeBoom(30);
     const [first] = staging.statements;

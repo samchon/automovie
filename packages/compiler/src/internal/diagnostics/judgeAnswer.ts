@@ -10,14 +10,14 @@ import type {
  * It is the only rule for this. The compilation makes an error of what fails here, and the
  * audit counts it as failed, so that neither passes what the other refuses. A relation, a
  * path, a limit of a rig or a distance that yielded to something stronger is missed as well.
+ *
+ * @param isWish Whether the whole statement is a wish. An answer can also be one by itself.
  */
-export function judgeAnswer(answer: IAutoMovieStagingAnswer, isWish: false): IAutoMovieStagingAudit.State;
-export function judgeAnswer(answer: IAutoMovieStagingAnswer, isWish: boolean): IAutoMovieStagingAudit.State | null;
 export function judgeAnswer(
-  { outcome }: IAutoMovieStagingAnswer,
+  { outcome, wish }: IAutoMovieStagingAnswer,
   isWish: boolean,
 ): IAutoMovieStagingAudit.State | null {
-  if (isWish) return null;
+  if (isWish || wish === true) return null;
   switch (outcome.type) {
     case "met":
       return "passed";

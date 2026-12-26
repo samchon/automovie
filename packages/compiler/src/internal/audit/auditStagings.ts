@@ -84,16 +84,13 @@ export function auditStagings(
             judged: { type: "statement", entry },
           } as const];
         }),
-        ...(report?.limits ?? []).map((entry) => ({
-          staging,
-          state: judgeAnswer(entry.answer, false),
-          judged: { type: "limit", entry },
-        } as const)),
-        ...(report?.pairs ?? []).map((entry) => ({
-          staging,
-          state: judgeAnswer(entry.answer, false),
-          judged: { type: "pair", entry },
-        } as const)),
+        ...[
+          ...(report?.limits ?? []).map((entry) => ({ type: "limit", entry } as const)),
+          ...(report?.pairs ?? []).map((entry) => ({ type: "pair", entry } as const)),
+        ].flatMap((judged): readonly IAutoMovieStagingAudit.IItem[] => {
+          const state: IAutoMovieStagingAudit.State | null = judgeAnswer(judged.entry.answer, false);
+          return state === null ? [] : [{ staging, state, judged }];
+        }),
       ];
     },
   );

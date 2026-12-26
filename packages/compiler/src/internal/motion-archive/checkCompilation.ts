@@ -400,6 +400,8 @@ function validateAnswer(
     damaged([...at, "interval"], answer.interval, "A finite interval", "A report answer has a damaged interval.");
   if (answer.part !== null && typeof answer.part !== "string")
     damaged([...at, "part"], answer.part, "null or a part string", "A report answer part must be null or a string.");
+  if (answer.wish !== undefined && answer.wish !== true)
+    damaged([...at, "wish"], answer.wish, "true or undefined", "A report answer wish flag must be true when present.");
   if (answer.worst !== null && !isFiniteNumber(answer.worst))
     damaged([...at, "worst"], answer.worst, "null or a finite second", "A report answer worst second must be null or a finite number.");
   const { outcome } = answer;
