@@ -20,109 +20,158 @@ export function twistRoom(
   swingX: number,
   swingY: number,
 ): ITwistRoom {
-  const [x, y]: readonly [number, number] = [
-    clamp(swingX, -FAR, FAR),
-    clamp(swingY, -FAR, FAR),
-  ];
-  const { parts }: IBlend = surround() ?? project();
-  const mean = (column: 1 | 2 | 3): IAutoMovieRigRange => {
-    const of = (side: keyof IAutoMovieRigRange): number => parts.reduce(
-      (sum, part) => sum + part[column] * samples[part[0]]!.range[side],
-      0,
-    );
-    return { least: of("least"), most: of("most") };
-  };
-  return { range: mean(1), byX: mean(2), byY: mean(3) };
+  const x: number = clamp(swingX, -FAR, FAR);
+  const y: number = clamp(swingY, -FAR, FAR);
+  const count: number = samples.length;
 
-  /** The best three samples around the swing, or `null` when it lies outside of all of them. */
-  function surround(): IBlend | null {
-    let best: IBlend | null = null;
-    for (let a: number = 0; a < samples.length; ++a)
-      for (let b: number = a + 1; b < samples.length; ++b)
-        for (let c: number = b + 1; c < samples.length; ++c) {
-          const [bx, by] = [
-            samples[b]!.x - samples[a]!.x,
-            samples[b]!.y - samples[a]!.y,
-          ];
-          const [cx, cy] = [
-            samples[c]!.x - samples[a]!.x,
-            samples[c]!.y - samples[a]!.y,
-          ];
-          const [px, py] = [x - samples[a]!.x, y - samples[a]!.y];
-          const area: number = bx * cy - by * cx;
-          if (area === 0) continue;
-          const [second, third] = [
-            (px * cy - py * cx) / area,
-            (bx * py - by * px) / area,
-          ];
-          if (second < 0 || third < 0 || second + third > 1) continue;
-          const one: IBlend = blend([
-            [a, 1 - second - third, (by - cy) / area, (cx - bx) / area],
-            [b, second, cy / area, -cx / area],
-            [c, third, -by / area, bx / area],
-          ]);
-          if (best === null || one.spread < best.spread) best = one;
+  let found: boolean = false;
+  let bestSpread: number = Infinity;
+  let s0: number = 0;
+  let s1: number = 0;
+  let s2: number = 0;
+  let p0: number = 0;
+  let p1: number = 0;
+  let p2: number = 0;
+  let bx0: number = 0;
+  let bx1: number = 0;
+  let bx2: number = 0;
+  let by0: number = 0;
+  let by1: number = 0;
+  let by2: number = 0;
+
+  // Search for the best enclosing triangle without per-triple heap allocations.
+  for (let a: number = 0; a < count; ++a) {
+    const sa: IAutoMovieRigJointBall.ITwist = samples[a]!;
+    const ax: number = sa.x;
+    const ay: number = sa.y;
+    const px: number = x - ax;
+    const py: number = y - ay;
+    const sqA: number = ax * ax + ay * ay;
+    for (let b: number = a + 1; b < count; ++b) {
+      const sb: IAutoMovieRigJointBall.ITwist = samples[b]!;
+      const sbx: number = sb.x;
+      const sby: number = sb.y;
+      const bx: number = sbx - ax;
+      const by: number = sby - ay;
+      const sqB: number = sbx * sbx + sby * sby;
+      const bxPyMinusByPx: number = bx * py - by * px;
+      for (let c: number = b + 1; c < count; ++c) {
+        const sc: IAutoMovieRigJointBall.ITwist = samples[c]!;
+        const scx: number = sc.x;
+        const scy: number = sc.y;
+        const cx: number = scx - ax;
+        const cy: number = scy - ay;
+        const area: number = bx * cy - by * cx;
+        if (area === 0) continue;
+        const second: number = (px * cy - py * cx) / area;
+        if (second < 0) continue;
+        const third: number = bxPyMinusByPx / area;
+        if (third < 0 || second + third > 1) continue;
+        const first: number = 1 - second - third;
+        const spread: number =
+          first * sqA + second * sqB + third * (scx * scx + scy * scy);
+        if (!found || spread < bestSpread) {
+          found = true;
+          bestSpread = spread;
+          s0 = a;
+          s1 = b;
+          s2 = c;
+          p0 = first;
+          p1 = second;
+          p2 = third;
+          bx0 = (by - cy) / area;
+          by0 = (cx - bx) / area;
+          bx1 = cy / area;
+          by1 = -cx / area;
+          bx2 = -by / area;
+          by2 = bx / area;
         }
-    return best;
-  }
-
-  /** The nearest place on a line between two samples, or on one of them. */
-  function project(): IBlend {
-    let [best, nearest]: [IBlend | null, number] = [null, Infinity];
-    for (let a: number = 0; a < samples.length; ++a)
-      for (let b: number = a; b < samples.length; ++b) {
-        const [dx, dy] = [
-          samples[b]!.x - samples[a]!.x,
-          samples[b]!.y - samples[a]!.y,
-        ];
-        const length: number = dx * dx + dy * dy;
-        const wanted: number = length === 0
-          ? 0
-          : ((x - samples[a]!.x) * dx + (y - samples[a]!.y) * dy) / length;
-        const part: number = clamp(wanted, 0, 1);
-        // Beyond an end the nearest place stays at that end.
-        const [byX, byY] = length === 0 || part !== wanted
-          ? [0, 0]
-          : [dx / length, dy / length];
-        const [ox, oy] = [
-          x - samples[a]!.x - part * dx,
-          y - samples[a]!.y - part * dy,
-        ];
-        const away: number = ox * ox + oy * oy;
-        const one: IBlend = blend([
-          [a, 1 - part, -byX, -byY],
-          [b, part, byX, byY],
-        ]);
-        if (
-          best === null ||
-          away < nearest ||
-          (away === nearest &&
-          one.spread < best.spread)
-        )
-          [best, nearest] = [one, away];
       }
-    return best!;
+    }
   }
 
-  function blend(own: readonly IPart[]): IBlend {
+  if (found) {
+    const r0: IAutoMovieRigRange = samples[s0]!.range;
+    const r1: IAutoMovieRigRange = samples[s1]!.range;
+    const r2: IAutoMovieRigRange = samples[s2]!.range;
     return {
-      parts: own,
-      spread: own.reduce(
-        (sum, [sample, part]) => sum + part * (samples[sample]!.x * samples[sample]!.x + samples[sample]!.y * samples[sample]!.y),
-        0,
-      ),
+      range: {
+        least: p0 * r0.least + p1 * r1.least + p2 * r2.least,
+        most: p0 * r0.most + p1 * r1.most + p2 * r2.most,
+      },
+      byX: {
+        least: bx0 * r0.least + bx1 * r1.least + bx2 * r2.least,
+        most: bx0 * r0.most + bx1 * r1.most + bx2 * r2.most,
+      },
+      byY: {
+        least: by0 * r0.least + by1 * r1.least + by2 * r2.least,
+        most: by0 * r0.most + by1 * r1.most + by2 * r2.most,
+      },
     };
   }
+
+  // Outside all triangles: project onto the nearest segment (or sample point).
+  let nearest: number = Infinity;
+  for (let a: number = 0; a < count; ++a) {
+    const sa: IAutoMovieRigJointBall.ITwist = samples[a]!;
+    const ax: number = sa.x;
+    const ay: number = sa.y;
+    const px: number = x - ax;
+    const py: number = y - ay;
+    const sqA: number = ax * ax + ay * ay;
+    for (let b: number = a; b < count; ++b) {
+      const sb: IAutoMovieRigJointBall.ITwist = samples[b]!;
+      const sbx: number = sb.x;
+      const sby: number = sb.y;
+      const dx: number = sbx - ax;
+      const dy: number = sby - ay;
+      const length: number = dx * dx + dy * dy;
+      const wanted: number =
+        length === 0 ? 0 : (px * dx + py * dy) / length;
+      const part: number = clamp(wanted, 0, 1);
+      const ox: number = px - part * dx;
+      const oy: number = py - part * dy;
+      const away: number = ox * ox + oy * oy;
+      if (found && away > nearest) continue;
+      const first: number = 1 - part;
+      const spread: number = first * sqA + part * (sbx * sbx + sby * sby);
+      if (!found || away < nearest || (away === nearest && spread < bestSpread)) {
+        found = true;
+        nearest = away;
+        bestSpread = spread;
+        const slopeX: number =
+          length === 0 || part !== wanted ? 0 : dx / length;
+        const slopeY: number =
+          length === 0 || part !== wanted ? 0 : dy / length;
+        s0 = a;
+        s1 = b;
+        p0 = first;
+        p1 = part;
+        bx0 = -slopeX;
+        by0 = -slopeY;
+        bx1 = slopeX;
+        by1 = slopeY;
+      }
+    }
+  }
+
+  const r0: IAutoMovieRigRange = samples[s0]!.range;
+  const r1: IAutoMovieRigRange = samples[s1]!.range;
+  return {
+    range: {
+      least: p0 * r0.least + p1 * r1.least,
+      most: p0 * r0.most + p1 * r1.most,
+    },
+    byX: {
+      least: bx0 * r0.least + bx1 * r1.least,
+      most: bx0 * r0.most + bx1 * r1.most,
+    },
+    byY: {
+      least: by0 * r0.least + by1 * r1.least,
+      most: by0 * r0.most + by1 * r1.most,
+    },
+  };
 }
 
 /** Degrees beyond which a swing is read as this one, so that its square stays a number. */
 const FAR: number = 1e100;
-
-/** The part of a sample in a swing, and its change for one degree of each value of the swing. */
-type IPart = readonly [sample: number, part: number, byX: number, byY: number];
-
-/** Samples with their parts of one swing, and the sum by which the best parts are known. */
-interface IBlend {
-  readonly parts: readonly IPart[];
-  readonly spread: number;
-}

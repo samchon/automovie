@@ -1,4 +1,4 @@
-import { cubicTurns } from "./cubicTurns";
+import { interiorQuadraticRoots } from "../polynomial-roots/interiorQuadraticRoots";
 import { cubicValue } from "./cubicValue";
 
 /**
@@ -18,10 +18,32 @@ export function cubicTravel(
 ): number {
   let before: number = cubicValue(coefficients, offset, from);
   let way: number = 0;
-  for (const u of [...cubicTurns(coefficients, offset, from, to), to]) {
-    const value: number = cubicValue(coefficients, offset, u);
-    way += Math.abs(value - before);
-    before = value;
+  const length: number = to - from;
+  if (length > 0) {
+    const c1: number = coefficients[offset + 1]!;
+    const c2: number = coefficients[offset + 2]!;
+    const c3: number = coefficients[offset + 3]!;
+    const shares: number[] = interiorQuadraticRoots(
+      3 * c3 * length * length,
+      (2 * c2 + 6 * c3 * from) * length,
+      (3 * c3 * from + 2 * c2) * from + c1,
+    );
+    if (shares.length === 2 && shares[0]! > shares[1]!) {
+      const tmp: number = shares[0]!;
+      shares[0] = shares[1]!;
+      shares[1] = tmp;
+    }
+    for (let i: number = 0; i < shares.length; ++i) {
+      const value: number = cubicValue(
+        coefficients,
+        offset,
+        from + shares[i]! * length,
+      );
+      way += Math.abs(value - before);
+      before = value;
+    }
   }
+  const endValue: number = cubicValue(coefficients, offset, to);
+  way += Math.abs(endValue - before);
   return way;
 }

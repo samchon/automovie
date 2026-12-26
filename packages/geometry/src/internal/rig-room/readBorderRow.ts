@@ -13,38 +13,61 @@ export function readBorderRow(
 ): IBorderRow {
   const count: number = rows.length;
   if (count === 1) return { most: rows[0]!.most, slopes: [0], between: null };
-  const next: number = rows.findIndex(({ at }) => at > azimuth);
+  let next: number = -1;
+  for (let i: number = 0; i < count; ++i) {
+    if (rows[i]!.at > azimuth) {
+      next = i;
+      break;
+    }
+  }
   const before: number = (next <= 0 ? count : next) - 1;
   const { at, most }: IAutoMovieRigJointBall.IReach = rows[before]!;
   const past: number = positiveModulo(azimuth - at, TURN);
-  const span: number = spanOf(before);
-  const slope: number = slopeOf(before);
+  const span: number = rowSpan(rows, count, before);
+  const slope: number = rowSlope(rows, count, before, span);
   const from: number = azimuth - past;
-  if (past <= ROUNDING)
-    return { most: most + slope * past, slopes: [slopeOf(before + count - 1), slope], between: [from - spanOf(before + count - 1), from + span] };
-  if (span - past <= ROUNDING)
-    return { most: most + slope * past, slopes: [slope, slopeOf(before + 1)], between: [from, from + span + spanOf(before + 1)] };
+  if (past <= ROUNDING) {
+    const prevSpan: number = rowSpan(rows, count, before + count - 1);
+    return {
+      most: most + slope * past,
+      slopes: [rowSlope(rows, count, before + count - 1, prevSpan), slope],
+      between: [from - prevSpan, from + span],
+    };
+  }
+  if (span - past <= ROUNDING) {
+    const nextSpan: number = rowSpan(rows, count, before + 1);
+    return {
+      most: most + slope * past,
+      slopes: [slope, rowSlope(rows, count, before + 1, nextSpan)],
+      between: [from, from + span + nextSpan],
+    };
+  }
   return {
     most: most + slope * past,
     slopes: [slope],
     between: [from, from + span],
   };
+}
 
-  /** Degrees from a row to the next one. */
-  function spanOf(row: number): number {
-    return positiveModulo(
-      rows[(row + 1) % count]!.at - rows[row % count]!.at,
-      TURN,
-    );
-  }
-  function slopeOf(row: number): number {
-    return (rows[(row +
-      1) %
-      count]!.most -
-      rows[row %
-      count]!.most) /
-      spanOf(row);
-  }
+/** Degrees from a row to the next one. */
+function rowSpan(
+  rows: readonly IAutoMovieRigJointBall.IReach[],
+  count: number,
+  row: number,
+): number {
+  return positiveModulo(
+    rows[(row + 1) % count]!.at - rows[row % count]!.at,
+    TURN,
+  );
+}
+
+function rowSlope(
+  rows: readonly IAutoMovieRigJointBall.IReach[],
+  count: number,
+  row: number,
+  span: number,
+): number {
+  return (rows[(row + 1) % count]!.most - rows[row % count]!.most) / span;
 }
 
 /** A whole turn, degrees. */

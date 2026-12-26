@@ -27,6 +27,8 @@ export function prepareNearestSurfacePoint(
     typeof buildRayHierarchy
   > = buildRayHierarchy(positions, indices);
   const weights: Float64Array = new Float64Array(3);
+  let openNodes: Int32Array = new Int32Array(64);
+  let openDists: Float64Array = new Float64Array(64);
 
   /** The squared distance to a node's box, zero inside it. */
   function away(node: number, x: number, y: number, z: number): number {
@@ -36,85 +38,176 @@ export function prepareNearestSurfacePoint(
     const dz: number = Math.max(box[at + 2]! - z, 0, z - box[at + 5]!);
     return dx * dx + dy * dy + dz * dz;
   }
-  function shows(
-    at: number,
-    { normal, cosine }: NonNullable<INearestSurfaceLimits["facing"]>,
-  ): boolean {
-    const ux: number = corner[at + 3]! - corner[at]!;
-    const uy: number = corner[at + 4]! - corner[at + 1]!;
-    const uz: number = corner[at + 5]! - corner[at + 2]!;
-    const vx: number = corner[at + 6]! - corner[at]!;
-    const vy: number = corner[at + 7]! - corner[at + 1]!;
-    const vz: number = corner[at + 8]! - corner[at + 2]!;
-    const nx: number = uy * vz - uz * vy;
-    const ny: number = uz * vx - ux * vz;
-    const nz: number = ux * vy - uy * vx;
-    const length: number = hypotBinary64(nx, ny, nz);
-    return (
-      length > 0 &&
-      nx * normal[0]! + ny * normal[1]! + nz * normal[2]! >= cosine * length
-    );
-  }
 
   return (
     point: ArrayLike<number>,
-    { within = Infinity, facing }: INearestSurfaceLimits = {},
+    limits?: INearestSurfaceLimits,
   ): INearestSurfacePoint | null => {
+    // Snapshot all external ArrayLike reads before touching closure-owned scratch.
     const x: number = point[0]!;
     const y: number = point[1]!;
     const z: number = point[2]!;
+    const within: number = limits?.within ?? Infinity;
+    const facing = limits?.facing;
+    const hasFacing: boolean = facing !== undefined;
+    const fnx: number = hasFacing ? facing!.normal[0]! : 0;
+    const fny: number = hasFacing ? facing!.normal[1]! : 0;
+    const fnz: number = hasFacing ? facing!.normal[2]! : 0;
+    const fcos: number = hasFacing ? facing!.cosine : 0;
+
+    if (order.length === 0) return null;
     let least: number = within < 0 ? -1 : within * within;
-    let found: INearestSurfacePoint | null = null;
-    const open: number[] = order.length === 0 ? [] : [0];
-    while (open.length > 0) {
-      const node: number = open.pop()!;
-      if (away(node, x, y, z) > least) continue;
+    const rootDist: number = away(0, x, y, z);
+    if (rootDist > least) return null;
+
+    let bestTriangle: number = -1;
+    let bestAt: number = 0;
+    let bestA: number = 0;
+    let bestB: number = 0;
+    let bestC: number = 0;
+
+    let top: number = 1;
+    openNodes[0] = 0;
+    openDists[0] = rootDist;
+
+    while (top > 0) {
+      --top;
+      if (openDists[top]! > least) continue;
+      const node: number = openNodes[top]!;
       const left: number = leftChild[node]!;
       if (left >= 0) {
         const right: number = rightChild[node]!;
-        // The nearer child is looked at first, so it narrows the search.
-        if (away(left, x, y, z) <= away(right, x, y, z)) open.push(right, left);
-        else open.push(left, right);
+        const leftDist: number = away(left, x, y, z);
+        const rightDist: number = away(right, x, y, z);
+        const pushLeft: boolean = leftDist <= least;
+        const pushRight: boolean = rightDist <= least;
+        if (pushLeft && pushRight) {
+          if (top + 2 > openNodes.length) {
+            const nextCap: number = openNodes.length * 2;
+            const nextNodes: Int32Array = new Int32Array(nextCap);
+            nextNodes.set(openNodes);
+            openNodes = nextNodes;
+            const nextDists: Float64Array = new Float64Array(nextCap);
+            nextDists.set(openDists);
+            openDists = nextDists;
+          }
+          // The nearer child is looked at first, so it narrows the search.
+          if (leftDist <= rightDist) {
+            openNodes[top] = right;
+            openDists[top] = rightDist;
+            ++top;
+            openNodes[top] = left;
+            openDists[top] = leftDist;
+            ++top;
+          } else {
+            openNodes[top] = left;
+            openDists[top] = leftDist;
+            ++top;
+            openNodes[top] = right;
+            openDists[top] = rightDist;
+            ++top;
+          }
+        } else if (pushLeft) {
+          if (top + 1 > openNodes.length) {
+            const nextCap: number = openNodes.length * 2;
+            const nextNodes: Int32Array = new Int32Array(nextCap);
+            nextNodes.set(openNodes);
+            openNodes = nextNodes;
+            const nextDists: Float64Array = new Float64Array(nextCap);
+            nextDists.set(openDists);
+            openDists = nextDists;
+          }
+          openNodes[top] = left;
+          openDists[top] = leftDist;
+          ++top;
+        } else if (pushRight) {
+          if (top + 1 > openNodes.length) {
+            const nextCap: number = openNodes.length * 2;
+            const nextNodes: Int32Array = new Int32Array(nextCap);
+            nextNodes.set(openNodes);
+            openNodes = nextNodes;
+            const nextDists: Float64Array = new Float64Array(nextCap);
+            nextDists.set(openDists);
+            openDists = nextDists;
+          }
+          openNodes[top] = right;
+          openDists[top] = rightDist;
+          ++top;
+        }
         continue;
       }
-      for (let k: number = first[node]!; k < first[node]! + span[node]!; ++k) {
+      const start: number = first[node]!;
+      const end: number = start + span[node]!;
+      for (let k: number = start; k < end; ++k) {
         const at: number = 9 * k;
-        if (facing !== undefined && !shows(at, facing)) continue;
+        const ax: number = corner[at]!;
+        const ay: number = corner[at + 1]!;
+        const az: number = corner[at + 2]!;
+        const bx: number = corner[at + 3]!;
+        const by: number = corner[at + 4]!;
+        const bz: number = corner[at + 5]!;
+        const cx: number = corner[at + 6]!;
+        const cy: number = corner[at + 7]!;
+        const cz: number = corner[at + 8]!;
+        if (hasFacing) {
+          const ux: number = bx - ax;
+          const uy: number = by - ay;
+          const uz: number = bz - az;
+          const vx: number = cx - ax;
+          const vy: number = cy - ay;
+          const vz: number = cz - az;
+          const nx: number = uy * vz - uz * vy;
+          const ny: number = uz * vx - ux * vz;
+          const nz: number = ux * vy - uy * vx;
+          const length: number = hypotBinary64(nx, ny, nz);
+          if (!(length > 0 && nx * fnx + ny * fny + nz * fnz >= fcos * length))
+            continue;
+        }
         const squared: number = closestPointOnTriangle(
           x,
           y,
           z,
-          corner[at]!,
-          corner[at + 1]!,
-          corner[at + 2]!,
-          corner[at + 3]!,
-          corner[at + 4]!,
-          corner[at + 5]!,
-          corner[at + 6]!,
-          corner[at + 7]!,
-          corner[at + 8]!,
+          ax,
+          ay,
+          az,
+          bx,
+          by,
+          bz,
+          cx,
+          cy,
+          cz,
           weights,
         );
+        const tri: number = order[k]!;
         if (
           squared > least ||
-          (squared === least && found !== null && order[k]! > found.triangle)
+          (squared === least && bestTriangle !== -1 && tri > bestTriangle)
         )
           continue;
-        const [a, b, c]: Float64Array = weights;
         least = squared;
-        found = {
-          triangle: order[k]!,
-          weights: [a!, b!, c!],
-          point: [0, 1, 2].map(
-            (axis: number): number =>
-              a! * corner[at + axis]! +
-              b! * corner[at + 3 + axis]! +
-              c! * corner[at + 6 + axis]!,
-          ) as [number, number, number],
-          distance: Math.sqrt(squared),
-        };
+        bestTriangle = tri;
+        bestAt = at;
+        bestA = weights[0]!;
+        bestB = weights[1]!;
+        bestC = weights[2]!;
       }
     }
-    return found;
+    if (bestTriangle === -1) return null;
+    return {
+      triangle: bestTriangle,
+      weights: [bestA, bestB, bestC],
+      point: [
+        bestA * corner[bestAt]! +
+          bestB * corner[bestAt + 3]! +
+          bestC * corner[bestAt + 6]!,
+        bestA * corner[bestAt + 1]! +
+          bestB * corner[bestAt + 4]! +
+          bestC * corner[bestAt + 7]!,
+        bestA * corner[bestAt + 2]! +
+          bestB * corner[bestAt + 5]! +
+          bestC * corner[bestAt + 8]!,
+      ],
+      distance: Math.sqrt(least),
+    };
   };
 }

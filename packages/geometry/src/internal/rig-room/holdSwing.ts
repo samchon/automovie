@@ -1,9 +1,5 @@
-import type {
-  IAutoMovieRigJointBall,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieRigJointBall } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 import {
   atan2Binary64,
   cosBinary64,
@@ -13,11 +9,9 @@ import {
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { IBorderPlace } from "./IBorderPlace";
 import type { ISwingBounds } from "./ISwingBounds";
-import type { ISwingShare } from "./ISwingShare";
 import { placeAtBorder } from "./placeAtBorder";
 import { readBorderRow } from "./readBorderRow";
 import { swingAxis } from "./swingAxis";
-import { swingOf } from "./swingOf";
 
 /**
  * Bring a swing back onto the border of its ball when it lies beyond.
@@ -38,31 +32,38 @@ export function holdSwing(
   x: number,
   y: number,
 ): readonly [x: number, y: number] {
-  const { share }: ISwingShare = swingOf(ball, bounds, x, y);
-  if (share <= 1) return [x, y];
   const { border } = ball;
-  if (border === undefined) return [x / share, y / share];
-  const { first, second, out, azimuth }: IBorderPlace = placeAtBorder(
-    border,
-    swingAxis(ball, x, y).direction,
-  );
-  const angle: number = readBorderRow(border.rows, azimuth).most * DEG2RAD;
+  if (border === undefined) {
+    const a: number = x >= 0 ? bounds.x.most : -bounds.x.least;
+    const b: number = y >= 0 ? bounds.y.most : -bounds.y.least;
+    const share: number = hypotBinary64(a > 0 ? x / a : 0, b > 0 ? y / b : 0);
+    if (share <= 1) return [x, y];
+    return [x / share, y / share];
+  }
+  const { first, second, out, angle: currentAngle, azimuth }: IBorderPlace =
+    placeAtBorder(border, swingAxis(ball, x, y).direction);
+  const most: number = readBorderRow(border.rows, azimuth).most;
+  if (currentAngle / most <= 1) return [x, y];
+  const angle: number = most * DEG2RAD;
   // Opposite to the pole every way back is as long, and the azimuth 0 is taken.
-  const [toFirst, toSecond]: readonly [number, number] = out === 0
-    ? [1, 0]
-    : [first / out, second / out];
-  const outward: IAutoMovieVector3 = V.addScaled(
-    V.scale(border.from, toFirst),
-    V.cross(border.pole, border.from),
-    toSecond,
-  );
+  const toFirst: number = out === 0 ? 1 : first / out;
+  const toSecond: number = out === 0 ? 0 : second / out;
+  const px: number = border.pole.x;
+  const py: number = border.pole.y;
+  const pz: number = border.pole.z;
+  const fx: number = border.from.x;
+  const fy: number = border.from.y;
+  const fz: number = border.from.z;
+  const ox: number = fx * toFirst + (py * fz - pz * fy) * toSecond;
+  const oy: number = fy * toFirst + (pz * fx - px * fz) * toSecond;
+  const oz: number = fz * toFirst + (px * fy - py * fx) * toSecond;
+  const c: number = cosBinary64(angle);
+  const s: number = sinBinary64(angle);
   return swingToward(
     ball,
-    V.addScaled(
-      V.scale(border.pole, cosBinary64(angle)),
-      outward,
-      sinBinary64(angle),
-    ),
+    px * c + ox * s,
+    py * c + oy * s,
+    pz * c + oz * s,
     x,
     y,
   );
@@ -76,16 +77,26 @@ export function holdSwing(
  */
 function swingToward(
   { axis, side }: IAutoMovieRigJointBall,
-  direction: IAutoMovieVector3,
+  dx: number,
+  dy: number,
+  dz: number,
   x: number,
   y: number,
 ): readonly [number, number] {
-  const [first, second]: readonly [number, number] = [
-    -V.dot(direction, V.cross(axis, side)),
-    V.dot(direction, side),
-  ];
+  const ax: number = axis.x;
+  const ay: number = axis.y;
+  const az: number = axis.z;
+  const sx: number = side.x;
+  const sy: number = side.y;
+  const sz: number = side.z;
+  const first: number = -(
+    dx * (ay * sz - az * sy) +
+    dy * (az * sx - ax * sz) +
+    dz * (ax * sy - ay * sx)
+  );
+  const second: number = dx * sx + dy * sy + dz * sz;
   const out: number = hypotBinary64(first, second);
-  const along: number = V.dot(direction, axis);
+  const along: number = dx * ax + dy * ay + dz * az;
   if (out > 0) {
     const scale: number = atan2Binary64(out, along) / DEG2RAD / out;
     return [first * scale, second * scale];

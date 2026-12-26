@@ -33,10 +33,18 @@ function readFactor(
   at: number,
 ): number {
   if (!rows || rows.length === 0) return 1;
-  const next: number = rows.findIndex((row) => row.at > at);
+  const count: number = rows.length;
+  let next: number = -1;
+  for (let i: number = 0; i < count; ++i) {
+    if (rows[i]!.at > at) {
+      next = i;
+      break;
+    }
+  }
   if (next === 0) return rows[0]!.factor;
-  if (next < 0) return rows.at(-1)!.factor;
-  const [one, other] = [rows[next - 1]!, rows[next]!];
+  if (next < 0) return rows[count - 1]!.factor;
+  const one: IAutoMovieRigFactor = rows[next - 1]!;
+  const other: IAutoMovieRigFactor = rows[next]!;
   const share: number = (at - one.at) / (other.at - one.at);
   return one.factor + (other.factor - one.factor) * share;
 }

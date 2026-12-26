@@ -21,12 +21,12 @@ export function locateCurvePiece(
   passes: number = 1,
 ): ICurveSpot {
   const last: number = times.length - 1;
-  const begun = (begin: number): boolean =>
-    side === "left" ? begin < second : begin <= second;
-
-  if (!begun(times[0]!))
+  const isLeft: boolean = side === "left";
+  const firstTime: number = times[0]!;
+  if (isLeft ? !(firstTime < second) : !(firstTime <= second))
     return { piece: 0, pass: 0, seconds: 0, outside: true };
-  if (begun(curveKnotSecond(times, last, passes - 1)))
+  const lastTime: number = curveKnotSecond(times, last, passes - 1);
+  if (isLeft ? lastTime < second : lastTime <= second)
     return {
       piece: last - 1,
       pass: passes - 1,
@@ -36,19 +36,27 @@ export function locateCurvePiece(
 
   let pass: number = 0;
   if (passes > 1) {
-    const period: number = times[last]! - times[0]!;
-    pass = Math.floor((second - times[0]!) / period);
+    const period: number = times[last]! - firstTime;
+    pass = Math.floor((second - firstTime) / period);
     pass = Math.max(0, Math.min(passes - 1, pass));
-    while (pass < passes - 1 && begun(curveKnotSecond(times, 0, pass + 1)))
-      ++pass;
-    while (pass > 0 && !begun(curveKnotSecond(times, 0, pass))) --pass;
+    while (pass < passes - 1) {
+      const nextBegin: number = curveKnotSecond(times, 0, pass + 1);
+      if (isLeft ? nextBegin < second : nextBegin <= second) ++pass;
+      else break;
+    }
+    while (pass > 0) {
+      const curBegin: number = curveKnotSecond(times, 0, pass);
+      if (isLeft ? !(curBegin < second) : !(curBegin <= second)) --pass;
+      else break;
+    }
   }
 
   let low: number = 0;
   let high: number = last;
   while (high - low > 1) {
     const middle: number = (low + high) >> 1;
-    if (begun(curveKnotSecond(times, middle, pass))) low = middle;
+    const midTime: number = curveKnotSecond(times, middle, pass);
+    if (isLeft ? midTime < second : midTime <= second) low = middle;
     else high = middle;
   }
   return {

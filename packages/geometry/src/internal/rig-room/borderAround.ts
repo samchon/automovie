@@ -42,17 +42,28 @@ export function borderAround(
   const turned: number = reach < angle && angle + reach < 180
     ? asinBinary64(Math.min(1, sinBinary64(reach * DEG2RAD) / out)) / DEG2RAD
     : 180;
-  const seen: readonly number[] = [
-    ...[azimuth - turned, azimuth + turned].map((at) => readBorderRow(rows, positiveModulo(at, 360)).most),
-    ...rows.filter(({ at }) => Math.abs(positiveModulo(at - azimuth + 180, 360) - 180) <= turned).map((
-      { most },
-    ) => most),
-  ];
+  const lowEnd: number = readBorderRow(
+    rows,
+    positiveModulo(azimuth - turned, 360),
+  ).most;
+  const highEnd: number = readBorderRow(
+    rows,
+    positiveModulo(azimuth + turned, 360),
+  ).most;
+  let leastMost: number = Math.min(lowEnd, highEnd);
+  let greatestMost: number = Math.max(lowEnd, highEnd);
+  for (let i: number = 0; i < rows.length; ++i) {
+    const row = rows[i]!;
+    if (Math.abs(positiveModulo(row.at - azimuth + 180, 360) - 180) <= turned) {
+      if (row.most < leastMost) leastMost = row.most;
+      if (row.most > greatestMost) greatestMost = row.most;
+    }
+  }
   return {
     angle: {
       least: Math.max(0, angle - reach),
       most: Math.min(180, angle + reach),
     },
-    most: { least: Math.min(...seen), most: Math.max(...seen) },
+    most: { least: leastMost, most: greatestMost },
   };
 }
