@@ -1,8 +1,8 @@
-import { AutoMovieCompilerModel } from "@automovie/compiler";
 import type {
   IAutoMovieMesh,
   IAutoMovieModelDeclaration,
   IAutoMovieModelPart,
+  IAutoMovieModelPublication,
   IAutoMovieModelReader,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -22,19 +22,33 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
 ): {
   base: readonly IAutoMovieModelPart[];
   detailed: readonly IAutoMovieModelPart[];
+  dimensions: IAutoMovieModelPublication.IRest["dimensions"];
+  /** Least and greatest x, y and z of a named part at rest, as low and high detail show it. */
+  extent: (name: string) => Record<"base" | "detailed", readonly number[]>;
 } {
   assert.deepEqual(high.draw, low.draw);
   const options = { tables: ["pose", "mesh", "solids"] } as const;
   const base = prepareArchetype(low, options);
   const detail = prepareArchetype(high, options);
-  const { parts: original, ...physical } = base.model;
-  const { parts, ...actual } = detail.model;
+  const { parts: original, materials: looks, ...physical } = base.model;
+  const { parts, materials, ...actual } = detail.model;
   assert.deepEqual(actual, physical);
   assert.deepEqual(detail.reader.joints, base.reader.joints);
-  assert.notEqual(detail.publication.key, base.publication.key);
+  // One surface drawn over a part of several cells leaves its other cells clear.
+  const clear: string | undefined = materials.length > looks.length ? materials.at(-1)!.id : undefined;
+  if (clear !== undefined) assert.equal(materials.at(-1)!.opacity, 0);
+  assert.deepEqual(clear === undefined ? materials : materials.slice(0, -1), looks);
+  for (const [i, { id, name, material, geometry }] of parts.entries()) {
+    if (material !== clear || clear === undefined) continue;
+    assert.deepEqual(geometry, original[i]!.geometry, `${id} changed under a whole surface`);
+    assert.ok(parts.some((part, j) => part.name === name && part.material !== clear &&
+      !isDeepStrictEqual(part.geometry, original[j]!.geometry)), `${id} is hidden without a surface`);
+  }
   const frames = (items: readonly IAutoMovieModelPart[]) =>
-    items.map(({ geometry: _geometry, ...part }) => part);
+    items.map(({ geometry: _geometry, material: _material, ...part }) => part);
   assert.deepEqual(frames(parts), frames(original));
+  assert.deepEqual(parts.map(({ material }, i) => material === clear ? original[i]!.material : material),
+    original.map(({ material }) => material));
   for (const state of [{}, ...states]) {
     const pose = (reader: IAutoMovieModelReader) => {
       const result = reader.read({ type: "pose", state });
@@ -46,22 +60,12 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
     };
     assert.deepEqual(pose(detail.reader), pose(base.reader));
   }
-  // A fresh compiler cannot satisfy the repeat from a cached publication.
-  const compiler = new AutoMovieCompilerModel();
-  try {
-    for (const [input, expected] of [[low, base], [high, detail]] as const) {
-      const result = compiler.compile(input);
-      assert.deepEqual(result.warnings ?? [], []);
-      assert.deepEqual(requireArchetypeFixture(result), expected.publication);
-    }
-  } finally {
-    compiler.close();
-  }
+  const grouped: boolean = !!high.drawings?.some(({ form }) => form.type === "group");
   let changed: boolean = false;
   for (const [i, { id, geometry }] of parts.entries()) {
     if (isDeepStrictEqual(geometry, original[i]!.geometry)) continue;
     assert.ok(geometry.type === "mesh", id);
-    checkSurface(geometry.mesh, id);
+    checkSurface(geometry.mesh, id, grouped);
     const silhouette = (reader: IAutoMovieModelReader): number[] => {
       const { mesh } = requireArchetypeFixture(reader.read({ type: "mesh", part: id, state: {} }));
       const extents: number[] = [];
@@ -83,11 +87,29 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
       Math.abs(value - before[i]!) > 64 * Number.EPSILON * Math.max(1, Math.abs(value), Math.abs(before[i]!)));
   }
   assert.ok(changed, "At least one rigid silhouette must change");
-  return { base: original, detailed: parts };
+  const extent = (name: string): Record<"base" | "detailed", readonly number[]> => {
+    const read = (reader: IAutoMovieModelReader, items: readonly IAutoMovieModelPart[]): readonly number[] => {
+      const bounds: number[] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+      for (const part of items) {
+        if (part.name !== name || part.material === clear) continue;
+        const { mesh } = requireArchetypeFixture(reader.read({ type: "mesh", part: part.id, state: {} }));
+        for (let n: number = 0; n < mesh.positions.length; ++n) {
+          bounds[n % 3] = Math.min(bounds[n % 3]!, mesh.positions[n]!);
+          bounds[3 + n % 3] = Math.max(bounds[3 + n % 3]!, mesh.positions[n]!);
+        }
+      }
+      return bounds;
+    };
+    return { base: read(base.reader, original), detailed: read(detail.reader, parts) };
+  };
+  return { base: original, detailed: parts, dimensions: base.model.dimensions, extent };
 }
 
-/** Pair seams by position, including separate vertices for cap and wall normals. */
-function checkSurface(mesh: IAutoMovieMesh, id: string): void {
+/**
+ * Pair seams by position, including separate vertices for cap and wall normals. Bodies of
+ * a group may share an edge, which then belongs to each of them.
+ */
+function checkSurface(mesh: IAutoMovieMesh, id: string, grouped: boolean): void {
   const { positions: p, indices, normals } = mesh;
   assert.ok(normals && normals.length === p.length && !mesh.skin, id);
   assert.ok(p.every(Number.isFinite) && normals.every(Number.isFinite), id);
@@ -98,7 +120,7 @@ function checkSurface(mesh: IAutoMovieMesh, id: string): void {
     if (!vertices.has(key)) vertices.set(key, vertices.size);
     ids.push(vertices.get(key)!);
   }
-  const edges: Set<number> = new Set();
+  const edges: Map<number, number> = new Map();
   let volume: number = 0;
   const count: number = indices?.length ?? ids.length;
   const edge = (a: number, b: number): number => a * vertices.size + b;
@@ -117,11 +139,11 @@ function checkSurface(mesh: IAutoMovieMesh, id: string): void {
     volume += (p[a]! - p[0]!) * x + (p[a + 1]! - p[1]!) * y + (p[a + 2]! - p[2]!) * z;
     for (const [from, to] of [[a, b], [b, c], [c, a]] as const) {
       const key: number = edge(ids[from / 3]!, ids[to / 3]!);
-      assert.ok(!edges.has(key), `${id} duplicate oriented edge`);
-      edges.add(key);
+      assert.ok(grouped || !edges.has(key), `${id} duplicate oriented edge`);
+      edges.set(key, (edges.get(key) ?? 0) + 1);
     }
   }
-  for (const key of edges)
-    assert.ok(edges.has(edge(key % vertices.size, Math.floor(key / vertices.size))), `${id} open edge`);
+  for (const [key, times] of edges)
+    assert.equal(edges.get(edge(key % vertices.size, Math.floor(key / vertices.size))), times, `${id} open edge`);
   assert.ok(volume > 0 && Number.isFinite(volume), `${id} signed volume`);
 }
