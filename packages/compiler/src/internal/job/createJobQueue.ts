@@ -61,7 +61,7 @@ export function createJobQueue(
         return failure("stale", "The session closed during the read of the store.");
       if (!replace && stored && stored.size === stored.bytes.length && stored.size <= maximumBytes)
         return decide({
-          product: { identity, bytes: new Uint8Array(stored.bytes) },
+          product: { identity, bytes: stored.bytes },
           source: "stored",
           generation: stored.generation,
         }, "stored");
@@ -83,7 +83,7 @@ export function createJobQueue(
       if (result.bytes.length > maximumBytes)
         return failure("result", `The result holds ${result.bytes.length} bytes, and at most ${maximumBytes} are accepted.`);
       return decide({
-        product: { identity, bytes: new Uint8Array(result.bytes) },
+        product: { identity, bytes: result.bytes },
         source: "fresh",
         generation: expected,
       }, "job");
@@ -92,10 +92,10 @@ export function createJobQueue(
       candidate: IJobOffer,
       origin: "stored" | "job" | "shared",
     ): ReturnType<AutoMovieCompiler["runJob"]> {
-      // A verifier can refuse or throw without consuming another caller's bytes.
+      // A verifier can refuse or throw, and another caller is still offered the same bytes.
       offered = candidate;
       const { product }: IJobOffer = candidate;
-      const refused: string | null = await request.verify(product.bytes.slice());
+      const refused: string | null = await request.verify(product.bytes);
       if (stale()) {
         offered = undefined;
         return failure("stale", `The session closed while verifying the ${origin} result.`);
@@ -111,7 +111,7 @@ export function createJobQueue(
       try {
         const accepted: boolean = await storage.store({
           address,
-          // A store may keep them, because every verifier and caller gets a copy.
+          // A store may keep them, because a verifier only reads and every caller gets a copy.
           bytes: product.bytes,
           expected: candidate.generation,
         });
@@ -135,7 +135,7 @@ export function createJobQueue(
       ? prior
       : undefined;
     if (share && share.verify === request.verify)
-      return structuredClone(await share.work);
+      return handOut(await share.work);
     async function join(previous: IPendingJob): ReturnType<AutoMovieCompiler["runJob"]> {
       try {
         await previous.work;
@@ -155,10 +155,19 @@ export function createJobQueue(
       get offered(): IJobOffer | undefined { return offered; },
     });
     try {
-      return structuredClone(await work);
+      return handOut(await work);
     } finally {
       if (queue.get(address)?.work === work) queue.delete(address);
       if (queue.size === 0) queues.delete(storage);
     }
   };
+}
+
+/** Give one caller a result of its own. The bytes can be a view into a larger buffer, of which only they are copied. */
+function handOut(
+  result: Awaited<ReturnType<AutoMovieCompiler["runJob"]>>,
+): Awaited<ReturnType<AutoMovieCompiler["runJob"]>> {
+  if (!result.success) return structuredClone(result);
+  const { value } = result;
+  return { ...result, value: { ...value, bytes: new Uint8Array(value.bytes) } };
 }
