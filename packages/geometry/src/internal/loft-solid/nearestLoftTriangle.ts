@@ -1,5 +1,6 @@
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolid } from "./ILoftSolid";
+import { refineLoftBoxDistance } from "./refineLoftBoxDistance";
 
 interface INearestScratch {
   readonly stack: Int32Array;
@@ -98,7 +99,7 @@ export function nearestLoftTriangle(
         if (slabs !== undefined) {
           const s: number = 5 * leaf;
           if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
-            leafDist = refineSlabBound(slabs, s, x, y, z, leafDist);
+            leafDist = refineLoftBoxDistance(slabs, s, bounds, leaf, x, y, z, leafDist, best);
             if (leafDist >= limit2 || leafDist > best) continue;
           }
         }
@@ -133,7 +134,7 @@ export function nearestLoftTriangle(
       if (nodeDist < limit2 && nodeDist <= best && slabs !== undefined) {
         const s: number = 5 * root;
         if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0)
-          nodeDist = refineSlabBound(slabs, s, x, y, z, nodeDist);
+          nodeDist = refineLoftBoxDistance(slabs, s, bounds, root, x, y, z, nodeDist, best);
       }
       if (nodeDist < limit2 && nodeDist <= best) {
         let node: number = root;
@@ -147,7 +148,7 @@ export function nearestLoftTriangle(
             if (hitOne && slabs !== undefined) {
               const s: number = 5 * first;
               if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
-                one = refineSlabBound(slabs, s, x, y, z, one);
+                one = refineLoftBoxDistance(slabs, s, bounds, first, x, y, z, one, best);
                 hitOne = one < limit2 && one <= best;
               }
             }
@@ -156,7 +157,7 @@ export function nearestLoftTriangle(
             if (hitTwo && slabs !== undefined) {
               const s: number = 5 * second;
               if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
-                two = refineSlabBound(slabs, s, x, y, z, two);
+                two = refineLoftBoxDistance(slabs, s, bounds, second, x, y, z, two, best);
                 hitTwo = two < limit2 && two <= best;
               }
             }
@@ -248,39 +249,6 @@ function boxDistSq(
   const hz: number = bounds[k + 5]!;
   const dz: number = z < lz ? lz - z : z > hz ? z - hz : 0;
   return dx * dx + dy * dy + dz * dz;
-}
-
-/**
- * Refine an AABB lower bound with a conservative oriented slab bound when
- * `node` has a coherent thin sloped slab (`slabs[s..s+2]` already non-zero).
- */
-function refineSlabBound(
-  slabs: Float64Array,
-  s: number,
-  x: number,
-  y: number,
-  z: number,
-  aabbDist: number,
-): number {
-  const ux: number = slabs[s]!;
-  const uy: number = slabs[s + 1]!;
-  const uz: number = slabs[s + 2]!;
-  const qx: number = ux * x;
-  const qy: number = uy * y;
-  const qz: number = uz * z;
-  const qDot: number = qx + qy + qz;
-  const lo: number = slabs[s + 3]!;
-  const hi: number = slabs[s + 4]!;
-  const rawGap: number = lo > qDot ? lo - qDot : qDot > hi ? qDot - hi : 0;
-  if (!(rawGap > 0) || rawGap * rawGap <= aabbDist) return aabbDist;
-  const qErr: number =
-    8 * Number.EPSILON * (Math.abs(qx) + Math.abs(qy) + Math.abs(qz)) +
-    Number.MIN_VALUE;
-  const gap: number = rawGap - qErr;
-  if (!(gap > 0) || !Number.isFinite(gap)) return aabbDist;
-  const slabDist: number = gap * gap * (1 - 4 * Number.EPSILON);
-  if (!Number.isFinite(slabDist)) return aabbDist;
-  return slabDist > aabbDist ? slabDist : aabbDist;
 }
 
 /**

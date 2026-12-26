@@ -64,6 +64,8 @@ export function meshBoneHeat(
   });
   const origin: [number, number, number] = [0, 0, 0];
   const direction: [number, number, number] = [0, 0, 0];
+  let rayVertex: number = -1;
+  let visible: boolean = false;
   return boneHeat({
     vertices,
     triangles: indices,
@@ -79,11 +81,21 @@ export function meshBoneHeat(
       if (lenSq <= twiceTolSq) return true;
       if (wx * facing[p]! + wy * facing[p + 1]! + wz * facing[p + 2]! > 0)
         return false;
+      // Bars meeting at a joint can produce a run of identical rays. Each
+      // bone still gets its own vote, but the mesh is crossed once per run.
+      if (
+        rayVertex === i &&
+        Object.is(direction[0], wx) &&
+        Object.is(direction[1], wy) &&
+        Object.is(direction[2], wz)
+      ) return visible;
       const length: number = Math.sqrt(lenSq);
       // The triangles at the vertex are met at its own place, which counts for none.
+      rayVertex = i;
       origin[0] = fx; origin[1] = fy; origin[2] = fz;
       direction[0] = wx; direction[1] = wy; direction[2] = wz;
-      return !caster.blocked(origin, direction, length - tolerance, tolerance);
+      visible = !caster.blocked(origin, direction, length - tolerance, tolerance);
+      return visible;
     },
   });
 }

@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieGeometrySkinning } from "../../skinning/AutoMovieGeometrySkinning";
 import { createMeshRayCaster } from "../mesh-ray-query/createMeshRayCaster";
+import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
 import { boneHeat } from "./boneHeat";
 
 /** Simple closed tetrahedron mesh with two disjoint option. */
@@ -240,6 +241,34 @@ describe("boneHeat", () => {
     assert.ok(blockedCalls > 0, "expected prebuilt rayCaster.blocked to be invoked");
     assert.deepEqual(reused.blind, direct.blind);
     assert.deepEqual(reused.weights, direct.weights);
+  });
+
+  test("a shared endpoint casts one ray per vertex and keeps each bone's heat", () => {
+    const { vertices, triangles } = tetrahedron();
+    const mesh = { positions: vertices.flatMap(({ x, y, z }) => [x, y, z]), indices: triangles };
+    const joint: IAutoMovieVector3 = { x: 0.5, y: 0.375, z: 0.25 };
+    const next: IAutoMovieVector3 = { ...joint, x: joint.x + Number.EPSILON };
+    const run = (last: IAutoMovieVector3, blocked: boolean): number => {
+      let rays: number = 0;
+      const bones: [IAutoMovieVector3, IAutoMovieVector3][][] = [
+        [[joint, joint]], [[joint, joint]], [[last, last]],
+      ];
+      const actual = AutoMovieGeometrySkinning.weighBones(mesh, bones, undefined, undefined, {
+        blocked: (): boolean => {
+          ++rays;
+          return blocked;
+        },
+      });
+      const reference = boneHeat({
+        vertices, triangles, bones, tolerance: meshWeldDistance(mesh.positions), sees: () => !blocked,
+      });
+      assert.deepEqual(actual, reference);
+      return rays;
+    };
+    for (const blocked of [false, true]) {
+      assert.equal(run(joint, blocked), vertices.length);
+      assert.equal(run(next, blocked), 2 * vertices.length);
+    }
   });
 
   test("ignores collinear 1-ULP zero-area sliver triangles without exploding cotangent weights", () => {

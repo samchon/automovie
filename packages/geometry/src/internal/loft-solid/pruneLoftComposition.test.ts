@@ -12,6 +12,7 @@ import { contourLoftComposition } from "./contourLoftComposition";
 import { crossLoftSolid } from "./crossLoftSolid";
 import { measureLoftFold } from "./measureLoftFold";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
+import { nearestLoftTrianglePacket } from "./nearestLoftTrianglePacket";
 import { prepareLoftNodeSlabs } from "./prepareLoftNodeSlabs";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { prepareLoftTriangleCoeffs } from "./prepareLoftTriangleCoeffs";
@@ -678,6 +679,25 @@ describe("pruneLoftComposition", () => {
     expect(boundLoftSolid(slopedSolid, 0, 3.5, -0.5, 2)).toBe(0);
     expect(nearestLoftTriangle({ solid: slopedSolid, root: 0 }, 3.5, -0.5, 2, 1.0, hit)).toBe(-1);
     expect(coeffReads).toBe(0);
+
+    // The slab alone gives 4.5 and the box alone gives 4. The projection
+    // lies two units beyond the end of the patch, so the squared gap is 8.5.
+    const part: ILoftComposition.IPart = {
+      type: "part", solid: slopedSolid, root: 0, name: "plane", frame: null,
+    };
+    expect(nearestLoftTriangle(part, 3.5, -0.5, 6, 2.5, hit)).toBe(-1);
+    const ids: Int32Array = new Int32Array(2);
+    const distances: Float64Array = new Float64Array(2);
+    nearestLoftTrianglePacket(
+      part, [3.5, 0.5], [-0.5, -3.5], [6, -2], [2.5, 2.5], 2,
+      ids, distances, new Float64Array(2), new Float64Array(2),
+    );
+    expect(Array.from(ids)).toEqual([-1, -1]);
+    expect(coeffReads).toBe(0);
+    expect(nearestLoftTriangle(part, 3.5, -0.5, 6, 3, hit)).toBe(1);
+    expect(hit[0]).toBe(8.5);
+    expect(coeffReads).toBeGreaterThan(0);
+    coeffReads = 0;
 
     // Without oriented slabs, AABB-only traversal must measure the triangles inside the AABB.
     const { nodeSlabs: _noSlabs, ...unslabbbed } = slopedSolid;
