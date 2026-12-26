@@ -1,7 +1,7 @@
 import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
 import { weldDistance } from "../mesh-topology/weldDistance";
-import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
+import { perpendicularFrame } from "../rigid-transforms/perpendicularFrame";
 import { addScaled, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
 import type { ILineContact } from "./ILineContact";
 import type { ILineStop } from "./ILineStop";

@@ -6,7 +6,7 @@ import type {
 
 import { radialDirections } from "../model-form/radialDirections";
 import { roundSegments } from "../model-form/roundSegments";
-import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
+import { perpendicularFrame } from "../rigid-transforms/perpendicularFrame";
 import { rotateVector } from "../rotation/quaternion";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
 import {

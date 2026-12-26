@@ -1,7 +1,7 @@
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
 import { roundSegments } from "../model-form/roundSegments";
-import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
+import { perpendicularFrame } from "../rigid-transforms/perpendicularFrame";
 import { rotateVector } from "../rotation/quaternion";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
 import { add, addScaled, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";

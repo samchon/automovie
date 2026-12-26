@@ -4,10 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { perpendicularFrame } from "../../planting-growth/perpendicularFrame";
 import { quaternionFromBasis } from "../../rotation/rotationOperations/quaternionFromBasis";
 import { normalizeSurfaceFrame } from "../../surface-placement/normalizeSurfaceFrame";
 import { normalize } from "../../vectors/vector3/normalize";
+import { perpendicularFrame } from "../perpendicularFrame";
 import { of } from "./of";
 
 /**
