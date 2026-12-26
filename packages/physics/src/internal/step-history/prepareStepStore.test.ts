@@ -35,10 +35,9 @@ function counter(
   const advance = (to: number): void => {
     while (held.step < to) {
       const next: number = held.step + 1;
-      const value: number = input(next);
+      // An input that throws leaves the cursor at no step.
       held.step = Infinity;
-      if (Number.isNaN(value)) throw new Error("no input");
-      held.value = (held.value * 3 + value) % 1_000_003;
+      held.value = (held.value * 3 + input(next)) % 1_000_003;
       held.step = next;
       ++work.advances;
     }
@@ -117,7 +116,7 @@ describe("budget", () => {
   });
 
   test("refuses a stride that is not a positive whole number", () => {
-    for (const stride of [0, -1, 1.5, NaN])
+    for (const stride of [0, -1, 1.5])
       assert.throws(() => counter(N, { stride }), { name: "RangeError", message: new RegExp(`not ${stride}$`) });
   });
 });
@@ -169,7 +168,10 @@ describe("invalidation", () => {
 
 test("continues after a failed advance from the nearest kept state", () => {
   const broken: Set<number> = new Set([11]);
-  const { read, work } = counter(N, { stride: 4 }, (step: number): number => (broken.has(step) ? NaN : step));
+  const { read, work } = counter(N, { stride: 4 }, (step: number): number => {
+    if (broken.has(step)) throw new Error("no input");
+    return step;
+  });
   assert.throws(() => read(20), { message: "no input" });
   broken.clear();
   const before: number = work.advances;

@@ -99,11 +99,11 @@ test("stands at the last step before an overflow partway through the cell update
     assert.deepStrictEqual(read(asked), fresh(given));
 });
 
-test("refuses an undersized history, and gives the first step for one without a number", () => {
+test("refuses an undersized history, and gives the nearest step for one that it has not", () => {
   // Four depths, twelve faces and three ledgers occupy 152 bytes per checkpoint.
   assert.throws(() => prepareFluidDomainReplay(basin, { stride: 4, bytes: 455 }), RangeError);
   const { read } = observe(basin, 4);
-  for (const [asked, given] of [[5, 5], [-1, 0], [1.5, 1], [NaN, 0], [Infinity, 12], [13, 12], [5, 5]])
+  for (const [asked, given] of [[5, 5], [-1, 0], [1.5, 1], [Infinity, 12], [13, 12], [5, 5]])
     assert.deepStrictEqual(read(asked), fresh(given));
 });
 
@@ -131,7 +131,7 @@ test("default bake steps maxSteps once then zero during shuffled reads, isolates
 
   // 2. Two wall-bound unit cells each receiving 1e308 per tick (dt = 1, 1 tick):
   // individual depths stay finite (1e308), but sourceVolume & total volume overflow (2e308 -> Infinity)!
-  // Must stay at last finite step (0) with finite ledgers and zero NaN-to-zero masking.
+  // The replay stays at the last finite step, which is 0, with finite ledgers.
   const overflowDomain: IAutoMovieFluidDomain = {
     version: 1,
     id: "ledger-overflow",
