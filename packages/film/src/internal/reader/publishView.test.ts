@@ -20,6 +20,8 @@ test("detaches the shared camera and shot tables, and hands on the motion as it 
   };
   const output: IAutoMovieFilmView = publishView(view, 0.5);
   assert.equal(output.staged, view.staged);
+  // What stands in the scene is lent, however large it is.
+  for (const key of ["draws", "flames", "practicalSurfaces", "surfaceGraphics", "fonts"] as const) assert.equal(output[key], view[key]);
   assert.notEqual(output.camera.position, view.camera.position);
   assert.notEqual(output.settings, view.settings);
   assert.equal(view.shotSecond, 1);
