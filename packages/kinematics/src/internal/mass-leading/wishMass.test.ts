@@ -1,6 +1,7 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieDirections,
+  IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieRig,
   IAutoMovieStaging,
@@ -174,6 +175,52 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
       near(heights[0]!, loweredCentreY(0), TRIAL_SETTING.tolerance.distance, y.type);
     }
     assert.deepEqual(heightsOf({ type: "kept", at: atMoment("on") }), []);
+  });
+
+  test("a landing wants the mass where its solved pose has the root, though the movement before stood beside it", (): void => {
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING, id: "posed-landing", end: atMoment("end"),
+      bodies: [
+        placeGround(),
+        placeBody("post", createPostRig(), { place: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("off", 0.3), momentAt("on", 0.7), momentAt("end", 1),
+        meetAt("before", spanOf(atMoment("begin"), atMoment("off")), onBody("ground", "floor"), onBody("post", "sole")),
+        meetAt("after", spanOf(atMoment("on")), onBody("ground", "floor"), onBody("post", "sole")),
+      ],
+    };
+    withTimed(staging, (timed) => {
+      const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === POST));
+      const first: IMovement = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+      const group = valueOf(findMassGroups(timed, first.pieces, step, askLed(timed, step), first.outside)).groups.find(
+        ({ body }) => body === POST,
+      )!;
+      const pose: IAutoMovieResolvedPose = {
+        bodies: [{ body: POST, root: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation }, values: Float64Array.of(0), velocity: null, rates: null }],
+      };
+      const laid = [{ body: POST, root: true, coordinates: Int32Array.of(0) }];
+      const target: IPosedTarget = {
+        second: 0.7, statements: [timed.staging.statements.findIndex(({ statement }) => statement.type === "relation" && statement.id === "after")],
+        open: laid, roots: [POST], laid, knot: { second: 0.7, pose, asked: [], parts: [] }, near: pose, starts: () => "rest",
+      };
+      // The ankle keeps the sole at its place under a root that stands 1 mm beside that of the pose.
+      const bend: number = (Math.asin(0.01) * 180) / Math.PI;
+      const place = (sign: number): readonly IAutoMovieResolvedPieces[] => first.pieces.map((one) => (one.body === POST
+        ? {
+            ...one,
+            place: { kind: "place", width: 3, times: Float64Array.of(one.interval.start, one.interval.end), coefficients: Float64Array.of(0, 0, 0, 0, 0.1, 0, 0, 0, sign * 0.001, 0, 0, 0) },
+            coordinates: [null], still: Float64Array.of(sign * bend),
+          }
+        : one));
+      for (const sign of [1, -1]) {
+        const wish = valueOf(wishMass(timed, place(sign), group, [target])).filter(({ second }) => second === 0.7).flatMap(({ along }) => along).find(
+          ({ direction }) => Math.abs(direction.z) > 0.5,
+        )!;
+        // Only the foot of 1 kg of 10 lies aside, with its middle 0.05 m below the ankle.
+        near(Math.abs(wish.direction.z * wish.place), 0.00005, 1e-5, `root ${sign} mm aside`);
+      }
+    });
   });
 
   test("a contact beside a mass goal leaves its open directions free", (): void => {

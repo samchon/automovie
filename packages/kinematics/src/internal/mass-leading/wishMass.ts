@@ -25,6 +25,7 @@ import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import { findPieces } from "../pose-joining/findPieces";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { linkFrame } from "../staging-reporting/linkFrame";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import { approachOf } from "../target-solving/approachOf";
 import type { IMassGroup } from "./IMassGroup";
@@ -288,9 +289,9 @@ export function wishMass(
           () => !covered.some((axis) => Math.abs(AutoMovieGeometryVector3.dot(axis, up)) > DEPENDENT),
         );
         if (axes.length === 0) continue;
-        const posed: boolean = targets.some((one) =>
+        const posed: IAutoMovieVector3 | null = targets.find((one) =>
           one.second === second && one.laid.some((part) => part.body === body && part.root),
-        );
+        )?.knot.pose.bodies.find((one) => one.body === body)?.root.position ?? null;
         const placed = overSupport(phase, second, landing ? "right" : "left", axes, base.value.centre, posed);
         if (!placed.success) return placed;
         if (placed.value.length > 0)
@@ -309,6 +310,8 @@ export function wishMass(
    * Prefer the original clearance above a support. At a terminal catch with
    * no further destination, its translation also supplies the travel.
    * Only directions fixed by the contact count, in the axes of its first frame.
+   *
+   * @param posed Where the root is in the solved pose of that second, which meets the contacts already, or `null`.
    */
   function overSupport(
     phase: IMassGroup.IPhase,
@@ -316,7 +319,7 @@ export function wishMass(
     side: AutoMovieCompilerSide,
     axes: readonly IAutoMovieVector3[],
     centre: IAutoMovieVector3,
-    posed: boolean,
+    posed: IAutoMovieVector3 | null,
   ): IAutoMovieStagingResult<IWish["along"]> {
     const contacts: NonNullable<ReturnType<typeof supportAnchor>["value"]>[] = [];
     for (const { at: { relation } } of phase.contacts) {
@@ -327,16 +330,17 @@ export function wishMass(
     if (contacts.length === 0) return { success: true, value: [] };
     const sites = contacts.map((one) => one.own);
     const frames = contacts.map((one) => one.anchor);
-    const anchors = frameMotion(timed, pieces, posed ? [...frames, ...sites] : frames, second, side);
+    const anchors = frameMotion(timed, pieces, posed ? [...frames, ...sites, linkFrame(body, 0)] : frames, second, side);
     if (!anchors.success) return anchors;
     // A laid root carries the actual joints, including those that its target
-    // did not ask to move. Before it is laid only the start is known.
+    // did not ask to move. Its own place is that of the target, because the
+    // movement goes where the mass went before. Before it is laid only the start is known.
     let own: readonly IMoving[];
     if (posed) {
       own = anchors.value.slice(frames.length);
       const mass = massOver(timed, pieces, [body])(second, side);
       if (!mass.success) return mass;
-      centre = mass.value.centre;
+      centre = AutoMovieGeometryVector3.add(posed, AutoMovieGeometryVector3.subtract(mass.value.centre, own.at(-1)!.at.position));
     } else {
       const placed = frameMotion(timed, pieces, sites, start, "right");
       if (!placed.success) return placed;
@@ -349,7 +353,7 @@ export function wishMass(
       const shift = AutoMovieGeometryVector3.subtract(anchor.position, site.at.position);
       for (const [i, direction] of axes.entries()) {
         if (!anchor.holds(direction)) continue;
-        amounts[i]!.sum += AutoMovieGeometryVector3.dot(direction, shift);
+        if (!posed) amounts[i]!.sum += AutoMovieGeometryVector3.dot(direction, shift);
         ++amounts[i]!.count;
       }
     }
