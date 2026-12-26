@@ -31,6 +31,7 @@ import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 import { preparePyramidSeparation } from "./preparePyramidSeparation";
 import { prepareRoundSupport } from "./prepareRoundSupport";
+import { prepareWeightSpread } from "./prepareWeightSpread";
 
 /** Rounding of a place that comes from a few products. */
 const ROUNDING: number = 64 * Number.EPSILON;
@@ -99,7 +100,8 @@ export function prepareBearingReader(
     ({ corners }, index) =>
       corners.map((corner) => ({ ...corner, bearers: [index] })),
   );
-  const near: number = ROUNDING * Math.max(...places.map(V.length));
+  const reaches: readonly number[] = places.map(V.length);
+  const near: number = ROUNDING * Math.max(...reaches);
   const height: number = places[0]!.y;
   const plain: boolean = fall > 0 && places.every(({ y }) => Math.abs(y - height) <= near) &&
     fixed.every(isPlainContact);
@@ -245,6 +247,8 @@ export function prepareBearingReader(
     fixedRound ??= prepareRoundSupport(fixed, tolerance, false);
     return fixedRound(question);
   }
+  /** The greatest turns of the regions, prepared where a load first turns. */
+  const spreads: Map<ILoadRegion, ReturnType<typeof prepareWeightSpread>> = new Map();
   let cachedAsk: {
     readonly fx: number;
     readonly fy: number;
@@ -273,13 +277,15 @@ export function prepareBearingReader(
       const turned: IBearingQuestion["contacts"] = frame === level ? fixed : turnContacts(frame);
       const line: Vector = frame.enter(V.add(about, shift));
       const centre: Vector = frame.enter(about);
-      const askNear: number = ROUNDING *
-        Math.max(
-          V.length(centre),
-          ...turned.flatMap(({ corners }) =>
-            corners.map((c) => V.length(c) + V.distance(c, centre)),
-          ),
-        );
+      let furthest: number = V.length(centre);
+      if (turned === fixed)
+        places.forEach((corner, index) => {
+          furthest = Math.max(furthest, reaches[index]! + V.distance(corner, centre));
+        });
+      else
+        for (const { corners } of turned)
+          for (const corner of corners) furthest = Math.max(furthest, V.length(corner) + V.distance(corner, centre));
+      const askNear: number = ROUNDING * furthest;
       if (
         cachedAsk !== null &&
         (cachedAsk.fromFlat || cachedAsk.exact === exact) &&
@@ -427,12 +433,9 @@ export function prepareBearingReader(
             if (twist === 0)
               return { success: true, value: reserve.reserve };
             if (reserve.reserve > 0 && sub.wide > 0) {
-              const arms: readonly ILevelPoint[] = sub.region.corners.map(
-                ({ x: cx, z: cz }) => ({ x: cx - place.x, z: cz - place.z }),
-              );
               const held: number =
                 ((sub.minRough * push.y - lean) / sub.wide) *
-                spreadWeight(arms);
+                spreadOver(sub.region, place);
               if (twist < held)
                 return {
                   success: true,
@@ -489,16 +492,18 @@ export function prepareBearingReader(
 
   /** A turn about the upright through a place that friction can always hold, newton metres. */
   function turnMost(
-    { corners }: ILoadRegion,
+    held: ILoadRegion,
     place: ILevelPoint,
     push: number,
     lean: number,
   ): number {
-    const arms: readonly ILevelPoint[] = corners.map(({ x, z }) => ({
-      x: x - place.x,
-      z: z - place.z,
-    }));
-    return ((minRough * push - lean) / wide) * spreadWeight(arms);
+    return ((minRough * push - lean) / wide) * spreadOver(held, place);
+  }
+
+  function spreadOver(held: ILoadRegion, place: ILevelPoint): number {
+    const spread: ReturnType<typeof prepareWeightSpread> = spreads.get(held) ?? prepareWeightSpread(held.corners);
+    spreads.set(held, spread);
+    return spread(place);
   }
   return { read };
 }
@@ -516,32 +521,4 @@ function isBoundedSupportSolver(
     candidate.project !== undefined &&
     candidate.search !== undefined
   );
-}
-
-/**
- * The greatest mean squared distance that parts of a weight on corners can have from the
- * place that they have in the mean, which is the origin here.
- *
- * Three corners around the place are enough, so all such triangles are compared.
- */
-function spreadWeight(arms: readonly ILevelPoint[]): number {
-  let most: number = 0;
-  for (const [i, a] of arms.entries())
-    for (const [j, b] of arms.slice(i + 1).entries())
-      for (const c of arms.slice(i + j + 2)) {
-        const whole: number = (b.x -
-          a.x) * (c.z -
-          a.z) -
-          (b.z -
-          a.z) * (c.x -
-          a.x);
-        if (whole === 0) continue;
-        const parts: readonly number[] = [b.x * c.z - b.z * c.x, c.x * a.z - c.z * a.x, a.x * b.z - a.z * b.x].map(
-          (part) => part / whole,
-        );
-        if (parts.some((part) => part < 0)) continue;
-        most =
-          Math.max(most, [a, b, c].reduce((sum, { x, z }, index) => sum + parts[index]! * (x * x + z * z), 0));
-      }
-  return most;
 }
