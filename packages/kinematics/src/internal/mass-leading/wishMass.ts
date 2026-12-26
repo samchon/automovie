@@ -298,10 +298,12 @@ export function wishMass(
     centre: IAutoMovieVector3,
     posed: boolean,
   ): IAutoMovieStagingResult<IWish["along"]> {
-    const contacts = phase.contacts.flatMap(({ at: { relation } }) => {
-      const support = supportAnchor(staging, body, relation);
-      return support ? [support] : [];
-    });
+    const contacts: NonNullable<ReturnType<typeof supportAnchor>["value"]>[] = [];
+    for (const { at: { relation } } of phase.contacts) {
+      const support = supportAnchor(timed, pieces, body, relation, start);
+      if (!support.success) return support;
+      if (support.value) contacts.push(support.value);
+    }
     if (contacts.length === 0) return { success: true, value: [] };
     const sites = contacts.map((one) => one.own);
     const frames = contacts.map((one) => one.anchor);
@@ -323,7 +325,7 @@ export function wishMass(
     const amounts = axes.map(() => ({ sum: 0, count: 0 }));
     for (const [index, support] of contacts.entries()) {
       const site = own[index]!;
-      const anchor = support.read(site, anchors.value[index]!);
+      const anchor = support.read([anchors.value[index]!, site]);
       const shift = AutoMovieGeometryVector3.subtract(anchor.position, site.at.position);
       for (const [i, direction] of axes.entries()) {
         if (!anchor.holds(direction)) continue;

@@ -142,6 +142,40 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
     });
   }
 
+  test("a landing height kept from the start places the mass like the stated one, and one kept from the landing does not", (): void => {
+    // The sole starts 5 cm below the plane over which the landing measures its height.
+    const plane = offsetFrom(onBody("ground", "floor"), { x: 0, y: 0.05, z: 0 });
+    const heightsOf = (y: NonNullable<IAutoMovieDirections["y"]>): readonly number[] => withTimed({
+      ...TRIAL_SETTING, id: "kept-height", end: atMoment("end"),
+      bodies: [
+        placeGround(),
+        placeBody("post", createPostRig(), { place: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("off", 0.3), momentAt("on", 0.7), momentAt("end", 1),
+        meetAt("before", spanOf(atMoment("begin"), atMoment("off")), onBody("ground", "floor"), onBody("post", "sole")),
+        meetAt("after", spanOf(atMoment("on")), plane, onBody("post", "sole"), { hold: { y } }),
+      ],
+    }, (timed) => {
+      const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === POST));
+      const first: IMovement = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+      const group = valueOf(findMassGroups(timed, first.pieces, step, askLed(timed, step), first.outside)).groups.find(
+        ({ body }) => body === POST,
+      )!;
+      return valueOf(wishMass(timed, first.pieces, group, []))
+        .filter(({ second }) => second === 0.7)
+        .flatMap(({ along }) => along)
+        .filter(({ direction }) => Math.abs(direction.y) > 0.5)
+        .map(({ direction, place }) => direction.y * place);
+    });
+    for (const y of [{ type: "held", value: -0.05 }, { type: "kept", at: atMoment("begin") }] as const) {
+      const heights: readonly number[] = heightsOf(y);
+      assert.equal(heights.length, 1, `${y.type}: ${JSON.stringify(heights)}`);
+      near(heights[0]!, loweredCentreY(0), TRIAL_SETTING.tolerance.distance, y.type);
+    }
+    assert.deepEqual(heightsOf({ type: "kept", at: atMoment("on") }), []);
+  });
+
   test("a contact beside a mass goal leaves its open directions free", (): void => {
     const wishes = collectWishes(
       { x: { type: "open" }, y: { type: "open" }, z: { type: "held", value: 0 } },

@@ -5,14 +5,18 @@ import {
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
-  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 import { holdOf } from "../contact-resting/holdOf";
 import type { IMoving } from "../frame-moving/IMoving";
+import { directionsBetween } from "../frame-moving/directionsBetween";
+import { frameMotion } from "../frame-moving/frameMotion";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
+import type { ITimed } from "../leg-solving/ITimed";
 
 /** The site of a body and the frame that fixes some of its coordinates. */
 interface ISupport {
@@ -20,7 +24,9 @@ interface ISupport {
   readonly anchor: IAutoMovieResolvedFrame;
   /** Distance between the sites, metres, or null when a translation is free. */
   readonly separation: number | null;
-  readonly read: (own: IMoving, anchor: IMoving) => {
+  /** What `read` takes: the anchor, and the own site only where the offset lies in its axes. */
+  readonly frames: readonly IAutoMovieResolvedFrame[];
+  readonly read: (placed: readonly IMoving[]) => {
     readonly position: Vector;
     readonly velocity: Vector;
     readonly holds: (direction: Vector) => boolean;
@@ -31,43 +37,82 @@ interface ISupport {
  * Read a support in world axes. The relation measures its second frame in its
  * first. Its offset therefore follows the rotation of the first frame even
  * when that is the site on the moving body.
+ *
+ * A direction kept from a moment up to `known` has the value of that moment. One kept from
+ * later says nothing yet about where the body goes, so it counts as free.
+ *
+ * @param known The second up to which `pieces` are given and no longer looked for.
  */
 export function supportAnchor(
-  staging: IAutoMovieResolvedStaging,
+  timed: ITimed,
+  pieces: readonly IAutoMovieResolvedPieces[],
   body: number,
   relation: number,
-): ISupport | null {
+  known: number,
+): IAutoMovieStagingResult<ISupport | null> {
+  const { staging, schedule: { seconds }, reads } = timed;
   const [a, b] = staging.statements[relation]!.frames;
-  if (!a || !b) return null;
+  if (!a || !b) return { success: true, value: null };
   const first = a.type === "fixed" && a.body === body;
   const [own, anchor] = first ? [a, b] : [b, a];
   if (own.type !== "fixed" || own.body !== body || own.link < 0 || ownersOfFrame(anchor).includes(body))
-    return null;
+    return { success: true, value: null };
   const hold = holdOf(staging, relation);
   const shift = { x: 0, y: 0, z: 0 };
   const open: Vector[] = [];
-  for (const name of ["x", "y", "z"] as const) {
+  const had: Map<number, Float64Array> = new Map();
+  for (const [index, name] of (["x", "y", "z"] as const).entries()) {
     const one = hold[name];
     if (one === undefined) continue;
-    if (one.type === "held" && typeof one.value === "number")
-      shift[name] = first ? -one.value : one.value;
-    else open.push({ x: 0, y: 0, z: 0, [name]: 1 });
+    let value: number | null = one.type === "held" && typeof one.value === "number" ? one.value : null;
+    if (one.type === "kept") {
+      const moment: number | undefined = reads.statements[relation]!.values.find(
+        ({ of }) => of.type === "direction" && of.direction === name,
+      )?.moment;
+      if (moment !== undefined && seconds[moment]! <= known) {
+        let six: Float64Array | undefined = had.get(moment);
+        if (six === undefined) {
+          const second: number = seconds[moment]!;
+          const placed = frameMotion(timed, pieces, [a, b], second, second === seconds[0] ? "right" : "left");
+          if (!placed.success) return placed;
+          six = directionsBetween(placed.value[0]!.at, placed.value[1]!.at);
+          had.set(moment, six);
+        }
+        value = six[index]!;
+      }
+    }
+    if (value === null) open.push({ x: 0, y: 0, z: 0, [name]: 1 });
+    else shift[name] = first ? -value : value;
   }
+  const separation: number = V.length(shift);
+  const turnsWithOwn: boolean = first && (separation > 0 || open.length > 0);
   return {
-    own,
-    anchor,
-    separation: open.length ? null : V.length(shift),
-    read: (site, bearer) => {
-      const frame = first ? site : bearer;
-      const rotate = (vector: Vector): Vector =>
-        AutoMovieGeometryQuaternion.rotateVector(frame.at.rotation, vector);
-      const arm: Vector = rotate(shift);
-      return {
-        position: V.add(bearer.at.position, arm),
-        velocity: speedOfPoint({ linear: bearer.velocity.linear, angular: frame.velocity.angular }, arm),
-        // A projection onto a free axis leaves the requested direction open.
-        holds: (direction) => open.every((axis) => Math.abs(V.dot(direction, rotate(axis))) <= 1e-6),
-      };
+    success: true,
+    value: {
+      own,
+      anchor,
+      separation: open.length ? null : separation,
+      frames: turnsWithOwn ? [anchor, own] : [anchor],
+      read: ([bearer, site]) => {
+        const frame: IMoving = turnsWithOwn ? site! : bearer!;
+        const rotate = (vector: Vector): Vector =>
+          AutoMovieGeometryQuaternion.rotateVector(frame.at.rotation, vector);
+        const arm: Vector = rotate(shift);
+        return {
+          position: V.add(bearer!.at.position, arm),
+          velocity: speedOfPoint({ linear: bearer!.velocity.linear, angular: frame.velocity.angular }, arm),
+          // A projection onto a free axis leaves the requested direction open.
+          holds: (direction) => open.every((axis) => Math.abs(V.dot(direction, rotate(axis))) <= ACROSS),
+        };
+      },
     },
   };
 }
+
+/**
+ * Part of a unit direction along a free axis within which the two are square to each other.
+ *
+ * Turning unit vectors rounds them by about 1e-15, and a free slide of a metre carries a point
+ * by less than a micrometre along such a direction.
+ */
+const ACROSS: number = 1e-6;

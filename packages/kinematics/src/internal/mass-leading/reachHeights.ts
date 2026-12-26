@@ -46,17 +46,19 @@ import { supportAnchor } from "./supportAnchor";
 export function reachHeights(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
-  { body, isLed }: Pick<IMassGroup, "body" | "isLed">,
+  { body, isLed, phases }: Pick<IMassGroup, "body" | "isLed" | "phases">,
   { bodies, contacts, interval }: IMassGroup.IPhase,
   up: IAutoMovieVector3,
 ): IAutoMovieStagingResult<readonly [number, number] | null> {
   const { passes, staging } = timed;
   if (!isLed) return { success: true, value: null };
-  type Support = NonNullable<ReturnType<typeof supportAnchor>>;
-  const supports = contacts.flatMap(({ at: { relation } }) => {
-    const support = supportAnchor(staging, body, relation);
-    return support ? [{ support, relation }] : [];
-  });
+  type Support = NonNullable<ReturnType<typeof supportAnchor>["value"]>;
+  const supports: { readonly support: Support; readonly relation: number }[] = [];
+  for (const { at: { relation } } of contacts) {
+    const support = supportAnchor(timed, pieces, body, relation, phases[0]!.interval.start);
+    if (!support.success) return support;
+    if (support.value) supports.push({ support: support.value, relation });
+  }
   if (supports.length === 0) return { success: true, value: null };
   const seconds: readonly number[] = secondsWithin(
     interval,
@@ -89,10 +91,10 @@ export function reachHeights(
         span += other.value.most + support.separation;
         base = {
           ...support,
-          anchor: { ...anchor, ...root, site: -1 },
-          read: (_, placed) => ({
-            position: placed.at.position,
-            velocity: placed.velocity.linear,
+          frames: [{ ...anchor, ...root, site: -1 }],
+          read: ([placed]) => ({
+            position: placed!.at.position,
+            velocity: placed!.velocity.linear,
             holds: () => true,
           }),
         };
@@ -164,7 +166,7 @@ export function reachHeights(
     const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
       timed,
       pieces,
-      [support.own, support.anchor],
+      support.frames,
       second,
       side,
     );
@@ -172,7 +174,7 @@ export function reachHeights(
     const { root, velocity }: IAutoMovieResolvedPose.IBody = pose.value.bodies.find(
       (one) => one.body === body,
     )!;
-    const anchor = support.read(placed.value[0]!, placed.value[1]!);
+    const anchor = support.read(placed.value);
     if (!anchor.holds(up)) markOpen();
     const sum = (
       centre: IAutoMovieVector3,
