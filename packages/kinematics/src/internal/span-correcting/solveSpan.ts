@@ -38,7 +38,8 @@ import { relevantCorrections } from "./relevantCorrections";
  * that are new are solved.
  *
  * A pose that a wish has already got is no second question. Where the movement goes through it and
- * the masses that were moved behind it are borne in it and at their places, it is taken as it is.
+ * the masses that were moved behind it are borne in it and at their places, it is taken as it is
+ * if what it reads at other moments also stayed the same.
  * Otherwise it is asked again. That solve begins at the pose, but its departure counts from where
  * that of the first solve did. From the pose itself each solve would add a departure of its own.
  *
@@ -160,7 +161,8 @@ export function solveSpan(
         if (
           isAnswered &&
           fits.value &&
-          isSamePose(staging, target.knot.pose, there.value)
+          isSamePose(staging, target.knot.pose, there.value) &&
+          sameSources(target.knot)
         ) {
           const taken: IAutoMovieStagingResult<ISolvedKnot> = add(unit, {
             ...target.knot,
@@ -222,6 +224,32 @@ export function solveSpan(
       if (!added.success) return added;
     }
     return { success: true, value: knots };
+
+    /** Use the same opening as solveSecond, preferring an already solved knot. */
+    function sameSources(target: ISolvedKnot): boolean {
+      if (target.kept === undefined) return true;
+      for (const { moment, pose } of target.kept) {
+        const at: number = schedule.seconds[moment]!;
+        const atMoment = (one: ISolvedKnot): boolean => one.second === at;
+        const known: ISolvedKnot | undefined = firsts === null
+          ? before.find(atMoment) ?? knots.find(atMoment)
+          : firsts.find(atMoment);
+        if (known !== undefined) {
+          if (!isSamePose(staging, pose, known.pose)) return false;
+          continue;
+        }
+        const placed: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+          passes,
+          staging,
+          pieces,
+          bodies: pose.bodies.map(({ body }) => body),
+          second: at,
+          side: "left",
+        });
+        if (!placed.success || !isSamePose(staging, pose, placed.value)) return false;
+      }
+      return true;
+    }
   };
   const join = (all: readonly ISolvedKnot[]): ReturnType<typeof joinSpan> => joinSpan(
     timed,

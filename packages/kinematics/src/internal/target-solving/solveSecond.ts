@@ -13,6 +13,7 @@ import { isRolled } from "../contact-resting/isRolled";
 import { rolledAt } from "../contact-resting/rolledAt";
 import { activeAt } from "../frame-moving/activeAt";
 import { readPose } from "../frame-moving/readPose";
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { followDelays } from "../frame-owners/followDelays";
 import { linksOfPart } from "../frame-owners/linksOfPart";
 import type { ILocked } from "../joint-keeping/ILocked";
@@ -31,6 +32,7 @@ import type { ILeadPart } from "../solve-order/ILeadPart";
 import type { IRelationLead } from "../solve-order/IRelationLead";
 import type { IRelationShareRow } from "../solve-order/IRelationShareRow";
 import { findRootWays } from "../solve-order/findRootWays";
+import { heldFrames } from "../solve-order/heldFrames";
 import { holdOf } from "../solve-order/holdOf";
 import { readLeads } from "../solve-order/readLeads";
 import { rigTies } from "../solve-order/rigTies";
@@ -308,7 +310,46 @@ export function solveSecond(
     },
   );
   if (!answer.success) return answer;
-  return { success: true, value: { second, ...answer.value } };
+  if (props.needed === undefined || kept.length === 0)
+    return { success: true, value: { second, ...answer.value } };
+  const sources: readonly AutoMovieKinematicsPoseSolve.IKept[] = targetSources(
+    timed,
+    answer.value.asked,
+    kept,
+  );
+  return {
+    success: true,
+    value: { second, ...answer.value, ...(sources.length === 0 ? {} : { kept: sources }) },
+  };
+}
+
+/** Keep only poses read by the answered parts, without changing the question sent to the solver. */
+function targetSources(
+  { staging, reads }: ITimed,
+  asked: readonly IAutoMovieResolvedPart[],
+  kept: readonly AutoMovieKinematicsPoseSolve.IKept[],
+): readonly AutoMovieKinematicsPoseSolve.IKept[] {
+  const sources: Map<number, Set<number>> = new Map();
+  const include = (moment: number, bodies: readonly number[]): void => {
+    let used: Set<number> | undefined = sources.get(moment);
+    if (used === undefined) sources.set(moment, (used = new Set()));
+    for (const body of bodies) used.add(body);
+  };
+  for (const part of asked)
+    for (const index of part.statements) {
+      const { statement, frames, from } = staging.statements[index]!;
+      const pair = (): readonly number[] => frames.slice(0, 2).flatMap(bodiesOfFrame);
+      if (statement.type === "relation" && statement.meet === "surfaces") include(from, pair());
+      for (const { moment, of } of reads.statements[index]!.values)
+        include(moment, of.type === "frame"
+          ? heldFrames(frames[of.frame]!, moment).flatMap(bodiesOfFrame)
+          : pair());
+    }
+  return kept.flatMap(({ moment, pose }) => {
+    const used: ReadonlySet<number> | undefined = sources.get(moment);
+    if (used === undefined || used.size === 0) return [];
+    return [{ moment, pose: { bodies: pose.bodies.filter(({ body }) => used.has(body)) } }];
+  });
 }
 
 /** Whether every measurement of this part is independent of the clock. */

@@ -16,6 +16,9 @@ export interface ISolvedKnot {
   /** The same places with the rates before the second. Absent, those of `pose` serve both sides. */
   readonly before?: IAutoMovieResolvedPose;
 
+  /** Earlier poses read by a target, restricted to the bodies its answers depend on. */
+  readonly kept?: readonly AutoMovieKinematicsPoseSolve.IKept[];
+
   /** What was solved together, in the order of `parts`. */
   readonly asked: readonly IAutoMovieResolvedPart[];
 

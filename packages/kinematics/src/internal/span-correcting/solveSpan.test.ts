@@ -5,15 +5,23 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { playMovement } from "../leg-solving/playMovement";
+import { layBase } from "../root-carrying/layBase";
+import { poseTarget } from "../target-solving/poseTarget";
+import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanWork } from "./ISpanWork";
@@ -119,6 +127,55 @@ function makeCachedWork(seconds: readonly number[], getterCounter: { reads: numb
 }
 
 describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
+  test("a kept direction reads the changed opening even when the closing pose is unchanged", (): void => {
+    const block = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+    const timed: ITimed = timeStaging({
+      ...TRIAL_SETTING,
+      id: "remember",
+      end: atMoment("end"),
+      bodies: [placeBody("moving", block), placeBody("other", block)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 2),
+        {
+          type: "relation", id: "align", meet: "frames", a: { type: "world" }, b: onBody("moving"),
+          during: spanOf(atMoment("begin")),
+          hold: { x: { type: "kept", at: atMoment("begin") }, turnY: { type: "open" } },
+        },
+      ],
+    });
+    const first: IMovement = acceptStaged(playMovement(timed, {
+      ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+    }));
+    const relation: number = timed.staging.statements.findIndex((one) => one.statement.id === "align");
+    const open = [{ body: 0, root: true, coordinates: new Int32Array(0) }];
+    const at = (second: number, prior: readonly ISolvedKnot[]) => acceptStaged(poseTarget(
+      timed, first, { second, statements: [relation], open, roots: [0] }, [], prior, [],
+    ))!;
+    const start = at(0, []);
+    const end = at(2, [start.knot]);
+    const work: ISpanWork = {
+      span: {
+        interval: { start: 0, end: 2 }, violated: { start: 2, end: 2 },
+        violations: new Int32Array(0), statements: Int32Array.of(relation),
+        worst: 2, seconds: Float64Array.of(2), price: 1, unknowns: open,
+      },
+      between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+    };
+    for (const offset of [0, 0.5, -0.25]) {
+      // The other body also moves, but the relation never reads it.
+      const pieces: readonly IAutoMovieResolvedPieces[] = first.pieces.map((one) => ({
+        ...one,
+        place: lineCurve("place", 0, 2, [one.body === 0 ? offset : 3, 0, 0], [0, 0, 0]),
+      }));
+      const fixed: ISpanWork = acceptStaged(solveSpan(timed, { ...first, pieces }, work, [start, end]));
+      const closing: ISolvedKnot = fixed.knots[0]!;
+      const placed = closing.pose.bodies.find((one) => one.body === 0)!;
+      near(placed.root.position.x, offset, TRIAL_SETTING.tolerance.distance, "kept world x");
+      assert.equal(closing.parts === end.knot.parts, offset === 0, "reuse only the same input");
+      assert.deepEqual(fixed.findings, []);
+    }
+  });
+
   test("indexes cached knots in O(N) across 32 vs 64 seconds and ignores unrelated body corrections", (): void => {
     const { timed, movement } = makeFixture();
     const runCount = (n: number): number => {
