@@ -13,6 +13,7 @@ import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMov
 import type { IAutoMovieViewerInspectorPathNode } from "../../../inspector/IAutoMovieViewerInspectorPathNode";
 import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMovieViewerInspectorScene";
 import { buildInspectorPathTree } from "../../inspection/buildInspectorPathTree";
+import { markInspectorPaths } from "../../inspection/markInspectorPaths";
 import type { IInspectorPathOperation } from "../IInspectorPathOperation";
 import { INSPECTOR_PATH_OPERATIONS } from "../INSPECTOR_PATH_OPERATIONS";
 import { styleInspectorValues } from "../styleInspectorValues";
@@ -40,6 +41,11 @@ export function InspectorSelectionPanel(
   const [filter, setFilter]: [string, Dispatch<SetStateAction<string>>] =
     useState<string>("");
   const needle: string = filter.trim().toLowerCase();
+  const kept: ReadonlyMap<IAutoMovieViewerInspectorPathNode, number> = useMemo(
+    (): ReadonlyMap<IAutoMovieViewerInspectorPathNode, number> =>
+      markInspectorPaths(tree, needle),
+    [tree, needle],
+  );
   return (
     <div
       style={styleInspectorValues({
@@ -70,7 +76,7 @@ export function InspectorSelectionPanel(
         nodes={tree}
         depth={0}
         colorsOf={facts?.colorsOf ?? COLOURLESS}
-        {...{ needle, request, dispatch }}
+        {...{ needle, kept, request, dispatch }}
       />
     </div>
   );
@@ -85,33 +91,6 @@ interface IInspectorSelectionPanelProps {
 const COLOURLESS: IAutoMovieViewerInspectorScene.IFacts["colorsOf"] =
   (): null => null;
 
-/**
- * Whether a node or any node under it matches the filter.
- */
-function shown(
-  node: IAutoMovieViewerInspectorPathNode,
-  needle: string,
-): boolean {
-  return (
-    needle === "" ||
-    node.path.toLowerCase().includes(needle) ||
-    node.children.some((child: IAutoMovieViewerInspectorPathNode): boolean =>
-      shown(child, needle),
-    )
-  );
-}
-
-/**
- * The number of paths under a node.
- */
-function count(node: IAutoMovieViewerInspectorPathNode): number {
-  return node.children.reduce(
-    (sum: number, child: IAutoMovieViewerInspectorPathNode): number =>
-      sum + 1 + count(child),
-    0,
-  );
-}
-
 /** The nodes at one place of the tree that the filter keeps. */
 function Nodes(
   props: IRowsProps & {
@@ -122,7 +101,7 @@ function Nodes(
   return (
     <ul className="am-plain">
       {nodes.map((node: IAutoMovieViewerInspectorPathNode): JSX.Element | null =>
-        shown(node, props.needle) ? (
+        props.kept.has(node) ? (
           <Row key={node.path} node={node} {...rest} />
         ) : null,
       )}
@@ -137,7 +116,7 @@ function Row(
   props: IRowsProps & { readonly node: IAutoMovieViewerInspectorPathNode },
 ): JSX.Element {
   const { node, ...rest }: typeof props = props;
-  const { needle, request, dispatch }: IRowsProps = rest;
+  const { needle, kept, request, dispatch }: IRowsProps = rest;
   const [open, setOpen]: [boolean, Dispatch<SetStateAction<boolean>>] =
     useState<boolean>(false);
   const label: string = node.name === "" ? "(unnamed)" : node.name;
@@ -175,7 +154,7 @@ function Row(
               type="button"
               className="am-disclosure"
               aria-expanded={expanded}
-              aria-label={`${label}, ${count(node)} paths`}
+              aria-label={`${label}, ${kept.get(node)} paths`}
               title={needle === "" ? undefined : "Opened by the filter"}
               disabled={needle !== ""}
               onClick={(): void => setOpen(!open)}
@@ -190,7 +169,7 @@ function Row(
           {leaf ? null : (
             <span aria-hidden="true" className="am-muted">
               {" "}
-              {count(node)}
+              {kept.get(node)}
             </span>
           )}
           <InspectorPathColorReset {...{ node, request, dispatch }} />
@@ -209,6 +188,9 @@ interface IRowsProps {
 
   /** The filter's text in lower case. */
   readonly needle: string;
+
+  /** The nodes the filter keeps, with the number of paths under each. */
+  readonly kept: ReadonlyMap<IAutoMovieViewerInspectorPathNode, number>;
 
   /** The request shown. */
   readonly request: IAutoMovieCapturePlanRequest;
