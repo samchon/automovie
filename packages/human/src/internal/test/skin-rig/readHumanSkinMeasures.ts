@@ -26,7 +26,7 @@ type Measure = Exclude<keyof IAutoMovieHumanBodyAnatomy, "sex">;
  * @param input Skin in metres forward, up and left, joints in millimetres left, up and
  *   forward, and the stated measures, of which only heights, the length of the forearm,
  *   the breadth over the acromia, the way from the neck to the bust point and the width between both bust points
- *   are read, to find a level or a landmark.
+ *   are read, to find a level or a landmark, and the girths of the waist and the ribs, to tell whether the waist has a mark.
  * @returns Millimetres, or the reason why the skin does not show a measure.
  */
 export function readHumanSkinMeasures(input: {
@@ -110,8 +110,11 @@ export function readHumanSkinMeasures(input: {
   // The natural waist lies between the crest of the hip bone and the lowest rib, which stands where the lumbar spine ends.
   // Above it, the ribs of a person with a full belly are narrower than the waist.
   // A trunk whose least girth is at one of these ends has no indentation, and its waist is the middle between both.
+  // Whose waist is stated no less than the ribs under the breast, to within what a tape tells, has no clear indentation: the
+  // least section lies anywhere up to the ribs. The survey then takes a level between bones, so its tapes are read at the stated height.
   const [crest, rib]: [number, number] = [mix(hips!, spine, 0.5).y, Math.min(at("chest").y, bust)];
-  const narrowest: number = best(crest, rib, (y) => -trunk(y).girth);
+  const full: boolean = stated.underbustCircumference - stated.waistCircumference <= Math.max(2, 0.005 * stated.waistCircumference);
+  const narrowest: number = full ? ground + stated.waistHeight : best(crest, rib, (y) => -trunk(y).girth);
   const waist: number = Math.min(narrowest - crest, rib - narrowest) < 1e-6 ? (crest + rib) / 2 : narrowest;
   const surface = input.surface && { ...input.surface, indices };
   const hipAt = (y: number, name?: Measure): ISection => {
@@ -232,7 +235,7 @@ export function readHumanSkinMeasures(input: {
     bustPointWidth: readHumanBustPointWidth(bustSection, stated.sex, NO_MARK),
     underbustCircumference: "The fold under the breast is no edge of the mesh.",
     waistCircumference: waistSection.girth,
-    waistHeight: waist - low,
+    waistHeight: full ? NO_MARK : waist - low,
     waistBreadth: span(waistSection, "x"),
     waistDepth: span(waistSection, "z"),
     highHipCircumference: hipAt((waist + seat) / 2, "highHipCircumference").girth,
