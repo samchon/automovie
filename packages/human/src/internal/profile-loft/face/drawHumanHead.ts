@@ -1,11 +1,14 @@
-import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
+import type { IHumanLimbTube } from "../limb/IHumanLimbTube";
 import { lapHumanSkin } from "../limb/lapHumanSkin";
 import { placeHumanSketches } from "../limb/placeHumanSketches";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 import type { IHumanMouth } from "./IHumanMouth";
+import { borderHumanJaw } from "./borderHumanJaw";
 
 /** Reference head height (menton to vertex, mm) at which cell and sketch spacings are calibrated. */
 const REF_HEIGHT: number = 220;
@@ -17,11 +20,12 @@ const TURNS: readonly number[] = [
   ...Array.from({ length: 21 }, (_, i) => -90 + 6 * i), ...Array.from({ length: 5 }, (_, i) => 33 + 3 * i),
   ...Array.from({ length: 14 }, (_, i) => 46.5 + 1.5 * i), ...Array.from({ length: 31 }, (_, i) => 67.5 + 0.75 * i),
 ];
-/** Distances of the sketches at the reference head height: under the chin, over the face from the chin to the brow, and over the vault. */
-const CHIN: number = 1.3;
+/** Distances of the sketches at the reference head height: on the neck, over the face from the border of the jaw to the brow, and over the vault. */
 const BROW: number = 2.25;
 const STEP: number = 6;
 const FINE: number = 2.4;
+/** Place over the border of the jaw from which the sketches are the level sections of the form again. */
+const LEVEL: number = 1.9;
 /** The last sketch lies this share of a bone before the vertex. */
 const CLOSE: number = 0.0006;
 
@@ -30,8 +34,12 @@ const FLOOR_SHARE: number = 0.3 / 12;
 const BEHIND_SHARE: number = 2 / 25;
 
 /**
- * Draw the head in level sketches from the neck to the vertex. Under the lids and
+ * Draw the head in sketches from the neck to the vertex. Under the lids and
  * the lips, which are parts of their own, the skin steps back behind them.
+ *
+ * The skin folds along the border of the jaw, which rises from the throat to the angle of the jaw. A sketch
+ * follows it, and the others go over from there to level ones. Level sketches would each cross the fold at another place
+ * and draw it in steps.
  *
  * @param lids Openings of the left eye, and in the mirror of the right one where it differs.
  */
@@ -44,13 +52,17 @@ export function drawHumanHead(
   const step: number = STEP * scale;
   const fine: number = FINE * scale;
   const { from, to } = tube.reach;
+  const border: number = HUMAN_HEAD_SITES.landmarks.cervical.place;
+  const along = (place: number, turn: number): number =>
+    place + (borderHumanJaw(turn).place - border) * U.smoothstepBetween(from, border, place) * U.smoothstepBetween(LEVEL, border, place);
+  const drawn: Pick<IHumanLimbTube, "reach" | "at"> = { reach: tube.reach, at: (place, turn) => tube.at(along(place, turn), turn) };
   const places: number[] = [
-    ...placeHumanSketches(tube, TURNS, step, [from, CHIN]), ...placeHumanSketches(tube, TURNS, fine, [CHIN, BROW]).slice(1),
-    ...placeHumanSketches(tube, TURNS, step, [BROW, to - CLOSE]).slice(1),
+    ...placeHumanSketches(drawn, TURNS, step, [from, border]), ...placeHumanSketches(drawn, TURNS, fine, [border, BROW]).slice(1),
+    ...placeHumanSketches(drawn, TURNS, step, [BROW, to - CLOSE]).slice(1),
   ];
   const rows: AutoMovieVector3Tuple[][] = places.map((place) => {
     const bare: AutoMovieVector3Tuple[] = TURNS.map((turn, i) => {
-      const [x, y, z] = at(place, turn);
+      const [x, y, z] = at(along(place, turn), turn);
       return i === 0 || i === TURNS.length - 1 ? [0, y, z] : [x, y, z];
     });
     const sink = (own: IHumanLidOpening): AutoMovieVector3Tuple[] => bare.map((point, i) =>

@@ -3,7 +3,6 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
-import { leanHumanLimb } from "./leanHumanLimb";
 
 type ISketch = AutoMovieGeometryLoftAssembly.ISketch;
 type ITrunk = Pick<IHumanLimbTube, "reach" | "frame" | "at" | "placeOf" | "bearing" | "over">;
@@ -24,7 +23,7 @@ interface IRoom {
 /**
  * Seat the head on the neck of the trunk. Up to where the trunk's end dives, the neck's
  * skin is the trunk's alone, and the root of the head lies ever deeper under it downwards.
- * From there on the head takes over the trunk's outline and passes into its own.
+ * From there on the head stays as it is. Its skin is laid on that of the neck already, and runs from there to the jaw.
  *
  * The root narrows downwards to a ring round the middle of the trunk, all of which lies as deep under the trunk's
  * skin as the join asks. The throat lies near the bones there and the shoulders are thin, so a root that sank from its
@@ -32,7 +31,7 @@ interface IRoom {
  *
  * Skin of the head that stands off the neck, as the floor under the chin does, stays.
  *
- * @param head Sketch of the head, in millimetres. Its first row is the root's.
+ * @param head Sketch of the head on the trunk's neck, in millimetres. Its first row is the root's.
  * @param trunk The trunk whose upper end lies in the head.
  * @param girdle Mean radius of the neck, in millimetres.
  * @param half Radius of the neck by which its join with the head is measured, in millimetres.
@@ -40,30 +39,25 @@ interface IRoom {
 export function seatHumanHead(head: ISketch, trunk: ITrunk, girdle: number, half: number): ISketch {
   const { near, over, depth } = HUMAN_HEAD_REACH;
   const { tip = trunk.reach.to - over } = trunk.reach;
-  const to: number = tip + over;
   const places: (number | null)[][] = head.rows.map((row) => row.map((point) => trunk.placeOf(point)));
   const start: number[] = places[0]!.flatMap((place) => (place === null || place >= tip ? [] : [place]));
   if (!start.length) return head;
   // The rows of the head lean over the sections of the trunk. The whole first one lies at the full depth.
   const from: number = Math.max(...start);
-  const seat: Pick<IHumanLimbTube, "reach" | "girdle"> = { reach: { from, depth, root: tip, to, band: { from: tip, to, near } }, girdle };
   const { middle, ring }: IRoom = roomOf(trunk, meanOf(start), depth * half);
   const rows: AutoMovieVector3Tuple[][] = head.rows.map((row, i) => {
-    const under: number[] = places[i]!.flatMap((place) => (place === null || place >= to ? [] : [place]));
+    const under: number[] = places[i]!.flatMap((place) => (place === null || place >= tip ? [] : [place]));
     if (!under.length) return [...row];
     // One ring lies in one section, so no two of them meet.
     const { origin, front } = trunk.frame(meanOf(under));
     return row.map((point, k) => {
       const place: number | null = places[i]![k]!;
-      if (place === null || place >= to) return point;
+      if (place === null || place >= tip) return point;
       const { out } = trunk.bearing(point, place);
-      const off: number = trunk.over(point, place);
-      const laid: AutoMovieVector3Tuple = V.add(point, V.scale(out, leanHumanLimb(seat, place, -off, 1)));
-      if (place >= tip) return laid;
-      const apart: number = Math.max(0, off) / (near * girdle);
+      const apart: number = Math.max(0, trunk.over(point, place)) / (near * girdle);
       const way: number = Math.min(1, (tip - place) / (tip - from));
       const share: number = way * way * AutoMovieGeometryMath.exp(-apart * apart);
-      return V.combine([[1 - share, laid], [share, origin], [share * middle, front], [share * ring, out]]);
+      return V.combine([[1 - share, point], [share, origin], [share * middle, front], [share * ring, out]]);
     });
   });
   const first: readonly AutoMovieVector3Tuple[] = rows[0]!;

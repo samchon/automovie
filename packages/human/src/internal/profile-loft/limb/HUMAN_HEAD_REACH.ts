@@ -9,13 +9,13 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
  * of that radius. A shallower end would stand in the round of the join as a step.
  */
 export const HUMAN_HEAD_REACH: Pick<IHumanLimbForm.IReach, "depth"> & {
-  /** The head's skin takes the outline of the neck where it lies nearer than this. The floor under the chin does not. */
+  /** Skin of the head dives under the neck where it lies nearer to it than this. The floor under the chin runs out from the throat and does not. */
   readonly near: number;
-  /** From the neck's own section on, the head leaves the outline of the neck over this way, and the trunk dives to its depth. */
+  /** From the neck's own section on the trunk dives to its depth over this way. */
   readonly over: number;
   /**
    * End of the trunk. It lies at the atlas, as far above the middle of the neck as the root of the neck lies below it. There the skull
    * covers it on all sides, and it is above the crease under the jaw however low a heavy chin hangs.
    */
   readonly end: number;
-} = { depth: 0.75, near: 0.6, over: 0.598, end: 5 };
+} = { depth: 0.75, near: 0.15, over: 0.598, end: 5 };

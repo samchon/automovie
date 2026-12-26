@@ -62,6 +62,18 @@ test("the root of the head begins as deep under every skin of the trunk as the j
   assert.ok(turned.every((one) => one < 0), `${turned.map((one) => one.toFixed(2)).join(" ")}`);
 });
 
+test("the jaw and the floor under the chin stay where they stand off the neck", (): void => {
+  // Half a neck's radius before the skin, both under and over the place at which the neck of the trunk ends.
+  const stand = (place: number): AutoMovieVector3Tuple[] => TURNS.map((turn) => {
+    const point: AutoMovieVector3Tuple = at(place, turn);
+    return V.add(point, V.scale(TRUNK.bearing(point, place).out, NECK / 2));
+  });
+  const rows: AutoMovieVector3Tuple[][] = [TURNS.map((turn) => at(FIRST, turn)), stand(TIP - 0.2), stand(TIP + 0.05), stand(TIP + 0.3)];
+  const { rows: [, ...seated] } = seatHumanHead({ detail: 1, rows }, TRUNK, NECK, NECK);
+  // ESTIMATE: a tenth of a millimetre is not seen.
+  for (const [i, row] of seated.entries()) for (const [k, point] of row.entries()) assert.ok(V.norm(V.sub(point, rows[i + 1]![k]!)) < 0.1, `row ${i}: ${point} for ${rows[i + 1]![k]}`);
+});
+
 test("the root of the head leaves the skin of the neck without a slope", (): void => {
   // At a tenth of its way down a root with a slope would already lie a tenth of its depth under the skin.
   const place: number = TIP - 0.1 * (TIP - FIRST);
