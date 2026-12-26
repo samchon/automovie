@@ -27,16 +27,13 @@ export function partSurfaces(
   b: ISurfaceGapBody,
   work: ISurfaceGapWorkspace,
   out: ISurfaceGap,
-  tolerance?: number,
 ): void {
   const { placed, asked, best, exits, planes, shifts: [free, trial, least] } = work;
   asked.set(placed.subarray(0, 3));
   const between: number = distanceOfCentres();
   const size: number = a.reach + b.reach;
   const rest: number = REST * size;
-  const still: number = tolerance !== undefined && tolerance > 0
-    ? Math.max(tolerance, STILL * size)
-    : STILL * size;
+  const still: number = STILL * size;
   listExits();
   let shortest: number = Infinity;
   let several: boolean = false;
@@ -239,10 +236,10 @@ export function partSurfaces(
     }
   }
 
-  /** Whether the surfaces are apart when A is shifted, and neither holds the other. */
+  /** Whether the surfaces are apart when A is shifted, and neither holds the other. Only then `work.best` is the nearest pair. */
   function isFree(shift: Float64Array): boolean {
     move(shift);
-    return findNearestSurfaces(a, b, Infinity, work) >= rest / 2 &&
+    return findNearestSurfaces(a, b, Infinity, work, rest / 2) > rest / 2 &&
       !holdsSurface(a, b, work);
   }
   function move(shift: Float64Array): void {

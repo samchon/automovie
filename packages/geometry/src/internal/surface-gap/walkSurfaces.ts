@@ -12,7 +12,8 @@ import { listSurfaceExits } from "./listSurfaceExits";
  * of parts that is nearer than `work.limit`.
  *
  * With `nearest` the limit falls with each reading and `work.best` receives the least. A cut ends that,
- * because how deep two parts lie in each other says nothing of the whole surfaces. With
+ * because how deep two parts lie in each other says nothing of the whole surfaces, and so does a pair
+ * as near as `work.enough`. With
  * `gather` all that are as near are gathered, and with `exits` the ways out over all parts that cut
  * each other.
  */
@@ -23,7 +24,7 @@ export function walkSurfaces(
   nodeA: number,
   nodeB: number,
 ): void {
-  if (work.mode === "nearest" && work.limit <= 0) return;
+  if (work.mode === "nearest" && work.limit <= work.enough) return;
   const fromA: number = 8 * nodeA, fromB: number = 8 * nodeB;
   const countA: number = a.nodes[fromA +
     7]!, countB: number = b.nodes[fromB +

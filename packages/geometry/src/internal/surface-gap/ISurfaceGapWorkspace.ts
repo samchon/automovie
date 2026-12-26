@@ -17,6 +17,8 @@ export interface ISurfaceGapWorkspace {
   mode: "nearest" | "gather" | "exits";
   /** The walk leaves out what is not nearer than this. */
   limit: number;
+  /** A search for the nearest pair ends once it has one that is this near. */
+  enough: number;
   /** The pair of parts that was read last. */
   readonly trial: ISeparation;
   /** The nearest pair, and then the middle of all that are as near. */
