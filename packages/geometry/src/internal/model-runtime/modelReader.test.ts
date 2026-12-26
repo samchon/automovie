@@ -143,7 +143,7 @@ test("reports tail clearance by the original guide address across rest, motion a
 test("moving the origin along a cylindrical guide preserves the tail clearance witness", (): void => {
   // The held centre is 1.25 m from the axis. Its half-metre tail ends
   // 0.25 m inside the guide, at the same point for every axial origin.
-  for (const y of [0, 2 ** 46, -(2 ** 46)]) {
+  for (const y of [0, 70368744177664, -70368744177664]) {
     const line: IAutoMovieModelLine = {
       id: "tow", radius: 0.01, from: { part: null, contact: "end", overhang: 0.5 },
       to: { part: null, offset: { x: 3 } },
