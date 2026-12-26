@@ -93,6 +93,7 @@ import { materialSiteInput } from "./materialSiteInput";
 import { materialSiteMesh } from "./materialSiteMesh";
 import { passHumanFindings } from "./passHumanFindings";
 import { placeDressingLayers } from "./placeDressingLayers";
+import { prepareDressingWearer } from "./prepareDressingWearer";
 import { prepareHumanSurface } from "./prepareHumanSurface";
 import { prepareModelSkin } from "./prepareModelSkin";
 import { readHumanScope } from "./readHumanScope";
@@ -482,6 +483,7 @@ export function installHumanModel(
           }
           let vertices: readonly number[] | undefined;
           let neutralWearer: IProjection<"wearer"> | undefined;
+          let carrier: IProjection<"skinPreparation"> | undefined;
           function resolveWearer(): IProjection<"wearer"> {
             const member = dressing();
             const stance = member?.field("stance")?.value;
@@ -513,6 +515,9 @@ export function installHumanModel(
           }
           /** The skin that a dressing without a surface of its own lies on. */
           function prepareWearer(): IProjection<"skinPreparation"> {
+            return (carrier ??= findWearer());
+          }
+          function findWearer(): IProjection<"skinPreparation"> {
             const member = dressing();
             const target = member?.field("wearer")?.value;
             if (!member || !target)
@@ -794,8 +799,14 @@ export function installHumanModel(
               if (!member)
                 return unavailable("scene", "a registered dressing or a bound Human drawing");
               const dressed: IProjection<"dressed"> = results.dressed!();
-              return passHumanFindings(dressed, dressed.value &&
-                dressingScene(member.id, member.field("layers")!.value, dressed.value));
+              const layers = member.field("layers")!.value;
+              // A stated or lent surface has no rig that could move its clothes.
+              if (!dressed.value || surfaceOfLender || surface())
+                return passHumanFindings(dressed, dressed.value && dressingScene(member.id, layers, dressed.value));
+              const prepared = prepareWearer();
+              const skin: IProjection<"skin"> = prepared.success ? registered.skin(context, prepared.value) : prepared;
+              return passHumanFindings(dressed, dressingScene(member.id, layers, dressed.value, skin.value &&
+                prepareDressingWearer(skin.value.model, results.wearer!().value!.positions, member.field("stance")?.value)), skin);
             },
             humanoid: (): IProjection<"humanoid"> => {
               const rig = results.skeleton!();
