@@ -66,11 +66,12 @@ vec2 autoMovieProceduralCells( uint seed, uint layer, vec3 q ) {
 			for ( int k = -1; k <= 1; ++ k ) {
 				ivec3 cell = c + ivec3( i, j, k );
 				vec3 feature = vec3( cell ) + vec3( autoMovieProceduralCell( key, cell ) ) * ( 1.0 / 4294967296.0 );
-				float d = length( feature - q );
+				vec3 way = feature - q;
+				float d = dot( way, way );
 				if ( d < f1 ) { f2 = f1; f1 = d; }
 				else if ( d < f2 ) f2 = d;
 			}
-	return vec2( f1, f2 );
+	return sqrt( vec2( f1, f2 ) );
 }
 #endif
 `;
