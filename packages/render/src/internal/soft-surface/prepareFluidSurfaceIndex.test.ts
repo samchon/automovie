@@ -50,6 +50,24 @@ describe("prepareFluidSurfaceIndex", (): void => {
     assert.ok(demoted.version > wide.version);
   });
 
+  test("reads no value to choose the width where the vertices are few enough", (): void => {
+    const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(9), 3));
+    const upload = prepareFluidSurfaceIndex(geometry);
+    upload([0, 1, 2]);
+    let reads: number = 0;
+    const values: number[] = [2, 1, 0];
+    upload(new Proxy(values, {
+      get: (target, key): unknown => {
+        if (typeof key === "string" && key !== "length") ++reads;
+        return Reflect.get(target, key);
+      },
+    }));
+    assert.deepEqual(Array.from(index(geometry).array), values);
+    // Only the copy reads each value.
+    assert.equal(reads, 3);
+  });
+
   test("installs fresh storage when the count or the installed attribute changed", (): void => {
     const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
     const upload = prepareFluidSurfaceIndex(geometry);
