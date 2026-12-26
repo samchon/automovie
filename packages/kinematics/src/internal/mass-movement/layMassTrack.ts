@@ -138,6 +138,8 @@ export function layMassTrack(
   const arrives: (Vector | null)[] = [repeats ? null : only(start.rate)];
   const leaves: (Vector | null)[] = [];
   const drives: IDrive[] = [];
+  /** Where the mass gets at each anchor to which the keys before it lead aside. */
+  const aims: Vector[] = [];
   let end: IMassPoint | null = course.end;
   if (repeats) {
     comes[0] = beginPass(repeats);
@@ -364,7 +366,9 @@ export function layMassTrack(
     // Where the run begins at this key, the mass is only from here on led aside to what is wanted.
     if (begun?.run !== run) return way;
     const until: Vector = leadAt(anchor)!;
-    const wantedThere: Vector = anchor === count && end ? only(end.place) : pull(anchor, until);
+    // Only as far as the mass gets there, so a wish that nothing bears leads no key before it aside.
+    aims[anchor] ??= anchor === count && end ? only(end.place) : settle(anchor, until);
+    const wantedThere: Vector = aims[anchor]!;
     const aside: Vector = V.subtract(goes[before]!, begun.read(seconds[before]!, "right").place);
     const share: number = (seconds[key]! - seconds[before]!) / (seconds[anchor]! - seconds[before]!);
     return V.add(way, V.addScaled(V.scale(aside, 1 - share), V.subtract(wantedThere, until), share));
