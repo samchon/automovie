@@ -25,11 +25,16 @@ export function measureHold(
   statement: number,
   findings: StagedFinding[],
 ): readonly IComparedRow[] {
+  const keptValues: Map<number, Float64Array | null> = new Map();
   const then = (moment: number): Float64Array | null => {
     const kept: IMeasuringScene | undefined = scene.kept.get(moment);
-    if (kept !== undefined)
-      return takeStaged(relateHold(kept, ask, null), findings)?.value ??
-      null;
+    if (kept !== undefined) {
+      if (keptValues.has(moment)) return keptValues.get(moment)!;
+      const measured: Float64Array | null =
+        takeStaged(relateHold(kept, ask, null), findings)?.value ?? null;
+      keptValues.set(moment, measured);
+      return measured;
+    }
     findings.push(
       tellMeasured(
         statement,

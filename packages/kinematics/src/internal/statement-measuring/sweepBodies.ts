@@ -10,7 +10,9 @@ import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinem
 import type { IFrameScene } from "../frame-reading/IFrameScene";
 import { massGroup } from "../frame-reading/massGroup";
 import { sweepTree } from "../tree-sweep/sweepTree";
+import type { IMeasuringGround } from "./IMeasuringGround";
 import type { IMeasuringScene } from "./IMeasuringScene";
+import type { StatementAsk } from "./StatementAsk";
 
 /**
  * Sweep each body of a pose once, for all links that some frames and pairs of solids read.
@@ -22,6 +24,8 @@ import type { IMeasuringScene } from "./IMeasuringScene";
  * @param velocities Whether links get the velocities of a pose that has rates.
  * @param derivativeBodies Bodies with unknowns. Known rates also need columns for drift.
  * @param knownMasses Optional read-only table of precomputed link masses per body index.
+ * @param plan Optional precomputed per-body link lists and mass flags (must match current `asks`).
+ * @param asks Optional statement asks to traverse directly without allocating intermediate frame arrays.
  */
 export function sweepBodies(
   { bodies, relations }: Pick<IFrameScene, "bodies" | "relations">,
@@ -31,53 +35,117 @@ export function sweepBodies(
   velocities: boolean,
   derivativeBodies: ReadonlySet<number> | null,
   knownMasses?: ReadonlyMap<number, readonly IAutoMovieRigMass[]>,
+  plan?: readonly (IMeasuringGround.ISweepBody | undefined)[],
+  asks?: ReadonlyMap<number, readonly StatementAsk[]>,
 ): ISweptBodies {
-  const read: Map<number, Set<number>> = new Map();
-  const masses: Set<number> = new Set();
-  const add = (body: number, link: number): void => {
-    read.set(body, (read.get(body) ?? new Set()).add(link));
-  };
-  const visit = (frame: IAutoMovieResolvedFrame): void => {
-    if (frame.type === "fixed" && frame.body >= 0) add(frame.body, frame.link);
-    if (
-      frame.type !== "derived" ||
-      frame.rule.type === "held" ||
-      frame.rule.type === "delayed" ||
-      frame.rule.type === "base"
-    )
-      return;
-    if (frame.rule.type === "mass")
-      for (
-      const body of
-      massGroup(relations, frame.bodies)
-    )
-      masses.add(body);
-    frame.of.forEach(visit);
-  };
-  frames.forEach(visit);
-  if (solids !== null)
-    solids.first.forEach((first: number, body: number): void => {
-      if (first < 0) return;
-      const count: number = bodies[body]!.rig.links.length;
-      for (const { pair } of solids.pairs)
-        for (const link of [pair.a, pair.b])
-          if (
-          link >= first && link < first + count
-        )
-          add(body, link - first);
-    });
+  const bodyCount: number = bodies.length;
+  let masks: (Uint8Array | undefined)[] | null = null;
+  let counts: Int32Array | null = null;
+  let wantsMassFlag: Uint8Array | null = null;
+  if (plan === undefined) {
+    masks = new Array(bodyCount);
+    counts = new Int32Array(bodyCount);
+    wantsMassFlag = new Uint8Array(bodyCount);
+    const add = (body: number, link: number): void => {
+      let mask: Uint8Array | undefined = masks![body];
+      if (mask === undefined) {
+        mask = new Uint8Array(bodies[body]!.rig.links.length);
+        masks![body] = mask;
+      }
+      if (mask[link] === 0) {
+        mask[link] = 1;
+        counts![body] = counts![body]! + 1;
+      }
+    };
+    const visit = (frame: IAutoMovieResolvedFrame): void => {
+      if (frame.type === "fixed" && frame.body >= 0) add(frame.body, frame.link);
+      if (
+        frame.type !== "derived" ||
+        frame.rule.type === "held" ||
+        frame.rule.type === "delayed" ||
+        frame.rule.type === "base"
+      )
+        return;
+      if (frame.rule.type === "mass")
+        for (const body of massGroup(relations, frame.bodies))
+          wantsMassFlag![body] = 1;
+      for (let i: number = 0; i < frame.of.length; ++i) visit(frame.of[i]!);
+    };
+    for (let i: number = 0; i < frames.length; ++i) visit(frames[i]!);
+    if (asks !== undefined) {
+      const visitAsk = (ask: StatementAsk): void => {
+        switch (ask.type) {
+          case "hold":
+            visit(ask.a);
+            visit(ask.b);
+            break;
+          case "place":
+            visit(ask.frame);
+            visit(ask.in);
+            break;
+          case "tie":
+            for (let h: number = 0; h < ask.holds.length; ++h)
+              visitAsk(ask.holds[h]!.ask);
+            break;
+          case "measure":
+            if (ask.reader.type !== "coordinate") {
+              visit(ask.reader.from);
+              visit(ask.reader.to);
+            }
+            break;
+          case "seen":
+            visit(ask.base);
+            for (let p: number = 0; p < ask.parts.length; ++p)
+              visit(ask.parts[p]!.frame);
+            break;
+          case "comfort":
+          case "solids":
+          case "values":
+            break;
+        }
+      };
+      for (const list of asks.values())
+        for (let i: number = 0; i < list.length; ++i) visitAsk(list[i]!);
+    }
+    if (solids !== null) {
+      for (let body: number = 0; body < solids.first.length; ++body) {
+        const first: number = solids.first[body]!;
+        if (first < 0) continue;
+        const limit: number = first + bodies[body]!.rig.links.length;
+        for (let i: number = 0; i < solids.pairs.length; ++i) {
+          const { a, b } = solids.pairs[i]!.pair;
+          if (a >= first && a < limit) add(body, a - first);
+          if (b >= first && b < limit) add(body, b - first);
+        }
+      }
+    }
+  }
 
-  const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = bodies.map(
-    (): null => null,
-  );
+  const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = new Array(
+    bodyCount,
+  ).fill(null);
   const moves: Map<number, ReadonlyMap<number, Float64Array>> = new Map();
-  for (const one of pose.bodies) {
-    const own: ReadonlySet<number> = read.get(one.body) ?? new Set();
-    const wantsMass: boolean = masses.has(one.body);
-    if (own.size === 0 && !wantsMass) continue;
-    const asked: Int32Array = Int32Array.from(own).sort(
-      (a: number, b: number): number => a - b,
-    );
+  for (let b: number = 0; b < pose.bodies.length; ++b) {
+    const one: IAutoMovieResolvedPose.IBody = pose.bodies[b]!;
+    let asked: Int32Array;
+    let wantsMass: boolean;
+    if (plan !== undefined) {
+      const entry = plan[one.body];
+      if (entry === undefined) continue;
+      asked = entry.asked;
+      wantsMass = entry.wantsMass;
+    } else {
+      const count: number = counts![one.body]!;
+      wantsMass = wantsMassFlag![one.body] === 1;
+      if (count === 0 && !wantsMass) continue;
+      asked = new Int32Array(count);
+      if (count > 0) {
+        const mask: Uint8Array = masks![one.body]!;
+        let pos: number = 0;
+        for (let link: number = 0; link < mask.length; ++link)
+          if (mask[link] === 1) asked[pos++] = link;
+      }
+    }
     const wantsDerivatives: boolean =
       derivativeBodies?.has(one.body) === true ||
       (!velocities && one.velocity !== null && one.rates !== null);
@@ -103,19 +171,12 @@ export function sweepBodies(
       sweep(false).value;
     if (swept === null) continue;
     links[one.body] = swept;
-    if (wantsDerivatives && swept.derivatives !== null)
-      moves.set(
-        one.body,
-        new Map(
-          Array.from(
-            asked,
-            (link: number, index: number): readonly [number, Float64Array] => [
-              link,
-              swept.derivatives![index]!,
-            ],
-          ),
-        ),
-      );
+    if (wantsDerivatives && swept.derivatives !== null) {
+      const bodyMoves: Map<number, Float64Array> = new Map();
+      for (let i: number = 0; i < asked.length; ++i)
+        bodyMoves.set(asked[i]!, swept.derivatives[i]!);
+      moves.set(one.body, bodyMoves);
+    }
   }
   return { links, moves };
 }

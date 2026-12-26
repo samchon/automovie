@@ -33,6 +33,15 @@ export interface IMeasuringScene {
 
   /** The solids that keep a distance, or `null`. */
   readonly solids: AutoMovieKinematicsStatementMeasuring.ISolids | null;
+
+  /** Direct body-indexed lookup into `columns`, when prepared by `sweepScene`. */
+  readonly columnsByBody?: readonly (IMeasuringScene.IColumns | undefined)[];
+
+  /** Direct body-indexed lookup into `pose.bodies`, when prepared by `sweepScene`. */
+  readonly poseByBody?: readonly (IAutoMovieResolvedPose.IBody | undefined)[];
+
+  /** Statements whose solid asks have only an upper bound (`least === -Infinity`). */
+  readonly upperOnlySolids?: ReadonlySet<number>;
 }
 
 export namespace IMeasuringScene {
@@ -46,5 +55,8 @@ export namespace IMeasuringScene {
 
     /** Number of each freedom in its body: the root is 0 to 5, then come the coordinates. */
     readonly freedoms: Int32Array;
+
+    /** Optional dense membership mask (`1` for each freedom in `freedoms`), avoiding per-call `Set` allocation. */
+    readonly freeMask?: Uint8Array;
   }
 }

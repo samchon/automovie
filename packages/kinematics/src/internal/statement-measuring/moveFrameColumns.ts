@@ -31,16 +31,41 @@ export function moveFrameColumns(
   const count: number = scene.width + 1;
   const columns: Float64Array = new Float64Array(6 * count);
   let drifts: boolean = given !== null;
-  given?.forEach((value: number, row: number): void => {
-    columns[count * row + scene.width] = value;
-  });
-  for (const { body, link, matrix } of sources) {
-    const own: IMeasuringScene.IColumns | undefined = scene.columns.find(
-      (one) => one.body === body,
-    );
-    const { velocity, rates }: IAutoMovieResolvedPose.IBody = scene.pose.bodies.find(
-      (one) => one.body === body,
-    )!;
+  if (given !== null) {
+    for (let row: number = 0; row < given.length; ++row)
+      columns[count * row + scene.width] = given[row]!;
+  }
+  const r1: number = count;
+  const r2: number = 2 * count;
+  const r3: number = 3 * count;
+  const r4: number = 4 * count;
+  const r5: number = 5 * count;
+  const { columnsByBody, poseByBody } = scene;
+  for (let s: number = 0; s < sources.length; ++s) {
+    const { body, link, matrix } = sources[s]!;
+    let own: IMeasuringScene.IColumns | undefined =
+      columnsByBody !== undefined ? columnsByBody[body] : undefined;
+    if (columnsByBody === undefined) {
+      for (let i: number = 0; i < scene.columns.length; ++i) {
+        const candidate = scene.columns[i]!;
+        if (candidate.body === body) {
+          own = candidate;
+          break;
+        }
+      }
+    }
+    let bodyPose: IAutoMovieResolvedPose.IBody | undefined =
+      poseByBody !== undefined ? poseByBody[body] : undefined;
+    if (poseByBody === undefined) {
+      for (let i: number = 0; i < scene.pose.bodies.length; ++i) {
+        const candidate = scene.pose.bodies[i]!;
+        if (candidate.body === body) {
+          bodyPose = candidate;
+          break;
+        }
+      }
+    }
+    const { velocity, rates }: IAutoMovieResolvedPose.IBody = bodyPose!;
     if (velocity === null || rates === null) {
       drifts = false;
       if (own === undefined) continue;
@@ -53,29 +78,46 @@ export function moveFrameColumns(
     const stride: number = moves.length / rows;
     const add = (freedom: number, rate: number, column: number): void => {
       for (let inner: number = 0; inner < rows; ++inner) {
-        const moved: number = moves[stride * inner +
-          freedom]! *
+        const moved: number =
+          moves[stride * inner + freedom]! *
           rate *
           (inner < 3 ? 1 : RADIAN);
         if (moved === 0) continue;
-        for (let row: number = 0; row < 6; ++row)
-          columns[count * row +
-          column] = columns[count * row +
-          column]! + matrix[6 * row +
-          inner]! * moved;
+        columns[column] = columns[column]! + matrix[inner]! * moved;
+        columns[r1 + column] = columns[r1 + column]! + matrix[6 + inner]! * moved;
+        columns[r2 + column] = columns[r2 + column]! + matrix[12 + inner]! * moved;
+        columns[r3 + column] = columns[r3 + column]! + matrix[18 + inner]! * moved;
+        columns[r4 + column] = columns[r4 + column]! + matrix[24 + inner]! * moved;
+        columns[r5 + column] = columns[r5 + column]! + matrix[30 + inner]! * moved;
       }
     };
-    own?.freedoms.forEach((freedom: number, index: number): void =>
-      add(freedom, 1, own.first + index),
-    );
+    if (own !== undefined) {
+      const { freedoms, first } = own;
+      for (let index: number = 0; index < freedoms.length; ++index)
+        add(freedoms[index]!, 1, first + index);
+    }
     if (velocity === null || rates === null) continue;
-    const free: ReadonlySet<number> = new Set(own?.freedoms);
+    const mask: Uint8Array | undefined = own?.freeMask;
+    const ownFreedoms: Int32Array | undefined = own?.freedoms;
+    const isFree = (freedom: number): boolean => {
+      if (ownFreedoms === undefined) return false;
+      if (mask !== undefined) return mask[freedom] === 1;
+      for (let i: number = 0; i < ownFreedoms.length; ++i)
+        if (ownFreedoms[i] === freedom) return true;
+      return false;
+    };
+    const driftCol: number = scene.width;
     const { linear, angular } = velocity;
-    [linear.x, linear.y, linear.z, angular.x, angular.y, angular.z, ...rates].forEach(
-      (rate: number, freedom: number): void => {
-        if (rate !== 0 && !free.has(freedom)) add(freedom, rate, scene.width);
-      },
-    );
+    if (linear.x !== 0 && !isFree(0)) add(0, linear.x, driftCol);
+    if (linear.y !== 0 && !isFree(1)) add(1, linear.y, driftCol);
+    if (linear.z !== 0 && !isFree(2)) add(2, linear.z, driftCol);
+    if (angular.x !== 0 && !isFree(3)) add(3, angular.x, driftCol);
+    if (angular.y !== 0 && !isFree(4)) add(4, angular.y, driftCol);
+    if (angular.z !== 0 && !isFree(5)) add(5, angular.z, driftCol);
+    for (let k: number = 0; k < rates.length; ++k) {
+      const rate: number = rates[k]!;
+      if (rate !== 0 && !isFree(6 + k)) add(6 + k, rate, driftCol);
+    }
   }
   return { ...placed, value: { at, columns, drifts } };
 }

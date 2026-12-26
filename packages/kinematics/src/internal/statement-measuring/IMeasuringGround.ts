@@ -41,4 +41,21 @@ export interface IMeasuringGround {
 
   /** Precomputed immutable link masses per body index for repeated pose sweeps. */
   readonly masses?: ReadonlyMap<number, readonly IAutoMovieRigMass[]>;
+
+  /** Precomputed per-body sorted link lists and mass flags, keyed by the exact `asks` reference. */
+  readonly sweepPlan?: {
+    readonly asks: ReadonlyMap<number, readonly StatementAsk[]>;
+    readonly bodies: readonly (IMeasuringGround.ISweepBody | undefined)[];
+  };
+
+  /** Statements whose solid asks have only an upper bound (`least === -Infinity`). */
+  readonly upperOnlySolids?: ReadonlySet<number>;
+}
+
+export namespace IMeasuringGround {
+  /** Immutable per-body sweep inputs derived once per `IMeasuringGround`. */
+  export interface ISweepBody {
+    readonly asked: Int32Array;
+    readonly wantsMass: boolean;
+  }
 }

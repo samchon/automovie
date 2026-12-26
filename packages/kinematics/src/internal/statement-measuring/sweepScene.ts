@@ -5,40 +5,71 @@ import type {
 
 import type { IMeasuringGround } from "./IMeasuringGround";
 import type { IMeasuringScene } from "./IMeasuringScene";
-import { framesOfAsk } from "./framesOfAsk";
 import { sweepBodies } from "./sweepBodies";
 
 /** Sweep the bodies of one pose for everything that the prepared statements read of it. */
 export function sweepScene(
-  { asks, placing, kept, solids, masses }: IMeasuringGround,
+  { asks, placing, kept, solids, masses, sweepPlan, upperOnlySolids }: IMeasuringGround,
   pose: IAutoMovieResolvedPose,
   unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
 ): IMeasuringScene {
-  const derivativeBodies: ReadonlySet<number> | null =
-    unknowns.length === 0
-      ? null
-      : new Set(unknowns.map(({ body }) => body));
+  let derivativeBodies: Set<number> | null = null;
+  if (unknowns.length > 0) {
+    derivativeBodies = new Set();
+    for (let i: number = 0; i < unknowns.length; ++i)
+      derivativeBodies.add(unknowns[i]!.body);
+  }
+  const matchingPlan: readonly (IMeasuringGround.ISweepBody | undefined)[] | undefined =
+    sweepPlan !== undefined && sweepPlan.asks === asks
+      ? sweepPlan.bodies
+      : undefined;
   const { links, moves } = sweepBodies(
     placing,
     pose,
-    [...asks.values()].flat().flatMap(framesOfAsk),
+    [],
     solids,
     false,
     derivativeBodies,
     masses,
+    matchingPlan,
+    matchingPlan === undefined ? asks : undefined,
+  );
+  const bodyCount: number = placing.bodies.length;
+  const columnsByBody: (IMeasuringScene.IColumns | undefined)[] = new Array(
+    bodyCount,
   );
   let width: number = 0;
-  const columns: readonly IMeasuringScene.IColumns[] = unknowns.map(
-    ({ body, root, coordinates }): IMeasuringScene.IColumns => {
-      const freedoms: Int32Array = Int32Array.from([
-        ...(root ? [0, 1, 2, 3, 4, 5] : []),
-        ...Array.from(coordinates, (one: number): number => 6 + one),
-      ]);
-      const first: number = width;
-      width += freedoms.length;
-      return { body, first, freedoms };
-    },
+  const columns: IMeasuringScene.IColumns[] = new Array(unknowns.length);
+  for (let i: number = 0; i < unknowns.length; ++i) {
+    const { body, root, coordinates } = unknowns[i]!;
+    const offset: number = root ? 6 : 0;
+    const freedoms: Int32Array = new Int32Array(offset + coordinates.length);
+    const totalFreedoms: number = 6 + placing.bodies[body]!.rig.coordinates.length;
+    const freeMask: Uint8Array = new Uint8Array(totalFreedoms);
+    if (root) {
+      for (let k: number = 0; k < 6; ++k) {
+        freedoms[k] = k;
+        freeMask[k] = 1;
+      }
+    }
+    for (let k: number = 0; k < coordinates.length; ++k) {
+      const f: number = 6 + coordinates[k]!;
+      freedoms[offset + k] = f;
+      freeMask[f] = 1;
+    }
+    const first: number = width;
+    width += freedoms.length;
+    const entry: IMeasuringScene.IColumns = { body, first, freedoms, freeMask };
+    columns[i] = entry;
+    columnsByBody[body] = entry;
+  }
+  const poseByBody: (IAutoMovieResolvedPose.IBody | undefined)[] = new Array(
+    bodyCount,
   );
+  for (let i: number = 0; i < pose.bodies.length; ++i) {
+    const one = pose.bodies[i]!;
+    poseByBody[one.body] = one;
+  }
   return {
     pose,
     placing: { ...placing, links },
@@ -47,5 +78,8 @@ export function sweepScene(
     width,
     kept,
     solids,
+    columnsByBody,
+    poseByBody,
+    ...(upperOnlySolids === undefined ? {} : { upperOnlySolids }),
   };
 }

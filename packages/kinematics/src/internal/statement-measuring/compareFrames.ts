@@ -28,11 +28,9 @@ export function compareFrames(
   const count: number = a.columns.length / 6;
   const { x, y, z, w } = a.at.rotation;
   const back: Float64Array = Float64Array.of(-x, -y, -z, w);
-  const [px, py, pz] = [
-    b.at.position.x - a.at.position.x,
-    b.at.position.y - a.at.position.y,
-    b.at.position.z - a.at.position.z,
-  ];
+  const px: number = b.at.position.x - a.at.position.x;
+  const py: number = b.at.position.y - a.at.position.y;
+  const pz: number = b.at.position.z - a.at.position.z;
   const value: Float64Array = new Float64Array(6);
   turnVector(back, 0, px, py, pz, value, 0);
 
@@ -40,42 +38,60 @@ export function compareFrames(
   const turn: Float64Array = new Float64Array(4);
   multiplyTurns(back, 0, [other.x, other.y, other.z, other.w], 0, turn, 0);
   const vector: Float64Array = chooseTurn(turn, asked);
-  vector.forEach((one: number, axis: number): void => {
-    value[3 + axis] = one * DEGREE;
-  });
+  value[3] = vector[0]! * DEGREE;
+  value[4] = vector[1]! * DEGREE;
+  value[5] = vector[2]! * DEGREE;
   const rate: Float64Array = new Float64Array(9);
   inverseLeftJacobian(vector[0]!, vector[1]!, vector[2]!, rate, 0);
 
-  const change: readonly Float64Array[] = Array.from(
-    { length: 6 },
-    (): Float64Array => new Float64Array(count),
-  );
+  const c0: Float64Array = new Float64Array(count);
+  const c1: Float64Array = new Float64Array(count);
+  const c2: Float64Array = new Float64Array(count);
+  const c3: Float64Array = new Float64Array(count);
+  const c4: Float64Array = new Float64Array(count);
+  const c5: Float64Array = new Float64Array(count);
+  const aCols: Float64Array = a.columns;
+  const bCols: Float64Array = b.columns;
+  const r1: number = count;
+  const r2: number = 2 * count;
+  const r3: number = 3 * count;
+  const r4: number = 4 * count;
+  const r5: number = 5 * count;
+  const m00: number = rate[0]!;
+  const m01: number = rate[1]!;
+  const m02: number = rate[2]!;
+  const m10: number = rate[3]!;
+  const m11: number = rate[4]!;
+  const m12: number = rate[5]!;
+  const m20: number = rate[6]!;
+  const m21: number = rate[7]!;
+  const m22: number = rate[8]!;
   const seen: Float64Array = new Float64Array(3);
   for (let column: number = 0; column < count; ++column) {
-    const of = ({ columns }: IMovedFrame, row: number): number => columns[count * row +
-      column]!;
-    const [wx, wy, wz] = [of(a, 3), of(a, 4), of(a, 5)];
-    turnVector(
-      back,
-      0,
-      of(b, 0) - of(a, 0) - (wy * pz - wz * py),
-      of(b, 1) - of(a, 1) - (wz * px - wx * pz),
-      of(b, 2) - of(a, 2) - (wx * py - wy * px),
-      seen,
-      0,
-    );
-    for (let axis: number = 0; axis < 3; ++axis)
-      change[axis]![column] = seen[axis]!;
-    turnVector(back, 0, of(b, 3) - wx, of(b, 4) - wy, of(b, 5) - wz, seen, 0);
-    for (let axis: number = 0; axis < 3; ++axis)
-      change[3 +
-        axis]![column] =
-        DEGREE * (rate[3 *
-        axis]! * seen[0]! +
-        rate[3 * axis +
-        1]! * seen[1]! +
-        rate[3 * axis +
-        2]! * seen[2]!);
+    const wx: number = aCols[r3 + column]!;
+    const wy: number = aCols[r4 + column]!;
+    const wz: number = aCols[r5 + column]!;
+    const vx: number = bCols[column]! - aCols[column]! - (wy * pz - wz * py);
+    const vy: number = bCols[r1 + column]! - aCols[r1 + column]! - (wz * px - wx * pz);
+    const vz: number = bCols[r2 + column]! - aCols[r2 + column]! - (wx * py - wy * px);
+    if (vx !== 0 || vy !== 0 || vz !== 0) {
+      turnVector(back, 0, vx, vy, vz, seen, 0);
+      c0[column] = seen[0]!;
+      c1[column] = seen[1]!;
+      c2[column] = seen[2]!;
+    }
+    const dx: number = bCols[r3 + column]! - wx;
+    const dy: number = bCols[r4 + column]! - wy;
+    const dz: number = bCols[r5 + column]! - wz;
+    if (dx !== 0 || dy !== 0 || dz !== 0) {
+      turnVector(back, 0, dx, dy, dz, seen, 0);
+      const sx: number = seen[0]!;
+      const sy: number = seen[1]!;
+      const sz: number = seen[2]!;
+      c3[column] = DEGREE * (m00 * sx + m01 * sy + m02 * sz);
+      c4[column] = DEGREE * (m10 * sx + m11 * sy + m12 * sz);
+      c5[column] = DEGREE * (m20 * sx + m21 * sy + m22 * sz);
+    }
   }
-  return { value, change, drifts: a.drifts && b.drifts };
+  return { value, change: [c0, c1, c2, c3, c4, c5], drifts: a.drifts && b.drifts };
 }

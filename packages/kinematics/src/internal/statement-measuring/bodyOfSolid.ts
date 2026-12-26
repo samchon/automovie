@@ -5,7 +5,14 @@
  * @returns The number of the body, or -1.
  */
 export function bodyOfSolid(first: Int32Array, solid: number): number {
-  return first.reduce((found: number, start: number, body: number): number => (
-    start >= 0 && start <= solid && (found < 0 || start > first[found]!) ? body : found
-  ), -1);
+  let found: number = -1;
+  let bestStart: number = -1;
+  for (let body: number = 0; body < first.length; ++body) {
+    const start: number = first[body]!;
+    if (start >= 0 && start <= solid && (found < 0 || start > bestStart)) {
+      found = body;
+      bestStart = start;
+    }
+  }
+  return found;
 }
