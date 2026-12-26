@@ -98,7 +98,8 @@ function vestCut() {
   const vest = AutoMovieArchetypeShirt.block({
     ...body, sleeveless: true, left: { shoulder: 0.19 },
   }, { id: "shell" });
-  return { fabric, garment: G.draft(undefined, { id: "vest", density: fabric.density, parts: [vest] }) };
+  // Twice the bending length of the knit, the cube root of its bending stiffness over its weight, so that it can fold.
+  return { fabric, garment: G.draft(undefined, { id: "vest", density: fabric.density, spacing: 0.044, parts: [vest] }) };
 }
 
 /** The same patch on the stand and on a flat wearer with a known separation. */
