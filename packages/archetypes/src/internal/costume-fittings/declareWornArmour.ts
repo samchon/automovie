@@ -8,8 +8,10 @@ import type {
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
 import { ARMOUR_BUILD } from "./ARMOUR_BUILD";
 import { ARMOUR_COLORS } from "./ARMOUR_COLORS";
+import { ARMOUR_DRESS } from "./ARMOUR_DRESS";
 import { ARMOUR_UNITS } from "./ARMOUR_UNITS";
 import type { IArmourShell } from "./IArmourShell";
 import { armourBone } from "./armourBone";
@@ -20,6 +22,7 @@ import { declareGauntlet } from "./declareGauntlet";
 import { declareHelmet } from "./declareHelmet";
 import { declareLimbGuard } from "./declareLimbGuard";
 import { declareTorsoArmour } from "./declareTorsoArmour";
+import { drawGauntlet } from "./drawGauntlet";
 
 type Affordance = AutoMovieArchetypeArmour.Affordance;
 type Build = AutoMovieArchetypeArmour.IBuild;
@@ -66,7 +69,7 @@ export function declareWornArmour(
     record: Readonly<Partial<Record<Dimension, number>>>,
   ): Limits =>
     limited(recorded.filter((key) => record[key] === undefined));
-  return {
+  const piece: IAutoMovieModelDeclaration<Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "armour",
@@ -132,6 +135,10 @@ export function declareWornArmour(
       ...(glance === undefined ? {} : { outcome: { glance } }),
     },
   };
+  // The rings of mail are no plates.
+  return form.shell === "trunk" && form.wall === "mail" ? piece
+    : dressModel(piece, params.detail, ARMOUR_DRESS, () =>
+      form.shell === "limb" && form.segment === "hand" ? drawGauntlet() : []);
 }
 
 /** What a record states of a piece. */

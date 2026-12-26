@@ -22,8 +22,11 @@ export namespace IDetailForm {
   /** A finish for a part of any size, which the compiler lays out in the part's own cell. */
   export type Dress = IAutoMovieModelDrawingFinish;
 
-  /** The first row whose name matches a part draws it. */
-  export type Row = readonly [part: RegExp, dress: Dress];
+  /**
+   * The first row whose name matches a part draws it. A part of a shape that does not fill its
+   * cell, such as a loft, takes a dress of its own wall alone, unless the row fits it to any shape.
+   */
+  export type Row = readonly [part: RegExp, dress: Dress, shapes?: "any"];
 
   /**
    * Shares of the radius and of the height above the lower end, from bottom to top, and a

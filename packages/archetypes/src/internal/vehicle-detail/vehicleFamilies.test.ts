@@ -43,7 +43,7 @@ interface IFamily {
   readonly hull?: true;
 }
 
-const names = (rows: readonly (readonly [RegExp, unknown])[]): RegExp[] => rows.map(([name]) => name);
+const names = (rows: readonly (readonly [RegExp, ...unknown[]])[]): RegExp[] => rows.map(([name]) => name);
 
 const FAMILIES: Readonly<Record<string, IFamily>> = {
   bus: {

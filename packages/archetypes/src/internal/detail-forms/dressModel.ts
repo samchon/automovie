@@ -6,9 +6,20 @@ import type { IDetailForm } from "./IDetailForm";
 /** Shapes that fill one straight cell or one round wall. */
 const FILLED: ReadonlySet<string> = new Set(["box", "cylinder", "sphere", "ellipsoid", "tube", "plate", "strut"]);
 
-/** Whether a dress works the edge of a cut outline rather than filling a cell. */
-function isEdged({ bodies }: IDetailForm.Dress): boolean {
-  return bodies.some(({ form }) => form.type === "edge" || (form.type === "finish" && isEdged(form)));
+/** Shapes that a dress told in their own wall follows. */
+const WALLED: ReadonlySet<string> = new Set(["tube", "dome", "loft"]);
+
+type Form = IDetailForm.Dress["bodies"][number]["form"];
+
+function hasForm({ bodies }: IDetailForm.Dress, is: (form: Form) => boolean): boolean {
+  return bodies.some(({ form }) => is(form) || (form.type === "finish" && hasForm(form, is)));
+}
+
+/** Whether a dress is one for a shape: it works a cut outline, follows a wall or fills a cell. */
+function suits(dress: IDetailForm.Dress, shape: string): boolean {
+  if (hasForm(dress, ({ type }) => type === "edge")) return shape === "extrusion";
+  return FILLED.has(shape)
+    || (WALLED.has(shape) && hasForm(dress, (form) => form.type === "turned" && form.wall === true));
 }
 
 /**
@@ -33,8 +44,8 @@ export function dressModel<Id extends string, D extends string>(
     drawings: [
       ...model.parts.flatMap(({ id, when, shape, ...part }): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, D>[] => {
         if (part.envelope || part.opacity === 0 || part.yields || soft.has(id)) return [];
-        const row = rows.find(([name, dress]) =>
-          name.test(id) && (isEdged(dress) ? shape.type === "extrusion" : FILLED.has(shape.type)));
+        const row = rows.find(([name, dress, shapes]) =>
+          name.test(id) && (shapes === "any" || suits(dress, shape.type)));
         return row ? [{ part: id, form: row[1], ...(when === undefined ? {} : { when }) }] : [];
       }),
       ...stated(),

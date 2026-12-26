@@ -20,6 +20,7 @@ import { GAUNTLET_FINGER_BONES } from "../../internal/costume-fittings/GAUNTLET_
 import { boneArmourArchetype } from "../../internal/costume-fittings/boneArmourArchetype";
 import { createWornArmour } from "../../internal/costume-fittings/createWornArmour";
 import { declareWornArmour } from "../../internal/costume-fittings/declareWornArmour";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares a piece of armour, worn as costume or lying by itself: a helmet, a
@@ -355,7 +356,7 @@ export namespace AutoMovieArchetypeArmour {
   /** What any piece states. */
   export interface IPieceParams extends Partial<
     Record<"height" | "width" | "depth" | "mass" | "pad" | "thickness", number>
-  > {
+  >, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Attach to a named wearer, with the shell centre expressed in bone space. */
