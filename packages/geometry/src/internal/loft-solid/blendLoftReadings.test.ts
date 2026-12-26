@@ -20,7 +20,7 @@ const [COARSE, SLIM] = [part("coarse", 2), part("fine", FINE)];
 
 function read(of: ILoftComposition.IPart, distance: number, turn: number): ILoftComposition.IReading {
   return {
-    distance, hold: 1, fold: 0,
+    distance, hold: 1, fold: 0, bare: 0,
     parts: [{ part: of, weight: 1, reading: { distance, normal: [Math.cos(turn), Math.sin(turn), 0], vertices: [0, 1, 2], shares: [1, 0, 0] } }],
   };
 }

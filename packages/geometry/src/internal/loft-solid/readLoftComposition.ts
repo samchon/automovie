@@ -2,6 +2,7 @@ import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { blendLoftReadings } from "./blendLoftReadings";
+import { cutLoftReading } from "./cutLoftReading";
 import { readLoftSolid } from "./readLoftSolid";
 import { turnLoftFrame } from "./turnLoftFrame";
 
@@ -86,6 +87,7 @@ function readNode(
       distance: reading.distance,
       hold: readShare(tree.holds, reading, 1),
       fold: readShare(tree.folds, reading, 0),
+      bare: 0,
       parts: [{ part: tree, weight: 1, reading }],
     };
   }
@@ -107,18 +109,9 @@ function readNode(
     const reach: number = radius - result.distance;
     if (reach <= 0) continue;
     const cut: ILoftComposition.IReading | null = readNode(children[i]!, x, y, z, reach, windingEvidence, windSlot, false);
-    if (cut) result = { ...negate(blendLoftReadings(negate(result), cut, radius, false)), hold: result.hold };
+    if (cut) result = cutLoftReading(result, cut, radius);
   }
   return result;
-}
-
-function negate(reading: ILoftComposition.IReading): ILoftComposition.IReading {
-  return {
-    distance: -reading.distance,
-    hold: reading.hold,
-    fold: reading.fold,
-    parts: reading.parts.map((entry) => ({ ...entry, weight: -entry.weight })),
-  };
 }
 
 /** Value of a skin at the closest place, or the other one if the skin has none. */

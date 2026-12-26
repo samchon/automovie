@@ -1,0 +1,58 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import type { ILoftComposition } from "./ILoftComposition";
+import { prepareLoftSolid } from "./prepareLoftSolid";
+import { readLoftComposition } from "./readLoftComposition";
+
+/** Radius of every ball. */
+const ROUND: number = 10;
+
+/** A ball around a place on the plane x = 0. */
+function ball(name: string, [, y, z]: AutoMovieVector3Tuple): ILoftComposition.IPart {
+  const at = (up: number, wide: number, turn: number): AutoMovieVector3Tuple =>
+    [wide * cosBinary64(turn), y + up, z + wide * sinBinary64(turn)];
+  return {
+    type: "part", name, frame: null, root: 0,
+    solid: prepareLoftSolid({
+      detail: 1.5, start: at(-ROUND, 0, 0), end: at(ROUND, 0, 0),
+      rows: [1, 2, 3, 4, 5, 6, 7].map((i) => Array.from({ length: 16 }, (_, j) =>
+        at(-ROUND * cosBinary64((Math.PI * i) / 8), ROUND * sinBinary64((Math.PI * i) / 8), (Math.PI * j) / 8))),
+    }),
+  };
+}
+
+/** A ball with a hollow in its top, and a lid that is joined to its rim after the cut. */
+const [BODY, CUT, LID]: AutoMovieVector3Tuple[] = [[0, 0, 0], [0, 0, 12], [0, 14, 10]] as AutoMovieVector3Tuple[];
+const [EDGE, JOIN]: [number, number] = [0.4, 7];
+const lid: ILoftComposition.IPart = ball("lid", LID!);
+const hollow: ILoftComposition = { type: "difference", radius: EDGE, children: [ball("body", BODY!), ball("cut", CUT!)] };
+const covered: ILoftComposition = { type: "union", radius: JOIN, children: [hollow, lid] };
+
+const read = (tree: ILoftComposition, [x, y, z]: AutoMovieVector3Tuple): number => readLoftComposition(tree, x, y, z)!.distance;
+/** Distance to the skin of a ball that is exactly round. */
+const round = ([, cy, cz]: AutoMovieVector3Tuple, [, y, z]: AutoMovieVector3Tuple): number => hypotBinary64(y - cy, z - cz) - ROUND;
+/** The place on the skin of the lid that lies this way from its middle. */
+const onLid = (turn: number): AutoMovieVector3Tuple =>
+  [0, LID![1] - ROUND * cosBinary64(turn), LID![2] - ROUND * sinBinary64(turn)];
+
+test("a part that covers the hollow of a cut stays where it is over the wall", () => {
+  // Skin of the lid that hangs in the hollow, as near to its wall as the join is wide.
+  for (const turn of [0.35, 0.45, 0.55]) {
+    const place: AutoMovieVector3Tuple = onLid(turn);
+    const wall: number = -round(CUT!, place);
+    assert.ok(wall > 0 && wall < JOIN / 2 && wall - round(BODY!, place) > EDGE, `the wall lies ${wall} away`);
+    assert.equal(read(covered, place), read(lid, place));
+  }
+});
+
+test("a part still joins the skin beside the hollow of a cut", () => {
+  // The skins meet at an angle of 110 degrees here, 1 apart, so the join stands out of both by about 0.6.
+  const place: AutoMovieVector3Tuple = onLid(1.266);
+  assert.ok(round(CUT!, place) > EDGE && Math.abs(round(BODY!, place) - 1) < 0.1);
+  assert.ok(read(covered, place) < read(lid, place) - 0.4);
+});

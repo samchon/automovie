@@ -1,5 +1,6 @@
 import type { ILoftComposition } from "../loft-solid/ILoftComposition";
 import { blendLoftReadings } from "../loft-solid/blendLoftReadings";
+import { cutLoftReading } from "../loft-solid/cutLoftReading";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftStand } from "./ILoftStand";
 import { walkOnStand } from "./walkOnStand";
@@ -31,7 +32,7 @@ export function walkLoftComposition(
     const place: ILoftPlace = walkOnStand(near.stand, near.cell, x, y, z);
     near.cell = place.cell;
     return {
-      distance: place.distance, hold: near.hold, fold: near.fold,
+      distance: place.distance, hold: near.hold, fold: near.fold, bare: 0,
       parts: [{ part: tree, weight: 1, reading: place }],
     };
   }
@@ -40,11 +41,8 @@ export function walkLoftComposition(
   if (type === "difference") {
     for (let i: number = 1; i < children.length; ++i) {
       const cut: ILoftComposition.IReading | null = walkLoftComposition(children[i]!, parts, x, y, z);
-      if (!cut) continue;
       // Beside a cut whose body is not near, the point lies deep in that body, and the cut alone shapes the skin.
-      if (!result) result = { ...negate(cut), hold: 1 };
-      else if (cut.distance < radius - result.distance)
-        result = { ...negate(blendLoftReadings(negate(result), cut, radius, false)), hold: result.hold };
+      if (cut) result = cutLoftReading(result ?? { distance: -Infinity, hold: 1, fold: 0, bare: 0, parts: [] }, cut, radius);
     }
     return result;
   }
@@ -53,12 +51,4 @@ export function walkLoftComposition(
     if (other) result = result ? blendLoftReadings(result, other, radius) : other;
   }
   return result;
-}
-
-function negate(reading: ILoftComposition.IReading): ILoftComposition.IReading {
-  return {
-    ...reading,
-    distance: -reading.distance,
-    parts: reading.parts.map((entry) => ({ ...entry, weight: -entry.weight })),
-  };
 }
