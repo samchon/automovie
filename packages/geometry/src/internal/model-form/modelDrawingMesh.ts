@@ -1,7 +1,5 @@
 import type {
-  AutoMovieVector2Tuple,
   IAutoMovieConstructionLoft,
-  IAutoMovieConstructionRealization,
   IAutoMovieConstructionView,
   IAutoMovieMesh,
   IAutoMovieModelDrawing,
@@ -22,10 +20,11 @@ import { meshOf } from "../mesh-building/meshOf";
 import { normalsOf } from "../mesh-building/normalsOf";
 import { transformMesh } from "../mesh-building/transformMesh";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
-import { triangulatePlanarGraph } from "../planar-triangulation/triangulatePlanarGraph";
 import { rotateVector, turnXYZ } from "../rotation/quaternion";
+import { meshSections } from "../section-form/meshSections";
+import { prepareLoftForm } from "../section-form/prepareLoftForm";
+import { prepareViewForm } from "../section-form/prepareViewForm";
 import { validateMesh } from "../shape-validation/validateMesh";
-import { realizeConstruction } from "../solid-construction/realizeConstruction";
 import { meshSweep } from "../sweep-form/meshSweep";
 import { add } from "../vectors/vector3";
 import { FormFailure } from "./FormFailure";
@@ -221,60 +220,14 @@ function construction(form: IAutoMovieConstructionView | IAutoMovieConstructionL
       budget(cells);
     }
   }
-  const result = realizeConstruction({ name: form.name, root: form }, { chord: DRAWN_DEVIATION });
-  if (result.diagnostics.length)
-    throw new RangeError(result.diagnostics.map(({ contract, detail }) => `${contract}: ${detail}`).join(" / "));
-  closeRims(result.mesh);
-  return meshOf(result.mesh.positions, result.mesh.indices);
-}
-
-/** Cancel paired wall edges and triangulate each end, including all its holes, in one plane. */
-function closeRims({ positions, coordinates, indices }: IAutoMovieConstructionRealization.IMesh): void {
-  const count: number = positions.length / 3;
-  budget(count);
+  // The lines round the walls and the rings each take half, because what they miss adds up.
+  const deviation: number = DRAWN_DEVIATION / 2;
+  const prepared = form.type === "loft" ? prepareLoftForm(form, deviation) : prepareViewForm(form);
+  if (!prepared.success) throw new FormFailure("model.drawing", prepared.errors);
+  const result = meshSections(prepared.value, deviation);
+  if (!result.success) throw new FormFailure("model.drawing", result.errors);
+  const { positions, indices } = result.value;
+  budget(positions.length / 3);
   budget(indices.length / 6);
-  const edges: Set<number> = new Set();
-  for (let i: number = 0; i < indices.length; i += 3)
-    for (let k: number = 0; k < 3; ++k) {
-      const a: number = indices[i + k]!;
-      const b: number = indices[i + (k + 1) % 3]!;
-      if (!edges.delete(b * count + a)) edges.add(a * count + b);
-    }
-  const planes: Map<number, [number, number][]> = new Map();
-  for (const edge of edges) {
-    const a: number = Math.floor(edge / count);
-    const b: number = edge % count;
-    const station: number = coordinates[3 * a + 1]!;
-    if (station !== coordinates[3 * b + 1]) throw new RangeError("A construction wall has an open seam.");
-    let rim = planes.get(station);
-    if (!rim) planes.set(station, (rim = []));
-    rim.push([b, a]);
-  }
-  for (const rim of planes.values()) {
-    // Project along the largest area component to keep the end's winding well conditioned.
-    const area: number[] = [0, 0, 0];
-    const origin: number = 3 * rim[0]![0];
-    const value = (i: number, k: number): number => positions[3 * i + k]! - positions[origin + k]!;
-    for (const [a, b] of rim)
-      for (let k: number = 0; k < 3; ++k) {
-        const u: number = (k + 1) % 3;
-        const v: number = (k + 2) % 3;
-        area[k] = area[k]! + value(a, u) * value(b, v) - value(a, v) * value(b, u);
-      }
-    const largest: number = Math.max(...area.map(Math.abs));
-    if (largest === 0) throw new RangeError("A construction rim encloses no area.");
-    const axis: number = area.findIndex((n) => Math.abs(n) === largest);
-    const u: number = (axis + 1) % 3;
-    const v: number = (axis + 2) % 3;
-    const vertices = new Map(rim.map(([a], i) => [a, i]));
-    const points: AutoMovieVector2Tuple[] = rim.map(([a]) => [value(a, u), value(a, v)]);
-    const cut = triangulatePlanarGraph(points, rim.map(([a, b]) => [vertices.get(a)!, vertices.get(b)!]));
-    if (cut.crossing) throw new RangeError("A construction rim crosses itself.");
-    // A separate copy gives the planar end a sharp edge against the smooth wall.
-    const base: number = positions.length / 3;
-    for (const [a] of rim) positions.push(positions[3 * a]!, positions[3 * a + 1]!, positions[3 * a + 2]!);
-    for (const [a, b, c] of cut.triangles)
-      if (area[axis]! > 0) indices.push(base + a, base + b, base + c);
-      else indices.push(base + a, base + c, base + b);
-  }
+  return meshOf(positions, indices);
 }
