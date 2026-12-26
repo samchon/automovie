@@ -149,6 +149,7 @@ jobs:
       MOTION_REVISION: ${{ github.event.pull_request.head.sha }}
     outputs:
       bundle: ${{ steps.bundle.outputs.artifact-id }}
+      matrix: ${{ steps.schedule.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -159,6 +160,14 @@ jobs:
           node-version: 22.x
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - id: schedule
+        name: Order the playback shards for this run
+        working-directory: website
+        run: |
+          $schedule = node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/showcase/check.mts --mode=matrix --wave=166
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Output $schedule
+          "matrix=$schedule" >> $env:GITHUB_OUTPUT
       - run: pnpm --filter @automovie/website build:prebundle
       - id: bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -185,27 +194,10 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 4
-      # Each shard takes only new scenes in its wave. The largest has
-      # eleven scenes with a three-minute limit per scene.
+      # Request the pilot first, then interleave the later waves so an
+      # interrupted run can report on each. Retries keep the same order.
       matrix:
-        include:
-          - { wave: 5, index: 1, count: 1 }
-          - { wave: 32, index: 1, count: 3 }
-          - { wave: 32, index: 2, count: 3 }
-          - { wave: 32, index: 3, count: 3 }
-          - { wave: 100, index: 1, count: 7 }
-          - { wave: 100, index: 2, count: 7 }
-          - { wave: 100, index: 3, count: 7 }
-          - { wave: 100, index: 4, count: 7 }
-          - { wave: 100, index: 5, count: 7 }
-          - { wave: 100, index: 6, count: 7 }
-          - { wave: 100, index: 7, count: 7 }
-          - { wave: 166, index: 1, count: 6 }
-          - { wave: 166, index: 2, count: 6 }
-          - { wave: 166, index: 3, count: 6 }
-          - { wave: 166, index: 4, count: 6 }
-          - { wave: 166, index: 5, count: 6 }
-          - { wave: 166, index: 6, count: 6 }
+        include: ${{ fromJSON(needs.motion-packages.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
