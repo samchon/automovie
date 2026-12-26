@@ -1,3 +1,5 @@
+import type { ILook } from "./ILook";
+import type { ILooked } from "./ILooked";
 import type { IPassState } from "./IPassState";
 import type { ITimed } from "./ITimed";
 
@@ -10,4 +12,10 @@ export interface IRetimed {
 
   /** What led to them. */
   readonly state: IPassState;
+
+  /** The look that asked for them, at the seconds before. Absent, they were asked for without one. */
+  readonly look?: ILook;
+
+  /** The last look of the movement that is given up, so that the next one begins at it. Absent, there was none. */
+  readonly looked?: ILooked;
 }
