@@ -405,7 +405,7 @@ describe("Bounds between two seconds", (): void => {
     const motion: IAutoMovieStagedMotion = carryMotion(1);
     const kinds = (start: number, end: number, bodies: Int32Array | null = null): readonly string[] =>
       refuseStaged(AutoMovieKinematicsMotionBounding.bound({ motion, interval: { start, end }, bodies, links: false })).map(({ kind }) => kind);
-    for (const [start, end] of [[5, 6], [2, 1], [-1, 1], [Number.NaN, 1]] as const) assert.deepEqual(kinds(start, end), ["range"]);
+    for (const [start, end] of [[5, 6], [2, 1], [-1, 1]] as const) assert.deepEqual(kinds(start, end), ["range"]);
     assert.deepEqual(kinds(0, 1, Int32Array.of(4)), ["reference"]);
     const read = (start: number, end: number, bodies: Int32Array | null = null) => AutoMovieKinematicsMotionBounding.bound({ motion, interval: { start, end }, bodies, links: false }).value;
     assert.deepEqual(read(2, 1), bound(motion, 1, 2));

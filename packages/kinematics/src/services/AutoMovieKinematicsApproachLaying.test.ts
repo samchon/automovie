@@ -28,7 +28,7 @@ describe("The way to a target", (): void => {
       targets: targets.map((target) => ({ through: [], own: [], beside: [], time: { begin: 1, peak: 0.5, share: 1, stop: null }, ...target })),
     });
   const read = (laid: AutoMovieKinematicsApproachLaying.ILaid, second: number, order: 0 | 1 | 2): number =>
-    evaluateStagedCurve(laid.pieces[0]?.coordinates[0], second, order)[0] ?? Number.NaN;
+    evaluateStagedCurve(laid.pieces[0]?.coordinates[0], second, order)[0]!;
 
   test("from rest to rest it is half way in half the time and rests at both ends", (): void => {
     const pieces = acceptStaged(lay([{ second: 3, pose: pose(30, null) }]));
@@ -198,9 +198,9 @@ describe("Ways through many targets", (): void => {
       const curve = curveOf(answer.value);
       const size = Math.max(...curve.coefficients.map(Math.abs));
       at.forEach((second, k) => {
-        near(evaluateStagedCurve(curve, second, 0)[0] ?? Number.NaN, to[k] ?? 0, 1e-9 * size);
+        near(evaluateStagedCurve(curve, second, 0)[0]!, to[k] ?? 0, 1e-9 * size);
         const rate = rates[k];
-        if (typeof rate === "number") near(evaluateStagedCurve(curve, second, 1)[0] ?? Number.NaN, rate, 1e-9 * size);
+        if (typeof rate === "number") near(evaluateStagedCurve(curve, second, 1)[0]!, rate, 1e-9 * size);
       });
       for (let piece = 1; piece < curve.times.length - 1; piece += 1) {
         const u = (curve.times[piece] ?? 0) - (curve.times[piece - 1] ?? 0);
@@ -226,7 +226,7 @@ describe("Ways through many targets", (): void => {
         const way = (to[k] ?? 0) - (to[k - 1] ?? 0);
         let furthest = 0;
         for (let step = 0; step <= 40; step += 1) {
-          const done = ((evaluateStagedCurve(curve, from + (gap * step) / 40, 0)[0] ?? Number.NaN) - (to[k - 1] ?? 0)) * Math.sign(way);
+          const done = (evaluateStagedCurve(curve, from + (gap * step) / 40, 0)[0]! - (to[k - 1] ?? 0)) * Math.sign(way);
           assert.ok(done >= furthest - TOLERANCE.distance && done <= Math.abs(way) + TOLERANCE.distance);
           furthest = Math.max(furthest, done);
         }
@@ -317,7 +317,7 @@ describe("Ways through many targets", (): void => {
   test("a pose in the middle bends the way and leaves one rise and one fall", (): void => {
     const curve = curveOf(lay(pose([0]), [{ ...target(1, pose([1]), 0), through: [{ second: 0.5, pose: pose([0.7]) }] }]));
     near(evaluateStagedCurve(curve, 0.5, 0)[0] ?? 0, 0.7, 1e-9);
-    const speeds = Array.from({ length: 101 }, (_, index) => evaluateStagedCurve(curve, index / 100, 1)[0] ?? Number.NaN);
+    const speeds = Array.from({ length: 101 }, (_, index) => evaluateStagedCurve(curve, index / 100, 1)[0]!);
     const turns = speeds.filter((speed, index) => index > 0 && index < 100 && speed > (speeds[index - 1] ?? 0) && speed >= (speeds[index + 1] ?? 0));
     assert.equal(turns.length, 1);
     assert.ok(Math.min(...speeds) > -1e-9);
@@ -332,10 +332,10 @@ describe("Ways through many targets", (): void => {
       const through = seconds.map((at) => ({ second: at, pose: pose([4 * random() - 2]) }));
       const curve = curveOf(lay(pose([0]), [{ ...target(end, pose([1]), 0), through }]));
       const size = Math.max(...curve.coefficients.map(Math.abs));
-      for (const { second: at, pose: met } of through) near(evaluateStagedCurve(curve, at, 0)[0] ?? Number.NaN, met.bodies[0]?.values[0] ?? 0, 1e-9 * size);
+      for (const { second: at, pose: met } of through) near(evaluateStagedCurve(curve, at, 0)[0]!, met.bodies[0]?.values[0] ?? 0, 1e-9 * size);
       for (const order of [0, 1, 2] as const) {
-        near(evaluateStagedCurve(curve, 0, order)[0] ?? Number.NaN, 0, 1e-9 * size);
-        near(evaluateStagedCurve(curve, end, order)[0] ?? Number.NaN, order === 0 ? 1 : 0, 1e-9 * size);
+        near(evaluateStagedCurve(curve, 0, order)[0]!, 0, 1e-9 * size);
+        near(evaluateStagedCurve(curve, end, order)[0]!, order === 0 ? 1 : 0, 1e-9 * size);
       }
       for (let piece = 1; piece < curve.times.length - 1; piece += 1) {
         const u = (curve.times[piece] ?? 0) - (curve.times[piece - 1] ?? 0);
@@ -480,7 +480,7 @@ describe("Ways through many targets", (): void => {
     const [place, attitude] = [laid.pieces[0]?.place, laid.pieces[0]?.attitude];
     assert.ok(place && attitude);
     const seconds = Array.from({ length: 1001 }, (_, index) => index / 1000);
-    const furthest = Math.max(...seconds.map((second) => evaluateStagedCurve(place, second, 0)[0] ?? Number.NaN));
+    const furthest = Math.max(...seconds.map((second) => evaluateStagedCurve(place, second, 0)[0]!));
     near(laid.beyond[0]?.amount ?? 0, furthest - 1, 1e-5);
     const turned = Math.max(...seconds.map((second) => {
       const [, , z = 0, w = 0] = evaluateStagedCurve(attitude, second, 0);

@@ -33,7 +33,7 @@ import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
 const at = (curve: IAutoMovieStagedCurve, second: number, side: "left" | "right" = "right"): readonly [value: number, rate: number] => {
   const [value, rate] = [new Float64Array(curve.width), new Float64Array(curve.width)];
   AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, value, rate);
-  return [value[0] ?? Number.NaN, rate[0] ?? Number.NaN];
+  return [value[0]!, rate[0]!];
 };
 const evaluate = (curve: IAutoMovieStagedCurve, second: number): number => at(curve, second)[0];
 const lift: IAutoMovieStaging = {
@@ -375,7 +375,7 @@ describe("One coordinate through its bases", (): void => {
     const turn = new Float64Array(4);
     for (let step: number = 0; step <= 40; step += 1) {
       AutoMovieGeometryCubicPieceOperations.readStagedCurve(piece.attitude, step / 10, "right", turn);
-      const angle: number = 2 * Math.atan2(turn[1] ?? Number.NaN, turn[3] ?? Number.NaN);
+      const angle: number = 2 * Math.atan2(turn[1]!, turn[3]!);
       assert.ok(angle > -1e-9 && angle < 1 + 1e-9);
       assert.ok(Math.abs(evaluate(piece.place, step / 10) - 2 * angle) < 0.05);
     }
