@@ -44,6 +44,7 @@ import { isTouchPair } from "./isTouchPair";
 import { meetingsOf } from "./meetingsOf";
 import { partTouches } from "./partTouches";
 import { prepareGapReader } from "./prepareGapReader";
+import { stayOutside } from "./stayOutside";
 import { touchKey } from "./touchKey";
 
 /**
@@ -141,6 +142,12 @@ export function findTouches(timed: ITimed, props: {
     fresh: fresh.map(openOf),
   };
 
+  /** Every second at which a curve of the movement changes, in rising order. */
+  function allCuts(): readonly number[] {
+    cuts ??= [...new Set([...seconds, ...readerCuts(pieces, [])])].sort((one: number, other: number): number => one - other);
+    return cuts;
+  }
+
   /**
    * Lay the new touches. From the first change of a body on, its movement is another one. So whatever
    * it touches behind that is found anew, and that changes the other body as well.
@@ -151,7 +158,9 @@ export function findTouches(timed: ITimed, props: {
       [a.body, b.body].forEach((body) =>
         changes.set(body, Math.min(second, changes.get(body) ?? Infinity)));
     const added: ReadonlySet<IFoundTouch> = new Set(
-      fresh.map(({ touch }) => touch),
+      fresh.map(({ touch }) => stayOutside(timed, pieces, touch, staging.statements.findIndex(
+        ({ address }) => addressKey(address) === touch.meeting,
+      ), allCuts())),
     );
     added.forEach((touch) => change(touch, touch.second));
     parted.forEach((touch) => change(touch, touch.until!));
@@ -272,6 +281,9 @@ export function findTouches(timed: ITimed, props: {
       if (entry === null || (resting && entry.distance > 0)) return [];
       const from: number | null = resting || entry.distance < 0 ? interval.start : worst;
       if (from === null || isJoined(a, b, from)) return [];
+      // A touch that lasts already keeps both outside. What it leaves is a miss and no other touch.
+      if (known.some((touch) => touch.outside !== undefined && isTouchPair(touch, a, b) &&
+        touch.second <= from && (touch.until === null || from <= touch.until))) return [];
       const closed: AutoMoviePhysicsClearanceReading.IReading | null = from === interval.start ? entry : sample(from);
       if (closed === null || (!resting && closed.distance >= 0)) return [];
       let low: number = Math.max(opens, begin);
@@ -314,7 +326,7 @@ export function findTouches(timed: ITimed, props: {
       const first: IFirstTouch | null = low === from ? { second: low, isOpen: true }
         : findFirstTouch({
           gapAt, from, low, tolerance, gap: closed.distance,
-          cuts: cuts ??= [...new Set([...seconds, ...readerCuts(pieces, [])])].sort((one: number, other: number): number => one - other),
+          cuts: allCuts(),
         });
       if (first === null || (first.isOpen && explained)) return [];
       const { second, isOpen, through }: IFirstTouch = first;
