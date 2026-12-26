@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { prepareUnitStep } from "../approach-laying/prepareUnitStep";
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { relativeMotion } from "../frame-moving/relativeMotion";
@@ -64,10 +65,38 @@ interface ILifted {
   readonly after: (second: number, side?: "left" | "right") => IMoving;
 }
 
-const lift = <Value>(props: IStage, work: (lifted: ILifted) => Value): Value =>
+/** A step from 0 to 1 over one second, as cubics between its own times. */
+type IStep = Pick<IAutoMovieStagedCurve, "times" | "coefficients">;
+
+/** The step `3 u^2 - 2 u^3` of a keyed base, written with one more knot at 0.6 s. The motion is the same. */
+const CUT_STEP: IStep = { times: Float64Array.of(0, 0.6, 1), coefficients: Float64Array.of(0, 0, 3, -2, 0.648, 1.44, -0.6, -2) };
+
+/** Lower the pad from the height of its key at 2 s to the ground at 3 s along a step. */
+const descend = (curve: IAutoMovieStagedCurve, { times, coefficients }: IStep): IAutoMovieStagedCurve => {
+  const from: number = curve.times.indexOf(2);
+  assert.ok(from >= 0 && curve.times[from + 1] === 3 && curve.width === 1);
+  const height: number = curve.coefficients[4 * from]!;
+  return {
+    ...curve,
+    times: Float64Array.of(...curve.times.subarray(0, from), ...Array.from(times, (second) => 2 + second), ...curve.times.subarray(from + 2)),
+    coefficients: Float64Array.of(
+      ...curve.coefficients.subarray(0, 4 * from),
+      ...Array.from(coefficients, (one, index) => (index % 4 === 0 ? height : 0) - height * one),
+      ...curve.coefficients.subarray(4 * (from + 1)),
+    ),
+  };
+};
+
+const lift = <Value>(props: IStage, work: (lifted: ILifted) => Value, descent?: IStep): Value =>
   withTimed(stage(props), (timed: ITimed) => {
-    const movement: Pick<IMovement, "pieces" | "runs"> = valueOf(layBase(timed));
+    const laidBase: Pick<IMovement, "pieces" | "runs"> = valueOf(layBase(timed));
     const body: number = timed.staging.bodies.findIndex(({ id }) => id === "gantry");
+    const movement: Pick<IMovement, "pieces" | "runs"> = descent === undefined ? laidBase : {
+      ...laidBase,
+      pieces: laidBase.pieces.map((part) => part.body !== body ? part : {
+        ...part, coordinates: part.coordinates.map((curve, axis) => axis === 1 && curve !== null ? descend(curve, descent) : curve),
+      }),
+    };
     const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));
     let solves: number = 0;
     const laid = liftOverEdges({
@@ -181,8 +210,11 @@ describe("The way that keeps clear of a surface just outside a contact", (): voi
     lift({ clear: 0.1, way: 0.2, own: 0.9 }, ({ laid }) => assert.deepEqual(laid, { success: true, value: [] }));
   });
 
-  for (const [scale, height] of [[1, 0.075], [2, 0.075], [1, 0.2], [2, 0.2]] as const)
-    test(`a descending approach clears ${height} m without a second speed peak at scale ${scale}`, (): void => {
+  for (const [scale, height, descent] of [
+    [1, 0.075], [2, 0.075], [1, 0.2], [2, 0.2],
+    [1, 0.075, CUT_STEP], [2, 0.075, CUT_STEP], [1, 0.2, CUT_STEP], [2, 0.2, CUT_STEP],
+  ] as readonly (readonly [number, number, IStep?])[])
+    test(`a descending approach clears ${height} m without a second speed peak at scale ${scale}${descent === undefined ? "" : " with its base in two cubics"}`, (): void => {
       const clear: number = height * scale;
       const own: number = 0.35 * scale;
       const approach = { way: 0.08 * scale, own, firstClear: 0, approachFrom: "half",
@@ -190,7 +222,7 @@ describe("The way that keeps clear of a surface just outside a contact", (): voi
       lift({ ...approach, clear: 0.02 * scale }, ({ solves, laid }) => {
         assert.equal(solves, 0);
         assert.deepEqual(laid, { success: true, value: [] });
-      });
+      }, descent);
       lift({ ...approach, clear }, ({ solves, laid, lifted, before, after }) => {
         assert.ok(laid.success);
         assert.equal(solves, 1);
@@ -225,8 +257,25 @@ describe("The way that keeps clear of a surface just outside a contact", (): voi
         assert.equal(peaks(before).length, 1);
         const final = peaks(after);
         assert.equal(final.length, 1, `peaks at ${final.join(", ")} s`);
-      });
+      }, descent);
     });
+
+  test("an eased approach does not speed up again behind the clearance point", (): void => {
+    // The clearance point at 0.75 lies before the last bend of the step at 0.82.
+    lift({ clear: 0.075, way: 0.08, own: 0.35, firstClear: 0, approachFrom: "half" }, ({ solves, laid, after }) => {
+      assert.ok(laid.success);
+      assert.equal(solves, 1);
+      near(after(2.75).at.position.y, 0.075, TOLERANCE, "clearance a quarter before landing");
+      let previous: number = -after(2.75).velocity.linear.y;
+      for (let look: number = 1; look <= 100; ++look) {
+        const at: number = 2.75 + look / 400;
+        const speed: number = -after(at).velocity.linear.y;
+        assert.ok(speed <= previous + 1e-9, `from ${previous} to ${speed} m/s at ${at} s`);
+        previous = speed;
+      }
+      near(previous, 0, 1e-6, "stationary end");
+    }, prepareUnitStep(0.5));
+  });
 
   test("what a range forbids is played as high as it goes, and the rest is told at both contacts", (): void => {
     lift({ clear: 0.3, way: 1, most: 0.1 }, ({ laid, after }) => {

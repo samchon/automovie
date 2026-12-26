@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -15,7 +15,6 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import { placeFinding } from "../finding-placing/placeFinding";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import { readPose } from "../frame-moving/readPose";
-import { curveStretch } from "../least-work/curveStretch";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -216,7 +215,7 @@ export function liftOverEdges(
               const rate: number = rates[coordinate]!;
               const curve: IAutoMovieStagedCurve | null = curves[coordinate]!;
               if (rate === 0 || curve === null || one.values[coordinate] === below.values[coordinate]) continue;
-              const next: number = throughRate(curve, pass, one.values[coordinate]!, rate);
+              const next: number = throughRate(curve, pass, one.values[coordinate]! - below.values[coordinate]!, rate);
               if (next === rate) continue;
               if (rates === below.rates) rates = rates.slice();
               rates[coordinate] = next;
@@ -250,31 +249,56 @@ export function liftOverEdges(
 }
 
 /**
- * Keep a rest-to-rest cubic moving through the lifted point with the least change in rate.
+ * Keep a rest-to-rest movement of any number of cubics going through the lifted point with the
+ * least change in rate.
  *
- * On each side of the point, the derivative of the Hermite cubic is a quadratic with a zero
- * at the outer end. It keeps its sign up to three times the mean speed. It has a peak inside
- * the piece below 3/2 of that mean. Apply both conditions to the slower side to avoid reversal
- * on either side and leave at most one interior peak in the pair.
+ * On each side the lift adds one Hermite cubic that rests at the outer end, so its acceleration at
+ * both ends of the side is linear in the added rate. The speed has a low at the point only where
+ * the sum slows down before it and speeds up behind it, so the least added rate that ends one of
+ * the two is enough. As far as that rate allows, the sum does not go back beside an outer end.
+ * A low elsewhere, such as behind a peak long before the point, needs more than one rate and stays.
+ *
+ * @param lift What the lift adds to the value of the curve at the point.
  */
 function throughRate(
   curve: IAutoMovieStagedCurve,
-  { interval, second }: IEdgeLift,
-  value: number,
+  { interval: { start, end }, second }: IEdgeLift,
+  lift: number,
   rate: number,
 ): number {
-  const span: ReturnType<typeof curveStretch> = curveStretch(curve, interval);
-  if (span === null || span.coefficients[1] !== 0 ||
-    Cubic.cubicRate(span.coefficients, 0, span.seconds) !== 0) return rate;
-  const first: number = span.coefficients[0]!;
-  const last: number = Cubic.cubicValue(span.coefficients, 0, span.seconds);
+  const [first, last]: readonly [ICourse, ICourse] = [courseAt(curve, start, "right"), courseAt(curve, end, "left")];
+  const still: number = ROUNDING * Math.abs(rate);
+  if (Math.abs(first.rate) > still || Math.abs(last.rate) > still) return rate;
   const sign: number = rate > 0 ? 1 : -1;
-  const slower: number = Math.min(
-    (sign * (value - first)) / (second - interval.start),
-    (sign * (last - value)) / (interval.end - second),
+  const ahead: number = sign * lift;
+  const [before, behind]: readonly [number, number] = [second - start, end - second];
+  const passing: number = Math.min(
+    (1.5 * ahead) / before - (sign * courseAt(curve, second, "left").acceleration * before) / 4,
+    (sign * courseAt(curve, second, "right").acceleration * behind) / 4 - (1.5 * ahead) / behind,
   );
-  if (slower <= 0) return rate;
-  return sign * Math.max(1.5 * slower, Math.min(Math.abs(rate), 3 * slower));
+  const forward: number = Math.min(
+    (3 * ahead) / before + (sign * first.acceleration * before) / 2,
+    (-3 * ahead) / behind - (sign * last.acceleration * behind) / 2,
+  );
+  const next: number = Math.abs(rate) + Math.max(passing, Math.min(0, forward));
+  return next > 0 ? sign * next : rate;
+}
+
+/** Rate and acceleration of a curve of one coordinate at a second as seen from one side. */
+function courseAt({ times, coefficients, repeats }: IAutoMovieStagedCurve, second: number, side: AutoMovieCompilerSide): ICourse {
+  const { piece, seconds, outside }: ReturnType<typeof Cubic.locateCurvePiece> = Cubic.locateCurvePiece(times, second, side, repeats?.count ?? 1);
+  return outside ? { rate: 0, acceleration: 0 } : {
+    rate: Cubic.cubicRate(coefficients, 4 * piece, seconds),
+    acceleration: Cubic.cubicAcceleration(coefficients, 4 * piece, seconds),
+  };
+}
+
+/** Share of the rate at the lifted point below which a rate at an outer end is a rest. It covers the rounding of binary64 at every scale. */
+const ROUNDING: number = AutoMovieGeometryMath.pow(2, -40);
+
+interface ICourse {
+  readonly rate: number;
+  readonly acceleration: number;
 }
 
 /** Lifts that move the same joints at the same time, so that they are found together. */
