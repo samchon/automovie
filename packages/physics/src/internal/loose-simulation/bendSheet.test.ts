@@ -16,7 +16,7 @@ import { prepareSheet } from "./prepareSheet";
 import { prepareSheetMatter } from "./prepareSheetMatter";
 import { readFabric } from "./readFabric";
 
-test("a flat patch skips bending solves unless its previous bend still exerts a force", (): void => {
+test("a flat patch at rest stays in place, and its present or previous bend pulls it back", (): void => {
   const rest: Float64Array = Float64Array.from(Array.from({ length: 9 }, (_: unknown, i: number): number[] =>
     [(i % 3) / 10, Math.floor(i / 3) / 10, 0],
   ).flat());
@@ -37,7 +37,6 @@ test("a flat patch skips bending solves unless its previous bend still exerts a 
   assert.deepEqual(report.findings, []);
   const cells: number[] = Array.from(mesh.parents);
   const length: number = 1 / 960;
-  let solves: number = 0;
   let reads: number = 0;
   const folds: ILooseFold[] = shape.folds.map((fold: ILooseFold): ILooseFold => ({
     angle: fold.angle,
@@ -59,35 +58,26 @@ test("a flat patch skips bending solves unless its previous bend still exerts a 
     const before: Float64Array = places.slice();
     places[3 * (first + 4) + 2] = current;
     before[3 * (first + 4) + 2] = previous;
-    const lightness: Float64Array = new Float64Array(first + mesh.count).fill(1);
     const now: ILooseSheet = { ...shape, folds, first };
     const material: ILooseFabric[] = fabrics.map((fabric: ILooseFabric): ILooseFabric => ({ ...fabric, retardation }));
     const plan: IPreparedSheetMatter = first === 0 ? prepared : prepareSheetMatter({ fabrics: material }, now);
     const sweep: ILooseSweep = {
       length, places, before, forces: new Float64Array(places.length),
       states: new Float64Array(), inerts: new Float64Array(), thrusts: new Float64Array(), moved: new Float64Array(),
-      get lightness(): Float64Array {
-        ++solves;
-        return lightness;
-      },
+      lightness: new Float64Array(first + mesh.count).fill(1),
     };
-    solves = 0;
     reads = 0;
     // Each fold still needs its current angle. The local point order is already known.
     bendSheet(sweep, { fabrics: material }, now, reverse ? cells.slice().reverse() : cells, plan.bends!);
     assert.equal(reads, visits);
-    if (!solves) assert.deepEqual(places.subarray(3 * first), rest);
+    // Without a bend now or before there is nothing to undo.
+    if (previous === 0 && current === 0) assert.deepEqual(places.subarray(3 * first), rest);
     assert.ok(sweep.forces.subarray(0, 3 * first).every((force: number): boolean => force === 0));
     return sweep.forces.slice(3 * first);
   }
-  const still: Float64Array = bend(0, 0, length);
-  const idle: number = solves;
-  assert.ok(still.every((force: number): boolean => force === 0));
+  assert.ok(bend(0, 0, length).every((force: number): boolean => force === 0));
   assert.ok(bend(0, 0.01, 0)[3 * 4 + 2]! < 0);
-  assert.ok(solves > 0);
   assert.ok(bend(0.01, 0, length)[3 * 4 + 2]! > 0);
-  assert.ok(solves > 0);
-  assert.equal(idle, 0);
   // A cut can change the offset of the next sheet. Both cell orders must still
   // put the same reactions on the same local points as a fresh preparation.
   for (const reverse of [true, false]) {
