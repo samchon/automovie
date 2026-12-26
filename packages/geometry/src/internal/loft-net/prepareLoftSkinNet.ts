@@ -12,7 +12,7 @@ import { prepareStandSearch } from "./prepareStandSearch";
 import { rescaleLoftStation } from "./rescaleLoftStation";
 import { walkOnStand } from "./walkOnStand";
 
-/** Widths of a join, and cells beside it, within which a vertex knows the other part. ESTIMATE: a carried crossing presses distances to half at most, and this leaves the half as wide as the join. */
+/** Widths of a join, and cells beside it, within which a vertex knows the other part. ESTIMATE: a carried crossing presses distances to half at most, and this leaves the half as wide as the join. Half of the cells is also wider than the gap of two `LOFT_ROOM` cells that skins facing each other fill. */
 const REACH = { widths: 3, cells: 4 } as const;
 
 /**
