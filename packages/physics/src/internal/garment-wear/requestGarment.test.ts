@@ -2,6 +2,10 @@ import type { IAutoMovieRigLooseSheet, IAutoMovieRigSolidMesh } from "@automovie
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { createFindingReport } from "../findings/createFindingReport";
+import { prepareLoose } from "../loose-simulation/prepareLoose";
+import { settleLoose } from "../loose-simulation/settleLoose";
+import { settleLooseRest } from "../loose-simulation/settleLooseRest";
 import { readGarmentNear } from "./readGarmentNear";
 import { requestGarment } from "./requestGarment";
 
@@ -59,6 +63,61 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
       indices: Uint32Array.of(0, 1, 2),
     };
   }
+
+  test("matches every settled place and finding of a zero field through four full windows", (): void => {
+    const sweeps: number[] = [];
+    const zero = { x: 0, y: 0, z: 0 };
+    for (const size of [0.1, 0.2]) {
+      const sheet: IAutoMovieRigLooseSheet = {
+        ...makeSheet(6, 2, 0.002),
+        rest: Float64Array.of(
+          0, 0, 0, size, 0, 0, 0, 0, size,
+          0, 0.02, 0, size, 0.02, 0, 0, 0.02, size,
+        ),
+        triangles: Uint32Array.of(0, 1, 2, 3, 4, 5),
+        across: 400,
+        shear: 50,
+      };
+      for (const draw of [true, false]) {
+        // Two separated levels keep a stitch open. The free panels keep falling
+        // during the weight pass. Neither request can finish at rest early.
+        const props = requestGarment(
+          sheet, sheet.thickness, [],
+          draw ? [{ particle: 0, height: 0 }, { particle: 3, height: 0.02 }] : [],
+          draw ? [[0, 3]] : [], draw ? zero : { ...zero, y: -0.2 }, draw ? 1 / 4 : 1 / 2,
+        );
+        // A zero field takes the general per-step force path on the same input.
+        const reference = settleLooseRest({
+          ...props,
+          laws: [{
+            type: "field", statement: 10, size: null, on: [0],
+            during: { start: 0, end: Infinity }, even: zero, central: 0,
+            in: { type: "link", body: 1, link: 0, at: {
+              position: zero, rotation: { ...zero, w: 1 },
+            } },
+          }],
+        });
+        const settled = settleLooseRest(props);
+        assert.deepEqual(settled, reference);
+        assert.equal(settled.success, false);
+        assert.ok(settled.errors.some(({ kind }) => kind === "undecided"));
+        if (!draw) assert.ok(settled.value[1]! < 0);
+        // Preparation copies the declaration. Count on the sheet the solver reads.
+        const one = prepareLoose(createFindingReport("settling"), props);
+        let yields: number = 0;
+        let staticChecks: number = 0;
+        // Static eligibility reads both properties. Each completed sweep checks yield.
+        Object.defineProperties(one.meshes!.sheets[0]!.sheet.sheet, {
+          weaker: { get(): undefined { ++staticChecks; return undefined; } },
+          yields: { get(): undefined { ++yields; return undefined; } },
+        });
+        const measured = settleLoose(one, { left: props.most }, true);
+        assert.deepEqual(measured.places, settled.value);
+        sweeps.push(yields - staticChecks);
+      }
+    }
+    assert.deepEqual(sweeps, [240, 480, 240, 480]);
+  });
 
   test("omits closing ramp when no stitches and level errors <= near, and enables min(0.125, seconds/2) otherwise", (): void => {
     const thickness: number = 0.004;
