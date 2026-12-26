@@ -12,16 +12,19 @@ import type { ICarLayout } from "./ICarLayout";
  * The rear side door's edge over the wheel, a lip outside the arch: a straight
  * line that touches the lip's round, from the floor up to the door's trailing
  * edge. `x` is the place across the car.
+ *
+ * @param gap How far ahead of the opening's edge the line runs, for the leaf's own edge.
  */
 export function cutCarRearDoor(
   l: ICarLayout,
   x: Bind<number>,
+  gap: number = 0,
 ): Record<"foot" | "head", Bind<IAutoMovieModelAnchor>> {
   const from: Bind<IAutoMovieModelAnchor> = {
     part: null,
     offset: { x, y: l.arch.height, z: l.arch.rear },
     turn: { x: scaled(-1, l.d.rearDoorCut) },
-    reach: { z: sum(l.arch.radius, l.build.sheet.lip) },
+    reach: { z: sum(l.arch.radius, l.build.sheet.lip + gap) },
   };
   return {
     foot: {
@@ -36,7 +39,7 @@ export function cutCarRearDoor(
       cast: {
         from,
         stop: {
-          plane: { part: null, offset: { z: l.z.doorEnd }, turn: { x: 90 } },
+          plane: { part: null, offset: { z: sum(l.z.doorEnd, gap) }, turn: { x: 90 } },
           behind: true,
         },
       },

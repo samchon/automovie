@@ -19,6 +19,9 @@ export function declareCarPanel(
   sheet: Omit<IAutoMovieModelElement, "shape"> & {
     outer: readonly Bind<IAutoMovieModelOutlinePoint>[];
 
+    /** The openings through it, in the same view. */
+    holes?: readonly (readonly Bind<IAutoMovieModelOutlinePoint>[])[];
+
     /** The side it stands on: 1 for `+X`. */
     sign: -1 | 1;
 
@@ -28,15 +31,16 @@ export function declareCarPanel(
     thickness: Bind<number>;
   },
 ): ICarSheet {
-  const { outer, sign, inside, thickness, ...part } = sheet;
+  const { outer, holes, sign, inside, thickness, ...part } = sheet;
+  const view = (corner: Bind<IAutoMovieModelOutlinePoint>): Bind<IAutoMovieModelOutlinePoint> =>
+    "part" in corner ? viewCarAnchor(corner) : corner;
   return {
     part: {
       ...part,
       shape: {
         type: "extrusion",
-        outer: outer.map((corner) => ("part" in corner
-          ? viewCarAnchor(corner)
-          : corner)),
+        outer: outer.map(view),
+        ...(holes && { holes: holes.map((hole) => hole.map(view)) }),
         depth: thickness,
       },
     },

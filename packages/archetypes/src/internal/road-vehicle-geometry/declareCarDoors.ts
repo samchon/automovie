@@ -16,6 +16,7 @@ import type { ICarLayout } from "./ICarLayout";
 import { cutCarRearDoor } from "./cutCarRearDoor";
 import { declareCarDoorLatch } from "./declareCarDoorLatch";
 import { declareCarDoorMirror } from "./declareCarDoorMirror";
+import { declareCarPanel } from "./declareCarPanel";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
@@ -55,7 +56,7 @@ interface IDoor {
   /** The hinge's station. */
   hinge: Bind<IAutoMovieModelAnchor>;
 
-  /** The rear edge's station. */
+  /** The leaf's rear edge, ahead of the opening's by the shut line. */
   end: Bind<IAutoMovieModelAnchor>;
 
   /** The leaf's length from its hinge to its rear edge. */
@@ -65,18 +66,20 @@ interface IDoor {
 /** The front pair and, beside a second row, the rear pair. */
 function doors(l: ICarLayout): IDoor[] {
   const { at, z } = l;
+  const { gap } = l.build.door;
   const single: boolean = l.body.rows === 1;
+  // The inner corner of a leaf's rear edge swings past the edge at first, into the shut line.
   const front = {
     square: true,
     hinge: at.hinge,
-    end: single ? at.doorEnd : at.pillar,
-    span: difference(z.hinge, single ? z.doorEnd : z.pillar),
+    end: shiftCarAnchor(single ? at.doorEnd : at.pillar, { z: gap }),
+    span: difference(z.hinge, sum(single ? z.doorEnd : z.pillar, gap)),
   };
   const rear = {
     square: !l.body.passes,
     hinge: at.pillar,
-    end: at.doorEnd,
-    span: difference(z.pillar, z.doorEnd),
+    end: shiftCarAnchor(at.doorEnd, { z: gap }),
+    span: difference(z.pillar, sum(z.doorEnd, gap)),
   };
   return [
     { role: "driver", name: "driver", sign: l.side, ...front },
@@ -97,26 +100,36 @@ function hinged(
 ): ICarGroup {
   const { half, floor, belt, top } = l;
   const { windowHeight } = l.d;
-  const x = scaled(sign, half);
+  const { panel, pocket } = l.build.door;
+  // The leaf is an outer sheet, whose hole is the handle's pocket, on an inner one that
+  // closes it and has the glass in its middle.
+  const core = panel - pocket.depth;
+  const x = scaled(sign, difference(half, panel - core / 2));
   const inside = scaled(sign, difference(half, l.build.pillar.inset));
   const out = { x: sign, y: 0, z: 0 };
   const across = { x: 0, y: 0, z: sign };
   const leaf: string = `door-${name}`;
+  const skin: string = `door-skin-${name}`;
   const handle: string = `door-handle-${name}`;
   const glass: string = `window-${name}`;
   // The leaf's height above the floor.
   const height = difference(belt, floor);
   const reach: Bind<number> = scaled(0.5, l.build.handle.length);
+  // The rod runs across its pocket, from end to end, and touches the plane of the side.
   const grip = {
-    x: scaled(sign, sum(half, l.build.door.standoff)),
+    x: scaled(sign, difference(half, l.build.door.rod)),
     y: difference(height, l.build.handle.drop),
+  };
+  const ends = {
+    fore: sum(l.build.handle.aft, reach),
+    aft: difference(l.build.handle.aft, reach),
   };
   const { parts, connections } = declareBoxes<CarDimension>([
     ...(square
       ? [
           {
             id: leaf,
-            size: [l.build.door.panel, height, span] as const,
+            size: [core, height, span] as const,
             on: shiftCarAnchor(hinge, { x }),
             by: { y: "min", z: "max" } as const,
             ...l.looks.door,
@@ -140,8 +153,8 @@ function hinged(
           shape: {
             type: "convex",
             points: [-0.5, 0.5].flatMap((share) => {
-              const face = sum(x, share * l.build.door.panel);
-              const { foot, head } = cutCarRearDoor(l, face);
+              const face = sum(x, share * core);
+              const { foot, head } = cutCarRearDoor(l, face, l.build.door.gap);
               return [
                 shiftCarAnchor(hinge, { x: face }),
                 shiftCarAnchor(hinge, { x: face, y: height }),
@@ -154,6 +167,32 @@ function hinged(
           ...l.looks.door,
         },
       ];
+  const over = cutCarRearDoor(l, 0, l.build.door.gap);
+  const cover = declareCarPanel({
+    id: skin,
+    sign,
+    inside: difference(half, pocket.depth),
+    thickness: pocket.depth,
+    outer: [
+      hinge,
+      shiftCarAnchor(hinge, { y: height }),
+      shiftCarAnchor(end, { y: height }),
+      ...(square ? [end] : [over.head, over.foot]),
+    ],
+    holes: [
+      (
+        [
+          [ends.aft, -0.5],
+          [ends.fore, -0.5],
+          [ends.fore, 0.5],
+          [ends.aft, 0.5],
+        ] as const
+      ).map(([z, share]) =>
+        shiftCarAnchor(end, { y: sum(grip.y, share * pocket.height), z }),
+      ),
+    ],
+    ...l.looks.door,
+  });
   // The middle pillar stands between the doors of two rows.
   const pillar: boolean =
     l.body.rows === 2 && (role === "driver" || role === "passenger");
@@ -171,16 +210,14 @@ function hinged(
     parts: [
       ...parts,
       ...cut,
+      cover.part,
       ...fittings.flatMap((fitting) => fitting.parts),
       ...declareBars<CarDimension>([
         {
           id: handle,
           radius: l.build.door.rod,
-          from: shiftCarAnchor(end, { ...grip, z: sum(l.build.handle.aft, reach) }),
-          to: shiftCarAnchor(end, {
-            ...grip,
-            z: difference(l.build.handle.aft, reach),
-          }),
+          from: shiftCarAnchor(end, { ...grip, z: ends.fore }),
+          to: shiftCarAnchor(end, { ...grip, z: ends.aft }),
           ...l.looks.metal,
         },
         ...(pillar
@@ -202,20 +239,22 @@ function hinged(
     fits: fittings.flatMap((fitting) => fitting.fits ?? []),
     connections: [
       ...connections,
+      cover.connection,
       ...fittings.flatMap((fitting) => fitting.connections),
     ],
     joints: [
       ...fittings.flatMap((fitting) => fitting.joints),
       {
+        // On the leaf's outer edge, so that a leaf flush with the side swings off the wing.
         id: `${role}Door`,
         kind: "hinge",
         at: {
-          part: leaf,
-          align: { x: "center", y: "center", z: "max" },
+          ...shiftCarAnchor(hinge, { x: scaled(sign, half), y: scaled(0.5, height) }),
           facing: { out: { x: 0, y: -sign, z: 0 }, along: AFT },
         },
         carries: [
           leaf,
+          skin,
           handle,
           ...fittings.flatMap((fitting) => fitting.fixed),
         ],

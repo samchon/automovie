@@ -109,19 +109,23 @@ export interface ICarBuild {
   /** A wheel's hub cap outside its tyre: thickness, height as a share of the radius, width. */
   hub: { cap: number; share: number; width: number };
 
-  /** A side door's leaf, its glass, and its outside handle's rod and stand-off. */
+  /** A side door's leaf, flush with the body's side, its glass, and its outside handle's rod. */
   door: {
+    /** The leaf's thickness, a sliding one's too. */
     panel: number;
     glass: number;
 
     /** The glass inside the leaf's edges. */
     inset: number;
 
+    /** The shut line behind the leaf, to the edge of its opening. */
+    gap: number;
+
     /** The handle's radius. */
     rod: number;
 
-    /** The handle outside the body's side. */
-    standoff: number;
+    /** The pocket in a leaf's outer face that holds the handle: how deep and how high. */
+    pocket: { depth: number; height: number };
   };
 
   /** An outside handle's drop below the belt, its place ahead of the door's edge and its length. */

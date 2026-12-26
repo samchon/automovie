@@ -67,7 +67,7 @@ export function declareCarDoorMirror(door: {
         shape: {
           type: "strut",
           radius: mirror.arm,
-          from: at((1 / 2 - 1 / 8) * l.build.door.panel, difference(height, mirror.root)),
+          from: at((-1 / 8) * l.build.door.panel, difference(height, mirror.root)),
           to: at(mirror.outside, sum(height, mirror.housing[1] / 6)),
         },
         ...l.looks.dark,
@@ -75,7 +75,7 @@ export function declareCarDoorMirror(door: {
     ],
     fits: [
       {
-        parts: [`door-${name}`, arm],
+        parts: [`door-skin-${name}`, arm],
         depth: (1 / 8) * l.build.door.panel + mirror.arm,
       },
       {

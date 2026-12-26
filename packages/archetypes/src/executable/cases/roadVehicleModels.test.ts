@@ -14,6 +14,7 @@ import { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieA
 import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import { explainArchetypeFaults } from "./internal/explainArchetypeFaults";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const near = (actual: number, expected: number, label: string): void =>
@@ -129,8 +130,8 @@ describe("a car", (): void => {
       const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["extent"], sites: [] }));
       const measured: Readonly<Record<string, () => number>> = {
         length: () => archetypeExtent(reader, "z").size,
-        // The body's, as `CarDimension` states it: the doors, their handles and the mirrors stand out.
-        width: () => archetypeExtent(reader, "x", ["bumper"]).size,
+        // A car without a cockpit has no mirrors, which alone do not count.
+        width: () => archetypeExtent(reader, "x").size,
         height: () => archetypeExtent(reader, "y").high,
         wheelbase: () => siteOf(car, "frontLeftSpin").frame.translation.z - siteOf(car, "rearLeftSpin").frame.translation.z,
         tyre: () => archetypeExtent(reader, "y", ["wheel-front-left"]).size,
@@ -139,6 +140,73 @@ describe("a car", (): void => {
       };
       for (const [name, figure] of Object.entries(figures)) near(measured[name]!(), figure, name);
     });
+
+  for (const [kind, names] of [
+    ["sedan", ["driver", "rear-left"]],
+    ["hatchback", ["driver", "rear-left"]],
+    ["van", ["driver"]],
+    ["pickup", ["driver", "rear-left"]],
+  ] as const)
+    test(`the flush side doors of a ${kind} swing free of the body before them, and their pockets are shut behind`, (): void => {
+      const car = build({ kind, drive: "left" });
+      const reader = requireArchetypeFixture(compiler.model.prepare(car, {
+        tables: ["extent", "gap", "crossings"], sites: [],
+      }));
+      const drawn = new Set(car.model.parts.map(({ id, name: part }) => part ?? id));
+      const pillars = ["pillar-front-left", "pillar-mid-driver", "pillar-rear-left"].filter((id) => drawn.has(id));
+      /** The least clearance of a door's parts once it is open by some degrees. */
+      const gap = (state: Readonly<Record<string, number[]>>, from: string[], to: string[]): number => {
+        const result = reader.read({ type: "gap", state, from, to });
+        assert.ok(result.success, `${from.join(", ")} to ${to.join(", ")}: ${explainArchetypeFaults(result)}`);
+        return result.value.metres;
+      };
+      for (const name of names) {
+        const joint: string = name === "driver" ? "driverDoor" : "rearLeftDoor";
+        const [leaf, skin, handle, glass] = [`door-${name}`, `door-skin-${name}`, `door-handle-${name}`, `window-${name}`];
+        // What ends at the hinge ahead of the leaf: the wing, or the shut front door.
+        const ahead = archetypeExtent(reader, "z", name === "driver" ? ["wing-front-left"] : ["door-driver", "door-skin-driver"]).low;
+        for (const share of [0, 0.25, 0.5, 0.75, 1]) {
+          const state = { [joint]: [share * siteOf(car, joint).travel!] };
+          const front: number = archetypeExtent(reader, "z", [leaf, skin, handle], state).high;
+          assert.ok(front <= ahead + 1e-9, `${name} at ${share}: ${front} goes past ${ahead}`);
+          const metres: number = gap(state, [glass], pillars);
+          assert.ok(metres >= 0.002, `${name} at ${share}: the glass is ${metres} off the pillars`);
+        }
+        // Behind the leaf lies a shut line of 5 mm. The inner corner of a leaf 40 mm thick swings past its
+        // edge by 0.04^2 / 2L, the most where the leaf is shortest: 0.2 m from the hinge to the foot of the
+        // hatchback's cut. There it is 4 mm along the car and 2.8 mm across an edge that leans by 45 degrees.
+        const behind = (name === "driver" ? ["door-rear-left", "door-skin-rear-left"] : ["boot-left", "bed-left", "cab-back"])
+          .concat("side-driver", "bulkhead").filter((id) => drawn.has(id));
+        for (const angle of [0, 1, 2, 5, 10, 12]) {
+          const metres: number = gap({ [joint]: [angle] }, [leaf, skin], behind);
+          assert.ok(metres >= 0.002, `${name} at ${angle} degrees: ${metres} off ${behind.join(", ")}`);
+        }
+        // The lowered glass stays inside the bottom of the pocket, the depth of the skin.
+        const pocket: number = archetypeExtent(reader, "x", [skin]).low;
+        assert.ok(archetypeExtent(reader, "x", [glass]).high <= pocket - 0.002, `${name} glass`);
+        // In through the pocket's room under the rod: past the skin and through both faces of the leaf.
+        const rod = siteOf(car, `${joint}Grip`).frame.translation;
+        const under = (across: number) => ({ at: { x: rod.x + across, y: rod.y - 0.02, z: rod.z } });
+        const count = (part: string): number =>
+          requireArchetypeFixture(reader.read({
+            type: "crossings", state: {}, parts: [part], from: under(0.05), to: under(-0.05),
+          })).count;
+        assert.deepEqual([count(skin), count(handle), count(leaf)], [0, 0, 2], name);
+      }
+    });
+
+  test("reports a rear door whose edge over the wheel cuts into its handle's pocket", (): void => {
+    // The edge leans by 45 degrees round an arch of 0.3926 m with its lip. The pocket's lower rear corner
+    // lies 15 mm outside it under the stock belt of 0.921 m, so a belt 41 mm lower puts it inside.
+    const car = AutoMovieArchetypeCar.create({
+      ...CAR_INPUTS.hatchback, kind: "hatchback", model: "civicSport", beltHeight: 0.88,
+    }, 7);
+    const faults = requireDrawnFaults(compiler.model.compile(car));
+    assert.deepEqual(faults.map(({ segments: [, index, ...field] }) => {
+      const part = car.parts[Number(index)]!;
+      return ["id" in part && part.id, ...field];
+    }), [["door-skin-rear-left", "shape", "holes"], ["door-skin-rear-right", "shape", "holes"]]);
+  });
 
   test("lets no caller's change to a part list reach another pose", (): void => {
     const car = requireArchetypeFixture(compiler.model.compile(

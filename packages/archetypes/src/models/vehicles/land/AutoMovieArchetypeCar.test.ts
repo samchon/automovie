@@ -47,7 +47,7 @@ describe("AutoMovieArchetypeCar seat geometry", () => {
     }, 3)));
     const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["extent"], sites: [] }));
     const door = requireArchetypeFixture(reader.read({
-      type: "extent", parts: ["door-driver"], state: {}, along: { x: 1, y: 0, z: 0 },
+      type: "extent", parts: ["door-driver", "door-skin-driver"], state: {}, along: { x: 1, y: 0, z: 0 },
     }));
     assert.ok(Math.abs(door.max - door.min - 0.05) <= 1e-9);
   });

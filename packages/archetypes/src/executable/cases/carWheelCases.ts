@@ -25,16 +25,21 @@ const BODY = [
   "wing-front-left",
   "wing-front-right",
   "door-driver",
+  "door-skin-driver",
   "door-passenger",
+  "door-skin-passenger",
   ...WHEELS.flatMap((wheel) => [`wheelhouse-${wheel}`, `wheelhouse-wall-${wheel}`]),
 ] as const;
 
+/** The doors of a second row. */
+const REAR_DOORS = ["door-rear-left", "door-skin-rear-left", "door-rear-right", "door-skin-rear-right"] as const;
+
 /** What stands behind the cabin of each class. */
 const REAR: Readonly<Record<AutoMovieArchetypeCar.Kind, readonly string[]>> = {
-  sedan: ["door-rear-left", "door-rear-right", "boot", "boot-back", "boot-lid", "boot-left", "boot-right"],
-  hatchback: ["door-rear-left", "door-rear-right", "boot", "boot-roof", "boot-lid", "boot-left", "boot-right"],
+  sedan: [...REAR_DOORS, "boot", "boot-back", "boot-lid", "boot-left", "boot-right"],
+  hatchback: [...REAR_DOORS, "boot", "boot-roof", "boot-lid", "boot-left", "boot-right"],
   van: ["bulkhead", "cargo-floor", "side-driver", "side-kerb-rear", "door-sliding", "sliding-jamb-rear"],
-  pickup: ["door-rear-left", "door-rear-right", "bed-floor", "bed-left", "bed-right", "cab-back"],
+  pickup: [...REAR_DOORS, "bed-floor", "bed-left", "bed-right", "cab-back"],
 };
 
 /** One car of each class, on the narrowest and the widest room it is offered. */

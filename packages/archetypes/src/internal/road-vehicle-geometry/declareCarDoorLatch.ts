@@ -31,8 +31,8 @@ export function declareCarDoorLatch(door: {
   const { l, role, name, sign, end, height } = door;
   const { latch } = l.build;
   const pull = l.d.latchPull;
-  // The leaf's middle lies in the body's side.
-  const panel = difference(l.half, 0.5 * l.build.door.panel);
+  // The leaf's outer face lies in the body's side.
+  const panel = difference(l.half, l.build.door.panel);
   // The cup is as deep as the stem goes out of it and stays in it.
   const depth = sum(pull, latch.foot + latch.held);
   const stand = sum(depth, latch.off);

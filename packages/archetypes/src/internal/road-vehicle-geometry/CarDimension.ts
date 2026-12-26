@@ -4,8 +4,8 @@
  *
  * - `length`, `width`, `height`, `wheelbase`: the car's overall sizes. The length holds
  *   every part that projects to the front or the rear, so the lenses and a van's rear door
- *   handles too. The width is the body's; the doors, their handles and the mirrors stand
- *   out beyond it.
+ *   handles too. The width holds the side doors and their handles, and the mirrors alone
+ *   stand out beyond it.
  * - `wheelDiameter`: a road wheel with its tyre; `tyreWidth`: the tyre's section
  *   width; `wheelInset`: the hub cap inside the body's side.
  * - `frontWheelhouse`, `rearWheelhouse`: a wheelhouse's depth from the body's
@@ -60,7 +60,9 @@
  * @reference [ISO/R 612:1967](https://cdn.standards.iteh.ai/samples/936/2063ba0927184d0daab4ea72670ece6b/ISO-R-612-1967.pdf):
  *   definition 11, the length between two planes that contain "any parts projecting to
  *   front or rear". Of the devices that Regulation (EU) 1230/2012, Annex I, Appendix 1,
- *   Table I leaves out of it, no car here has any but its mirrors.
+ *   Table I leaves out of it, no car here has any but its mirrors. Definition 15, the
+ *   width with "any lateral projections of fixed parts (wheelhubs, door-handles, fenders,
+ *   etc.)" and without the driving mirror.
  */
 export type CarDimension =
   | "length"
