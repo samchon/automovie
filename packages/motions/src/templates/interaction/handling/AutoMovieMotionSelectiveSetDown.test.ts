@@ -81,6 +81,8 @@ describe("One holder that keeps one thing and puts another one down", (): void =
     });
     // The face of the thing towards the palm, 0.04 m before it.
     const side = { type: "offset" as const, from: onPart("kept", "middle"), by: { position: { x: 0, y: 0, z: 0.07 }, rotation: turnedBy("y", 0) } };
+    // A closed jaw lets the thing turn no more, or it would swing into the bar that holds it.
+    const asTaken = { type: "kept" as const, at: { type: "instant" as const, id: "sorts/stowed", offset: -0.1 } };
     const { played, detail } = playSort({
       seconds: 5.5, gravity: 0,
       bodies: [
@@ -95,7 +97,7 @@ describe("One holder that keeps one thing and puts another one down", (): void =
           selects: takesAt("put", 0.5, { x: -0.2, y: 0.85, z: 0.5 }),
           stowed: 0.8,
           stows: {
-            to: { a: onPart("palm", "tip"), b: side, hold: OPEN }, overlap: 0.1, holds: 2.5,
+            to: { a: onPart("palm", "tip"), b: side, hold: { turnX: asTaken, turnY: asTaken, turnZ: asTaken } }, overlap: 0.1, holds: 2.5,
             closes: { bends: [{ coordinate: { body: "palm", of: "jaw" }, value: 0.05 }], arrives: 0.15 },
             stance,
           },
