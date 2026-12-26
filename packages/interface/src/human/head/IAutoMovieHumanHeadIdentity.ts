@@ -52,7 +52,8 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Morphological face height: Euclidean three-dimensional distance from nasion
-   * to gnathion, millimetres, following the [FaceBase inter-landmark
+   * to gnathion, the lowest point of the chin on the midline, millimetres,
+   * following the [FaceBase inter-landmark
    * protocol](https://www.facebase.org/resources/human/facial_norms/notes/).
    *
    * @exclusiveMinimum 0
@@ -189,8 +190,8 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Tragion to subnasale, the three-dimensional distance (FaceBase middle
-   * facial depth t-sn), the mean of both sides, millimetres. Absent: as
-   * `tragionNasionDepth`.
+   * facial depth t-sn), the mean of both sides, millimetres. It places the
+   * subnasale where `subnasaleAheadOfGlabella` is absent.
    *
    * @exclusiveMinimum 0
    */
@@ -198,8 +199,8 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Tragion to gnathion, the three-dimensional distance (FaceBase lower facial
-   * depth t-gn), the mean of both sides, millimetres. Absent: as
-   * `tragionNasionDepth`.
+   * depth t-gn), the mean of both sides, millimetres. It places the chin where
+   * `pogonionAheadOfGlabella` is absent.
    *
    * @exclusiveMinimum 0
    */
@@ -207,15 +208,15 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Upper lip protrusion: labrale superius ahead of the subnasale-soft pogonion
-   * line, millimetres (Legan and Burstone). Absent: their norm, 3 on FaceBase's
-   * women's or men's mean face height.
+   * line, millimetres (Legan and Burstone). Absent: 4.5 on FaceBase's women's or
+   * men's mean face height, as Arnett's profiles have it.
    */
   upperLipProtrusion?: number;
 
   /**
    * Lower lip protrusion: labrale inferius ahead of the subnasale-soft pogonion
-   * line, millimetres (Legan and Burstone). Absent: their norm, 2 on FaceBase's
-   * women's or men's mean face height.
+   * line, millimetres (Legan and Burstone). Absent: 3.5 on FaceBase's women's or
+   * men's mean face height, as Arnett's profiles have it.
    */
   lowerLipProtrusion?: number;
 

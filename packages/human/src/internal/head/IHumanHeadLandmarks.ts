@@ -6,8 +6,11 @@ export interface IHumanHeadLandmarks {
   /** Glabella. */
   glabella: IHumanHeadLandmarks.P2;
 
-  /** Nasion. */
+  /** Nasion, which the face height and the nose height measure. */
   nasion: IHumanHeadLandmarks.P2;
+
+  /** Sellion, the deepest point of the root of the nose under the nasion. */
+  sellion: IHumanHeadLandmarks.P2;
 
   /** Pronasale. */
   pronasale: IHumanHeadLandmarks.P2;

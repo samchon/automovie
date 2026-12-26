@@ -33,7 +33,7 @@ export function humanHeadLandmarksOf(
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
 
   const vertex: number = measures.stature;
-  const { gx, snx, pgx, noseRise, menton, turn, pg, sto, sn, n, g, measured }: IHumanHeadMidline = humanHeadMidlineOf(measures, head);
+  const { gx, rx, snx, pgx, noseRise, menton, turn, pg, sto, sn, root, n, g, measured }: IHumanHeadMidline = humanHeadMidlineOf(measures, head);
   if (g <= n || vertex <= g || pg < menton || sto <= pg || sn <= sto)
     throw new Error("The sagittal profile requires ordered facial stations");
   const face: number = head.faceHeight;
@@ -106,6 +106,7 @@ export function humanHeadLandmarksOf(
   return {
     glabella: placed([gx, g]),
     nasion: [nx, n],
+    sellion: placed([rx, root]),
     pronasale: placed(prn),
     subnasale: placed([snx, sn]),
     stomion: placed(stomion),
@@ -115,7 +116,7 @@ export function humanHeadLandmarksOf(
     menton: mentonPoint,
     tragion: [tragionX, tragionY],
     zygion: [
-      tragionX + shareHumanHeadboard(mean, "zygion", "tragion", "sellion", 0) * depth,
+      tragionX + shareHumanHeadboard(mean, "zygion", "tragion", "sellion", 0) * (depth + rx),
       tragionY - shareHumanHeadboard(mean, "zygion", "tragion", "menton", 1) * (tragionY - menton),
     ],
     gonion: [

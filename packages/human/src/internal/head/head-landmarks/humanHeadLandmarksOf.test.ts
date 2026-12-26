@@ -70,12 +70,6 @@ function chord(a: Readonly<Point>, b: Readonly<Point>): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1]);
 }
 
-/** Where the chin's circular turn from pogonion to menton faces forward and down at 45 degrees. */
-function gnathion({ pogonion, menton }: IHumanHeadLandmarks): Point {
-  const drop: number = (1 - Math.SQRT1_2) * (pogonion[1] - menton[1]);
-  return [pogonion[0] - drop, menton[1] + drop];
-}
-
 function near(actual: number, expected: number, label: string): void {
   assert.ok(nclose(actual, expected, TOLERANCE), `${label}: ${actual} vs ${expected}`);
 }
@@ -125,12 +119,28 @@ describe("humanHeadLandmarksOf", () => {
       near(m.pogonion[0] - m.glabella[0], -10 * scale, "pg ahead of g");
       near(m.pogonion[1] - m.menton[1], 18 * scale, "pg above me");
       near(m.menton[1], (STATURE - 225) * scale, "me");
-      near(chord(m.nasion, gnathion(m)), 120 * scale, "n-gn");
+      near(chord(m.nasion, m.menton), 120 * scale, "n-gn");
       near(chord(m.nasion, m.subnasale), 50 * scale, "n-sn");
       near(chord(m.nasion, m.pronasale), 47 * scale, "n-prn");
       near(chord(m.subnasale, m.pronasale), 20 * scale, "sn-prn");
       assert.ok(m.pronasale[0] > m.subnasale[0]);
     }
+  });
+
+  test("places an open subnasale and chin by their measured ways from the tragion", () => {
+    const ear: Partial<IAutoMovieHumanHeadIdentity> = { bitragionBreadth: 132, tragionTopOfHead: STATURE - TRAGION };
+    for (const [middle, bottom] of [[122, 137], [126, 133]])
+      for (const scale of [0.75, 1.2]) {
+        const m: IHumanHeadLandmarks = place({ head: { ...ear, tragionSubnasaleDepth: middle!, tragionGnathionDepth: bottom! }, scale });
+        near(Math.hypot(chord(m.subnasale, m.tragion), 66 * scale), middle! * scale, "t-sn");
+        near(Math.hypot(chord(m.menton, m.tragion), 66 * scale), bottom! * scale, "t-gn");
+        near(chord(m.nasion, m.menton), 120 * scale, "n-gn");
+        near(chord(m.nasion, m.subnasale), 50 * scale, "n-sn");
+      }
+    // An offset that was measured stands, and the way from the tragion follows it.
+    const m: IHumanHeadLandmarks = place({ head: { ...ear, subnasaleAheadOfGlabella: 2, tragionSubnasaleDepth: 126 } });
+    near(m.subnasale[0] - m.glabella[0], 2, "sn ahead of g");
+    assert.throws(() => place({ head: { ...ear, tragionSubnasaleDepth: 190 } }), /tragion/i);
   });
 
   test("preserves signed lip distances and vermilion chords on a tilted profile", () => {
@@ -167,7 +177,7 @@ describe("humanHeadLandmarksOf", () => {
     near(m.subnasale[1] - m.stomion[1], 24, "sto below sn");
     near(m.labraleSuperius[0] - m.subnasale[0], 1.2, "ls ahead of sn");
     near(m.labraleInferius[0] - m.subnasale[0], -1.2, "li ahead of sn");
-    near(chord(m.nasion, gnathion(m)), 144, "n-gn");
+    near(chord(m.nasion, m.menton), 144, "n-gn");
     near(chord(m.labraleSuperius, m.stomion), 8.4, "ls-sto");
     near(chord(m.labraleInferius, m.stomion), 10.8, "li-sto");
     assert.throws(
@@ -190,14 +200,15 @@ describe("humanHeadLandmarksOf", () => {
   });
 
   test("leaves the open offsets to the survey's mean head of the person's sex", () => {
-    for (const { sex, length, glabella, subnasale, pogonion, stomion, brow, zygion, gonion } of SURVEY) {
+    for (const { sex, length, glabella, subnasale, pogonion, stomion, brow, root, zygion, gonion } of SURVEY) {
       const m: IHumanHeadLandmarks = place({ sex });
-      near(m.glabella[0] - m.nasion[0], glabella * 190 / length, "g ahead of n");
+      near(m.glabella[0] - m.sellion[0], glabella * 190 / length, "g ahead of se");
       near(m.subnasale[0] - m.glabella[0], subnasale * 190 / length, "sn ahead of g");
       near(m.pogonion[0] - m.glabella[0], pogonion * 190 / length, "pg ahead of g");
       near((m.subnasale[1] - m.stomion[1]) / (m.subnasale[1] - m.menton[1]), stomion, "sto");
-      near((m.glabella[1] - m.nasion[1]) / (m.nasion[1] - m.menton[1]), brow, "g above n");
-      near(m.zygion[0] / m.nasion[0], zygion[0], "zy ahead of t");
+      near((m.glabella[1] - m.subnasale[1]) / (m.sellion[1] - m.subnasale[1]), brow, "g above sn");
+      near((m.sellion[1] - m.subnasale[1]) / (m.nasion[1] - m.subnasale[1]), root, "se above sn");
+      near(m.zygion[0] / m.sellion[0], zygion[0], "zy ahead of t");
       near((m.tragion[1] - m.zygion[1]) / (m.tragion[1] - m.menton[1]), zygion[1], "zy below t");
       near(m.gonion[0] / m.menton[0], gonion[0], "go ahead of t");
       near((m.tragion[1] - m.gonion[1]) / (m.tragion[1] - m.menton[1]), gonion[1], "go below t");
@@ -221,7 +232,10 @@ describe("humanHeadLandmarksOf", () => {
       subnasale: head.subnasale[0] - head.glabella[0],
       pogonion: head.promenton[0] - head.glabella[0],
       stomion: share("stomion", "subnasale", "menton", 1),
-      brow: -share("glabella", "sellion", "menton", 1),
+      brow: share("glabella", "subnasale", "sellion", 1),
+      // The nasion stands over the subnasale by the nose's height of the survey that names it: 54.7 and 56.6 mm (Weinberg 2016).
+      root: (head.subnasale[1] - head.sellion[1]) /
+        Math.sqrt([54.7, 56.6][i]! * [54.7, 56.6][i]! - (head.subnasale[0] - head.sellion[0]) * (head.subnasale[0] - head.sellion[0])),
       zygion: [share("zygion", "tragion", "sellion", 0), share("zygion", "tragion", "menton", 1)],
       gonion: [share("gonion", "tragion", "menton", 0), share("gonion", "tragion", "menton", 1)],
     } as const;
