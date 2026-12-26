@@ -17,8 +17,8 @@ export function pairsNear(
   const { bodies, first } = prepared;
   const { clearance, tolerance } = staging.staging;
   const slack: number = (clearance?.tolerance ?? tolerance.distance) / 2;
-  if (slice === undefined)
-    return { bodies, first: first.map(() => -1), pairs: [], slack, findings: [] };
+  if (slice === undefined || slice.pairs.length === 0)
+    return { bodies, first: first.map((): number => -1), pairs: [], slack, findings: slice?.findings ?? [] };
 
   const { travel, findings, interval } = slice;
   const places: Float64Array = new Float64Array(7 * travel.count);
