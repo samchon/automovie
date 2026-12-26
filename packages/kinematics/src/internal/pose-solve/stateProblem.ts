@@ -8,6 +8,7 @@ import { massGroup } from "../frame-reading/massGroup";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import { prepareGround } from "../statement-measuring/prepareGround";
+import { prepareSweepPlan } from "../statement-measuring/prepareSweepPlan";
 import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IPoseProblem } from "./IPoseProblem";
 import { askBegun } from "./askBegun";
@@ -146,7 +147,7 @@ export function stateProblem(
   }
   return {
     props,
-    ground: { ...ground, asks, masses: massMap },
+    ground: { ...ground, asks, masses: massMap, sweepPlan: prepareSweepPlan(ground, asks) },
     statements,
     ties,
     additions,

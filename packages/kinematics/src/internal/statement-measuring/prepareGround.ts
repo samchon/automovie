@@ -153,60 +153,6 @@ export function prepareGround(
     }
     if (hasSolids && allUpperOnly) upperOnlySolids.add(number);
   }
-  const sweepRead: Map<number, Set<number>> = new Map();
-  const sweepMasses: Set<number> = new Set();
-  const addSweepLink = (body: number, link: number): void => {
-    let own: Set<number> | undefined = sweepRead.get(body);
-    if (own === undefined) {
-      own = new Set();
-      sweepRead.set(body, own);
-    }
-    own.add(link);
-  };
-  const visitSweepFrame = (frame: IAutoMovieResolvedFrame): void => {
-    if (frame.type === "fixed" && frame.body >= 0)
-      addSweepLink(frame.body, frame.link);
-    if (
-      frame.type !== "derived" ||
-      frame.rule.type === "held" ||
-      frame.rule.type === "delayed" ||
-      frame.rule.type === "base"
-    )
-      return;
-    if (frame.rule.type === "mass")
-      for (const body of massGroup(whole.relations, frame.bodies))
-        sweepMasses.add(body);
-    for (let i: number = 0; i < frame.of.length; ++i)
-      visitSweepFrame(frame.of[i]!);
-  };
-  for (let i: number = 0; i < frames.length; ++i) visitSweepFrame(frames[i]!);
-  if (solids !== null) {
-    for (let body: number = 0; body < solids.first.length; ++body) {
-      const first: number = solids.first[body]!;
-      if (first < 0) continue;
-      const limit: number = first + staging.bodies[body]!.rig.links.length;
-      for (let i: number = 0; i < solids.pairs.length; ++i) {
-        const { a, b } = solids.pairs[i]!.pair;
-        if (a >= first && a < limit) addSweepLink(body, a - first);
-        if (b >= first && b < limit) addSweepLink(body, b - first);
-      }
-    }
-  }
-  const sweepPlan: (IMeasuringGround.ISweepBody | undefined)[] = new Array(
-    staging.bodies.length,
-  );
-  for (let body: number = 0; body < staging.bodies.length; ++body) {
-    const own: ReadonlySet<number> | undefined = sweepRead.get(body);
-    const wantsMass: boolean = sweepMasses.has(body);
-    if ((own === undefined || own.size === 0) && !wantsMass) continue;
-    sweepPlan[body] = {
-      asked:
-        own === undefined
-          ? new Int32Array(0)
-          : Int32Array.from(own).sort((a: number, b: number): number => a - b),
-      wantsMass,
-    };
-  }
   return {
     staging,
     second,
@@ -218,7 +164,6 @@ export function prepareGround(
     solids,
     findings,
     masses: precomputedMasses,
-    sweepPlan: { asks, bodies: sweepPlan },
     ...(upperOnlySolids.size === 0 ? {} : { upperOnlySolids }),
   };
 }
