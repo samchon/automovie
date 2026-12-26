@@ -12,6 +12,7 @@ import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureShot } from "../IHumanCaptureShot";
 import type { IHumanCaptureSurveyScene } from "../IHumanCaptureSurveyScene";
 import { buildHumanCaptureSurvey } from "../buildHumanCaptureSurvey";
+import { paintHumanCaptureClay } from "../paintHumanCaptureClay";
 import { prepareHumanOutfitInspection } from "./prepareHumanOutfitInspection";
 import { releaseHumanOutfit } from "./releaseHumanOutfit";
 
@@ -52,23 +53,7 @@ export function buildHumanUnderwearMatrix(
   const { root, instance, prepared }: IHumanCaptureFigure = figure;
   root.visible = false;
   const body: THREE.Object3D | undefined = instance.model.parts.get("body");
-  if (mannequin) instance.model.object.traverse((object: THREE.Object3D): void => {
-    if (!(object instanceof THREE.Mesh)) return;
-    const material: unknown = object.material;
-    if (!(material instanceof THREE.MeshStandardMaterial)) {
-      console.error(`The surface ${object.name} keeps its own material, which cannot become clay.`);
-      return;
-    }
-    material.color.setHex(0xb9bec4);
-    material.emissive.setHex(0);
-    material.vertexColors = false;
-    material.roughness = 1;
-    material.metalness = 0;
-    material.map = null;
-    if (material instanceof THREE.MeshPhysicalMaterial)
-      material.transmission = 0;
-    material.needsUpdate = true;
-  });
+  if (mannequin) paintHumanCaptureClay(instance.model.object);
   const names: readonly string[] = [choice.top, choice.bottom].filter((name) => name !== "none").map((name) => `underwear.${name}`);
   let garment: ReturnType<typeof mount> | undefined;
   let inspection: ReturnType<typeof prepareHumanOutfitInspection> | undefined;

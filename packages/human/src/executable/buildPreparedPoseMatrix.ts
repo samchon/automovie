@@ -41,6 +41,7 @@ import { listHumanCaptureShots } from "./capture/listHumanCaptureShots";
 import { mountHumanCaptureFinish } from "./capture/mountHumanCaptureFinish";
 import { buildHumanOutfitMatrix } from "./capture/outfit/buildHumanOutfitMatrix";
 import type { HumanOutfit } from "./capture/outfit/declareHumanOutfit";
+import { paintHumanCaptureClay } from "./capture/paintHumanCaptureClay";
 import type { IHumanCaptureStudio } from "./capture/portrait/IHumanCaptureStudio";
 import { prepareHumanPortraitStudio } from "./capture/portrait/prepareHumanPortraitStudio";
 import { prepareHumanCapturePoses } from "./capture/prepareHumanCapturePoses";
@@ -56,7 +57,7 @@ import { createHumanMatrixStage } from "./createHumanMatrixStage";
  * Draw a prepared person in one matrix.
  *
  * Most matrices are lists of poses, regions and views for one builder. The others add a
- * layer or a measurement of their own to it.
+ * layer or a measurement of their own to it. A person without a finish is clay in every pass.
  *
  * @param survey The pictures of the matrix `survey`.
  */
@@ -107,11 +108,11 @@ export function buildPreparedPoseMatrix(
       pose === "portrait" ? humanBodyAnatomyResolve(author) : undefined;
     const studio: IHumanCaptureStudio | undefined =
       measures && prepareHumanPortraitStudio(measures.stature);
+    const form: boolean = author.appearance === undefined && author.pigmentation === undefined;
+    if (form) paintHumanCaptureClay(instance.model.object);
     // Measure the bare figure, so a finished person keeps the shape's cameras.
     const { root, scene, camera, centre, size, light, response }: IHumanMatrixStage =
-      createHumanMatrixStage(person, instance.model.object, {
-        studio, form: author.appearance === undefined && author.pigmentation === undefined,
-      });
+      createHumanMatrixStage(person, instance.model.object, { studio, form });
     const faults: Error[] = [];
     function checkFinish(): void {
       if (!faults.length) return;
