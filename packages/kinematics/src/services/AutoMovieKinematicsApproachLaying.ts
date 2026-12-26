@@ -47,6 +47,15 @@ export namespace AutoMovieKinematicsApproachLaying {
      * in their order and each in its own unit.
      */
     readonly tolerances: Float64Array;
+
+    /**
+     * How fast each of `coordinates` may go, in their order and each in its own unit in a second,
+     * infinite where nothing bounds it. Absent, nothing bounds any of them.
+     */
+    readonly speeds?: Float64Array;
+
+    /** The greatest rate of these speeds, in the same way. */
+    readonly accelerations?: Float64Array;
   }
 
   /** One pose that is met. */
@@ -186,6 +195,10 @@ export namespace AutoMovieKinematicsApproachLaying {
    * answer says by how much. A movement that is not over at the last target goes on in
    * the curve, so a caller that lets it run out has it already. A root turns by the
    * shortest way, and evenly also where that is up to half a turn.
+   *
+   * The speed of a coordinate rises and falls without a jump of its acceleration. Where this
+   * passes a limit that the way of the least acceleration keeps in the same time, it goes by
+   * that one: the speed rises evenly, stays at its greatest where it has to, and falls evenly.
    *
    * It solves no pose and looks at no relation, so what the way passes through is for
    * others to find. Every speed at a target is met, also one against its way. A changed

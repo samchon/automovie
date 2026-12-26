@@ -332,6 +332,33 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
     assert.deepEqual(misses, []);
   });
 
+  test.each([1, -1])("a hinge goes by the least acceleration where the eased way would pass its limit, in direction %d", (sign): void => {
+    const [way, seconds] = [49.09, 0.2];
+    // From rest to rest the speed rises evenly to twice the mean one, so a quarter of the time gives the mean one.
+    const mean: number = (sign * way) / seconds;
+    const rateIn = (acceleration: number): number => {
+      const arm: IAutoMovieRig = createReachRig("arm", ["x"], 1, 0);
+      const { timed, first } = prepare({
+        ...TRIAL_SETTING, id: "fast", end: atMoment("end"),
+        bodies: [placeBody("arm", {
+          ...arm, joints: arm.joints.map((joint) => ({
+            ...joint, motion: joint.motion.type === "axes" ? { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, acceleration })) } : joint.motion,
+          })),
+        }, {}, true)],
+        statements: [
+          momentAt("begin", 0), momentAt("end", seconds),
+          { ...goalOnValue({ id: "there", at: atMoment("end"), body: "arm", of: "h0", axis: "turn", value: sign * way, spread: 0 }), approach: { from: atMoment("begin") } },
+        ],
+      });
+      const { movement } = leadTargets(timed, first, 0);
+      const { value } = readPose({ passes: timed.passes, staging: timed.staging, pieces: movement.pieces, bodies: [0], second: seconds / 4, side: "left" });
+      return value!.bodies[0]!.rates![0]!;
+    };
+    near(rateIn(7200), mean, 1e-6 * way, "rate after a quarter of the time");
+    // Without need the acceleration rises from zero, so it is slower there.
+    assert.ok(Math.abs(rateIn(20000)) < Math.abs(mean));
+  });
+
   test("independent bodies each meet every target of a row", (): void => {
     const staging: IAutoMovieStaging = {
       ...TRIAL_SETTING, id: "independent-roots", end: atMoment("t3"),

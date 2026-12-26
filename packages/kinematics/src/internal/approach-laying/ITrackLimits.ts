@@ -1,0 +1,8 @@
+/** How fast a coordinate may go, infinite where nothing bounds it. */
+export interface ITrackLimits {
+  /** Its greatest speed, in its unit in a second. */
+  readonly speed: number;
+
+  /** The greatest rate of that speed. */
+  readonly acceleration: number;
+}

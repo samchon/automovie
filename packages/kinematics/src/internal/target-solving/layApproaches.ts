@@ -29,6 +29,7 @@ import { readPose } from "../frame-moving/readPose";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { holderLink } from "../frame-owners/holderLink";
 import type { IStated } from "../joint-keeping/IStated";
+import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { layKeys } from "../joint-keeping/layKeys";
 import { layRates } from "../joint-keeping/layRates";
 import { statedBy } from "../joint-keeping/statedBy";
@@ -468,6 +469,7 @@ function layOnce(
         if (!stop.success) return stop;
         stops.set(freedom, stop.value);
       }
+      const limits: readonly ReturnType<typeof coordinateLimits>[] = coordinates.map((one) => coordinateLimits(staging.bodies[body]!.id, rig, one));
       const answer: ReturnType<typeof passes.layApproach> = passes.layApproach(
         `${staging.staging.id}/${staging.bodies[body]!.id}/${nameSecond(timed, begin)}/${coordinates[0] ?? "root"}${part}`,
         {
@@ -504,6 +506,8 @@ function layOnce(
               tolerances: Float64Array.from(coordinates, (coordinate) =>
                 AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance }),
               ),
+              speeds: Float64Array.from(limits, ({ speed }) => speed?.limit.value ?? Infinity),
+              accelerations: Float64Array.from(limits, ({ acceleration }) => acceleration?.limit.value ?? Infinity),
             },
           ],
           tolerance,

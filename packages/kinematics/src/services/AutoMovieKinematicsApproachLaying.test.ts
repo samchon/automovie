@@ -123,6 +123,29 @@ describe("The way to a target", (): void => {
     assert.ok(Math.abs(read(pieces, 1.9, 0) + 20) < 1e-9);
     assert.ok(Math.abs(read(pieces, 2.5, 0) - 5) < 1e-6);
   });
+
+  // Rest to rest over a way s in T seconds needs an acceleration of 4 s / T^2 at least. With a greatest speed v
+  // the ramps last T - s / v together, so it needs v / ((T - s / v) / 2).
+  test.each([
+    { name: "a hinge of a leg", from: -20, way: 49.09, seconds: 0.2, speed: 700, acceleration: 7200, needs: 4909, greatest: 490.9 },
+    { name: "a slide of a machine that may not go faster", from: 0.1, way: 0.4, seconds: 0.5, speed: 1.2, acceleration: 14.5, needs: 14.4, greatest: 1.2 },
+    { name: "a hinge that no way can bring there", from: -20, way: 49.09, seconds: 0.2, speed: 700, acceleration: 4800, needs: null, greatest: null },
+    { name: "a slide whose eased way keeps its limits", from: 0.1, way: 0.4, seconds: 0.5, speed: 3, acceleration: 40, needs: null, greatest: null },
+  ])("$name goes by the least acceleration only where that keeps a limit which the eased way passes", ({ from, way, seconds, speed, acceleration, needs, greatest }): void => {
+    const laid = (limits: Partial<AutoMovieKinematicsApproachLaying.IUnknown>): AutoMovieKinematicsApproachLaying.ILaid => acceptStaged(AutoMovieKinematicsApproachLaying.lay({
+      from: pose(from, null), over: null, start: 1, tolerance: { distance: 1e-3, angle: 0.01, time: 1e-3 },
+      unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0), tolerances: Float64Array.of(1e-3), ...limits }],
+      targets: [{ second: 1 + seconds, pose: pose(from + way, null), through: [], own: [], beside: [], time: { begin: 1, peak: 0.5, share: 1, stop: null } }],
+    }));
+    const eased = laid({});
+    const limited = laid({ speeds: Float64Array.of(speed), accelerations: Float64Array.of(acceleration) });
+    if (needs === null) return assert.deepEqual(limited, eased);
+    const most = (order: 1 | 2): number =>
+      Math.max(...Array.from({ length: 1001 }, (_, index) => Math.abs(read(limited, 1 + (seconds * index) / 1000, order))));
+    assert.ok(Math.abs(most(2) - needs) <= 1e-6 * needs, `${most(2)} is not ${needs}`);
+    assert.ok(Math.abs(most(1) - greatest!) <= 1e-6 * greatest!, `${most(1)} is not ${greatest}`);
+    assert.ok(Math.abs(read(limited, 1 + seconds, 0) - from - way) <= 1e-9 && Math.abs(read(limited, 1 + seconds, 1)) <= 1e-9);
+  });
 });
 
 describe("Ways through many targets", (): void => {
