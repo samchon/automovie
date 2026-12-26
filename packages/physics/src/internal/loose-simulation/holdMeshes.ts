@@ -8,12 +8,14 @@ import type { ILooseSweep } from "./ILooseSweep";
 import { gripEnd } from "./gripEnd";
 import { isBorne } from "./isBorne";
 import { loadEnd } from "./loadEnd";
+import { measurePair } from "./measurePair";
 import { moveRows } from "./moveRows";
 import { multiplyTurns } from "./multiplyTurns";
 import { readEnd } from "./readEnd";
 import { readFrameTurn } from "./readFrameTurn";
 import { readGrips } from "./readGrips";
 import { readHold } from "./readHold";
+import { readOpen } from "./readOpen";
 import { readOpening } from "./readOpening";
 import { readRows } from "./readRows";
 import { readStrand } from "./readStrand";
@@ -30,6 +32,13 @@ const ZERO_MOMENT: readonly [number, number, number] = Object.freeze([0, 0, 0]);
  *
  * A way through several places that is longer than its length pulls all of them with one force along it. While it is
  * shorter it does nothing.
+ *
+ * A tie keeps the rest distance along the current line of centres. Drawing two
+ * surfaces to contact instead shortens only the gap outside their thickness.
+ * The contact itself prevents compression.
+ *
+ * @reference [Müller et al.](https://matthias-research.github.io/pages/publications/posBasedDyn.pdf)
+ *   distance constraint, equations 10 and 11.
  *
  * @param numbers The holds.
  * @param before The state at the begin of the step.
@@ -107,19 +116,47 @@ export function holdMeshes(
         directions[7] === 0 &&
         directions[8] === 1
       ) {
-        let opening = cache?.openings.get(hold);
-        if (opening === undefined) {
-          opening = readOpening(one, spec, before, begin, second);
-          cache?.openings.set(hold, opening);
-        }
         const pb: number = b.points[0]!;
         const lb: number = lightness[pb]!;
         const b3: number = 3 * pb;
         const denom: number = square * la + square * lb;
         if (denom > 0) {
-          const fx: number = (places[a3]! - opening[0] - places[b3]!) / denom;
-          const fy: number = (places[a3 + 1]! - opening[1] - places[b3 + 1]!) / denom;
-          const fz: number = (places[a3 + 2]! - opening[2] - places[b3 + 2]!) / denom;
+          let fx: number;
+          let fy: number;
+          let fz: number;
+          if (spec.gap === undefined) {
+            let opening: readonly [number, number, number] | undefined = cache?.openings.get(hold);
+            if (opening === undefined) {
+              opening = readOpening(one, spec, before, begin, second);
+              cache?.openings.set(hold, opening);
+            }
+            fx = (places[a3]! - opening[0] - places[b3]!) / denom;
+            fy = (places[a3 + 1]! - opening[1] - places[b3 + 1]!) / denom;
+            fz = (places[a3 + 2]! - opening[2] - places[b3 + 2]!) / denom;
+          } else {
+            const gap: number = measurePair(places, pa, pb);
+            let target: number;
+            if (spec.gap === "contact") {
+              target = one.radii[pa]! + one.radii[pb]!;
+              if (gap <= target) continue;
+              const open: number = readOpen(spec, second);
+              if (open > 0) {
+                const remaining: number = Math.max(0, measurePair(before.places, pa, pb) - target);
+                target += remaining * (open / readOpen(spec, begin));
+                if (gap <= target) continue;
+              }
+            } else target = spec.gap;
+            if (gap === target) continue;
+            // Coincident ends retain their last direction if one is known.
+            // Otherwise the unmet length remains visible to the residual check.
+            const line: Float64Array = gap > 0 ? places : before.places;
+            const distance: number = gap > 0 ? gap : measurePair(line, pa, pb);
+            if (distance === 0) continue;
+            const force: number = (gap - target) / denom / distance;
+            fx = force * (line[a3]! - line[b3]!);
+            fy = force * (line[a3 + 1]! - line[b3 + 1]!);
+            fz = force * (line[a3 + 2]! - line[b3 + 2]!);
+          }
           forces[a3]! -= fx;
           forces[a3 + 1]! -= fy;
           forces[a3 + 2]! -= fz;

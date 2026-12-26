@@ -7,6 +7,7 @@ import type { ILooseSettling } from "./ILooseSettling";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import { measureApart } from "./measureApart";
+import { measurePair } from "./measurePair";
 import { readEnd } from "./readEnd";
 import { readOpen } from "./readOpen";
 import { stepFrame } from "./stepFrame";
@@ -133,10 +134,19 @@ function closingHoldsShut(
 ): boolean {
   for (let holdIndex: number = 0; holdIndex < one.holds.length; ++holdIndex) {
     const hold = one.holds[holdIndex]!;
-    if (!(hold.closes && hold.closes > 0) || state.parted[holdIndex]! > 0) continue;
+    if ((hold.gap === undefined && !(hold.closes && hold.closes > 0)) || state.parted[holdIndex]! > 0) continue;
     if (second < hold.during.start || second >= hold.during.end) continue;
     if (readOpen(hold, second) > 0) return false;
     if (hold.over !== undefined || hold.directions.length === 0) continue;
+    if (hold.gap !== undefined) {
+      // Check the full thickness even where the initial overlap temporarily
+      // reduced the contact radii. Drift of the whole sheet cannot excuse a gap.
+      const a: number = hold.a.points[0]!;
+      const b: number = hold.b.points[0]!;
+      const reach: number = hold.gap === "contact" ? one.radii[a]! + one.radii[b]! : hold.gap;
+      if (Math.abs(measurePair(state.places, a, b) - reach) <= one.distance) continue;
+      return false;
+    }
     const near = readEnd(one, hold.a, state.places, state.rigids, second);
     const far = readEnd(one, hold.b, state.places, state.rigids, second);
     const dx: number = near.place[0] - far.place[0];

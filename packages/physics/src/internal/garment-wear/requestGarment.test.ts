@@ -3,7 +3,19 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createFindingReport } from "../findings/createFindingReport";
+import type { ILooseCase } from "../loose-simulation/ILooseCase";
+import type { ILooseClose } from "../loose-simulation/ILooseClose";
+import type { ILooseSpan } from "../loose-simulation/ILooseSpan";
+import type { ILooseState } from "../loose-simulation/ILooseState";
+import type { ILooseSweep } from "../loose-simulation/ILooseSweep";
+import { comeToRest } from "../loose-simulation/comeToRest";
+import { createState } from "../loose-simulation/createState";
+import { holdMeshes } from "../loose-simulation/holdMeshes";
+import { layStart } from "../loose-simulation/layStart";
+import { listClose } from "../loose-simulation/listClose";
 import { prepareLoose } from "../loose-simulation/prepareLoose";
+import { prepareSpan } from "../loose-simulation/prepareSpan";
+import { searchMeshes } from "../loose-simulation/searchMeshes";
 import { settleLoose } from "../loose-simulation/settleLoose";
 import { settleLooseRest } from "../loose-simulation/settleLooseRest";
 import { readGarmentNear } from "./readGarmentNear";
@@ -63,6 +75,108 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
       indices: Uint32Array.of(0, 1, 2),
     };
   }
+
+  interface IFacing {
+    readonly one: ILooseCase;
+    readonly state: ILooseState;
+    readonly span: ILooseSpan;
+  }
+
+  interface IDraw {
+    readonly gap: number;
+    readonly pull: number;
+  }
+
+  interface IRest {
+    readonly moves: number | null;
+    readonly frames: number;
+  }
+
+  function facing(gap: number, pinned: boolean): IFacing {
+    const sheet: IAutoMovieRigLooseSheet = {
+      ...makeSheet(6, 2, 0.001),
+      triangles: Uint32Array.of(0, 1, 2, 3, 4, 5),
+      rest: Float64Array.of(
+        0, 0, 0, 0.1, 0, 0, 0, 0.1, 0,
+        0, 0, gap, 0.1, 0, gap, 0, 0.1, gap,
+      ),
+      fixed: pinned ? [{ link: "root", points: Uint32Array.of(0, 1, 2, 3, 4, 5) }] : [],
+    };
+    const props: ILooseCase["props"] = requestGarment(sheet, sheet.thickness, [], [], [[0, 3]], { x: 0, y: 0, z: 0 }, 1 / 4);
+    const one: ILooseCase = prepareLoose(createFindingReport("stitch"), props);
+    const state: ILooseState = createState(one, layStart(one, 0), 0, one.rest);
+    const span: ILooseSpan = prepareSpan(one, 0, 1 / 4, state);
+    assert.equal(span.meshes!.crosses.get(0)!.rule.kind, "meets");
+    assert.deepEqual(span.meshes!.holds, [0]);
+    assert.equal(one.radii[0]! + one.radii[3]!, 0.00125);
+    if (!pinned && gap === 0.00125) {
+      const close: readonly ILooseClose[] = listClose({
+        one, meshes: span.meshes!, sweep: { before: state.places }, from: state,
+        radii: state.swept!.radii, glues: state.swept!.glues,
+      }, searchMeshes(one, span.meshes!, state.places, one.distance), one.distance);
+      assert.ok(close.some(({ points, shares, gap, need }: ILooseClose): boolean =>
+        shares[points.indexOf(0)] === 1 && shares[points.indexOf(3)] === -1 &&
+        gap === 0.00125 && need === gap));
+    }
+    return { one, state, span };
+  }
+
+  test("draws only the gap between the two facing cloth surfaces", (): void => {
+    function draw(gap: number, end: number): IDraw {
+      const { one, state, span }: IFacing = facing(gap, false);
+      const places: Float64Array = state.places.slice();
+      const forces: Float64Array = new Float64Array(places.length);
+      holdMeshes(one, {
+        length: end, places, forces, before: state.places, lightness: span.meshes!.lightness,
+        states: state.rigids, inerts: new Float64Array(), thrusts: new Float64Array(), moved: new Float64Array(),
+      }, span.meshes!.holds, state, 0, end);
+      assert.equal(forces[2]! + forces[11]!, 0);
+      assert.ok(Math.abs(places[2]! + places[11]! - gap) < 1e-15);
+      return { gap: places[11]! - places[2]!, pull: forces[2]! };
+    }
+    const touch: IDraw = draw(0.00125, 1 / 8);
+    const half: IDraw = draw(0.00525, 1 / 16);
+    const shut: IDraw = draw(0.00525, 1 / 8);
+    const detail: string = JSON.stringify({ touch, half, shut });
+    assert.equal(touch.pull, 0, detail);
+    assert.ok(Math.abs(half.gap - 0.00325) < 1e-15, detail);
+    assert.ok(Math.abs(shut.gap - 0.00125) < 1e-15, detail);
+  });
+
+  test("leaves compression to contact and follows a turning seam without tangential pull", (): void => {
+    const { one, state, span }: IFacing = facing(0.00525, false);
+    const places: Float64Array = state.places.slice();
+    const forces: Float64Array = new Float64Array(places.length);
+    const sweep: ILooseSweep = {
+      length: 1 / 16, places, forces, before: state.places, lightness: span.meshes!.lightness,
+      states: state.rigids, inerts: new Float64Array(), thrusts: new Float64Array(), moved: new Float64Array(),
+    };
+    places[11] = 0;
+    const compressed: Float64Array = places.slice();
+    holdMeshes(one, sweep, span.meshes!.holds, state, 0, 1 / 16);
+    assert.deepEqual(places, compressed);
+    assert.ok(forces.every((force: number): boolean => force === 0));
+    // The rest direction was Z. Only X now separates the tips.
+    places[9] = 0.006;
+    holdMeshes(one, sweep, span.meshes!.holds, state, 0, 1 / 16);
+    assert.ok(Math.abs(places[9]! - places[0]! - 0.00325) < 1e-15);
+    assert.ok(forces[0]! > 0 && forces[0] === -forces[9]!);
+    assert.ok(forces.every((force: number, i: number): boolean => i === 0 || i === 9 || force === 0));
+  });
+
+  test("confirms rest at stitch contact and rejects a motionless open seam", (): void => {
+    function rest(gap: number): IRest {
+      const { one, state, span }: IFacing = facing(gap, true);
+      const result: ReturnType<typeof comeToRest> = comeToRest(one, span, state, 0, {
+        shuts: 1 / 8, longest: 1 / 4, lasts: 1 / 8, way: 0.00015,
+      }, { left: one.props.most });
+      assert.deepEqual(result.state.places, state.places);
+      return { moves: result.moves, frames: result.frames.length };
+    }
+    assert.deepEqual([rest(0.00125), rest(0.0025)], [
+      { moves: null, frames: 8 }, { moves: 0, frames: 15 },
+    ]);
+  });
 
   test("matches every settled place and finding of a zero field through four full windows", (): void => {
     const sweeps: number[] = [];

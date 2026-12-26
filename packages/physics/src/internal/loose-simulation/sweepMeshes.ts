@@ -3,6 +3,7 @@ import type { IBoxTree } from "./IBoxTree";
 import type { IHoldPassCache } from "./IHoldPassCache";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseClose } from "./ILooseClose";
+import type { ILooseHold } from "./ILooseHold";
 import type { ILooseLapTouch } from "./ILooseLapTouch";
 import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
@@ -38,6 +39,7 @@ import { limitMoves } from "./limitMoves";
 import { listClose } from "./listClose";
 import { listNearPairs } from "./listNearPairs";
 import { meetMeshes } from "./meetMeshes";
+import { measurePair } from "./measurePair";
 import { meshSweepCost } from "./meshSweepCost";
 import { missMeshes } from "./missMeshes";
 import { moveRigid } from "./moveRigid";
@@ -683,10 +685,15 @@ export function sweepMeshes(
   for (const { points, damping } of meshes!.groups)
     dampPoints(damping, points, masses, led, places, speeds, length);
 
-  const missing: number = missMeshes(meshes!, shape, own.orders, sweep, wear, {
+  let missing: number = missMeshes(meshes!, shape, own.orders, sweep, wear, {
     strains,
     sizes,
   }, settles, allThreadMatters, missScratch, allSingleMasks);
+  for (const index of own.pairsHeld ?? []) {
+    const { a, b, gap }: ILooseHold = holds[index]!;
+    if (typeof gap === "number")
+      missing = Math.max(missing, Math.abs(measurePair(places, a.points[0]!, b.points[0]!) - gap));
+  }
   const depth: number = [...run.touches.values()].reduce(
     (most, sum) => Math.max(most, sum.depth),
     0,
@@ -730,11 +737,13 @@ export function sweepMeshes(
 
   /** The sum over all places as one push at their middle. */
   function meanOf(
-    { force, moment, place, normal, approach, size }: ILooseSum,
+    { force, moment, place, normal, approach, size, arrival }: ILooseSum,
   ): { readonly place: readonly [number, number, number]; readonly moment: readonly [number, number, number]; readonly normal: readonly [number, number, number]; readonly approach: readonly [number, number, number] } {
-    const [middle, out, goes]: readonly (readonly number[])[] = [place, normal, approach].map(
-      (values) => values.map((value) => (size > 0 ? value / size : 0)),
-    );
+    const [middle, out, goes]: readonly (readonly number[])[] = size === 0 && arrival
+      ? [arrival.place, arrival.normal, arrival.approach]
+      : [place, normal, approach].map((values: readonly number[]): number[] =>
+        values.map((value: number): number => (size > 0 ? value / size : 0)),
+      );
     const wide: number = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]) || 1;
     return {
       place: [middle[0], middle[1], middle[2]],

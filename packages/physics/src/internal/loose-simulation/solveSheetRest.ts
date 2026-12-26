@@ -74,7 +74,7 @@ export function solveSheetRest(
       directions.every((v, i) => v === (i % 4 === 0 ? 1 : 0))) {
       // With self contact the open copies cannot coincide. Leave their
       // coupled closure and thickness reactions to the full continuation.
-      if (span.crosses.size || g > 0) return null;
+      if (hold.gap !== undefined || span.crosses.size || g > 0) return null;
       joins.push([at, 3 * b.points[0]!]);
     } else if (b.mover >= 0 && directions.length === 3) {
       const { place, frame } = readEnd(one, b, initial, state.rigids, start);

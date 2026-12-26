@@ -1,3 +1,4 @@
+import type { ILooseArrival } from "./ILooseArrival";
 import type { ILooseClose } from "./ILooseClose";
 import type { ILooseCross } from "./ILooseCross";
 import type { ILooseLever } from "./ILooseLever";
@@ -27,7 +28,7 @@ export function meetMeshes(
   const { owners, meshes, distance, props: { gravity } } = one;
   const { places, before, length } = sweep;
   const weight: number = Math.sqrt(
-    gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
+    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   const slow: number = 2 * weight * RISES * distance;
   for (const { points, shares, own, up, gap, need, still, cross: whole } of close) {
@@ -46,7 +47,34 @@ export function meetMeshes(
       (up[0] * now[0] +
       up[1] * now[1] +
       up[2] * now[2]);
-    if (!(depth > 0)) continue;
+    // Ends pulled exactly to contact have a witness but no normal force.
+    // Test the full separation too, as a tangential move can leave a gap.
+    const arrives: boolean = depth === 0 && gap > need && rule.kind === "meets" &&
+      now[0] * now[0] + now[1] * now[1] + now[2] * now[2] === need * need;
+    const presses: boolean = depth > 0;
+    if (!presses && !arrives) continue;
+    // The sum is that of the second matter. Within one matter both sides count alike.
+    const turned: boolean = owners[points[0]] !== first;
+    const sign: number = turned ? 1 : -1;
+    function readPlace(): readonly number[] {
+      return [0, 1, 2].map((axis: number): number =>
+        points.slice(0, own).reduce(
+          (sum: number, point: number, k: number): number => sum + shares[k] * places[3 * point + axis],
+          0,
+        ),
+      );
+    }
+    if (arrives) {
+      if (!laps.has(cross)) {
+        const arrival: ILooseArrival = {
+          place: readPlace(),
+          normal: up.map((value: number): number => sign * value),
+          approach: read(from.speeds).map((value: number): number => -sign * value),
+        };
+        gatherPush(laps, cross, { ...arrival, force: [0, 0, 0], depth: 0, strikes: false }).arrival = arrival;
+      }
+      continue;
+    }
     if (rule.kind === "sticks" && own === 1) {
       const [a, b, c]: readonly (readonly number[])[] = [1, 2, 3].map((k) =>
         [0, 1, 2].map((axis) => places[3 * points[k] + axis]),
@@ -113,9 +141,6 @@ export function meetMeshes(
       way.map((value, axis) => value - rise * up[axis]),
       (slides ? rule.sliding : rule.friction) * push,
     );
-    // The sum is that of the second matter. Within one matter both sides count alike.
-    const turned: boolean = owners[points[0]] !== first;
-    const sign: number = turned ? 1 : -1;
     const closes: number = -(up[0] * slip[0] +
       up[1] * slip[1] +
       up[2] * slip[2]);
@@ -123,15 +148,9 @@ export function meetMeshes(
       !isSoft(rule) &&
       closes > 0 &&
       closes * closes > slow;
-    const place: readonly number[] = [0, 1, 2].map((axis) =>
-      points.slice(0, own).reduce(
-        (sum, point, k) => sum + shares[k] * places[3 * point + axis],
-        0,
-      ),
-    );
     const sum: ILooseSum = gatherPush(laps, cross, {
       force: up.map((value, axis) => sign * (push * value + drag[axis])),
-      place,
+      place: readPlace(),
       normal: up.map((value) => sign * value),
       approach: slip.map((value) => -sign * value),
       depth: 0,

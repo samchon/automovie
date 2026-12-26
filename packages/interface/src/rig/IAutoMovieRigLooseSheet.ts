@@ -9,6 +9,13 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
   readonly triangles: Uint32Array;
 
   /**
+   * Pairs of distinct point numbers, two per tie. Each pair keeps the distance
+   * it has in `rest`, in compression as well as in tension. The points keep
+   * their own triangles and may turn around each other. Absent, no ties.
+   */
+  readonly ties?: Uint32Array;
+
+  /**
    * Shape of each triangle without strain, laid flat: x and y of its three corners in
    * turn, metres, six numbers for each triangle, either way around. It is for a sheet
    * joined from flat pieces, whose points at a seam lie in several of them. `rest`
