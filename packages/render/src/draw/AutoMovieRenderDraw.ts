@@ -7,15 +7,19 @@ import type {
   IAutoMovieDrawCall,
   IAutoMovieFilmColorLayer,
   IAutoMovieFilmStack,
+  IAutoMovieFilmView,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionPass,
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionTrail,
+  IAutoMovieMark,
   IAutoMoviePlaybackLayer,
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieResult,
+  IAutoMovieStagedLoad,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
+import type { Object3D, OrthographicCamera, PerspectiveCamera } from "three";
 
 import { appendInspectionMarkFindings } from "../internal/diagnostic-overlays/appendInspectionMarkFindings";
 import type { IPlanDrawCallPlan } from "../internal/draw-session/IPlanDrawCallPlan";
@@ -38,6 +42,7 @@ import { readMixedSources } from "../internal/draw-session/readMixedSources";
 import { samplePlayedTrails as samplePlayedTrailsInternal } from "../internal/draw-session/samplePlayedTrails";
 import { selectDrawSubject } from "../internal/draw-session/selectDrawSubject";
 import { readRequestEffects } from "../internal/inspection-identity/readRequestEffects";
+import { readStagedMarks } from "../internal/production-admission/readStagedMarks";
 import { BEAUTY_PASS } from "../internal/render-passes/BEAUTY_PASS";
 import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
 import type { AutoMovieRenderDrawSubjects } from "./AutoMovieRenderDrawSubjects";
@@ -46,6 +51,44 @@ import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
 
 /** Public capture and picture planning operations owned by Render's draw topic. */
 export namespace AutoMovieRenderDraw {
+  /** Inspection marks shared with a film's staged plays. */
+  export type StagedMarkKind = "joint" | "bone" | "contact" | "force";
+
+  /** A compiled motion and its already placed sample on the staging clock. */
+  export interface IStagedMarksProps extends IAutoMovieFilmView.IStaged {
+    /** An empty set draws nothing. */
+    readonly kinds: ReadonlySet<StagedMarkKind>;
+    /**
+     * Supply one entry per motion relation at the sample's second and side
+     * for force marks. A null entry bears nothing. A missing array or slot
+     * leaves the corresponding force unmeasured. Other kinds never read it.
+     */
+    readonly loads?: readonly (IAutoMovieStagedLoad | null)[];
+    /** Resolve a body id to its drawn model. An unbound body uses staging axes. */
+    readonly objectOf: (body: string) => Object3D | undefined;
+    /** Root for identifying displayed models. */
+    readonly scene: Object3D;
+    /** Camera with the current projection of the picture. */
+    readonly camera: PerspectiveCamera | OrthographicCamera;
+  }
+
+  /**
+   * Draw the selected marks in world metres without playing the motion again.
+   *
+   * A placed model's parent carries its marks. The strongest force spans a
+   * quarter of the picture height at its depth. An unknown force marks its
+   * rigid contact point when available. A relation without a rigid frame
+   * has no point to mark. Invalid load entries leave independent marks intact.
+   * Work is linear in the visited links, relation frames and load slots, plus
+   * resolving each marked body's ancestry and disambiguating sibling names.
+   * A force whose magnitude exceeds binary64 range gives a range finding.
+   */
+  export function stagedMarks(
+    props: IStagedMarksProps,
+  ): IAutoMovieResult<readonly IAutoMovieMark[], IAutoMovieConstraintError> {
+    return readStagedMarks(props);
+  }
+
   /** Add the original refusal of a requested inspection mark to a sample. */
   export function reportMarkFindings(
     packet: IAutoMovieInspectionDiagnostics | undefined,

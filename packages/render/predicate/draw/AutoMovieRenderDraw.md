@@ -465,3 +465,55 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 No test calls `AutoMovieRenderDraw.selectAutoMovieDrawSubject` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
 
 - satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.IStagedMarksProps.objectOf
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+`bindingOf` in `src/internal/production-admission/listStagedMarks.ts` calls this resolver with the compiled body's id. The id is opaque. World frames need no model. For every other frame, a returned object supplies a parent and a path in the scene, regardless of the object's class or name.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Resolving an id applies no geometric method or numerical threshold. The caller supplies the lookup. The draw asks at most once per distinct body index it reaches, even when four kinds share that body. The returned parent's world matrix maps the staged sample into scene metres. The model's local transform would place the same sample twice and is excluded. No depth or resolution bound limits the lookup.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+The resolver lends the scene object for one call to `stagedMarks`. Render never reparents, hides or disposes it. The parent and resolved path stay in the call's local `bindings` map. Returning `undefined` explicitly declares a body with no drawn model. Its marks retain the compiled id and staging coordinates. A body absent from the sample contributes no joint or bone to bind.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+In `src/draw/AutoMovieRenderDraw.stagedMarks.test.ts`, `places staged marks` counts one resolver invocation across all four kinds, checks each nested path and verifies positions despite a model-local translation of 99 m. In `draws unbound staged contacts`, a buoy keeps its own id and a 0.1 m contact height when the resolver returns no model. A resolver that throws on access protects the absent-body case.
+
+- satisfied: true
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.stagedMarks
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+`readStagedMarks` forwards the selected kinds to the film's `listStagedMarks`. That code uses the rig's parent indices and sampled frames, active relation indices, fixed frame transforms and load variants. The lookup by body id only binds the drawn parent and its inspection path. `frameOfLink` reads the sample, `isDisplayed` checks ancestry and visibility, and `segmentOf` distinguishes repeated names in tree order. None picks a pose, role or model by name. An unbound model uses the staging axes.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+The three position and four quaternion entries per link come from the staged sample. The code composes those frames with their drawn parent. It reads the camera's existing projection, whose vertical coefficient maps a span of two normalized units to the image height. Dividing two by that coefficient gives metres per image for an orthographic view, or metres per image at unit depth for a perspective view. Multiplying by absolute camera depth in the latter case also handles cropped views. No pixel count enters this arithmetic. The quarter-height rule comes from [Marks](../../docs/instrument.md#marks). The film's four RGB legend colors and three significant digits for the maximum in newtons affect only display. `AutoMovieGeometryMath.hypot` measures each nonzero force once. An unrepresentable magnitude yields a range finding and leaves the remaining scale intact. Work grows with visited links, relation frames, load slots and output, plus each marked body's ancestry, each visited name frontier and the sibling scans for ambiguous names or unnamed nodes. There is no iteration cap.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+The caller owns the scene and camera. Refreshing their world matrices follows their current transforms. The body bindings, frontier map, active indices, selected loads and errors live for one call. No GPU resource, listener or external handle is created. Only a force request reads the load array. `null` contributes nothing, while an unknown load names its missing input at the available fixed frame. Absent, short, long, sparse or inactive load data return findings beside the remaining marks.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+`src/draw/AutoMovieRenderDraw.stagedMarks.test.ts` imports the public namespace. “places staged marks” checks a three-link rig on a rotated and translated parent in a cropped perspective view. “draws unbound staged contacts” uses a single link and a getter that fails on unsolicited load reads. “keeps staged force direction” compares extreme newton scales in an orthographic view and the film's marks. “reports staged load omissions” checks a two-link latch, partial output, offending paths and preservation of the original error in a diagnostic packet. Every result provides an array, including the absent-body case.
+
+- satisfied: true
