@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { findIllinoisRoot } from "../numeric-search/findIllinoisRoot";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { add, addScaled, dot, length, subtract } from "../vectors/vector3";
@@ -56,16 +57,20 @@ export function bendRate(
   while (k <= STEPS && farthest(k * step) < way) ++k;
   if (k > STEPS)
     throw new RangeError("The part is too short to go that far aside");
-  let low: number = (k - 1) * step;
-  let high: number = k * step;
-  // It ends when no number is left between the two.
-  for (;;) {
-    const middle: number = (low + high) / 2;
-    if (middle <= low || middle >= high) return high;
-    if (farthest(middle) < way) low = middle;
-    else high = middle;
-  }
+  return findIllinoisRoot(
+    (rate) => farthest(rate) - way,
+    (k - 1) * step,
+    k * step,
+    way * MISS,
+    SEARCHES,
+  ) ?? k * step;
 }
+
+/** Share of the way by which the bend may miss it. It is far below what is drawn, and above the rounding of the links. */
+const MISS: number = 1e-12;
+
+/** Steps after which the bracket has no number left in it, however the way grows. */
+const SEARCHES: number = 60;
 
 /** Bends that are tried up to a whole circle, 5 degrees apart: the way grows evenly between two of them. */
 const STEPS: number = 72;

@@ -51,6 +51,8 @@ export function wrapAngles(
     return raw <= 0 ? raw + TWO_PI : TWO_PI;
   };
   let basePerimeter: number = 0;
+  let startX: number = 0;
+  let startY: number = 0;
   let prevHeading: number = 0;
   let prevSin: number = 0;
   let prevCos: number = 1;
@@ -98,13 +100,16 @@ export function wrapAngles(
               : cosBinary64(nextHeading);
     pieces[i] = {
       length: pieceLength,
+      way: basePerimeter,
+      x: startX,
+      y: startY,
       h0: prevHeading,
       turn,
       sin0: prevSin,
       cos0: prevCos,
-      sin1: nextSin,
-      cos1: nextCos,
     };
+    startX += turn > 0 ? (pieceLength / turn) * (nextSin - prevSin) : pieceLength * prevCos;
+    startY += turn > 0 ? (pieceLength / turn) * (prevCos - nextCos) : pieceLength * prevSin;
     basePerimeter += pieceLength;
     prevHeading = nextHeading;
     prevSin = nextSin;
@@ -176,53 +181,41 @@ export function wrapAngles(
       rounds = next;
       len = nextLen;
     }
-    let remaining: number = way - len;
+    const remaining: number = way - len;
     const offset: number = (rounds + 0.5) * thickness;
-    let turned: number = rounds * TWO_PI;
+    const turned: number = rounds * TWO_PI;
     if (
       !(remaining >= 0 && remaining < Infinity) ||
       !(offset >= 0 && offset < Infinity) ||
       !(turned >= 0 && turned < Infinity)
     )
       throw new RangeError("Unrepresentable hinge travel");
-    let x: number = 0;
-    let y: number = 0;
-    for (let i: number = 0; i < PIECES; ++i) {
-      const piece: IPiece = pieces[i]!;
-      const whole: number = piece.length + offset * piece.turn;
-      if (!(whole >= 0 && whole < Infinity))
-        throw new RangeError("Unrepresentable hinge travel");
-      if (remaining <= whole) {
-        const partial: number =
-          whole > 0 ? (remaining / whole) * piece.turn : 0;
-        if (partial > 0) {
-          const hEnd: number = piece.h0 + partial;
-          const radius: number = whole / piece.turn;
-          x += radius * (sinBinary64(hEnd) - piece.sin0);
-          y += radius * (piece.cos0 - cosBinary64(hEnd));
-        } else if (remaining > 0) {
-          x += remaining * piece.cos0;
-          y += remaining * piece.sin0;
-        }
-        const result: number = turned + partial;
-        if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(result)))
-          throw new RangeError("Unrepresentable hinge travel");
-        return { x, y, turn: result };
-      }
-      if (piece.turn > 0) {
-        const radius: number = whole / piece.turn;
-        x += radius * (piece.sin1 - piece.sin0);
-        y += radius * (piece.cos0 - piece.cos1);
-      } else {
-        x += whole * piece.cos0;
-        y += whole * piece.sin0;
-      }
-      remaining -= whole;
-      turned += piece.turn;
+    // The last piece that begins at or before the place. Outside, each beginning lies further by the offset times its heading.
+    let [first, last]: [number, number] = [0, PIECES - 1];
+    while (first < last) {
+      const middle: number = Math.ceil((first + last) / 2);
+      if (pieces[middle]!.way + offset * pieces[middle]!.h0 <= remaining) first = middle;
+      else last = middle - 1;
     }
-    if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(turned)))
+    const piece: IPiece = pieces[first]!;
+    const whole: number = piece.length + offset * piece.turn;
+    const rest: number = Math.min(whole, remaining - piece.way - offset * piece.h0);
+    const partial: number = whole > 0 ? (rest / whole) * piece.turn : 0;
+    let x: number = piece.x + offset * piece.sin0;
+    let y: number = piece.y + offset * (1 - piece.cos0);
+    if (partial > 0) {
+      const hEnd: number = piece.h0 + partial;
+      const radius: number = whole / piece.turn;
+      x += radius * (sinBinary64(hEnd) - piece.sin0);
+      y += radius * (piece.cos0 - cosBinary64(hEnd));
+    } else if (rest > 0) {
+      x += rest * piece.cos0;
+      y += rest * piece.sin0;
+    }
+    const turn: number = turned + piece.h0 + partial;
+    if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(turn)))
       throw new RangeError("Unrepresentable hinge travel");
-    return { x, y, turn: turned };
+    return { x, y, turn };
   };
 
   /**
@@ -316,12 +309,14 @@ export function wrapAngles(
 /** One piece of the inner oval contour. */
 interface IPiece {
   readonly length: number;
+  /** Way along the oval, and the place, at which it begins. */
+  readonly way: number;
+  readonly x: number;
+  readonly y: number;
   readonly h0: number;
   readonly turn: number;
   readonly sin0: number;
   readonly cos0: number;
-  readonly sin1: number;
-  readonly cos1: number;
 }
 
 /** Sampled 2D station and cumulative tangent angle along the wrapped contour. */
