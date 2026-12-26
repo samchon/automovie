@@ -13,8 +13,9 @@ import { composeHumanSkin } from "../composeHumanSkin";
 import { HUMAN_FINGER_FORMS } from "../limb/HUMAN_FINGER_FORMS";
 import { HUMAN_TOE_FORMS } from "../limb/HUMAN_TOE_FORMS";
 
-/** Adults of other sizes and builds than the average woman, from whom the net is cut. */
-const OTHERS: Readonly<Record<string, IAutoMovieHumanParameters>> = {
+/** The average woman, from whom the net is cut, and adults of other sizes and builds. */
+const WEARERS: Readonly<Record<string, IAutoMovieHumanParameters>> = {
+  averageWoman: HUMAN_TEST_PEOPLE.averageWoman.params,
   averageMan: HUMAN_TEST_PEOPLE.averageMan.params,
   heavyMan: HUMAN_TEST_PEOPLE.heavyMan.params,
   hana: HUMAN_CAST.hana!.parameters,
@@ -37,14 +38,13 @@ const JOINS: Readonly<Record<string, readonly string[]>> = {
   foot: ["foot", ...digits(HUMAN_TOE_FORMS)],
 };
 
-/** Smallest angle of a triangle in degrees, and the places of faces that lie against their normals. */
+/** Smallest angle of a triangle in degrees with its place, and the faces that lie against their normals, by the start of each. */
 function judge(
   { positions, normals }: Pick<AutoMovieGeometryLoftAssembly.IMesh, "positions" | "normals">, indices: Uint32Array,
-): { sharpest: number; at: AutoMovieVector3Tuple; turned: AutoMovieVector3Tuple[] } {
-  const read = (from: Float64Array, id: number): AutoMovieVector3Tuple => [from[3 * id]!, from[3 * id + 1]!, from[3 * id + 2]!];
+): { sharpest: number; at: AutoMovieVector3Tuple; turned: number[] } {
   let greatest: number = -1;
   let at: AutoMovieVector3Tuple = [0, 0, 0];
-  const turned: AutoMovieVector3Tuple[] = [];
+  const turned: number[] = [];
   for (let f: number = 0; f < indices.length; f += 3) {
     const ids: number[] = [indices[f]!, indices[f + 1]!, indices[f + 2]!];
     const [a, b, c] = ids.map((id) => read(positions, id)) as [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
@@ -54,12 +54,28 @@ function judge(
       if (cosine > greatest) [greatest, at] = [cosine, p];
     }
     const out: AutoMovieVector3Tuple = ids.map((id) => read(normals, id)).reduce((sum, n) => V.add(sum, n));
-    if (V.dot(V.cross(V.sub(b, a), V.sub(c, a)), out) <= 0) turned.push(a);
+    if (V.dot(V.cross(V.sub(b, a), V.sub(c, a)), out) <= 0) turned.push(f);
   }
   return { sharpest: AutoMovieGeometryMath.acos(greatest) * 180 / Math.PI, at, turned };
 }
 
-describe("the net of an average woman fits other adults", () => {
+const read = (from: Float64Array, id: number): AutoMovieVector3Tuple => [from[3 * id]!, from[3 * id + 1]!, from[3 * id + 2]!];
+
+/** How many of these faces lie on each part or between which parts, and how many touch a crossing. */
+function tellFaces({ indices, owners, parts, crossings, count }: AutoMovieGeometryLoftAssembly.INet, faces: readonly number[]): string {
+  const beside: ReadonlySet<number> = new Set(crossings.flatMap(({ vertices }) => vertices.map((id) => id % count)));
+  const numbers: Map<string, number> = new Map();
+  let touching: number = 0;
+  for (const f of faces) {
+    const ids: number[] = [indices[f]!, indices[f + 1]!, indices[f + 2]!];
+    const names: string = [...new Set(ids.map((id) => parts[owners[id]!]!))].sort().join(" and ");
+    numbers.set(names, (numbers.get(names) ?? 0) + 1);
+    if (ids.some((id) => beside.has(id % count))) ++touching;
+  }
+  return `${[...numbers].map(([names, times]) => `${times} on ${names}`).join(", ")}, ${touching} touch a crossing`;
+}
+
+describe("the net of an average woman fits her and other adults", () => {
   const drawn: Map<IAutoMovieHumanParameters, Record<string, IHumanSkinSketch>> = new Map();
   const draw = (params: IAutoMovieHumanParameters): Record<string, IHumanSkinSketch> => {
     const known: Record<string, IHumanSkinSketch> | undefined = drawn.get(params);
@@ -78,16 +94,21 @@ describe("the net of an average woman fits other adults", () => {
       const { tree, mirror } = compose(HUMAN_TEST_PEOPLE.averageWoman.params);
       const { mesh, net } = AutoMovieGeometryLoftAssembly.prepareNet(tree, mirror);
       const reference = judge(mesh, mesh.indices);
-      const missed: string[] = Object.entries(OTHERS).flatMap(([name, params]) => {
+      const tell = (name: string, from: Pick<typeof mesh, "positions">, turned: readonly number[]): string[] => (turned.length
+        ? [`${name}: ${turned.length} faces are turned over, ${tellFaces(net, turned)}, first at ${
+            turned.slice(0, TOLD).map((f) => place(read(from.positions, net.indices[f]!))).join("; ")}`]
+        : []);
+      const missed: string[] = Object.entries(WEARERS).flatMap(([name, params]) => {
         const own = compose(params);
         const carried = AutoMovieGeometryLoftAssembly.carry(net, own.tree, own.mirror);
         const { sharpest, at, turned } = judge(carried, net.indices);
         return [
-          ...new Set(carried.lost.map((names) => `${name}: ${names.join(" and ")} no longer meet`)),
-          ...(turned.length ? [`${name}: ${turned.length} faces are turned over, first at ${turned.slice(0, TOLD).map(place).join("; ")}`] : []),
+          ...[...new Set(carried.lost.map((names) => names.join(" and ")))].map((names) =>
+            `${name}: ${names} no longer meet at ${carried.lost.filter((other) => other.join(" and ") === names).length} of ${net.crossings.length} crossings`),
+          ...tell(name, carried, turned),
           ...(sharpest < reference.sharpest / 2 ? [`${name}: ${sharpest} instead of ${reference.sharpest} degrees at ${place(at)}`] : []),
         ];
       });
-      assert.deepEqual(missed, []);
+      assert.deepEqual([...tell("the reference", mesh, reference.turned), ...missed], []);
     });
 });
