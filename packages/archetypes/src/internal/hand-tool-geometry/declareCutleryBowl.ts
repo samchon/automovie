@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
@@ -36,6 +37,7 @@ export function declareCutleryBowl(color: string): {
         longitudes: 24,
       },
       color,
+      roughness: SURFACE_ROUGHNESS.polishedSteel,
       surface: "steel",
     },
     connection: {

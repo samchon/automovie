@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { MATCH_HEAD } from "./MATCH_HEAD";
@@ -50,6 +51,7 @@ export function declareMatch(
           depth: difference(stickLength, headLength),
         },
         color: painted.stick,
+        roughness: SURFACE_ROUGHNESS.sawnWood,
       },
       {
         id: head,
@@ -61,6 +63,7 @@ export function declareMatch(
           })),
         },
         color: painted.head,
+        roughness: SURFACE_ROUGHNESS.strikingSurface,
       },
     ],
     connections: [

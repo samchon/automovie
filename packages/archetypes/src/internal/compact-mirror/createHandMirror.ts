@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
+import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -89,6 +90,7 @@ export function createHandMirror(
           ],
         },
         color: colors.frame,
+        roughness: SURFACE_ROUGHNESS.smoothWood,
         surface: "wood",
       },
       {
@@ -99,6 +101,7 @@ export function createHandMirror(
           height: scaled(back, thickness),
         },
         color: colors.frame,
+        roughness: SURFACE_ROUGHNESS.smoothWood,
         surface: "wood",
       },
       {
@@ -136,6 +139,7 @@ export function createHandMirror(
           end: axis,
         },
         color: colors.frame,
+        roughness: SURFACE_ROUGHNESS.smoothWood,
         surface: "wood",
       },
     ],

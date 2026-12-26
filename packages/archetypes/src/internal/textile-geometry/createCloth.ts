@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
+import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { touching } from "../contact-surfaces/touching";
 import type { ITextilePanel } from "../yielding-parts/ITextilePanel";
 import { sheetOf } from "../yielding-parts/sheetOf";
@@ -70,6 +71,7 @@ export function createCloth(
       id: "panel",
       shape: { type: "box", width, height: thickness, depth: length },
       color: params.color ?? CLOTH_COLORS[params.model],
+      roughness: SURFACE_ROUGHNESS.wovenCloth,
       ...sheetOf(params.sheet, "z", [CORNERS[0].id]),
     };
     return {
@@ -108,6 +110,7 @@ export function createCloth(
     id: "panel",
     shape: { type: "box", width, height: thickness, depth: length },
     color: colors.cloth,
+    roughness: SURFACE_ROUGHNESS.wovenCloth,
     massPer: { squareMetre: arealMass, across: "y" },
     ...sheetOf(params.sheet, "z", ["hoist"]),
   };
@@ -128,6 +131,7 @@ export function createCloth(
           to: { part: null, offset: { y: staffLength } },
         },
         color: colors.staff,
+        roughness: SURFACE_ROUGHNESS.smoothWood,
       },
       flagPanel,
     ],
