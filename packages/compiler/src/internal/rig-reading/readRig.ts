@@ -56,7 +56,10 @@ export function readRig(
   function make(): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
     if (isKeyOf(key, "rig"))
       return { success: true, value: readDeclaredRig(context.member("rig", key.id, key.scope)!) };
-    const read = (options.readers[key.target] ?? options.resolveReader?.(key.target)) as IRigReader | undefined;
+    const registered = Object.hasOwn(options.readers, key.target)
+      ? options.readers[key.target]
+      : undefined;
+    const read = (registered ?? options.resolveReader?.(key.target)) as IRigReader | undefined;
     if (read === undefined)
       return refuse(rigFinding({
         kind: "unsupported",

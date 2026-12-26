@@ -128,7 +128,9 @@ export namespace AutoMovieCompilerRigReading {
             links: layDrawn(made.value.links, far.value),
           },
           distinctFindings([...errorsOf(made), ...errorsOf(far)]),
-          made.warnings ?? [],
+          far.warnings?.length
+            ? distinctFindings([...(made.warnings ?? []), ...far.warnings])
+            : made.warnings ?? [],
         );
       },
     });

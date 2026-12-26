@@ -27,11 +27,13 @@ import type { IRigReader } from "../internal/rig-reading/IRigReader";
 import { DRAWN_READERS } from "../internal/rig-reading/DRAWN_READERS";
 import { RIG_READERS } from "../internal/rig-reading/RIG_READERS";
 import { readFigureRig } from "../internal/rig-reading/readFigureRig";
+import { rigFinding } from "../internal/rig-reading/rigFinding";
 import { DECLARATION_KINDS } from "../internal/session/DECLARATION_KINDS";
 import { createSession } from "../internal/session/createSession";
 import { productionServices } from "../internal/session/productionServices";
 import { createAdult } from "../internal/test/createAdult";
 import { stillFilm } from "../internal/test/stillFilm";
+import type { IAutoMovieCompilerGenerator } from "../session";
 import { AutoMovieCompilerRecording } from "./AutoMovieCompilerRecording";
 import { AutoMovieCompilerRigReading } from "./AutoMovieCompilerRigReading";
 
@@ -556,6 +558,99 @@ describe("The rig of a declaration", (): void => {
       assert.ok(res.errors.length > 0);
     } finally {
       reading.close();
+    }
+  });
+
+  describe.each(["orchard", "toString", "constructor"])("custom rig dispatch for %s", (name: string): void => {
+    // A production can extend the declaration union without changing the compiler.
+    const node = { type: name, id: "lever" } as IAutoMovieDeclaration;
+    const generator: IAutoMovieCompilerGenerator = {
+      products: { [name]: ["restExtent"] } as IAutoMovieCompilerGenerator["products"],
+      install: () => () => ({ product: () => assert.fail("The reader needs no model product.") }),
+    };
+    test.each(["resolved", "registered", "missing"])("uses only %s readers", (mode: string): void => {
+      const session = createSession({ generators: [generator] }, productionServices);
+      const calls: string[] = [];
+      const reader: IRigReader = (_request, key) => {
+        calls.push(key.target);
+        return { success: true, value: lever };
+      };
+      try {
+        const read = AutoMovieCompilerRigReading.install({
+          records: AutoMovieCompilerRecording.create({ registry: session.database }),
+          readers: mode === "registered" ? { [name]: reader } : {},
+          resolveReader(target) {
+            calls.push(`resolve:${target}`);
+            return mode === "resolved" ? reader : undefined;
+          },
+        });
+        assert.ok(session.database.submit("", [node]).success);
+        const result = session.open("").run({}, (context) => {
+          const ref = { type: "reference", target: node.type, id: node.id } as const;
+          const plain = read(context, ref, { drawn: false });
+          const drawn = read(context, ref);
+          return { success: true, value: { plain, drawn } };
+        });
+        assert.ok(result.success);
+        const { plain, drawn } = result.value;
+        assert.deepEqual({ ...drawn, warnings: drawn.warnings ?? [] }, { ...plain, warnings: plain.warnings ?? [] });
+        if (mode === "missing") {
+          assert.ok(!plain.success);
+          assert.equal(plain.value, null);
+          assert.deepEqual(plain.errors.map(({ kind }) => kind), ["unsupported"]);
+          assert.deepEqual(calls, [`resolve:${name}`]);
+        } else {
+          assert.ok(plain.success);
+          assert.deepEqual(plain.value, lever);
+          assert.deepEqual(calls, mode === "resolved" ? [`resolve:${name}`, name] : [name]);
+        }
+      } finally {
+        session.database.close();
+      }
+    });
+  });
+
+  test("a registered offset reader keeps missing measurements beside rig warnings on demand", (): void => {
+    const session = createSession({}, productionServices);
+    const uncertain = rigFinding({
+      kind: "missing", severity: "warning", segments: ["mass"], value: null,
+      expected: "A measured mass", reason: "No mass was measured.", fix: "Weigh the part.",
+    });
+    const missing = rigFinding({
+      kind: "missing", severity: "warning", segments: ["joints"], value: null,
+      expected: "Joint offsets", reason: "No offsets were measured.", fix: "Supply joint offsets.",
+    });
+    let reads: number = 0;
+    try {
+      const read = AutoMovieCompilerRigReading.install({
+        records: AutoMovieCompilerRecording.create({ registry: session.database }),
+        readers: { model: () => ({ success: true, value: lever, warnings: [uncertain] }) },
+        drawn: {
+          model() {
+            ++reads;
+            return { success: true, value: { post: 0.25 }, warnings: [uncertain, missing] };
+          },
+        },
+      });
+      assert.ok(session.database.submit("", [crate]).success);
+      const result = session.open("").run({}, (context) => {
+        const ref = { type: "reference", target: "model", id: "crate" } as const;
+        const plain = read(context, ref, { drawn: false });
+        assert.equal(reads, 0);
+        const drawn = read(context, ref);
+        assert.deepEqual(read(context, ref), drawn);
+        return { success: true, value: { plain, drawn } };
+      });
+      assert.ok(result.success);
+      const { plain, drawn } = result.value;
+      assert.ok(plain.success && drawn.success);
+      assert.equal(reads, 1);
+      assert.equal(plain.value.links[0]!.drawn, undefined);
+      assert.equal(drawn.value.links[0]!.drawn, 0.25);
+      assert.deepEqual(plain.warnings, [uncertain]);
+      assert.deepEqual(drawn.warnings, [uncertain, missing]);
+    } finally {
+      session.database.close();
     }
   });
 

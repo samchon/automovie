@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-`AutoMovieCompilerRigReading.install` (`src/services/AutoMovieCompilerRigReading.ts`) and its call path (`readRig.ts`, `readDeclaredRig.ts`, `readDrawn.ts`, `layDrawn.ts`, `admitMade.ts`) know only declared `rig` nodes and dispatch every other declaration kind through caller-registered `readers`, `resolveReader`, and `drawn` maps. No subject table (`RIG_READERS`), figure/dressing/garment reader, or wheel/tread helper is imported or referenced on the service call path; owner-registered dispatch and refusal of unregistered kinds are verified in `src/services/AutoMovieCompilerRigReading.test.ts`.
+`AutoMovieCompilerRigReading.install` reads declared `rig` nodes directly. For other declarations, `readRig.ts` looks for an own entry in the supplied reader table before asking the optional resolver. Without either reader it returns an `unsupported` finding. `readDrawn.ts` uses an own entry in the separate offset table or gives an empty offset map. A declaration name inherited from an object prototype carries no extra meaning.
 
 - satisfied: true
 
@@ -14,6 +14,6 @@ Caching and demand are kept: one record per target, id and scope, the location l
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-`src/internal/rig-reading/readDrawn.ts` now propagates joint-product findings (or emits a `missing` warning) when `joints === null` instead of returning silent empty success. All 19 tests of `src/services/AutoMovieCompilerRigReading.test.ts` (19/19 PASS locally with `--maxWorkers=1`) cover findings, reuse, lazy drawing through the public session, direct edit-versus-fresh-session equivalence for model, figure, garment and dressing rigs, and broken-joints drawn findings.
+`src/services/AutoMovieCompilerRigReading.test.ts` checks explicit registration, fallback and absence for three custom names, including `toString` and `constructor`. It counts dispatches and compares readings with and without requested offsets. A separate reader returns a useful offset, a repeated rig warning and a missing measurement. The test requires the two distinct warnings in order, no offset read on a physical-only request and one read across repeated requests. `readModelDrawn.ts` supplies joint-product findings or a missing measurement warning for absent joints. The service merges the two readers' diagnostics while keeping usable links.
 
 - satisfied: true
