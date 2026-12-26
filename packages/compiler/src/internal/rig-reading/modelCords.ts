@@ -13,6 +13,7 @@ import type {
   IAutoMovieRigLooseMatter,
   IAutoMovieRigSite,
   IAutoMovieRigidTransform,
+  IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMoviePhysicsCordMechanics } from "@automovie/physics";
@@ -21,10 +22,12 @@ import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { contactLink } from "./contactLink";
+import { cordPointsFit } from "./cordPointsFit";
 import { linkParts } from "./linkParts";
 import { looseId } from "./looseId";
 import { rigFinding } from "./rigFinding";
 import { rigLosses } from "./rigLosses";
+import { rigProperty } from "./rigProperty";
 import { rigidFrame } from "./rigidFrame";
 import { siteId } from "./siteId";
 
@@ -99,9 +102,9 @@ export function modelCords(
     tree.frames.get(tree.root)!,
   );
   const cords: readonly IAutoMovieRigLooseCord[] = source.lines.flatMap(
-    (line): readonly IAutoMovieRigLooseCord[] => {
+    (line, index): readonly IAutoMovieRigLooseCord[] => {
       if (stated.has(line.id)) return [];
-      const cord: IAutoMovieRigLooseCord | string | null = lay(line);
+      const cord: IAutoMovieRigLooseCord | string | null = lay(line, index);
       if (cord === null) return [];
       if (typeof cord !== "string") return [cord];
       losses.push([line.id, cord]);
@@ -111,11 +114,14 @@ export function modelCords(
   report.push(...rigLosses(losses));
   return cords;
 
-  /** Lay a line out, or say why it is no cord. It is `null` where the line is reported and has no length left. */
+  /** A missing cord returns a reason, or null when its fault is already reported. */
   function lay(
     line: IAutoMovieCompiledModel.ILine,
+    index: number,
   ): IAutoMovieRigLooseCord | string | null {
     const { matter, length, deviation } = line;
+    const read = (result: IAutoMovieStagingResult<number>): number | null =>
+      rigProperty(report, ["lines", index], result);
     if (line.through)
       return "A line that passes guides or round bodies is drawn along them and hangs by its length only.";
     if (matter === null || length === null)
@@ -137,7 +143,7 @@ export function modelCords(
     if (short)
       report.push(rigFinding({
         kind: "conflict",
-        segments: ["lines", source.lines.indexOf(line)],
+        segments: ["lines", index],
         value: line.id,
         expected: `A line of at least ${apart + from.beyond + to.beyond} m, or one whose matter stretches`,
         reason: `"${line.id}" has ${left} m between two holds that are ${apart} m apart at rest. The rig gives it ${whole} m.`,
@@ -145,28 +151,35 @@ export function modelCords(
       }));
     if (free <= 0) return null;
     const density: number = mass / whole;
-    const curvature: number = AutoMoviePhysicsCordMechanics.catenaryCurvature({
+    // A stretched line hangs taut at the anchor separation. Its mass still
+    // belongs to the unstretched length.
+    const curvature: number | null = read(AutoMoviePhysicsCordMechanics.catenaryCurvature({
       from: from.at,
       to: to.at,
-      length: free,
-    });
-    const piece: number = Math.min(
-      AutoMoviePhysicsCordMechanics.pieceLengthForBending({
-        bend: matter.bend,
-        density,
-        gravity: AutoMovieGeometryGravity.STANDARD,
-        whole,
-      }),
-      deviation === undefined
-        ? Infinity
-        : AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({
-            curvature,
-            deviation,
-          }),
-    );
+      length: Math.max(free, apart),
+    }));
+    const bending: number | null = read(AutoMoviePhysicsCordMechanics.pieceLengthForBending({
+      bend: matter.bend,
+      density,
+      gravity: AutoMovieGeometryGravity.STANDARD,
+      whole,
+    }));
+    const limit: number | null = deviation === undefined || curvature === null
+      ? Infinity
+      : read(AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({ curvature, deviation }));
+    const radius: number | null = line.section === null
+      ? line.radius
+      : read(AutoMoviePhysicsCordMechanics.equivalentCircularRadius(line.section));
+    if (curvature === null || bending === null || limit === null || radius === null) return null;
+    const piece: number = Math.min(bending, limit);
     const before: number = Math.ceil(from.beyond / piece);
     const inside: number = Math.max(MIN_FREE_CORD_PIECES, Math.ceil(free / piece));
     const after: number = Math.ceil(to.beyond / piece);
+    if (!cordPointsFit(before + inside + after + 1, report, ["lines", index])) return null;
+    const error: number | null = read(AutoMoviePhysicsCordMechanics.chordError({
+      curvature, piece: free / inside,
+    }));
+    if (error === null) return null;
     const steps: readonly number[] = [
       ...evenly(from.beyond, before),
       ...evenly(free, inside),
@@ -185,13 +198,13 @@ export function modelCords(
     });
     losses.push([
       line.id,
-      `${deviation === undefined ? "It states no deviation." : `Its deviation of ${deviation} m is kept for a limp line at rest.`} Its pieces are up to ${Math.max(...steps)} m long and miss the curve in which a limp line would hang there at rest by up to ${AutoMoviePhysicsCordMechanics.chordError({ curvature, piece: free / inside })} m, and one of the radius r by the square of that length over 8 r.`,
+      `${deviation === undefined ? "It states no deviation." : `Its deviation of ${deviation} m is kept for a limp line at rest.`} Its pieces are up to ${steps.reduce((largest, step) => Math.max(largest, step), 0)} m long and miss the curve in which a limp line would hang there at rest by up to ${error} m.`,
     ]);
     const flat: IAutoMovieRigLooseCord.IFlat | null = line.section === null
       ? null
-      : flatOf(line.section, from.axes, along, matter.bend, steps.length);
+      : flatOf(line.section, from.axes, along, matter.bend, steps.length, index);
     if (line.section !== null)
-      losses.push([line.id, `${flat === null ? "Its width has no direction across it, so it bends to all sides alike and touches others as a round cord of the same cross section." : `It is taken as even matter, so it touches others with half of its thickness, also where it stands on its edge, and resists a bend within its flat side by ${flat.bend} N m².`}`]);
+      losses.push([line.id, `${flat === null ? "Without a usable transverse bending section, it bends to all sides alike and touches others as a round cord of the same cross section." : `It is taken as even matter, so it touches others with half of its thickness, also where it stands on its edge, and resists a bend within its flat side by ${flat.bend} N m².`}`]);
     return {
       type: "cord",
       id: looseId(line.id, taken),
@@ -204,9 +217,7 @@ export function modelCords(
         [to, before + inside],
       ]),
       material: `${line.id}#surface`,
-      radius: line.section === null
-        ? line.radius!
-        : AutoMoviePhysicsCordMechanics.equivalentCircularRadius(line.section),
+      radius,
       density,
       stretch: matter.stretch,
       bend: matter.bend,
@@ -216,31 +227,33 @@ export function modelCords(
     };
   }
 
-  /** The flat side of a line, or `null` where its width lies along it. */
+  /** The flat side needs a transverse width and a representable bending rigidity. */
   function flatOf(
     { width, thickness, across }: IAutoMovieModelLine.ISection,
     axes: IAutoMovieQuaternion,
     along: IAutoMovieVector3,
     bend: number,
     count: number,
+    index: number,
   ): IAutoMovieRigLooseCord.IFlat | null {
     const wide: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
       AutoMovieGeometryQuaternion.rotateVector(axes, across),
     );
     const out: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(along, wide);
     const size: number = AutoMovieGeometryVector3.length(out);
-    if (!(size > ROUNDING)) return null;
+    if (size <= ROUNDING) return null;
+    const rigidity: number | null = rigProperty(
+      report, ["lines", index, "section"],
+      AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({ bend, width, thickness }),
+    );
+    if (rigidity === null) return null;
     const side: readonly number[] = AutoMovieGeometryVector3.toTuple(
       turnToRoot(AutoMovieGeometryVector3.scale(out, 1 / size)),
     );
     return {
       out: Float64Array.from({ length: 3 * count }, (_, k) => side[k % 3]!),
       thickness,
-      bend: AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({
-        bend,
-        width,
-        thickness,
-      }),
+      bend: rigidity,
     };
   }
 

@@ -1,6 +1,6 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieCompiledModel, IAutoMovieRigLooseCord, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieCompiledModel, IAutoMovieRigLooseCord, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMoviePhysicsCordMechanics } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -10,12 +10,17 @@ import type { IMadeRig } from "./IMadeRig";
 import type { IModelSource } from "./IModelSource";
 import { modelRig } from "./modelRig";
 
+function measured(result: IAutoMovieStagingResult<number>): number {
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  return result.value;
+}
+
 const cordCurvature = (from: IAutoMovieVector3, to: IAutoMovieVector3, length: number): number =>
-  AutoMoviePhysicsCordMechanics.catenaryCurvature({ from, to, length });
+  measured(AutoMoviePhysicsCordMechanics.catenaryCurvature({ from, to, length }));
 const cordError = (curvature: number, piece: number): number =>
-  AutoMoviePhysicsCordMechanics.chordError({ curvature, piece });
+  measured(AutoMoviePhysicsCordMechanics.chordError({ curvature, piece }));
 const cordPiece = (curvature: number, deviation: number): number =>
-  AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({ curvature, deviation });
+  measured(AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({ curvature, deviation }));
 
 const upright = { x: 0, y: 0, z: 0, w: 1 };
 const frame = (x: number, y: number, z: number) => ({ translation: { x, y, z }, rotation: upright, scale: { x: 1, y: 1, z: 1 } });
@@ -60,12 +65,13 @@ describe("The miss of the pieces of a hanging cord", (): void => {
   test("is at least the sagitta of the catenary at its lowest point and falls with the square of the piece", (): void => {
     // A catenary of the parameter a over the width w is 2 a sinh(w / 2 a) long.
     const [a, width] = [0.5, 1.2];
-    const length: number = 2 * a * Math.sinh(width / 2 / a);
+    const exponent: number = width / 2 / a;
+    const length: number = a * (AutoMovieGeometryMath.exp(exponent) - AutoMovieGeometryMath.exp(-exponent));
     const [from, to] = [{ x: 0, y: 2, z: 0 }, { x: 0, y: 2, z: width }];
     const curvature: number = cordCurvature(from, to, length);
     const [coarse, fine] = [cordError(curvature, 0.04), cordError(curvature, 0.02)];
     // Its lowest point has the radius a; exact circular-arc sagitta is R - sqrt(R^2 - (p / 2)^2).
-    const sagitta: number = 0.04 ** 2 / (8 * a);
+    const sagitta: number = (0.04 * 0.04) / (8 * a);
     const radius: number = 1 / curvature;
     const exactCoarse: number = radius - Math.sqrt(radius * radius - 0.02 * 0.02);
     const exactFine: number = radius - Math.sqrt(radius * radius - 0.01 * 0.01);
@@ -93,6 +99,39 @@ describe("The miss of the pieces of a hanging cord", (): void => {
 });
 
 describe("A line of a model with matter and a length", (): void => {
+  test("locates an unrepresentable subdivision and keeps the other cord", (): void => {
+    const dense = { ...line, id: "dense", deviation: 1e-50 };
+    const result = modelRig({ ...crane, lines: [line, dense], masses: { ...crane.masses, dense: 1 } });
+    assert.equal(result.success, false);
+    assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, segments]), [["range", ["lines", 1]]]);
+    assert.deepEqual(result.value.loose?.map(({ id }) => id), ["rope"]);
+  });
+
+  test("locates a flat section too stiff to represent and keeps its area", (): void => {
+    const section = { width: 0.04, thickness: 0.002, across: { x: 0, y: 0, z: 1 } };
+    const strap = { ...line, radius: null, section, matter: { ...line.matter!, bend: Number.MAX_VALUE } };
+    const result = modelRig({ ...crane, lines: [strap] });
+    assert.equal(result.success, false);
+    assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, segments]), [["range", ["lines", 0, "section"]]]);
+    const [cord] = result.value.loose!;
+    assert.ok(cord?.type === "cord");
+    assert.equal(cord.flat, undefined);
+    assert.ok(nclose(Math.PI * cord.radius * cord.radius, section.width * section.thickness, 1e-12));
+  });
+
+  test("locates assumed counts and gravity and isolates a refused line", (): void => {
+    const broken = { ...line, id: "broken", matter: { ...line.matter!, bend: -1 } };
+    const result = modelRig({ ...crane, lines: [line, broken], masses: { ...crane.masses, broken: 1 } });
+    assert.equal(result.success, false);
+    assert.deepEqual(result.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
+      ["range", ["lines", 1], -1],
+    ]);
+    assert.deepEqual(result.value.loose?.map(({ id }) => id), ["rope"]);
+    assert.deepEqual(result.warnings?.filter(({ kind, segments }) =>
+      kind === "missing" && segments[0] === "lines" && segments[1] === 0,
+    ).map(({ value }) => value), [null, 2, 32]);
+  });
+
   test("is a straight cord without a load, whose ends the links hold where they are made fast", (): void => {
     const { rig, cord, warnings } = read(crane);
     assert.ok(cord !== undefined);
@@ -108,7 +147,7 @@ describe("A line of a model with matter and a length", (): void => {
     assert.equal(cord.material, "rope#surface");
     assert.deepEqual(rig.materials, [{ id: "rope#surface", pairs: [{ with: "steel", friction: 0.2 }] }]);
     // What the pieces miss is told.
-    assert.equal(warnings, 1);
+    assert.equal(warnings, 4);
   });
 
   test("runs on beyond a site in its whole length and is held at an inner point", (): void => {
@@ -156,7 +195,7 @@ describe("A line of a model with matter and a length", (): void => {
   test("has the radius of its cross section when it is flat, and bends hard within its flat side", (): void => {
     const strap = { width: 0.04, thickness: 0.002, across: { x: 0, y: 0, z: 1 } };
     const { cord, warnings } = read({ ...crane, lines: [{ ...line, radius: null, section: strap, matter: { ...line.matter!, bend: 0.001 } }] });
-    assert.ok(nclose(Math.PI * cord!.radius ** 2, 0.04 * 0.002, 0.0000001));
+    assert.ok(nclose(Math.PI * cord!.radius * cord!.radius, 0.04 * 0.002, 0.0000001));
     // The second moment of a rectangle grows with the cube of the side that lies in the bend.
     assert.ok(nclose(cord!.flat!.bend / cord!.bend, (0.04 * 0.04 * 0.04 * 0.002) / (0.002 * 0.002 * 0.002 * 0.04), 0.001));
     const [first, second] = pointsOf(cord!);
@@ -164,15 +203,15 @@ describe("A line of a model with matter and a length", (): void => {
     assert.equal(cord!.flat!.out.length, cord!.rest.length - 3);
     // Out of the flat side is square to the line and to the width.
     assert.ok(nclose(AutoMovieGeometryVector3.dot({ x, y, z }, AutoMovieGeometryVector3.subtract(second!, first!)), 0, 0.000001));
-    assert.ok(nclose(z, 0, 0.000001) && nclose(Math.hypot(x, y, z), 1, 0.000001));
-    assert.equal(warnings, 2);
+    assert.ok(nclose(z, 0, 0.000001) && nclose(AutoMovieGeometryMath.hypot(x, y, z), 1, 0.000001));
+    assert.equal(warnings, 5);
   });
 
   test("bends to all sides alike when its width lies along it", (): void => {
     const across = AutoMovieGeometryVector3.subtract({ x: 1.2, y: 3, z: 0 }, { x: 0, y: 3, z: 0 });
     const { cord, warnings } = read({ ...crane, lines: [{ ...line, radius: null, section: { width: 0.04, thickness: 0.002, across } }] });
     assert.equal(cord!.flat, undefined);
-    assert.equal(warnings, 2);
+    assert.equal(warnings, 5);
   });
 
   test("is named and drawn only without matter and without a length", (): void => {

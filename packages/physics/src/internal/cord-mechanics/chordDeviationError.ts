@@ -1,4 +1,7 @@
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+
 import type { AutoMoviePhysicsCordMechanics } from "../../services/AutoMoviePhysicsCordMechanics";
+import { measureProperty } from "../findings/measureProperty";
 
 /**
  * Bound the maximum chord-to-curve sagitta deviation of a polygonal cord of
@@ -15,18 +18,21 @@ import type { AutoMoviePhysicsCordMechanics } from "../../services/AutoMoviePhys
  */
 export function chordDeviationError(
   props: AutoMoviePhysicsCordMechanics.IChordErrorProps,
-): number {
+): IAutoMovieStagingResult<number> {
   const { curvature, piece } = props;
-  if (
-    !(piece > 0) ||
-    !Number.isFinite(piece) ||
-    !(curvature > 0) ||
-    Number.isNaN(curvature)
-  )
-    return 0;
-  const half: number = piece / 2;
-  if (!Number.isFinite(curvature)) return half;
-  const ratio: number = half * curvature;
-  if (ratio >= 1) return half;
-  return (half * ratio) / (1 + Math.sqrt(1 - ratio * ratio));
+  return measureProperty(
+    "AutoMoviePhysicsCordMechanics.chordError",
+    [
+      ...(curvature === Infinity ? [] : [["curvature", curvature, "1/m", "nonnegative"]] as const),
+      ["piece", piece, "m", "nonnegative"],
+    ],
+    () => {
+      const half: number = piece / 2;
+      if (curvature === Infinity) return half;
+      const ratio: number = half * curvature;
+      if (ratio >= 1) return half;
+      return (half * ratio) / (1 + Math.sqrt(1 - ratio * ratio));
+    },
+    piece === 0 || curvature === 0 ? "nonnegative" : "positive",
+  );
 }

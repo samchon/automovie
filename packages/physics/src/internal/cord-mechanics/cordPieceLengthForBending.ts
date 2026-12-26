@@ -1,19 +1,21 @@
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+
 import type { AutoMoviePhysicsCordMechanics } from "../../services/AutoMoviePhysicsCordMechanics";
+import type { IFinding } from "../findings/IFinding";
+import { createFinding } from "../findings/createFinding";
+import { measureProperty } from "../findings/measureProperty";
 import { elastogravitationalLength } from "./elastogravitationalLength";
 
 /**
- * Dimensionless minimum segment count per elastogravitational bending length
- * `l_eg = (B / (λ g))^(1/3)` (Audoly & Pomeau, *Elasticity and Geometry*, 2010):
- * 2 segments per `l_eg` meets the Nyquist piecewise-linear sampling floor
- * (`Δs <= l_eg / 2`). Invariant under length, mass, and time unit rescaling.
+ * Two pieces put one interior point in a bending length. This sampling
+ * convention does not bound the geometric error.
  */
 const DEFAULT_PIECES_PER_BEND: number = 2;
 
 /**
- * Dimensionless segment-count upper cap (`32`) for limp cords, bounding
- * circular-arc chord sagitta over a quarter turn (`κ L = π/2`) below
- * `2e-4 L` (`1 - cos(π/128)`) and over a full circle below `0.0048 R`.
- * Invariant under length, mass, and time unit rescaling.
+ * For 32 equal arcs of a quarter circle the sagitta is
+ * R (1 - cos(π/128)), below 0.0002 of the arc's total length.
+ * This dimensionless default limits subdivision by bending alone.
  */
 const DEFAULT_MAX_PIECES: number = 32;
 
@@ -28,18 +30,49 @@ const DEFAULT_MAX_PIECES: number = 32;
  */
 export function cordPieceLengthForBending(
   props: AutoMoviePhysicsCordMechanics.IDiscretizationProps,
-): number {
-  if (!(props.whole > 0) || !Number.isFinite(props.whole)) return 0;
+): IAutoMovieStagingResult<number> {
+  const producer: string = "AutoMoviePhysicsCordMechanics.pieceLengthForBending";
   const piecesPerBend: number = props.piecesPerBend ?? DEFAULT_PIECES_PER_BEND;
   const maxPieces: number = props.maxPieces ?? DEFAULT_MAX_PIECES;
-  const bendSpan: number = elastogravitationalLength(props);
-  const byBend: number =
-    piecesPerBend > 0 && Number.isFinite(piecesPerBend)
-      ? bendSpan / piecesPerBend
-      : 0;
-  const byCount: number =
-    maxPieces > 0 && Number.isFinite(maxPieces)
-      ? props.whole / maxPieces
-      : 0;
-  return Math.max(byBend, byCount);
+  const warnings: IFinding[] = [];
+  if (props.piecesPerBend === undefined)
+    warnings.push(createFinding(
+      producer, "missing", piecesPerBend, "a sampling density",
+      `The cord uses ${piecesPerBend} pieces per bending length.`,
+      "Supply piecesPerBend to choose the sampling density.",
+    ));
+  if (props.maxPieces === undefined)
+    warnings.push(createFinding(
+      producer, "missing", maxPieces, "a segment count cap",
+      `The bending rule allows up to ${maxPieces} pieces.`,
+      "Supply maxPieces to choose the cap.",
+    ));
+
+  const span: IAutoMovieStagingResult<number> = elastogravitationalLength(props);
+  const floor: IAutoMovieStagingResult<number> = measureProperty(
+    producer,
+    [
+      ["whole", props.whole, "m", "positive"],
+      ["piecesPerBend", piecesPerBend, "pieces", "positive"],
+      ["maxPieces", maxPieces, "pieces", "positive"],
+    ],
+    () => props.whole / maxPieces,
+  );
+  const findings = warnings.length === 0 ? {} : { warnings };
+  if (!span.success || !floor.success)
+    return {
+      success: false, value: null, ...findings,
+      errors: [...(span.success ? [] : span.errors), ...(floor.success ? [] : floor.errors)],
+    };
+  const value: number = Math.max(span.value / piecesPerBend, floor.value);
+  // Division by an extreme sampling density can overflow or round to zero.
+  if (value > 0 && value < Infinity) return { success: true, value, ...findings };
+  return {
+    success: false, value: null, ...findings,
+    errors: [createFinding(
+      producer, "range", null, "a positive representable segment length",
+      "The segment length is outside the numerical range.",
+      "Check the length and sampling counts.",
+    )],
+  };
 }

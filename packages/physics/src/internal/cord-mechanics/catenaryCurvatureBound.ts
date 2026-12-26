@@ -2,9 +2,11 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsCordMechanics } from "../../services/AutoMoviePhysicsCordMechanics";
+import type { IFinding } from "../findings/IFinding";
+import { createFinding } from "../findings/createFinding";
 
 /**
  * Bound the greatest curvature of a hanging inextensible catenary without
@@ -24,85 +26,87 @@ import type { AutoMoviePhysicsCordMechanics } from "../../services/AutoMoviePhys
  */
 export function catenaryCurvatureBound(
   props: AutoMoviePhysicsCordMechanics.ICatenaryProps,
-): number {
+): IAutoMovieStagingResult<number> {
   const { from, to, length, gravity } = props;
-  if (!(length > 0)) return 0;
-  if (!Number.isFinite(length)) return Infinity;
+  const producer: string = "AutoMoviePhysicsCordMechanics.catenaryCurvature";
+  const delta: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(to, from);
+  const distance: number = AutoMovieGeometryMath.hypot(delta.x, delta.y, delta.z);
+  const scale: number = gravity === undefined
+    ? 1
+    : Math.max(Math.abs(gravity.x), Math.abs(gravity.y), Math.abs(gravity.z));
+  const errors: IFinding[] = [];
+  const warnings: IFinding[] = [];
+  // Subtracting opposite anchor coordinates can overflow.
+  if (distance >= 0 && distance < Infinity) {
+    if (length >= 0 && length < distance)
+      errors.push(createFinding(
+        producer, "conflict", length, `at least ${distance} m between anchors`,
+        `An inextensible cord of ${length} m cannot span ${distance} m.`,
+        "Lengthen the cord or move the anchors closer together.",
+      ));
+  } else
+    errors.push(createFinding(
+      producer, "range", null, "a representable anchor distance",
+      "The anchor distance exceeds the range of the catenary calculation.",
+      "Check both anchor positions and their units.",
+    ));
+  const validLength: boolean = length >= 0 && length < Infinity;
+  if (!validLength)
+    errors.push(createFinding(
+      producer, "range", length, "a nonnegative length in m",
+      `The cord length is ${length} m.`, "Supply a nonnegative cord length.",
+    ));
+  const directed: boolean = scale > 0 && scale < Infinity;
+  if (gravity === undefined)
+    warnings.push(createFinding(
+      producer, "missing", null, "a gravity direction",
+      "The catenary assumes the Y axis is vertical.", "Supply the gravity vector.",
+    ));
+  else if (!directed)
+    errors.push(createFinding(
+      producer, "range", scale, "a nonzero gravity vector",
+      `A maximum gravity component of ${scale} m/s² gives no vertical direction.`,
+      "Supply a gravity vector with a defined direction.",
+    ));
+  const findings = warnings.length === 0 ? {} : { warnings };
+  if (errors.length > 0) return { success: false, value: null, errors, ...findings };
+  if (length === distance) return { success: true, value: 0, ...findings };
 
-  let rise: number;
-  let wide: number;
-  if (gravity === undefined) {
-    rise = to.y - from.y;
-    wide = AutoMovieGeometryMath.hypot(to.x - from.x, to.z - from.z);
-  } else {
-    const gNorm: number = AutoMovieGeometryMath.hypot(
-      gravity.x,
-      gravity.y,
-      gravity.z,
-    );
-    if (!(gNorm > 0) || !Number.isFinite(gNorm)) {
-      rise = to.y - from.y;
-      wide = AutoMovieGeometryMath.hypot(to.x - from.x, to.z - from.z);
-    } else {
-      const unitGravity: IAutoMovieVector3 = {
-        x: gravity.x / gNorm,
-        y: gravity.y / gNorm,
-        z: gravity.z / gNorm,
-      };
-      const delta: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
-        to,
-        from,
-      );
-      rise = AutoMovieGeometryVector3.dot(delta, unitGravity);
-      const across: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
-        delta,
-        unitGravity,
-        -rise,
-      );
-      wide = AutoMovieGeometryMath.hypot(across.x, across.y, across.z);
-    }
-  }
-
-  const absRise: number = Math.abs(rise);
-  if (wide === 0) return length > absRise ? Infinity : 0;
-  if (!Number.isFinite(absRise) || !Number.isFinite(wide)) return 0;
-
-  // Rescale (length, |rise|, wide) by an exact common power of two into
-  // [2^-256, 2^256] so (L - v)(L + v) neither overflows nor underflows and
-  // retains every significand bit.
-  let scaledLength: number = length;
-  let scaledRise: number = absRise;
-  let scaledWide: number = wide;
-  let scale: number = Math.max(scaledLength, scaledRise, scaledWide);
-  while (scale > UPPER_THRESHOLD) {
-    scaledLength *= SCALE_DOWN;
-    scaledRise *= SCALE_DOWN;
-    scaledWide *= SCALE_DOWN;
-    scale *= SCALE_DOWN;
-  }
-  while (scale < LOWER_THRESHOLD) {
-    scaledLength *= SCALE_UP;
-    scaledRise *= SCALE_UP;
-    scaledWide *= SCALE_UP;
-    scale *= SCALE_UP;
-  }
-
-  const diff: number = scaledLength - scaledRise;
-  if (!(diff > 0)) return 0;
-  const horizontalArc: number = Math.sqrt(diff * (scaledLength + scaledRise));
-  const rawSlack: number = horizontalArc / scaledWide - 1;
-  if (!(rawSlack > 0)) return 0;
-  // Round outward so the returned value strictly upper-bounds vertex curvature.
-  const slack: number = rawSlack * (1 + 4 * Number.EPSILON);
-  const uSquared: number =
-    slack > 1e150
-      ? Math.sqrt(120) * Math.sqrt(slack)
-      : (120 * slack) / (Math.sqrt(100 + 120 * slack) + 10);
-  const u: number = Math.sqrt(uSquared);
-  return (2 * u * (1 + 2 * Number.EPSILON)) / wide;
+  const vertical: IAutoMovieVector3 = gravity === undefined
+    ? { x: 0, y: 1, z: 0 }
+    : AutoMovieGeometryVector3.normalize({
+        x: gravity.x / scale, y: gravity.y / scale, z: gravity.z / scale,
+      });
+  const across: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(delta, vertical);
+  const wide: number = AutoMovieGeometryMath.hypot(across.x, across.y, across.z);
+  if (wide === 0) return { success: true, value: Infinity, ...findings };
+  const value: number = curvatureOf(length, distance, wide);
+  // A finite horizontal span can still give an overflowing curvature.
+  if (value > 0 && value < Infinity) return { success: true, value, ...findings };
+  return {
+    success: false, value: null, ...findings,
+    errors: [createFinding(
+      producer, "range", null, "a representable curvature for a slack span",
+      "The span cannot resolve the curvature at this numerical scale.",
+      "Check the span and cord length.",
+    )],
+  };
 }
 
-const UPPER_THRESHOLD: number = AutoMovieGeometryMath.pow(2, 256);
-const LOWER_THRESHOLD: number = AutoMovieGeometryMath.pow(2, -256);
-const SCALE_DOWN: number = AutoMovieGeometryMath.pow(2, -512);
-const SCALE_UP: number = AutoMovieGeometryMath.pow(2, 512);
+function curvatureOf(length: number, distance: number, wide: number): number {
+  // L² - v² = w² + (L - d)(L + d), d the anchor distance. Taking the
+  // difference first preserves slack even one representable step above taut.
+  const excess: number = Math.sqrt(((length - distance) / length) * (1 + distance / length));
+  const ratio: number = (length / wide) * excess;
+  // Beyond one reciprocal ulp, sqrt(1 + ratio²) - 1 is bounded by ratio
+  // to working precision. Split the root before the ratio can overflow.
+  let uSquared: number;
+  if (ratio >= 1 / Number.EPSILON)
+    uSquared = Math.sqrt(120 * excess) * (Math.sqrt(length) / Math.sqrt(wide));
+  else {
+    const slack: number = (ratio * ratio) / (Math.sqrt(1 + ratio * ratio) + 1);
+    const outward: number = slack * (1 + 4 * Number.EPSILON);
+    uSquared = (120 * outward) / (Math.sqrt(100 + 120 * outward) + 10);
+  }
+  return (2 * Math.sqrt(uSquared) * (1 + 2 * Number.EPSILON)) / wide;
+}

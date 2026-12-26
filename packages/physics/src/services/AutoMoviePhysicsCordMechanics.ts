@@ -1,5 +1,6 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 
+import { bendingFromMoments as transferBending } from "../internal/cord-mechanics/bendingFromMoments";
 import { catenaryCurvatureBound } from "../internal/cord-mechanics/catenaryCurvatureBound";
 import { chordDeviationError } from "../internal/cord-mechanics/chordDeviationError";
 import { chordPieceForDeviation } from "../internal/cord-mechanics/chordPieceForDeviation";
@@ -8,7 +9,12 @@ import { elastogravitationalLength } from "../internal/cord-mechanics/elastograv
 import { rectangularEquivalentRadius } from "../internal/cord-mechanics/rectangularEquivalentRadius";
 import { rectangularInPlaneBending } from "../internal/cord-mechanics/rectangularInPlaneBending";
 
-/** Catenary curvature bounds, Euler-Bernoulli bending length, and cord discretization error laws. */
+/**
+ * Catenary curvature, bending length and cord discretization.
+ *
+ * Invalid measurements return no value and report each fault in input order.
+ * Omitted gravity direction and sampling counts produce warnings.
+ */
 export namespace AutoMoviePhysicsCordMechanics {
   /** Inputs for bounding the vertex curvature of a hanging inextensible catenary. */
   export interface ICatenaryProps {
@@ -27,7 +33,7 @@ export namespace AutoMoviePhysicsCordMechanics {
 
     /**
      * Gravity vector defining the vertical axis, m/s² (only direction is read).
-     * Absent, vertical along the Y axis.
+     * A stated vector must be nonzero. Without one, the Y axis is vertical.
      */
     readonly gravity?: IAutoMovieVector3;
   }
@@ -132,6 +138,23 @@ export namespace AutoMoviePhysicsCordMechanics {
     readonly thickness: number;
   }
 
+  /** Principal-axis bending rigidity and the ratio of the section's second moments of area. */
+  export interface IMomentBendingProps {
+    /**
+     * Flexural rigidity about the measured principal axis, N·m².
+     *
+     * @minimum 0
+     */
+    readonly bend: number;
+
+    /**
+     * Moment about the requested axis divided by that about the measured axis.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly ratio: number;
+  }
+
   /** Inputs for computing in-plane bending rigidity of a homogeneous rectangular cord. */
   export interface IInPlaneBendingProps extends IRectangularSectionProps {
     /**
@@ -146,14 +169,18 @@ export namespace AutoMoviePhysicsCordMechanics {
    * Upper bound on the greatest curvature of a hanging inextensible catenary,
    * 1/m: `0` on a taut cord, `Infinity` where it hangs folded.
    */
-  export function catenaryCurvature(props: ICatenaryProps): number {
+  export function catenaryCurvature(
+    props: ICatenaryProps,
+  ): IAutoMovieStagingResult<number> {
     return catenaryCurvatureBound(props);
   }
 
   /**
    * Euler-Bernoulli elastogravitational bending length `(B / (λ g))^(1/3)`, m.
    */
-  export function bendingLength(props: IBendingLengthProps): number {
+  export function bendingLength(
+    props: IBendingLengthProps,
+  ): IAutoMovieStagingResult<number> {
     return elastogravitationalLength(props);
   }
 
@@ -161,7 +188,9 @@ export namespace AutoMoviePhysicsCordMechanics {
    * Target segment length of an elastic cord from its elastogravitational
    * bending length and whole length, m.
    */
-  export function pieceLengthForBending(props: IDiscretizationProps): number {
+  export function pieceLengthForBending(
+    props: IDiscretizationProps,
+  ): IAutoMovieStagingResult<number> {
     return cordPieceLengthForBending(props);
   }
 
@@ -171,16 +200,20 @@ export namespace AutoMoviePhysicsCordMechanics {
    * `piece * curvature >= 2`, measuring how far a polygonal chord deviates from
    * a curve of maximum curvature `curvature`, m.
    */
-  export function chordError(props: IChordErrorProps): number {
+  export function chordError(
+    props: IChordErrorProps,
+  ): IAutoMovieStagingResult<number> {
     return chordDeviationError(props);
   }
 
   /**
    * Longest exact circular-arc chord `2 √(deviation (2 / curvature - deviation))`
    * (or `2 * deviation` when `deviation * curvature >= 1`) keeping sagitta
-   * deviation at or below `deviation`, m (`Infinity` when `curvature <= 0`).
+   * deviation at or below `deviation`, m (`Infinity` when `curvature = 0`).
    */
-  export function pieceLengthForDeviation(props: IChordPieceProps): number {
+  export function pieceLengthForDeviation(
+    props: IChordPieceProps,
+  ): IAutoMovieStagingResult<number> {
     return chordPieceForDeviation(props);
   }
 
@@ -190,15 +223,24 @@ export namespace AutoMoviePhysicsCordMechanics {
    */
   export function equivalentCircularRadius(
     props: IRectangularSectionProps,
-  ): number {
+  ): IAutoMovieStagingResult<number> {
     return rectangularEquivalentRadius(props);
+  }
+
+  /** Flexural rigidity about another principal axis of a homogeneous section, N·m². */
+  export function bendingFromMoments(
+    props: IMomentBendingProps,
+  ): IAutoMovieStagingResult<number> {
+    return transferBending(props);
   }
 
   /**
    * In-plane flexural rigidity `bend * (width / thickness)²` of a homogeneous
    * rectangular cord cross-section, N·m².
    */
-  export function inPlaneBendingRigidity(props: IInPlaneBendingProps): number {
+  export function inPlaneBendingRigidity(
+    props: IInPlaneBendingProps,
+  ): IAutoMovieStagingResult<number> {
     return rectangularInPlaneBending(props);
   }
 }

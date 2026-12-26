@@ -1,6 +1,7 @@
 import { nclose } from "@automovie/config";
 import {
   AutoMovieGeometryCordCourseOperations,
+  AutoMovieGeometryMath,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -83,6 +84,44 @@ const pointsOf = ({ rest }: IAutoMovieRigLooseCord): readonly IAutoMovieVector3[
   Array.from({ length: rest.length / 3 }, (_, index) => ({ x: rest[3 * index]!, y: rest[3 * index + 1]!, z: rest[3 * index + 2]! }));
 
 describe("A long limp part of a model", (): void => {
+  test("locates excessive in-plane stiffness and retains the strip as a round cord", (): void => {
+    const result = modelRig(modelSource({
+      fixedParts: ["strip"],
+      masses: { strip: 0.5 },
+      solids: { strip: [{
+        kind: "box", id: "strip", material: "metal", transform: still,
+        halfExtents: { x: 0.02, y: 1, z: 0.001 },
+      }] },
+      yields: { strip: { type: "cord", held: [], matter: { ...give.matter, bend: Number.MAX_VALUE } } },
+    }));
+    assert.equal(result.success, false);
+    assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, segments]), [["range", ["yields", "strip"]]]);
+    const [cord] = result.value.loose!;
+    assert.ok(cord?.type === "cord");
+    assert.equal(cord.flat, undefined);
+    assert.ok(nclose(Math.PI * cord.radius * cord.radius, 0.04 * 0.002, 1e-12));
+  });
+
+  test("keeps a part rigid when its deviation needs an unrepresentable point count", (): void => {
+    const dense = { ...give, deviation: 1e-50 };
+    const result = modelRig({ ...line, yields: { "#1": dense, "#0": dense } });
+    assert.equal(result.success, false);
+    assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, segments]), [["range", ["yields", "#0"]]]);
+    assert.equal(result.value.loose, undefined);
+    assert.ok(result.value.links.some(({ solids }) => solids.some(({ id }) => id === "#0")));
+  });
+
+  test("keeps the part rigid and locates invalid bending before subdivision", (): void => {
+    const bad = { ...give, matter: { ...give.matter, bend: -1 } };
+    const result = modelRig({ ...line, yields: { "#1": bad, "#0": bad } });
+    assert.equal(result.success, false);
+    assert.deepEqual(result.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
+      ["range", ["yields", "#0"], -1],
+    ]);
+    assert.equal(result.value.loose, undefined);
+    assert.ok(result.value.links.some(({ solids }) => solids.some(({ id }) => id === "#0")));
+  });
+
   test("is one cord along all of its bars, held where its site lies and free at the other end", (): void => {
     const { cord } = read(line);
     assert.deepEqual([cord.id, cord.parts, cord.closed], ["rope", ["#0", "#1"], false]);
@@ -149,7 +188,7 @@ describe("The centreline of a long part", (): void => {
     const count: number = 12;
     const ring = (index: number): readonly IAutoMovieVector3[] => {
       const angle: number = (2 * Math.PI * (index % count)) / count;
-      return [[0.9, 0], [1, 0.1], [1.1, 0], [1, -0.1]].map(([far, y]) => ({ x: far! * Math.cos(angle), y: y!, z: far! * Math.sin(angle) }));
+      return [[0.9, 0], [1, 0.1], [1.1, 0], [1, -0.1]].map(([far, y]) => ({ x: far! * AutoMovieGeometryMath.cos(angle), y: y!, z: far! * AutoMovieGeometryMath.sin(angle) }));
     };
     const sector = (index: number): IAutoMoviePhysicalShape => ({
       kind: "hull", id: `${index}`, material: "hemp", transform: still,
@@ -157,12 +196,12 @@ describe("The centreline of a long part", (): void => {
     });
     const whole = cordCourse(Array.from({ length: count }, (_, index) => sector(index)))!;
     assert.deepEqual([whole.closed, whole.corners.length], [true, count]);
-    assert.ok(whole.corners.every(({ x, y, z }) => nclose(Math.hypot(x, z), 1, 1e-9) && Math.abs(y) < 1e-9));
+    assert.ok(whole.corners.every(({ x, y, z }) => nclose(AutoMovieGeometryMath.hypot(x, z), 1, 1e-9) && Math.abs(y) < 1e-9));
     assert.ok(nclose(whole.radius, 0.1, 1e-9));
     const part = cordCourse([sector(0), sector(1), sector(2)])!;
     assert.deepEqual([part.closed, part.corners.length], [false, 4]);
     // The bend of a regular polygon is that of the circle inside of it.
-    assert.ok(nclose(cordWay(whole).bend, 1 / Math.cos(Math.PI / count), 1e-9));
+    assert.ok(nclose(cordWay(whole).bend, 1 / AutoMovieGeometryMath.cos(Math.PI / count), 1e-9));
   });
 
   test("has the flat side of each bar of a band that is mitred at its turns", (): void => {
@@ -182,9 +221,9 @@ describe("The centreline of a long part", (): void => {
     const [first, second] = course.flat!;
     assert.ok(Math.abs(first!.out.y) > 1 - 1e-9 && Math.abs(second!.out.x) > 1 - 1e-9);
     // The second moment of a rectangle grows with the cube of the side that lies in the bend.
-    for (const { stiffer } of course.flat!) assert.ok(nclose(stiffer, (width / thickness) ** 2, 1e-3));
+    for (const { stiffer } of course.flat!) assert.ok(nclose(stiffer, (width / thickness) * (width / thickness), 1e-3));
     for (const side of course.flat!) assert.ok(nclose(side.thickness, thickness, 1e-9));
-    assert.ok(nclose(Math.PI * course.radius ** 2, width * thickness, 1e-9));
+    assert.ok(nclose(Math.PI * course.radius * course.radius, width * thickness, 1e-9));
   });
 
   test("is read by the way along it, there and back", (): void => {

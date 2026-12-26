@@ -8,6 +8,7 @@ export function measureProperty(
   producer: string,
   inputs: readonly (readonly [name: string, value: number, unit: string, minimum: "positive" | "nonnegative"])[],
   calculate: () => number,
+  minimumResult: "positive" | "nonnegative" = "nonnegative",
 ): IAutoMovieStagingResult<number> {
   const errors: IFinding[] = [];
   for (const [name, value, unit, minimum] of inputs) {
@@ -20,14 +21,15 @@ export function measureProperty(
   }
   if (errors.length > 0) return { success: false, value: null, errors };
   const value: number = calculate();
-  // A product or quotient can overflow even when each measurement fits in binary64.
-  if (value >= 0 && value < Infinity) return { success: true, value };
+  // A positive product can round to zero even when both measurements fit.
+  if ((minimumResult === "positive" ? value > 0 : value >= 0) && value < Infinity)
+    return { success: true, value };
   return {
     success: false,
     value: null,
     errors: [createFinding(
       producer, "range", null, "a representable material property",
-      "The calculation exceeds the numerical range of the material law.",
+      "The calculated property lies outside the numerical range of the material law.",
       "Check the magnitudes and units of the supplied measurements.",
     )],
   };

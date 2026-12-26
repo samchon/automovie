@@ -1,3 +1,5 @@
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+
 import { rollingLeverArm } from "../internal/rolling-resistance/rollingLeverArm";
 
 /** Rolling-resistance contact mechanics for rigid bodies. */
@@ -23,8 +25,9 @@ export namespace AutoMoviePhysicsRollingResistance {
   /**
    * Compute the forward normal-reaction lever arm `coefficient * radius` (m)
    * that generates the rolling-resistance moment `M_rr = leverArm * N`.
+   * Zero resistance is valid. Invalid measurements have no lever arm.
    */
-  export function leverArm(props: ILeverArmProps): number {
+  export function leverArm(props: ILeverArmProps): IAutoMovieStagingResult<number> {
     return rollingLeverArm(props);
   }
 }
