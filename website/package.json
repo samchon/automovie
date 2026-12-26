@@ -38,6 +38,8 @@
     "@automovie/geometry": "workspace:^",
     "@automovie/human": "workspace:^",
     "@automovie/interface": "workspace:^",
+    "@automovie/kinematics": "workspace:^",
+    "@automovie/motions": "workspace:^",
     "@automovie/recovery": "workspace:^",
     "@automovie/render": "workspace:^",
     "@automovie/viewer": "workspace:^",
