@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { ITimed } from "../leg-solving/ITimed";
 import { orderSeconds } from "../schedule-setting/orderSeconds";
+import { clockSeconds } from "../test/clockSeconds";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -90,9 +91,11 @@ describe("The question about one pose", (): void => {
 
 describe("Seconds by their order alone", (): void => {
   test("the asked one is 0, equal ones stay equal, and one that never comes stays so", (): void => {
-    const { second, seconds } = orderSeconds({ second: 1.5, seconds: Float64Array.of(4, 0, 1.5, 0.25, 4, NaN) });
+    const { second, seconds } = orderSeconds({ second: 1.5, seconds: Float64Array.from(clockSeconds(0, 4, 1.5, 0.25, 4, null)) });
     assert.equal(second, 0);
-    assert.deepEqual([...seconds], [1, -2, 0, -1, 1, NaN]);
+    assert.deepEqual([...seconds.subarray(0, 5)], [-2, 1, 0, -1, 1]);
+    const never: number = seconds[5]!;
+    assert.deepEqual([never < second, never === second, never > second], [false, false, false]);
   });
 
   test("a second at which no moment lies stands between its neighbours", (): void => {

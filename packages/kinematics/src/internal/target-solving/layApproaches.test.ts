@@ -424,9 +424,8 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
         { body: 1, root: { position: propPos, rotation: TRIAL_ORIGIN.rotation }, values: new Float64Array(), velocity: null, rates: null },
       ],
     });
-    // At -45 deg pitch about +X, link tip (0,0,1) rotates to y = 0.2 + sin(45 deg), z = cos(45 deg).
-    const rad: number = (45 * Math.PI) / 180;
-    const heldPos = { x: 0, y: 0.2 + Math.sin(rad), z: Math.cos(rad) };
+    // At -45 deg pitch about +X, link tip (0,0,1) rotates to y = 0.2 + sin(45 deg), z = cos(45 deg), both sqrt(1/2).
+    const heldPos = { x: 0, y: 0.2 + Math.sqrt(0.5), z: Math.sqrt(0.5) };
     const targets: readonly IPosedTarget[] = [
       {
         second: 0.5,

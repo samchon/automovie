@@ -10,6 +10,12 @@ import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanWork } from "./ISpanWork";
 import { halveSpan } from "./halveSpan";
 
+/** The error of a cubic over a time, which falls with the fourth power of its length. */
+const cubicMiss = (start: number, end: number): number => {
+  const square: number = (end - start) * (end - start);
+  return square * square;
+};
+
 describe("Dividing the time between solved seconds", (): void => {
   test("only a joint restriction changes the reference of later splits", (): void => {
     const work = spanOf([0, 1]);
@@ -29,7 +35,7 @@ describe("Dividing the time between solved seconds", (): void => {
 
   test("a miss that falls with its time needs few solves and leaves nothing to tell", (): void => {
     // The error of a cubic falls with the fourth power, to 1/4096 after three halvings.
-    const { solves, ended } = refine(spanOf([0, 1]), (start, end) => (end - start) ** 4);
+    const { solves, ended } = refine(spanOf([0, 1]), cubicMiss);
     assert.equal(solves, 1 + 2 + 4);
     assert.deepEqual(ended, []);
   });
@@ -51,7 +57,7 @@ describe("Dividing the time between solved seconds", (): void => {
 
   test("a jump between two poses is told once, and what lies beside it is mended", (): void => {
     // The jump at 0.3 keeps its size in every part, and the most is missed in the middle of it.
-    const { solves, ended } = refine(spanOf([0, 1]), (start, end) => (start < 0.3 && 0.3 < end ? 1 : (end - start) ** 4));
+    const { solves, ended } = refine(spanOf([0, 1]), (start, end) => (start < 0.3 && 0.3 < end ? 1 : cubicMiss(start, end)));
     assert.equal(ended.length, 1);
     assert.deepEqual(ended[0]!.interval, { start: 0.25, end: 0.375 });
     assert.ok(solves <= 7);

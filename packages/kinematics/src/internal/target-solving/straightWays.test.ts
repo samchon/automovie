@@ -62,7 +62,7 @@ const draw = (straight: number | undefined, to: IAutoMovieVector3): IDrawn => {
 const onLine = (places: readonly IAutoMovieVector3[], { x, z }: IAutoMovieVector3): readonly [along: number, beside: number] => {
   const [from, to] = [places[0]!, places.at(-1)!];
   const [wayX, wayZ] = [to.x - from.x, to.z - from.z];
-  const size: number = Math.hypot(wayX, wayZ);
+  const size: number = Math.sqrt(wayX * wayX + wayZ * wayZ);
   return [((x - from.x) * wayX + (z - from.z) * wayZ) / size, ((x - from.x) * wayZ - (z - from.z) * wayX) / size];
 };
 
@@ -101,7 +101,7 @@ describe("A way that is straight in space", (): void => {
     const [{ kind, segments, value, reason }] = told as readonly [IPasses.IFinding];
     assert.equal(kind, "missed");
     assert.deepEqual(segments.slice(-2), ["approach", "straight"]);
-    const least: number = 2 * Math.sin((5 * Math.PI) / 180);
+    const least: number = 2 * 0.08715574274765817;
     assert.ok(typeof value === "number" && value >= least - 2 * distance, `${String(value)} m, and at least ${least} m are missed`);
     assert.match(reason ?? "", /at \d+(\.\d+)? s/);
     const seen: number = Math.max(...places.map((place) => Math.abs(onLine(places, place)[1])));
