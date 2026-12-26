@@ -90,22 +90,7 @@ test("a thing without joints is moved from outside and only has to lie on what b
   const thing: IAutoMovieRig = { ...jointed, joints: [], links: [jointed.links[0]!] };
   /** What is missing over a second in which the thing goes along +X on a floor of 1 m, from a place and with an even acceleration. */
   function missing(rig: IAutoMovieRig, from: number, acceleration: number): readonly number[] {
-    const { staging, schedule, motion }: playStated.IPlayed = playStated({
-      end: 0.2,
-      bodies: [{ id: "floor", rig: rigs[0]!.rig.rig, fixed: true }, { id: "load", rig, place: [[from, 0, acceleration / 2], 0, 0] }],
-      statements: [{
-        type: "relation", id: "touch", meet: "surfaces", during: spanOf(atMoment("start")),
-        a: onBody("floor", "face"), b: onBody("load", "face"), hold: { x: { type: "open" }, z: { type: "open" } },
-      }],
-    });
-    const props: Checking.IProps = {
-      staging, schedule, pieces: viewPieces(staging, motion),
-      reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
-      clearances: [], masses: [], wanted: [], interval: motion.interval, last: null,
-    };
-    const [found, ...rest] = acceptStaged(readSupports(props, keepAnswers(props)));
-    assert.deepEqual([rest, found!.untested], [[], []]);
-    return found!.violations.map(({ remains }): number => remains.value);
+    return misses(rig, from, acceleration).map(({ remains }): number => remains.value);
   }
   // The friction of 0.6 gives 5.9 m/s2 at most, so whoever moves the thing gives the 8 m/s2.
   assert.deepEqual(missing(thing, 0, 0), []);
@@ -120,6 +105,41 @@ test("a thing without joints is moved from outside and only has to lie on what b
   assert.deepEqual(missing(jointed, -0.2, 0), []);
   assert.equal(missing(jointed, -0.2, 8).length, 1);
 });
+
+test("where no force would do the friction is named with what is asked of it, and without weight nothing is asked", (): void => {
+  const jointed: IAutoMovieRig = partedLoad().staging.bodies[1]!.rig.rig;
+  const [miss, ...rest] = misses(jointed, -0.2, 8);
+  assert.deepEqual([rest.length, miss!.remains.value], [0, -Infinity]);
+  const [limit, ...others] = miss!.against ?? [];
+  assert.deepEqual(others, []);
+  assert.ok(limit?.type === "limit" && limit.asked !== undefined);
+  assert.deepEqual([limit.body, limit.field, limit.limit.value], ["load", "friction", 0.6]);
+  // What speeds the load up by 8 m/s2 pushes 8 / 9.81 of its weight aside.
+  assert.ok(Math.abs(limit.asked.value - 8 / 9.81) <= 1e-4, `${limit.asked.value}`);
+  assert.deepEqual(misses(jointed, -0.2, 8, true), []);
+});
+
+/** What is missed over a second in which a load goes along +X on a floor of 1 m, from a place and with an even acceleration. */
+function misses(rig: IAutoMovieRig, from: number, acceleration: number, weightless: boolean = false): IFindings["violations"] {
+  const rigs: readonly IAutoMovieResolvedBody[] = partedLoad().staging.bodies;
+  const { staging, schedule, motion }: playStated.IPlayed = playStated({
+    end: 0.2,
+    ...(weightless ? { gravity: { x: 0, y: 0, z: 0 } } : {}),
+    bodies: [{ id: "floor", rig: rigs[0]!.rig.rig, fixed: true }, { id: "load", rig, place: [[from, 0, acceleration / 2], 0, 0] }],
+    statements: [{
+      type: "relation", id: "touch", meet: "surfaces", during: spanOf(atMoment("start")),
+      a: onBody("floor", "face"), b: onBody("load", "face"), hold: { x: { type: "open" }, z: { type: "open" } },
+    }],
+  });
+  const props: Checking.IProps = {
+    staging, schedule, pieces: viewPieces(staging, motion),
+    reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+    clearances: [], masses: [], wanted: [], interval: motion.interval, last: null,
+  };
+  const [found, ...rest] = acceptStaged(readSupports(props, keepAnswers(props)));
+  assert.deepEqual([rest, found?.untested ?? []], [[], []]);
+  return found?.violations ?? [];
+}
 
 test("support answers retain empty slots without reading joint coordinates for unborne bodies", (): void => {
   let visits: number = 0;

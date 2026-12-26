@@ -1,3 +1,4 @@
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedBody,
@@ -5,6 +6,7 @@ import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStatement,
+  IAutoMovieStagingOpponent,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -16,8 +18,11 @@ import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { sameContent } from "../frame-reading/sameContent";
 import type { IReserveReader } from "../mass-movement/IReserveReader";
 import { prepareReserveReader } from "../mass-movement/prepareReserveReader";
+import { statementInterval } from "../schedule-setting/statementInterval";
 import { spanOf } from "../staged-motion/spanOf";
+import { rigidFrameLink } from "../way-playing/rigidFrameLink";
 import type { IBearingGroup } from "./IBearingGroup";
+import type { IFinding } from "./IFinding";
 import type { IFindings } from "./IFindings";
 import type { IMovementPart } from "./IMovementPart";
 import type { IRequirement } from "./IRequirement";
@@ -42,7 +47,10 @@ import { wholeBody } from "./wholeBody";
  * tolerance, as everything else is. A phase in which nothing bears a body is a flight and
  * asks nothing. Unknown masses and frictions leave the balance untested with their reason, and
  * so does a push whose force is not given, for its seconds. What is missing has no end where no
- * force could hold the bodies at all.
+ * force could hold the bodies at all. A miss names the declared way that holds a root in its place,
+ * and where no force would do, the limit of the contacts that is passed.
+ *
+ * Without gravity nothing weighs, so nothing can fall off what it touches, and nothing is asked.
  *
  * It is read like every other statement, at the knots, in the middle between two and at the steps of
  * the pictures, and at both ends alone while nothing moves.
@@ -233,7 +241,7 @@ function testGroup(
     bodies,
     phase,
   });
-  if (contacts.success && contacts.value.length === 0)
+  if (contacts.success && (contacts.value.length === 0 || V.length(staging.staging.gravity) === 0))
     return { violations: [], holds: [], untested: [] };
   // Contacts that are only assumed tell nothing of the balance.
   const reader: IAutoMovieStagingResult<IReserveReader, unknown> = contacts.success
@@ -285,10 +293,34 @@ function testGroup(
       ),
   );
   return {
-    violations: found.flatMap((one) => one.violations),
+    violations: found.flatMap((one) => one.violations).map((miss): IFinding => {
+      const against: readonly IAutoMovieStagingOpponent[] = [
+        ...pathsOfRoots(props, bodies, miss.worst),
+        // Beside a finite miss the way to where the load is borne says more than any limit.
+        ...(Math.abs(miss.remains.value) === Infinity
+          ? reader.value.limits(miss.worst, miss.worst < miss.interval.end ? "right" : "left", { body: id, part: rig.links[0]!.id })
+          : []),
+      ];
+      return against.length === 0 ? miss : { ...miss, against };
+    }),
     holds: found.flatMap((one) => one.holds),
     untested: found.flatMap((one) => one.untested),
   };
+}
+
+/** The declared ways that hold a root of these bodies at a second, so that its mass cannot give way there. */
+function pathsOfRoots(
+  { staging, schedule }: AutoMovieKinematicsBaseChecking.IProps,
+  bodies: Int32Array,
+  second: number,
+): readonly IAutoMovieStagingOpponent[] {
+  return staging.statements.flatMap(({ statement, address, frames }: IAutoMovieResolvedStatement, number: number): readonly IAutoMovieStagingOpponent[] => {
+    if (statement.type !== "path") return [];
+    const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, schedule.seconds, number);
+    if (second < start || end < second) return [];
+    const carried: ReturnType<typeof rigidFrameLink> = rigidFrameLink(frames[0]!, schedule.seconds, start);
+    return carried !== null && carried.link === 0 && bodies.includes(carried.body) ? [{ type: "statement", statement: address }] : [];
+  });
 }
 
 /** Take the parts that lie in a time, cut at its ends. One second alone is a part without a length. */

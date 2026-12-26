@@ -49,9 +49,9 @@ export function reportLimits(
       of,
       answer: untestedAnswer(interval, null, missing),
     })),
-    ...violations.map(({ of, interval, worst, remains }): IHanded => ({
+    ...violations.map(({ of, interval, worst, remains, against = [] }): IHanded => ({
       of,
-      answer: { interval, part: null, outcome: { type: "nearest", remains, against: [] }, worst },
+      answer: { interval, part: null, outcome: { type: "nearest", remains, against }, worst },
     })),
   ];
   return motion.bodies.flatMap((body, number) => {
