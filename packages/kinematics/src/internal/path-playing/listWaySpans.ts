@@ -10,9 +10,8 @@ import type { IWaySpan } from "./IWaySpan";
  * Cut the seconds of a progress where it or the way that it passes changes its piece.
  *
  * A knot of the way is passed at a root of the progress. One that lies at the end of a
- * piece of the progress, such as a corner at which it rests, needs no root.
- *
- * @reference [R. L. Burden and J. D. Faires, Numerical Analysis (Brooks/Cole, 9th ed., 2011), Ch. 2.1]: bracketed bisection on each monotone cubic segment between critical points.
+ * piece of the progress, such as a corner at which it rests, needs no root. Between two turns the
+ * progress goes one way, so each knot there has one root.
  */
 export function listWaySpans(
   way: IAutoMovieStagedCurve,
@@ -53,15 +52,15 @@ export function listWaySpans(
         if (reverse ? last >= knot : last <= knot) break;
         // Subtract before evaluating so a small change near a knot keeps its sign.
         const shift: number = coefficients[offset]! - knot;
-        const root: number = AutoMovieGeometryMath.bracketedBisection(
-          (u: number): boolean => {
-            const value: number = ((coefficients[offset + 3]! * u + coefficients[offset + 2]!) * u +
-              coefficients[offset + 1]!) * u + shift;
-            return reverse ? value > 0 : value < 0;
-          },
+        const root: number = passZero(
+          coefficients[offset + 3]!,
+          coefficients[offset + 2]!,
+          coefficients[offset + 1]!,
+          shift,
           low,
           high,
-          // Keep the original bisection width in seconds over the whole clock.
+          reverse,
+          // Rounding of a second of the whole clock.
           1e-15 * (times.at(-1)! - times[0]!),
         );
         append(piece, Math.min(end, start + root));
@@ -80,6 +79,40 @@ export function listWaySpans(
     }
   }
   return spans;
+}
+
+/**
+ * Find where a cubic that rises, or falls in `reverse`, throughout an interval passes 0.
+ *
+ * Without a cubic term its rate there is the root of the discriminant with the known sign, so the
+ * place is read directly, from the form that subtracts nothing. Any other one is searched.
+ *
+ * @reference [SciPy piecewise polynomial roots](https://github.com/scipy/scipy/blob/main/scipy/interpolate/_ppoly.pyx): the form of each quadratic root that avoids cancellation.
+ */
+function passZero(
+  third: number,
+  second: number,
+  first: number,
+  value: number,
+  low: number,
+  high: number,
+  reverse: boolean,
+  tolerance: number,
+): number {
+  if (third === 0) {
+    const size: number = Math.sqrt(Math.max(0, first * first - 4 * second * value));
+    const rate: number = reverse ? -size : size;
+    const at: number = first * rate >= 0 && first + rate !== 0
+      ? (-2 * value) / (first + rate)
+      : (rate - first) / (2 * second);
+    return Math.min(high, Math.max(low, at));
+  }
+  const read = (u: number): number => ((third * u + second) * u + first) * u + value;
+  // An end whose value was lost in rounding is itself the place.
+  if (reverse ? read(low) <= 0 : read(low) >= 0) return low;
+  if (reverse ? read(high) >= 0 : read(high) <= 0) return high;
+  const found = AutoMovieGeometryMath.bracketedRootSearch(read, low, high, tolerance);
+  return found.success ? found.value : found.value.at;
 }
 
 /**
