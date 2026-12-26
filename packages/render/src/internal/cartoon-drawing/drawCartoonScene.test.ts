@@ -177,7 +177,7 @@ describe("drawCartoonScene", (): void => {
       throw new Error("lost outline");
     };
     try {
-      assert.throws(() => drawBeautyScene(gl, scene, camera), /lost outline/u);
+      assert.throws((): void => drawBeautyScene(gl, scene, camera), /lost outline/u);
       assert.equal(pass, 2);
       set.untouched();
       body.material = [pane];

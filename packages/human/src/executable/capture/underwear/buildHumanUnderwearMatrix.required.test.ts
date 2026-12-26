@@ -466,7 +466,7 @@ test("a required outfit survives the outline pass but never an omitted colour la
     assert.deepEqual(listed, [true, false]);
     assert.equal(f.root.visible, true);
     AutoMovieRenderStyle.describe(f.bottom, { form: "omit" });
-    assert.throws(() => AutoMovieRenderStyle.draw(renderer, scene, camera), /neutral.*boxerBriefs/u);
+    assert.throws((): void => AutoMovieRenderStyle.draw(renderer, scene, camera), /neutral.*boxerBriefs/u);
     assert.equal(f.root.visible, false);
     assert.equal(f.state.count, 1);
   } finally {
