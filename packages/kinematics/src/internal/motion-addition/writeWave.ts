@@ -9,7 +9,7 @@ import type {
 
 import { GAUSS_LEGENDRE_10 } from "../motion-path/geometry/GAUSS_LEGENDRE_10";
 import { MOST_PIECES } from "../path-playing/MOST_PIECES";
-import { countPieces } from "./countPieces";
+import { countCubics } from "./countCubics";
 import { scalarPieces } from "./scalarPieces";
 
 /**
@@ -60,7 +60,7 @@ export function writeWave(
         );
     // The product may need every knot, even where the wave alone can repeat.
     const count: number = Math.max(
-      countPieces(seconds, fourth, tolerance),
+      countCubics(seconds, fourth, tolerance),
       Math.ceil((seconds * first) / least.least),
     );
     if (writtenPieces + 1 + count > MOST_PIECES) return writtenPieces + 1 + count;

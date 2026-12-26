@@ -6,7 +6,7 @@
  *
  * @param fourth Greatest size of the fourth derivative over the seconds.
  */
-export function countPieces(
+export function countCubics(
   seconds: number,
   fourth: number,
   tolerance: number,

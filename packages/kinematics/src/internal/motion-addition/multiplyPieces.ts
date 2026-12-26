@@ -3,7 +3,7 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { MOST_PIECES } from "../path-playing/MOST_PIECES";
 import { atJoinedKnot } from "./atJoinedKnot";
-import { countPieces } from "./countPieces";
+import { countCubics } from "./countCubics";
 import { joinKnots } from "./joinKnots";
 import { scalarPieces } from "./scalarPieces";
 import { unrollPieces } from "./unrollPieces";
@@ -128,7 +128,7 @@ export function multiplyPieces(
     const fourth: number = 4 * greatest(left, 1, seconds) * 6 * Math.abs(right[3]!)
       + 6 * greatest(left, 2, seconds) * greatest(right, 2, seconds)
       + 4 * 6 * Math.abs(left[3]!) * greatest(right, 1, seconds);
-    const count: number = countPieces(seconds, fourth, tolerance);
+    const count: number = countCubics(seconds, fourth, tolerance);
     if (writtenPieces + count > MOST_PIECES) return writtenPieces + count;
     ensureCapacity(writtenPieces + count);
     let f: number = cubicValue(left, 0, 0);
