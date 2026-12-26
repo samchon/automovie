@@ -39,6 +39,7 @@ import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import { waysAt } from "../way-playing/waysAt";
 import type { IPoseSolids } from "./IPoseSolids";
 import { approachOf } from "./approachOf";
+import { clearEntry } from "./clearEntry";
 import { openOwnMoment } from "./openOwnMoment";
 import { solidsAt } from "./solidsAt";
 import { solveMoment } from "./solveMoment";
@@ -121,7 +122,14 @@ export function solveSecond(
           return seconds[from]! < second && second < seconds[to]! ? [body] : [];
         }),
       );
-      return timed.passes.solvePose(unit, { ...asked, passing });
+      const solved = timed.passes.solvePose(unit, { ...asked, passing });
+      if (props.needed === undefined || props.guess !== undefined ||
+        !solved.success || solved.warnings?.length || solved.value.rounds === 0) return solved;
+      const entry = clearEntry(timed, second, asked, solved.value.pose);
+      if (entry === null) return solved;
+      const retry = timed.passes.solvePose(`${unit}/entry`, { ...asked, near: entry, passing });
+      return retry.success && !retry.warnings?.length &&
+        retry.value.answers.every(({ outcome }) => outcome.type === "met") ? retry : solved;
     },
   };
   const bodies: readonly number[] = timed.staging.bodies.flatMap(

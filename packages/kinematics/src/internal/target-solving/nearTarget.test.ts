@@ -15,6 +15,7 @@ import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
+import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
@@ -191,12 +192,59 @@ test.each([-1, 1])("a solved approach is reusable only from the same side of a s
   ]), [[0, true, true, true], [1, true, true, true]], JSON.stringify(readings));
 });
 
-function padAndStop(side: number, explicit: boolean) {
+test.each([-1, 1])("an overlapping entry clears on the side of the next declared turn at %d", (side) => {
+  const readings = [];
+  for (const start of [-2, 30, 45, "key"] as const) {
+    const timed = padAndStop(side, false, start);
+    const movement = acceptStaged(playMovement(timed, {
+      ...acceptStaged(layBase(timed)), corrections: [], masses: [], led: [],
+    }));
+    const statements = timed.staging.statements.flatMap(({ statement }, i) =>
+      statement.id === "open" || statement.id === "key" ? [i] : []);
+    let calls: number = 0;
+    let sweeps: number = 0;
+    const target = acceptStaged(poseTarget({
+      ...timed, passes: {
+        ...timed.passes,
+        solvePose: (...args) => {
+          ++calls;
+          return timed.passes.solvePose(...args);
+        },
+        sweepTree: (props) => {
+          ++sweeps;
+          return timed.passes.sweepTree(props);
+        },
+      },
+    }, movement, {
+      second: 0, statements, roots: [], open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+    }, [], [], []))!;
+    const angle = side * target.knot.pose.bodies[0]!.values[0]!;
+    const outcomes = target.knot.parts.flatMap(({ answers }) => answers.map(({ outcome }) => outcome.type));
+    readings.push({ start, angle, calls, sweeps, outcomes });
+  }
+  const detail = JSON.stringify(readings);
+  for (const { start, angle, calls, sweeps, outcomes } of readings) {
+    assert.ok(outcomes.length > 0 && outcomes.every((outcome) => outcome === "met"), detail);
+    if (start === -2) {
+      // The pad clears the stop when its centre is 0.2 m from the axis.
+      // The whole remaining turn to 45 degrees increases this distance.
+      assert.ok(angle >= 11 && angle <= 12 && calls <= 2, detail);
+      const rotation = turnBy("y", angle);
+      assert.ok(2 * rotation.y * rotation.w >= 0.2, detail);
+    } else {
+      assert.equal(angle, start === "key" ? 25 : start, detail);
+      assert.equal(calls, 1, detail);
+      assert.equal(sweeps, 0, detail);
+    }
+  }
+});
+
+function padAndStop(side: number, explicit: boolean, depart?: number | "key") {
   const hinge = createReachRig("hinge", ["y"], 1, -side * 30);
   const stop = createBlockRig({ id: "stop", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, sites: [] });
   const a = { bodies: ["rod"] };
   const b = { bodies: ["stop"] };
-  const initial = side * 45;
+  const initial = side * (typeof depart === "number" ? depart : 45);
   const coordinate = { body: "rod", of: "h0", axis: "turn" };
   const pad = {
     kind: "sphere" as const, id: "pad", material: "steel", radius: 0.1,
@@ -213,16 +261,23 @@ function padAndStop(side: number, explicit: boolean) {
     statements: [
       momentAt("begin", 0), momentAt("end", 1),
       { type: "meeting", id: "safe", a, b, during: spanOf(atMoment("begin")), law: { type: "solid", depth: 0 } },
+      ...(depart === "key" ? [{
+        type: "keys" as const, id: "key", body: "rod", pace: { type: "keyed" as const },
+        keys: [{ at: atMoment("begin"), values: [{ of: "h0", axis: "turn", value: side * 25 }] }],
+      }] : []),
       {
         type: "goal", id: "open", when: { type: "moment", at: atMoment("begin") },
         by: [coordinate], aim: explicit
           ? { type: "measure", measure: { type: "coordinate", coordinate }, within: { least: initial, most: initial } }
           : { type: "measure", measure: { type: "clearance", a, b }, within: { least: 0 } },
       },
-      {
+      depart === undefined ? {
         type: "goal", id: "meet", when: { type: "moment", at: atMoment("end") },
         approach: { from: atMoment("begin") }, by: [coordinate],
         aim: { type: "measure", measure: { type: "clearance", a, b }, within: { most: 0 }, tolerance: 0.001 },
+      } : {
+        ...goalOnValue({ id: "away", at: atMoment("end"), body: "rod", of: "h0", axis: "turn", value: side * 45, spread: 0 }),
+        approach: { from: atMoment("begin") },
       },
     ],
   }, (timed) => timed);
