@@ -27,7 +27,8 @@ describe("A thing that is hit", (): void => {
     const played = playActs({
       seconds: 2,
       bodies: [
-        placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }), placeBox({ id: "ball", half: { x: 0.03, y: 0.03, z: 0.03 }, mass: 0.2, at: middle }),
+        // The tip begins 0.2 m behind the ball. At its usual begin the far bar would lie 0.028 m within it.
+        placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 }, values: { lift: 60, bend: -120 } }), placeBox({ id: "ball", half: { x: 0.03, y: 0.03, z: 0.03 }, mass: 0.2, at: middle }),
         placeBox({ id: "tee", half: { x: 0.02, y: 0.335, z: 0.02 }, mass: null, at: { ...middle, y: 0.335 } }),
       ],
       statements: [

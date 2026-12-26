@@ -389,7 +389,7 @@ export namespace AutoMovieMotionStrike {
         : [{ ...placed("back", at("turn"), end, shifted(held(target, at("contact")), windup.turn)), approach: { from: at("begin") } }]),
       stated({
         type: "goal" as const, id: "arrives", when: { type: "moment" as const, at: at("contact") },
-        approach: windup.type === "joints" ? { from: at("begin"), ...approach } : (approach ?? {}),
+        approach: { from: at(windup.type === "joints" ? "begin" : "turn"), ...approach },
         aim: { type: "frame" as const, in: target, frame: end, hold: { ...OPEN_TURNS, ...hold } },
       }),
       ...(speed === null ? [] : [measured(
