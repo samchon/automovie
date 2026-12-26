@@ -17,7 +17,9 @@ import type { IFrameSurface } from "./IFrameSurface";
 import type { IRuledFrame } from "./IRuledFrame";
 import { fixFrame } from "./fixFrame";
 import { placeAimed } from "./placeAimed";
+import { placeAligned } from "./placeAligned";
 import { placeBetween } from "./placeBetween";
+import { placeCarried } from "./placeCarried";
 import { placeMass } from "./placeMass";
 import { placeProjected } from "./placeProjected";
 
@@ -144,6 +146,8 @@ const RULES: Readonly<
   Record<string, (link: (one: number) => IFramePlace) => IRuledFrame>
 > = {
   fixed: (link) => whole(fixFrame(link(0), HOOK)),
+  carried: (link) => placeCarried(link(0), link(1), link(2)),
+  aligned: (link) => placeAligned(link(0), link(1)),
   between: (link) => placeBetween([0, 1, 2].map(link), [1, 2, 0.5]),
   mass: (link) => placeMass([0, 1, 2].map(link), [80, 0, 12]),
   weightless: (link) => placeMass([0, 1].map(link), [0, 0]),
@@ -190,6 +194,14 @@ describe("Frames that a rule places from others", (): void => {
           ),
         );
       }
+  });
+
+  test("a carried frame keeps its place in the frame of its carrier", (): void => {
+    const [before, after] = [linkAt(1, 0, true), linkAt(1, 0.7, true)];
+    const { value } = placeCarried(fixFrame(before, HOOK), before, after);
+    const { at: expected } = fixFrame(after, HOOK);
+    assert.ok(V.distance(value.at.position, expected.position) < 1e-12);
+    assert.ok(1 - Math.abs(Q.dot(value.at.rotation, expected.rotation)) < 1e-12);
   });
 
   test("the shares of the carriers add up to the whole push", (): void => {

@@ -15,8 +15,6 @@ import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKi
 import { addWarnings } from "../staged-answers/addWarnings";
 import type { IFrameScene } from "./IFrameScene";
 import { moveFrame } from "./moveFrame";
-import { placeAligned } from "./placeAligned";
-import { placeCarried } from "./placeCarried";
 import { placeLink } from "./placeLink";
 import { placeMass } from "./placeMass";
 import { placeProjected } from "./placeProjected";
@@ -146,12 +144,12 @@ export function placeFrame(
   }
   if (rule.type === "carried")
     return addWarnings(
-      { success: true, value: placeCarried(of[0]!, of[1]!, of[2]!) },
+      { success: true, value: Rule.placeCarried(of[0]!, of[1]!, of[2]!).value },
       named,
     );
   if (rule.type === "aligned")
     return addWarnings(
-      { success: true, value: placeAligned(of[0]!, of[1]!) },
+      { success: true, value: Rule.placeAligned(of[0]!, of[1]!).value },
       named,
     );
   if (rule.type === "between")
