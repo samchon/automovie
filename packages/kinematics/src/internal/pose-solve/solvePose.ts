@@ -10,6 +10,7 @@ import { answerPose } from "./answerPose";
 import { boundFlags } from "./boundFlags";
 import { compareMisses } from "./compareMisses";
 import { holdPose } from "./holdPose";
+import { isWished } from "./isWished";
 import { listLimits } from "./listLimits";
 import { rateOfPose } from "./rateOfPose";
 import { readState } from "./readState";
@@ -48,7 +49,7 @@ export function solvePose(
       };
 
   const wishes: boolean = state.misses.every(
-    ({ most }, rank: number): boolean => most <= 1 || problem.ranks[rank]!.phase > 2,
+    ({ most }, rank: number): boolean => most <= 1 || (problem.ranks[rank]!.phase > 0 && !isWished(problem.ranks[rank]!)),
   );
   const stopped: AutoMovieKinematicsPoseSolve.ISolved["stopped"] = wishes
     ? "settled"

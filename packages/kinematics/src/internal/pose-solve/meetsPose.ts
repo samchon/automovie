@@ -3,6 +3,7 @@ import type { IAutoMovieResolvedPose } from "@automovie/interface";
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseState } from "./IPoseState";
+import { isWished } from "./isWished";
 import { readState } from "./readState";
 import { stateProblem } from "./stateProblem";
 
@@ -20,5 +21,6 @@ export function meetsPose(
   const problem: IPoseProblem = stateProblem(props);
   const state: IPoseState = readState(problem, pose);
   return problem.findings.length === 0 && state.findings.length === 0 &&
-    state.misses.every(({ most }, rank: number): boolean => problem.ranks[rank]!.phase > 2 || most <= share);
+    state.misses.every(({ most }, rank: number): boolean =>
+      most <= share || (problem.ranks[rank]!.phase > 0 && !isWished(problem.ranks[rank]!)));
 }

@@ -22,11 +22,11 @@ export function movedAt(
   const holds = ({ start, end }: IAutoMovieMotionInterval): boolean => start <= second &&
     second <= end;
   return frames.flatMap((
-    { targets, interval, curves, shift, turn },
+    { targets, interval, curves, shift, turn, keeps },
   ): readonly AutoMovieKinematicsStatementMeasuring.IMoved[] => {
     const first: IMovedFrame.ITarget | undefined = targets.find((one: IMovedFrame.ITarget): boolean => holds(one.interval));
     if (first === undefined || !holds(interval)) return [];
     const { at, velocity } = readFrameCurves(curves.place, curves.attitude, second, sideWithin(interval, second, side));
-    return [{ statement: first.statement, target: first.target, at, velocity, shift, turn }];
+    return [{ statement: first.statement, target: first.target, at, velocity, shift, turn, ...(keeps && { keeps }) }];
   });
 }

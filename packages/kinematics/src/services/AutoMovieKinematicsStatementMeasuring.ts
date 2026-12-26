@@ -140,6 +140,12 @@ export namespace AutoMovieKinematicsStatementMeasuring {
 
     /** Whether its attitude is asked. */
     readonly turn: boolean;
+
+    /**
+     * Whether the one of both that is not asked stays where `at` has it as well. It ranks behind all that
+     * is asked, and nothing is told where it has to give way. Absent, it does not count.
+     */
+    readonly keeps?: boolean;
   }
 
   /** Where a round surface is after its way over the other one. Of two round ones that is the one that moves, that rolls or else the second. */

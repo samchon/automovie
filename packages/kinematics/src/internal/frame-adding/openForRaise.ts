@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import { rigidFrame } from "../frame-moving/rigidFrame";
 import { movesLink } from "../frame-owners/movesLink";
+import { rootOfFrame } from "../frame-owners/rootOfFrame";
 import { tiedLinks } from "../frame-owners/tiedLinks";
 import { freeCoordinates } from "../joint-keeping/freeCoordinates";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -44,12 +45,8 @@ export function openForRaise(
   /** Whether an addition names a frame that no joint parts from the root of a body. */
   const isOverRoot = (number: number, body: number): boolean => {
     const { statement, frames } = staging.statements[number]!;
-    if (statement.type !== "addition") return false;
-    const { rig } = staging.bodies[body]!;
-    return statement.on.filter(({ type }) => type === "frame").some((_, index) => {
-      const rigid = rigidFrame(frames[2 * index]!);
-      return rigid?.body === body && !rig.coordinates.some((_one, one) => movesLink(rig, one, rigid.link));
-    });
+    return statement.type === "addition" &&
+      statement.on.filter(({ type }) => type === "frame").some((_, index) => rootOfFrame(staging, frames[2 * index]!) === body);
   };
   const visit = (statement: number): void => {
     for (const { body, root, coordinates } of reads.statements[statement]!.may) {

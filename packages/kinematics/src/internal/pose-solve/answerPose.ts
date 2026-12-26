@@ -8,6 +8,7 @@ import { takeStaged } from "../staged-answers/takeStaged";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
+import { isWished } from "./isWished";
 import { opposeWish } from "./opposeWish";
 import { proveMisses } from "./proveMisses";
 import { rowError } from "./rowError";
@@ -30,16 +31,14 @@ export function answerPose(
 ): readonly AutoMovieKinematicsPoseSolve.IAnswer[] {
   const { ranks, findings } = problem;
   const wishes = state.rows.flatMap(
-    (rows: readonly IPoseRow[], rank: number) => {
-      const { phase } = ranks[rank]!;
-      return phase === 1 || phase === 2
+    (rows: readonly IPoseRow[], rank: number) =>
+      (isWished(ranks[rank]!)
         ? rows.map((row: IPoseRow) => ({
             row,
             rank,
             error: Math.abs(rowError(row)),
           }))
-        : [];
-    },
+        : []),
   );
   const proven = wishes.some(({ error }) => error > 1)
     ? proveMisses(problem, state)
@@ -77,8 +76,7 @@ export function answerPose(
   };
   let wishCursor: number = 0;
   for (let rank: number = 0; rank < state.rows.length; ++rank) {
-    const { phase } = ranks[rank]!;
-    if (phase !== 1 && phase !== 2) continue;
+    if (!isWished(ranks[rank]!)) continue;
     const prunedList: readonly IPoseState.IPrunedPair[] | undefined =
       prunedByRank?.get(rank);
     let prunedCursor: number = 0;

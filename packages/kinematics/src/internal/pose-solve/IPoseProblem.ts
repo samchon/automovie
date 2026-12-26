@@ -142,7 +142,10 @@ export namespace IPoseProblem {
      */
     readonly phase: number;
 
-    /** The stated rank, or 0. What a rig keeps has 0, and the couplings that are stated beside it 1. */
+    /**
+     * The stated rank, or 0. What a rig keeps has 0, and the couplings that are stated beside it 1. What an
+     * addition asks for has 0, and what stays of its frames although nobody asks for it 1.
+     */
     readonly rank: number;
   }
 

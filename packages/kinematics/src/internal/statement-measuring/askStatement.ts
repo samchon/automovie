@@ -144,17 +144,21 @@ export function askStatement(
         },
       ];
     }
-    case "addition":
-      return props.moved.filter((one) => one.statement === number).map((
-        { target, at, velocity, shift, turn },
-      ): StatementAsk => {
+    case "addition": {
+      const moved = props.moved.filter((one) => one.statement === number);
+      const placeOf = ({ target, at, velocity }: AutoMovieKinematicsStatementMeasuring.IMoved) => {
         // Each frame of the list stands before the one whose axes its shift has.
         const before: number = statement.on.slice(0, target).filter((one) => one.type === "frame").length;
         return {
-          type: "place", frame: frames[2 * before]!, at, velocity, shift, turn, tolerance,
+          type: "place", frame: frames[2 * before]!, at, velocity, tolerance,
           in: { type: "fixed", body: -1, link: -1, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-        };
-      });
+        } as const;
+      };
+      return [
+        ...moved.map((one): StatementAsk => ({ ...placeOf(one), shift: one.shift, turn: one.turn })),
+        ...moved.filter(({ keeps }) => keeps === true).map((one): StatementAsk => ({ ...placeOf(one), shift: !one.shift, turn: !one.turn, kept: true })),
+      ];
+    }
     case "meeting":
       // Solids that may pass through each other keep no distance.
       return statement.law.type === "pass"

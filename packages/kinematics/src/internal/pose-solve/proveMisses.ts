@@ -34,7 +34,8 @@ export function proveMisses(
     const missed: readonly IPoseRow[] = own.filter(
       ({ lower, upper }) => lower > 1 || upper < -1,
     );
-    const asks = ground.asks.get(statement)!;
+    // What only stays although nobody asks for it is no wish.
+    const asks = ground.asks.get(statement)!.filter((one) => one.type !== "place" || one.kept !== true);
     const [ask] = asks;
     if (missed.length === 0 || ask === undefined || asks.length > 1) continue;
     if (ask.type === "values")

@@ -23,7 +23,14 @@ export interface IMovedFrame {
   /** Whether an addition asks for its attitude. */
   readonly turn: boolean;
 
-  /** The same for the check, under the first of the additions. */
+  /**
+   * Whether the one of both that no addition asks for stays as far as the other lets it. So it is for a frame
+   * that goes with the root of its body, since the movement below gives that root a place and an attitude. How a
+   * frame behind joints turns or goes when only the other is asked for is left to these joints.
+   */
+  readonly keeps: boolean;
+
+  /** Place and attitude for the check, under the first of the additions. */
   readonly wanted: readonly AutoMovieKinematicsBaseChecking.IWanted[];
 
   /** Seconds at which the bodies are solved first: both ends, where the additions bend, and the moments. */

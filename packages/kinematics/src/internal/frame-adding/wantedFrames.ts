@@ -21,6 +21,7 @@ import { relativeMotion } from "../frame-moving/relativeMotion";
 import { bendsOf } from "../frame-owners/bendsOf";
 import { bodiesRead } from "../frame-owners/bodiesRead";
 import { lateBends } from "../frame-owners/lateBends";
+import { rootOfFrame } from "../frame-owners/rootOfFrame";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
@@ -110,6 +111,7 @@ export function wantedFrames(
       curves: curves.value,
       shift,
       turn: turns,
+      keeps: shift !== turns && rootOfFrame(staging, frame) >= 0,
       wanted: parts.filter((part) => part.statement === statement).map((
         { target },
       ) => ({

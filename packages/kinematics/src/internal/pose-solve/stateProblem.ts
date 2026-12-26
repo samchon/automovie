@@ -128,6 +128,7 @@ export function stateProblem(
     ...(ties.length > 0 ? [{ phase: 0, rank: 1 }] : []),
     ...declared.map((rank: number): IPoseProblem.IRank => ({ phase: 1, rank })),
     ...(additions.length > 0 ? [{ phase: 2, rank: 0 }] : []),
+    ...(moved.some(({ keeps }) => keeps === true) ? [{ phase: 2, rank: 1 }] : []),
     ...(bends.length > 0 ? [{ phase: 3, rank: 0 }] : []),
     ...(masses.some(({ edges }) => edges.length > 0) ? [{ phase: 4, rank: 0 }] : []),
   ];
