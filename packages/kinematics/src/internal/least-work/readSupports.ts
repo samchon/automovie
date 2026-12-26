@@ -1,8 +1,10 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedBody,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -10,6 +12,7 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { sameContent } from "../frame-reading/sameContent";
 import type { IReserveReader } from "../mass-movement/IReserveReader";
 import { prepareReserveReader } from "../mass-movement/prepareReserveReader";
@@ -58,7 +61,7 @@ export function readSupports(
   props: AutoMovieKinematicsBaseChecking.IProps,
   keep: ReturnType<typeof keepAnswers>,
 ): IAutoMovieStagingResult<readonly IFindings[]> {
-  const { staging, reads, interval, last }: AutoMovieKinematicsBaseChecking.IProps = props;
+  const { staging, interval, last }: AutoMovieKinematicsBaseChecking.IProps = props;
   // What a simulation holds is no contact. Its force is given like that of an influence.
   const loose: readonly AutoMovieKinematicsBaseChecking.ILoose[] = props.loose ?? [];
   const schedule: IAutoMovieResolvedSchedule = loose.length === 0 ? props.schedule : {
@@ -110,6 +113,7 @@ export function readSupports(
       start: Math.max(interval.start, time.start),
       end: Math.min(interval.end, time.end),
     };
+    let met: ReadonlyMap<number, readonly IMet[]> | null = null;
     for (const group of bearingGroups(staging, byPhase[phase]!)) {
       if (window.start > window.end) {
         answers.push({ violations: [], holds: [], untested: [] });
@@ -120,19 +124,16 @@ export function readSupports(
       const own: readonly IUnknown[] = Array.from(bodies, (body: number): IUnknown => wholeBody(staging, body));
       let kept: IFindings | null = null;
       if (last && (props.forces === last.forces || sameContent(forces, forcesOn(last.forces, phase, bodies)))) {
-        const met: readonly number[] = Array.from(relations)
-          .map((relation: number): readonly number[] => staging.statements[relation]!.frames.slice(0, 2).flatMap(movingBodies))
-          .filter((ones: readonly number[]): boolean => ones.some((body: number): boolean => bodies.includes(body)))
-          .flat()
+        met ??= listMet(props, relations);
+        const touching: readonly IMet[] = [...new Set(Array.from(bodies).flatMap((body: number): readonly IMet[] => met!.get(body) ?? []))];
+        const others: readonly number[] = touching
+          .filter(({ moving }): boolean => moving.some((body: number): boolean => bodies.includes(body)))
+          .flatMap(({ moving }): readonly number[] => moving)
           .filter((body: number): boolean => !bodies.includes(body));
         kept = keep("supports", answers.length, {
           statement: -1, interval: time,
-          reads: heldReads(props, [...own, ...met.map((body: number): IUnknown => wholeBody(staging, body))]),
-          // A frame of a contact may stay where it was at another moment.
-          anchors: Array.from(relations).flatMap((relation: number): IAutoMovieMotionInterval[] =>
-            statementMoments(staging.statements[relation]!, reads.statements[relation]!).map(
-              (moment: number): IAutoMovieMotionInterval =>
-                ({ start: schedule.seconds[moment]!, end: schedule.seconds[moment]! }))),
+          reads: heldReads(props, [...own, ...others.map((body: number): IUnknown => wholeBody(staging, body))]),
+          anchors: touching.flatMap(({ anchors }): readonly IAutoMovieMotionInterval[] => anchors),
         });
       }
       answers.push(kept ?? testGroup({ ...props, schedule }, group, phase, own, window, forces));
@@ -147,6 +148,38 @@ type IApplied = AutoMovieKinematicsMassMovement.IApplied;
 
 /** Part of the tolerance to which a reserve is found. */
 const RESOLUTION: number = 0.1;
+
+/** What the balance of a body reads of one relation. */
+interface IMet {
+  /** Bodies with which its frames move. */
+  readonly moving: readonly number[];
+
+  /** Moments at which it stands. A frame of a contact may stay where it was at another moment. */
+  readonly anchors: readonly IAutoMovieMotionInterval[];
+}
+
+/** List the relations of a phase by each body that places a frame of them. */
+function listMet(
+  { staging, schedule, reads }: AutoMovieKinematicsBaseChecking.IProps,
+  relations: Int32Array,
+): ReadonlyMap<number, readonly IMet[]> {
+  const met: Map<number, IMet[]> = new Map();
+  for (const relation of relations) {
+    const statement: IAutoMovieResolvedStatement = staging.statements[relation]!;
+    const frames: readonly IAutoMovieResolvedFrame[] = statement.frames.slice(0, 2);
+    const one: IMet = {
+      moving: frames.flatMap(movingBodies),
+      anchors: statementMoments(statement, reads.statements[relation]!).map((moment: number): IAutoMovieMotionInterval =>
+        ({ start: schedule.seconds[moment]!, end: schedule.seconds[moment]! })),
+    };
+    for (const body of new Set(frames.flatMap(bodiesOfFrame))) {
+      const own: IMet[] | undefined = met.get(body);
+      if (own === undefined) met.set(body, [one]);
+      else own.push(one);
+    }
+  }
+  return met;
+}
 
 interface IForces {
   readonly applied: readonly IApplied[];

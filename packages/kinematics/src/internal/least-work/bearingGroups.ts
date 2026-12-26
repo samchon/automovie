@@ -50,6 +50,9 @@ export function bearingGroups(
         .filter((other: number): boolean => other !== body && !bodies[other]!.fixed),
     ]),
   );
+  const carried: Map<number, number[]> = new Map([...bearers.keys()].map((body: number): [number, number[]] => [body, []]));
+  for (const [body, own] of bearers)
+    for (const bearer of own) carried.get(bearer)?.push(body);
   const groups: Map<string, IBearingGroup> = new Map();
   for (const [first, others] of bearers) {
     // A channel may change a payload's weight but gives it no joint to balance with.
@@ -58,11 +61,7 @@ export function bearingGroups(
     // A set is read on while it grows, so what a carried body carries is reached too.
     const group: Set<number> = new Set([first]);
     for (const bearer of group)
-      for (const [body, own] of bearers)
-      if (
-      own.includes(bearer)
-    )
-      group.add(body);
+      for (const body of carried.get(bearer)!) group.add(body);
     const rising: Int32Array = Int32Array.from(group).sort(
       (a: number, b: number): number => a - b,
     );

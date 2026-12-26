@@ -2,6 +2,7 @@ import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedRig,
   IAutoMovieRig,
+  IAutoMovieStagingRelation,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -40,7 +41,7 @@ function checkInput(count: number, statements: readonly IAutoMovieStagingStateme
   };
 }
 
-const seat: IAutoMovieStagingStatement = {
+const seat: IAutoMovieStagingRelation = {
   type: "relation", id: "touch", meet: "surfaces", during: spanOf(atMoment("land"), atMoment("release")),
   a: onBody("floor", "face"), b: onBody("load0", "face"),
 };
@@ -63,6 +64,24 @@ test("support answers distinguish an unknown force from a known zero in either e
       assert.deepEqual(next, expected);
       if (input === previous) assert.equal(next.answers.supports[1], checked.answers.supports[1]);
     }
+});
+
+test("a second look reads each contact once for all bodies that stand", (): void => {
+  const count: number = 6;
+  const input: Checking.IProps = checkInput(count, Array.from({ length: count }, (_: unknown, i: number): IAutoMovieStagingRelation =>
+    ({ ...seat, id: "touch" + i, b: onBody("load" + i, "face") })));
+  const checked: Checking.IChecked = acceptStaged(Checking.check(input));
+  let visits: number = 0;
+  const again: Checking.IProps = {
+    ...input, last: { ...input, checked },
+    reads: { ...input.reads, statements: input.reads.statements.map((one) => ({ ...one, get values() { ++visits; return one.values; } })) },
+  };
+  const found: readonly IFindings[] = acceptStaged(readSupports(again, keepAnswers(again)));
+  assert.deepEqual(found, checked.answers.supports);
+  // A phase without a contact asks nothing, so it has nothing to keep.
+  const kept: readonly IFindings[] = found.filter((one: IFindings, i: number): boolean => one === checked.answers.supports[i]);
+  assert.deepEqual([kept.length, kept.every(({ holds }): boolean => holds.length > 0)], [count, true]);
+  assert.equal(visits, count);
 });
 
 test("a thing without joints is moved from outside and only has to lie on what bears it", (): void => {
