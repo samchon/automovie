@@ -73,7 +73,7 @@ function walkStatement(
       const ids: ReadonlySet<string> = idsOf(statement.statements);
       if (statement.tracks === undefined) return walkFields(statement, [ids, ...scopes]);
       // Track names are local and their tables are data, even when a shape is named "statements".
-      const { tracks, ...rest } = statement;
+      const { tracks, ...rest }: typeof statement = statement;
       return { ...walkFields(rest, [new Set([...ids, tracks.end]), ...scopes]), tracks };
     }
     case "cycle": {

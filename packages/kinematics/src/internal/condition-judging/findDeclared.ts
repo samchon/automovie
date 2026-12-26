@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieStagingCycle, IAutoMovieStagingStatement } from "@automovie/interface";
 
 /**
  * Follow the ids of one occurrence to the declared statement, or `null` where one of
@@ -25,7 +25,7 @@ export function findDeclared(
       if (child !== null) return child;
     }
     if (statement.type === "cycle")
-      return findDeclared(statement.members.flatMap((member) => member.statements), rest, generates);
+      return findDeclared(statement.members.flatMap((member: IAutoMovieStagingCycle.IMember): readonly IAutoMovieStagingStatement[] => member.statements), rest, generates);
     if (statement.type !== "choice") return generates?.(statement, rest) ? statement : null;
     for (const group of statement.groups) {
       const found: IAutoMovieStagingStatement | null =

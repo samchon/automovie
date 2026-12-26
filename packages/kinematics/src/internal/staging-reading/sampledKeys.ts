@@ -14,7 +14,7 @@ export function sampledKeys(
   // The cursor follows the input even when it reverses. Each segment visits only its crossed rows.
   let next: number = 0;
   for (let i: number = 0; i < samples.length; ++i) {
-    const { second, number } = samples[i]!;
+    const { second, number }: IAutoMovieStagingTracks.ISample = samples[i]!;
     while (next < rows.length && rows[next]!.number < number) ++next;
     while (next > 0 && rows[next - 1]!.number >= number) --next;
     const below: IAutoMovieStagingTracks.IRow | undefined = rows[next - 1];

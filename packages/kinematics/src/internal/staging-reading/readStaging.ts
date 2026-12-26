@@ -43,7 +43,7 @@ export function readStaging(
   { staging, rigs, decided = [], goesOn = [] }: AutoMovieKinematicsStagingReading.IProps,
 ): IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> {
   const tracks: Reading.IReadingReport = Reading.openReport("AutoMovieKinematicsStagingReading.read");
-  const { value, errors, warnings, leftOut } = readMended(coordinateTracks(staging, tracks), {
+  const { value, errors, warnings, leftOut }: ReturnType<typeof readMended<IAutoMovieStaging, IAutoMovieResolvedStaging>> = readMended(coordinateTracks(staging, tracks), {
     read: (text: IAutoMovieStaging): IRead => readText(text, rigs, decided, goesOn),
     isLeft: ({ bodies }): boolean => bodies.length > 0,
     propose: listStagingRemedies,

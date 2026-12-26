@@ -153,7 +153,7 @@ export namespace AutoMovieMotionSignal {
    * @returns The act with the moments `begin` and `end`, the time of the last sample.
    */
   export function measure(props: IMeasure): IAutoMovieStagingGroup {
-    const { samples, reads, ramp, ...start } = props;
+    const { samples, reads, ramp, ...start }: IMeasure = props;
     return declareTracks(start, { type: "samples", samples, reads }, ramp);
   }
 }
