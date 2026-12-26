@@ -22,6 +22,7 @@ import type {
 } from "@automovie/interface";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { decodeHumanSkin } from "../skin-rig/archive/decodeHumanSkin";
 import { digestHumanSkinSpec } from "../skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
@@ -120,6 +121,45 @@ test("branch edits invalidate detached bindings and removal restores the origina
       [["human", "branches", 0, "anchor"]]);
   } finally {
     compiler.close();
+  }
+});
+
+test("a missing bind separates only the selected attachment revisions across installations", () => {
+  const keys = new Map<string, string[]>();
+  const registry: IAutoMovieCompilerRegistry = {
+    register(definition) {
+      return (current, key) => {
+        const seen = keys.get(definition.name) ?? [];
+        seen.push(current.digest(key.input));
+        keys.set(definition.name, seen);
+        return definition.execute(current, structuredClone(key));
+      };
+    },
+  };
+  const input: IPreparation = identify({
+    construction: { accuracy: 0.0001, detail: "draw" },
+    skeleton: { bones: [], centerlines: [], helpers: [] },
+    parameters: createHumanParameterExample(),
+  });
+  const prepare = (): never => assert.fail("No hair can be built without a bound skin.");
+  for (const [chosen, unrelated] of [["one", "a"], [null, "a"], ["two", "a"], ["one", "b"]] as const) {
+    const attachments: IAutoMovieHumanPartFactories["attachments"] = {
+      ...(chosen && { curve: { revision: chosen, region: "lash", prepare } }),
+      unused: { revision: unrelated, region: "scalp", prepare },
+    };
+    const queries = installModelSkin(registry, { attachments });
+    const result = queries.appearance(context, input, {
+      appearance: { attachments: [{ region: "lash", side: "right", factory: "curve", revision: "one" }] },
+    }, 256);
+    assert.ok(!result.success && result.errors.some((error) => error.reason.includes("native bind")));
+  }
+  const appearances = keys.get("human.appearance")!;
+  assert.equal(appearances.length, 4);
+  assert.equal(new Set(appearances).size, 3);
+  assert.equal(appearances[0], appearances[3]);
+  for (const name of ["human.skinSurface", "human.boundSkin"]) {
+    assert.equal(keys.get(name)?.length, 4);
+    assert.equal(new Set(keys.get(name)).size, 1);
   }
 });
 
