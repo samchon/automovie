@@ -1,4 +1,4 @@
-import type { IAutoMovieDirections, IAutoMovieResolvedPart, IAutoMovieResolvedStatement, IAutoMovieRig, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieResolvedPart, IAutoMovieResolvedStatement, IAutoMovieRig, IAutoMovieStagingGoal, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -9,12 +9,15 @@ import { playMovement } from "../leg-solving/playMovement";
 import { layBase } from "../root-carrying/layBase";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { acceptStaged } from "../test/acceptStaged";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { createExcavatorRig } from "../test/trial/createExcavatorRig";
 import { createReachRig } from "../test/trial/createReachRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
@@ -141,6 +144,73 @@ test.each(TURNERS)("a hold does not carry on an angle that a contact which has e
   // A contact of another chain decides nothing here, so the hold keeps its own opening.
   near(apart!.together, 30, TRIAL_SETTING.tolerance.angle, detail);
   near(apart!.alone, 30, TRIAL_SETTING.tolerance.angle, detail);
+});
+
+/** A wish at the middle of a staging for the first joint of a body, which rests at 0, and a start that serves it. */
+interface IWisher {
+  readonly name: string;
+  readonly rig: IAutoMovieRig;
+  readonly joint: string;
+  readonly serves: number;
+  readonly misses: number;
+  readonly aim: IAutoMovieStagingGoal["aim"];
+}
+
+/** A hinge about Y with a ball of 0.1 m at its end, which turns past a cube with a side of 0.2 m around the ball's place at 0. */
+const PADDED: IAutoMovieRig = ((hinge: IAutoMovieRig): IAutoMovieRig => ({
+  ...hinge,
+  links: [hinge.links[0]!, {
+    ...hinge.links[1]!,
+    solids: [{ kind: "sphere", id: "pad", material: "steel", radius: 0.1, transform: { ...TRIAL_ORIGIN, position: { x: 0, y: 0, z: 1 } } }],
+  }],
+}))(createReachRig("rod", ["y"], 1, 0));
+
+const apart = (within: { readonly least?: number; readonly most?: number }): IAutoMovieStagingGoal["aim"] =>
+  ({ type: "measure", measure: { type: "clearance", a: { bodies: ["mover"] }, b: { bodies: ["stop"] } }, within });
+
+const WISHERS: readonly IWisher[] = [
+  { name: "a clearance of a bar", rig: PADDED, joint: "h0", serves: 45, misses: 2, aim: apart({ least: 0 }) },
+  { name: "a touch of a bar", rig: PADDED, joint: "h0", serves: 5, misses: 45, aim: apart({ most: 0 }) },
+  // The bar of 1 m turns about X, so at 30 degrees its tip is 0.5 m below the hinge.
+  { name: "a place of a bar", rig: createReachRig("bar", ["x"], 1, 0), joint: "h0", serves: 30, misses: 60, aim: goalOnPlace("", atMoment("middle"), onBody("mover", "tip"), { x: 0, y: -0.5, z: 0.8660254037844386 }).aim },
+  // The hook lies 6.592939 m from the axis of the swing, so at 30 degrees half of that aside.
+  { name: "a place of a machine", rig: createExcavatorRig(1), joint: "swing", serves: 30, misses: 60, aim: goalOnPlace("", atMoment("middle"), onBody("mover", "hook"), { x: 3.29647, y: 0.187237, z: 5.709653 }).aim },
+];
+
+test.each(WISHERS)("$name that holds where the joint stands begins there, and one that does not at the rest", ({ rig, joint, serves, misses, aim }: IWisher): void => {
+  const read = (start: number, before: number | null): { readonly near: number; readonly answer: number; readonly measured: number } => {
+    const timed: ITimed = timeStaging({
+      ...TRIAL_SETTING, id: "wishes", end: atMoment("end"),
+      bodies: [
+        placeBody("mover", rig, { values: [{ of: joint, value: start }] }, true),
+        placeBody("stop", createBlockRig({ id: "stop", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, sites: [] }), { place: { ...TRIAL_ORIGIN, position: { x: 0, y: 0, z: 1 } } }, true),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("early", 0.5), momentAt("middle", 1), momentAt("end", 2),
+        { type: "goal", id: "wish", when: { type: "moment", at: atMoment("middle") }, by: [{ body: "mover", of: joint }], aim },
+      ],
+    });
+    let measured: number = 0;
+    const counted: ITimed = { ...timed, passes: { ...timed.passes, prepareSurfaces: (stage) => { ++measured; return timed.passes.prepareSurfaces(stage); } } };
+    const base = acceptStaged(playMovement(timed, { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] }));
+    const wish: number = timed.staging.statements.findIndex(({ statement }: IAutoMovieResolvedStatement): boolean => statement.id === "wish");
+    const open: IAutoMovieResolvedPart.IUnknown[] = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+    const target = { second: 1, statements: [wish], open, roots: [] };
+    const first: IPosedTarget = acceptStaged(poseTarget(timed, base, target, [], [], [])) ?? assert.fail("The wish opens the joint.");
+    // The same pass has led the joint to another value half a second before.
+    const values: Float64Array = Float64Array.from(first.near.bodies[0]!.values, (value, index) => (index === 0 ? before ?? value : value));
+    const earlier: ISolvedKnot = { ...first.knot, second: 0.5, pose: { bodies: [{ ...first.near.bodies[0]!, values }, ...first.near.bodies.slice(1)] } };
+    const answer: IPosedTarget | null = acceptStaged(poseTarget(counted, base, target, [], before === null ? [] : [earlier], []));
+    assert.ok(answer);
+    return { near: answer.near.bodies[0]!.values[0]!, answer: answer.knot.pose.bodies[0]!.values[0]!, measured };
+  };
+  const [stays, goes, led, left, rests] = [read(serves, null), read(misses, null), read(0, serves), read(serves, misses), read(0, null)];
+  const detail: string = JSON.stringify({ stays, goes, led, left, rests });
+  assert.deepEqual([stays, goes, led, left, rests].map((one) => one.near), [serves, 0, serves, 0, 0], detail);
+  // A start that serves the wish is its answer too, whoever has led the joint there.
+  for (const { answer } of [stays, led]) near(answer, serves, TRIAL_SETTING.tolerance.angle, detail);
+  // A wish is measured once more at most, and never for a joint that is at its rest.
+  assert.deepEqual([stays, goes, led, left].map(({ measured }) => measured - rests.measured), [1, 1, 1, 1], detail);
 });
 
 test("a held chain keeps its stated opening and a posture at the opposite end", (): void => {

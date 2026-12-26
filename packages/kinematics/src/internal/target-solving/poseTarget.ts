@@ -1,11 +1,14 @@
 import type {
   IAutoMovieResolvedPart,
+  IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { prepareLack } from "../contact-resting/prepareLack";
+import { activeAt } from "../frame-moving/activeAt";
 import type { IStated } from "../joint-keeping/IStated";
 import { statedBy } from "../joint-keeping/statedBy";
 import { statedUntil } from "../joint-keeping/statedUntil";
@@ -67,7 +70,7 @@ export function poseTarget(
   const written: IStated = statedUntil(timed, second);
   const wishes: readonly IAutoMovieResolvedStatement[] = wishesAt(staging, schedule.seconds, second);
   const preferred: ReadonlyMap<number, ReadonlyMap<number, number>> = heldPosture(
-    timed, target, written, wishes, solved,
+    timed, pieces, target, written, wishes, solved,
   );
   const known: IStated = (body, freedom) => written(body, freedom) ||
     (freedom !== "root" && preferred.get(body)?.has(freedom) === true);
@@ -276,15 +279,23 @@ type ICounted = Pick<IPosedTarget, "knot" | "near" | "stated">;
  * Relations solved together also decide what one of them leaves open, and that lasts no
  * longer than they do. Within a hold, a coordinate
  * wish at either end gives a starting value when the ends agree. Neither adds a constraint.
+ *
+ * Where only wishes ask something of a coordinate and all of them hold already, it starts where it is.
  */
 function heldPosture(
-  { staging, schedule: { seconds }, reads }: ITimed,
-  { second, open, statements }: ITarget,
+  timed: ITimed,
+  pieces: readonly IAutoMovieResolvedPieces[],
+  target: ITarget,
   written: IStated,
   here: readonly IAutoMovieResolvedStatement[],
   solved: readonly ISolvedKnot[],
 ): ReadonlyMap<number, ReadonlyMap<number, number>> {
+  const { staging, schedule: { seconds }, reads } = timed;
+  const { second, open } = target;
   const result: Map<number, Map<number, number>> = new Map();
+  let there: ReturnType<typeof nearTarget> | undefined;
+  let asking: readonly number[] | undefined;
+  const held: Map<number, boolean> = new Map();
   const ends: Map<number, readonly IAutoMovieResolvedStatement[]> = new Map();
   const shares: Map<IAutoMovieResolvedPart, boolean> = new Map();
   /** Whether several relations decided a part, or another one that holds now reads an unknown of it. */
@@ -310,15 +321,12 @@ function heldPosture(
       let conflict: boolean = false;
       let prior: { readonly knot: ISolvedKnot; readonly part: IAutoMovieResolvedPart } | undefined;
       let entering: boolean = false;
-      // A lower clearance bound at entry leaves an already clear posture
-      // alone. Starting instead at rest can put the link across the obstacle.
-      if (initial && seconds[from] === second && initial.values[coordinate] !== rig.coordinates[coordinate]!.rest &&
-        statements.some((index) => {
-          const { statement } = staging.statements[index]!;
-          return statement.type === "goal" && statement.aim.type === "measure" &&
-            statement.aim.measure.type === "clearance" && statement.aim.within.most === undefined &&
-            reads.statements[index]!.may.some((one) => one.body === body && one.coordinates.includes(coordinate));
-        })) hint = initial.values[coordinate]!;
+      const { rest } = rig.coordinates[coordinate]!;
+      // A body stands at its declared start in its first second, whatever is asked of it there.
+      if (initial && seconds[from] === second && initial.values[coordinate] !== rest) {
+        prefer(body, coordinate, initial.values[coordinate]!);
+        continue;
+      }
       for (const index of reads.bodies[body]!.coordinates[coordinate]!) {
         const { statement } = staging.statements[index]!;
         if (statement.type !== "relation") continue;
@@ -326,12 +334,6 @@ function heldPosture(
         if (start > second || end < second || start === end ||
           !reads.statements[index]!.may.some((one) => one.body === body && one.coordinates.includes(coordinate)))
           continue;
-        if (initial && seconds[from] === second &&
-          initial.values[coordinate] !== rig.coordinates[coordinate]!.rest) {
-          hint = initial.values[coordinate]!;
-          conflict = false;
-          break;
-        }
         // Only an actual solve of this chain in this hold can carry its posture forward.
         // An unrelated knot can contain the same body at its unsolved rest.
         if (start === second) entering = true;
@@ -360,17 +362,56 @@ function heldPosture(
       if (conflict) continue;
       if (hint === null && prior && !isShared(prior.part))
         hint = prior.knot.pose.bodies.find((one: IAutoMovieResolvedPose.IBody): boolean => one.body === body)?.values[coordinate] ?? null;
-      if (hint === null && entering && initial && initial.values[coordinate] !== rig.coordinates[coordinate]!.rest &&
+      if (hint === null && entering && initial && initial.values[coordinate] !== rest &&
         !solved.some((knot: ISolvedKnot): boolean => knot.second < second && knot.asked.some((part: IAutoMovieResolvedPart): boolean =>
           part.unknowns.some((one: IAutoMovieResolvedPart.IUnknown): boolean => one.body === body && one.coordinates.includes(coordinate)))))
         hint = initial.values[coordinate]!;
-      if (hint === null) continue;
-      const held: Map<number, number> = result.get(body) ?? new Map<number, number>();
-      held.set(coordinate, hint);
-      result.set(body, held);
+      hint ??= standing(body, coordinate, rest);
+      if (hint !== null) prefer(body, coordinate, hint);
     }
   }
   return result;
+
+  function prefer(body: number, coordinate: number, value: number): void {
+    const own: Map<number, number> = result.get(body) ?? new Map<number, number>();
+    own.set(coordinate, value);
+    result.set(body, own);
+  }
+
+  /**
+   * The value that the movement gives a coordinate there, when everything that is wished of it holds with
+   * that already, and `null` otherwise. Going to its rest for such a wish would be a way that nothing asks for.
+   */
+  function standing(body: number, coordinate: number, rest: number): number | null {
+    // With nothing open it is the pose that the movement and the targets before this one have led to.
+    there ??= nearTarget(timed, pieces, { ...target, open: [], roots: [] }, written, written, solved);
+    if (!there.success) return null;
+    const value: number | undefined = there.value.bodies.find((one) => one.body === body)?.values[coordinate];
+    if (value === undefined || value === rest) return null;
+    asking ??= Array.from(activeAt(staging, seconds, second));
+    const own: readonly number[] = asking.filter((index) =>
+      reads.statements[index]!.may.some((one) => one.body === body && one.coordinates.includes(coordinate)));
+    return own.length > 0 && own.every(holds) ? value : null;
+  }
+
+  /** Whether a wish holds with the pose of the movement there. */
+  function holds(index: number): boolean {
+    let known: boolean | undefined = held.get(index);
+    if (known === undefined) {
+      known = staging.statements[index]!.statement.type === "goal" && there!.success && isMet(index, there!.value);
+      held.set(index, known);
+    }
+    return known;
+  }
+
+  function isMet(index: number, pose: IAutoMovieResolvedPose): boolean {
+    const { distance, angle } = staging.staging.tolerance;
+    const lack = prepareLack(timed, pieces, index)(pose, second, "left");
+    if (!lack.success) return false;
+    const { m, deg } = lack.value;
+    // A wish in neither unit is not judged here, so its joints begin at their rest.
+    return (m !== null || deg !== null) && (m?.left ?? 0) <= distance && (deg?.left ?? 0) <= angle;
+  }
 }
 
 /** The nearest moment in the same hold that asks for a posture of the held chain. */
