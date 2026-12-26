@@ -67,6 +67,20 @@ describe("The first touch before an overlap", (): void => {
     }
   });
 
+  test("a gap that closes right behind a boundary of the curves is a touch, met at the closing speed", (): void => {
+    // Rounding leaves an ulp of the gap at the boundary where two come together, and two
+    // that lie an ulp apart begin to close only there.
+    for (const before of [1, 0]) {
+      const first: ReturnType<typeof findFirstTouch> = findFirstTouch({
+        gapAt: (second: number): number => Number.EPSILON + (second < 2 ? before : 1) * (2 - second),
+        from: 2.5, low: 0, cuts: [2], tolerance,
+      });
+      assert.ok(first && !first.isOpen, `closing at ${before} m/s before the boundary`);
+      assert.ok(first.second > 2, "the piece before the boundary does not tell the closing speed");
+      near(first.second, 2, tolerance.time, "the second");
+    }
+  });
+
   test("of two touches the later one belongs to the overlap", (): void => {
     const first: ReturnType<typeof findFirstTouch> = findFirstTouch({ gapAt: (second: number): number => AutoMovieGeometryMath.cos(Math.PI * second), from: 2.8, low: 0, tolerance });
     near(first!.second, 2.5, tolerance.time, "the second");

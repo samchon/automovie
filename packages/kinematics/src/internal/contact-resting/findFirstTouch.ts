@@ -109,7 +109,10 @@ export function findFirstTouch(props: {
         prevSpread = spread;
       }
     }
-    return right - left > time || open > distance || (atCut && left === apart) ? null : { second: left, isOpen: false, through: right };
+    if (right - left > time || open > distance) return null;
+    if (!atCut || left !== apart) return { second: left, isOpen: false, through: right };
+    // The gap closes at the boundary itself. Only the end of the bracket lies on the closing piece.
+    return closed === null || -closed > distance ? null : { second: right, isOpen: false };
   }
 }
 
