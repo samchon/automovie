@@ -3,6 +3,7 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseSystem } from "./ILooseSystem";
 import type { ILooseWetting } from "./ILooseWetting";
 import { addBlock } from "./addBlock";
+import { addDiagonal } from "./addDiagonal";
 import { addForce } from "./addForce";
 import { crossPart } from "./crossPart";
 import { pushPoints } from "./pushPoints";
@@ -45,7 +46,6 @@ export function writeWeights(
   for (let k: number = 0; k < 3 * strung; ++k)
     forces[k]! += (pushes?.[k] ?? 0) + (kicks?.[k] ?? 0) / rate;
   const falls: Float64Array = new Float64Array(3 * masses.length);
-  const eye: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
   const invStep: number = 1 / (length * rate);
   // The small steps drive sheets and volumes by themselves.
   for (let point: number = 0; point < strung; ++point) {
@@ -76,7 +76,7 @@ export function writeWeights(
     forces[at]! += mass * fx - inert * (places[at]! - old[at]! - length * drive[at]!);
     forces[at + 1]! += mass * fy - inert * (places[at + 1]! - old[at + 1]! - length * drive[at + 1]!);
     forces[at + 2]! += mass * fz - inert * (places[at + 2]! - old[at + 2]! - length * drive[at + 2]!);
-    addBlock(system, points[point]!, points[point]!, eye, inert);
+    for (let axis: number = 0; axis < 3 && points[point]! >= 0; ++axis) addDiagonal(system, points[point]!, axis, inert);
   }
   for (const { law: number, piece, share, stream } of wetted) {
     const { law } = laws[number];

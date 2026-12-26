@@ -2,6 +2,7 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseLate } from "./ILooseLate";
 import type { ILooseSystem } from "./ILooseSystem";
 import { addBlock } from "./addBlock";
+import { addDiagonal } from "./addDiagonal";
 import { addForce } from "./addForce";
 import { crossPart } from "./crossPart";
 
@@ -81,7 +82,7 @@ export function writePulls(
     addBlock(system, node, points[b], along, 1);
     addBlock(system, points[a], node, along, -1);
     addBlock(system, points[b], node, along, 1);
-    addBlock(system, node, node, [1], -give);
+    addDiagonal(system, node, 0, -give);
     right[starts[node]] -= miss - give * pull;
   }
 }

@@ -6,7 +6,7 @@ import type { ILooseHold } from "./ILooseHold";
 import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
-import { addBlock } from "./addBlock";
+import { addDiagonal } from "./addDiagonal";
 import { addGripBlocks } from "./addGripBlocks";
 import { addMoves } from "./addMoves";
 import { gripEnd } from "./gripEnd";
@@ -49,7 +49,7 @@ export function writeStrand(
   const { miss, give } = yieldStrand(one, { ...own, over }, read, from.give, from, begin, second);
   if (miss <= 0 && (own.yields || pull <= 0)) {
     system.right[system.elimination.starts[node]] -= pull;
-    addBlock(system, node, node, [1], 1);
+    addDiagonal(system, node, 0);
     return { loads: [], depth: 0 };
   }
   const grips: readonly (readonly ILooseGrip[])[] = stops.map(

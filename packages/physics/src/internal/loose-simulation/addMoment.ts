@@ -1,6 +1,5 @@
 import type { ILooseGrip } from "./ILooseGrip";
 import type { ILooseSystem } from "./ILooseSystem";
-import { addBlock } from "./addBlock";
 
 /**
  * Let a moment act between two rigid bodies, with its rise against their turn.
@@ -17,7 +16,7 @@ export function addMoment(
   stiffness: readonly number[],
   pushed: readonly ILooseGrip[] = grips,
 ): void {
-  const { right, elimination: { starts } } = system;
+  const { right, values, elimination: { starts, sizes, offsets } } = system;
   for (const { node, share } of pushed)
     for (
     let axis: number = 0;
@@ -27,13 +26,13 @@ export function addMoment(
     right[starts[node] +
     3 +
     axis] += share * moment[axis];
-  const block: number[] = Array.from(
-    { length: 36 },
-    (_, k) => (k >= 18 && k % 6 >= 3
-      ? stiffness[3 * (Math.floor(k / 6) - 3) + (k % 6) - 3]
-      : 0),
-  );
   for (const one of pushed)
-    for (const other of grips)
-    addBlock(system, one.node, other.node, block, one.share * other.share);
+    for (const other of grips) {
+      if (one.node < 0 || other.node < 0) continue;
+      const factor: number = one.share * other.share;
+      // The turns are the last three of the six numbers of a body.
+      const turns: number = offsets.get(one.node * sizes.length + other.node)! + 21;
+      for (let k: number = 0; k < 9; ++k)
+        values[turns + 6 * Math.floor(k / 3) + (k % 3)] += factor * stiffness[k];
+    }
 }

@@ -3,7 +3,7 @@ import type { ILooseClamp } from "./ILooseClamp";
 import type { ILooseLate } from "./ILooseLate";
 import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseSystem } from "./ILooseSystem";
-import { addBlock } from "./addBlock";
+import { addDiagonal } from "./addDiagonal";
 import { addForce } from "./addForce";
 import { readCurl } from "./readCurl";
 import { turnVectorBy } from "./turnVectorBy";
@@ -28,7 +28,7 @@ export function writeCurls(
   attitudes: Float64Array,
   late: ILooseLate,
 ): readonly ILooseLoad[] {
-  const { points: nodes, rigids, twists, forces, right, elimination: { starts } } = system;
+  const { points: nodes, rigids, twists, forces, right, values, elimination: { starts, sizes, offsets } } = system;
   const carried: ReadonlyMap<number, ILooseClamp> = new Map(
     clamps.map((clamp) => [clamp.piece, clamp]),
   );
@@ -87,12 +87,12 @@ export function writeCurls(
         k] * moment[1] + move[2 * wide +
         k] * moment[2];
       if (wide === 1)
-        addBlock(system, node, node, [1], FREE * Math.max(curl.bend, curl.flat?.bend ?? 0));
+        addDiagonal(system, node, 0, FREE * Math.max(curl.bend, curl.flat?.bend ?? 0));
     }
     for (const one of parts)
       for (const other of parts) {
         if (one.node < 0 || other.node < 0) continue;
-        const block: number[] = [];
+        let place: number = offsets.get(one.node * sizes.length + other.node)!;
         for (let row: number = 0; row < one.wide; ++row)
           for (let column: number = 0; column < other.wide; ++column) {
             let sum: number = 0;
@@ -106,9 +106,8 @@ export function writeCurls(
               row] * stiffness[3 * i +
               j] * other.move[other.wide * j +
               column];
-            block.push(sum);
+            values[place++] += (1 + share) * sum;
           }
-        addBlock(system, one.node, other.node, block, 1 + share);
       }
   }
   return loads;

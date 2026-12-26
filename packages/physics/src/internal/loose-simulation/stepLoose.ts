@@ -35,6 +35,7 @@ import { moveRigid } from "./moveRigid";
 import { placeLooseLinks } from "./placeLooseLinks";
 import { pushPoints } from "./pushPoints";
 import { readClamps } from "./readClamps";
+import { readJointStep } from "./readJointStep";
 import { readLate } from "./readLate";
 import { readMomenta } from "./readMomenta";
 import { readMover } from "./readMover";
@@ -190,6 +191,7 @@ export function stepLoose(
   const system = span.arrange(listCouplings(one, pairs, listed.meets, laps));
   const { elimination, points } = system;
   const wetted = readWetting(one, from.places, from.rigids, second);
+  const known = readJointStep(one, from, swung, stop, locked);
 
   const places: Float64Array = new Float64Array(from.places.length);
   // The rounds begin where the acceleration of the step before leads, so a smooth movement needs one of them.
@@ -343,6 +345,7 @@ export function stepLoose(
       locked,
       sides,
       round > 1,
+      known,
     );
     ({ turns, grips, sides, loads: borne } = joined);
     holding = [...kept.loads, ...turned, ...shifted];

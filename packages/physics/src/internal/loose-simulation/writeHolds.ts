@@ -5,7 +5,7 @@ import type { ILooseGrip } from "./ILooseGrip";
 import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
-import { addBlock } from "./addBlock";
+import { addDiagonal } from "./addDiagonal";
 import { addRow } from "./addRow";
 import { gripEnd } from "./gripEnd";
 import { loadEnd } from "./loadEnd";
@@ -154,18 +154,8 @@ export function writeHolds(
       const pull: number = pulls[pullIndex]!;
       if (state === "free") {
         // What is within its bounds is pushed by nothing.
-        const size: number = system.elimination.sizes[node];
         system.right[system.elimination.starts[node] + row] -= pull;
-        addBlock(
-          system,
-          node,
-          node,
-          Array.from(
-            { length: size * size },
-            (_, at) => (at === (size + 1) * row ? 1 : 0),
-          ),
-          1,
-        );
+        addDiagonal(system, node, row);
         continue;
       }
       if (state === "pushed") pushed.push(pullIndex);

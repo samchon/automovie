@@ -11,6 +11,7 @@ import type { ILooseSystem } from "./ILooseSystem";
 import type { ILooseTouch } from "./ILooseTouch";
 import { RISES } from "./RISES";
 import { addBlock } from "./addBlock";
+import { addDiagonal } from "./addDiagonal";
 import { addMoves } from "./addMoves";
 import { addRow } from "./addRow";
 import { eliminateBlocks } from "./eliminateBlocks";
@@ -175,19 +176,6 @@ export function reboundCords(
     }),
   ];
 
-  /** Let a number of a node stay as it is. */
-  function idle(node: number, row: number): void {
-    addBlock(
-      system,
-      node,
-      node,
-      Array.from(
-        { length: sizes[node] ** 2 },
-        (_, k) => (k === (sizes[node] + 1) * row ? 1 : 0),
-      ),
-      1,
-    );
-  }
   /** Rows of the holds with an end on a point, as the directions that they hold. Behind the three numbers of a way stand those of a turn. */
   const held = holds.flatMap((
     { statement, a, b, over, directions, turns, rows },
@@ -280,7 +268,7 @@ export function reboundCords(
     for (const [piece, node] of system.pulls.entries()) {
       if (node < 0) continue;
       if (gives[piece] > 0) {
-        idle(node, 0);
+        addDiagonal(system, node, 0);
         continue;
       }
       const [a, b]: [number, number] = [
@@ -321,12 +309,12 @@ export function reboundCords(
         row < sizes[node];
         ++row
       )
-        idle(node, row);
+        addDiagonal(system, node, row);
     for (const { node, ways, grips, lever } of held)
       for (const [row, way] of ways.entries())
         if (way)
           addRow(system, grips, way, 0, 0, { node, row, miss: 0, give: way[0] === 0 && way[1] === 0 && way[2] === 0 ? give / (lever * lever) : give });
-        else idle(node, row);
+        else addDiagonal(system, node, row);
     for (const { grips, pushed, up, parts, wanted: own, stiffness } of active)
       addMoves(system, readGrips(grips, [...up, 0, 0, 0]), stiffness * (parts - (own ?? 0)), stiffness, null, readGrips(pushed, [...up, 0, 0, 0]));
     for (const [point, node] of system.points.entries())
