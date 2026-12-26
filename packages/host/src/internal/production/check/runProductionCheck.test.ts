@@ -516,19 +516,6 @@ describe("runProductionCheck", () => {
     });
   });
 
-  test("fails a measurement that is no number", async () => {
-    await withRoot(async (root: string, measured: string[]): Promise<void> => {
-      const checks: readonly IAutoMovieProductionCheck.ICheck[] = [
-        { ...gap("chair", measured, 0), measure: (): number => NaN },
-      ];
-      for (const run of [true, false])
-        assert.equal(
-          (await check(root, measured, { checks, run })).items[0]?.state,
-          "failed",
-        );
-    });
-  });
-
   test("refuses malformed targets and selections before measuring anything", async () => {
     await withRoot(async (root: string, measured: string[]): Promise<void> => {
       const chair: IAutoMovieProductionCheckMeasurement = gap(

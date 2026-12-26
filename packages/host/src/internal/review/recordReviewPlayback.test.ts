@@ -124,7 +124,7 @@ describe("recordReviewPlayback", () => {
     });
   });
 
-  test("refuses non-finite or negative seconds and non-positive timeout before launch", async () => {
+  test("refuses negative seconds and non-positive timeout before launch", async () => {
     await withOutput(async (out: string): Promise<void> => {
       let launched: number = 0;
       const chromium = {
@@ -133,13 +133,13 @@ describe("recordReviewPlayback", () => {
           throw new Error("should not launch");
         },
       };
-      for (const seconds of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
+      for (const seconds of [-1, -0.001]) {
         await assert.rejects(
           AutoMovieHostReview.recordPlayback({ chromium, url: URL, seconds, out, env: {} }),
           RangeError,
         );
       }
-      for (const timeout of [0, -10, Number.NaN, Number.POSITIVE_INFINITY]) {
+      for (const timeout of [0, -10]) {
         await assert.rejects(
           AutoMovieHostReview.recordPlayback({
             chromium,

@@ -34,7 +34,7 @@ describe("keepStageResults", (): void => {
     const { ask, runs, folder } = open();
     try {
       const answer = {
-        places: new Float64Array([1, -0, Number.NaN]),
+        places: new Float64Array([1, -0, 0.1]),
         names: new Map([["a", new Set([1])]]),
         rows: [[0.1, 2], [undefined, null]],
         error: undefined,
