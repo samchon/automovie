@@ -1,4 +1,4 @@
-import { formatQuantity } from "./formatQuantity";
+import { prepareInspectorSecond } from "./prepareInspectorSecond";
 
 /**
  * Print a second so that two neighboring frames never read alike: half a frame
@@ -13,8 +13,5 @@ export function formatInspectorSecond(
   fps: number | null,
   steady: boolean = false,
 ): string {
-  return formatQuantity(seconds, {
-    resolution: fps === null ? 0.001 : 1 / (2 * fps),
-    steady,
-  });
+  return prepareInspectorSecond(fps, steady)(seconds);
 }
