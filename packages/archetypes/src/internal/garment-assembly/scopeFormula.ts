@@ -13,7 +13,10 @@ export function scopeFormula(value: D.Formula, name: (id: string) => string): D.
       return { ...value, degrees: visit(value.degrees) };
     case "leastBy":
       return { ...value, values: value.values.map((item) => ({ by: visit(item.by), value: visit(item.value) })) };
-    default:
+    case "least":
+    case "most":
+    case "product":
+    case "sum":
       return { ...value, values: value.values.map(visit) };
   }
 }
