@@ -37,8 +37,8 @@ const HOLLOW: number = 0.9;
  */
 const SHOULDER: { readonly ahead: number; readonly behind: number } = { ahead: 0.23, behind: 0.17 };
 
-/** Tapes that agree to half a millimetre are the same to a tailor. */
-const TAPE: number = 0.5;
+/** Tapes that agree to half a millimetre are the same to a tailor. The trials take half of it, for they are fitted without the trunk below the chest. */
+const TAPE: number = 0.25;
 const ROUNDS: number = 12;
 /** The throat passes the end of the floor under the chin this closely, in millimetres. */
 const CHIN: number = 0.5;
