@@ -63,7 +63,10 @@ export function estimateHumanMeasures(
         value === undefined
           ? {
               value: mean + spread * dot(loadings, HUMAN_BONE_MEASURES.has(name) ? bones : flesh),
-              deviation: spread * Math.sqrt(own + dot(loadings, solve(loadings))),
+              // Few readers ask how far a person may lie from it, and each answer is a solution of its own.
+              get deviation(): number {
+                return spread * Math.sqrt(own + dot(loadings, solve(loadings)));
+              },
             }
           : { value, deviation: 0 },
       ];

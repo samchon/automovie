@@ -1,5 +1,5 @@
+import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "../../measure-estimate/HumanMeasureName";
-import type { IHumanMeasureEstimate } from "../../measure-estimate/IHumanMeasureEstimate";
 import { estimateHumanMeasures } from "../../measure-estimate/estimateHumanMeasures";
 import type { IHumanLegHeights } from "../IHumanLegHeights";
 import { HUMAN_LEG_BONES_HIP } from "../leg-bones/HUMAN_LEG_BONES_HIP";
@@ -18,34 +18,24 @@ export function humanLegHeightsOf({
   sex,
   stature,
   mass,
-  crotch,
-  midpatella,
-}: IHumanLegHeights.IInput): IHumanLegHeights.IOutput {
-  const average: Estimate = estimateHumanMeasures({}, sex);
-  const usual: Estimate = estimateHumanMeasures({ stature }, sex);
-  const heavy: Estimate = estimateHumanMeasures({ stature, mass }, sex);
-  function height(
-    landmark: number,
-    share: number,
-    read: (estimate: Estimate) => number,
-  ): number {
-    const flesh: number = read(heavy) - read(usual);
-    const over: number = share - read(average) / average.stature.value;
-    return landmark - flesh + over * stature;
+  legs,
+}: IHumanLegHeights.IInput): Record<"left" | "right", IHumanLegHeights.IOutput> {
+  const average: Read = (name) => HUMAN_MEASURE_TABLE[sex][name][0]!;
+  const [usual, heavy]: readonly Read[] = [{ stature }, { stature, mass }].map((known): Read => {
+    const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(known, sex);
+    return (name) => estimate[name].value;
+  });
+  /** How far a centre stands over its landmark. */
+  function over(share: number, height: (read: Read) => number): number {
+    const flesh: number = height(heavy!) - height(usual!);
+    return (share - height(average) / average("stature")) * stature - flesh;
   }
-  return {
-    hip: height(
-      crotch,
-      HUMAN_LEG_BONES_HIP,
-      ({ inseam, ankleHeight }: Estimate): number =>
-        inseam.value + ankleHeight.value,
-    ),
-    knee: height(
-      midpatella,
-      HUMAN_LEG_BONES_KNEE,
-      ({ midpatellaHeight }: Estimate): number => midpatellaHeight.value,
-    ),
-  };
+  const hip: number = over(HUMAN_LEG_BONES_HIP, (read) => read("inseam") + read("ankleHeight"));
+  const knee: number = over(HUMAN_LEG_BONES_KNEE, (read) => read("midpatellaHeight"));
+  const leg = ({ crotch, midpatella }: IHumanLegHeights.ILandmarks): IHumanLegHeights.IOutput =>
+    ({ hip: crotch + hip, knee: midpatella + knee });
+  return { left: leg(legs.left), right: leg(legs.right) };
 }
 
-type Estimate = Readonly<Record<HumanMeasureName, IHumanMeasureEstimate>>;
+/** One measure of a person. */
+type Read = (name: HumanMeasureName) => number;

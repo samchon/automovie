@@ -17,15 +17,9 @@ export function humanBodyLawLimbInputs(
   function crotch(inseam: number): number {
     return humanLegCrotchHeightOf({ inseam, ankleHeight: (left.ankle + right.ankle) / 2 });
   }
-  function leg(side: "left" | "right"): IHumanLegHeights.IOutput {
+  function landmarks(side: "left" | "right"): IHumanLegHeights.ILandmarks {
     const { inseam, midpatellaHeight }: ReturnType<IHumanBodyDefinition["leg"]> = definition.leg(side);
-    return humanLegHeightsOf({
-      sex: measures.sex,
-      stature: measures.stature,
-      mass,
-      crotch: crotch(inseam),
-      midpatella: midpatellaHeight,
-    });
+    return { crotch: crotch(inseam), midpatella: midpatellaHeight };
   }
   const [leftArm, rightArm] = [definition.arm("left"), definition.arm("right")];
   return {
@@ -37,6 +31,11 @@ export function humanBodyLawLimbInputs(
     },
     feet: { left, right },
     crotch: crotch(measures.inseam),
-    legs: { left: leg("left"), right: leg("right") },
+    legs: humanLegHeightsOf({
+      sex: measures.sex,
+      stature: measures.stature,
+      mass,
+      legs: { left: landmarks("left"), right: landmarks("right") },
+    }),
   };
 }

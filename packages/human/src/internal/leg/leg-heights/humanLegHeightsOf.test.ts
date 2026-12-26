@@ -17,21 +17,25 @@ test.each(["female", "male"] as const)("the average %s has the surveyed shares o
   const mean = (name: "stature" | "mass" | "inseam" | "ankleHeight" | "midpatellaHeight"): number =>
     HUMAN_MEASURE_TABLE[sex][name][0]!;
   const stature: number = mean("stature");
-  const { hip, knee } = humanLegHeightsOf({
-    sex,
-    stature,
-    mass: mean("mass"),
-    crotch: mean("inseam") + mean("ankleHeight"),
-    midpatella: mean("midpatellaHeight"),
+  const usual: IHumanLegHeights.ILandmarks = {
+    crotch: mean("inseam") + mean("ankleHeight"), midpatella: mean("midpatellaHeight"),
+  };
+  const longer: IHumanLegHeights.ILandmarks = { crotch: usual.crotch + 20, midpatella: usual.midpatella + 10 };
+  const { left, right } = humanLegHeightsOf({
+    sex, stature, mass: mean("mass"), legs: { left: usual, right: longer },
   });
-  assert.ok(nclose(hip, HUMAN_LEG_BONES_HIP * stature, TOLERANCE));
-  assert.ok(nclose(knee, HUMAN_LEG_BONES_KNEE * stature, TOLERANCE));
+  assert.ok(nclose(left.hip, HUMAN_LEG_BONES_HIP * stature, TOLERANCE));
+  assert.ok(nclose(left.knee, HUMAN_LEG_BONES_KNEE * stature, TOLERANCE));
+  assert.ok(nclose(right.hip - left.hip, 20, TOLERANCE));
+  assert.ok(nclose(right.knee - left.knee, 10, TOLERANCE));
 });
 
 test("the flesh of a heavy person lowers the crotch and not the hip", () => {
   const { female } = HUMAN_MEASURE_TABLE;
-  const at = (mass: number, crotch: number): number =>
-    humanLegHeightsOf({ sex: "female", stature: female.stature[0]!, mass, crotch, midpatella: female.midpatellaHeight[0]! }).hip;
+  const at = (mass: number, crotch: number): number => {
+    const leg: IHumanLegHeights.ILandmarks = { crotch, midpatella: female.midpatellaHeight[0]! };
+    return humanLegHeightsOf({ sex: "female", stature: female.stature[0]!, mass, legs: { left: leg, right: leg } }).left.hip;
+  };
   assert.ok(at(110, 750) > at(62, 750));
 });
 
