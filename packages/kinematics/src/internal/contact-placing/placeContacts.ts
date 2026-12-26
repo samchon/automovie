@@ -63,7 +63,7 @@ export function placeContacts(
       props,
       row.spans[0]!,
     );
-    if (place) settle(row, { place, heading: Number.NaN });
+    if (place) settle(row, { place, heading: null });
     return place === null;
   });
   for (const row of open) {

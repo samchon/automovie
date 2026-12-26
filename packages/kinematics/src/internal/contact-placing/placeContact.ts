@@ -89,7 +89,7 @@ export function placeContact(
   const answer = (
     values: readonly number[],
     place: Pick<INearestPlace, "moved" | "by">,
-    heading: number = Number.NaN,
+    heading: number | null = null,
   ): ISettledContact => ({
     place: {
       statement: span.statement,

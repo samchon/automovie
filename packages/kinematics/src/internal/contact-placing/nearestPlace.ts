@@ -29,13 +29,12 @@ export function nearestPlace(
   const candidates: ICandidate[] = [
     { x: wanted.x, z: wanted.z, moved: 0, on: [] },
   ];
+  const fromWanted = ({ x, z }: IPlanePoint): number => {
+    const [dx, dz] = [wanted.x - x, wanted.z - z];
+    return Math.sqrt(dx * dx + dz * dz);
+  };
   const add = ({ x, z }: IPlanePoint, on: readonly IBroken[]): void => {
-    candidates.push({
-      x,
-      z,
-      moved: Math.sqrt((x - wanted.x) ** 2 + (z - wanted.z) ** 2),
-      on,
-    });
+    candidates.push({ x, z, moved: fromWanted({ x, z }), on });
   };
   const broken = (shape: IPlaceShape): IBroken => ({
     by: shape.by,
@@ -47,7 +46,7 @@ export function nearestPlace(
       const excess: number = excessOver(shape, wanted);
       add({ x: wanted.x - excess * x, z: wanted.z - excess * z }, [broken(shape)]);
     } else if (size >= 0) {
-      const distance: number = Math.sqrt((wanted.x - x) ** 2 + (wanted.z - z) ** 2);
+      const distance: number = fromWanted(shape);
       const toward: IPlanePoint = distance === 0 ? aside : { x: (wanted.x - x) / distance, z: (wanted.z - z) / distance };
       add({ x: x + size * toward.x, z: z + size * toward.z }, [broken(shape)]);
     }

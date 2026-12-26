@@ -31,7 +31,7 @@ export function meetShapes(
       a.z - away * b.z,
       b.x,
       b.z,
-      a.size ** 2 - away ** 2,
+      a.size * a.size - away * away,
     );
   }
   const [x, z] = [b.x - a.x, b.z - a.z];
@@ -43,17 +43,14 @@ export function meetShapes(
     distance < Math.abs(a.size - b.size) - slack
   )
     return [];
-  const along: number = (distance ** 2 + a.size ** 2 -
-    b.size ** 2) /
-    (2 *
-    distance);
+  const along: number = (distance * distance + a.size * a.size - b.size * b.size) / (2 * distance);
   const [nx, nz] = [x / distance, z / distance];
   return beside(
     a.x + along * nx,
     a.z + along * nz,
     nx,
     nz,
-    a.size ** 2 - along ** 2,
+    a.size * a.size - along * along,
   );
 
   /** Both places at a squared distance from a middle, square to a normal. */

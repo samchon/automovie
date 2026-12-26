@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedPose, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigSite, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -125,9 +126,10 @@ describe("The search of a pose", (): void => {
       type: "ball", axis: { x: 0, y: 1, z: 0 }, side: { x: 1, y: 0, z: 0 }, x: freedom, y: freedom, twist: freedom,
       border: { pole: { x: 0, y: 1, z: 0 }, from: { x: 1, y: 0, z: 0 }, rows: border.map(([at, most]) => ({ at, most })) },
     } }]);
+    const { sin, cos, hypot } = AutoMovieGeometryMath;
     const pointAt = (at: number, angle: number): readonly [x: number, y: number, z: number] => {
       const [azimuth, polar] = [(at * Math.PI) / 180, (angle * Math.PI) / 180];
-      return [Math.sin(polar) * Math.cos(azimuth), Math.cos(polar), -Math.sin(polar) * Math.sin(azimuth)];
+      return [sin(polar) * cos(azimuth), cos(polar), -sin(polar) * sin(azimuth)];
     };
     const edge = (at: number): readonly [x: number, y: number, z: number] => {
       const row: number = border.filter(([begin]) => begin <= at).length - 1;
@@ -139,11 +141,11 @@ describe("The search of a pose", (): void => {
       const stated: stateBodies.IStated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [wishFrame({ id: "asked", of: { type: "body", body: "hitch", frame: "tip" }, hold: { x, y, z } })] });
       const { pose } = acceptStaged(solvePose({ ...askPose(stated), rounds: 200 }));
       const [turnX, turnY] = pose.bodies[0]!.values;
-      const size: number = Math.hypot(turnX!, turnY!);
-      const share: number = Math.sin((size * Math.PI) / 180) / size;
+      const size: number = hypot(turnX!, turnY!);
+      const share: number = sin((size * Math.PI) / 180) / size;
       // The swing about `+X` leads the axis from `+Y` to `+Z`, and the one about `-Z` leads it to `+X`.
-      const reached: readonly number[] = [turnY! * share, Math.cos((size * Math.PI) / 180), turnX! * share];
-      const away = (one: readonly number[]): number => Math.hypot(one[0]! - x, one[1]! - y, one[2]! - z);
+      const reached: readonly number[] = [turnY! * share, cos((size * Math.PI) / 180), turnX! * share];
+      const away = (one: readonly number[]): number => hypot(one[0]! - x, one[1]! - y, one[2]! - z);
       const nearest: number = Math.min(...Array.from({ length: 3600 }, (_, step) => away(edge(step / 10))));
       const { distance } = stated.staging.staging.tolerance;
       assert.ok(Math.abs(away(reached) - nearest) <= 2 * distance, `${at} degrees: ${away(reached)} in place of ${nearest}`);

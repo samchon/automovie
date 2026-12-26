@@ -59,7 +59,8 @@ export function listTaken(
         Math.abs(seat.position.y) > tolerance.distance || w * w + y * y - x * x - z * z < level
       )
         return [];
-      const yaw: number = Number.isFinite(one.turn) ? AutoMovieGeometryMath.radians(first && !faces ? -one.turn : one.turn) : 0;
+      const turn: number = one.turn ?? 0;
+      const yaw: number = AutoMovieGeometryMath.radians(first && !faces ? -turn : turn);
       const at: IPlanePoint = placeOnGround(first, faces, yaw, one);
       const turned: number = turnAbout(seat.rotation, UP) ?? 0;
       return (readOutline(staging, other, tolerance.distance) ?? []).map((
