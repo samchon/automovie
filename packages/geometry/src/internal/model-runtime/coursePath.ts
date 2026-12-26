@@ -10,6 +10,7 @@ import { prepareAxisAngle } from "../rotation/quaternion";
 import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import type { ICoursePath } from "./ICoursePath";
 import {
+  asinBinary64,
   atan2Binary64,
   cosBinary64,
   hypotBinary64,
@@ -126,8 +127,10 @@ function read(
 
   /**
    * Find symmetric path points `(at - delta, at + delta)` separated by exact chord
-   * length `chordLength`. Straight runs return immediately at `delta = chordLength / 2`;
-   * curved runs bracket and bisect the first crossing of chord length `chordLength`.
+   * length `chordLength`. With both ends on one straight or on one arc the distance has a
+   * closed form. Beside a joint of two pieces the ends lie a little farther along than half the
+   * chord, so Newton steps from there find them. Where the chord does not grow along these
+   * steps, the first crossing of its length is bracketed and bisected.
    */
   function chordEnds(at: number): { readonly back: IOnPath; readonly front: IOnPath } {
     const sample = (pos: number): IOnPath => placeAt(closed ? wrap(pos) : pos);
@@ -144,10 +147,31 @@ function read(
         distance: hypotBinary64(front.x - back.x, front.z - back.z),
       };
     };
+    const middle: number = closed ? wrap(at) : at;
+    const { radius, way: from, length } = pieceAt(middle);
+    if (radius > half) {
+      const delta: number = radius * asinBinary64(half / radius);
+      if (middle - delta >= from && middle + delta <= from + length) return pair(delta);
+    }
     const initial = pair(half);
     if (Math.abs(initial.distance - chordLength) <= chordTolerance) return initial;
     const limit: number = closed ? way / 2 : Math.max(way, Math.abs(at)) + chordLength;
     if (initial.distance > chordLength) return initial;
+
+    let near = initial;
+    let reach: number = half;
+    for (let round: number = 0; round < NEWTON_ROUNDS; ++round) {
+      const { back, front, distance } = near;
+      const [behind, ahead] = [(back.heading * Math.PI) / 180, (front.heading * Math.PI) / 180];
+      // How fast the chord grows as both ends go on along the path.
+      const growth: number = ((front.x - back.x) * (sinBinary64(behind) + sinBinary64(ahead)) +
+        (front.z - back.z) * (cosBinary64(behind) + cosBinary64(ahead))) / distance;
+      if (!(growth > 0)) break;
+      reach += (chordLength - distance) / growth;
+      if (!(reach >= half && reach <= half + fineStep)) break;
+      near = pair(reach);
+      if (Math.abs(near.distance - chordLength) <= chordTolerance) return near;
+    }
 
     let prevDelta: number = half;
     let prevDistance: number = initial.distance;
@@ -185,9 +209,14 @@ function read(
       return placeOn({ ...first!, turn: 0 }, at);
     }
     if (at > way) return placeOn({ way, x, z, heading, turn: 0, length: 1, radius: 0 }, at - way);
-    const next: number = laid.findIndex((one) => one.way > at);
-    const piece: ILaidPiece = laid.at(next === -1 ? -1 : next - 1)!;
+    const piece: ILaidPiece = pieceAt(at);
     return placeOn(piece, at - piece.way);
+  }
+
+  /** The piece on which a way lies, the first or the last one beyond the ends. */
+  function pieceAt(at: number): ILaidPiece {
+    const next: number = laid.findIndex((one) => one.way > at);
+    return laid.at(next === -1 ? -1 : Math.max(0, next - 1))!;
   }
 }
 
@@ -294,6 +323,12 @@ interface ILaidPiece {
  * hundredth of the radius, half a millimetre on a wheel of half a metre across.
  */
 const ARC: number = 7.5;
+
+/**
+ * Greatest number of Newton steps beside a joint. Each squares the share that is left, so a
+ * tenth of the chord falls below its tolerance in four.
+ */
+const NEWTON_ROUNDS: number = 8;
 
 /** Share of its length by which the sizes that an author rounds may keep a closed path from closing. */
 const CLOSES: number = 1e-6;
