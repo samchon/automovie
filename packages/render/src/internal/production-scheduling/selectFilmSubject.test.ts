@@ -28,6 +28,7 @@ import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { filmEffectRecipe } from "../test/engine/filmEffectRecipe";
+import { compileTestProduction } from "../test/engine/compileTestProduction";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { stageTestProduction } from "../test/engine/stageTestProduction";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
@@ -346,7 +347,7 @@ describe("selectFilmSubject", (): void => {
   });
 
   test("lists every event its sequence plays, whatever happens at it, beside the production's own", async (): Promise<void> => {
-    const production = createTestProduction([{
+    const production = compileTestProduction([{
       shot: "yard", start: 1, duration: 2, rate: 2,
       events: [{ id: "before-trim", seconds: 0.5 }, { id: "thunder", seconds: 2 }],
     }]);
@@ -377,7 +378,7 @@ describe("selectFilmSubject", (): void => {
       second: 2, statement: { path: ["offer"], passes: [] }, kind: "begin", bodies: Int32Array.of(0),
       relation: -1, normal: null, point: { x: 1, y: 2, z: 3 }, impulse: null, speed: null,
     };
-    const production = createTestProduction([{
+    const production = compileTestProduction([{
       shot: "handoff", start: 1, duration: 2, rate: 2,
       events: [{ id: "before-trim", seconds: 0.5 }, { id: "offer", seconds: staged.second }],
     }]);
@@ -541,7 +542,7 @@ describe("selectFilmSubject", (): void => {
       film({
         eventSound: true,
         playback: {
-          production: createTestProduction([{ ...source, start: 1, duration: 2, rate: 2 }]),
+          production: compileTestProduction([{ ...source, start: 1, duration: 2, rate: 2 }]),
         },
       }).film,
     ).create();
@@ -566,7 +567,7 @@ describe("selectFilmSubject", (): void => {
       "film",
       film({
         eventSound: true,
-        playback: { production: createTestProduction([{ ...source, duration: 4 }]) },
+        playback: { production: compileTestProduction([{ ...source, duration: 4 }]) },
       }).film,
     ).create();
     try {

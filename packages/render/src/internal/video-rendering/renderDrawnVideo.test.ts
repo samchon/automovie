@@ -1,5 +1,5 @@
 import { productionSchedule } from "../production-scheduling/productionSchedule";
-import { createTestProduction } from "../test/engine/createTestProduction";
+import { compileTestProduction } from "../test/engine/compileTestProduction";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { setImmediate } from "node:timers/promises";
@@ -135,7 +135,7 @@ describe("renderDrawnVideo", (): void => {
   test("draws the same whole-frame opening that its delivered cut records", async (): Promise<void> => {
     const fps: number = 24000 / 1001;
     for (const played of [9 / fps, 9009 / 24000]) {
-      const schedule = productionSchedule(createTestProduction([
+      const schedule = productionSchedule(compileTestProduction([
         { shot: "a", duration: played }, { shot: "b", duration: 7 / fps },
       ], { numerator: 24000, denominator: 1001 }));
       const runtime: number = schedule.terminal;
@@ -780,7 +780,7 @@ describe("renderDrawnVideo", (): void => {
     const cut: IAutoMovieCaptureSubject = {
       ...SUBJECT,
       durationSeconds: 1,
-      schedule: productionSchedule(createTestProduction([
+      schedule: productionSchedule(compileTestProduction([
         { shot: "a", duration: 0.5 }, { shot: "b", duration: 0.5 },
       ], 4)),
       cut: {

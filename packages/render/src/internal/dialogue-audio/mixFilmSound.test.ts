@@ -1,4 +1,4 @@
-import { createTestProduction } from "../test/engine/createTestProduction";
+import { compileTestProduction } from "../test/engine/compileTestProduction";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -191,7 +191,7 @@ describe("mixFilmSound", (): void => {
       shot: "knock",
       events: [{ id: "tap", seconds: cut }],
     } as const;
-    const prepared = lowerFilmEventSound(createTestProduction([
+    const prepared = lowerFilmEventSound(compileTestProduction([
       { ...source, duration: cut },
       { ...source, start: cut, duration: 1.001 - cut },
     ], { numerator: 30_000, denominator: 1001 }));

@@ -9,10 +9,10 @@ import type {
 import { describeFrames } from "../capture-guides/describeFrames";
 import { frameSamples } from "./frameSamples";
 import { productionSchedule } from "../production-scheduling/productionSchedule";
-import { createTestProduction } from "../test/engine/createTestProduction";
+import { compileTestProduction } from "../test/engine/compileTestProduction";
 
 function schedule(): IAutoMovieCompilerFilm.ISchedule {
-  return productionSchedule(createTestProduction([
+  return productionSchedule(compileTestProduction([
     { shot: "a", duration: 1 },
     { shot: "b", duration: 0.5, dissolve: 0.5 },
     { shot: "c", duration: 1 },

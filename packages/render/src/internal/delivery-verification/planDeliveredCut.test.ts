@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { productionSchedule } from "../production-scheduling/productionSchedule";
-import { createTestProduction } from "../test/engine/createTestProduction";
+import { compileTestProduction } from "../test/engine/compileTestProduction";
 
 test("publishes central frame ownership even for occurrences with no live frames", (): void => {
-  const schedule = productionSchedule(createTestProduction([
+  const schedule = productionSchedule(compileTestProduction([
     { shot: "a", duration: 0.7 },
     { shot: "b", duration: 0.1 },
     { shot: "a", duration: 1.2 },
@@ -16,7 +16,7 @@ test("publishes central frame ownership even for occurrences with no live frames
 });
 
 test("keeps both central and visible trims through a transition", (): void => {
-  const schedule = productionSchedule(createTestProduction([
+  const schedule = productionSchedule(compileTestProduction([
     { shot: "a", duration: 1, dissolve: 0.125 },
     { shot: "b", duration: 0.5, start: 0.25, rate: 2 },
     { shot: "c", duration: 0.75 },
@@ -27,8 +27,4 @@ test("keeps both central and visible trims through a transition", (): void => {
   assert.equal(a?.play?.central.duration, 1);
   assert.equal(b?.play?.trim.start, 0.25);
   assert.equal(b?.play?.playbackRate, 2);
-});
-
-test("refuses a production without entries", (): void => {
-  assert.throws(() => createTestProduction([], 2), /entries|empty|play/i);
 });

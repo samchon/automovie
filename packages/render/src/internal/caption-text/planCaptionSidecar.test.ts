@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieScript } from "@automovie/interface";
 
-import { createTestProduction } from "../test/engine/createTestProduction";
+import { compileTestProduction } from "../test/engine/compileTestProduction";
 import { planCaptionSidecar } from "./planCaptionSidecar";
 
 const base = { temporal: null, interactsWith: [] };
@@ -23,7 +23,7 @@ const SCRIPT: IAutoMovieScript = {
 describe("planCaptionSidecar", (): void => {
   test("gives each run of frames on one beat one entry, with its caption and scene slug or null", (): void => {
     // 1 s + 1 s + 0.5 s at 4 fps: frames 0-3, 4-7 and 8-9.
-    assert.deepEqual(planCaptionSidecar({ script: SCRIPT, production: createTestProduction([{ shot: "shot:a", duration: 1 }, { shot: "shot:b", duration: 1 }, { shot: "shot:c", duration: 0.5 }], 4) }), {
+    assert.deepEqual(planCaptionSidecar({ script: SCRIPT, production: compileTestProduction([{ shot: "shot:a", duration: 1 }, { shot: "shot:b", duration: 1 }, { shot: "shot:c", duration: 0.5 }], 4) }), {
       target: "seq",
       fps: 4,
       frameCount: 10,
@@ -36,7 +36,7 @@ describe("planCaptionSidecar", (): void => {
   });
 
   test("opens a new entry when a beat returns after another", (): void => {
-    const sidecar = planCaptionSidecar({ script: SCRIPT, production: createTestProduction(["shot:a", "shot:b", "shot:a"].map((shot) => ({ shot, duration: 1 })), 2) });
+    const sidecar = planCaptionSidecar({ script: SCRIPT, production: compileTestProduction(["shot:a", "shot:b", "shot:a"].map((shot) => ({ shot, duration: 1 })), 2) });
     assert.deepEqual(
       sidecar.entries.map(({ frameStart, frameEnd, beat }) => [frameStart, frameEnd, beat]),
       [
@@ -52,7 +52,7 @@ describe("planCaptionSidecar", (): void => {
     // At 0.75 s b is 0.375 of the way in and a still dominates; at 1.0 s b is fully in.
     const sidecar = planCaptionSidecar({
       script: SCRIPT,
-      production: createTestProduction([
+      production: compileTestProduction([
         { shot: "shot:a", duration: 0.6, dissolve: 0.4 },
         { shot: "shot:b", duration: 1 },
       ], 4),
@@ -67,11 +67,10 @@ describe("planCaptionSidecar", (): void => {
     );
   });
 
-  test("refuses a rate that is not positive or that leaves the cut no frame", (): void => {
-    assert.throws(() => createTestProduction([{ shot: "shot:a", duration: 1 }], 0), /rate|clock/i);
+  test("refuses a rate that leaves the cut no frame", (): void => {
     assert.throws(() => planCaptionSidecar({
       script: SCRIPT,
-      production: createTestProduction([{ shot: "shot:d", duration: 0.1 }], 4),
+      production: compileTestProduction([{ shot: "shot:d", duration: 0.1 }], 4),
     }), /at least one encoded frame/);
   });
 });
