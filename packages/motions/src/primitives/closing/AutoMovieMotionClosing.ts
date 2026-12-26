@@ -149,12 +149,16 @@ export namespace AutoMovieMotionClosing {
       return {
         moments: [comes("open", at("begin"), arrives), comes("closed", at("open"), closes), ...moments],
         way: [
-          { type: "meeting", id: "solid", during: during(at("begin"), parts === null ? end : at("end", parts.solid)), a: solids, b: on, law: { type: "solid", depth } },
+          // Members stop at the thing, whose place its own holds decide. Behind the end each stops the other.
+          { type: "meeting", id: "solid", during: during(at("begin"), end), a: solids, b: on, law: { type: "solid", depth, moves: "a" } },
+          ...(parts === null ? [] : [{
+            type: "meeting" as const, id: "apart", during: during(at("end"), at("end", parts.solid)), a: solids, b: on, law: { type: "solid" as const, depth },
+          }]),
           // The meeting applies before the opening pose. Give each member its own
-          // freedoms at entry so an overlapping rest pose can clear the object.
+          // freedoms at entry so an overlapping rest pose can clear the object, which itself stays.
           ...members.map(({ solid, by }: IClose.IMember, index: number): StatementDraft => ({
             ...measured(`enters${index}`, at("begin"), { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, { least: sum({ value: depth, factor: -1 }) }),
-            by,
+            by, roots: [],
           })),
           ...opens.map((
             bend: IAutoMovieMotionBend,
@@ -164,7 +168,7 @@ export namespace AutoMovieMotionClosing {
             { solid, by, later, spread }: IClose.IMember,
             index: number,
           ): StatementDraft => ({
-            type: "goal", id: `closes${index}`, when: during(at("closed", later), opening ?? end), by, approach: { from: at("open") },
+            type: "goal", id: `closes${index}`, when: during(at("closed", later), opening ?? end), by, roots: [], approach: { from: at("open") },
             aim: { type: "measure", measure: { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, within: { most: 0 }, tolerance: spread },
           })),
           ...(parts === null || opening === null ? [] : parts.bends.map((
