@@ -1,0 +1,96 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>Dimension | AutoMovie API</title><meta name="description" content="Documentation for AutoMovie API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">AutoMovie API</a>
+<div id="tsd-toolbar-links"><a href="https://automovie.dev/docs/">Docs</a><a href="https://github.com/samchon/automovie">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/_automovie_archetypes.html">@automovie/archetypes</a></li>
+<li><a href="../modules/_automovie_archetypes.AutoMovieArchetypeCar.html">AutoMovieArchetypeCar</a></li>
+<li><a href="" aria-current="page">Dimension</a></li></ul>
+<h1>Type Alias Dimension</h1></div>
+<div class="tsd-signature"><span class="tsd-kind-type-alias">Dimension</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">CarDimension</span></div>
+<div class="tsd-comment tsd-typography"><p>The free dimensions, metres unless stated; a class lacks those of the parts
+it does not have:</p>
+<ul>
+<li><code>length</code>, <code>width</code>, <code>height</code>, <code>wheelbase</code>: the car's overall sizes.</li>
+<li><code>wheelDiameter</code>: a road wheel with its tyre; <code>tyreWidth</code>: the tyre's
+section width; <code>wheelInset</code>: the hub cap inside the body's side.</li>
+<li><code>frontWheelhouse</code>, <code>rearWheelhouse</code>: a wheelhouse's depth from the body's
+side; <code>wheelClearance</code>: the tread to the wheel arch at full bump.</li>
+<li><code>floorHeight</code>: the cabin floor's height, except a van's; <code>beltHeight</code>: the
+side windows' lower edge, except a pickup's; <code>windowHeight</code>: their
+opening.</li>
+<li><code>bonnetDrop</code>: the bonnet's leading edge below the belt line; <code>bumperTop</code>:
+the front bumper's upper edge.</li>
+<li><code>doorAxle</code>: the front axle to the front door's hinge edge; <code>frontDoor</code>:
+that door's length, except a van's; <code>rearDoorAxle</code>: the rear door's
+trailing edge to the rear axle, in a sedan and a hatchback; <code>rearDoorCut</code>:
+the rear door's edge over the wheel from upright, degrees;
+<code>rearWindowTravel</code>: how far a rear window goes down.</li>
+<li><code>pillarSeat</code>: the front seating reference point ahead of the middle
+pillar, and <code>rearSeatPillar</code>: the rear one ahead of the rear doors'
+trailing edge, in a sedan and a hatchback; <code>rowPitch</code>: from the one to the
+other in a pickup; <code>footwell</code>: from the front one to the firewall.</li>
+<li><code>occupantOffset</code>: the driver's centre line from the car's; <code>footOffset</code>:
+the right foot's from the driver's; <code>footLength</code>: heel to ball of the
+foot.</li>
+<li><code>steeringAft</code>, <code>steeringHeight</code>: the steering wheel's centre behind the
+ball of the foot and above the heel.</li>
+<li><code>latchPull</code>, <code>hornPress</code>, <code>buttonPress</code>, <code>gearSwing</code>, <code>parkingSwing</code>: the
+travels of a cockpit's door latches, horn, start and parking brake
+buttons, gear selector to either side and parking brake lever, the last
+two in degrees.</li>
+<li><code>seatHeight</code>: the seating reference point above the heel's rest, SAE
+J1100's H30; <code>hipAboveSeat</code>: the same point above the cushion, which
+places the cushion of every row.</li>
+<li><code>steeringDiameter</code>: the steering wheel's rim.</li>
+<li><code>steeringAngle</code>: the steering wheel's plane from upright, degrees.</li>
+<li><code>steeringRatio</code>: steering wheel turn over road wheel turn, a ratio.</li>
+<li><code>lockTurns</code>: steering wheel turns from lock to lock, a count.</li>
+<li><code>doorSwing</code>: a side door's widest opening, degrees.</li>
+<li><code>pedalTravel</code>: how far a pedal is pressed.</li>
+<li><code>bonnetSwing</code>: the bonnet's widest opening, degrees.</li>
+<li><code>recline</code>: how far a seat back reclines from its upright setting, degrees.</li>
+<li><code>bumpTravel</code>, <code>droopTravel</code>: each road wheel's suspension travel from
+rest, up toward the chassis and down away from it.</li>
+<li><code>bootSwing</code>: a boot lid's or tailgate's widest opening, degrees; a sedan
+and a hatchback.</li>
+<li><code>sideDoorWidth</code>, <code>sideDoorHeight</code>: a van's sliding door opening;
+<code>sideStep</code>: the step at it, the van's cabin floor; <code>cargoFloor</code>: the
+cargo floor's height; <code>loadLength</code>: the cargo floor's length to the
+bulkhead.</li>
+<li><code>bedLength</code>, <code>bedWidth</code>, <code>bedDepth</code>, <code>bedFloor</code>: a pickup bed's floor
+length, inside width and depth, and its floor's height; its rail, at the
+floor's height plus its depth, is the pickup's belt line.</li>
+<li><code>frontOverhang</code>: the front of the car to the front wheels' centre, which
+the author states where no model's source gives it.</li>
+<li><code>mass</code>: kerb mass, kilograms.</li>
+</ul>
+<p>The sizes of the body and cabin from <code>wheelInset</code> to <code>parkingSwing</code> take a
+reference where the author states none: the measures of one sedan that
+<code>BELT</code>, <code>DOOR_SPAN</code> and the constants beside them name, and estimated ones.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/vehicles/land/AutoMovieArchetypeCar.ts#L386">archetypes/src/models/vehicles/land/AutoMovieArchetypeCar.ts:386</a></li></ul></aside></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://automovie.dev/docs/" class="tsd-nav-link">Docs</a><a href="https://github.com/samchon/automovie" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../index.html">AutoMovie API</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer></footer>
+<div class="overlay"></div></body></html>

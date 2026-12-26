@@ -1,0 +1,274 @@
+import type {
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { proveClearance } from "../internal/clearance/proveClearance";
+import type { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
+
+/** Prove how near solids come to each other over a time or over a range of joints. */
+export namespace AutoMoviePhysicsClearanceProof {
+  /** What is asked. */
+  export interface IProps {
+    /** The solids. */
+    readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
+
+    /** The pairs. */
+    readonly pairs: readonly (IPair | IMeasured)[];
+
+    /**
+     * One range for each parameter of the pose: seconds, or radians and metres of
+     * joints.
+     */
+    readonly domain: readonly IRange[];
+
+    /**
+     * Place all links at one point of the domain: x, y, z in metres and x, y, z, w
+     * of the attitude for each link, in the world. The same point always gives the
+     * same numbers.
+     */
+    readonly place: Place;
+
+    /**
+     * Bound the motion of all links against their parents between two points of the
+     * domain, three numbers for each link: the metres of its slides, the radians of
+     * its turns, and the greatest distance in metres from its origin to the point
+     * about which it turns. Infinity where no bound is known. With several parameters
+     * the slides and turns of a link are sums of what each parameter does alone.
+     */
+    readonly vary: Vary;
+
+    /**
+     * Bound how all links move against their parents between two seconds, four numbers
+     * for each link: greatest speed and acceleration of its slides, metres, and of its
+     * turns, radians. The second derivative of a rotation is at most its turning
+     * acceleration and the square of its turning speed together. It makes a close
+     * passage cheaper. Only with one parameter that is time. Absent, `vary` alone
+     * counts.
+     */
+    readonly bend?: Bend;
+
+    /**
+     * Whether no admitted pose lies in a part of the domain, given by its least and its
+     * greatest corner, such as one in which a sum of joints leaves its range. It is
+     * dropped then. Absent, every point of the domain is admitted.
+     */
+    readonly empty?: Empty;
+
+    /**
+     * Distances that are 0 in every admitted pose, such as the two ends of a loop. One
+     * counts as closed within a tenth of the slack. A part of the domain in which one of
+     * them cannot come that near to 0 is dropped, and a pose is a breach only when it
+     * misses its gap by that tenth more than the slack. Absent, none.
+     */
+    readonly closed?: readonly IMeasured[];
+
+    /**
+     * Move a point of the domain to a near one at which every distance of `closed` is
+     * closed, as far as it can. Hardly any point is one by chance, so a breach that is admitted is
+     * looked for by this alone. The poses that it places are not counted here. Absent, only
+     * the middles of the parts are read.
+     */
+    readonly close?: Close;
+
+    /**
+     * Metres by which a proof may leave a pair short of its gap.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly slack: number;
+
+    /** Width of each parameter below which the end of a breach is not refined. */
+    readonly resolution: Float64Array;
+
+    /** Whether a pair stops at its first breach. Only with one parameter. */
+    readonly until: "first" | "whole";
+
+    /**
+     * Greatest number of poses that are placed.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly most: number;
+  }
+
+  /** Write the places of all links at one point of the domain. */
+  export type Place = (at: Float64Array, out: Float64Array) => void;
+
+  /** Write a bound of the motion of all links between two points of the domain. */
+  export type Vary = (
+    from: Float64Array,
+    to: Float64Array,
+    out: Float64Array,
+  ) => void;
+
+  /** Write a bound of the rates of all links between two seconds. */
+  export type Bend = (from: number, to: number, out: Float64Array) => void;
+
+  /** Tell whether a part of the domain holds no admitted pose. */
+  export type Empty = (from: Float64Array, to: Float64Array) => boolean;
+
+  /** Give a near point of the domain at which no closed distance is above `open` metres. */
+  export type Close = (at: Float64Array, open: number) => Float64Array;
+
+  /** Read a distance in metres from the places of all links. */
+  export type Read = (places: Float64Array) => number;
+
+  /** The least and the greatest value of a parameter. */
+  export interface IRange {
+    /** Least value. */
+    readonly from: number;
+
+    /** Greatest value. */
+    readonly to: number;
+  }
+
+  /** What two links keep to each other. */
+  export interface IPair {
+    /** `inside`: the solids of `a` stay inside those of `b`. */
+    readonly type: "apart" | "inside";
+
+    /** Number of one link. */
+    readonly a: number;
+
+    /** Number of the other link. */
+    readonly b: number;
+
+    /** Metres. A negative number admits that depth. */
+    readonly gap: number;
+  }
+
+  /** Two links whose distance is worked out by a function of their places. */
+  export interface IMeasured {
+    /** The variant. */
+    readonly type: "measured";
+
+    /** Number of one link. */
+    readonly a: number;
+
+    /** Number of the other link. */
+    readonly b: number;
+
+    /** Metres. A negative number admits that depth. */
+    readonly gap: number;
+
+    /** A ball in the frame of `a` that holds every point which is read. */
+    readonly ballA: IBall;
+
+    /** The same in the frame of `b`. */
+    readonly ballB: IBall;
+
+    /**
+     * Metres between them, from the places of all links as `place` writes them. It
+     * changes by no more than the points of both balls move.
+     */
+    readonly read: Read;
+  }
+
+  /** A ball in the frame of a link. */
+  export interface IBall {
+    /** Its centre, metres. */
+    readonly centre: IAutoMovieVector3;
+
+    /**
+     * Its radius, metres.
+     *
+     * @minimum 0
+     */
+    readonly radius: number;
+  }
+
+  /** What is known of one pair. */
+  export interface IAnswer {
+    /** Number of the pair. */
+    readonly pair: number;
+
+    /**
+     * - `clear`: proven to keep its gap less the slack everywhere.
+     * - `below`: a pose was found that misses it.
+     * - `undecided`: the poses were used up before either was known, or no pose of the
+     *   domain was admitted.
+     * - `untested`: no bound of the motion or no distance of these solids exists.
+     */
+    readonly type: "clear" | "below" | "undecided" | "untested";
+
+    /** Proven least distance over the domain, metres. Negative infinity if unknown. */
+    readonly least: number;
+
+    /**
+     * Everything that was not proven, in rising order. Empty when clear, and when no
+     * pose of the domain was admitted.
+     */
+    readonly spans: readonly ISpan[];
+
+    /**
+     * Why it was not tested or not decided. When it is `clear`, whether that may speak of no
+     * pose at all: no admitted one was found, and none is ruled out as finely as
+     * `resolution` tells. Else `null`.
+     */
+    readonly reason: string | null;
+  }
+
+  /** A part of the domain in which the gap is not proven. */
+  export interface ISpan {
+    /** The least corner of it. */
+    readonly from: Float64Array;
+
+    /** The greatest corner of it. */
+    readonly to: Float64Array;
+
+    /** The deepest breach that was read, or `null` when none was found. */
+    readonly worst: IWorst | null;
+  }
+
+  /** One pose that misses the gap. */
+  export interface IWorst {
+    /** The point of the domain. */
+    readonly at: Float64Array;
+
+    /** Metres, negative for a depth. */
+    readonly distance: number;
+
+    /** Nearest point of `a`, or its deepest one, in the world. */
+    readonly pointA: IAutoMovieVector3;
+
+    /** The same of `b`. */
+    readonly pointB: IAutoMovieVector3;
+
+    /** Unit direction from `a` to `b` in which they part soonest. */
+    readonly normal: IAutoMovieVector3;
+  }
+
+  /**
+   * Prove the gap of each pair, or say where it is missed or not known.
+   *
+   * Two surfaces come no nearer to each other than the motion of their points
+   * allows. So the distances at two poses and a bound of the motion between them
+   * prove every pose in between. Where that is not enough, it halves. A thing that
+   * is thinner than any step between two pictures is therefore not passed through,
+   * and nothing is called clear because it was only looked at.
+   *
+   * The motion is taken from the last link that carries both, so two parts of one
+   * body that moves as a whole cost nothing. One rule serves a film, where the
+   * parameter is time, and a mechanism, where the parameters are its joints.
+   *
+   * How deep a solid lies in a surface of triangles at most is read from the way that
+   * leads it out. Where a shorter way exists than the one its deepest corner tells, or
+   * where a ground leaves its triangles by more than the slack, a gap that admits just
+   * this depth may end undecided.
+   *
+   * Where distances have to be 0, a part is divided for whatever tells sooner, the pair or
+   * such a distance. Where no pose at all is admitted, no pair is called clear. Where that
+   * stays open as finely as `resolution` tells, a clear pair says so in its `reason`.
+   *
+   * It moves nothing. Answers stand in the order of the pairs. The cost grows with
+   * the pairs that are near each other and with the logarithm of the slack, and
+   * not with the length of time in which they are far apart.
+   */
+  export function prove(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]> {
+    return proveClearance(props);
+  }
+}

@@ -1,0 +1,431 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>IBuild | AutoMovie API</title><meta name="description" content="Documentation for AutoMovie API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">AutoMovie API</a>
+<div id="tsd-toolbar-links"><a href="https://automovie.dev/docs/">Docs</a><a href="https://github.com/samchon/automovie">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/_automovie_archetypes.html">@automovie/archetypes</a></li>
+<li><a href="../modules/_automovie_archetypes.AutoMovieArchetypeCello.html">AutoMovieArchetypeCello</a></li>
+<li><a href="" aria-current="page">IBuild</a></li></ul>
+<h1>Interface IBuild</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>How a cello is made.</p>
+</div></section>
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IBuild</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#boardrise">boardRise</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#bridge">bridge</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBridgeSection.html" class="tsd-signature-type tsd-kind-interface">IBridgeSection</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#bridgechamfer">bridgeChamfer</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#chestcontact">chestContact</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#endbutton">endButton</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#endbuttonbore">endButtonBore</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#endpin">endpin</a><span class="tsd-signature-symbol">:</span> <a href="_automovie_archetypes.AutoMovieArchetypeCello.IEndpin.html" class="tsd-signature-type tsd-kind-interface">IEndpin</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#endpintuck">endpinTuck</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#heelfoot">heelFoot</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#heelmiddle">heelMiddle</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#heeltop">heelTop</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#kneecontact">kneeContact</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#neck">neck</a><span class="tsd-signature-symbol">:</span> <a href="_automovie_archetypes.AutoMovieArchetypeCello.INeck.html" class="tsd-signature-type tsd-kind-interface">INeck</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#neckatnut">neckAtNut</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#neckcontact">neckContact</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#nutlength">nutLength</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#nutrise">nutRise</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#outline">outline</a><span class="tsd-signature-symbol">:</span> <a href="../modules/_automovie_archetypes.AutoMovieArchetypeCello.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieArchetypeCello</a><span class="tsd-signature-symbol">.</span><a href="_automovie_archetypes.AutoMovieArchetypeCello.IOutline.html" class="tsd-signature-type tsd-kind-interface">IOutline</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#pegbox">pegbox</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#pegboxlean">pegboxLean</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#pegboxtip">pegboxTip</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#peghead">pegHead</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#pegheadat">pegHeadAt</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#pegheadbevel">pegHeadBevel</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#pegradius">pegRadius</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#pegreach">pegReach</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#pegs">pegs</a><span class="tsd-signature-symbol">:</span> <a href="../modules/_automovie_archetypes.AutoMovieArchetypeCello.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieArchetypeCello</a><span class="tsd-signature-symbol">.</span><a href="_automovie_archetypes.AutoMovieArchetypeCello.IPegs.html" class="tsd-signature-type tsd-kind-interface">IPegs</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#plate">plate</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#ribs">ribs</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#scrollbeyond">scrollBeyond</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#scrolleyes">scrollEyes</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#scrollsize">scrollSize</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#sectionchamfer">sectionChamfer</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#soundhole">soundHole</a><span class="tsd-signature-symbol">:</span> <a href="../modules/_automovie_archetypes.AutoMovieArchetypeCello.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieArchetypeCello</a><span class="tsd-signature-symbol">.</span><a href="_automovie_archetypes.AutoMovieArchetypeCello.ISoundHole.html" class="tsd-signature-type tsd-kind-interface">ISoundHole</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#soundholecorner">soundHoleCorner</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#stops">stops</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#stringend">stringEnd</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#strings">strings</a><span class="tsd-signature-symbol">:</span> <a href="../modules/_automovie_archetypes.AutoMovieArchetypeCello.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieArchetypeCello</a><span class="tsd-signature-symbol">.</span><a href="_automovie_archetypes.AutoMovieArchetypeCello.IStrings.html" class="tsd-signature-type tsd-kind-interface">IStrings</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#tailgut">tailGut</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#tailgutbend">tailGutBend</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#tailgutend">tailGutEnd</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#tailguttuck">tailGutTuck</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#tailpiece">tailpiece</a><span class="tsd-signature-symbol">:</span> <a href="_automovie_archetypes.AutoMovieArchetypeCello.ITailpiece.html" class="tsd-signature-type tsd-kind-interface">ITailpiece</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
+<section class="tsd-panel tsd-hierarchy" data-refl="93652">
+<h4>Hierarchy (<a href="../hierarchy.html#@automovie/archetypes.AutoMovieArchetypeCello.IBuild">View Summary</a>)</h4>
+<ul class="tsd-hierarchy">
+<li class="tsd-hierarchy-item"><a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html" class="tsd-signature-type tsd-kind-interface">IBowedForm</a>
+<ul class="tsd-hierarchy">
+<li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">IBuild</span></li></ul></li></ul></section><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L226">archetypes/src/models/music/AutoMovieArchetypeCello.ts:226</a></li></ul></aside>
+<section class="tsd-panel-group tsd-index-group">
+<section class="tsd-panel tsd-index-panel">
+<details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h5 class="tsd-index-heading uppercase">Index</h5></summary>
+<div class="tsd-accordion-details">
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="properties">Properties<a href="#properties" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#boardrise" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>board<wbr/>Rise</span></a>
+<a href="#bridge" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>bridge</span></a>
+<a href="#bridgechamfer" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>bridge<wbr/>Chamfer</span></a>
+<a href="#chestcontact" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>chest<wbr/>Contact</span></a>
+<a href="#endbutton" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>end<wbr/>Button</span></a>
+<a href="#endbuttonbore" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>end<wbr/>Button<wbr/>Bore</span></a>
+<a href="#endpin" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>endpin</span></a>
+<a href="#endpintuck" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>endpin<wbr/>Tuck</span></a>
+<a href="#heelfoot" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>heel<wbr/>Foot</span></a>
+<a href="#heelmiddle" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>heel<wbr/>Middle</span></a>
+<a href="#heeltop" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>heel<wbr/>Top</span></a>
+<a href="#kneecontact" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>knee<wbr/>Contact</span></a>
+<a href="#neck" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>neck</span></a>
+<a href="#neckatnut" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>neck<wbr/>At<wbr/>Nut</span></a>
+<a href="#neckcontact" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>neck<wbr/>Contact</span></a>
+<a href="#nutlength" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>nut<wbr/>Length</span></a>
+<a href="#nutrise" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>nut<wbr/>Rise</span></a>
+<a href="#outline" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>outline</span></a>
+<a href="#pegbox" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pegbox</span></a>
+<a href="#pegboxlean" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pegbox<wbr/>Lean</span></a>
+<a href="#pegboxtip" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pegbox<wbr/>Tip</span></a>
+<a href="#peghead" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>peg<wbr/>Head</span></a>
+<a href="#pegheadat" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>peg<wbr/>Head<wbr/>At</span></a>
+<a href="#pegheadbevel" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>peg<wbr/>Head<wbr/>Bevel</span></a>
+<a href="#pegradius" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>peg<wbr/>Radius</span></a>
+<a href="#pegreach" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>peg<wbr/>Reach</span></a>
+<a href="#pegs" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pegs</span></a>
+<a href="#plate" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>plate</span></a>
+<a href="#ribs" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>ribs</span></a>
+<a href="#scrollbeyond" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>scroll<wbr/>Beyond</span></a>
+<a href="#scrolleyes" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>scroll<wbr/>Eyes</span></a>
+<a href="#scrollsize" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>scroll<wbr/>Size</span></a>
+<a href="#sectionchamfer" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>section<wbr/>Chamfer</span></a>
+<a href="#soundhole" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>sound<wbr/>Hole</span></a>
+<a href="#soundholecorner" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>sound<wbr/>Hole<wbr/>Corner</span></a>
+<a href="#stops" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stops</span></a>
+<a href="#stringend" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>string<wbr/>End</span></a>
+<a href="#strings" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>strings</span></a>
+<a href="#tailgut" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>tail<wbr/>Gut</span></a>
+<a href="#tailgutbend" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>tail<wbr/>Gut<wbr/>Bend</span></a>
+<a href="#tailgutend" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>tail<wbr/>Gut<wbr/>End</span></a>
+<a href="#tailguttuck" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>tail<wbr/>Gut<wbr/>Tuck</span></a>
+<a href="#tailpiece" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>tailpiece</span></a>
+</div></section></div></details></section></section>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="boardrise"><span>board<wbr/>Rise</span><a href="#boardrise" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">boardRise</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Height of the board's face over the belly at the nut, of the bridge's.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#boardrise">boardRise</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L148">archetypes/src/models/music/AutoMovieArchetypeCello.ts:148</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="bridge"><span>bridge</span><a href="#bridge" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">bridge</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBridgeSection.html" class="tsd-signature-type tsd-kind-interface">IBridgeSection</a><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-comment tsd-typography"><p>Sections of the bridge from its feet to the strings.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L240">archetypes/src/models/music/AutoMovieArchetypeCello.ts:240</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="bridgechamfer"><span>bridge<wbr/>Chamfer</span><a href="#bridgechamfer" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">bridgeChamfer</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Chamfer of the bridge, of its thickness.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#bridgechamfer">bridgeChamfer</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L181">archetypes/src/models/music/AutoMovieArchetypeCello.ts:181</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="chestcontact"><span>chest<wbr/>Contact</span><a href="#chestcontact" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">chestContact</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span></div>
+<div class="tsd-comment tsd-typography"><p>Width of the chest's contact, of the upper bout, and its height up the body.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L273">archetypes/src/models/music/AutoMovieArchetypeCello.ts:273</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="endbutton"><span>end<wbr/>Button</span><a href="#endbutton" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">endButton</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span></div>
+<div class="tsd-comment tsd-typography"><p>The button that holds the endpin: its length of the body's and its radius in string spacings.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L264">archetypes/src/models/music/AutoMovieArchetypeCello.ts:264</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="endbuttonbore"><span>end<wbr/>Button<wbr/>Bore</span><a href="#endbuttonbore" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">endButtonBore</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Bore of that button, of the pin's diameter.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L267">archetypes/src/models/music/AutoMovieArchetypeCello.ts:267</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="endpin"><span>endpin</span><a href="#endpin" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">endpin</span><span class="tsd-signature-symbol">:</span> <a href="_automovie_archetypes.AutoMovieArchetypeCello.IEndpin.html" class="tsd-signature-type tsd-kind-interface">IEndpin</a></div>
+<div class="tsd-comment tsd-typography"><p>The endpin.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L252">archetypes/src/models/music/AutoMovieArchetypeCello.ts:252</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="endpintuck"><span>endpin<wbr/>Tuck</span><a href="#endpintuck" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">endpinTuck</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>How far the endpin reaches into the body, of the body's length.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L261">archetypes/src/models/music/AutoMovieArchetypeCello.ts:261</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="heelfoot"><span>heel<wbr/>Foot</span><a href="#heelfoot" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">heelFoot</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span></div>
+<div class="tsd-comment tsd-typography"><p>The heel's lower end: its height up the body, half its depth and how far its middle lies before the ribs', the last two of the body's depth.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#heelfoot">heelFoot</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L157">archetypes/src/models/music/AutoMovieArchetypeCello.ts:157</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="heelmiddle"><span>heel<wbr/>Middle</span><a href="#heelmiddle" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">heelMiddle</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span></div>
+<div class="tsd-comment tsd-typography"><p>The heel's middle, likewise, but its height up the neck.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#heelmiddle">heelMiddle</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L160">archetypes/src/models/music/AutoMovieArchetypeCello.ts:160</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="heeltop"><span>heel<wbr/>Top</span><a href="#heeltop" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">heelTop</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Where the heel runs out into the neck, of the neck's length.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#heeltop">heelTop</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L163">archetypes/src/models/music/AutoMovieArchetypeCello.ts:163</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="kneecontact"><span>knee<wbr/>Contact</span><a href="#kneecontact" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">kneeContact</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Length of the knees' and the chest's contacts, of the body's.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L270">archetypes/src/models/music/AutoMovieArchetypeCello.ts:270</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="neck"><span>neck</span><a href="#neck" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">neck</span><span class="tsd-signature-symbol">:</span> <a href="_automovie_archetypes.AutoMovieArchetypeCello.INeck.html" class="tsd-signature-type tsd-kind-interface">INeck</a></div>
+<div class="tsd-comment tsd-typography"><p>The neck and the board on it, in neck widths.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L237">archetypes/src/models/music/AutoMovieArchetypeCello.ts:237</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="neckatnut"><span>neck<wbr/>At<wbr/>Nut</span><a href="#neckatnut" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">neckAtNut</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Width of the neck at the nut, of the board's.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#neckatnut">neckAtNut</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L166">archetypes/src/models/music/AutoMovieArchetypeCello.ts:166</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="neckcontact"><span>neck<wbr/>Contact</span><a href="#neckcontact" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">neckContact</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span></div>
+<div class="tsd-comment tsd-typography"><p>Opening of a hand round the neck, in neck widths, and its length of the neck's.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L276">archetypes/src/models/music/AutoMovieArchetypeCello.ts:276</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="nutlength"><span>nut<wbr/>Length</span><a href="#nutlength" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">nutLength</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Length of the nut along the strings, in neck widths.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#nutlength">nutLength</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L154">archetypes/src/models/music/AutoMovieArchetypeCello.ts:154</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="nutrise"><span>nut<wbr/>Rise</span><a href="#nutrise" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">nutRise</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Height of the nut over the board's face, of the bridge's.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#nutrise">nutRise</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L151">archetypes/src/models/music/AutoMovieArchetypeCello.ts:151</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="outline"><span>outline</span><a href="#outline" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">outline</span><span class="tsd-signature-symbol">:</span> <a href="../modules/_automovie_archetypes.AutoMovieArchetypeCello.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieArchetypeCello</a><span class="tsd-signature-symbol">.</span><a href="_automovie_archetypes.AutoMovieArchetypeCello.IOutline.html" class="tsd-signature-type tsd-kind-interface">IOutline</a></div>
+<div class="tsd-comment tsd-typography"><p>The body's outline between its widths.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L228">archetypes/src/models/music/AutoMovieArchetypeCello.ts:228</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="pegbox"><span>pegbox</span><a href="#pegbox" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">pegbox</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Length of the pegbox, of the neck's.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L255">archetypes/src/models/music/AutoMovieArchetypeCello.ts:255</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="pegboxlean"><span>pegbox<wbr/>Lean</span><a href="#pegboxlean" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">pegboxLean</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>How far the pegbox leans back, of its length.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L258">archetypes/src/models/music/AutoMovieArchetypeCello.ts:258</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="pegboxtip"><span>pegbox<wbr/>Tip</span><a href="#pegboxtip" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">pegboxTip</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span></div>
+<div class="tsd-comment tsd-typography"><p>Width and depth of the pegbox at the scroll, in neck widths.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#pegboxtip">pegboxTip</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L169">archetypes/src/models/music/AutoMovieArchetypeCello.ts:169</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="peghead"><span>peg<wbr/>Head</span><a href="#peghead" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">pegHead</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span></div>
+<div class="tsd-comment tsd-typography"><p>Length along the peg, breadth and thickness of a peg's head, in neck widths.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#peghead">pegHead</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L208">archetypes/src/models/music/AutoMovieArchetypeCello.ts:208</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="pegheadat"><span>peg<wbr/>Head<wbr/>At</span><a href="#pegheadat" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">pegHeadAt</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Where a peg's head has its middle, in neck widths from the pegbox's.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#pegheadat">pegHeadAt</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L214">archetypes/src/models/music/AutoMovieArchetypeCello.ts:214</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="pegheadbevel"><span>peg<wbr/>Head<wbr/>Bevel</span><a href="#pegheadbevel" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">pegHeadBevel</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Bevel of a peg's head, in neck widths.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#pegheadbevel">pegHeadBevel</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L211">archetypes/src/models/music/AutoMovieArchetypeCello.ts:211</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="pegradius"><span>peg<wbr/>Radius</span><a href="#pegradius" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">pegRadius</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Radius of a peg, in neck widths.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#pegradius">pegRadius</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L202">archetypes/src/models/music/AutoMovieArchetypeCello.ts:202</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="pegreach"><span>peg<wbr/>Reach</span><a href="#pegreach" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">pegReach</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span></div>
+<div class="tsd-comment tsd-typography"><p>How far a peg reaches from the pegbox's middle, away from its head and toward it, in neck widths.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#pegreach">pegReach</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L205">archetypes/src/models/music/AutoMovieArchetypeCello.ts:205</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="pegs"><span>pegs</span><a href="#pegs" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">pegs</span><span class="tsd-signature-symbol">:</span> <a href="../modules/_automovie_archetypes.AutoMovieArchetypeCello.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieArchetypeCello</a><span class="tsd-signature-symbol">.</span><a href="_automovie_archetypes.AutoMovieArchetypeCello.IPegs.html" class="tsd-signature-type tsd-kind-interface">IPegs</a></div>
+<div class="tsd-comment tsd-typography"><p>The pegs.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L249">archetypes/src/models/music/AutoMovieArchetypeCello.ts:249</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="plate"><span>plate</span><a href="#plate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">plate</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Thickness of back and belly, of the body's depth.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L231">archetypes/src/models/music/AutoMovieArchetypeCello.ts:231</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="ribs"><span>ribs</span><a href="#ribs" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">ribs</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span></div>
+<div class="tsd-comment tsd-typography"><p>Outside and inside of the ribs, of the plates' outline.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#ribs">ribs</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L142">archetypes/src/models/music/AutoMovieArchetypeCello.ts:142</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="scrollbeyond"><span>scroll<wbr/>Beyond</span><a href="#scrollbeyond" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">scrollBeyond</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>How far the scroll's middle lies beyond the pegbox, in neck widths.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#scrollbeyond">scrollBeyond</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L172">archetypes/src/models/music/AutoMovieArchetypeCello.ts:172</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="scrolleyes"><span>scroll<wbr/>Eyes</span><a href="#scrolleyes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">scrollEyes</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span></div>
+<div class="tsd-comment tsd-typography"><p>Radius of the scroll's eyes and the width over them, in neck widths.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#scrolleyes">scrollEyes</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L178">archetypes/src/models/music/AutoMovieArchetypeCello.ts:178</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="scrollsize"><span>scroll<wbr/>Size</span><a href="#scrollsize" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">scrollSize</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span></div>
+<div class="tsd-comment tsd-typography"><p>Radius and width of the scroll, in neck widths.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#scrollsize">scrollSize</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L175">archetypes/src/models/music/AutoMovieArchetypeCello.ts:175</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="sectionchamfer"><span>section<wbr/>Chamfer</span><a href="#sectionchamfer" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">sectionChamfer</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Chamfer of the neck's, the pegbox's and the tailpiece's sections, of half their depth.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#sectionchamfer">sectionChamfer</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L145">archetypes/src/models/music/AutoMovieArchetypeCello.ts:145</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="soundhole"><span>sound<wbr/>Hole</span><a href="#soundhole" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">soundHole</span><span class="tsd-signature-symbol">:</span> <a href="../modules/_automovie_archetypes.AutoMovieArchetypeCello.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieArchetypeCello</a><span class="tsd-signature-symbol">.</span><a href="_automovie_archetypes.AutoMovieArchetypeCello.ISoundHole.html" class="tsd-signature-type tsd-kind-interface">ISoundHole</a></div>
+<div class="tsd-comment tsd-typography"><p>The two holes in the belly.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L234">archetypes/src/models/music/AutoMovieArchetypeCello.ts:234</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="soundholecorner"><span>sound<wbr/>Hole<wbr/>Corner</span><a href="#soundholecorner" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">soundHoleCorner</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Radius of a sound hole's ends, of its width.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#soundholecorner">soundHoleCorner</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L184">archetypes/src/models/music/AutoMovieArchetypeCello.ts:184</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="stops"><span>stops</span><a href="#stops" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">stops</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>How many semitones above the open string have their place on each string. A
+place beyond the fingerboard's end has no board under it.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#stops">stops</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L222">archetypes/src/models/music/AutoMovieArchetypeCello.ts:222</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="stringend"><span>string<wbr/>End</span><a href="#stringend" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">stringEnd</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Height at which a string ends over its peg's middle, in neck widths.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#stringend">stringEnd</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L199">archetypes/src/models/music/AutoMovieArchetypeCello.ts:199</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="strings"><span>strings</span><a href="#strings" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">strings</span><span class="tsd-signature-symbol">:</span> <a href="../modules/_automovie_archetypes.AutoMovieArchetypeCello.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieArchetypeCello</a><span class="tsd-signature-symbol">.</span><a href="_automovie_archetypes.AutoMovieArchetypeCello.IStrings.html" class="tsd-signature-type tsd-kind-interface">IStrings</a></div>
+<div class="tsd-comment tsd-typography"><p>The strings, in string spacings.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L246">archetypes/src/models/music/AutoMovieArchetypeCello.ts:246</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="tailgut"><span>tail<wbr/>Gut</span><a href="#tailgut" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">tailGut</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Thickness of the tail gut, of a string's.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#tailgut">tailGut</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L187">archetypes/src/models/music/AutoMovieArchetypeCello.ts:187</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="tailgutbend"><span>tail<wbr/>Gut<wbr/>Bend</span><a href="#tailgutbend" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">tailGutBend</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span></div>
+<div class="tsd-comment tsd-typography"><p>Where the gut bends over the lower end: how far below it, of the body's length, and how high, of the way from the ribs' middle to the belly.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#tailgutbend">tailGutBend</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L193">archetypes/src/models/music/AutoMovieArchetypeCello.ts:193</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="tailgutend"><span>tail<wbr/>Gut<wbr/>End</span><a href="#tailgutend" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">tailGutEnd</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>How far below the lower end the gut ends, of the body's length.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#tailgutend">tailGutEnd</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L196">archetypes/src/models/music/AutoMovieArchetypeCello.ts:196</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="tailguttuck"><span>tail<wbr/>Gut<wbr/>Tuck</span><a href="#tailguttuck" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">tailGutTuck</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>How far the gut reaches into the tailpiece, and a string into its upper end, of the body's length.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html">IBowedForm</a>.<a href="_automovie_archetypes.AutoMovieArchetypeCello.IBowedForm.html#tailguttuck">tailGutTuck</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L190">archetypes/src/models/music/AutoMovieArchetypeCello.ts:190</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="tailpiece"><span>tailpiece</span><a href="#tailpiece" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">tailpiece</span><span class="tsd-signature-symbol">:</span> <a href="_automovie_archetypes.AutoMovieArchetypeCello.ITailpiece.html" class="tsd-signature-type tsd-kind-interface">ITailpiece</a></div>
+<div class="tsd-comment tsd-typography"><p>The tailpiece's two ends.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/music/AutoMovieArchetypeCello.ts#L243">archetypes/src/models/music/AutoMovieArchetypeCello.ts:243</a></li></ul></aside></section></section></details></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details">
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
+<div><a href="#boardrise" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>board<wbr/>Rise</span></a><a href="#bridge"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>bridge</span></a><a href="#bridgechamfer" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>bridge<wbr/>Chamfer</span></a><a href="#chestcontact"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>chest<wbr/>Contact</span></a><a href="#endbutton"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>end<wbr/>Button</span></a><a href="#endbuttonbore"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>end<wbr/>Button<wbr/>Bore</span></a><a href="#endpin"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>endpin</span></a><a href="#endpintuck"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>endpin<wbr/>Tuck</span></a><a href="#heelfoot" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>heel<wbr/>Foot</span></a><a href="#heelmiddle" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>heel<wbr/>Middle</span></a><a href="#heeltop" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>heel<wbr/>Top</span></a><a href="#kneecontact"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>knee<wbr/>Contact</span></a><a href="#neck"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>neck</span></a><a href="#neckatnut" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>neck<wbr/>At<wbr/>Nut</span></a><a href="#neckcontact"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>neck<wbr/>Contact</span></a><a href="#nutlength" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>nut<wbr/>Length</span></a><a href="#nutrise" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>nut<wbr/>Rise</span></a><a href="#outline"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>outline</span></a><a href="#pegbox"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pegbox</span></a><a href="#pegboxlean"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pegbox<wbr/>Lean</span></a><a href="#pegboxtip" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pegbox<wbr/>Tip</span></a><a href="#peghead" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>peg<wbr/>Head</span></a><a href="#pegheadat" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>peg<wbr/>Head<wbr/>At</span></a><a href="#pegheadbevel" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>peg<wbr/>Head<wbr/>Bevel</span></a><a href="#pegradius" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>peg<wbr/>Radius</span></a><a href="#pegreach" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>peg<wbr/>Reach</span></a><a href="#pegs"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pegs</span></a><a href="#plate"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>plate</span></a><a href="#ribs" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>ribs</span></a><a href="#scrollbeyond" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>scroll<wbr/>Beyond</span></a><a href="#scrolleyes" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>scroll<wbr/>Eyes</span></a><a href="#scrollsize" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>scroll<wbr/>Size</span></a><a href="#sectionchamfer" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>section<wbr/>Chamfer</span></a><a href="#soundhole"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>sound<wbr/>Hole</span></a><a href="#soundholecorner" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>sound<wbr/>Hole<wbr/>Corner</span></a><a href="#stops" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stops</span></a><a href="#stringend" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>string<wbr/>End</span></a><a href="#strings"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>strings</span></a><a href="#tailgut" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>tail<wbr/>Gut</span></a><a href="#tailgutbend" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>tail<wbr/>Gut<wbr/>Bend</span></a><a href="#tailgutend" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>tail<wbr/>Gut<wbr/>End</span></a><a href="#tailguttuck" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>tail<wbr/>Gut<wbr/>Tuck</span></a><a href="#tailpiece"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>tailpiece</span></a></div></details></div></details></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://automovie.dev/docs/" class="tsd-nav-link">Docs</a><a href="https://github.com/samchon/automovie" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../index.html">AutoMovie API</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer></footer>
+<div class="overlay"></div></body></html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>order | AutoMovie API</title><meta name="description" content="Documentation for AutoMovie API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">AutoMovie API</a>
+<div id="tsd-toolbar-links"><a href="https://automovie.dev/docs/">Docs</a><a href="https://github.com/samchon/automovie">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/_automovie_kinematics.html">@automovie/kinematics</a></li>
+<li><a href="../modules/_automovie_kinematics.AutoMovieKinematicsStretchOrder.html">AutoMovieKinematicsStretchOrder</a></li>
+<li><a href="" aria-current="page">order</a></li></ul>
+<h1>Function order</h1></div>
+<section class="tsd-panel">
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="order"><span class="tsd-kind-call-signature">order</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">props</span><span class="tsd-signature-symbol">:</span> <a href="../modules/_automovie_kinematics.AutoMovieKinematicsStretchOrder.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieKinematicsStretchOrder</a><span class="tsd-signature-symbol">.</span><a href="../interfaces/_automovie_kinematics.AutoMovieKinematicsStretchOrder.IProps.html" class="tsd-signature-type tsd-kind-interface">IProps</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../types/_automovie_interface.IAutoMovieStagingResult.html" class="tsd-signature-type tsd-kind-type-alias">IAutoMovieStagingResult</a><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-keyword">readonly</span> <a href="../modules/_automovie_kinematics.AutoMovieKinematicsStretchOrder.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieKinematicsStretchOrder</a><span class="tsd-signature-symbol">.</span><a href="../interfaces/_automovie_kinematics.AutoMovieKinematicsStretchOrder.IStep.html" class="tsd-signature-type tsd-kind-interface">IStep</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#order" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Cut the time of the bodies where they wait for each other, and order the pieces.</p>
+<p>Three cases cover all:</p>
+<ul>
+<li>A body that goes to a target which does not depend on it comes second. The
+target's whole movement is finished first, and neither of them is cut.</li>
+<li>Bodies that read each other only while each reads the other are one step.
+Their poses there are one solve, nobody is first, and they stay whole.</li>
+<li>Bodies that depend on each other at different moments follow the time. What
+is read becomes a fixed place and speed of the body that was read, and
+nothing later moves it. No stretch waits for one that ends later than itself.</li>
+</ul>
+<p>So nothing is repeated until two bodies agree. What a contact does to a body
+begins behind its moment, and only that stretch waits for the other body.
+What is not finished when it is read is read from its base. A value that is
+kept from a later moment is no reading here, because it is found before all
+movements.</p>
+<p>A body that goes to a contact in <code>open</code> waits for its target up to <code>to</code>, because
+the second is found from the whole movement of the target until then. What hangs on
+the contact waits for the body that goes there. A wait that would close a ring is
+left out. The order is asked again when the second is found.</p>
+<p>Loose things that are run together are ordered as one body is: they read their
+leaders over their whole life. When a leader reads them at the same time, both are
+in one step.</p>
+<p>Behind <code>begin</code> only what is left is ordered. What a body reads there or before is
+finished and is waited for by nobody. A body that exists already goes on from that
+moment, and one that begins at it is new.</p>
+<p>It rests on names, joints and moments alone and is known before any base is
+laid. Every body is covered over the time in which it exists behind <code>begin</code>. It has
+no refusal. The cost grows with the readings between bodies.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">props</span>: <a href="../modules/_automovie_kinematics.AutoMovieKinematicsStretchOrder.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieKinematicsStretchOrder</a><span class="tsd-signature-symbol">.</span><a href="../interfaces/_automovie_kinematics.AutoMovieKinematicsStretchOrder.IProps.html" class="tsd-signature-type tsd-kind-interface">IProps</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../types/_automovie_interface.IAutoMovieStagingResult.html" class="tsd-signature-type tsd-kind-type-alias">IAutoMovieStagingResult</a><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-keyword">readonly</span> <a href="../modules/_automovie_kinematics.AutoMovieKinematicsStretchOrder.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieKinematicsStretchOrder</a><span class="tsd-signature-symbol">.</span><a href="../interfaces/_automovie_kinematics.AutoMovieKinematicsStretchOrder.IStep.html" class="tsd-signature-type tsd-kind-interface">IStep</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/kinematics/src/services/AutoMovieKinematicsStretchOrder.ts#L141">kinematics/src/services/AutoMovieKinematicsStretchOrder.ts:141</a></li></ul></aside></div></li></ul></section></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://automovie.dev/docs/" class="tsd-nav-link">Docs</a><a href="https://github.com/samchon/automovie" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../index.html">AutoMovie API</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer></footer>
+<div class="overlay"></div></body></html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>IAutoMovieStagingBase | AutoMovie API</title><meta name="description" content="Documentation for AutoMovie API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">AutoMovie API</a>
+<div id="tsd-toolbar-links"><a href="https://automovie.dev/docs/">Docs</a><a href="https://github.com/samchon/automovie">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/_automovie_interface.html">@automovie/interface</a></li>
+<li><a href="" aria-current="page">IAutoMovieStagingBase</a></li></ul>
+<h1>Interface IAutoMovieStagingBase</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>A movement of one body from which everything else departs as little as it can.</p>
+<p>It is played as it stands wherever nothing speaks against it. Where a
+relation, a goal, a range, the balance or the clearance does not hold on it,
+only those moments and only the coordinates concerned are solved, and the
+answer nearest to the base is taken. The played motion is the base plus these
+corrections, and the report states how far each of them goes.</p>
+<p>A base has no rank. Every wish is stronger, and the base decides all freedom
+that they leave. A coordinate that no base names there keeps the value that it had:
+that of the start of its body, or that at which it came to rest behind the base before.
+Without any base a staging is solved from its wishes alone, by the same rules.</p>
+<p>Keys stand at declared moments, so a base inside a cycle repeats with it and
+stretches with its period. Two bases may follow each other or name different
+coordinates. Where two name one coordinate at one time and the later one does not
+take over by <code>ramp</code>, the one that stands first in the text counts, and a finding
+names the other. An addition lies on top of the base before anything is corrected.</p>
+</div></section>
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IAutoMovieStagingBase</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#body">body</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#correction">correction</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieStagingBaseCorrection.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieStagingBaseCorrection</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#during">during</a><span class="tsd-signature-symbol">:</span> <a href="_automovie_interface.IAutoMovieStagingInterval.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieStagingInterval</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#id">id</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#keys">keys</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../modules/_automovie_interface.IAutoMovieStagingKeys.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieStagingKeys</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieStagingKeys.IKey.html" class="tsd-signature-type tsd-kind-interface">IKey</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#location">location</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieCompilerLocation.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieCompilerLocation</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#pace">pace</a><span class="tsd-signature-symbol">:</span> <a href="../types/_automovie_interface.IAutoMovieStagingPace.html" class="tsd-signature-type tsd-kind-type-alias">IAutoMovieStagingPace</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#ramp">ramp</a><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.IAutoMovieInstantReference.html" class="tsd-signature-type tsd-kind-type-alias">IAutoMovieInstantReference</a> <span class="tsd-signature-symbol">|</span> <a href="../types/_automovie_interface.IAutoMovieStagingNumber.html" class="tsd-signature-type tsd-kind-type-alias">IAutoMovieStagingNumber</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#root">root</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieStagingBaseRoot.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieStagingBaseRoot</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#symmetry">symmetry</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#type">type</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;base&quot;</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
+<section class="tsd-panel tsd-hierarchy" data-refl="160504">
+<h4>Hierarchy (<a href="../hierarchy.html#@automovie/interface.IAutoMovieStagingBase">View Summary</a>)</h4>
+<ul class="tsd-hierarchy">
+<li class="tsd-hierarchy-item"><a href="_automovie_interface.IAutoMovieCompilerNode.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieCompilerNode</a>
+<ul class="tsd-hierarchy">
+<li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">IAutoMovieStagingBase</span></li></ul></li></ul></section><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/staging/base/IAutoMovieStagingBase.ts#L30">packages/interface/src/staging/base/IAutoMovieStagingBase.ts:30</a></li></ul></aside>
+<section class="tsd-panel-group tsd-index-group">
+<section class="tsd-panel tsd-index-panel">
+<details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h5 class="tsd-index-heading uppercase">Index</h5></summary>
+<div class="tsd-accordion-details">
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="properties">Properties<a href="#properties" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#body" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>body</span></a>
+<a href="#correction" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>correction?</span></a>
+<a href="#during" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>during</span></a>
+<a href="#id" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>id</span></a>
+<a href="#keys" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>keys</span></a>
+<a href="#location" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>location?</span></a>
+<a href="#pace" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pace</span></a>
+<a href="#ramp" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>ramp?</span></a>
+<a href="#root" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>root?</span></a>
+<a href="#symmetry" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>symmetry?</span></a>
+<a href="#type" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>type</span></a>
+</div></section></div></details></section></section>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="body"><code class="tsd-tag">Readonly</code><span>body</span><a href="#body" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">body</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
+<div class="tsd-comment tsd-typography"><p>The body.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/staging/base/IAutoMovieStagingBase.ts#L35">packages/interface/src/staging/base/IAutoMovieStagingBase.ts:35</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="correction"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>correction</span><a href="#correction" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">correction</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieStagingBaseCorrection.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieStagingBaseCorrection</a></div>
+<div class="tsd-comment tsd-typography"><p>What a correction of this base may do. Absent, the rig alone decides.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/staging/base/IAutoMovieStagingBase.ts#L85">packages/interface/src/staging/base/IAutoMovieStagingBase.ts:85</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="during"><code class="tsd-tag">Readonly</code><span>during</span><a href="#during" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">during</span><span class="tsd-signature-symbol">:</span> <a href="_automovie_interface.IAutoMovieStagingInterval.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieStagingInterval</a></div>
+<div class="tsd-comment tsd-typography"><p>When it counts. Before its first key it keeps that key's values. A coordinate that
+still moves at its end comes to rest behind it, as soon as the rig allows.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/staging/base/IAutoMovieStagingBase.ts#L41">packages/interface/src/staging/base/IAutoMovieStagingBase.ts:41</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="id"><code class="tsd-tag">Readonly</code><span>id</span><a href="#id" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
+<div class="tsd-comment tsd-typography"><p>Stable identifier within the module's collection.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_interface.IAutoMovieCompilerNode.html">IAutoMovieCompilerNode</a>.<a href="_automovie_interface.IAutoMovieCompilerNode.html#id">id</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/compiler/IAutoMovieCompilerNode.ts#L6">packages/interface/src/compiler/IAutoMovieCompilerNode.ts:6</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="keys"><code class="tsd-tag">Readonly</code><span>keys</span><a href="#keys" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">keys</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../modules/_automovie_interface.IAutoMovieStagingKeys.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieStagingKeys</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieStagingKeys.IKey.html" class="tsd-signature-type tsd-kind-interface">IKey</a><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-comment tsd-typography"><p>Values of coordinates at moments. A coordinate that a key does not name is
+joined across that key. Keys of different coordinates may be listed in any order.
+Those of one coordinate follow each other as they are listed, except where their
+distance in time is stated.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/staging/base/IAutoMovieStagingBase.ts#L49">packages/interface/src/staging/base/IAutoMovieStagingBase.ts:49</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="location"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>location</span><a href="#location" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">location</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieCompilerLocation.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieCompilerLocation</a></div>
+<div class="tsd-comment tsd-typography"><p>Authored position, excluded from the physical value's identity. The loaders of a production
+write it. Absent, a finding names the declaration by its path and its id.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_interface.IAutoMovieCompilerNode.html">IAutoMovieCompilerNode</a>.<a href="_automovie_interface.IAutoMovieCompilerNode.html#location">location</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/compiler/IAutoMovieCompilerNode.ts#L12">packages/interface/src/compiler/IAutoMovieCompilerNode.ts:12</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="pace"><code class="tsd-tag">Readonly</code><span>pace</span><a href="#pace" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">pace</span><span class="tsd-signature-symbol">:</span> <a href="../types/_automovie_interface.IAutoMovieStagingPace.html" class="tsd-signature-type tsd-kind-type-alias">IAutoMovieStagingPace</a></div>
+<div class="tsd-comment tsd-typography"><p>How time runs between the keys. A keyed pace joins them by cubics. With an eased
+one whose <code>passes</code> is below 1 a coordinate goes through its last key and runs on
+until that movement is over, at most to the end of <code>during</code>.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/staging/base/IAutoMovieStagingBase.ts#L62">packages/interface/src/staging/base/IAutoMovieStagingBase.ts:62</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="ramp"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>ramp</span><a href="#ramp" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">ramp</span><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.IAutoMovieInstantReference.html" class="tsd-signature-type tsd-kind-type-alias">IAutoMovieInstantReference</a> <span class="tsd-signature-symbol">|</span> <a href="../types/_automovie_interface.IAutoMovieStagingNumber.html" class="tsd-signature-type tsd-kind-type-alias">IAutoMovieStagingNumber</a></div>
+<div class="tsd-comment tsd-typography"><p>How long it takes over from the base before it: seconds from its begin, or the
+moment at which it has done so, such as that of its first key. A moment lies within
+<code>during</code>. If it never comes, the base takes over until its end.</p>
+<p>Values that the <code>start</code> of the body states count as the base before the first one,
+and so does the whole state from which a staging goes on. A coordinate that <code>start</code>
+does not name begins at the first value of the base.</p>
+<p>Absent, 0. A value that then differs by more than the tolerance is a finding, with
+the coordinate, the second and both values. A smaller difference runs out until the
+next key.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-minimum">
+<h4 class="tsd-anchor-link" id="minimum">Minimum<a href="#minimum" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/staging/base/IAutoMovieStagingBase.ts#L82">packages/interface/src/staging/base/IAutoMovieStagingBase.ts:82</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="root"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>root</span><a href="#root" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">root</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieStagingBaseRoot.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieStagingBaseRoot</a></div>
+<div class="tsd-comment tsd-typography"><p>The root link. Absent, a path of the body, its mass or what bears it places
+the root.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/staging/base/IAutoMovieStagingBase.ts#L55">packages/interface/src/staging/base/IAutoMovieStagingBase.ts:55</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="symmetry"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>symmetry</span><a href="#symmetry" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">symmetry</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
+<div class="tsd-comment tsd-typography"><p>Id of a symmetry of the rig through which it is read.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/staging/base/IAutoMovieStagingBase.ts#L65">packages/interface/src/staging/base/IAutoMovieStagingBase.ts:65</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="type"><code class="tsd-tag">Readonly</code><span>type</span><a href="#type" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">type</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;base&quot;</span></div>
+<div class="tsd-comment tsd-typography"><p>The variant.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/staging/base/IAutoMovieStagingBase.ts#L32">packages/interface/src/staging/base/IAutoMovieStagingBase.ts:32</a></li></ul></aside></section></section></details></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details">
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
+<div><a href="#body"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>body</span></a><a href="#correction"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>correction</span></a><a href="#during"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>during</span></a><a href="#id" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>id</span></a><a href="#keys"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>keys</span></a><a href="#location" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>location</span></a><a href="#pace"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pace</span></a><a href="#ramp"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>ramp</span></a><a href="#root"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>root</span></a><a href="#symmetry"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>symmetry</span></a><a href="#type"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>type</span></a></div></details></div></details></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://automovie.dev/docs/" class="tsd-nav-link">Docs</a><a href="https://github.com/samchon/automovie" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../index.html">AutoMovie API</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer></footer>
+<div class="overlay"></div></body></html>

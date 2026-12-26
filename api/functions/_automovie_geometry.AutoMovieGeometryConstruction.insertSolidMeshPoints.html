@@ -1,0 +1,102 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>insertSolidMeshPoints | AutoMovie API</title><meta name="description" content="Documentation for AutoMovie API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">AutoMovie API</a>
+<div id="tsd-toolbar-links"><a href="https://automovie.dev/docs/">Docs</a><a href="https://github.com/samchon/automovie">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/_automovie_geometry.html">@automovie/geometry</a></li>
+<li><a href="../modules/_automovie_geometry.AutoMovieGeometryConstruction.html">AutoMovieGeometryConstruction</a></li>
+<li><a href="" aria-current="page">insertSolidMeshPoints</a></li></ul>
+<h1>Function insertSolidMeshPoints</h1></div>
+<section class="tsd-panel">
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="insertsolidmeshpoints"><span class="tsd-kind-call-signature">insertSolidMeshPoints</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">vertices</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">constraints</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../modules/_automovie_geometry.IAutoMovieSolidMeshConstraints.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieSolidMeshConstraints</a><span class="tsd-signature-symbol">.</span><a href="../interfaces/_automovie_geometry.IAutoMovieSolidMeshConstraints.ISegment.html" class="tsd-signature-type tsd-kind-interface">ISegment</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">triangles</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/_automovie_geometry.IAutoMovieSolidMeshPlan.ITriangle.html" class="tsd-signature-type tsd-kind-interface">ITriangle</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">keeps</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">u</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">v</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">period</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">indexed</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../types/_automovie_interface.IAutoMovieResult.html" class="tsd-signature-type tsd-kind-type-alias">IAutoMovieResult</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/_automovie_geometry.IAutoMovieSolidMeshPlan.ITriangle.html" class="tsd-signature-type tsd-kind-interface">ITriangle</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span> <a href="../types/_automovie_interface.IAutoMovieGeometryError.html" class="tsd-signature-type tsd-kind-type-alias">IAutoMovieGeometryError</a><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">&gt;</span><a href="#insertsolidmeshpoints" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Insert admitted residual grid points by splitting the triangles that
+contain them.</p>
+<p>Each kept point is located by the exact orientation signs of its
+represented chart against every triangle occurrence. A point strictly
+inside one triangle splits it into three; a point exactly on the relative
+interior of a shared unconstrained diagonal splits the two triangles beside
+it into four. This is the insertion step of Lawson's incremental
+triangulation (Lawson 1977, Software for C1 surface interpolation) and of
+Guibas and Stolfi's InsertSite (1985, ACM Transactions on Graphics 4(2));
+de Berg et al. (2008, Computational Geometry, section 9.3) state the same
+two cases. The Delaunay property in the face's metric is restored
+afterwards by the planner's flips (<code>legalizeSolidMesh</code>).</p>
+<p>Each new triangle is a containing triangle's side and the point, so its
+orientation is that side's nonzero location sign. The split is widened to
+Bowyer and Watson's cavity (Bowyer 1981, Computing Dirichlet tessellations;
+Watson 1981, Computing the n-dimensional Delaunay tessellation): across
+each unconstrained side whose neighbour holds the point strictly inside its
+circumcircle, and across each side whose fan triangle would have no
+represented strict centroid, and the point is joined to the cavity's rim.
+A residual grid point can lie on a boundary ear's long diagonal up to the
+rounding of its chart, strictly inside by the exact sign; split alone, it
+left a triangle of three collinear grid points, and a second such point
+across the diagonal made a collinear quadrilateral no flip could open, two
+slivers that turned over on the skin (the nose under the -Z nostril). If a
+thin split's cavity reaches an authored constraint, an open boundary or an
+original point it would remove, the exact split stands and the planner
+reads membership from its constraint-bounded region (regionSolidMesh); a
+strict split stands wherever its cavity cannot be represented.</p>
+<p>An exact predicate is consistent only on one fixed set of represented
+coordinates (Shewchuk 1997, Adaptive precision floating-point arithmetic
+and fast robust geometric predicates), and adding an integer number of
+periods to a phase rounds, so the same three points read in two covers are
+two sets. Every decision of one insertion is therefore read in one cover,
+the inserted point's own: the point keeps its stored phase and each corner
+stands at its lift relative to the point's sheet, a represented phase that
+depends only on the corner and that relative lift. Two triangles that meet
+the point in one sheet thus read their shared side at the same two
+represented points, so the point is on that side in both or in neither.
+Each new triangle is published in that same cover, the point first at lift
+zero, the cover every consumer reads it in: its orientation there is the
+location sign by construction and is not derived again. Locating in each
+triangle's stored cover and rechecking each split in a cover that began at
+the side's first corner read three covers: a grid node on a chord across
+the phase seam stood 2^-52 rad inside the chord in the first and exactly on
+it in the last, and the valid split was refused. The split triangles must
+still span less than half a period in that cover (not exactly half when
+indexed). Constraint vertices are left with the boundary owner. A point on
+a source constraint or an unshared boundary has no authoritative
+subdivision; a point on a vertex, outside the supplied triangles, in more
+than two of them or in incompatible sheets of one diagonal is refused by
+name, with its inserted chart and located triangles, before any result is
+published.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">vertices</span>: <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">&gt;</span></span></li>
+<li><span><span class="tsd-kind-parameter">constraints</span>: <span class="tsd-signature-keyword">readonly</span> <a href="../modules/_automovie_geometry.IAutoMovieSolidMeshConstraints.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieSolidMeshConstraints</a><span class="tsd-signature-symbol">.</span><a href="../interfaces/_automovie_geometry.IAutoMovieSolidMeshConstraints.ISegment.html" class="tsd-signature-type tsd-kind-interface">ISegment</a><span class="tsd-signature-symbol">[]</span></span></li>
+<li><span><span class="tsd-kind-parameter">triangles</span>: <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/_automovie_geometry.IAutoMovieSolidMeshPlan.ITriangle.html" class="tsd-signature-type tsd-kind-interface">ITriangle</a><span class="tsd-signature-symbol">[]</span></span></li>
+<li><span><span class="tsd-kind-parameter">keeps</span>: <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">u</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">v</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">boolean</span></span></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">period</span>: <span class="tsd-signature-type">number</span></span></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">indexed</span>: <span class="tsd-signature-type">boolean</span></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../types/_automovie_interface.IAutoMovieResult.html" class="tsd-signature-type tsd-kind-type-alias">IAutoMovieResult</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/_automovie_geometry.IAutoMovieSolidMeshPlan.ITriangle.html" class="tsd-signature-type tsd-kind-interface">ITriangle</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span> <a href="../types/_automovie_interface.IAutoMovieGeometryError.html" class="tsd-signature-type tsd-kind-type-alias">IAutoMovieGeometryError</a><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/geometry/src/geometry/construction/AutoMovieGeometryConstruction.ts#L870">packages/geometry/src/geometry/construction/AutoMovieGeometryConstruction.ts:870</a></li></ul></aside></div></li></ul></section></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://automovie.dev/docs/" class="tsd-nav-link">Docs</a><a href="https://github.com/samchon/automovie" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../index.html">AutoMovie API</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer></footer>
+<div class="overlay"></div></body></html>

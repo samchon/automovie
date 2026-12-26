@@ -1,0 +1,239 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>AutoMovieRenderFilmResponseStage | AutoMovie API</title><meta name="description" content="Documentation for AutoMovie API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">AutoMovie API</a>
+<div id="tsd-toolbar-links"><a href="https://automovie.dev/docs/">Docs</a><a href="https://github.com/samchon/automovie">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/_automovie_render.html">@automovie/render</a></li>
+<li><a href="" aria-current="page">AutoMovieRenderFilmResponseStage</a></li></ul>
+<h1>Class AutoMovieRenderFilmResponseStage</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>The beauty stage of a directly rendered film: draw a scene's linear light
+into a half-float target and give it a camera's response in one final pass.</p>
+<p><code>draw</code> with optics:</p>
+<ol>
+<li>Renders the scene into a linear half-float target at the drawn raster with
+the renderer's own curve at none and its exposure at one, whatever the
+host set, so <code>IAutoMovieFilmOptics</code> alone decides the response; the
+scene's background, fog, image lighting and shadows draw as they would to
+the canvas;</li>
+<li>With glare kernels and a strength above zero, box-filters a pyramid of the
+frame as deep as the widest kernel needs, blurs each kernel at the level
+<code>AutoMovieRenderFilmResponseStage.planGlare</code> gives it, rows then columns,
+and adds the blurs by weight;</li>
+<li>Draws one full-frame quad into the target the host had set (the canvas for
+the draw host and the inspector) that applies the glare,
+<code>AutoMovieFilmResponse.autoMovieFilmResponseMatrix</code>, the tone curve,
+the sRGB encoding and the grade, and writes the linear frame's depth;</li>
+<li>Draws the display overlays last over that picture, with the scene's depth
+occluding them: every drawn object whose materials all set <code>toneMapped: false</code>, the convention by which inspection colours, marks and witness
+boxes state display colours rather than scene light. They are left out of
+step 1, so under optics they cast no shadow.</li>
+</ol>
+<p>A sampled film's second replaces step 1 with <code>accumulate</code>, once per sub-frame
+sample, and then <code>draw</code> with <code>accumulated: true</code>. A scene carrying a medium
+(<code>applySceneMedia</code>) is marched by <code>applyFilmMediumPass</code> right after each
+linear render, without optics too.</p>
+<p>With <code>alpha</code>, for a picture over a transparent clear, the linear target's
+alpha is the scene's coverage and its colour is associated with it. Every
+step carries it as <code>AutoMovieRenderFilmResponseShaders</code> states: the samples'
+average, the glare and the medium act on associated colour and alpha, and the
+final pass gives exposure, white balance, the tone curve, the encoding and
+the grade to straight colour and writes it associated with the unchanged
+alpha, the convention the renderer's own canvas draws use. Without <code>alpha</code>
+the picture is opaque and drawn exactly as before.</p>
+<p>Without optics <code>draw</code> is one <code>renderer.render</code> into the current target,
+exactly what the host drew before the stage existed, unless the scene carries
+a medium: that is drawn as above with the renderer's own curve and exposure,
+and as light where the target takes light. The renderer's target,
+curve, exposure, clear policy and shadow-map updates, the scene's background,
+and every object and camera layer mask it changes are restored before it
+returns or throws.</p>
+<p>GPU targets and programs are made on the first draw with optics, resized when
+the raster changes, and released by <code>dispose</code>. Every fragment reads only its
+own pixel's texels and the uniforms of this draw, so a frame depends on
+nothing drawn before it. A pyramid level whose parent has an odd side is
+rounded up, so that level's box is misaligned by under one of its pixels;
+frame edges repeat their border texels into the blur.</p>
+</div></section><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts#L75">packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts:75</a></li>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts#L166">packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts:166</a></li></ul></aside>
+<section class="tsd-panel-group tsd-index-group">
+<section class="tsd-panel tsd-index-panel">
+<details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h5 class="tsd-index-heading uppercase">Index</h5></summary>
+<div class="tsd-accordion-details">
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="constructors">Constructors<a href="#constructors" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#constructor" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Constructor"><use href="../assets/icons.svg#icon-512"></use></svg><span>constructor</span></a>
+</div></section>
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="accessors">Accessors<a href="#accessors" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#final" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>final</span></a>
+</div></section>
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="methods">Methods<a href="#methods" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#accumulate" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>accumulate</span></a>
+<a href="#dispose" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispose</span></a>
+<a href="#draw" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>draw</span></a>
+<a href="#planglare" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>plan<wbr/>Glare</span></a>
+<a href="#resolvebeautycomposition" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>resolve<wbr/>Beauty<wbr/>Composition</span></a>
+</div></section></div></details></section></section>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Constructors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="constructors-1">Constructors<a href="#constructors-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="constructor"><span>constructor</span><a href="#constructor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="constructorautomovierenderfilmresponsestage"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">AutoMovieRenderFilmResponseStage</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">AutoMovieRenderFilmResponseStage</a><a href="#constructorautomovierenderfilmresponsestage" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Make the stage's programs; no GPU resource is allocated until the first
+draw with optics.</p>
+</div>
+<h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">AutoMovieRenderFilmResponseStage</a></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts#L124">packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts:124</a></li></ul></aside></div></li></ul></section></section></details>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="accessors-1">Accessors<a href="#accessors-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="final"><span>final</span><a href="#final" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li>
+<div class="tsd-signature" id="finalfinal"><span class="tsd-signature-keyword">get</span> <span class="tsd-kind-get-signature">final</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">RawShaderMaterial</span></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>The final pass's program, whose uniforms carry the response of the last
+draw with optics.</p>
+</div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">RawShaderMaterial</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts#L132">packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts:132</a></li></ul></aside></div></li></ul></section></section></details>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="accumulate"><span>accumulate</span><a href="#accumulate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="accumulate-1"><span class="tsd-kind-call-signature">accumulate</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">props</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Omit</span><span class="tsd-signature-symbol">&lt;</span><br/>        <a href="../modules/_automovie_render.AutoMovieRenderFilmResponseStage.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieRenderFilmResponseStage</a><span class="tsd-signature-symbol">.</span><a href="../interfaces/_automovie_render.AutoMovieRenderFilmResponseStage.IDrawProps.html" class="tsd-signature-type tsd-kind-interface">IDrawProps</a><span class="tsd-signature-symbol">,</span><br/>        <span class="tsd-signature-type">&quot;optics&quot;</span><br/>        <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;accumulated&quot;</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">&amp;</span> <a href="../interfaces/_automovie_render.AutoMovieRenderFilmResponseStage.IAccumulationSample.html" class="tsd-signature-type tsd-kind-interface">IAccumulationSample</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#accumulate-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Render sample <code>index</code> of <code>count</code> sub-frame samples of one second, placed by
+the caller in sample order, and add it to the running average that <code>draw</code>
+with <code>accumulated: true</code> then responds to. The sum itself is
+<code>addFilmSample</code>'s.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">props</span>: <span class="tsd-signature-type">Omit</span><span class="tsd-signature-symbol">&lt;</span><a href="../modules/_automovie_render.AutoMovieRenderFilmResponseStage.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieRenderFilmResponseStage</a><span class="tsd-signature-symbol">.</span><a href="../interfaces/_automovie_render.AutoMovieRenderFilmResponseStage.IDrawProps.html" class="tsd-signature-type tsd-kind-interface">IDrawProps</a><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">&quot;optics&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;accumulated&quot;</span><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">&amp;</span> <a href="../interfaces/_automovie_render.AutoMovieRenderFilmResponseStage.IAccumulationSample.html" class="tsd-signature-type tsd-kind-interface">IAccumulationSample</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts#L151">packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts:151</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="dispose"><span>dispose</span><a href="#dispose" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="dispose-1"><span class="tsd-kind-call-signature">dispose</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#dispose-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Release the stage's targets, programs and quad.</p>
+</div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts#L162">packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts:162</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="draw"><span>draw</span><a href="#draw" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="draw-1"><span class="tsd-kind-call-signature">draw</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">props</span><span class="tsd-signature-symbol">:</span> <a href="../modules/_automovie_render.AutoMovieRenderFilmResponseStage.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieRenderFilmResponseStage</a><span class="tsd-signature-symbol">.</span><a href="../interfaces/_automovie_render.AutoMovieRenderFilmResponseStage.IDrawProps.html" class="tsd-signature-type tsd-kind-interface">IDrawProps</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#draw-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Draw <code>scene</code> through <code>camera</code> into the renderer's current target at <code>width</code>
+by <code>height</code> pixels, with the response of <code>optics</code>, or plainly when it is
+absent.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">props</span>: <a href="../modules/_automovie_render.AutoMovieRenderFilmResponseStage.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieRenderFilmResponseStage</a><span class="tsd-signature-symbol">.</span><a href="../interfaces/_automovie_render.AutoMovieRenderFilmResponseStage.IDrawProps.html" class="tsd-signature-type tsd-kind-interface">IDrawProps</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts#L141">packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts:141</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="planglare"><code class="tsd-tag">Static</code><span>plan<wbr/>Glare</span><a href="#planglare" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="planglare-1"><span class="tsd-kind-call-signature">planGlare</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">height</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">glare</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_automovie_interface.IAutoMovieFilmOptics.IGlare.html" class="tsd-signature-type tsd-kind-interface">IGlare</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_automovie_render.IAutoMovieRenderFilmGlareKernel.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieRenderFilmGlareKernel</a><span class="tsd-signature-symbol">[]</span><a href="#planglare-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Plan the pyramid level and separable Gaussian taps used to blur each kernel
+of a glare for a linear frame of the given height, with the kernels' weights
+summing to one. The taps are sampled at whole level-pixel
+offsets and normalized so the centre plus twice the remaining weights sums
+to one. The pyramid blur and bilinear readback variance are subtracted from
+the requested deviation, preserving its second moment.</p>
+<p>Throws when <code>height</code> is not a positive safe integer.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">height</span>: <span class="tsd-signature-type">number</span></span></li>
+<li><span><span class="tsd-kind-parameter">glare</span>: <a href="../interfaces/_automovie_interface.IAutoMovieFilmOptics.IGlare.html" class="tsd-signature-type tsd-kind-interface">IGlare</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../interfaces/_automovie_render.IAutoMovieRenderFilmGlareKernel.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieRenderFilmGlareKernel</a><span class="tsd-signature-symbol">[]</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts#L86">packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts:86</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="resolvebeautycomposition"><code class="tsd-tag">Static</code><span>resolve<wbr/>Beauty<wbr/>Composition</span><a href="#resolvebeautycomposition" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="resolvebeautycomposition-1"><span class="tsd-kind-call-signature">resolveBeautyComposition</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#resolvebeautycompositionlayer">Layer</a> <span class="tsd-signature-keyword">extends</span> <a href="../interfaces/_automovie_interface.IAutoMovieFilmBeautyLayer.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieFilmBeautyLayer</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">layers</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> (<a href="../interfaces/_automovie_interface.IAutoMovieFilmColorLayer.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieFilmColorLayer</a> <span class="tsd-signature-symbol">|</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#resolvebeautycompositionlayer">Layer</a>)<span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">transparent</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_automovie_interface.IAutoMovieFilmBeautyComposition.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieFilmBeautyComposition</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#resolvebeautycompositionlayer">Layer</a><span class="tsd-signature-symbol">&gt;</span><a href="#resolvebeautycomposition-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Name the sources one sampled film picture is mixed from.</p>
+<p>The weights of the layers sum to one. A lone picture below full weight is
+what a fade samples: opaque black, or with <code>transparent</code> a fully
+transparent pixel, takes the rest. A fade to any other colour states that
+colour as a layer. A weight outside [0, 1], an empty list and any other sum
+are refused by name instead of being clamped or rendered as an opaque shot.</p>
+</div>
+<section class="tsd-panel">
+<h4>Type Parameters</h4>
+<ul class="tsd-type-parameter-list">
+<li><span id="resolvebeautycompositionlayer"><span class="tsd-kind-type-parameter">Layer</span> <span class="tsd-signature-keyword">extends</span> <a href="../interfaces/_automovie_interface.IAutoMovieFilmBeautyLayer.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieFilmBeautyLayer</a></span></li></ul></section>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">layers</span>: <span class="tsd-signature-keyword">readonly</span> (<a href="../interfaces/_automovie_interface.IAutoMovieFilmColorLayer.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieFilmColorLayer</a> <span class="tsd-signature-symbol">|</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#resolvebeautycompositionlayer">Layer</a>)<span class="tsd-signature-symbol">[]</span></span></li>
+<li><span><span class="tsd-kind-parameter">transparent</span>: <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol"> = false</span></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../interfaces/_automovie_interface.IAutoMovieFilmBeautyComposition.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieFilmBeautyComposition</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#resolvebeautycompositionlayer">Layer</a><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts#L105">packages/render/src/scene/lighting/AutoMovieRenderFilmResponseStage.ts:105</a></li></ul></aside></div></li></ul></section></section></details></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details">
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Constructors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Constructors</summary>
+<div><a href="#constructor"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Constructor"><use href="../assets/icons.svg#icon-512"></use></svg><span>constructor</span></a></div></details>
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Accessors</summary>
+<div><a href="#final"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>final</span></a></div></details>
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Methods</summary>
+<div><a href="#accumulate"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>accumulate</span></a><a href="#dispose"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispose</span></a><a href="#draw"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>draw</span></a><a href="#planglare"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>plan<wbr/>Glare</span></a><a href="#resolvebeautycomposition"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>resolve<wbr/>Beauty<wbr/>Composition</span></a></div></details></div></details></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://automovie.dev/docs/" class="tsd-nav-link">Docs</a><a href="https://github.com/samchon/automovie" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../index.html">AutoMovie API</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer></footer>
+<div class="overlay"></div></body></html>

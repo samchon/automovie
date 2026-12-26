@@ -1,0 +1,149 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>ICompose | AutoMovie API</title><meta name="description" content="Documentation for AutoMovie API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">AutoMovie API</a>
+<div id="tsd-toolbar-links"><a href="https://automovie.dev/docs/">Docs</a><a href="https://github.com/samchon/automovie">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/_automovie_interface.html">@automovie/interface</a></li>
+<li><a href="../modules/_automovie_interface.IAutoMovieConstructionSplit.html">IAutoMovieConstructionSplit</a></li>
+<li><a href="" aria-current="page">ICompose</a></li></ul>
+<h1>Interface ICompose</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>An end composed of its children: the children's root sections, each child's
+own skin cut by one declared end plane, laid side by side in that plane in
+the children's order.</p>
+<p>What follows from the children, with nothing authored twice:</p>
+<ul>
+<li>Each child's root section is its skin cut by the end plane (<code>ICut</code> with
+that one plane), a closed curve in the plane.</li>
+<li>Each pair of neighbouring sections crosses in two points, the pair's forks;
+the composed outline is every section's arcs outside its neighbours (its
+lobes), so each lobe's extremes are the child's own, and the valley
+between two lobes ends in the pair's forks.</li>
+<li>The pair's seam plane passes through both forks and holds the bisector of
+the two children's axes (each the mean direction of the child's stations
+across its root section, into the child), so the seam between two
+children turns as either child turns.</li>
+<li>On the host's end ring, seam <code>j</code>'s two forks are the two points where its
+seam plane crosses the ring; the authored <code>seam</code> phases of the split and
+of <code>outer</code> are then not read, each entry declaring only that its seam
+exists.</li>
+<li>Each seam is its children's valley: in the seam plane, at each place along
+the chord between the pair's forks, the deeper of the two children's
+skins cut by that plane, which is where the two children's union crosses
+the plane (the two cuts are one curve when the children mirror each other
+in the plane). It is read at the shares <code>i / (count / 4)</code> of that chord,
+the seam's own columns, and joined by the seam's spline from fork to fork
+on the host's ring. A <code>profile</code> under <code>compose</code> therefore declares no
+curve: its <code>knots</code> must be empty and its <code>heading</code> absent, either one
+refused by name as a second definition, and it carries only <code>corner</code>,
+<code>reach</code>, <code>square</code> and <code>fair</code>; without a profile the ribbons do not turn
+at the forks.</li>
+<li>The composed outline is the sections' lobes joined through the forks, in
+order round the end. Sections that cross leave no gap, so the saddle rule
+(a radius of half the gap between two root sections) gives each fork a
+zero radius: a fork is a corner of the outline and a point of both lobes.
+The host's end ring is measured against that outline in the end plane,
+and a ring that stands farther from it anywhere than the shortest child
+<code>rail</code> is refused with the greatest and the mean distance, since a band
+<code>rail</code> long would then run more across the children than along them. A
+host family that adopts the outline for its last section stands at zero.</li>
+<li>Each band's loop edge is its owners' curves between columns as well as at
+them: the host's ring on an arc and the shared seam on a seam, so the two
+bands beside a seam share its points and tangents everywhere.</li>
+<li>Each child's rail is its skin cut by the end plane and its one or two seam
+planes, each moved along the child's axis by the child's <code>rail</code> distance,
+with <code>round</code> on the wedge's edges (<code>ICut</code>); a child's own <code>cut</code>, when
+declared, is used instead. On a straight child the rail is therefore the
+child's own boundary in the composition, moved along its stations by
+<code>rail</code>: where the host's end ring is the composed outline and a seam the
+children's own valley, each child's loop and its rail are offsets of one
+curve and the band between them is a strip <code>rail</code> wide all round. A plane
+moved along its own normal instead would carry a seam plane, which stands
+nearly along the child, many times <code>rail</code> down the child.</li>
+</ul>
+<p>The plane is written in <code>frame</code>: <code>tree</code>, the construction's coordinates, or
+<code>host</code>, the host end section's frame (<code>ICut</code>). Its normal points out of the
+host, into the children.</p>
+<p>Engine admission: the plane as <code>IPlane</code> states; <code>round</code>, when given, finite
+and positive. The realization refuses, naming the children: a child whose
+skin does not cross the end plane all round inside its domain (its section
+is not admitted in the plane); two neighbours whose sections do not cross
+exactly twice (lobes apart, or one inside the other); two children that are
+not neighbours whose sections overlap; a pair whose bisector runs along the
+chord between its forks; a seam plane that does not cross the host's end
+ring exactly twice, or whose forks do not enclose the seam before it; a
+host end ring farther from the composed outline than the shortest <code>rail</code>; a
+profile with knots or a heading; a valley that leaves the chord between the
+host's forks; and every refusal of a child's rail (<code>ICut</code>).</p>
+</div></section>
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">ICompose</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#frame">frame</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;tree&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;host&quot;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#plane">plane</a><span class="tsd-signature-symbol">:</span> <a href="../modules/_automovie_interface.IAutoMovieConstructionSplit.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieConstructionSplit</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieConstructionSplit.IPlane.html" class="tsd-signature-type tsd-kind-interface">IPlane</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#round">round</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/construction/split/IAutoMovieConstructionSplit.ts#L315">packages/interface/src/construction/split/IAutoMovieConstructionSplit.ts:315</a></li></ul></aside>
+<section class="tsd-panel-group tsd-index-group">
+<section class="tsd-panel tsd-index-panel">
+<details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h5 class="tsd-index-heading uppercase">Index</h5></summary>
+<div class="tsd-accordion-details">
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="properties">Properties<a href="#properties" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#frame" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>frame</span></a>
+<a href="#plane" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>plane</span></a>
+<a href="#round" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>round?</span></a>
+</div></section></div></details></section></section>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="frame"><span>frame</span><a href="#frame" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">frame</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;tree&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;host&quot;</span></div>
+<div class="tsd-comment tsd-typography"><p>The frame the end plane is written in.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/construction/split/IAutoMovieConstructionSplit.ts#L317">packages/interface/src/construction/split/IAutoMovieConstructionSplit.ts:317</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="plane"><span>plane</span><a href="#plane" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">plane</span><span class="tsd-signature-symbol">:</span> <a href="../modules/_automovie_interface.IAutoMovieConstructionSplit.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieConstructionSplit</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieConstructionSplit.IPlane.html" class="tsd-signature-type tsd-kind-interface">IPlane</a></div>
+<div class="tsd-comment tsd-typography"><p>The end plane; its normal points out of the host, into the children.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/construction/split/IAutoMovieConstructionSplit.ts#L320">packages/interface/src/construction/split/IAutoMovieConstructionSplit.ts:320</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="round"><code class="tsd-tag">Optional</code><span>round</span><a href="#round" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">round</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>The rounding length of each derived rail's wedge edges, metres, positive
+(<code>ICut.round</code>); absent, sharp.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-exclusiveMinimum">
+<h4 class="tsd-anchor-link" id="exclusive-minimum">Exclusive Minimum<a href="#exclusive-minimum" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/construction/split/IAutoMovieConstructionSplit.ts#L328">packages/interface/src/construction/split/IAutoMovieConstructionSplit.ts:328</a></li></ul></aside></section></section></details></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details">
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
+<div><a href="#frame"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>frame</span></a><a href="#plane"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>plane</span></a><a href="#round"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>round</span></a></div></details></div></details></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://automovie.dev/docs/" class="tsd-nav-link">Docs</a><a href="https://github.com/samchon/automovie" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../index.html">AutoMovie API</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer></footer>
+<div class="overlay"></div></body></html>

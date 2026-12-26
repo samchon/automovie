@@ -1,0 +1,196 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>IAutoMovieFilmOptics | AutoMovie API</title><meta name="description" content="Documentation for AutoMovie API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">AutoMovie API</a>
+<div id="tsd-toolbar-links"><a href="https://automovie.dev/docs/">Docs</a><a href="https://github.com/samchon/automovie">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/_automovie_interface.html">@automovie/interface</a></li>
+<li><a href="" aria-current="page">IAutoMovieFilmOptics</a></li></ul>
+<h1>Interface IAutoMovieFilmOptics</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>The camera response of a directly rendered film at one second: how the linear
+scene light the beauty pass draws becomes the delivered picture.</p>
+<p>A draw scene returns it from <code>optics</code> for every second it draws. The draw
+host renders the beauty pass into a linear half-float target and one final
+pass then applies, in order, the exposure, the white balance, the glare, the
+tone curve, the sRGB output encoding, the look and the grade, before the
+picture is quantized into the 8-bit canvas. A look indexed by light takes the
+place of the curve and the encoding. Structural passes (depth, normal, mask,
+outline) ignore it.</p>
+<p>On the draw path this is the only response: the renderer's own curve and
+exposure are held at none and one while the beauty pass draws.
+<a href="_automovie_interface.IAutoMovieSceneEnvironment.html#exposure" class="tsd-kind-property">IAutoMovieSceneEnvironment.exposure</a> and
+<a href="_automovie_interface.IAutoMovieSceneEnvironment.html#tonemapping" class="tsd-kind-property">IAutoMovieSceneEnvironment.toneMapping</a> keep governing the
+compiled-scene pass, which has no linear target.</p>
+</div></section>
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IAutoMovieFilmOptics</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#dither">dither</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#ev100">ev100</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#glare">glare</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieFilmOptics.IGlare.html" class="tsd-signature-type tsd-kind-interface">IGlare</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#grade">grade</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieFilmOptics.IGrade.html" class="tsd-signature-type tsd-kind-interface">IGrade</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#lens">lens</a><span class="tsd-signature-symbol">?:</span> <a href="../modules/_automovie_interface.IAutoMovieFilmOptics.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieFilmOptics</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieFilmOptics.ILens.html" class="tsd-signature-type tsd-kind-interface">ILens</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#look">look</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieFilmLook.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieFilmLook</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#samples">samples</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#shutter">shutter</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieFilmOptics.IShutter.html" class="tsd-signature-type tsd-kind-interface">IShutter</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#tonemapping">toneMapping</a><span class="tsd-signature-symbol">:</span> <a href="../types/_automovie_interface.AutoMovieToneMapping.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieToneMapping</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#whitebalance">whiteBalance</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/cinematics/IAutoMovieFilmOptics.ts#L22">packages/interface/src/cinematics/IAutoMovieFilmOptics.ts:22</a></li>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/cinematics/IAutoMovieFilmOptics.ts#L120">packages/interface/src/cinematics/IAutoMovieFilmOptics.ts:120</a></li></ul></aside>
+<section class="tsd-panel-group tsd-index-group">
+<section class="tsd-panel tsd-index-panel">
+<details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h5 class="tsd-index-heading uppercase">Index</h5></summary>
+<div class="tsd-accordion-details">
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="properties">Properties<a href="#properties" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#dither" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>dither?</span></a>
+<a href="#ev100" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>ev100</span></a>
+<a href="#glare" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>glare?</span></a>
+<a href="#grade" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>grade?</span></a>
+<a href="#lens" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>lens?</span></a>
+<a href="#look" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>look?</span></a>
+<a href="#samples" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>samples?</span></a>
+<a href="#shutter" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>shutter?</span></a>
+<a href="#tonemapping" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>tone<wbr/>Mapping</span></a>
+<a href="#whitebalance" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>white<wbr/>Balance?</span></a>
+</div></section></div></details></section></section>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="dither"><code class="tsd-tag">Optional</code><span>dither</span><a href="#dither" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">dither</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
+<div class="tsd-comment tsd-typography"><p>Whether the picture is dithered within one step of its 8-bit output, which
+hides the bands of a slow gradient. The pattern stays the same in every
+frame, and a value that is a whole step stays as it is. Absent rounds each
+value to the nearest step.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/cinematics/IAutoMovieFilmOptics.ts#L83">packages/interface/src/cinematics/IAutoMovieFilmOptics.ts:83</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="ev100"><span>ev100</span><a href="#ev100" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">ev100</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Camera exposure value at ISO 100, finite.</p>
+<p>Linear scene luminance in nits is multiplied by <code>1 / (1.2 × 2^ev100)</code>, the
+saturation-based mapping of ISO 12232:2019 with its 78 / (100 × 0.65)
+factor written as 1.2, so a luminance of <code>1.2 × 2^ev100</code> nits reaches
+display white before the curve. One stop more halves the picture.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/cinematics/IAutoMovieFilmOptics.ts#L31">packages/interface/src/cinematics/IAutoMovieFilmOptics.ts:31</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="glare"><code class="tsd-tag">Optional</code><span>glare</span><a href="#glare" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">glare</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieFilmOptics.IGlare.html" class="tsd-signature-type tsd-kind-interface">IGlare</a></div>
+<div class="tsd-comment tsd-typography"><p>Veiling glare of the lens around bright sources. Absent spreads no light.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/cinematics/IAutoMovieFilmOptics.ts#L58">packages/interface/src/cinematics/IAutoMovieFilmOptics.ts:58</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="grade"><code class="tsd-tag">Optional</code><span>grade</span><a href="#grade" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">grade</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieFilmOptics.IGrade.html" class="tsd-signature-type tsd-kind-interface">IGrade</a></div>
+<div class="tsd-comment tsd-typography"><p>The adopted grade, as American Society of Cinematographers Color Decision
+List v1.2 values applied to the encoded picture. Absent applies none; the
+identity grade (slopes one, offsets zero, powers one, saturation one)
+changes nothing.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/cinematics/IAutoMovieFilmOptics.ts#L75">packages/interface/src/cinematics/IAutoMovieFilmOptics.ts:75</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="lens"><code class="tsd-tag">Optional</code><span>lens</span><a href="#lens" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">lens</span><span class="tsd-signature-symbol">?:</span> <a href="../modules/_automovie_interface.IAutoMovieFilmOptics.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieFilmOptics</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieFilmOptics.ILens.html" class="tsd-signature-type tsd-kind-interface">ILens</a></div>
+<div class="tsd-comment tsd-typography"><p>The lens's depth of field. Each sample moves the eye across the aperture
+disk and shears the frustum so the plane at <code>focusDistance</code> projects
+unchanged. The aperture diameter is the full-frame equivalent focal length
+of the camera's field of view, <code>12 mm / tan(fovY / 2)</code>, divided by
+<code>fNumber</code>. Absent keeps the eye at the camera centre. The film fills it
+from <code>AutoMovieFilmResponse.resolveAutoMovieFilmLens</code>.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/cinematics/IAutoMovieFilmOptics.ts#L116">packages/interface/src/cinematics/IAutoMovieFilmOptics.ts:116</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="look"><code class="tsd-tag">Optional</code><span>look</span><a href="#look" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">look</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieFilmLook.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieFilmLook</a></div>
+<div class="tsd-comment tsd-typography"><p>A colourist's look, applied to the encoded picture before the grade, or to
+the light in place of the tone curve. Absent applies none.</p>
+<p>Return the same object for as long as the look stays: a new one is sent to
+the graphics card again.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/cinematics/IAutoMovieFilmOptics.ts#L67">packages/interface/src/cinematics/IAutoMovieFilmOptics.ts:67</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="samples"><code class="tsd-tag">Optional</code><span>samples</span><a href="#samples" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">samples</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>The number of sub-frame samples the beauty pass averages with equal weight,
+a safe integer of at least 2, required exactly when <code>shutter</code> or <code>lens</code> is
+present.</p>
+<p>Sampling applies to delivery draws and to plain <code>beauty</code> captures; every
+other draw, including the Viewer's, renders one sharp sample at the
+second.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-minimum">
+<h4 class="tsd-anchor-link" id="minimum">Minimum<a href="#minimum" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>2</p>
+</div>
+<div class="tsd-tag-maximum">
+<h4 class="tsd-anchor-link" id="maximum">Maximum<a href="#maximum" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>9007199254740991</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/cinematics/IAutoMovieFilmOptics.ts#L98">packages/interface/src/cinematics/IAutoMovieFilmOptics.ts:98</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="shutter"><code class="tsd-tag">Optional</code><span>shutter</span><a href="#shutter" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">shutter</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieFilmOptics.IShutter.html" class="tsd-signature-type tsd-kind-interface">IShutter</a></div>
+<div class="tsd-comment tsd-typography"><p>The shutter: motion blur over the trailing interval <code>[t − T, t]</code> with <code>T = angle / 360 / fps</code>, sampled at the midpoints of <code>samples</code> equal strata in
+ascending time, each placed by the scene's <code>seek</code>. Absent draws every
+sample at <code>t</code>.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/cinematics/IAutoMovieFilmOptics.ts#L106">packages/interface/src/cinematics/IAutoMovieFilmOptics.ts:106</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="tonemapping"><span>tone<wbr/>Mapping</span><a href="#tonemapping" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">toneMapping</span><span class="tsd-signature-symbol">:</span> <a href="../types/_automovie_interface.AutoMovieToneMapping.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieToneMapping</a></div>
+<div class="tsd-comment tsd-typography"><p>The tone curve applied after exposure, white balance and glare: <code>&quot;none&quot;</code>
+clips linear values above one at the output encoding, and <code>&quot;acesFilmic&quot;</code>,
+<code>&quot;agx&quot;</code> and <code>&quot;neutral&quot;</code> are three.js's ACES filmic fit, AgX and Khronos PBR
+Neutral at unit exposure, the curves the compiled-scene pass names the same
+way (see <code>AutoMovieToneMapping</code>).</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/cinematics/IAutoMovieFilmOptics.ts#L40">packages/interface/src/cinematics/IAutoMovieFilmOptics.ts:40</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="whitebalance"><code class="tsd-tag">Optional</code><span>white<wbr/>Balance</span><a href="#whitebalance" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">whiteBalance</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>The scene white in kelvin, within [1667, 25000]: the colour temperature of
+the light the camera is balanced for.</p>
+<p>The Planckian chromaticity of this temperature is adapted to the D65
+working white by the CAT02 transform, so a neutral surface under a light of
+this colour renders neutral. Absent applies no adaptation, as a camera
+balanced for D65 daylight. A value outside the range takes the nearest bound,
+with a finding on the picture.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-minimum">
+<h4 class="tsd-anchor-link" id="minimum-1">Minimum<a href="#minimum-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>1667</p>
+</div>
+<div class="tsd-tag-maximum">
+<h4 class="tsd-anchor-link" id="maximum-1">Maximum<a href="#maximum-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>25000</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/cinematics/IAutoMovieFilmOptics.ts#L55">packages/interface/src/cinematics/IAutoMovieFilmOptics.ts:55</a></li></ul></aside></section></section></details></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details">
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
+<div><a href="#dither"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>dither</span></a><a href="#ev100"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>ev100</span></a><a href="#glare"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>glare</span></a><a href="#grade"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>grade</span></a><a href="#lens"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>lens</span></a><a href="#look"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>look</span></a><a href="#samples"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>samples</span></a><a href="#shutter"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>shutter</span></a><a href="#tonemapping"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>tone<wbr/>Mapping</span></a><a href="#whitebalance"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>white<wbr/>Balance</span></a></div></details></div></details></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://automovie.dev/docs/" class="tsd-nav-link">Docs</a><a href="https://github.com/samchon/automovie" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../index.html">AutoMovie API</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer></footer>
+<div class="overlay"></div></body></html>

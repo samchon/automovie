@@ -1,0 +1,217 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>IParams | AutoMovie API</title><meta name="description" content="Documentation for AutoMovie API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">AutoMovie API</a>
+<div id="tsd-toolbar-links"><a href="https://automovie.dev/docs/">Docs</a><a href="https://github.com/samchon/automovie">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/_automovie_archetypes.html">@automovie/archetypes</a></li>
+<li><a href="../modules/_automovie_archetypes.AutoMovieArchetypeDressing.html">AutoMovieArchetypeDressing</a></li>
+<li><a href="" aria-current="page">IParams</a></li></ul>
+<h1>Interface IParams</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>Initial panel frames and opening constraints for this use of a cut.</p>
+</div></section>
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IParams</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#at">at</a><span class="tsd-signature-symbol">:</span> <a href="_automovie_interface.IAutoMovieVector3.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieVector3</a> <span class="tsd-signature-symbol">|</span> <a href="../modules/_automovie_interface.IAutoMovieDressing.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieDressing</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieDressing.ILandmark.html" class="tsd-signature-type tsd-kind-interface">ILandmark</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#clearance">clearance</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#color">color</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#cutfor">cutFor</a><span class="tsd-signature-symbol">?:</span><br/>        <span class="tsd-signature-symbol">|</span> <a href="_automovie_interface.IAutoMovieDressingSurface.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieDressingSurface</a><br/>        <span class="tsd-signature-symbol">|</span> <a href="../types/_automovie_interface.IAutoMovieCompilerUse.html" class="tsd-signature-type tsd-kind-type-alias">IAutoMovieCompilerUse</a><span class="tsd-signature-symbol">&lt;</span><br/>            (<br/>                IAutoMovieSuppliedModel | IAutoMovieHumanConstructionInput | IAutoMovieHumanInput | IAutoMovieModelDeclaration&lt;...&gt;<br/>            )<span class="tsd-signature-symbol">,</span><br/>        <span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#fabric">fabric</a><span class="tsd-signature-symbol">:</span> <a href="_automovie_interface.IAutoMovieGarmentFabric.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieGarmentFabric</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#fastened">fastened</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#garment">garment</a><span class="tsd-signature-symbol">:</span> <a href="_automovie_interface.IAutoMovieGarmentDeclaration.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieGarmentDeclaration</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#gravity">gravity</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieVector3.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieVector3</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#holds">holds</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../modules/_automovie_interface.IAutoMovieGarmentDeclaration.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieGarmentDeclaration</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieGarmentDeclaration.IHold.html" class="tsd-signature-type tsd-kind-interface">IHold</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#id">id</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#location">location</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieCompilerLocation.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieCompilerLocation</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#moves">moves</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">stitches</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">weight</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#passages">passages</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../modules/_automovie_interface.IAutoMovieGarmentDeclaration.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieGarmentDeclaration</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieGarmentDeclaration.IPassage.html" class="tsd-signature-type tsd-kind-interface">IPassage</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#placements">placements</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><br/>        <span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <a href="../modules/_automovie_interface.IAutoMovieGarmentDeclaration.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieGarmentDeclaration</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieGarmentDeclaration.IPlacement.html" class="tsd-signature-type tsd-kind-interface">IPlacement</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#stretch">stretch</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
+<section class="tsd-panel tsd-hierarchy" data-refl="97295">
+<h4>Hierarchy (<a href="../hierarchy.html#@automovie/archetypes.AutoMovieArchetypeDressing.IParams">View Summary</a>)</h4>
+<ul class="tsd-hierarchy">
+<li class="tsd-hierarchy-item"><a href="../modules/_automovie_archetypes.AutoMovieArchetypeDressing.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieArchetypeDressing</a><span class="tsd-signature-symbol">.</span><a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html" class="tsd-signature-type tsd-kind-interface">ILayer</a>
+<ul class="tsd-hierarchy">
+<li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">IParams</span></li></ul></li></ul></section><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/garment/AutoMovieArchetypeDressing.ts#L17">archetypes/src/models/garment/AutoMovieArchetypeDressing.ts:17</a></li></ul></aside>
+<section class="tsd-panel-group tsd-index-group">
+<section class="tsd-panel tsd-index-panel">
+<details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h5 class="tsd-index-heading uppercase">Index</h5></summary>
+<div class="tsd-accordion-details">
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="properties">Properties<a href="#properties" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#at" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>at</span></a>
+<a href="#clearance" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>clearance</span></a>
+<a href="#color" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>color?</span></a>
+<a href="#cutfor" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>cut<wbr/>For?</span></a>
+<a href="#fabric" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>fabric</span></a>
+<a href="#fastened" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>fastened?</span></a>
+<a href="#garment" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>garment</span></a>
+<a href="#gravity" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>gravity?</span></a>
+<a href="#holds" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>holds?</span></a>
+<a href="#id" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>id</span></a>
+<a href="#location" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>location?</span></a>
+<a href="#moves" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>moves?</span></a>
+<a href="#passages" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>passages?</span></a>
+<a href="#placements" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>placements?</span></a>
+<a href="#stretch" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stretch</span></a>
+</div></section></div></details></section></section>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="at"><code class="tsd-tag">Readonly</code><span>at</span><a href="#at" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">at</span><span class="tsd-signature-symbol">:</span> <a href="_automovie_interface.IAutoMovieVector3.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieVector3</a> <span class="tsd-signature-symbol">|</span> <a href="../modules/_automovie_interface.IAutoMovieDressing.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieDressing</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieDressing.ILandmark.html" class="tsd-signature-type tsd-kind-interface">ILandmark</a></div>
+<div class="tsd-comment tsd-typography"><p>Origin in wearer metres or a wearer-relative landmark with a local offset.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html">ILayer</a>.<a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html#at">at</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/garment/IAutoMovieDressing.ts#L82">interface/src/garment/IAutoMovieDressing.ts:82</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="clearance"><code class="tsd-tag">Readonly</code><span>clearance</span><a href="#clearance" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">clearance</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Smallest distance in metres from the skin to the middle of the cloth.
+At least half the fabric's thickness. Each face must also keep at least
+half its own thickness from the skin, including any additional plies.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html">ILayer</a>.<a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html#clearance">clearance</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/garment/IAutoMovieGarmentSupport.ts#L26">interface/src/garment/IAutoMovieGarmentSupport.ts:26</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="color"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>color</span><a href="#color" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">color</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
+<div class="tsd-comment tsd-typography"><p>Opaque sRGB colour, such as <code>#124155</code>, if the pattern carries a display material.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html">ILayer</a>.<a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html#color">color</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/garment/IAutoMovieDressing.ts#L71">interface/src/garment/IAutoMovieDressing.ts:71</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="cutfor"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>cut<wbr/>For</span><a href="#cutfor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">cutFor</span><span class="tsd-signature-symbol">?:</span><br/>    <span class="tsd-signature-symbol">|</span> <a href="_automovie_interface.IAutoMovieDressingSurface.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieDressingSurface</a><br/>    <span class="tsd-signature-symbol">|</span> <a href="../types/_automovie_interface.IAutoMovieCompilerUse.html" class="tsd-signature-type tsd-kind-type-alias">IAutoMovieCompilerUse</a><span class="tsd-signature-symbol">&lt;</span><br/>        (<br/>            IAutoMovieSuppliedModel | IAutoMovieHumanConstructionInput | IAutoMovieHumanInput | IAutoMovieModelDeclaration&lt;...&gt;<br/>        )<span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">&gt;</span></div>
+<div class="tsd-comment tsd-typography"><p>Cut to this subject once. Omit to use the dressing's own wearer.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html">ILayer</a>.<a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html#cutfor">cutFor</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/garment/IAutoMovieDressing.ts#L80">interface/src/garment/IAutoMovieDressing.ts:80</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="fabric"><code class="tsd-tag">Readonly</code><span>fabric</span><a href="#fabric" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">fabric</span><span class="tsd-signature-symbol">:</span> <a href="_automovie_interface.IAutoMovieGarmentFabric.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieGarmentFabric</a></div>
+<div class="tsd-comment tsd-typography"><p>The cloth, as dense as the cut states.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html">ILayer</a>.<a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html#fabric">fabric</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/garment/IAutoMovieGarmentSupport.ts#L19">interface/src/garment/IAutoMovieGarmentSupport.ts:19</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="fastened"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>fastened</span><a href="#fastened" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">fastened</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-comment tsd-typography"><p>Ids of the cut's closures that are shut. An empty list wears it open.
+Required for a cut with closures.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html">ILayer</a>.<a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html#fastened">fastened</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/garment/IAutoMovieGarmentSupport.ts#L39">interface/src/garment/IAutoMovieGarmentSupport.ts:39</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="garment"><code class="tsd-tag">Readonly</code><span>garment</span><a href="#garment" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">garment</span><span class="tsd-signature-symbol">:</span> <a href="_automovie_interface.IAutoMovieGarmentDeclaration.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieGarmentDeclaration</a></div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html">ILayer</a>.<a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html#garment">garment</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/garment/AutoMovieArchetypeDressing.ts#L13">archetypes/src/models/garment/AutoMovieArchetypeDressing.ts:13</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="gravity"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>gravity</span><a href="#gravity" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">gravity</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieVector3.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieVector3</a></div>
+<div class="tsd-comment tsd-typography"><p>Gravity in which it hangs, metres per second squared. Absent: standard gravity, downward.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html">ILayer</a>.<a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html#gravity">gravity</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/garment/IAutoMovieGarmentSupport.ts#L42">interface/src/garment/IAutoMovieGarmentSupport.ts:42</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="holds"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>holds</span><a href="#holds" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">holds</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../modules/_automovie_interface.IAutoMovieGarmentDeclaration.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieGarmentDeclaration</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieGarmentDeclaration.IHold.html" class="tsd-signature-type tsd-kind-interface">IHold</a><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/garment/AutoMovieArchetypeDressing.ts#L18">archetypes/src/models/garment/AutoMovieArchetypeDressing.ts:18</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="id"><code class="tsd-tag">Readonly</code><span>id</span><a href="#id" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
+<div class="tsd-comment tsd-typography"><p>Stable identifier within the module's collection.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html">ILayer</a>.<a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html#id">id</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/compiler/IAutoMovieCompilerNode.ts#L6">interface/src/compiler/IAutoMovieCompilerNode.ts:6</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="location"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>location</span><a href="#location" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">location</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieCompilerLocation.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieCompilerLocation</a></div>
+<div class="tsd-comment tsd-typography"><p>Authored position, excluded from the physical value's identity. The loaders of a production
+write it. Absent, a finding names the declaration by its path and its id.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html">ILayer</a>.<a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html#location">location</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/compiler/IAutoMovieCompilerNode.ts#L12">interface/src/compiler/IAutoMovieCompilerNode.ts:12</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="moves"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>moves</span><a href="#moves" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">moves</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">stitches</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">weight</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">}</span></div>
+<div class="tsd-comment tsd-typography"><p>Seconds that the cloth moves at most until it is worn. It ends sooner when nothing moves any more, and what still
+moves then is told as a warning.</p>
+</div>
+<div class="tsd-type-declaration">
+<h4>Type Declaration</h4>
+<ul class="tsd-parameters">
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span class="tsd-kind-property">stitches</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">number</span></h5>
+<div class="tsd-comment tsd-typography"><p>While stitches draw open seams together. Absent: a quarter of a second.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-exclusiveMinimum">
+<h4 class="tsd-anchor-link" id="exclusive-minimum">Exclusive Minimum<a href="#exclusive-minimum" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div></div></li>
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span class="tsd-kind-property">weight</span><span class="tsd-signature-symbol">?: </span><span class="tsd-signature-type">number</span></h5>
+<div class="tsd-comment tsd-typography"><p>While folds and hems fall under the weight. Absent: half a second.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-exclusiveMinimum">
+<h4 class="tsd-anchor-link" id="exclusive-minimum-1">Exclusive Minimum<a href="#exclusive-minimum-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div></div></li></ul></div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html">ILayer</a>.<a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html#moves">moves</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/garment/IAutoMovieGarmentSupport.ts#L48">interface/src/garment/IAutoMovieGarmentSupport.ts:48</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="passages"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>passages</span><a href="#passages" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">passages</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../modules/_automovie_interface.IAutoMovieGarmentDeclaration.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieGarmentDeclaration</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieGarmentDeclaration.IPassage.html" class="tsd-signature-type tsd-kind-interface">IPassage</a><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/garment/AutoMovieArchetypeDressing.ts#L19">archetypes/src/models/garment/AutoMovieArchetypeDressing.ts:19</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="placements"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>placements</span><a href="#placements" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">placements</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <a href="../modules/_automovie_interface.IAutoMovieGarmentDeclaration.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieGarmentDeclaration</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieGarmentDeclaration.IPlacement.html" class="tsd-signature-type tsd-kind-interface">IPlacement</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></div>
+<div class="tsd-comment tsd-typography"><p>Initial frames by exact piece id for this occurrence of the cut.
+Each entry replaces the whole piece placement. Unlisted pieces retain
+their placements. An unknown id is reported and the other entries apply.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html">ILayer</a>.<a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html#placements">placements</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/garment/IAutoMovieDressing.ts#L78">interface/src/garment/IAutoMovieDressing.ts:78</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="stretch"><code class="tsd-tag">Readonly</code><span>stretch</span><a href="#stretch" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">stretch</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Largest admitted extension per metre of flat cloth in any direction.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-minimum">
+<h4 class="tsd-anchor-link" id="minimum">Minimum<a href="#minimum" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div></div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html">ILayer</a>.<a href="_automovie_archetypes.AutoMovieArchetypeDressing.ILayer.html#stretch">stretch</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/garment/IAutoMovieGarmentSupport.ts#L33">interface/src/garment/IAutoMovieGarmentSupport.ts:33</a></li></ul></aside></section></section></details></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details">
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
+<div><a href="#at" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>at</span></a><a href="#clearance" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>clearance</span></a><a href="#color" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>color</span></a><a href="#cutfor" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>cut<wbr/>For</span></a><a href="#fabric" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>fabric</span></a><a href="#fastened" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>fastened</span></a><a href="#garment" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>garment</span></a><a href="#gravity" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>gravity</span></a><a href="#holds"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>holds</span></a><a href="#id" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>id</span></a><a href="#location" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>location</span></a><a href="#moves" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>moves</span></a><a href="#passages"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>passages</span></a><a href="#placements" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>placements</span></a><a href="#stretch" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stretch</span></a></div></details></div></details></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://automovie.dev/docs/" class="tsd-nav-link">Docs</a><a href="https://github.com/samchon/automovie" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../index.html">AutoMovie API</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer></footer>
+<div class="overlay"></div></body></html>

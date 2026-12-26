@@ -1,0 +1,509 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>IAutoMovieMaterial | AutoMovie API</title><meta name="description" content="Documentation for AutoMovie API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">AutoMovie API</a>
+<div id="tsd-toolbar-links"><a href="https://automovie.dev/docs/">Docs</a><a href="https://github.com/samchon/automovie">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/_automovie_interface.html">@automovie/interface</a></li>
+<li><a href="" aria-current="page">IAutoMovieMaterial</a></li></ul>
+<h1>Interface IAutoMovieMaterial</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>A physically-based (PBR) surface material: the &quot;what it's made of and how it
+catches light&quot; of a character or object surface.</p>
+<p>The base fields follow glTF's metallic-roughness model. The optional
+transmission, volume, clearcoat, anisotropy, sheen and specular fields follow
+the matching glTF <code>KHR_materials_*</code> extensions. The viewer builds a
+<code>MeshPhysicalMaterial</code> from them. Subsurface, detail-normal and overlay
+shader approximations have no glTF counterpart. Engine model admission owns
+coefficient domains, while direct viewer callers must supply admitted values.</p>
+<p>Texture images are referenced by id: an image the enclosing model carries,
+else a project asset. Their decoding and GPU lifetime belong to the
+renderer's texture resolver, rather than this authoring record.</p>
+<p>Reference: glTF 2.0 <code>pbrMetallicRoughness</code>
+(<a href="https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#materials">https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#materials</a>);
+Khronos <code>KHR_materials_anisotropy</code>, <code>KHR_materials_sheen</code>,
+<code>KHR_materials_specular</code> and <code>KHR_materials_volume</code>.</p>
+</div></section>
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IAutoMovieMaterial</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#alphacutoff">alphaCutoff</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#alphamode">alphaMode</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">&quot;blend&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;opaque&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;mask&quot;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#anisotropy">anisotropy</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieMaterial.IAnisotropy.html" class="tsd-signature-type tsd-kind-interface">IAnisotropy</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#bands">bands</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieRenderStyleBands.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieRenderStyleBands</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#basecolor">baseColor</a><span class="tsd-signature-symbol">:</span> <a href="_automovie_interface.IAutoMovieColor.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieColor</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#basecolortexture">baseColorTexture</a><span class="tsd-signature-symbol">:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#clearcoat">clearcoat</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#clearcoatroughness">clearcoatRoughness</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#decal">decal</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#detailnormalscale">detailNormalScale</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#detailnormaltexture">detailNormalTexture</a><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#doublesided">doubleSided</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#emissive">emissive</a><span class="tsd-signature-symbol">:</span> <a href="_automovie_interface.IAutoMovieColor.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieColor</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#emissivetexture">emissiveTexture</a><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#fibre">fibre</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieMaterial.IFibre.html" class="tsd-signature-type tsd-kind-interface">IFibre</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#id">id</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#illustration">illustration</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieRenderStyleIllustration.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieRenderStyleIllustration</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#ink">ink</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieRenderStyleInk.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieRenderStyleInk</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#ior">ior</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#metallic">metallic</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#metallicroughnesstexture">metallicRoughnessTexture</a><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#name">name</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#normalscale">normalScale</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#normaltexture">normalTexture</a><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#occlusionstrength">occlusionStrength</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#occlusiontexture">occlusionTexture</a><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#opacity">opacity</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#overlays">overlays</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieMaterialOverlay.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieMaterialOverlay</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#procedural">procedural</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieProceduralSurface.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieProceduralSurface</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#roughness">roughness</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#sheen">sheen</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieMaterial.ISheen.html" class="tsd-signature-type tsd-kind-interface">ISheen</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#specularintensity">specularIntensity</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#specularintensitytexture">specularIntensityTexture</a><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#subsurfaceradius">subsurfaceRadius</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieMaterial.ISubsurfaceRadius.html" class="tsd-signature-type tsd-kind-interface">ISubsurfaceRadius</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#thickness">thickness</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#thicknesstexture">thicknessTexture</a><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#transmission">transmission</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#volumeattenuation">volumeAttenuation</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieMaterial.IVolumeAttenuation.html" class="tsd-signature-type tsd-kind-interface">IVolumeAttenuation</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#wear">wear</a><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieMaterialWear.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieMaterialWear</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L30">packages/interface/src/material/IAutoMovieMaterial.ts:30</a></li>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L299">packages/interface/src/material/IAutoMovieMaterial.ts:299</a></li></ul></aside>
+<section class="tsd-panel-group tsd-index-group">
+<section class="tsd-panel tsd-index-panel">
+<details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h5 class="tsd-index-heading uppercase">Index</h5></summary>
+<div class="tsd-accordion-details">
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="properties">Properties<a href="#properties" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#alphacutoff" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>alpha<wbr/>Cutoff?</span></a>
+<a href="#alphamode" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>alpha<wbr/>Mode?</span></a>
+<a href="#anisotropy" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>anisotropy?</span></a>
+<a href="#bands" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>bands?</span></a>
+<a href="#basecolor" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>base<wbr/>Color</span></a>
+<a href="#basecolortexture" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>base<wbr/>Color<wbr/>Texture</span></a>
+<a href="#clearcoat" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>clearcoat?</span></a>
+<a href="#clearcoatroughness" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>clearcoat<wbr/>Roughness?</span></a>
+<a href="#decal" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>decal?</span></a>
+<a href="#detailnormalscale" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>detail<wbr/>Normal<wbr/>Scale?</span></a>
+<a href="#detailnormaltexture" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>detail<wbr/>Normal<wbr/>Texture?</span></a>
+<a href="#doublesided" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>double<wbr/>Sided?</span></a>
+<a href="#emissive" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>emissive</span></a>
+<a href="#emissivetexture" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>emissive<wbr/>Texture?</span></a>
+<a href="#fibre" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>fibre?</span></a>
+<a href="#id" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>id</span></a>
+<a href="#illustration" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>illustration?</span></a>
+<a href="#ink" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>ink?</span></a>
+<a href="#ior" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>ior?</span></a>
+<a href="#metallic" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>metallic</span></a>
+<a href="#metallicroughnesstexture" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>metallic<wbr/>Roughness<wbr/>Texture?</span></a>
+<a href="#name" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>name</span></a>
+<a href="#normalscale" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>normal<wbr/>Scale?</span></a>
+<a href="#normaltexture" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>normal<wbr/>Texture?</span></a>
+<a href="#occlusionstrength" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>occlusion<wbr/>Strength?</span></a>
+<a href="#occlusiontexture" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>occlusion<wbr/>Texture?</span></a>
+<a href="#opacity" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>opacity</span></a>
+<a href="#overlays" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>overlays?</span></a>
+<a href="#procedural" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>procedural?</span></a>
+<a href="#roughness" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>roughness</span></a>
+<a href="#sheen" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>sheen?</span></a>
+<a href="#specularintensity" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>specular<wbr/>Intensity?</span></a>
+<a href="#specularintensitytexture" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>specular<wbr/>Intensity<wbr/>Texture?</span></a>
+<a href="#subsurfaceradius" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>subsurface<wbr/>Radius?</span></a>
+<a href="#thickness" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>thickness?</span></a>
+<a href="#thicknesstexture" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>thickness<wbr/>Texture?</span></a>
+<a href="#transmission" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>transmission?</span></a>
+<a href="#volumeattenuation" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>volume<wbr/>Attenuation?</span></a>
+<a href="#wear" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>wear?</span></a>
+</div></section></div></details></section></section>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="alphacutoff"><code class="tsd-tag">Optional</code><span>alpha<wbr/>Cutoff</span><a href="#alphacutoff" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">alphaCutoff</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Alpha threshold used only by <code>mask</code>; defaults to 0.5.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L138">packages/interface/src/material/IAutoMovieMaterial.ts:138</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="alphamode"><code class="tsd-tag">Optional</code><span>alpha<wbr/>Mode</span><a href="#alphamode" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">alphaMode</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">&quot;blend&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;opaque&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;mask&quot;</span></div>
+<div class="tsd-comment tsd-typography"><p>Alpha handling. Omitted, it is <code>blend</code> below opacity one and <code>opaque</code>
+otherwise.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L135">packages/interface/src/material/IAutoMovieMaterial.ts:135</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="anisotropy"><code class="tsd-tag">Optional</code><span>anisotropy</span><a href="#anisotropy" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">anisotropy</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieMaterial.IAnisotropy.html" class="tsd-signature-type tsd-kind-interface">IAnisotropy</a></div>
+<div class="tsd-comment tsd-typography"><p>Anisotropic specular lobe, which stretches highlights along one surface
+direction. The direction lies in the tangent frame of texture coordinates
+UV0. Every part citing the material must therefore be a mesh with UV0,
+which tessellated primitives do not emit. When a normal map is bound, the
+viewer derives that frame from the normal map's transformed coordinates.
+Omitted, the specular lobe is isotropic.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L199">packages/interface/src/material/IAutoMovieMaterial.ts:199</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="bands"><code class="tsd-tag">Optional</code><span>bands</span><a href="#bands" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">bands</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieRenderStyleBands.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieRenderStyleBands</a></div>
+<div class="tsd-comment tsd-typography"><p>Cartoon beauty overrides for this material alone. Each omitted field
+follows the scene. Physical beauty, guide passes and glTF ignore them.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L61">packages/interface/src/material/IAutoMovieMaterial.ts:61</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="basecolor"><span>base<wbr/>Color</span><a href="#basecolor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">baseColor</span><span class="tsd-signature-symbol">:</span> <a href="_automovie_interface.IAutoMovieColor.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieColor</a></div>
+<div class="tsd-comment tsd-typography"><p>Diffuse / albedo base color (linear).</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L38">packages/interface/src/material/IAutoMovieMaterial.ts:38</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="basecolortexture"><span>base<wbr/>Color<wbr/>Texture</span><a href="#basecolortexture" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">baseColorTexture</span><span class="tsd-signature-symbol">:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
+<div class="tsd-comment tsd-typography"><p>Id of an optional base-color texture map. <code>null</code> = flat <code>baseColor</code> only.
+The image is an engine-resolved asset, never LLM-emitted pixels.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L89">packages/interface/src/material/IAutoMovieMaterial.ts:89</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="clearcoat"><code class="tsd-tag">Optional</code><span>clearcoat</span><a href="#clearcoat" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">clearcoat</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Fractional clear-coat lobe strength, <code>[0, 1]</code>.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-minimum">
+<h4 class="tsd-anchor-link" id="minimum">Minimum<a href="#minimum" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div>
+<div class="tsd-tag-maximum">
+<h4 class="tsd-anchor-link" id="maximum">Maximum<a href="#maximum" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>1</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L179">packages/interface/src/material/IAutoMovieMaterial.ts:179</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="clearcoatroughness"><code class="tsd-tag">Optional</code><span>clearcoat<wbr/>Roughness</span><a href="#clearcoatroughness" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">clearcoatRoughness</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>PBR microfacet roughness of the clear coat, <code>[0, 1]</code>: 0 for fresh lacquer, more for a
+satin varnish or a coat that is worn. It blurs the reflection of the coat alone and
+leaves that of the surface below. Omitted, 0; without <a href="#clearcoat" class="tsd-kind-property">clearcoat</a> it does nothing.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-minimum">
+<h4 class="tsd-anchor-link" id="minimum-1">Minimum<a href="#minimum-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div>
+<div class="tsd-tag-maximum">
+<h4 class="tsd-anchor-link" id="maximum-1">Maximum<a href="#maximum-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>1</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L189">packages/interface/src/material/IAutoMovieMaterial.ts:189</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="decal"><code class="tsd-tag">Optional</code><span>decal</span><a href="#decal" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">decal</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
+<div class="tsd-comment tsd-typography"><p>Whether it is a marking drawn over a surface it lies flush on, such as a
+hob's printed zone on its glass. Its depth is biased toward the camera so
+the surface beneath never shows through; glTF has no counterpart. Absent,
+it is not.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L129">packages/interface/src/material/IAutoMovieMaterial.ts:129</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="detailnormalscale"><code class="tsd-tag">Optional</code><span>detail<wbr/>Normal<wbr/>Scale</span><a href="#detailnormalscale" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">detailNormalScale</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Strength of <code>detailNormalTexture</code>'s slopes, a nonnegative finite factor;
+omitted, one.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-minimum">
+<h4 class="tsd-anchor-link" id="minimum-2">Minimum<a href="#minimum-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L268">packages/interface/src/material/IAutoMovieMaterial.ts:268</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="detailnormaltexture"><code class="tsd-tag">Optional</code><span>detail<wbr/>Normal<wbr/>Texture</span><a href="#detailnormaltexture" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">detailNormalTexture</span><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
+<div class="tsd-comment tsd-typography"><p>Optional second tangent-space normal map, blended over <code>normalTexture</code> by
+whiteout blending, which adds the two maps' slopes. Use it for a fine
+relief tiled with its own transform over a coarser map. glTF has one normal
+slot, so this map has no glTF counterpart. Without a <code>normalTexture</code> it
+stands in as the normal map.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L260">packages/interface/src/material/IAutoMovieMaterial.ts:260</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="doublesided"><code class="tsd-tag">Optional</code><span>double<wbr/>Sided</span><a href="#doublesided" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">doubleSided</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
+<div class="tsd-comment tsd-typography"><p>Whether both sides of the surface are visible.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L121">packages/interface/src/material/IAutoMovieMaterial.ts:121</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="emissive"><span>emissive</span><a href="#emissive" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">emissive</span><span class="tsd-signature-symbol">:</span> <a href="_automovie_interface.IAutoMovieColor.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieColor</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
+<div class="tsd-comment tsd-typography"><p>Emissive RGB multiplier, or <code>null</code>. The viewer uses white when null and an
+emissive image resolves, otherwise its non-emitting default; this adds
+surface radiance without creating a scene light.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L74">packages/interface/src/material/IAutoMovieMaterial.ts:74</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="emissivetexture"><code class="tsd-tag">Optional</code><span>emissive<wbr/>Texture</span><a href="#emissivetexture" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">emissiveTexture</span><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
+<div class="tsd-comment tsd-typography"><p>Emissive texture multiplied by authored emissive RGB, or white when that
+field is null.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L118">packages/interface/src/material/IAutoMovieMaterial.ts:118</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="fibre"><code class="tsd-tag">Optional</code><span>fibre</span><a href="#fibre" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">fibre</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieMaterial.IFibre.html" class="tsd-signature-type tsd-kind-interface">IFibre</a></div>
+<div class="tsd-comment tsd-typography"><p>How thin round fibres that lie along the surface answer light: hair, silk, spun
+glass. The surface then shows many of them side by side. They run along the
+direction of <a href="#anisotropy" class="tsd-kind-property">anisotropy</a>, which has to be stated beside it, from root to tip.
+The base colour is that of the mass of fibres, and <a href="#specularintensity" class="tsd-kind-property">specularIntensity</a> the share
+of the light that other fibres leave at a place. It stands in place of the diffuse
+light and the one stretched highlight of the lamps. Omitted, the surface has no
+fibres; glTF has no counterpart.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L210">packages/interface/src/material/IAutoMovieMaterial.ts:210</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="id"><span>id</span><a href="#id" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
+<div class="tsd-comment tsd-typography"><p>Stable id so meshes / scene nodes can cite this material.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L32">packages/interface/src/material/IAutoMovieMaterial.ts:32</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="illustration"><code class="tsd-tag">Optional</code><span>illustration</span><a href="#illustration" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">illustration</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieRenderStyleIllustration.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieRenderStyleIllustration</a></div>
+<div class="tsd-comment tsd-typography"><p>Additional cartoon paint for this material only. Omission keeps the scene's look.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L64">packages/interface/src/material/IAutoMovieMaterial.ts:64</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="ink"><code class="tsd-tag">Optional</code><span>ink</span><a href="#ink" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">ink</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieRenderStyleInk.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieRenderStyleInk</a></div>
+<div class="tsd-comment tsd-typography"><p>Cartoon beauty lines on this material. Omit to follow the scene.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L67">packages/interface/src/material/IAutoMovieMaterial.ts:67</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="ior"><code class="tsd-tag">Optional</code><span>ior</span><a href="#ior" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">ior</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Index of refraction, finite and <code>&gt;= 1</code>.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L149">packages/interface/src/material/IAutoMovieMaterial.ts:149</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="metallic"><span>metallic</span><a href="#metallic" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">metallic</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Metalness, <code>[0, 1]</code>. <code>0</code> = dielectric, <code>1</code> = metal.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-minimum">
+<h4 class="tsd-anchor-link" id="minimum-3">Minimum<a href="#minimum-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div>
+<div class="tsd-tag-maximum">
+<h4 class="tsd-anchor-link" id="maximum-2">Maximum<a href="#maximum-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>1</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L46">packages/interface/src/material/IAutoMovieMaterial.ts:46</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="metallicroughnesstexture"><code class="tsd-tag">Optional</code><span>metallic<wbr/>Roughness<wbr/>Texture</span><a href="#metallicroughnesstexture" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">metallicRoughnessTexture</span><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
+<div class="tsd-comment tsd-typography"><p>GlTF-style combined metallic (B) and roughness (G) texture id.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L92">packages/interface/src/material/IAutoMovieMaterial.ts:92</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="name"><span>name</span><a href="#name" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">name</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
+<div class="tsd-comment tsd-typography"><p>Human / LLM readable label (e.g. <code>&quot;glossy red plastic&quot;</code>). Null if unnamed.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L35">packages/interface/src/material/IAutoMovieMaterial.ts:35</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="normalscale"><code class="tsd-tag">Optional</code><span>normal<wbr/>Scale</span><a href="#normalscale" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">normalScale</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Finite multiplier applied to the normal map's XY channels; negative flips
+them.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L101">packages/interface/src/material/IAutoMovieMaterial.ts:101</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="normaltexture"><code class="tsd-tag">Optional</code><span>normal<wbr/>Texture</span><a href="#normaltexture" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">normalTexture</span><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
+<div class="tsd-comment tsd-typography"><p>Tangent-space normal-map texture id.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L95">packages/interface/src/material/IAutoMovieMaterial.ts:95</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="occlusionstrength"><code class="tsd-tag">Optional</code><span>occlusion<wbr/>Strength</span><a href="#occlusionstrength" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">occlusionStrength</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Occlusion strength in <code>[0, 1]</code>.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-minimum">
+<h4 class="tsd-anchor-link" id="minimum-4">Minimum<a href="#minimum-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div>
+<div class="tsd-tag-maximum">
+<h4 class="tsd-anchor-link" id="maximum-3">Maximum<a href="#maximum-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>1</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L112">packages/interface/src/material/IAutoMovieMaterial.ts:112</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="occlusiontexture"><code class="tsd-tag">Optional</code><span>occlusion<wbr/>Texture</span><a href="#occlusiontexture" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">occlusionTexture</span><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
+<div class="tsd-comment tsd-typography"><p>Ambient-occlusion texture id.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L104">packages/interface/src/material/IAutoMovieMaterial.ts:104</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="opacity"><span>opacity</span><a href="#opacity" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">opacity</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Surface alpha in <code>[0, 1]</code>, independent of <code>baseColor.a</code> in the viewer.
+Without <code>alphaMode</code>, values below one select alpha blending.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-minimum">
+<h4 class="tsd-anchor-link" id="minimum-5">Minimum<a href="#minimum-5" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div>
+<div class="tsd-tag-maximum">
+<h4 class="tsd-anchor-link" id="maximum-4">Maximum<a href="#maximum-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>1</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L83">packages/interface/src/material/IAutoMovieMaterial.ts:83</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="overlays"><code class="tsd-tag">Optional</code><span>overlays</span><a href="#overlays" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">overlays</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieMaterialOverlay.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieMaterialOverlay</a><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-comment tsd-typography"><p>At most four ordered surface layers, each sampling a colour image and
+optionally a normal image. Colour/roughness and replacement normals use
+image coverage; multiply normals follow the separate formula on
+<code>IAutoMovieMaterialOverlay</code>. glTF has no counterpart. Omitted or empty, no
+overlay shader is installed.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-maxItems">
+<h4 class="tsd-anchor-link" id="max-items">Max Items<a href="#max-items" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>4</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L279">packages/interface/src/material/IAutoMovieMaterial.ts:279</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="procedural"><code class="tsd-tag">Optional</code><span>procedural</span><a href="#procedural" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">procedural</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieProceduralSurface.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieProceduralSurface</a></div>
+<div class="tsd-comment tsd-typography"><p>Seeded solid-texture colour, roughness and relief generated in code, for a
+surface with no sourced image. It replaces <code>baseColor</code> and <code>roughness</code>
+wherever it applies, and engine model admission refuses it together with
+<code>baseColorTexture</code> or <code>metallicRoughnessTexture</code>. Omitted, the surface is
+uniform.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L288">packages/interface/src/material/IAutoMovieMaterial.ts:288</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="roughness"><span>roughness</span><a href="#roughness" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">roughness</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>PBR microfacet roughness in <code>[0, 1]</code>, from smooth to maximally rough; one
+does not remove the specular lobe.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-minimum">
+<h4 class="tsd-anchor-link" id="minimum-6">Minimum<a href="#minimum-6" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div>
+<div class="tsd-tag-maximum">
+<h4 class="tsd-anchor-link" id="maximum-5">Maximum<a href="#maximum-5" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>1</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L55">packages/interface/src/material/IAutoMovieMaterial.ts:55</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="sheen"><code class="tsd-tag">Optional</code><span>sheen</span><a href="#sheen" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">sheen</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieMaterial.ISheen.html" class="tsd-signature-type tsd-kind-interface">ISheen</a></div>
+<div class="tsd-comment tsd-typography"><p>Sheen lobe: a microfibre layer that adds back-scattered light at grazing
+angles. Omitted, there is no sheen.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L216">packages/interface/src/material/IAutoMovieMaterial.ts:216</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="specularintensity"><code class="tsd-tag">Optional</code><span>specular<wbr/>Intensity</span><a href="#specularintensity" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">specularIntensity</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Strength of the dielectric specular reflection in <code>[0, 1]</code>, scaling the
+Fresnel reflectance that <a href="#ior" class="tsd-kind-property">ior</a> implies; omitted, one. Metals ignore
+it.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-minimum">
+<h4 class="tsd-anchor-link" id="minimum-7">Minimum<a href="#minimum-7" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div>
+<div class="tsd-tag-maximum">
+<h4 class="tsd-anchor-link" id="maximum-6">Maximum<a href="#maximum-6" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>1</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L226">packages/interface/src/material/IAutoMovieMaterial.ts:226</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="specularintensitytexture"><code class="tsd-tag">Optional</code><span>specular<wbr/>Intensity<wbr/>Texture</span><a href="#specularintensitytexture" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">specularIntensityTexture</span><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
+<div class="tsd-comment tsd-typography"><p>Linear texture whose alpha channel, <code>[0, 1]</code>, multiplies
+<a href="#specularintensity" class="tsd-kind-property">specularIntensity</a> per texel, so parts of one surface can reflect
+more than others. It never raises the strength above <code>specularIntensity</code>.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L233">packages/interface/src/material/IAutoMovieMaterial.ts:233</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="subsurfaceradius"><code class="tsd-tag">Optional</code><span>subsurface<wbr/>Radius</span><a href="#subsurfaceradius" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">subsurfaceRadius</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieMaterial.ISubsurfaceRadius.html" class="tsd-signature-type tsd-kind-interface">ISubsurfaceRadius</a></div>
+<div class="tsd-comment tsd-typography"><p>How far light spreads under the surface before it leaves again, for each
+colour: the standard deviation along one axis of where it leaves around
+where it entered, in metres. A beauty picture spreads the diffuse light by
+a diffusion profile of that deviation across the surface seen, so shadows
+and creases soften by the same width at every distance and picture size.</p>
+<p>Light also passes through a thin part to its far side, less by the same
+profile the thicker the part is. Under <code>&quot;soft&quot;</code> scene shadows a lamp's shadow
+map gives that thickness, so another body in between stops the light. A lamp
+without a shadow and the light of the surroundings pass by the declared
+<a href="#thickness" class="tsd-kind-property">thickness</a>, or not at all without one. Behind a <code>&quot;pcf&quot;</code> or <code>&quot;vsm&quot;</code>
+shadow map nothing passes.</p>
+<p>Omission keeps the ordinary physical response; glTF has no counterpart.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L251">packages/interface/src/material/IAutoMovieMaterial.ts:251</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="thickness"><code class="tsd-tag">Optional</code><span>thickness</span><a href="#thickness" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">thickness</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Non-negative thickness of the body behind the surface, in metres. It
+changes the render where <code>transmission</code> is above zero, and with
+<a href="#subsurfaceradius" class="tsd-kind-property">subsurfaceRadius</a>.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-minimum">
+<h4 class="tsd-anchor-link" id="minimum-8">Minimum<a href="#minimum-8" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L158">packages/interface/src/material/IAutoMovieMaterial.ts:158</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="thicknesstexture"><code class="tsd-tag">Optional</code><span>thickness<wbr/>Texture</span><a href="#thicknesstexture" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">thicknessTexture</span><span class="tsd-signature-symbol">?:</span> <a href="../types/_automovie_interface.AutoMovieTextureBinding.html" class="tsd-signature-type tsd-kind-type-alias">AutoMovieTextureBinding</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
+<div class="tsd-comment tsd-typography"><p>Linear texture whose green channel, <code>[0, 1]</code>, multiplies <a href="#thickness" class="tsd-kind-property">thickness</a>
+per texel, so one surface can vary in thickness.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L171">packages/interface/src/material/IAutoMovieMaterial.ts:171</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="transmission"><code class="tsd-tag">Optional</code><span>transmission</span><a href="#transmission" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">transmission</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Fraction of light transmitted through a physical dielectric, <code>[0, 1]</code>.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-minimum">
+<h4 class="tsd-anchor-link" id="minimum-9">Minimum<a href="#minimum-9" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div>
+<div class="tsd-tag-maximum">
+<h4 class="tsd-anchor-link" id="maximum-7">Maximum<a href="#maximum-7" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>1</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L146">packages/interface/src/material/IAutoMovieMaterial.ts:146</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="volumeattenuation"><code class="tsd-tag">Optional</code><span>volume<wbr/>Attenuation</span><a href="#volumeattenuation" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">volumeAttenuation</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieMaterial.IVolumeAttenuation.html" class="tsd-signature-type tsd-kind-interface">IVolumeAttenuation</a></div>
+<div class="tsd-comment tsd-typography"><p>Absorption along the rasterizer's estimated path through a transmissive
+volume. Requires positive transmission and thickness. Omit for a clear
+medium. This does not trace arbitrary refracted paths.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L165">packages/interface/src/material/IAutoMovieMaterial.ts:165</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="wear"><code class="tsd-tag">Optional</code><span>wear</span><a href="#wear" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">wear</span><span class="tsd-signature-symbol">?:</span> <a href="_automovie_interface.IAutoMovieMaterialWear.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieMaterialWear</a></div>
+<div class="tsd-comment tsd-typography"><p>Layers of wear, dirt, dust or growth, each placed per fragment by the
+feature edges, the normal or a noise at bind pose. Omitted, the surface is
+uniform.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/interface/src/material/IAutoMovieMaterial.ts#L295">packages/interface/src/material/IAutoMovieMaterial.ts:295</a></li></ul></aside></section></section></details></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details">
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
+<div><a href="#alphacutoff"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>alpha<wbr/>Cutoff</span></a><a href="#alphamode"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>alpha<wbr/>Mode</span></a><a href="#anisotropy"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>anisotropy</span></a><a href="#bands"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>bands</span></a><a href="#basecolor"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>base<wbr/>Color</span></a><a href="#basecolortexture"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>base<wbr/>Color<wbr/>Texture</span></a><a href="#clearcoat"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>clearcoat</span></a><a href="#clearcoatroughness"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>clearcoat<wbr/>Roughness</span></a><a href="#decal"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>decal</span></a><a href="#detailnormalscale"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>detail<wbr/>Normal<wbr/>Scale</span></a><a href="#detailnormaltexture"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>detail<wbr/>Normal<wbr/>Texture</span></a><a href="#doublesided"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>double<wbr/>Sided</span></a><a href="#emissive"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>emissive</span></a><a href="#emissivetexture"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>emissive<wbr/>Texture</span></a><a href="#fibre"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>fibre</span></a><a href="#id"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>id</span></a><a href="#illustration"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>illustration</span></a><a href="#ink"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>ink</span></a><a href="#ior"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>ior</span></a><a href="#metallic"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>metallic</span></a><a href="#metallicroughnesstexture"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>metallic<wbr/>Roughness<wbr/>Texture</span></a><a href="#name"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>name</span></a><a href="#normalscale"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>normal<wbr/>Scale</span></a><a href="#normaltexture"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>normal<wbr/>Texture</span></a><a href="#occlusionstrength"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>occlusion<wbr/>Strength</span></a><a href="#occlusiontexture"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>occlusion<wbr/>Texture</span></a><a href="#opacity"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>opacity</span></a><a href="#overlays"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>overlays</span></a><a href="#procedural"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>procedural</span></a><a href="#roughness"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>roughness</span></a><a href="#sheen"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>sheen</span></a><a href="#specularintensity"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>specular<wbr/>Intensity</span></a><a href="#specularintensitytexture"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>specular<wbr/>Intensity<wbr/>Texture</span></a><a href="#subsurfaceradius"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>subsurface<wbr/>Radius</span></a><a href="#thickness"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>thickness</span></a><a href="#thicknesstexture"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>thickness<wbr/>Texture</span></a><a href="#transmission"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>transmission</span></a><a href="#volumeattenuation"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>volume<wbr/>Attenuation</span></a><a href="#wear"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>wear</span></a></div></details></div></details></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://automovie.dev/docs/" class="tsd-nav-link">Docs</a><a href="https://github.com/samchon/automovie" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../index.html">AutoMovie API</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer></footer>
+<div class="overlay"></div></body></html>

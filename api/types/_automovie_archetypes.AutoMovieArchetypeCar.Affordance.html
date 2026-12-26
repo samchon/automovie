@@ -1,0 +1,187 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>Affordance | AutoMovie API</title><meta name="description" content="Documentation for AutoMovie API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">AutoMovie API</a>
+<div id="tsd-toolbar-links"><a href="https://automovie.dev/docs/">Docs</a><a href="https://github.com/samchon/automovie">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/_automovie_archetypes.html">@automovie/archetypes</a></li>
+<li><a href="../modules/_automovie_archetypes.AutoMovieArchetypeCar.html">AutoMovieArchetypeCar</a></li>
+<li><a href="" aria-current="page">Affordance</a></li></ul>
+<h1>Type Alias Affordance</h1></div>
+<div class="tsd-signature"><span class="tsd-kind-type-alias">Affordance</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">CarAffordance</span></div>
+<div class="tsd-comment tsd-typography"><p>The affordance ids; a class lacks the ids of the parts it does not have:</p>
+<ul>
+<li>
+<p><code>driverDoor</code>, <code>passengerDoor</code>, and on a sedan, a hatchback and a pickup
+<code>rearLeftDoor</code>, <code>rearRightDoor</code>: the side doors' hinges at their front
+edges; a positive travel swings a door outward.</p>
+</li>
+<li>
+<p><code>driverDoorGrip</code>, <code>passengerDoorGrip</code>, <code>rearLeftDoorGrip</code>,
+<code>rearRightDoorGrip</code>: the outside handles, each riding its door.</p>
+</li>
+<li>
+<p><code>driverAperture</code>, <code>passengerAperture</code>, <code>rearLeftAperture</code>,
+<code>rearRightAperture</code>: the door openings, passed through into the car.</p>
+</li>
+<li>
+<p><code>rearLeftSillEdge</code>, <code>rearRightSillEdge</code>: the bounded floor strip at each rear
+opening.</p>
+</li>
+<li>
+<p><code>driverWindow</code>, <code>passengerWindow</code>, <code>rearLeftWindow</code>, <code>rearRightWindow</code>:
+each door's glass, sliding down into it, riding the door; and
+<code>driverWindowMouth</code> and the rest, the opening above the glass, its
+threshold riding the glass's top edge, clear to <code>height</code> with the glass
+fully down.</p>
+</li>
+<li>
+<p><code>driverSeat</code>, <code>passengerSeat</code>, and except in a van <code>rearSeat</code>: the seats,
+facing forward; <code>driverSeatBack</code> and the rest, each back's reclining
+hinge, a positive travel tipping it back; absent where <code>recline</code> is 0, a
+back that does not recline.</p>
+</li>
+<li>
+<p><code>wheel</code>: the steering wheel, its axis toward the driver; its travel is half
+the lock-to-lock turn to either side, positive to the left.</p>
+</li>
+<li>
+<p><code>frontLeftWheel</code>, <code>frontRightWheel</code>: the front road wheels' steering, each
+about the upright through its centre, positive to the left, following
+<code>wheel</code> by its Ackermann angle, so the inner wheel of a
+turn steers more than the outer; each rides its wheel's suspension.</p>
+</li>
+<li>
+<p><code>frontLeftSuspension</code>, <code>frontRightSuspension</code>, <code>rearLeftSuspension</code>,
+<code>rearRightSuspension</code>: each road wheel's vertical suspension on the
+chassis, a slider running up along its frame's <code>+X</code>, a positive travel
+lifting the wheel toward the chassis by up to <code>bumpTravel</code> and a negative
+one dropping it by up to <code>droopTravel</code>.</p>
+</li>
+<li>
+<p><code>frontLeftSpin</code>, <code>frontRightSpin</code>, <code>rearLeftSpin</code>, <code>rearRightSpin</code>: each
+road wheel's roll about its axle, a positive travel rolling it forward,
+the front pair riding their steering, the rear pair their suspension.</p>
+</li>
+<li>
+<p><code>rightSteeringGrip</code>: the steering wheel's right rim, carried by the wheel's
+turn.</p>
+</li>
+<li>
+<p><code>driverLeftRest</code>, <code>passengerLeftRest</code>, <code>passengerRightRest</code>: the places on
+the front cabin floor where the seated occupants' soles rest.</p>
+</li>
+<li>
+<p><code>accelerator</code>: the accelerator pedal under the driver's right foot.</p>
+</li>
+<li>
+<p><code>bonnet</code>: the bonnet's hinge at its rear edge; a positive travel lifts its
+front.</p>
+</li>
+<li>
+<p><code>bonnetGrip</code>: a hook grip on the middle of the bonnet's leading edge,
+<code>+Y</code> ahead toward the opener and <code>+X</code> along the edge, riding <code>bonnet</code>.</p>
+</li>
+<li>
+<p><code>boot</code>, <code>load</code>: a sedan's boot lid or a hatchback's tailgate, a positive
+travel lifting it, and the boot's floor.</p>
+</li>
+<li>
+<p><code>bootGrip</code>: a hook grip on the middle of the lid's free edge, <code>+Y</code> back
+toward the opener and <code>+X</code> along the edge, riding <code>boot</code>: a sedan lid's
+rear edge, a hatchback tailgate's bottom edge on its outer face.</p>
+</li>
+<li>
+<p><code>slidingDoor</code>, <code>slidingAperture</code>, <code>cargo</code>: a van's sliding side door on the
+kerb side, running back along <code>+X</code> of its frame, the opening it clears,
+and the cargo floor.</p>
+</li>
+<li>
+<p><code>cargoLeftDoor</code>, <code>cargoRightDoor</code>: a van's two rear doors, meeting at the
+middle. Each pivots at the outer edge of its inner face and swings
+outward through 180 degrees.</p>
+</li>
+<li>
+<p><code>cargoLeftDoorGrip</code>, <code>cargoRightDoorGrip</code>: their outside handles near
+the middle, each riding its door.</p>
+</li>
+<li>
+<p><code>tailgate</code>, <code>bed</code>: a pickup's tailgate, a positive travel lowering it, and
+the bed's floor.</p>
+</li>
+<li>
+<p><code>tailgateGrip</code>: a hook grip on the middle of the pickup tailgate's top
+edge on its outer face, <code>+Y</code> back toward the opener and <code>+X</code> along the
+edge, riding <code>tailgate</code>.</p>
+</li>
+<li>
+<p><code>leftSteeringGrip</code>: the steering wheel's left rim, as <code>rightSteeringGrip</code>.</p>
+</li>
+<li>
+<p><code>perchEdge</code>: the bonnet's front edge to perch on, riding <code>bonnet</code>.</p>
+</li>
+</ul>
+<p>What stands shut is held until its channel is above 0, which stands for a pull
+of its handle: <code>driverDoorRelease</code> and the rest, <code>bonnetRelease</code>,
+<code>bootRelease</code>, <code>slidingDoorRelease</code>, <code>cargoLeftDoorRelease</code>,
+<code>cargoRightDoorRelease</code> and <code>tailgateRelease</code>.</p>
+<p>Each edge grip's <code>aperture</code> is its leaf's thickness and its <code>length</code> a door
+handle's.</p>
+<p>Its lamps are dark until a channel lights them, from 0 for off to 1 for on:
+<code>headlamps</code>, <code>tailLamps</code>, <code>brakeLamps</code>, <code>indicatorLeft</code> and <code>indicatorRight</code>.</p>
+<p>With a <code>cockpit</code>:</p>
+<ul>
+<li><code>brakePedal</code>, and with a manual gearbox <code>clutchPedal</code>: the pedals to the
+left of the accelerator, pressed square to their pads.</li>
+<li><code>hornPad</code>: the button in the middle of the steering wheel, riding <code>wheel</code>.</li>
+<li><code>turnSignalStalk</code>: the stalk to the left of the column, turning about it;
+a positive travel moves its tip down, a negative one up. <code>turnSignalGrip</code>
+is its tip between the fingers.</li>
+<li><code>ignition</code>: the key's knob on the column's right side, a positive travel
+turning it counterclockwise as the driver sees it; with <code>start: &quot;button&quot;</code>
+the <code>startButton</code> pressed in its place.</li>
+<li><code>gearSelector</code>: the gear lever's hinge on the console, a positive travel
+moving it forward; <code>gearKnob</code> is its knob under the palm.</li>
+<li><code>parkingBrake</code>: the lever's hinge on the console, a positive travel
+raising it; <code>parkingBrakeGrip</code> is its sleeve, <code>+X</code> forward along it. With
+<code>parkingBrake: &quot;button&quot;</code> the <code>parkingBrakeButton</code> stands there instead,
+and the channel <code>parkingBrakeSet</code> says whether it has set the brake. Set,
+the brake holds the rear wheels where they stand.</li>
+<li><code>rearviewMirror</code>, <code>driverSideMirror</code>, <code>passengerSideMirror</code>: the glasses,
+<code>+Y</code> out of each toward the rear.</li>
+<li><code>driverInteriorDoorLatch</code> and the rest, one per side door: the lever
+inside the door, pulled into the cabin by the fingers behind it, riding
+the door, which it lets go.</li>
+<li>Per seat <code>...SeatbeltAnchor</code>, the guide on the body beside it,
+<code>...SeatbeltLowerAnchor</code>, the webbing's fixed end by the floor,
+<code>...SeatbeltTongue</code>, the place below the guide where the <code>mouth</code> of an
+<code>AutoMovieArchetypeSeatbeltTongue</code> rests, <code>...SeatbeltBuckle</code>, the mouth
+at the seat's other edge that takes its <code>tip</code>, and <code>...SeatbeltRelease</code>,
+the button beside the mouth; the rear bench has a left and a right belt,
+and a van only the front pair. The webbing is no part of the car.</li>
+</ul>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/vehicles/land/AutoMovieArchetypeCar.ts#L322">archetypes/src/models/vehicles/land/AutoMovieArchetypeCar.ts:322</a></li></ul></aside></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://automovie.dev/docs/" class="tsd-nav-link">Docs</a><a href="https://github.com/samchon/automovie" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../index.html">AutoMovie API</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer></footer>
+<div class="overlay"></div></body></html>

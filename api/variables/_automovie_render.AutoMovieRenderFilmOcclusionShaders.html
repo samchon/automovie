@@ -1,0 +1,62 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>AutoMovieRenderFilmOcclusionShaders | AutoMovie API</title><meta name="description" content="Documentation for AutoMovie API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">AutoMovie API</a>
+<div id="tsd-toolbar-links"><a href="https://automovie.dev/docs/">Docs</a><a href="https://github.com/samchon/automovie">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/_automovie_render.html">@automovie/render</a></li>
+<li><a href="" aria-current="page">AutoMovieRenderFilmOcclusionShaders</a></li></ul>
+<h1>Variable AutoMovieRenderFilmOcclusionShaders<code class="tsd-tag">Const</code></h1></div>
+<div class="tsd-signature"><span class="tsd-kind-variable">AutoMovieRenderFilmOcclusionShaders</span><span class="tsd-signature-symbol">:</span> <a href="../modules/_automovie_render.AutoMovieRenderFilmOcclusionShaders.html" class="tsd-signature-type tsd-kind-namespace">AutoMovieRenderFilmOcclusionShaders</a><span class="tsd-signature-symbol">.</span><a href="../interfaces/_automovie_render.AutoMovieRenderFilmOcclusionShaders.IPublished.html" class="tsd-signature-type tsd-kind-interface">IPublished</a><span class="tsd-signature-symbol"> = ...</span></div>
+<div class="tsd-comment tsd-typography"><p>The GLSL ES 3.00 programs of the film's ambient occlusion: the horizon search
+and its plane-aware blur, both drawn as one full-frame quad over the depth
+and view-space normal prepass at the beauty raster.</p>
+<p><code>occlusion</code> follows ground-truth-based ambient occlusion (Jimenez, Wu, Pesce
+and Jarabo 2016, &quot;Practical real-time strategies for accurate indirect
+occlusion&quot;). Each pixel reconstructs its view-space position from depth and
+takes <code>uDirections</code> slices, rotated by its cell of a 4 x 4 Bayer pattern and
+by the golden angle times the accumulation sample index. Along each slice it
+steps <code>uSteps</code> times per side out to <code>uRadius</code> metres projected to the
+screen. A sample that raises the horizon hides the closed-form
+cosine-weighted visibility of the arc it covers, times a weight that falls
+from one to zero over the last share <code>uFalloff</code> of the radius (the per-sample
+attenuation of Bavoil, Sainz and Dimitrov 2008, &quot;Image-space horizon-based
+ambient occlusion&quot;). That equals tracing rays whose hits count by the same
+weight, up to the number of slices and steps. <code>uThin</code> lengthens an offset
+along the view, so a surface seen before a far one hides less of it.</p>
+<p><code>blur</code> averages the 4 x 4 block the pattern repeats over. A neighbour counts
+by <code>exp(-d^2)</code>, <code>d</code> being its distance from the plane of the pixel in pixels
+at that depth, so every rotation contributes once on a flat surface at any
+scale and slope, and edges stay sharp. Every fragment reads only its own
+block of texels and the uniforms of this draw, never an earlier frame.</p>
+<p>The steps grow by one constant factor: step <code>i</code> of <code>n</code> lies <code>r^((i + 0.5) / n)</code>
+pixels away, <code>r</code> being the projected radius in pixels, and is snapped to the
+centre of a depth texel. The number of steps that meet a surface therefore
+depends on its size over its distance, and not on how far away it lies.</p>
+<p><code>DEFAULTS</code> are the settings of a film that states only its radius.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/render/src/scene/lighting/AutoMovieRenderFilmOcclusionShaders.ts#L38">packages/render/src/scene/lighting/AutoMovieRenderFilmOcclusionShaders.ts:38</a></li>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/render/src/scene/lighting/AutoMovieRenderFilmOcclusionShaders.ts#L42">packages/render/src/scene/lighting/AutoMovieRenderFilmOcclusionShaders.ts:42</a></li></ul></aside></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://automovie.dev/docs/" class="tsd-nav-link">Docs</a><a href="https://github.com/samchon/automovie" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../index.html">AutoMovie API</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer></footer>
+<div class="overlay"></div></body></html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>Affordance | AutoMovie API</title><meta name="description" content="Documentation for AutoMovie API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">AutoMovie API</a>
+<div id="tsd-toolbar-links"><a href="https://automovie.dev/docs/">Docs</a><a href="https://github.com/samchon/automovie">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/_automovie_archetypes.html">@automovie/archetypes</a></li>
+<li><a href="../modules/_automovie_archetypes.AutoMovieArchetypeSpacecraft.html">AutoMovieArchetypeSpacecraft</a></li>
+<li><a href="" aria-current="page">Affordance</a></li></ul>
+<h1>Type Alias Affordance</h1></div>
+<div class="tsd-signature"><span class="tsd-kind-type-alias">Affordance</span><span class="tsd-signature-symbol">:</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;boardingWalkway&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;boardingMouth&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;boardingHatch&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;boardingGrip&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;cabinTop&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;aftHandrail&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;forwardHandrail&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;crewSeat&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;controlConsole&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;attitudePitch&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;attitudeRoll&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;attitudeGrip&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;thrust&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;thrustGrip&quot;</span></div>
+<div class="tsd-comment tsd-typography"><p>The affordance ids. The nose faces <code>+Z</code> and the cabin floor is <code>Y = 0</code>.
+Sizes are those of <code>BUILD</code> unless <code>build</code> says otherwise:</p>
+<ul>
+<li><code>boardingWalkway</code>: the walkway behind the rear hatch, an unrotated surface
+with <code>+Y</code> up, the hatch's width across and <code>walkwayLength</code> long. Absent
+with <code>walkway: false</code>.</li>
+<li><code>boardingMouth</code>: the rear hatch's opening in the rear wall, an unrotated
+aperture <code>hatchWidth</code> wide and <code>hatchHeight</code> tall.</li>
+<li><code>boardingHatch</code>: the hatch leaf's hinge on the opening's <code>-X</code> jamb, an
+unrotated frame halfway up the hatch, whose travel swings the leaf out
+toward <code>-Z</code> by up to 90 degrees; it carries the leaf and its grip.</li>
+<li><code>boardingGrip</code>: the hatch leaf's outside grip, a 0.18 m upright handle
+held in a power grip round its 32 mm at 1.03 m up, riding
+<code>boardingHatch</code>; the grasp exists at one turn only.</li>
+<li><code>cabinTop</code>: the cabin's floor from the rear wall to the nose's shoulder,
+an unrotated surface the hatch's width across.</li>
+<li><code>aftHandrail</code>, <code>forwardHandrail</code>: the two handrails on the starboard (<code>-X</code>)
+wall, 1.2 m and 3.6 m forward of the rear wall at 1.63 m up, each a 0.32
+m bar along <code>Z</code> held in a power grip round its 32 mm, its <code>+Y</code> pointing
+out from the wall; any turn about it is the same grasp.</li>
+<li><code>crewSeat</code>: the crew seat at the forward station on the port side, an
+unrotated seat frame at its front edge 0.46 m up, facing <code>+Z</code>, 0.52 m
+wide and 0.48 m deep with a 0.5 m back.</li>
+<li><code>controlConsole</code>: the console's top ahead of the seat, 0.86 m up, an
+unrotated surface 0.72 m wide and 0.44 m deep.</li>
+<li><code>attitudePitch</code>, <code>attitudeRoll</code>: the two tilts of the stick at the crew's
+right hand, forward and toward port when positive. The roll rides the
+pitch.</li>
+<li><code>thrust</code>: the lever at the crew's left hand, a slider along <code>+Z</code>.</li>
+<li><code>attitudeGrip</code>, <code>thrustGrip</code>: the upright handles of the stick and of the
+lever; any turn about them is the same grasp.</li>
+</ul>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/archetypes/src/models/vehicles/air/AutoMovieArchetypeSpacecraft.ts#L71">archetypes/src/models/vehicles/air/AutoMovieArchetypeSpacecraft.ts:71</a></li></ul></aside></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://automovie.dev/docs/" class="tsd-nav-link">Docs</a><a href="https://github.com/samchon/automovie" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../index.html">AutoMovie API</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer></footer>
+<div class="overlay"></div></body></html>

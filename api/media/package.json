@@ -1,0 +1,106 @@
+{
+  "name": "@automovie/host",
+  "version": "0.5.1",
+  "description": "Node APIs for AutoMovie production capture, rendering, delivery and review.",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "build": "rimraf lib && ttsc -p tsconfig.build.json",
+    "evidence": "evidence check && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/satisfied.ts",
+    "prepack": "node ../../scripts/copy-package-files.ts"
+  },
+  "keywords": [
+    "automovie",
+    "node",
+    "render",
+    "capture"
+  ],
+  "author": "Samchon",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/samchon/automovie"
+  },
+  "files": [
+    "lib",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/internal/test",
+    "!lib/internal/test",
+    "package.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.23.2"
+  },
+  "publishConfig": {
+    "access": "public",
+    "main": "lib/index.js",
+    "types": "lib/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./lib/index.d.ts",
+        "default": "./lib/index.js"
+      },
+      "./package.json": "./package.json",
+      "./executable": {
+        "types": "./lib/commandLine/run.d.ts",
+        "default": "./lib/commandLine/run.js"
+      }
+    }
+  },
+  "peerDependencies": {
+    "@automovie/exchange": "workspace:^",
+    "@automovie/render": "workspace:^",
+    "esbuild": "catalog:vite",
+    "ffmpeg-static": "catalog:media",
+    "playwright-core": "catalog:media",
+    "vite": "catalog:vite"
+  },
+  "peerDependenciesMeta": {
+    "@automovie/exchange": {
+      "optional": true
+    },
+    "@automovie/render": {
+      "optional": true
+    },
+    "esbuild": {
+      "optional": true
+    },
+    "ffmpeg-static": {
+      "optional": true
+    },
+    "playwright-core": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@automovie/config": "workspace:^",
+    "@automovie/exchange": "workspace:^",
+    "@automovie/render": "workspace:^",
+    "@types/node": "catalog:utils",
+    "esbuild": "catalog:vite",
+    "rimraf": "catalog:utils",
+    "ttsc": "catalog:samchon",
+    "typescript": "catalog:typescript",
+    "vite": "catalog:vite",
+    "@ttsc/lint": "catalog:samchon",
+    "vitest": "catalog:vite"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json",
+    "./executable": "./src/commandLine/run.ts"
+  },
+  "dependencies": {
+    "@automovie/compiler": "workspace:^",
+    "@automovie/film": "workspace:^",
+    "@automovie/geometry": "workspace:^",
+    "@automovie/interface": "workspace:^"
+  }
+}

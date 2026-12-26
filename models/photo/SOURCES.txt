@@ -1,0 +1,54 @@
+body-v1.json.gz is AutoMovie's synthetic HM08 slider regression.
+face-v2.json.gz was trained locally on synthetic HM08 face landmarks with the full preview split.
+CC0 HM08 base body and morph targets.
+
+The face and pose graphs are MediaPipe's models as published on Kaggle,
+unmodified. Kaggle's record of each model instance names the Apache
+License, Version 2.0, whose text is LICENSE.txt.
+
+The hair graph is MediaPipe's Hair Segmenter by Google, unmodified, under the
+Apache License, Version 2.0, whose text is LICENSE.txt.
+https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Hair
+
+body-v1.json.gz
+  https://raw.githubusercontent.com/samchon/automovie/76dee2632687111869a976e65abd4b6faa506df5/preview/body-v1.json.gz
+  5773 bytes, SHA-256 8e5f7ffc465094efee322e520a7b38a32030d7d42992a48fd59e6d7eb30ae4cd
+face-v2.json.gz
+  https://github.com/samchon/automovie/blob/8f0867d787eca00a07c31626864d8e23078d5216/packages/recovery/build/trainPhotoFit.ts
+  1720 bytes, SHA-256 10e321762e47e0e5defc1dec5e7281652c5f45fd7455a78c2f8a79c873687d81
+blazepose-3d/TfJs/detector/1/model.json
+  https://www.kaggle.com/models/mediapipe/blazepose-3d/TfJs/detector/1/model.json?tfjs-format=file
+  140772 bytes, SHA-256 e7d678947790ba0578a5851fdb3cf70858a936fe09b9fe83e3d8ca6ce15f3567
+blazepose-3d/TfJs/detector/1/group1-shard1of2.bin
+  https://www.kaggle.com/models/mediapipe/blazepose-3d/TfJs/detector/1/group1-shard1of2.bin?tfjs-format=file
+  4194304 bytes, SHA-256 c8d4ebfdcc6cb893f8cc6929ce2d2dfadc561e359d159e1aeb49b3f9eb034d98
+blazepose-3d/TfJs/detector/1/group1-shard2of2.bin
+  https://www.kaggle.com/models/mediapipe/blazepose-3d/TfJs/detector/1/group1-shard2of2.bin?tfjs-format=file
+  1734552 bytes, SHA-256 f2a8eac1426dd73f250d48dee0295de0730a5559dfd713236eef2e44861ef835
+blazepose-3d/TfJs/landmark-full/2/model.json
+  https://www.kaggle.com/models/mediapipe/blazepose-3d/TfJs/landmark-full/2/model.json?tfjs-format=file
+  164941 bytes, SHA-256 03676a196faf7c3fc26c0e4a434c5c20724606570240d47543dc290d1363d8e4
+blazepose-3d/TfJs/landmark-full/2/group1-shard1of2.bin
+  https://www.kaggle.com/models/mediapipe/blazepose-3d/TfJs/landmark-full/2/group1-shard1of2.bin?tfjs-format=file
+  4194304 bytes, SHA-256 16946f8b831d1b54de38f87d26b6ef401baa985da1df9dd188086f2528208502
+blazepose-3d/TfJs/landmark-full/2/group1-shard2of2.bin
+  https://www.kaggle.com/models/mediapipe/blazepose-3d/TfJs/landmark-full/2/group1-shard2of2.bin?tfjs-format=file
+  2144898 bytes, SHA-256 1c5653af7d08e4246a74755870cf1b7d5524ae4c90a4a7280d10c11400e36a40
+face-detection/TfJs/short/1/model.json
+  https://www.kaggle.com/models/mediapipe/face-detection/TfJs/short/1/model.json?tfjs-format=file
+  75722 bytes, SHA-256 c131145fade749f714d39811f282e973760a69cb9e1a9c22f91e132bd8dcd396
+face-detection/TfJs/short/1/group1-shard1of1.bin
+  https://www.kaggle.com/models/mediapipe/face-detection/TfJs/short/1/group1-shard1of1.bin?tfjs-format=file
+  201268 bytes, SHA-256 e9b69ee1c1f8cd33c58120bcd75bf8c56bfba20c880f447e9d293ec102059d4b
+face-landmarks-detection/TfJs/face-mesh/1/model.json
+  https://www.kaggle.com/models/mediapipe/face-landmarks-detection/TfJs/face-mesh/1/model.json?tfjs-format=file
+  100158 bytes, SHA-256 074a5d7143977d5e08a049c46a743e5b924aad79e7e69c7079bc2e083def62e6
+face-landmarks-detection/TfJs/face-mesh/1/group1-shard1of1.bin
+  https://www.kaggle.com/models/mediapipe/face-landmarks-detection/TfJs/face-mesh/1/group1-shard1of1.bin?tfjs-format=file
+  1477958 bytes, SHA-256 3826da640b0a3021161605369ee6af293f75d518040355b960ec71a3390c1c0b
+image_segmenter/hair_segmenter/float32/1/hair_segmenter.tflite
+  https://storage.googleapis.com/mediapipe-models/image_segmenter/hair_segmenter/float32/1/hair_segmenter.tflite
+  781618 bytes, SHA-256 2628cf3ce5f695f604cbea2841e00befcaa3624bf80caf3664bef2656d59bf84
+LICENSE.txt
+  https://www.apache.org/licenses/LICENSE-2.0.txt
+  11358 bytes, SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30

@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[4426],{4426:(l,u,a)=>{a.d(u,{matchPhotoHair:()=>n});var e=a(56302);let{value:r}=(0,a(19987).U2)(e.AutoMovieHumanHairColor.SWATCHES),n=l=>{var u;return null!=(u=null==r?void 0:r(l))?u:null}}}]);

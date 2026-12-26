@@ -1,0 +1,157 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>IWithoutSkinProps | AutoMovie API</title><meta name="description" content="Documentation for AutoMovie API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">AutoMovie API</a>
+<div id="tsd-toolbar-links"><a href="https://automovie.dev/docs/">Docs</a><a href="https://github.com/samchon/automovie">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/_automovie_geometry.html">@automovie/geometry</a></li>
+<li><a href="../modules/_automovie_geometry.IAutoMovieGeometryRealization.html">IAutoMovieGeometryRealization</a></li>
+<li><a href="" aria-current="page">IWithoutSkinProps</a></li></ul>
+<h1>Interface IWithoutSkinProps</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>Realization controls that explicitly decline the final skin, selecting the
+<code>IWithoutSkin</code> result whose <code>mesh</code> is <code>null</code>.</p>
+</div></section>
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IWithoutSkinProps</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#chord">chord</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#chords">chords</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#grid">grid</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <a href="_automovie_geometry.IAutoMovieGeometryRealization.IFaceGrid.html" class="tsd-signature-type tsd-kind-interface">IFaceGrid</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#lofts">lofts</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span><a href="_automovie_geometry.IAutoMovieViewPart.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieViewPart</a><span class="tsd-signature-symbol">,</span> <a href="../modules/_automovie_geometry.IAutoMovieViewLoft.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieViewLoft</a><span class="tsd-signature-symbol">.</span><a href="_automovie_geometry.IAutoMovieViewLoft.IResult.html" class="tsd-signature-type tsd-kind-interface">IResult</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#onmesh">onMesh</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><br/>        <span class="tsd-kind-parameter">mesh</span><span class="tsd-signature-symbol">:</span> <a href="../modules/_automovie_interface.IAutoMovieConstructionRealization.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieConstructionRealization</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieConstructionRealization.IMesh.html" class="tsd-signature-type tsd-kind-interface">IMesh</a><span class="tsd-signature-symbol">,</span><br/>        <span class="tsd-kind-parameter">triangle</span><span class="tsd-signature-symbol">:</span> <a href="../types/_automovie_geometry.IAutoMovieGeometryRealization.ITriangleReader.html" class="tsd-signature-type tsd-kind-type-alias">ITriangleReader</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#profiles">profiles</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <a href="_automovie_geometry.IAutoMovieConstructionProfileSource.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieConstructionProfileSource</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#skin">skin</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">false</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#sources">sources</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <a href="_automovie_geometry.IAutoMovieViewPart.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieViewPart</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
+<section class="tsd-panel tsd-hierarchy" data-refl="133807">
+<h4>Hierarchy (<a href="../hierarchy.html#@automovie/geometry.IAutoMovieGeometryRealization.IWithoutSkinProps">View Summary</a>)</h4>
+<ul class="tsd-hierarchy">
+<li class="tsd-hierarchy-item"><a href="../modules/_automovie_geometry.IAutoMovieGeometryRealization.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieGeometryRealization</a><span class="tsd-signature-symbol">.</span><a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html" class="tsd-signature-type tsd-kind-interface">IProps</a>
+<ul class="tsd-hierarchy">
+<li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">IWithoutSkinProps</span></li></ul></li></ul></section><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts#L279">packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts:279</a></li></ul></aside>
+<section class="tsd-panel-group tsd-index-group">
+<section class="tsd-panel tsd-index-panel">
+<details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h5 class="tsd-index-heading uppercase">Index</h5></summary>
+<div class="tsd-accordion-details">
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="properties">Properties<a href="#properties" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#chord" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>chord</span></a>
+<a href="#chords" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>chords?</span></a>
+<a href="#grid" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>grid?</span></a>
+<a href="#lofts" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>lofts?</span></a>
+<a href="#onmesh" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>on<wbr/>Mesh?</span></a>
+<a href="#profiles" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>profiles?</span></a>
+<a href="#skin" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>skin</span></a>
+<a href="#sources" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>sources?</span></a>
+</div></section></div></details></section></section>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="chord"><span>chord</span><a href="#chord" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">chord</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>The skin's chord tolerance: the largest distance between a triangle and
+the surface it stands for, metres, positive.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-exclusiveMinimum">
+<h4 class="tsd-anchor-link" id="exclusive-minimum">Exclusive Minimum<a href="#exclusive-minimum" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>0</p>
+</div></div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html">IProps</a>.<a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html#chord">chord</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts#L170">packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts:170</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="chords"><code class="tsd-tag">Optional</code><span>chords</span><a href="#chords" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">chords</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span></div>
+<div class="tsd-comment tsd-typography"><p>Per-face chord tolerance overrides keyed by construction node name (face
+owner name), metres, positive. Absent entries use <code>chord</code>. Operator faces
+(joins, port bands, split bands, continuations) are count/rows-driven and
+ignore their entry.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html">IProps</a>.<a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html#chords">chords</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts#L178">packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts:178</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="grid"><code class="tsd-tag">Optional</code><span>grid</span><a href="#grid" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">grid</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <a href="_automovie_geometry.IAutoMovieGeometryRealization.IFaceGrid.html" class="tsd-signature-type tsd-kind-interface">IFaceGrid</a><span class="tsd-signature-symbol">&gt;</span></div>
+<div class="tsd-comment tsd-typography"><p>Per-face display-grid tessellation overrides keyed by construction node
+name (face owner name). Applied only when drawing the skin, after every
+join, port, split, continuation and trim has run on the full analytic
+surfaces, so shared boundary cycles stay watertight and every drawn
+vertex retains exact <code>[owner, station, phase]</code> coordinates.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html">IProps</a>.<a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html#grid">grid</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts#L187">packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts:187</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="lofts"><code class="tsd-tag">Optional</code><span>lofts</span><a href="#lofts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">lofts</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span><a href="_automovie_geometry.IAutoMovieViewPart.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieViewPart</a><span class="tsd-signature-symbol">,</span> <a href="../modules/_automovie_geometry.IAutoMovieViewLoft.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieViewLoft</a><span class="tsd-signature-symbol">.</span><a href="_automovie_geometry.IAutoMovieViewLoft.IResult.html" class="tsd-signature-type tsd-kind-interface">IResult</a><span class="tsd-signature-symbol">&gt;</span></div>
+<div class="tsd-comment tsd-typography"><p>Optional call-scoped pre-lofted view results keyed by exact
+<a href="_automovie_geometry.IAutoMovieViewPart.html" class="tsd-kind-interface">IAutoMovieViewPart</a> object identity. Matching source leaves reuse
+the immutable loft result instead of running <code>AutoMovieCoreViewLoft.create</code>
+again; replaced or distinct part objects miss automatically.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html">IProps</a>.<a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html#lofts">lofts</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts#L216">packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts:216</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="onmesh"><code class="tsd-tag">Optional</code><span>on<wbr/>Mesh</span><a href="#onmesh" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">onMesh</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">mesh</span><span class="tsd-signature-symbol">:</span> <a href="../modules/_automovie_interface.IAutoMovieConstructionRealization.html" class="tsd-signature-type tsd-kind-namespace">IAutoMovieConstructionRealization</a><span class="tsd-signature-symbol">.</span><a href="_automovie_interface.IAutoMovieConstructionRealization.IMesh.html" class="tsd-signature-type tsd-kind-interface">IMesh</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">triangle</span><span class="tsd-signature-symbol">:</span> <a href="../types/_automovie_geometry.IAutoMovieGeometryRealization.ITriangleReader.html" class="tsd-signature-type tsd-kind-type-alias">ITriangleReader</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span></div>
+<div class="tsd-comment tsd-typography"><p>Receive the final raw mesh and its directed triangle reader once, after
+closing and fairing. Omitted by default and never called without a skin.
+The returned mesh and this argument are the same object. Keep it and
+its source declarations immutable while retaining the reader. Release
+the reader to release its mesh and declaration references. An observer
+exception propagates to the caller.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html">IProps</a>.<a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html#onmesh">onMesh</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts#L159">packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts:159</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="profiles"><code class="tsd-tag">Optional</code><span>profiles</span><a href="#profiles" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">profiles</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <a href="_automovie_geometry.IAutoMovieConstructionProfileSource.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieConstructionProfileSource</a><span class="tsd-signature-symbol">&gt;</span></div>
+<div class="tsd-comment tsd-typography"><p>Actual original piecewise families by pure profile node name. Complete
+matching declarations and immutable source dependencies are required
+through output-reader lifetime.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html">IProps</a>.<a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html#profiles">profiles</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts#L208">packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts:208</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="skin"><span>skin</span><a href="#skin" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">skin</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">false</span></div>
+<div class="tsd-comment tsd-typography"><p>Skip final tessellation; every other record is still produced.</p>
+</div><aside class="tsd-sources">
+<p>Overrides <a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html">IProps</a>.<a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html#skin">skin</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts#L281">packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts:281</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="sources"><code class="tsd-tag">Optional</code><span>sources</span><a href="#sources" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">sources</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <a href="_automovie_geometry.IAutoMovieViewPart.html" class="tsd-signature-type tsd-kind-interface">IAutoMovieViewPart</a><span class="tsd-signature-symbol">&gt;</span></div>
+<div class="tsd-comment tsd-typography"><p>Evaluated millimetre parts selected only by explicit leaf keys. The map
+serves this call; retained generating owners stay immutable while outputs
+are read. Missing keys are diagnostics, never declaration sampling.</p>
+</div><aside class="tsd-sources">
+<p>Inherited from <a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html">IProps</a>.<a href="_automovie_geometry.IAutoMovieGeometryRealization.IProps.html#sources">sources</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/samchon/automovie/blob/master/packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts#L201">packages/geometry/src/geometry/construction/IAutoMovieGeometryRealization.ts:201</a></li></ul></aside></section></section></details></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details">
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
+<div><a href="#chord" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>chord</span></a><a href="#chords" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>chords</span></a><a href="#grid" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>grid</span></a><a href="#lofts" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>lofts</span></a><a href="#onmesh" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>on<wbr/>Mesh</span></a><a href="#profiles" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>profiles</span></a><a href="#skin"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>skin</span></a><a href="#sources" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>sources</span></a></div></details></div></details></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://automovie.dev/docs/" class="tsd-nav-link">Docs</a><a href="https://github.com/samchon/automovie" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../index.html">AutoMovie API</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer></footer>
+<div class="overlay"></div></body></html>
