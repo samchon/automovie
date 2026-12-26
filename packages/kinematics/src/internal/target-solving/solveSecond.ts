@@ -102,13 +102,13 @@ export function solveSecond(
       // Keep the named moments in order and all input poses, including the
       // approach. Neither the side nor which bodies pass affects this solve.
       if (isConstantPose(asked)) {
-        const body = asked.staging.bodies[asked.part.unknowns[0]!.body]!;
+        const body: number = asked.part.unknowns[0]!.body;
         return timed.passes.solvePose(
-          `${asked.staging.staging.id}/constant/${body.id}`,
+          `${asked.staging.staging.id}/constant/${asked.staging.bodies[body]!.id}`,
           {
             ...asked,
             ...orderSeconds({
-              second: asked.seconds.find(Number.isFinite) ?? 0,
+              second: asked.seconds[0] ?? 0,
               seconds: asked.seconds,
             }),
             side: "right",
