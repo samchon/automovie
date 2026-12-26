@@ -171,7 +171,7 @@ describe("Members that close and members that stand between others", (): void =>
     assertNear(played.second("clamps/open"), 0.4, "open");
     assertNear(played.second("clamps/closed"), 1, "closed");
     const gap = readClosingGap(played, "arm", ["far"], "block");
-    const spans = [gap(0, 0.4, 4), gap(0.4, 1, 6), gap(1, 1.6, 6)] as const;
+    const spans = [gap(0, 0.4, 24), gap(0.4, 1, 36), gap(1, 1.6, 36)] as const;
     assert.ok(spans[1].first.least > 0.002 && spans[1].last.least <= 0.002, JSON.stringify(spans));
     assert.ok(spans.every(({ shown }) => shown.shown.least >= -0.002), JSON.stringify(spans));
   });
