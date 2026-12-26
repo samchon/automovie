@@ -12,6 +12,38 @@ function boxOf(mesh: THREE.Mesh): THREE.Box3 {
 }
 
 describe("contents of a vessel", (): void => {
+  test("seeking a fill in either direction draws the same cut as a fresh placement", (): void => {
+    function bind() {
+      const mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry());
+      const fill: IDrivenNumber = prepareFill({ type: "fill", part: "room", share: 0 }, mesh);
+      return (share: number, tilt: number) => {
+        mesh.rotation.z = tilt;
+        fill.write(share);
+        const { position, normal } = mesh.geometry.attributes;
+        assert.ok(position instanceof THREE.BufferAttribute && normal instanceof THREE.BufferAttribute);
+        const version: number = position.version;
+        mesh.position.x += 1;
+        fill.write(share);
+        assert.equal(mesh.geometry.attributes.position, position);
+        assert.equal(position.version, version);
+        return [position.array.slice(), normal.array.slice()];
+      };
+    }
+    for (const keys of [
+      [[0.25, 0], [0.25000075, 0], [0.2500015, 0]],
+      [[0.25, 0], [0.25, 7.5e-7], [0.25, 1.5e-6]],
+      [[0, 0], [5e-7, 0], [1, 0]],
+    ] as const) {
+      const write = bind();
+      const fresh = keys.map(([share, tilt]) => bind()(share, tilt));
+      assert.notDeepEqual(fresh[0], fresh[1]);
+      for (const index of [0, 1, 2, 2, 1, 0, 2, 0, 1]) {
+        const [share, tilt] = keys[index]!;
+        assert.deepEqual(write(share, tilt), fresh[index]);
+      }
+    }
+  });
+
   test("draws the full share of a part below a level plane, however the part is turned", (): void => {
     const shape: THREE.BufferGeometry = new THREE.BoxGeometry(1, 1, 1);
     const mesh: THREE.Mesh = new THREE.Mesh(shape);
