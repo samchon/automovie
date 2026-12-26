@@ -1,0 +1,135 @@
+import type {
+  IAutoMovieErrorBase,
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedBody,
+  IAutoMovieStagedSample,
+} from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import {
+  AutoMovieRenderBody,
+  AutoMovieRenderHumanPolygon,
+  AutoMovieRenderPreparedModel,
+  type IAutoMovieRenderBodyBinding,
+  type IAutoMovieRenderDrawScene,
+} from "@automovie/render";
+import * as THREE from "three";
+
+import { lightSubject } from "../../stage/lightSubject";
+import { tokenColor } from "../../stage/tokenColor";
+import { collect } from "./collect";
+import { marks } from "./marks";
+import type { Drawing, IPerformance, IReview } from "./types";
+
+export interface IInspection extends IReview {
+  readonly relations: readonly { name: string; interval: IAutoMovieMotionInterval }[];
+  active(): Int32Array;
+}
+
+function bind(
+  { rig }: IAutoMovieStagedBody,
+  drawing: Drawing | undefined,
+  findings: IAutoMovieErrorBase[],
+  release: (() => void)[],
+): IAutoMovieRenderBodyBinding {
+  if (drawing?.type === "polygon") {
+    const bones = [...drawing.bones];
+    const figure = AutoMovieRenderHumanPolygon.createFigure({
+      evaluate: () => ({
+        bones,
+        posed: bones.map(({ bone, position: [x, y, z] }) => ({
+          bone, position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+        })),
+      }),
+      profile: rig.rig,
+    });
+    release.push(() => figure.dispose());
+    return figure.bindBody({ rig });
+  }
+  const { model, joints } = drawing ?? collect(findings, AutoMovieRenderBody.solids(rig));
+  const template = AutoMovieRenderPreparedModel.prepare(model);
+  release.push(() => template.dispose());
+  const instance = template.instantiate();
+  release.push(() => instance.dispose());
+  for (const errors of template.geometryFindings?.values() ?? []) findings.push(...errors);
+  return instance.bindBody({ rig, joints });
+}
+
+/** Playback and capture share one prepared reader and the same bindings. */
+export function draw(
+  data: IPerformance,
+  review: (inspection: IInspection) => void,
+  close: () => void,
+): IAutoMovieRenderDrawScene {
+  const scene = new THREE.Scene();
+  const release: (() => void)[] = [close];
+  const findings = [...data.findings];
+  const notes = [...data.notes];
+  const { motion, events, checks, audit, roles, props } = data;
+  const relations = motion?.relations.map(({ statement, interval }) => ({
+    name: statement.path.join("/"), interval,
+  })) ?? [];
+  let current: IAutoMovieStagedSample | undefined;
+  const inspection: IInspection = {
+    findings, events, checks, audit, notes, relations, roles, props,
+    active: () => current?.relations ?? new Int32Array(),
+  };
+  function dispose(): void {
+    scene.clear();
+    while (release.length) release.pop()!();
+  }
+  try {
+    if (motion === null) throw new Error("No motion was returned. Inspect the staging findings.");
+    const reader = collect(findings, AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+    const players = motion.bodies.map((body, index) => {
+      const binding = bind(body, data.drawings.get(body.id), findings, release);
+      binding.object.name = body.id;
+      scene.add(binding.object);
+      if (binding.bare.length) notes.push(body.id + " has undrawn links: " + binding.bare.join(", "));
+      if (binding.silent.length) notes.push(body.id + " has silent channels: " + binding.silent.join(", "));
+      return binding.prepare({
+        motion, body: index, interval: motion.interval,
+        read: (second, side) => reader.read({ second, side }).bodies[index]!,
+      });
+    });
+    const place = (second: number): void => {
+      const side = second === motion.interval.end ? "left" : "right";
+      const sample = reader.read({ second, side });
+      for (let i = 0; i < players.length; ++i) players[i]!.write(sample.bodies[i]!, second, side);
+      current = sample;
+    };
+    lightSubject(scene);
+    // A capture host mounts the same scene in a document without the site stylesheet.
+    const themed = typeof document !== "undefined" &&
+      getComputedStyle(document.documentElement).getPropertyValue("--am-viewport").length > 0;
+    scene.background = themed ? tokenColor(document.documentElement, "--am-viewport") : new THREE.Color(0xe9e7e1);
+    const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.02, 100);
+    const { eye, target } = data.camera ?? {
+      eye: { x: 1.45, y: 1.35, z: 3.3 }, target: { x: 0, y: 0.9, z: 0 },
+    };
+    camera.position.copy(eye);
+    camera.lookAt(target.x, target.y, target.z);
+    camera.updateMatrixWorld();
+    review(inspection);
+    return {
+      scene, camera, durationSeconds: motion.interval.end, fps: 30, width: 1280, height: 720,
+      events, instants: events, place, seek: async (second) => place(second), dispose,
+      markKinds: ["joint", "bone", "contact"],
+      prepareMarks: (asks) => {
+        const joints = asks("joint");
+        const bones = asks("bone");
+        const contact = asks("contact");
+        return () => current ? marks(motion, current, joints, bones, contact) : [];
+      },
+      reports: [
+        { id: "staging.audit", read: () => audit },
+        { id: "staging.findings", read: () => findings },
+        { id: "staging.active", read: () => Array.from(inspection.active(), (i) => relations[i]) },
+        { id: "drawing.notes", read: () => notes },
+      ],
+    };
+  } catch (error) {
+    review(inspection);
+    dispose();
+    throw error;
+  }
+}
