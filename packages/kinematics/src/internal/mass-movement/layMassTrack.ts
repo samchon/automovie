@@ -145,6 +145,7 @@ export function layMassTrack(
     const first: Vector = level ? { ...start.place, y } : { ...comes[0], y };
     end = { place: V.add(repeats.turn(first), repeats.shift), rate: NONE };
   }
+  const caps: readonly number[] = level && !base ? listCaps() : [];
   let origin: number = 0;
   enter(0);
   for (let key: number = 0; key < count;) {
@@ -152,7 +153,7 @@ export function layMassTrack(
       const next: number = key + 1;
       comes[next] = next === count && end
         ? only(end.place)
-        : settle(next, aim(key, next));
+        : settle(next, lower(key, next, aim(key, next)));
       arrives[next] = next === count && end && !repeats ? only(end.rate) : null;
       enter(next);
       if (isAnchor(next) || entered[next]?.joins.length) origin = next;
@@ -288,6 +289,55 @@ export function layMassTrack(
     // On its way the mass may be beside its supports, so it is never held farther off than there.
     const borne: Vector = bound(key, pulled, true);
     return V.distance(way, pulled) < V.distance(borne, pulled) ? way : borne;
+  }
+
+  /**
+   * Bring a height that nobody states so low that what bears the mass never has to pull it down.
+   *
+   * One cubic goes the way `D` over the time `T` between the rates `r` and `s`. At its ends it asks
+   * for no more than the fall `g` where `(4 r + 2 s) T - g T² <= 6 D <= (2 r + 4 s) T + g T²`. So a
+   * mass that comes down goes on down until it can rest, and one that has to be low soon is low
+   * in time.
+   */
+  function lower(key: number, next: number, place: Vector): Vector {
+    if (!level || base || isAnchor(next)) return place;
+    const [begun, ended]: readonly [IMassPoint, Vector] = [carriedAt(key, seconds[key]!, "right"), carriedAt(key, seconds[next]!, "left").place];
+    const rate: number = leaves[key] ? leaves[key]!.y - begun.rate.y : 0;
+    const rests: number = rate < 0
+      ? goes[key]!.y + ended.y - begun.place.y + (rate * (seconds[next]! - seconds[key]!)) / 3 + fallOver(key)
+      : Infinity;
+    return { ...place, y: Math.min(place.y, rests, caps[next]!) };
+  }
+
+  /** The greatest height at each key from which the mass still gets under all that its reach allows later. */
+  function listCaps(): readonly number[] {
+    const found: number[] = seconds.map(() => Infinity);
+    for (let key: number = count; key > 0; --key) {
+      if (!isDriven(key - 1)) found[key] = Math.min(found[key]!, reachAt(key - 1, key, "left"));
+      if (key === count || isDriven(key)) continue;
+      const shift: number = carriedAt(key, seconds[key + 1]!, "left").place.y - carriedAt(key, seconds[key]!, "right").place.y;
+      // A mass that joins there moves the common centre, so what bounds it later says nothing before.
+      const later: number = entered[key + 1]?.joins.length ? Infinity : found[key + 1]!;
+      const joined: boolean = Boolean(entered[key]?.joins.length);
+      if (!joined) found[key] = Math.min(found[key]!, reachAt(key, key, "right"), later - shift + fallOver(key));
+    }
+    return found;
+  }
+
+  /** The greatest height that the chains between a key and the next one allow at one of both. */
+  function reachAt(key: number, at: number, side: AutoMovieCompilerSide): number {
+    return heightsAt(inside[key]!, seconds[at]!, side, level!.read(seconds[at]!, side).place)?.[1] ?? Infinity;
+  }
+
+  /** How far the mass gets down between a key and the next one, from rest to rest, by its weight and what pulls it. */
+  function fallOver(key: number): number {
+    const { holders, source: { contacts, mass } } = stretches[inside[key]!]!;
+    const pull: number = contacts.reduce(
+      (sum, { at }) => sum + (at.normal === null ? Infinity : at.pull ?? 0),
+      holders.length > 0 ? Infinity : 0,
+    );
+    const time: number = seconds[key + 1]! - seconds[key]!;
+    return (time * time * (fall + pull / mass)) / 6;
   }
 
   /** The way on which the mass balances in the time behind a key. */
