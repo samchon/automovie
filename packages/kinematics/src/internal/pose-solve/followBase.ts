@@ -2,6 +2,7 @@ import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import type { ISolvedSteps } from "./ISolvedSteps";
+import { leaveSaddle } from "./leaveSaddle";
 import { readState } from "./readState";
 import { rowError } from "./rowError";
 import { solveSteps } from "./solveSteps";
@@ -21,6 +22,9 @@ const RADIAN: number = Math.PI / 180;
  * asked. Bounded wishes and ranges stay as they are. A part may miss a wish, because only
  * the last one counts.
  *
+ * A stretched chain that has to bend shows no way even to the first part. It leaves that pose along
+ * the curve of what it misses, and the parts are counted again from there.
+ *
  * All parts before the last share half of the rounds, and what they leave belongs to it.
  */
 export function followBase(
@@ -38,7 +42,7 @@ export function followBase(
         : least,
     Infinity,
   );
-  const reach: number = Number.isFinite(articulatedReach)
+  const reach: number = articulatedReach < Infinity
     ? articulatedReach
     : bodies.reduce(
         (most: number, body): number => Math.max(most, body.reach),
@@ -105,6 +109,15 @@ export function followBase(
         ceiling = Math.min(ceiling, stepSize);
         stepSize = Math.max(minStep, stepSize * 0.5);
         continue;
+      }
+      if (progress === 0) {
+        // Not even the shortest part has a way from here, as in a stretched chain that has to bend.
+        const left = leaveSaddle(problem, start, half - rounds);
+        rounds += left.rounds;
+        if (left.state !== null) {
+          const next: ISolvedSteps = followBase(problem, left.state, limit - rounds);
+          return { ...next, rounds: rounds + next.rounds };
+        }
       }
       const left: number = half - rounds;
       if (left <= 0) break;
