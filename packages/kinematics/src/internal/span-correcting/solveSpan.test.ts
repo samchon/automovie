@@ -462,6 +462,59 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     assert.deepEqual(results[0]!.folds, results[1]!.folds);
   });
 
+  test("a reused contact fits the joint rate to the moving root at either edge", (): void => {
+    const open = { type: "open" } as const;
+    const results = [];
+    for (const arriving of [false, true]) {
+      const timed = timeStaging({
+        ...TRIAL_SETTING, id: "contactRates", end: atMoment("end"),
+        bodies: [placeBody("arm", createReachRig("arm", ["y"], 1, 0), {}, true)],
+        statements: [
+          momentAt("begin", 0), momentAt("edge", 1), momentAt("end", 2),
+          {
+            type: "relation", id: "pin", a: { type: "world" }, b: onBody("arm", "tip"), meet: "frames",
+            during: arriving ? spanOf(atMoment("edge")) : spanOf(atMoment("begin"), atMoment("edge")),
+            hold: { z: { type: "held", value: 1 }, turnX: open, turnY: open, turnZ: open },
+          },
+        ],
+      });
+      const below = acceptStaged(playMovement(timed, {
+        ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+      }));
+      const pin = timed.staging.statements.findIndex((one) => one.statement.id === "pin");
+      const unknowns = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+      const target = acceptStaged(poseTarget(
+        timed, below, { second: 1, statements: [pin], open: unknowns, roots: [] }, [], [], [],
+      ))!;
+      assert.equal(target.knot.pose.bodies[0]!.rates, null);
+      const interval = arriving ? { start: 1, end: 2 } : { start: 0, end: 1 };
+      const work: ISpanWork = {
+        span: {
+          interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.of(pin),
+          worst: 1, seconds: Float64Array.of(1), price: 1, unknowns,
+        },
+        between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+      };
+      for (const speed of [0, -0.25, 0.5]) {
+        const pieces = below.pieces.map((one) => ({
+          ...one, place: lineCurve("place", 0, 2, [-speed, 0, 0], [speed, 0, 0]),
+        }));
+        const result = acceptStaged(solveSpan(timed, { ...below, pieces }, work, [target]));
+        const knot = result.knots[0]!;
+        const pose = arriving ? knot.pose : knot.before ?? knot.pose;
+        const body = pose.bodies[0]!;
+        const frames = timed.staging.statements[pin]!.frames.filter((frame) => frame.type === "fixed" && frame.body === 0);
+        const tip = acceptStaged(placeFramesIn({ ...timed, pose, frames, relations: [] }))[0]!;
+        assert.equal(body.values[0], 0);
+        near(body.velocity!.linear.x, speed, 1e-10, "prescribed translation");
+        near(tip.at.position.x, 0, 1e-10, "pinned position");
+        if (speed === 0) assert.equal(knot.parts, target.knot.parts);
+        results.push({ arriving, speed, rate: body.rates![0], tip: tip.velocity!.linear.x });
+      }
+    }
+    assert.ok(results.every(({ tip }) => Math.abs(tip) <= 1e-8), JSON.stringify(results));
+  });
+
   test("a reused target keeps the tip on its mark when small joint turns add up", (): void => {
     const arm = createReachRig("arm", ["y", "y"], 1, 0);
     const timed = timeStaging({

@@ -176,9 +176,22 @@ export function solveSpan(
           : { success: true, value: false };
         if (!fits.success) return fits;
         if (replay !== null && fits.value) {
+          let pose = replay;
+          const contact = unratedContact(target.knot, replay);
+          if (contact !== null) {
+            // The pose is known. Only the rates on the held side have to
+            // follow the root motion that was laid after the target solve.
+            const rated = solveSecond(timed, {
+              unit, second, pieces, plan, open: span.unknowns, near: replay,
+              stated: () => true, solved: firsts ?? [...before, ...knots],
+              masses: masses.value, solids, locks: movementLocks, rated: contact,
+            });
+            if (!rated.success) return rated;
+            pose = rated.value.pose;
+          }
           const taken: IAutoMovieStagingResult<ISolvedKnot> = add(unit, {
             ...target.knot,
-            pose: replay,
+            pose,
           });
           if (!taken.success) return taken;
           continue;
@@ -237,6 +250,33 @@ export function solveSpan(
       if (!added.success) return added;
     }
     return { success: true, value: knots };
+
+    /** A target without rates cannot certify a moving joint chain at a contact edge. */
+    function unratedContact(knot: ISolvedKnot, pose: IAutoMovieResolvedPose): AutoMovieCompilerSide | null {
+      let side: AutoMovieCompilerSide | null = null;
+      for (const index of span.statements) {
+        const { statement, frames } = staging.statements[index]!;
+        if (statement.type !== "relation" || statement.meet !== "frames") continue;
+        const { start, end } = statementInterval(staging, schedule.seconds, index);
+        if (start === end || (start !== knot.second && end !== knot.second)) continue;
+        const moves = frames.slice(0, 2).some((frame) => {
+          if (frame.type !== "fixed" || frame.body < 0) return false;
+          const open = span.unknowns.find(({ body }) => body === frame.body);
+          if (!open?.coordinates.length) return false;
+          const source = knot.pose.bodies.find(({ body }) => body === frame.body);
+          if (source?.rates !== null && source?.velocity !== null) return false;
+          const current = pose.bodies.find(({ body }) => body === frame.body)!;
+          const { velocity, rates } = current;
+          return rates?.some((rate) => rate !== 0) ||
+            (velocity !== null && [velocity.linear, velocity.angular].some(({ x, y, z }) => x !== 0 || y !== 0 || z !== 0));
+        });
+        if (!moves) continue;
+        const held: AutoMovieCompilerSide = start === knot.second ? "right" : "left";
+        if (side !== null && side !== held) return null;
+        side = held;
+      }
+      return side;
+    }
 
     /** Use the same opening as solveSecond, preferring an already solved knot. */
     function sameSources(target: ISolvedKnot): boolean {
