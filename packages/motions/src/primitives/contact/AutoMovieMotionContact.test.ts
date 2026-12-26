@@ -16,6 +16,7 @@ import { placeExcavator } from "../../internal/test/staging/placeExcavator";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
+import { rotatedBy } from "../../internal/test/staging/rotatedBy";
 import { walkerHips } from "../../internal/test/staging/walkerHips";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionReach } from "../target/AutoMovieMotionReach";
@@ -316,20 +317,22 @@ describe("Frames that meet and stay together", (): void => {
       b: onPart("walker", `foot${leg}`),
     }));
     assert.ok(first);
+    const start = [6, 2.5, -40] as const;
+    // The boom comes from its start within 4.5 s, below its 16 degrees per second and 8 per second squared.
     const quad = playActs({
-      seconds: 1.5, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0 }), placeExcavator({ id: "machine", at: { x: 3, y: 0, z: 0 }, start: [6, 2.5, -40] })],
+      seconds: 6, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0 }), placeExcavator({ id: "machine", at: { x: 3, y: 0, z: 0 }, start })],
       statements: [
         AutoMovieMotionContact.bear({
           id: "stands", from: STAGE_START, lasts: { type: "instant", id: "crouches/contact" }, balanced: [],
           ends: [first, ...rest], pose: UNSTATED,
         }),
         AutoMovieMotionContact.bear({
-          id: "crouches", from: STAGE_START, arrives: 0.5, lasts: null, balanced: [],
+          id: "crouches", from: STAGE_START, arrives: 5, lasts: null, balanced: [],
           ends: [first, ...rest],
           pose: {
             root: { frame: onPart("walker"), in: { type: "world" }, place: { x: 0, y: 0.44, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 } },
             named: [{ frame: onPart("walker"), in: { type: "world" }, place: { x: 0, y: 0.44, z: 0 }, spread: { distance: 0.01, angle: 1 } }],
-            joints: [{ body: "machine", ramp: 0.4, pace: { type: "keyed" }, keys: [{ before: 0, values: [{ of: "boom", value: 30 }] }] }],
+            joints: [{ body: "machine", ramp: 4.5, pace: { type: "keyed" }, keys: [{ before: 0, values: [{ of: "boom", value: 30 }] }] }],
             free: [],
           },
         }),
@@ -340,18 +343,19 @@ describe("Frames that meet and stay together", (): void => {
       ],
     });
     const arrival: number = quad.second("crouches/contact");
-    const heights = [0, 0.5, 0.6, 0.8, arrival, 1.5].map((second) => ({
+    const heights = [0, 2.5, 5, 5.3, arrival, 6].map((second) => ({
       second,
       boom: quad.value("machine", "boom", second),
       y: quad.frame("walker", null, second).position.y,
       feet: hips.map((hip, i) => distanceOf(quad.frame("walker", `foot${i}`, second).position, { ...hip, y: 0 })),
     }));
-    assertNear(quad.frame("walker", null, 0.8).position.y, 0.44, `quadruped root pose ${JSON.stringify({ arrival, heights })}`, 0.015);
+    assertNear(quad.frame("walker", null, 5.3).position.y, 0.44, `quadruped root pose ${JSON.stringify({ arrival, heights })}`, 0.015);
     assertNear(quad.frame("walker", null, arrival).position.y, 0.44, "root on arrival", 0.01);
-    assertNear(quad.frame("walker", null, 0.5).position.y, 0.44, "root at the preferred second", 0.01);
+    assertNear(quad.frame("walker", null, 5).position.y, 0.44, "root at the preferred second", 0.01);
     for (const { second, feet } of heights)
       for (const gap of feet) assertNear(gap, 0, `bearing foot at ${second}`);
-    assertNear(quad.value("machine", "boom", 0.6), 30, "machine joints pose", 1);
+    assert.ok(Math.abs(heights[0]!.boom - 30) > 20, `it begins at ${heights[0]!.boom} degrees`);
+    assertNear(quad.value("machine", "boom", 5.1), 30, "machine joints pose", 1);
 
     // Unbalanced quadruped leaning far past its base reports a support finding when balanced is required.
     const unbalanced = drawActs({
@@ -588,8 +592,8 @@ describe("Frames that meet and stay together", (): void => {
         { id: "middleSlide", parent: "palm", child: "middle", frame: { position: { x: 0.02, y: 0, z: 0 }, rotation: STILL }, motion: { type: "axes", axes: [{ id: "down", motion: "slide", direction: { x: 0, y: -1, z: 0 }, range: { least: 0, most: 0.1 }, rest: 0 }] } },
       ],
       sites: [
-        { id: "indexTip", surface: { type: "point" }, on: { type: "link", id: "index", frame: { position: ORIGIN, rotation: turnedBy("z", 180) } } },
-        { id: "middleTip", surface: { type: "point" }, on: { type: "link", id: "middle", frame: { position: ORIGIN, rotation: turnedBy("z", 180) } } },
+        { id: "indexTip", surface: { type: "point" }, on: { type: "link", id: "index", frame: { position: ORIGIN, rotation: rotatedBy("z", 180) } } },
+        { id: "middleTip", surface: { type: "point" }, on: { type: "link", id: "middle", frame: { position: ORIGIN, rotation: rotatedBy("z", 180) } } },
       ],
     };
     const keySite = (x: number) => ({ type: "offset" as const, from: onPart("table", "top"), by: { position: { x, y: 0, z: 0 }, rotation: STILL } });
