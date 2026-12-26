@@ -398,6 +398,77 @@ describe("The support of a movement at single seconds", (): void => {
       assert.ok(Math.abs(reserve - expected) < 1e-3);
   });
 
+  test("a short interval in an independent load leaves steady support unchanged", (): void => {
+    const rig: IAutoMovieRig = chain([{ mass: point(20, { x: 0.05, y: 0.5, z: 0 }) }], 0.3, 0.8);
+    const steady = stand(rig, [], 1, plate(100, 0.8), 0.4);
+    const first = 0.75;
+    const last = first + 1e-9;
+    const force: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, first, last, 1),
+      coefficients: new Float64Array(36),
+    };
+    let reads = 0;
+    const watched = {
+      ...steady,
+      pieces: steady.pieces.map((one) => {
+        const place = one.place;
+        if (one.body !== 1 || place === null) return one;
+        return { ...one, place: {
+          ...place,
+          get coefficients() {
+            ++reads;
+            return place.coefficients;
+          },
+        } };
+      }),
+    };
+    const whole = prepare(watched);
+    const cut = prepare({ ...watched, applied: [{ statement: 0, force, moment: null }] });
+    reads = 0;
+    acceptStaged(whole.read(first, "right"));
+    assert.equal(reads, 2);
+    reads = 0;
+    acceptStaged(cut.read(first, "right"));
+    assert.equal(reads, 3);
+    acceptStaged(cut.read(last, "left"));
+    assert.equal(reads, 3);
+    const middle = (first + last) / 2;
+    const found = [last, middle, first, middle, last].flatMap((second) =>
+      (["left", "right"] as const).map((side) => ({
+        second, side,
+        whole: acceptStaged(whole.read(second, side)),
+        cut: acceptStaged(cut.read(second, side)),
+      })),
+    );
+    // The 30 cm patch and 5 cm offset travel together at constant velocity.
+    for (const one of found) {
+      assert.ok(Math.abs(one.whole - 0.25) < 1e-6);
+      assert.ok(Math.abs(one.cut - 0.25) < 1e-6, `${one.second} ${one.side}: ${one.cut} m`);
+    }
+  });
+
+  test("a real acceleration between equal endpoint rates still exceeds friction", (): void => {
+    const rig = chain([{ mass: point(20, { x: 0, y: 0.5, z: 0 }) }], 0.3, 0.8);
+    const steady = stand(rig, [], 1, plate(100, 0.8));
+    const first = 0.75;
+    const last = first + 1e-9;
+    const duration = last - first;
+    // A cubic starts and ends at rest. Its acceleration changes from 24 to -24
+    // m/s², both beyond friction, though the distance rounds away at x = 1.
+    const coefficients = new Float64Array(36);
+    coefficients[0] = coefficients[12] = coefficients[24] = 1;
+    coefficients[14] = 12;
+    coefficients[15] = -8 / duration;
+    const place: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, first, last, 1), coefficients,
+    };
+    const { read } = prepare({ ...steady, pieces: steady.pieces.map((one) => ({ ...one, place })) });
+    assert.ok(acceptStaged(read(first, "left")) > 0);
+    assert.ok(acceptStaged(read(last, "right")) > 0);
+    assert.equal(acceptStaged(read(first, "right")), -Infinity);
+    assert.equal(acceptStaged(read(last, "left")), -Infinity);
+  });
+
   test("a bearer that turns takes its contacts with it", (): void => {
     const rig: IAutoMovieRig = chain([{ mass: point(20, { x: 0.05, y: 0.5, z: 0 }) }], 0.3, 0.8);
     const still: IAsked = stand(rig, [], 2);

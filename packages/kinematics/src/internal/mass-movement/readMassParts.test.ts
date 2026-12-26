@@ -152,6 +152,42 @@ function makeSweep(linkCount: number, seed: number): AutoMovieKinematicsTreeSwee
 }
 
 describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
+  test("translation of a short uniform motion adds no force or moment", (): void => {
+    const zero = { x: 0, y: 0, z: 0 };
+    const gravity = { x: 0, y: -9.81, z: 0 };
+    const mass: IMassPart = {
+      body: 0, link: 0, mass: 20, spread: zero,
+      at: { position: zero, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const sample = (origin: number, second: number): IMassReading => ({
+      values: Float64Array.of(origin + second / 8, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+      rates: Float64Array.of(0.125, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    });
+    const loads = [1e-9, 1 / 256].flatMap((duration) =>
+      [0, 1, -2, 1099511627776].flatMap((origin) => [true, false].map((last) => {
+        const { force, moment } = readMassLoad(
+          [mass], gravity, sample(origin, 0), sample(origin, duration), duration, last,
+        );
+        return { force, moment };
+      })),
+    );
+    assert.deepEqual(loads, loads.map(() => ({
+      force: { x: 0, y: 20 * 9.81, z: 0 }, moment: zero,
+    })));
+    // An interior speed at a noncentral time distinguishes a real pulse
+    // from rest when both endpoint readings are identical.
+    const rest: IMassReading = { ...sample(1, 0), rates: new Float64Array(12) };
+    const duration = 1e-9;
+    for (const share of [0.25, 0.5, 0.75]) {
+      const rates = new Float64Array(12);
+      rates[0] = 24 * duration * share * (1 - share);
+      for (const last of [false, true]) {
+        const { force } = readMassLoad([mass], gravity, rest, rest, duration, last, { share, rates });
+        assert.ok(Math.abs(force.x - (last ? -480 : 480)) < 1e-10);
+      }
+    }
+  });
+
   test("hoists placing.now to B lookups for B bodies regardless of part count, preserves first-failure order, streams bends without 12P allocation, and matches reference Object.is-identically", (): void => {
     const bodyCount: number = 3;
     const partsPerBody: number = 16;
