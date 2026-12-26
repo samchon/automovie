@@ -27,8 +27,9 @@ export const HUMAN_TOE_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
     skin: {
       stations: [
         { place: 0.82, girth: { ballOfFootCircumference: 0.53 }, ratio: 0.883, square: 0.095, side: -0.288, front: -0.116 },
-        { place: 1.15, girth: { ballOfFootCircumference: 0.501 }, ratio: 0.797, square: 0.095, side: -0.246, front: -0.209 },
-        { place: 1.6, girth: { ballOfFootCircumference: 0.406 }, ratio: 0.813, square: 0.095, side: -0.257, front: -0.413 },
+        // Own: from here the back of the toe falls evenly from that of the foot to its joint.
+        { place: 1.15, girth: { ballOfFootCircumference: 0.535 }, ratio: 0.92, square: 0.095, side: -0.246, front: -0.08 },
+        { place: 1.6, girth: { ballOfFootCircumference: 0.435 }, ratio: 0.94, square: 0.095, side: -0.257, front: -0.283 },
         { place: 2.058, girth: { ballOfFootCircumference: 0.335 }, ratio: 0.764, square: 0.095, side: -0.023, front: -0.426 },
         { place: 2.3, girth: { ballOfFootCircumference: 0.343 }, ratio: 0.711, square: 0.095, side: -0.031, front: -0.415 },
         { place: 2.6, girth: { ballOfFootCircumference: 0.31 }, ratio: 0.718, square: 0.095, side: -0.062, front: -0.282 },
