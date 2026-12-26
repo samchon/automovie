@@ -79,6 +79,7 @@ export * as AutoMovieGeometryRollingTreadOperations from "./AutoMovieGeometryRol
 export * as AutoMovieGeometryRotationOperations from "./AutoMovieGeometryRotationOperations";
 export * as AutoMovieGeometryRotationVectorOperations from "./AutoMovieGeometryRotationVectorOperations";
 export * as AutoMovieGeometryScalarArithmeticOperations from "./AutoMovieGeometryScalarArithmeticOperations";
+export * as AutoMovieGeometryScatteredFieldOperations from "./AutoMovieGeometryScatteredFieldOperations";
 export * as AutoMovieGeometrySceneGraphOperations from "./AutoMovieGeometrySceneGraphOperations";
 export * as AutoMovieGeometrySeamStationOperations from "./AutoMovieGeometrySeamStationOperations";
 export * as AutoMovieGeometrySegmentGeometryOperations from "./AutoMovieGeometrySegmentGeometryOperations";

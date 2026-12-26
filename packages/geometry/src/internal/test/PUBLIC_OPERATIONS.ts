@@ -523,6 +523,9 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometryScalarArithmeticOperations: [
     "nearestCycle",
   ],
+  AutoMovieGeometryScatteredFieldOperations: [
+    "prepareScatteredField",
+  ],
   AutoMovieGeometrySceneGraphOperations: [
     "prepareEvaluateDrivenCurve",
   ],
