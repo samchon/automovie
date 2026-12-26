@@ -37,13 +37,14 @@ export function chartSymmetries(
     ...(rig.sites ?? []).map((site) => site.id),
     ...(rig.loose ?? []).map((part) => part.id),
   ]);
+  const made: ReadonlyMap<string, readonly string[]> = groupMade();
   return {
     ...rig,
     symmetries: rig.symmetries.map((symmetry): IAutoMovieRigSymmetry => {
       const stated: ReadonlySet<string> = new Set(symmetry.parts.map((part) => part.from));
       return {
         ...symmetry,
-        parts: [...symmetry.parts, ...symmetry.parts.flatMap(({ from, to }) => madeOf(from)
+        parts: [...symmetry.parts, ...symmetry.parts.flatMap(({ from, to }) => (made.get(from) ?? [])
           .filter((name) => !stated.has(name) && names.has(to + name.slice(from.length)))
           .map((name): IAutoMovieRigSymmetry.IPart => ({ from: name, to: to + name.slice(from.length) })))],
         values: symmetry.values.map(charted),
@@ -51,8 +52,17 @@ export function chartSymmetries(
     }),
   };
 
-  function madeOf(id: string): readonly string[] {
-    return [...names].filter((name) => name.startsWith(`${id}#`));
+  /** Names by each of the names that they were made from, `a#b#c` by `a` and by `a#b`. */
+  function groupMade(): ReadonlyMap<string, readonly string[]> {
+    const groups: Map<string, string[]> = new Map();
+    for (const name of names)
+      for (let at: number = name.indexOf("#"); at >= 0; at = name.indexOf("#", at + 1)) {
+        const from: string = name.slice(0, at);
+        const group: string[] | undefined = groups.get(from);
+        if (group === undefined) groups.set(from, [name]);
+        else group.push(name);
+      }
+    return groups;
   }
 
   function charted(

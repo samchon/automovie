@@ -120,7 +120,7 @@ function framesAtZero(
 
 /**
  * Frames of all links in the root at the rest values. What the admission mends is told when
- * the whole rig is admitted.
+ * the whole rig is admitted. Here it sees only what gives a link its place.
  */
 function sweepRest(
   rig: IOpenRig,
@@ -128,13 +128,17 @@ function sweepRest(
   // The admission gives a rig wherever there is a link, and a made one has its root.
   const admitted: IAutoMovieResolvedRig = admitMade({
     ...rig,
-    ends: rig.ends.flatMap((end) =>
-      end.rest === undefined ? [] : [{ ...end, rest: end.rest }],
-    ),
+    links: rig.links.map((link) => ({ ...link, solids: [] })),
+    sites: [],
+    ends: [],
     carriers: [],
     symmetries: [],
     habits: [],
     relations: [],
+    loose: [],
+    materials: [],
+    landmarks: [],
+    sounds: [],
   }).value!;
   const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = AutoMovieKinematicsTreeSweep.sweep(
     {
