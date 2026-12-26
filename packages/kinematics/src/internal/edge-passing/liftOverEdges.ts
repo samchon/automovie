@@ -18,6 +18,7 @@ import { readPose } from "../frame-moving/readPose";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import { sayAddress } from "../moment-times/sayAddress";
 import type { IRootSection } from "../root-carrying/IRootSection";
 import { rootSections } from "../root-carrying/rootSections";
 import { decidingSeconds } from "../schedule-setting/decidingSeconds";
@@ -228,9 +229,14 @@ export function liftOverEdges(
   }
 
   function tellLow(
-    { statement, edge, second }: IEdgeLift,
+    { statement, edge, second, held }: IEdgeLift,
     missing: number,
   ): void {
+    const holder: number = held === null ? -1 : typeof held.by === "number" ? held.by : held.holder;
+    const leads: string = holder === -1 ? "its own stated way" : sayAddress(staging.statements[holder]!.address);
+    const cause: string = held === null
+      ? "nothing that may move for it reaches it"
+      : `${leads} has ${staging.bodies[held.body]!.id} there, and the other side does not go either`;
     const { statement: relation } = staging.statements[statement]!;
     const clear: number = relation.type === "relation"
       ? (relation[edge]?.clear ?? 0)
@@ -241,7 +247,7 @@ export function liftOverEdges(
         segments: [edge, "clear"],
         value: missing,
         expected: `At least ${Number(clear.toPrecision(6))} m above the place of the contact at ${Number(second.toPrecision(6))} s`,
-        reason: `The free frame stays ${Number(missing.toPrecision(6))} m below that height, because nothing that may move for it reaches it. The nearest pose is played.`,
+        reason: `The free frame stays ${Number(missing.toPrecision(6))} m below that height, because ${cause}. The nearest pose is played.`,
         fix: "Ask for less height, let more joints move for the relation, or bring the body nearer.",
       })),
     );

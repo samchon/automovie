@@ -3,6 +3,8 @@ import type {
   IAutoMovieResolvedFrame,
 } from "@automovie/interface";
 
+import type { IRootSection } from "../root-carrying/IRootSection";
+
 /** What a frame lacks in height just outside a relation that asks for a clearance there. */
 export interface IEdgeLift {
   /** Number of the relation. */
@@ -28,4 +30,7 @@ export interface IEdgeLift {
 
   /** Whether nothing decides the frame behind this contact, so that it stays lifted to its end. */
   readonly lasts: boolean;
+
+  /** What has the root of the frame's body there while the other frame does not go either, or `null`. */
+  readonly held: IRootSection | null;
 }
