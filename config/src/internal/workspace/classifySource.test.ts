@@ -9,7 +9,6 @@ import { classifySource } from "./classifySource";
 test("knows a suite by every ending TypeScript compiles, and a fixture and a tool by their folder", (): void => {
   for (const ending of SOURCE_ENDINGS) {
     assert.equal(classifySource(`src/play.test.${ending}`), "test");
-    assert.equal(classifySource(`src/play.integration.test.${ending}`), "test");
     assert.equal(classifySource(`src/internal/test/box.test.${ending}`), "test");
     assert.equal(classifySource(`src/internal/test/box.${ending}`), "fixture");
     assert.equal(classifySource(`src/executable/run.${ending}`), "tool");

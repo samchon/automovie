@@ -10,7 +10,6 @@ import type {
 
 import type { IUnitRow } from "./IUnitRow";
 import { appendJsonLine } from "./appendJsonLine.ts";
-import { checkIntegrations } from "./checkIntegrations.ts";
 import { createModuleRow } from "./createModuleRow.ts";
 import { createTestRow } from "./createTestRow.ts";
 import { describeFatalReport } from "./describeFatalReport.ts";
@@ -31,9 +30,8 @@ import { relativeFile } from "./relativeFile.ts";
  *
  * @param folder The run's own output folder.
  */
-export function createUnitLedger(folder: string, integrations: readonly string[] = []): Reporter {
+export function createUnitLedger(folder: string): Reporter {
   const ledger: string = path.join(folder, "units.jsonl");
-  const required: Map<string, readonly string[]> = new Map();
   let log: (line: string) => void = () => {};
   function record(row: IUnitRow): void {
     appendJsonLine(ledger, row);
@@ -44,15 +42,8 @@ export function createUnitLedger(folder: string, integrations: readonly string[]
       fs.mkdirSync(folder, { recursive: true });
     },
     onTestRunStart(specifications: readonly TestSpecification[]): void {
-      for (const file of integrations) required.set(file, []);
       for (const { moduleId, project } of specifications)
         record({ file: relativeFile(project.config.root, moduleId), state: "not run" });
-    },
-    onTestModuleCollected(module: TestModule): void {
-      if (required.size === 0) return;
-      const file: string = relativeFile(module.project.config.root, module.moduleId);
-      if (required.has(file))
-        required.set(file, Array.from(module.children.allTests(), (test: TestCase): string => test.id));
     },
     onTestCaseResult: (test: TestCase): void => record(createTestRow(test)),
     onTestModuleEnd: (module: TestModule): void => record(createModuleRow(module)),
@@ -80,7 +71,6 @@ export function createUnitLedger(folder: string, integrations: readonly string[]
       for (const line of describeUnits(rows)) log(line);
       for (const report of readFatalReports(folder).values())
         for (const line of describeFatalReport(report)) log(line);
-      if (required.size > 0) checkIntegrations(required, rows, log);
     },
   };
 }

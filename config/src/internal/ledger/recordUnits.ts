@@ -17,10 +17,7 @@ import { relativeFile } from "./relativeFile.ts";
  * Add the ledger to the reporters, let a dying worker leave its report and stop
  * a file that never ends.
  */
-export function recordUnits(
-  folder: string,
-  integrations: readonly string[],
-): NonNullable<ViteUserConfig["test"]> {
+export function recordUnits(folder: string): NonNullable<ViteUserConfig["test"]> {
   return {
     pool: {
       name: "limited-forks",
@@ -44,7 +41,7 @@ export function recordUnits(
           },
         }),
     },
-    reporters: ["default", "github-actions", createUnitLedger(folder, integrations)],
+    reporters: ["default", "github-actions", createUnitLedger(folder)],
     setupFiles: [path.join(__dirname, "setupHeapUse.ts")],
     execArgv: fatalReportFlags(folder),
   };

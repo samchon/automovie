@@ -6,7 +6,6 @@ import { test } from "vitest";
 
 import { workspaceEntries } from "../bundle/workspaceEntries";
 import type { IWorkspaceMember } from "./IWorkspaceMember";
-import { SOURCE_ENDINGS } from "./SOURCE_ENDINGS";
 import { findWorkspaceRoot } from "./findWorkspaceRoot";
 import { readWorkspaceMembers } from "./readWorkspaceMembers";
 
@@ -49,18 +48,4 @@ test("the test program type-checks every entry that a package publishes", (): vo
     .filter((entry: string): boolean => !checks(program, entry));
   assert.ok(published.length > 0);
   assert.deepEqual(missing, []);
-});
-
-test("the test program type-checks integration siblings under each owner", (): void => {
-  const root: string = findWorkspaceRoot(process.cwd());
-  const program: ITestProgram = JSON.parse(
-    fs.readFileSync(path.join(root, "test/tsconfig.json"), "utf8"),
-  );
-  for (const { folder } of readWorkspaceMembers(root)) {
-    if (folder !== "config" && !folder.startsWith("packages/")) continue;
-    for (const ending of SOURCE_ENDINGS) {
-      const file: string = `../${folder}/src/play.integration.test.${ending}`;
-      assert.ok(checks(program, file), `The test program excludes ${file}.`);
-    }
-  }
 });
