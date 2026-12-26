@@ -365,22 +365,36 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     }
   });
 
-  test("a fixed tip stays planted between different folds of one uninterrupted contact", (): void => {
+  for (const [change, label] of [
+    ["none", "a fixed tip stays planted between different folds of one uninterrupted contact"],
+    ["border", "a change of contact at a solved knot keeps the folds on their own side"],
+    ["inside", "a change of contact inside an original piece excludes the earlier correction"],
+    ["gap", "a gap without contact excludes the earlier correction even at solved boundaries"],
+  ] as const) test(label, (): void => {
+    const switches = change !== "none";
     const open = { type: "open" } as const;
     const length: number = 0.15;
+    const end: number = switches ? 4 : 2;
+    const contact = {
+      type: "relation", id: "plant", meet: "frames",
+      a: { type: "world" }, b: onBody("leg", "tip"),
+      during: spanOf(atMoment("begin"), atMoment(switches ? "transfer" : "end")),
+      hold: {
+        x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 2 * length },
+        turnX: open, turnY: open, turnZ: open,
+      },
+    } as const;
     const timed = timeStaging({
       ...TRIAL_SETTING, id: "folds", end: atMoment("end"),
       bodies: [placeBody("leg", createReachRig("leg", ["x", "x", "x"], length, 0), {}, true)],
       statements: [
-        momentAt("begin", 0), momentAt("end", 2),
-        {
-          type: "relation", id: "plant", meet: "frames",
-          a: { type: "world" }, b: onBody("leg", "tip"), during: spanOf(atMoment("begin")),
-          hold: {
-            x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 2 * length },
-            turnX: open, turnY: open, turnZ: open,
-          },
-        },
+        momentAt("begin", 0), momentAt("end", end), contact,
+        // The next contact takes the tip at the same place, but keeps its tilt too.
+        ...(change === "gap" ? [momentAt("resume", 3)] : []),
+        ...(switches ? [momentAt("transfer", 2), {
+          ...contact, id: "steady", during: spanOf(atMoment(change === "gap" ? "resume" : "transfer")),
+          hold: { ...contact.hold, turnX: { type: "held" as const, value: -60 } },
+        }] : []),
       ],
     });
     const below = acceptStaged(playMovement(timed, {
@@ -388,15 +402,18 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     }));
     const plant = timed.staging.statements.findIndex((one) => one.statement.id === "plant");
     const frames = timed.staging.statements[plant]!.frames.filter((frame) => frame.type === "fixed" && frame.body === 0);
-    const interval = { start: 0, end: 2 };
+    const interval = { start: 0, end };
+    const contacts = timed.staging.statements.flatMap(({ statement }, i) => statement.type === "relation" ? [i] : []);
+    const original = change === "inside" ? [0, 4] : change === "gap" ? [0, 2, 3, 4] : switches ? [0, 2, 4] : [0, 2];
     const span: IAutoMovieResolvedSpan = {
-      interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.of(plant),
-      worst: 1, seconds: Float64Array.of(0, 2), price: 1,
+      interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.from(contacts),
+      worst: 1, seconds: Float64Array.from(original), price: 1,
       unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1, 2) }],
     };
     // Each pose has the same three link directions, in a different order.
     // Both knees bend the same way. The middle pose is an earlier split.
-    const knots: ISolvedKnot[] = [0, 1, 2].map((second) => ({
+    const splits = change === "inside" ? [1, 2] : [1];
+    const knots: ISolvedKnot[] = [...original, ...splits].sort((a, b) => a - b).map((second) => ({
       second, asked: [], parts: [],
       pose: { bodies: [{
         body: 0, root: TRIAL_ORIGIN,
@@ -407,18 +424,26 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     const prior = joinSpan(timed, span, below.pieces, knots, below);
     const results = [];
     for (const jointLimited of [false, true]) {
-      let work: ISpanWork = { ...prior, span, knots, between: [1], halved: [interval], under: [], jointLimited };
+      let work: ISpanWork = { ...prior, span, knots, between: splits, halved: [{ start: 0, end: 2 }], under: [], jointLimited };
+      if (change === "inside" || change === "gap") {
+        const result = acceptStaged(solveSpan(timed, below, { ...work, between: [0.5, ...splits] }, []));
+        const half = result.knots.find(({ second }) => second === 0.5)!;
+        assert.deepEqual(half.pose.bodies[0]!.values, knots[0]!.pose.bodies[0]!.values);
+        continue;
+      }
       for (const count of [4, 8]) {
-        const between = Array.from({ length: count - 1 }, (_, index) => 2 * (index + 1) / count);
+        const times = Array.from({ length: end * count / 2 + 1 }, (_, i) => 2 * i / count);
+        const between = times.filter((second) => !span.seconds.includes(second));
         work = acceptStaged(solveSpan(timed, below, { ...work, between }, []));
-        assert.deepEqual(work.knots.map(({ second }) => second), [0, ...between, 2]);
+        assert.deepEqual(work.knots.map(({ second }) => second), times);
         for (const knot of knots) assert.equal(work.knots.find((one) => one.second === knot.second), knot);
         assert.deepEqual(work.findings, []);
       }
       const { pieces } = acceptStaged(playMovement(timed, { ...below, corrections: work.corrections }));
-      const gaps = Array.from({ length: 65 }, (_, i) => {
+      const gaps = Array.from({ length: end * 32 + 1 }, (_, i) => {
         const second = i / 32;
-        const pose = acceptStaged(readPose({ ...timed, pieces, bodies: [0], second, side: i === 64 ? "left" : "right" }));
+        const pose = acceptStaged(readPose({ ...timed, pieces, bodies: [0], second, side: second === end ? "left" : "right" }));
+        if (second > 2) near(pose.bodies[0]!.values.reduce((sum, q) => sum + q, 0), -60, 1e-8, "new contact tilt");
         for (const [index, value] of pose.bodies[0]!.values.entries()) {
           const { least, most } = timed.staging.bodies[0]!.rig.coordinates[index]!;
           assert.ok(least <= value && value <= most);
@@ -432,6 +457,7 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
         folds: work.knots.map(({ pose }) => Array.from(pose.bodies[0]!.values)),
       });
     }
+    if (change === "inside" || change === "gap") return;
     assert.ok(results.every(({ between }) => between <= TRIAL_SETTING.tolerance.distance), JSON.stringify(results));
     assert.deepEqual(results[0]!.folds, results[1]!.folds);
   });

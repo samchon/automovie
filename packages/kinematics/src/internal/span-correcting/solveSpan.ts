@@ -11,6 +11,7 @@ import { isEdge } from "../frame-moving/isEdge";
 import { readPose } from "../frame-moving/readPose";
 import type { ILocked } from "../joint-keeping/ILocked";
 import { holdLocks } from "../joint-keeping/holdLocks";
+import { statementInterval as activeInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
@@ -294,7 +295,7 @@ export function solveSpan(
     !work.copied &&
     work.between.length > 0 &&
     work.corrections.length > 0 &&
-    sameHolds();
+    ((work.jointLimited === true && sameHolds()) || fixedBetweenKnots());
   let joined: ReturnType<typeof joinSpan> = keep ? work : join(knots);
   if (work.between.length > 0) {
     const grown: IAutoMovieStagingResult<IMovement> = grow(joined);
@@ -337,31 +338,50 @@ export function solveSpan(
 
   /** A correction for one set of contacts must not guide a different set. */
   function sameHolds(): boolean {
-    const repaired: boolean = work.jointLimited === true;
-    if (
-      !repaired && (work.knots.length <= span.seconds.length ||
-        !span.unknowns.some(({ coordinates }) => coordinates.length > 0))
-    ) return false;
     let held: boolean = false;
     for (const number of span.statements) {
-      const { statement, cuts } = staging.statements[number]!;
-      if (statement.type !== "relation") continue;
+      if (staging.statements[number]!.statement.type !== "relation") continue;
       const { start, end } = statementInterval(staging, schedule.seconds, number);
       if (start > span.interval.start || end < span.interval.end) return false;
-      if (!repaired) {
-        // A sliding surface or an open direction gives no fixed point to follow.
-        if (statement.meet !== "frames" || cuts.some((cut) => schedule.seconds[cut]! < span.interval.end))
-          return false;
-        const hold = holdOf(staging, number);
-        for (const axis of ["x", "y", "z"] as const) {
-          const direction = hold[axis];
-          if (direction === undefined || direction.type === "kept") continue;
-          if (direction.type !== "held" || typeof direction.value !== "number") return false;
-        }
-      }
       held = true;
     }
     return held;
+  }
+
+  /**
+   * A solved contact boundary gives each adjacent piece its own end and rate.
+   * A later split is no such boundary. Neither a gap nor a change of contacts
+   * inside an original piece can be guided by the earlier correction.
+   */
+  function fixedBetweenKnots(): boolean {
+    if (work.knots.length <= span.seconds.length ||
+      !span.unknowns.some(({ coordinates }) => coordinates.length > 0)) return false;
+    const { start, end } = span.interval;
+    const borders = new Set(span.seconds);
+    const reaches = new Map<number, number>();
+    for (const number of span.statements) {
+      const resolved = staging.statements[number]!;
+      if (resolved.statement.type !== "relation") continue;
+      if (resolved.statement.meet !== "frames") return false;
+      const held = activeInterval(resolved, schedule);
+      if (held === null || held.end <= start || held.start >= end) continue;
+      if ((held.start > start && !borders.has(held.start)) ||
+        (held.end < end && !borders.has(held.end))) return false;
+      const hold = holdOf(staging, number);
+      for (const axis of ["x", "y", "z"] as const) {
+        const direction = hold[axis];
+        if (direction === undefined || direction.type === "kept") continue;
+        if (direction.type !== "held" || typeof direction.value !== "number") return false;
+      }
+      const from: number = Math.max(start, held.start);
+      reaches.set(from, Math.max(reaches.get(from) ?? from, held.end));
+    }
+    let until: number = reaches.get(start) ?? start;
+    for (const second of span.seconds) {
+      if (second > until) break;
+      until = Math.max(until, reaches.get(second) ?? second);
+    }
+    return until >= end;
   }
 
   function holdsAt(statement: number, second: number): boolean {
