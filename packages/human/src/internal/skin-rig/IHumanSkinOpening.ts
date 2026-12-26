@@ -8,6 +8,9 @@ export interface IHumanSkinOpening {
   /** Number of non-sliver triangles indexed by this opening helper. */
   readonly faceCount: number;
 
+  /** Vertices of a corrective and its normal fan, including hidden and sliver triangles. */
+  surround(vertices: readonly number[]): number[];
+
   /** The judged triangles with a corner that moves, in ascending order. */
   faces(moved: Uint8Array): Int32Array;
 

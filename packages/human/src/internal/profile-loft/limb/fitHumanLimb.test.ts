@@ -118,6 +118,7 @@ describe("the skin of a trunk", (): void => {
     } => {
       let moundDraws: number = 0;
       let swellingReads: number = 0;
+      let rounds: number = 0;
       const countedForm: IHumanLimbForm = {
         ...FORM,
         breast: {
@@ -139,13 +140,14 @@ describe("the skin of a trunk", (): void => {
       const told: Told[] = [];
       const skin: IHumanLimbSkin = fitHumanLimb(
         countedForm,
-        { ...MEASURES, ...more, swellings: countedSwellings },
+        {
+          ...MEASURES, ...more, swellings: countedSwellings,
+          owns: { get 0(): string { ++rounds; return "base"; } },
+        },
         (...entry) => told.push(entry),
       );
-      // Paired swelling reads twice per shapeHumanLimb call; each mounded draw shapes bare + mounded skins (2 calls),
-      // while each round's bare draw shapes 1 skin.
-      const shapeCalls: number = swellingReads / 2;
-      const rounds: number = shapeCalls - 2 * moundDraws;
+      // One open rib cage per round, then the closed skin and its optional projection.
+      assert.equal(swellingReads, 2 * (rounds + (moundDraws ? 2 : 1)));
       return { skin, told, rounds, moundDraws };
     };
 

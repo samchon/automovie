@@ -1,10 +1,11 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryNaturalSpline as Spline } from "@automovie/geometry";
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
+import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import type { IHumanMound } from "./IHumanMound";
-import { moundHumanBreast } from "./moundHumanBreast";
+import { raiseHumanBust } from "./raiseHumanBust";
 
 /** A swelling is nothing beyond this many of its spans: exp(-16) of a height is below a thousandth of a micrometre per millimetre. */
 const SPANS: number = 4;
@@ -25,7 +26,8 @@ export function shapeHumanLimb(
   { stations, swellings, reach: { round = [] } }: IHumanLimbForm, radii: readonly number[],
   heights: Readonly<Record<string, number>>, mound?: IHumanMound,
 ): IHumanLimbSkin {
-  const line = (values: number[]): IAutoMovieNaturalCubicSpline => Spline.create(stations.map(({ place }) => place), values);
+  const places: number[] = stations.map(({ place }) => place);
+  const line = (values: number[]): IAutoMovieNaturalCubicSpline => Spline.create(places, values);
   const breadth: IAutoMovieNaturalCubicSpline = line(stations.map(({ ratio }, i) => 2 * radii[i]! / (1 + ratio)));
   const depth: IAutoMovieNaturalCubicSpline = line(stations.map(({ ratio }, i) => 2 * radii[i]! * ratio / (1 + ratio)));
   const square: IAutoMovieNaturalCubicSpline = line(stations.map((station) => station.square));
@@ -81,20 +83,19 @@ export function shapeHumanLimb(
     radius: (place, direction) => {
       if (!Object.is(place, cachedPlace)) preparePlace(place);
       const turn: number = direction * Math.PI / 180;
-      const sinTurn: number = AutoMovieGeometryMath.sin(turn);
-      const cosTurn: number = AutoMovieGeometryMath.cos(turn);
+      const grid = Number.isInteger(direction) && direction >= 0 && direction < HUMAN_TAPE_DIRECTIONS.length && !Object.is(direction, -0)
+        ? HUMAN_TAPE_DIRECTIONS[direction] : undefined;
+      const sinTurn: number = grid?.sin ?? AutoMovieGeometryMath.sin(turn);
+      const cosTurn: number = grid?.cos ?? AutoMovieGeometryMath.cos(turn);
       const half: number = sinTurn < 0 ? cachedBehind : cachedDepth;
       let radius: number = 1 / AutoMovieGeometryMath.hypot(cosTurn / cachedBreadth, sinTurn / half)
-        * (1 + cachedSquare * (1 - AutoMovieGeometryMath.cos(4 * turn)) / 2);
+        * (1 + cachedSquare * (grid?.square ?? (1 - AutoMovieGeometryMath.cos(4 * turn))) / 2);
       for (let i: number = 0; i < activeCount; ++i) {
         const roundOff: number = AutoMovieGeometryMath.shortestDegrees(direction - activeDir[i]!) / activeWidth[i]!;
         if (roundOff > SPANS || roundOff < -SPANS) continue;
         radius += activeHeight[i]! * AutoMovieGeometryMath.exp(-activeAlong2[i]! - roundOff * roundOff);
       }
-      if (mound) {
-        radius += mound.height * moundHumanBreast(mound, AutoMovieGeometryMath.shortestDegrees(direction - mound.direction), cachedMoundOff);
-        radius += mound.height * moundHumanBreast(mound, AutoMovieGeometryMath.shortestDegrees(direction - (180 - mound.direction)), cachedMoundOff);
-      }
+      if (mound) radius = raiseHumanBust(radius, mound, direction, cachedMoundOff);
       return radius * cachedClose;
     },
   };

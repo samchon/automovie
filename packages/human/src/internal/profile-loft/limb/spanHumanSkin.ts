@@ -1,7 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
-/** Directions at which a calliper is read. */
-const READINGS: number = 360;
+import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 
 /**
  * Distance of two jaws of a calliper that close on a section from both sides,
@@ -13,10 +12,11 @@ const READINGS: number = 360;
  */
 export function spanHumanSkin(radius: ((direction: number) => number) | ArrayLike<number>, along: number): number {
   let [low, high]: [number, number] = [Infinity, -Infinity];
-  for (let i: number = 0; i < READINGS; ++i) {
-    const direction: number = i * 360 / READINGS;
-    const length: number = typeof radius === "function" ? radius(direction) : radius[i]!;
-    const way: number = length * AutoMovieGeometryMath.cos((direction - along) * Math.PI / 180);
+  for (let i: number = 0; i < HUMAN_TAPE_DIRECTIONS.length; ++i) {
+    const length: number = typeof radius === "function" ? radius(i) : radius[i]!;
+    const way: number = length * (along === 0 ? HUMAN_TAPE_DIRECTIONS[i]!.cos
+      : along === 90 ? HUMAN_TAPE_DIRECTIONS[i]!.depth
+      : AutoMovieGeometryMath.cos((i - along) * Math.PI / 180));
     low = Math.min(low, way);
     high = Math.max(high, way);
   }

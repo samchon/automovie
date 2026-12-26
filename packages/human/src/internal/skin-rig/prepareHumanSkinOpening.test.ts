@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -45,6 +46,29 @@ describe("prepareHumanSkinOpening", (): void => {
   function prepare(input: { seen?: Uint8Array; held?: Uint8Array } = {}): IHumanSkinOpening {
     return prepareHumanSkinOpening({ ...SHEET, seen: EVERY, held: NONE, ...input });
   }
+
+  test("normal fans retain hidden and sliver faces in mesh order without rereading topology", (): void => {
+    const indices: number[] = [3, 0, 3, 0, 1, 2, 1, 4, 2, 0, 2, 5];
+    let reads: number = 0;
+    const opening: IHumanSkinOpening = prepareHumanSkinOpening({
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0, 0, 1, 1, 0, -1, 0, 0],
+      indices: new Proxy(indices, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      }),
+      seen: new Uint8Array([1, 1, 1, 1, 0, 1]),
+      held: new Uint8Array(6),
+    });
+    assert.equal(opening.faceCount, 3);
+    for (const moved of [[2, 0, 2], [], [3], [1], [0, 2]]) {
+      assert.deepEqual(opening.surround(moved), AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(indices, moved));
+      assert.deepEqual([...opening.facesOf(moved)], [0, 2].filter((face) =>
+        indices.slice(3 * (face + 1), 3 * (face + 2)).some((v) => moved.includes(v))));
+    }
+    assert.equal(reads, indices.length);
+  });
 
   test("reads the area that two presses turn over and neither does alone", (): void => {
     const opening: IHumanSkinOpening = prepare();

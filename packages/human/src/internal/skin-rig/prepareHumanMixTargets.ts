@@ -47,7 +47,8 @@ export function prepareHumanMixTargets(
 ): IAutoMovieMeshMorphTarget[] {
   const { mesh, rig: { poser, rest: restBones, place: placeRig }, shape }: IHumanMixTargetInput = input;
   const leastShift: number = leastHumanShift(input.accuracy);
-  const leastTurned: number = (10 * input.accuracy) ** 2;
+  const side: number = 10 * input.accuracy;
+  const leastTurned: number = side * side;
   const targets: IAutoMovieMeshMorphTarget[] = [...(mesh.targets ?? [])];
   const opening: IHumanSkinOpening = prepareHumanSkinOpening({
     positions: mesh.positions,
@@ -264,10 +265,7 @@ export function prepareHumanMixTargets(
           opening.turned(openedScratch, parts, both) > before.area / 2
         )
           continue;
-        const back: ReturnType<typeof turnBack> = turnBack(
-          bones,
-          AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(mesh.indices!, moved),
-        );
+        const back: ReturnType<typeof turnBack> = turnBack(bones, opening.surround(moved));
         const turned: number[] = [0, 0, 0];
         for (const v of moved) {
           back(v, shifts.get(v)!, turned);

@@ -37,46 +37,48 @@ export function prepareHumanSkinOpening(input: {
   held: Uint8Array;
 }): IHumanSkinOpening {
   const { positions, seen, held }: typeof input = input;
-  const corners: number[] = [];
-  const normals: AutoMovieVector3Tuple[] = [];
-  const halfAreasList: number[] = [];
-  const fans: Map<number, number[]> = new Map();
-  const seenFans: Map<number, number[]> = new Map();
-  for (let t: number = 0; t < input.indices.length; t += 3) {
-    const a: number = input.indices[t]!;
-    const b: number = input.indices[t + 1]!;
-    const c: number = input.indices[t + 2]!;
+  // Normal corrections need the original fan. Only non-slivers have an opening to judge.
+  const raw: Int32Array = Int32Array.from(input.indices);
+  const starts: Int32Array = new Int32Array(positions.length / 3 + 1);
+  const fan: Int32Array = new Int32Array(raw.length);
+  const faceOf: Int32Array = new Int32Array(raw.length / 3).fill(-1);
+  const visible: Uint8Array = new Uint8Array(faceOf.length);
+  const judgedVertices: Set<number> = new Set();
+  const table: Int32Array = new Int32Array(raw.length);
+  const across: Float64Array = new Float64Array(raw.length);
+  const halfAreas: Float64Array = new Float64Array(faceOf.length);
+  const sizes: Float64Array = new Float64Array(faceOf.length);
+  let count: number = 0;
+  for (let t: number = 0; t < raw.length; t += 3) {
+    const a: number = raw[t]!;
+    const b: number = raw[t + 1]!;
+    const c: number = raw[t + 2]!;
+    ++starts[a + 1]!;
+    ++starts[b + 1]!;
+    ++starts[c + 1]!;
     const normal: AutoMovieVector3Tuple = area(positions, a, b, c);
     const twiceArea: number = AutoMovieGeometryMath.hypot(normal[0], normal[1], normal[2]);
     if (twiceArea < SLIVER) continue;
-    const faceIndex: number = normals.length;
-    const isSeen: boolean = seen[a] !== 0 && seen[b] !== 0 && seen[c] !== 0;
-    for (const v of [a, b, c]) {
-      const fan: number[] | undefined = fans.get(v);
-      if (fan) fan.push(faceIndex);
-      else fans.set(v, [faceIndex]);
-      if (isSeen) {
-        const seenFan: number[] | undefined = seenFans.get(v);
-        if (seenFan) seenFan.push(faceIndex);
-        else seenFans.set(v, [faceIndex]);
-      }
+    faceOf[t / 3] = count;
+    if (seen[a] !== 0 && seen[b] !== 0 && seen[c] !== 0) {
+      visible[count] = 1;
+      judgedVertices.add(a).add(b).add(c);
     }
-    corners.push(a, b, c);
-    normals.push(normal);
-    halfAreasList.push(twiceArea / 2);
+    table[3 * count] = a;
+    table[3 * count + 1] = b;
+    table[3 * count + 2] = c;
+    across.set(normal, 3 * count);
+    halfAreas[count] = twiceArea / 2;
+    sizes[count] = V.dot(normal, normal);
+    ++count;
   }
-  const count: number = normals.length;
-  const table: Int32Array = Int32Array.from(corners);
-  const across: Float64Array = Float64Array.from(normals.flat());
-  const halfAreas: Float64Array = Float64Array.from(halfAreasList);
-  const sizes: Float64Array = Float64Array.from(
-    normals,
-    (n: AutoMovieVector3Tuple): number => V.dot(n, n),
-  );
+  for (let v: number = 1; v < starts.length; ++v) starts[v]! += starts[v - 1]!;
+  const write: Int32Array = starts.slice(0, -1);
+  for (let k: number = 0; k < raw.length; ++k) fan[write[raw[k]!]!++] = Math.floor(k / 3);
   // Reusable posed position scratch; open() writes only corners of its local triangles.
   const posed: Float64Array = new Float64Array(positions.length);
   // Reusable stamp buffer to deduplicate visible faces across vertex fans in O(moved fan degree).
-  const faceMark: Uint32Array = new Uint32Array(count);
+  const faceMark: Uint32Array = new Uint32Array(faceOf.length);
   let markStamp: number = 0;
   function nextStamp(): number {
     if (markStamp === 0xffffffff) {
@@ -141,15 +143,16 @@ export function prepareHumanSkinOpening(input: {
     return { area: sum, triangles: Int32Array.from(list) };
   }
 
-  function facesOf(movedVertices: ArrayLike<number>): Int32Array {
-    if (movedVertices.length === 0 || seenFans.size === 0) return EMPTY_INT32;
+  function incident(movedVertices: ArrayLike<number>, judged: boolean): Int32Array {
+    if (movedVertices.length === 0) return EMPTY_INT32;
     const list: number[] = [];
     const stamp: number = nextStamp();
     for (let i: number = 0; i < movedVertices.length; ++i) {
-      const fan: number[] | undefined = seenFans.get(movedVertices[i]!);
-      if (!fan) continue;
-      for (let j: number = 0; j < fan.length; ++j) {
-        const t: number = fan[j]!;
+      const v: number = movedVertices[i]!;
+      for (let j: number = starts[v]!; j < starts[v + 1]!; ++j) {
+        const source: number = fan[j]!;
+        const t: number = judged ? faceOf[source]! : source;
+        if (judged && (t < 0 || !visible[t])) continue;
         if (faceMark[t] !== stamp) {
           faceMark[t] = stamp;
           list.push(t);
@@ -157,31 +160,23 @@ export function prepareHumanSkinOpening(input: {
       }
     }
     if (list.length === 0) return EMPTY_INT32;
-    list.sort((x: number, y: number): number => x - y);
-    return Int32Array.from(list);
+    return Int32Array.from(list).sort();
   }
 
   return {
     faceCount: count,
-    faces: (moved: Uint8Array): Int32Array => {
-      if (seenFans.size === 0) return EMPTY_INT32;
-      const list: number[] = [];
-      const stamp: number = nextStamp();
-      for (const [v, fan] of seenFans) {
-        if (!moved[v]) continue;
-        for (let j: number = 0; j < fan.length; ++j) {
-          const t: number = fan[j]!;
-          if (faceMark[t] !== stamp) {
-            faceMark[t] = stamp;
-            list.push(t);
-          }
-        }
-      }
-      if (list.length === 0) return EMPTY_INT32;
-      list.sort((x: number, y: number): number => x - y);
-      return Int32Array.from(list);
+    surround: (vertices: readonly number[]): number[] => {
+      const ring: Set<number> = new Set(vertices);
+      for (const t of incident(vertices, false))
+        for (let k: number = 0; k < 3; ++k) ring.add(raw[3 * t + k]!);
+      return [...ring];
     },
-    facesOf,
+    faces: (moved: Uint8Array): Int32Array => {
+      const list: number[] = [];
+      for (const v of judgedVertices) if (moved[v]) list.push(v);
+      return incident(list, true);
+    },
+    facesOf: (vertices) => incident(vertices, true),
     inspectTurned: (mixed, parts, faces) => turned(mixed, parts, faces),
     turned: (mixed, parts, faces): number => turned(mixed, parts, faces).area,
     open: (
@@ -202,13 +197,15 @@ export function prepareHumanSkinOpening(input: {
       const free: Map<number, number> = new Map();
       const local: Set<number> = new Set();
       const near: (v: number) => boolean = within(positions, seeds);
-      const queue: number[] = [...seeds];
+      const queue: Set<number> = new Set(seeds);
       for (const v of queue) {
-        if (free.has(v) || held[v] === 1 || !near(v)) continue;
+        if (held[v] === 1 || !near(v)) continue;
         free.set(v, free.size);
-        for (const t of fans.get(v)!) {
+        for (let j: number = starts[v]!; j < starts[v + 1]!; ++j) {
+          const t: number = faceOf[fan[j]!]!;
+          if (t < 0 || local.has(t)) continue;
           local.add(t);
-          for (let k: number = 0; k < 3; ++k) queue.push(table[3 * t + k]!);
+          for (let k: number = 0; k < 3; ++k) queue.add(table[3 * t + k]!);
         }
       }
       const vertices: number[] = [...free.keys()];
@@ -226,17 +223,17 @@ export function prepareHumanSkinOpening(input: {
       const weights: Float64Array = new Float64Array(length);
       triangles.forEach((t: number, i: number): void => {
         for (let k: number = 0; k < 3; ++k) {
-          const [v, next, third]: number[] = [0, 1, 2].map((
-            n: number,
-          ): number => table[3 * t + (k + n) % 3]!);
-          const vOff: number = 3 * v!;
+          const v: number = table[3 * t + k]!;
+          const next: number = table[3 * t + (k + 1) % 3]!;
+          const third: number = table[3 * t + (k + 2) % 3]!;
+          const vOff: number = 3 * v;
           posed[vOff] = mixed[vOff]!;
           posed[vOff + 1] = mixed[vOff + 1]!;
           posed[vOff + 2] = mixed[vOff + 2]!;
-          springs.from[3 * i + k] = free.get(v!) ?? -1;
-          springs.to[3 * i + k] = free.get(next!) ?? -1;
+          springs.from[3 * i + k] = free.get(v) ?? -1;
+          springs.to[3 * i + k] = free.get(next) ?? -1;
           weights[3 * i + k] = Math.max(SLIGHT,
-            V.dot(edge(positions, third!, v!), edge(positions, third!, next!)) / Math.sqrt(sizes[t]!) / 2);
+            V.dot(edge(positions, third, v), edge(positions, third, next)) / Math.sqrt(sizes[t]!) / 2);
         }
       });
       const shift: Float64Array = new Float64Array(3 * vertices.length);
@@ -264,7 +261,9 @@ export function prepareHumanSkinOpening(input: {
             p: ArrayLike<number>,
           ): AutoMovieVector3Tuple[] =>
             three.map((v: number, k: number): AutoMovieVector3Tuple => edge(p, v, three[(k + 1) % 3]!)));
-          const wanted: AutoMovieVector3Tuple[] = lacks ? weaken(rest!, now!, normals[t]!, goal) : now!;
+          const wanted: AutoMovieVector3Tuple[] = lacks
+            ? weaken(rest!, now!, [across[3 * t]!, across[3 * t + 1]!, across[3 * t + 2]!], goal)
+            : now!;
           for (let s: number = 3 * i; s < 3 * i + 3; ++s) {
             springs.weight[s]! *= STIFF;
             // An edge runs from its first vertex, so its change is the second shift less the first.
@@ -360,12 +359,15 @@ function within(
     else cells.set(key, [v]);
   }
   return (v: number): boolean => {
+    const x: number = cell(v, 0);
+    const y: number = cell(v, 1);
+    const z: number = cell(v, 2);
     for (let i: number = -1; i < 2; ++i)
       for (let j: number = -1; j < 2; ++j)
         for (let k: number = -1; k < 2; ++k)
           for (
             const seed of
-            cells.get([cell(v, 0) + i, cell(v, 1) + j, cell(v, 2) + k].join()) ??
+            cells.get([x + i, y + j, z + k].join()) ??
             []
           ) {
             const delta: AutoMovieVector3Tuple = edge(positions, seed, v);

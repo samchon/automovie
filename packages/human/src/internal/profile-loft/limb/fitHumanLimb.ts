@@ -1,10 +1,13 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
+import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
+import type { IHumanMound } from "./IHumanMound";
 import { aimHumanBreast } from "./aimHumanBreast";
+import { raiseHumanBust } from "./raiseHumanBust";
 import { shapeHumanLimb } from "./shapeHumanLimb";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { tapeHumanSkin } from "./tapeHumanSkin";
@@ -22,14 +25,20 @@ const SPANS: readonly [string, string] = ["Breadth", "Depth"];
 const CHEST: readonly [string, string] = ["chestBreadth", "chestDepth"];
 /** A section stands no farther out of its ellipse, nor in, than a convex or in-box four-fold oval does. */
 const SQUARE: readonly [number, number] = [-0.25, 0.35];
-/** Angular grid shared across tape and calliper readings of one section. */
-const READINGS: number = 360;
 
 /** Sample a section's 360 radii once for shared tape and calliper evaluation. */
 function sampleSection(skin: IHumanLimbSkin, place: number): Float64Array {
-  const radii: Float64Array = new Float64Array(READINGS);
-  for (let i: number = 0; i < READINGS; ++i) radii[i] = skin.radius(place, i);
+  const radii: Float64Array = new Float64Array(HUMAN_TAPE_DIRECTIONS.length);
+  for (let i: number = 0; i < radii.length; ++i) radii[i] = skin.radius(place, i);
   return radii;
+}
+
+/** The three trial heights in a round share the same open rib cage. */
+function projectBust(ribs: Float64Array, mound: IHumanMound | undefined): Float64Array {
+  if (!mound) return ribs;
+  const raised: Float64Array = new Float64Array(ribs.length);
+  for (let i: number = 0; i < ribs.length; ++i) raised[i] = raiseHumanBust(ribs[i]!, mound, i, 0);
+  return raised;
 }
 
 /**
@@ -88,16 +97,15 @@ export function fitHumanLimb(
     radii: girths.map((girth) => girth / (2 * Math.PI)), stations: initialStations, height: 0, before: null,
     held: girths.map((_, i) => i !== ribs && sections[i]?.every((span) => span !== undefined) !== true),
   };
-  const draw = ({ radii, stations, height }: IState, bare: boolean, open: boolean): IHumanLimbSkin => {
-    const reach: IHumanLimbForm.IReach = open ? { ...form.reach, round: undefined } : form.reach;
-    const skin: IHumanLimbSkin = shapeHumanLimb({ ...form, stations, reach }, radii, swellings);
-    return bare || !breast || !form.breast ? skin : shapeHumanLimb({ ...form, stations, reach }, radii, swellings,
-      { ...form.breast, height, direction: aimHumanBreast(skin, form.breast.place, breast.width, height) });
-  };
+  const open: IHumanLimbForm.IReach = { ...form.reach, round: undefined };
+  const moundAt = (skin: IHumanLimbSkin, height: number): IHumanMound | undefined =>
+    breast && form.breast
+      ? { ...form.breast, height, direction: aimHumanBreast(skin, form.breast.place, breast.width, height) }
+      : undefined;
   let best: { readonly state: IState; readonly misses: readonly IMiss[]; readonly worst: number } | undefined;
   for (let round: number = 0; round < ROUNDS; ++round) {
     const { radii, stations, height, held }: IState = state;
-    const bare: IHumanLimbSkin = draw(state, true, true);
+    const bare: IHumanLimbSkin = shapeHumanLimb({ ...form, stations, reach: open }, radii, swellings);
     const misses: IMiss[] = [];
     const next = { radii: [...radii], stations: [...stations], height, held: [...held], before: state.before };
     form.stations.forEach(({ place, girth, section }, i) => {
@@ -130,16 +138,16 @@ export function fitHumanLimb(
       next.stations[i] = { ...stations[i]!, ratio: turned, square: next.held[i] ? square : near };
       next.radii[i] = radii[i]! + (next.held[i] ? error / (2 * Math.PI) : (size[0] + size[1] - breadth - depth) / 4);
     });
-    const full: IHumanLimbSkin = form.breast ? draw(state, false, true) : bare;
-    const fullBust: Float64Array | null = form.breast && (breast || (chest && ribs >= 0))
-      ? sampleSection(full, form.breast.place)
+    const mound: IHumanMound | undefined = moundAt(bare, height);
+    const ribSection: Float64Array | null = form.breast && (breast || (chest && ribs >= 0))
+      ? sampleSection(bare, form.breast.place)
       : null;
+    const fullBust: Float64Array | null = ribSection && projectBust(ribSection, mound);
     let uneven: number = 0;
     if (breast && form.breast) {
       const { place } = form.breast;
       const drawn: number = tapeHumanSkin(fullBust!);
-      const raised: IHumanLimbSkin = draw({ ...state, height: height + 1 }, false, true);
-      const slope: number = tapeHumanSkin((direction) => raised.radius(place, direction)) - drawn;
+      const slope: number = tapeHumanSkin(projectBust(ribSection!, moundAt(bare, height + 1))) - drawn;
       // Where the breadth and the depth over the breasts hold the section, it gives way under a breast that grows, and the
       // tape rises by a part only. Two rounds tell that part.
       const { before } = state;
@@ -149,12 +157,12 @@ export function fitHumanLimb(
       const clampedHigh: boolean = height >= maxHeight - 1e-6 && drawn < breast.girth - TOLERANCE;
       misses.push(weigh("chestCircumference", place, breast.girth, drawn, TOLERANCE, (ribs < 0 || held[ribs]!) && clampedLow));
       if (height > 0) {
-        const direction: number = aimHumanBreast(bare, place, breast.width, height);
+        const direction: number = mound!.direction;
         misses.push(weigh(
           "bustPointWidth",
           place,
           breast.width,
-          2 * full.radius(place, direction) * AutoMovieGeometryMath.cos(direction * Math.PI / 180),
+          2 * raiseHumanBust(bare.radius(place, direction), mound!, direction, 0) * AutoMovieGeometryMath.cos(direction * Math.PI / 180),
           CALLIPER,
           true,
         ));
@@ -173,7 +181,7 @@ export function fitHumanLimb(
       misses.push(...drawn.map((span, k) => weigh(CHEST[k]!, place, chest[k]!, span, CALLIPER, held[ribs])));
       uneven = Math.abs(proportion(drawn) - 1) / EVEN;
       // The section is sized under the breast that the next round has. Under the present one the two would chase each other.
-      const [breadth, depth]: [number, number] = spans(sampleSection(draw({ ...state, height: next.height }, false, true), place));
+      const [breadth, depth]: [number, number] = spans(projectBust(ribSection!, moundAt(bare, next.height)));
       next.stations[ribs] = { ...stations[ribs]!, ratio: stations[ribs]!.ratio * proportion([breadth, depth]) };
       if (!held[ribs]) next.radii[ribs] = radii[ribs]! + (chest[0] + chest[1] - breadth - depth) / 4;
     }
@@ -184,7 +192,11 @@ export function fitHumanLimb(
     state = next;
   }
   for (const { measure, place, asked, drawn, off } of best!.misses) if (off > 1) miss?.(measure, place, asked, drawn);
-  return draw(best!.state, false, false);
+  const { radii, stations, height }: IState = best!.state;
+  const fitted: IHumanLimbForm = { ...form, stations };
+  const skin: IHumanLimbSkin = shapeHumanLimb(fitted, radii, swellings);
+  const mound: IHumanMound | undefined = moundAt(skin, height);
+  return mound ? shapeHumanLimb(fitted, radii, swellings, mound) : skin;
 }
 
 function weigh(measure: string, place: number, asked: number, drawn: number, tolerance: number, yields: boolean = false): IMiss {
