@@ -131,7 +131,7 @@ export function mountModelTemplate(
   const parts: Map<string, THREE.Object3D> = new Map();
   const partSkins: IPartSkinBinding[] = [];
   const shapeParts: Map<string, IPreparedShapePart> = new Map();
-  /** The skins whose surface changes with the pose. */
+  /** The skins over which a solved surface can be laid. */
   const drawnSkins: Map<string, IDrawnSkin> = new Map();
 
   for (const tpl of template.parts) {

@@ -1,4 +1,4 @@
-import type { IAutoMovieMesh, IAutoMovieSkinSurface } from "@automovie/interface";
+import type { IAutoMovieSkinSurface } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -40,10 +40,9 @@ function prepare(owned?: THREE.BufferGeometry[]): {
 } {
   const drawn: readonly IPreparedShapePiece[] = pieces();
   const copies = listSkinCopies(3, drawn.map(({ geometry }) => geometry));
-  const mesh = { positions: [...REST], skin: { correctives: { moved: [1], folds: [] } } } as unknown as IAutoMovieMesh;
   return {
     drawn,
-    write: prepareSkinWriter({ mesh, pieces: drawn, copies: () => copies }, owned),
+    write: prepareSkinWriter({ pieces: drawn, copies: () => copies }, owned),
     read: (name) => drawn.map(({ mesh: { geometry } }) => [...geometry.getAttribute(name).array]),
   };
 }

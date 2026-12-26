@@ -343,7 +343,7 @@ describe("buildSparseMorphLayout", (): void => {
         ++disposedTextures;
         origDispose();
       };
-      const detached: THREE.BufferGeometry = createContactGeometry(partA.geometry, true);
+      const detached: THREE.BufferGeometry = createContactGeometry(partA.geometry);
       assert.strictEqual(readSparseMorphLayout(detached), layoutLeft);
       detached.dispose();
       assert.equal(disposedTextures, 0);

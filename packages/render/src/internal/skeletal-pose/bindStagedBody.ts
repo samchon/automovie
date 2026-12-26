@@ -148,13 +148,11 @@ export function bindStagedBody(
     } else place(frames, frames);
     stand(frames);
     drawLoose(sample, second, side);
-    if (drawn && skins) {
-      // A skin is solved once for equal values, wherever the body is in the world.
-      const apart: AutoMovieGeometryRigPoseOperations.IPosedRig = drawn.pose(values);
-      outputs.write(apart);
-      if (play) play();
-      else skins.pose(apart);
-    } else outputs.write(shown);
+    // A skin is solved once for equal values, wherever the body is in the world.
+    if (drawn && skins?.solves) shown = drawn.pose(values);
+    outputs.write(shown);
+    if (play) play();
+    else skins?.pose(shown);
     // Culling, shadows and picking follow the new pose.
     invalidate();
   }

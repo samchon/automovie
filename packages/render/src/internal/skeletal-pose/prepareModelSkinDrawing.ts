@@ -18,7 +18,7 @@ import { prepareSkinWriter } from "./prepareSkinWriter";
 import { readSkinTrack } from "./readSkinTrack";
 
 /**
- * Prepare the drawing of the skins of one copy of a model that solve contacts, folds or strain.
+ * Prepare the drawing of the skins of one copy of a model.
  *
  * All copies of a model share what its skins are solved by, until an edit gives a copy a shape
  * of its own. The solving waits for the first pose, so a copy that only plays tracks never
@@ -40,19 +40,23 @@ export function prepareModelSkinDrawing(
   const skins: ReadonlyMap<string, ISkin> = new Map(
     [...drawn].map(([id, skin]) => [id, {
       mesh: skin.pieces[0]!.mesh,
-      weigh: prepareWeights(skin),
+      weigh: solvesSkin(skin) ? prepareWeights(skin) : null,
       write: prepareSkinWriter(skin, owned),
       rest: skin.mesh.positions,
       laid: null,
     }]),
   );
+  const solves: boolean = [...skins.values()].some(({ weigh }): boolean => weigh !== null);
   let lastTracks: readonly IAutoMovieSkinTrack[] | null = null;
   let tracksByPart: Map<string, IAutoMovieSkinTrack> | null = null;
   return {
+    solves,
     pose: (posed, onContact): void => {
+      for (const { weigh, write, rest } of skins.values()) if (!weigh) write(rest, NO_VERTICES, []);
+      if (!solves) return;
       for (const { part, reach, draw } of solversOf().skins) {
         const skin: ISkin | undefined = skins.get(part);
-        if (!skin) continue;
+        if (!skin?.weigh) continue;
         const start: number = onContact ? performance.now() : 0;
         const weights: readonly number[] = skin.weigh();
         if (!skin.laid || !same(skin.laid.frames, posed.frames) || !same(skin.laid.weights, weights))
@@ -131,8 +135,8 @@ interface ISkin {
   /** The mesh that carries what is wrong with the skin. */
   readonly mesh: THREE.Mesh;
 
-  /** Read the weights of all targets as they are drawn. */
-  readonly weigh: () => readonly number[];
+  /** Read the weights of all targets as they are drawn, or null for a skin that solves nothing by itself. */
+  readonly weigh: (() => readonly number[]) | null;
 
   readonly write: ISkinWriter;
 
@@ -147,6 +151,11 @@ interface ILaid {
   readonly frames: Float64Array;
   readonly weights: readonly number[];
   readonly surface: AutoMovieGeometrySkinKeys.ISurface;
+}
+
+/** Whether a pose of the joints alone gives a skin contacts, folds or strain. */
+function solvesSkin({ mesh: { contact, skin } }: IDrawnSkin): boolean {
+  return Boolean(contact || skin?.strain || skin?.correctives);
 }
 
 /** Whether two rows of one length hold equal numbers. */

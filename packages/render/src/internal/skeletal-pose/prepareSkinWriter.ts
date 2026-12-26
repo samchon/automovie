@@ -14,16 +14,16 @@ import { createContactGeometry } from "./createContactGeometry";
  * A displacement goes into the positions of every drawn copy of its vertex, and what it adds
  * to the normal goes into `skinTurn`, which the shader reads after the joints. The normals at
  * rest are never written. A piece gets positions of its own before the first write, so that
- * other copies of the model and the arrays of the model stay as they are.
+ * other copies of the model and the arrays of the model stay as they are, and `skinTurn` when
+ * something first adds to a normal.
  *
  * @param owned Takes the geometries that are made for this copy alone. Without it the copy is the
  *   only one, and its geometries get the new attributes.
  */
 export function prepareSkinWriter(
-  { mesh: { skin }, pieces, copies }: IDrawnSkin,
+  { pieces, copies }: Pick<IDrawnSkin, "pieces" | "copies">,
   owned?: THREE.BufferGeometry[],
 ): ISkinWriter {
-  const turned: boolean = Boolean(skin?.correctives || skin?.strain);
   const taken: Set<number> = new Set();
   /** The vertices that are not at rest, and those whose normal has an addition. */
   let moved: readonly Int32Array[] = [];
@@ -94,17 +94,16 @@ export function prepareSkinWriter(
       taken.add(number);
       if (mesh.geometry === geometry) {
         if (owned) {
-          mesh.geometry = createContactGeometry(geometry, turned);
+          mesh.geometry = createContactGeometry(geometry);
           owned.push(mesh.geometry);
         } else geometry.setAttribute("position", readBufferAttribute(geometry, "position").clone());
       }
-      // An edit of the shape may have given the piece its own positions before.
-      if (turned && !mesh.geometry.hasAttribute("skinTurn"))
-        mesh.geometry.setAttribute(
-          "skinTurn",
-          new THREE.BufferAttribute(new Float32Array(3 * geometry.getAttribute("position").count), 3),
-        );
     }
+    if (name === "skinTurn" && !mesh.geometry.hasAttribute(name))
+      mesh.geometry.setAttribute(
+        name,
+        new THREE.BufferAttribute(new Float32Array(3 * geometry.getAttribute("position").count), 3),
+      );
     return readBufferAttribute(mesh.geometry, name);
   }
 }

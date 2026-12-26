@@ -181,10 +181,8 @@ export function buildModelTemplate(
           bindSkinSlopes(geometry, slopes, table);
       }
     }
-    // What folds and strain add to a normal is read by the same program.
-    const skinSlopes: boolean =
-      slopes !== undefined ||
-      (bound !== null && Boolean(skin?.strain || skin?.correctives));
+    // What a solved surface adds to a normal is read by the same program.
+    const skinSlopes: boolean = slopes !== undefined || skin !== null;
     const colored: boolean = geo.hasAttribute("color");
     const weighted: boolean = geo.hasAttribute("reliefWeight");
     const dualQuaternion: boolean =
@@ -257,8 +255,7 @@ export function buildModelTemplate(
       copies:
         skin !== null &&
         rest !== null &&
-        part.geometry.type === "mesh" &&
-        (part.geometry.mesh.contact || skin.strain || skin.correctives)
+        part.geometry.type === "mesh"
           ? prepareCopies(part.geometry.mesh, [
               geo,
               ...regions.map(({ geometry }): THREE.BufferGeometry => geometry),

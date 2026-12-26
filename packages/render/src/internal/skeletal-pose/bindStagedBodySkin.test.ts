@@ -1,7 +1,7 @@
 import type { IAutoMovieModel, IAutoMovieMotionInterval, IAutoMovieSkinTrack, IAutoMovieStagedSampleBody } from "@automovie/interface";
 import { AutoMovieKinematicsSkinKeys } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import type * as THREE from "three";
+import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRenderBodyBinding";
@@ -11,6 +11,7 @@ import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieR
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { bendTube } from "../test/render/bendTube";
+import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
 import { foldStagedTube } from "../test/render/foldStagedTube";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 
@@ -105,6 +106,46 @@ describe("the skin of a staged body", (): void => {
       assert.deepEqual(drawn(0.25), rest);
       fold(posed!, 0.4);
       assert.ok(apart(drawn(0.4), points(posed!)) <= 1e-6);
+    } finally {
+      prepared.dispose(true);
+    }
+  });
+
+  test.each([false, true])("that has weights alone takes a track, on one link: %s", (single: boolean): void => {
+    const plain: IAutoMovieModel = createSkinnedTubeModel("dual-quaternion");
+    const { geometry } = plain.parts[0]!;
+    assert.equal(geometry.type, "mesh");
+    const { skin } = (geometry as Extract<typeof geometry, { readonly type: "mesh" }>).mesh;
+    if (single) {
+      skin!.boneIndices = Array.from(skin!.boneIndices, (): number => 1);
+      skin!.weights = Array.from(skin!.weights, (_, i): number => (i % 4 === 0 ? 1 : 0));
+    }
+    const track: IAutoMovieSkinTrack = {
+      part: "tube", reach: new Int32Array(0),
+      keys: [{ second: 0, surface: {
+        corrected: new Int16Array(0), unit: 0, shading: new Int16Array(0),
+        vertices: Int32Array.of(5), shifts: Float64Array.of(0.25, 0, -0.5), shaded: Int32Array.of(5), turns: Float32Array.of(0, 0.5, 0),
+      } }],
+    };
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(plain);
+    try {
+      const [played, other]: readonly IAutoMovieRenderModelInstance[] = [prepared.instantiate(), prepared.instantiate()];
+      const rest: readonly number[] = points(other!);
+      const binding: IAutoMovieRenderBodyBinding = played!.bindBody(staged);
+      const { write, take } = binding.prepare(motion);
+      take([track], { start: 0, end: 1 });
+      write(sample(0.5), 0.5);
+      const settled: readonly number[] = points(played!).map((x, i): number => x - rest[i]!);
+      assert.ok(apart(settled, settled.map((_, i): number => ({ 15: 0.25, 17: -0.5 })[i] ?? 0)) <= 1e-6);
+      assert.deepEqual(points(other!), rest);
+      const mesh = played!.model.parts.get("tube") as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+      assert.deepEqual([...mesh.geometry.getAttribute("skinTurn").array].slice(15, 18), [0, 0.5, 0]);
+      const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+      mesh.material.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer);
+      assert.ok(shader.vertexShader.includes("automovieBlend * skinTurn"));
+      // Without a track the weights alone draw it.
+      binding.write(sample(0.5));
+      assert.deepEqual(points(played!), rest);
     } finally {
       prepared.dispose(true);
     }
