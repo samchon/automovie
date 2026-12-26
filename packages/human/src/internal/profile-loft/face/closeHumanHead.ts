@@ -67,8 +67,8 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
     }
     const deep: number = tragion[1] - low;
     const way: number = Math.min(1, (tragion[1] - height) / deep);
-    // The bow leaves the ellipse with its slope, unless it would come out again below.
-    const lean: number = Math.min(half * (1 - narrow * narrow) / (narrow * drop) * deep, 2 * (beside - wide));
+    // The bow leaves the ellipse with its slope, unless it would come out again below. To a broader neck it runs straight.
+    const lean: number = wide > beside ? beside - wide : Math.min(half * (1 - narrow * narrow) / (narrow * drop) * deep, 2 * (beside - wide));
     return beside - lean * way + (lean + wide - beside) * way * way;
   };
   const neckAt = (height: number, direction: number, { foot, high }: IHeights): AutoMovieVector3Tuple =>
@@ -95,6 +95,8 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
   const widen = (place: number, direction: number): number => {
     const side: AutoMovieVector3Tuple = skin(place, 0);
     const [wide, height]: AutoMovieVector3Tuple = side;
+    // The vault closes to a point, which has no breadth to share.
+    if (wide <= 0) return 1;
     const ratio: number = (height >= up ? close(side)[0] : breadth(height, [gonion[1], gonion[0]])) / wide;
     return 1 + (ratio - 1) * (1 - U.smoothstepBetween(0, BEFORE, direction));
   };
