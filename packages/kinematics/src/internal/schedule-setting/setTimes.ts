@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedDuration,
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -261,7 +262,7 @@ export function setTimes(props: {
   const value: ITimed = { ...ordered, rolling: leadsOfRolling(ordered) };
   const lasting: IPassState["wanted"] = isRead ? [] : passesOnWays(value);
   return lasting.length === 0
-    ? { success: true, value }
+    ? { success: true, value: cut === null ? value : endAdditions(value, staging) }
     : setTimes({
         ...props,
         state: { ...state, wanted: [...state.wanted, ...lasting] },
@@ -360,3 +361,24 @@ export function setTimes(props: {
 }
 
 type Times = ReturnType<IPasses["solveTimes"]>;
+
+/**
+ * A declared ramp fades before its known end. Give every reader of an addition
+ * that end without shortening the plan that sets the clocks and contacts.
+ * An undecided event or choice, and every moment waiting on it, has no second
+ * and cannot end the ramp. A later leg can use the decision once it has come.
+ */
+function endAdditions(timed: ITimed, declared: IAutoMovieResolvedStaging): ITimed {
+  const { staging, schedule: { seconds } } = timed;
+  let statements: IAutoMovieResolvedStatement[] | undefined;
+  for (const [index, one] of staging.statements.entries()) {
+    if (one.statement.type !== "addition") continue;
+    let to: number = one.to;
+    for (const cut of declared.statements[index]!.cuts)
+      if (seconds[cut]! < seconds[to]!) to = cut;
+    if (to === one.to) continue;
+    statements ??= [...staging.statements];
+    statements[index] = { ...one, to };
+  }
+  return statements === undefined ? timed : { ...timed, staging: { ...staging, statements } };
+}

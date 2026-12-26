@@ -50,7 +50,7 @@ export function resumeMovement(
     added,
     corrections: finished === null ? [] : [
       ...finished.corrections,
-      ...runOut(timed, finished, bodies, second, overlayAdded(stated.value, added)),
+      ...runOut(timed, finished, bodies, second, overlayAdded(stated.value, added), added.parts),
     ],
     runs: loose.flatMap(({ members, runs }) => runs.map((run) => ({ members, run }))),
     // The leg finds anew where the additions of its bodies want their frames.

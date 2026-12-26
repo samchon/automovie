@@ -10,8 +10,8 @@ import type { IMovement } from "./IMovement";
  * End the movement of some bodies at a second. Every other body keeps its whole one.
  *
  * Each layer is cut by itself and no value changes, so what is played up to there has the same
- * bits. What the additions lay is not touched, because it is made anew from their laws, which
- * have one value on both sides of the cut.
+ * bits. The next leg lays additions anew. A cancelled addition can then have a different
+ * value or rate, so the played pieces supply both at the cut.
  */
 export function finishMovement(
   movement: IMovement,

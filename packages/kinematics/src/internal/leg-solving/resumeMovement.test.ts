@@ -1,5 +1,5 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve, IAutoMovieStaging, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve, IAutoMovieStaging, IAutoMovieStagingAddition, IAutoMovieStagingResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -7,7 +7,9 @@ import { layBase } from "../root-carrying/layBase";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
+import { createRowRig } from "../test/trial/createRowRig";
 import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
@@ -89,3 +91,72 @@ describe("A resumed correction at a range stop", (): void => {
     for (const second of [1, 2, 3]) check(second, 200, true);
   });
 });
+
+test("a stopped addition hands over its played angles and rates independently of frame order", (): void => {
+  checkStopped("row", ["a", "b"], [12, 8], false);
+  checkStopped("pivot", ["h0", "h1", "h2"], [-24, 0, 4], true);
+});
+
+/** Compare each side of two cuts with a full uncut reference on unlike chains. */
+function checkStopped(id: string, names: string[], amplitudes: number[], bent: boolean): void {
+  const axes: IAutoMovieStagingAddition["on"] = names.flatMap((of, i): IAutoMovieStagingAddition["on"] => amplitudes[i] === 0 ? [] : [{
+    type: "coordinate", coordinate: { body: id, of, axis: "turn" }, factor: amplitudes[i]!,
+  }]);
+  const tip: IAutoMovieStagingAddition["on"][number] = {
+    type: "frame", frame: onBody("arm", "tip"), in: onBody(id, bent ? "tip" : "bLink"), move: { x: 0, y: 0.02, z: 0 },
+  };
+  const differences: unknown[] = [];
+  for (const on of [axes, [...axes, tip], [tip, ...axes]])
+    for (const second of [1, 2]) {
+      const addition: IAutoMovieStagingAddition = {
+        type: "addition", id: "lifts", during: spanOf(atMoment("begin"), atMoment("end")), on, ramp: 0.2,
+        law: { type: "keys", curve: { keys: [
+          { at: atMoment("begin"), value: 0 }, { at: atMoment("half"), value: 1 }, { at: atMoment("end"), value: 0 },
+        ] } },
+      };
+      const stageOf = (cut: boolean): IAutoMovieStaging => ({
+        ...TRIAL_SETTING, id: "mixed", end: atMoment("end"),
+        bodies: [
+          placeBody("arm", createReachRig("arm", ["x", "x", "x"], 0.5, 30), {}, true),
+          placeBody(id, bent ? createReachRig(id, ["x", "y", "x"], 1, 0) : createRowRig(id, names), {}, true),
+        ],
+        statements: [
+          momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4), momentAt("stop", second),
+          cut ? { type: "group", id: "short", until: atMoment("stop"), statements: [addition] } : addition,
+        ],
+      });
+      const prior = withTimed(stageOf(false), (timed) => valueOf(playMovement(timed, {
+        ...valueOf(layBase(timed)), led: [], corrections: [], masses: [],
+      })));
+      withTimed(stageOf(true), (timed) => {
+        const bodies = new Set([0, 1]);
+        const finished = finishMovement(prior, bodies, second);
+        const begin = timed.schedule.seconds.indexOf(second);
+        const after = valueOf(resumeMovement({ ...timed, begin }, valueOf(layBase(timed)), { bodies, finished, loose: [] }));
+        const row = prior.pieces.find((one) => one.body === 1)!;
+        const left = after.pieces.find((one) => one.body === 1 && one.interval.end === second)!;
+        const right = after.pieces.find((one) => one.body === 1 && one.interval.start === second)!;
+        for (const [i, amplitude] of amplitudes.entries()) {
+          const expected = at(row, i, second, "left");
+          assert.deepEqual(at(left, i, second, "left"), expected);
+          const resumed = at(right, i, second, "right");
+          const end = at(right, i, 4, "left");
+          const roundoff = 16 * Number.EPSILON * Math.abs(amplitude);
+          assert.ok(Math.abs(expected[0]! - amplitude * second / 2) <= roundoff);
+          assert.ok(Math.abs(expected[1]! - amplitude * (second === 1 ? 0.75 : 0)) <= roundoff);
+          assert.ok(end.every((value) => Math.abs(value) <= roundoff));
+          // With no later read before the end, a peak cut eases from the full
+          // amplitude to zero in two seconds. Its middle slope is -1.5 A / 2.
+          if (second === 2) {
+            const middle = at(right, i, 3, "right");
+            assert.ok(Math.abs(middle[0]! - amplitude / 2) <= roundoff);
+            assert.ok(Math.abs(middle[1]! + 0.75 * amplitude) <= roundoff);
+          }
+          if (resumed.some((value, j) => Math.abs(value - expected[j]!) > roundoff))
+            differences.push({ targets: on.map(({ type }) => type), second, i, expected, resumed });
+        }
+        assert.deepEqual(timed.told, []);
+      });
+    }
+  assert.deepEqual(differences, []);
+}

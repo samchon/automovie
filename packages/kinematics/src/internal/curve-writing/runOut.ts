@@ -31,6 +31,7 @@ import { standCurve } from "./standCurve";
  * @param finished The finished movement in the numbers of the leg.
  * @param bodies Numbers of the bodies that begin in it.
  * @param below The resumed coordinates with additions, before corrections.
+ * @param parts Contributions to coordinates in the new plan.
  * @returns Further corrections, each from the second on.
  */
 export function runOut(
@@ -39,11 +40,23 @@ export function runOut(
   bodies: ReadonlySet<number>,
   second: number,
   below: readonly IAutoMovieResolvedPieces[],
+  parts: IMovement["added"]["parts"],
 ): readonly IAutoMovieResolvedPieces[] {
   const { staging, reads, schedule } = timed;
   const sections: readonly IRootSection[] = rootSections(timed, true);
   const led: readonly IMovement.ILed[] = findLed(timed);
   const added: IAutoMovieResolvedPieces[] = [];
+  // A shortened addition now fades to its new end. Its original value and rate
+  // are in the played prefix, even if that joint never needed a correction.
+  const stopped = new Map<number, Set<number>>();
+  for (const { statement, body, coordinate } of parts) {
+    if (!bodies.has(body)) continue;
+    const { cuts, to } = staging.statements[statement]!;
+    if (schedule.seconds[to] !== second || !cuts.some((cut) => schedule.seconds[cut] === second)) continue;
+    const axes = stopped.get(body);
+    if (axes === undefined) stopped.set(body, new Set([coordinate]));
+    else axes.add(coordinate);
+  }
   const isIn = (times: readonly IMovement.ILed[], body: number): boolean =>
     times.some(
       ({ body: own, interval }) => own === body && interval.start <= second && second < interval.end,
@@ -70,8 +83,9 @@ export function runOut(
     // A range stop can change both the value and speed inside a solved piece.
     // Only the difference between the played left side and the new base runs out.
     const resumed = below.find((one) => one.body === body);
+    const axes = stopped.get(body);
     const joints: readonly (IAutoMovieStagedCurve | null)[] = rig.coordinates.map((_, coordinate) => {
-      if (!ended.some((one) => one.coordinates[coordinate] !== null)) return null;
+      if (!axes?.has(coordinate) && !ended.some((one) => one.coordinates[coordinate] !== null)) return null;
       const before: IMoving = jointAt(last, coordinate, second, "left");
       if (resumed !== undefined) {
         const after: IMoving = jointAt(resumed, coordinate, second, "right");
