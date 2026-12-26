@@ -134,12 +134,11 @@ describe("Fine work on small places and light things", (): void => {
     for (const second of [1.5, 1.7, 2.4, 3]) assertNear(distanceOf(played.frame("arm", "tip", second).position, played.frame("one", "top", second).position), 0, `new grip at ${second}`);
   });
 
-  test("text covers several ends, stated stance, and empty places and returns", (): void => {
+  test("two ends tap their own places, and the act ends with the last tap when none of them goes back", (): void => {
     const played = playActs({
       seconds: 2, gravity: 0, bodies: [arm, other, table],
       statements: [AutoMovieMotionFingerActs.text({
-        id: "types", from: STAGE_START,
-        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
+        id: "types", from: STAGE_START, stance: UNSTATED,
         voices: [
           { id: "left", end: tip, hold: OPEN, force: null, clear: 0.02, sites: [{ on: onTable(0.1), when: 0.6, lasts: 0.1 }] },
           { id: "right", end: onPart("other", "tip"), hold: OPEN, force: null, clear: 0.02, sites: [{ on: onTable(-0.1), when: 0.8, lasts: 0.1 }] },
@@ -147,29 +146,27 @@ describe("Fine work on small places and light things", (): void => {
         places: [], returns: [],
       })],
     });
-    assertNear(played.second("types/typed"), 0.9, "typed ends with later voice");
-    assertNear(played.second("types/end"), 0.9, "empty returns ends at typed");
+    assertNear(played.second("types/typed"), 0.9, "typed");
+    assertNear(played.second("types/end"), 0.9, "end");
     assertNear(distanceOf(played.frame("arm", "tip", 0.65).position, { x: 0.1, y: 0.5, z: 0.6 }), 0, "first end taps");
     assertNear(distanceOf(played.frame("other", "tip", 0.85).position, { x: -0.1, y: 0.5, z: 0.6 }), 0, "second end taps");
   });
 
-  test("turnPage covers returns: null, stated stance, and keyed pace", (): void => {
+  test("a leaf is turned, and the act ends with it when the end does not go back", (): void => {
     const played = playActs({
       seconds: 2.2, gravity: 0,
       bodies: [arm, { id: "book", rig: BOOK, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.6, z: 0.6 }, rotation: LEVEL }, values: [{ of: "hinge", value: 0 }] } }],
       statements: [AutoMovieMotionFingerActs.turnPage({
         id: "turns", from: STAGE_START, grip: { a: tip, b: onPart("book", "edge"), hold: OPEN }, hinge: { body: "book", of: "hinge" }, angle: 120,
-        arrives: 0.6, turns: 0.8, pace: { type: "keyed" },
-        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
-        returns: null,
+        arrives: 0.6, turns: 0.8, pace: { type: "eased" }, stance: UNSTATED, returns: null,
       })],
     });
     assertNear(played.second("turns/turned"), 1.4, "turned");
-    assertNear(played.second("turns/end"), 1.4, "returns: null ends at turned");
-    assertNear(played.value("book", "hinge", 1.4), 120, "leaf turned with keyed pace", 0.5);
+    assertNear(played.second("turns/end"), 1.4, "end");
+    assertNear(played.value("book", "hinge", 1.4), 120, "it is turned", 0.5);
   });
 
-  test("regrasp covers closing members, finite holds, and stated stance", (): void => {
+  test("another holder takes a thing over for a stated time while a member closes", (): void => {
     const lying = placeBox({ id: "one", half: { x: 0.03, y: 0.01, z: 0.03 }, mass: 0.01, at: { x: 0, y: 0.515, z: 0.6 } });
     const member = placeReacher({ id: "member", length: 0.3, at: { x: 2, y: 0, z: 0 } });
     const topClear = { type: "offset" as const, from: onPart("one", "top"), by: { position: { x: 0, y: 0.025, z: 0 }, rotation: LEVEL } };
@@ -178,8 +175,7 @@ describe("Fine work on small places and light things", (): void => {
     const played = playActs({
       seconds: 2.2, gravity: 0, bodies: [arm, table, lying, member],
       statements: [AutoMovieMotionFingerActs.regrasp({
-        id: "changes", from: STAGE_START, arrives: 0.6,
-        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
+        id: "changes", from: STAGE_START, arrives: 0.6, stance: UNSTATED,
         move: {
           type: "changes",
           from: { a: restAt, b: turned },

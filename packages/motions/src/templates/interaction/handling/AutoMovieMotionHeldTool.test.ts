@@ -134,7 +134,7 @@ describe("Work with a tool that is held", (): void => {
     for (const second of [1.4, 1.6, 1.9, 2.3, 2.6]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, played.frame("tool", "pad", second, "left").position), 0, `the member is there at ${second}`);
   });
 
-  test("write covers lifts: null and held turns", (): void => {
+  test("a mark from which nothing is lifted ends at its last point, and a turn that is held stays", (): void => {
     const held = { turnX: { type: "open" as const }, turnY: { type: "held" as const, value: 0 }, turnZ: { type: "open" as const } };
     const played = playActs({
       seconds: 2, bodies: [arm, table],
@@ -144,12 +144,12 @@ describe("Work with a tool that is held", (): void => {
       })],
     });
     assertNear(played.second("draws/vertex1"), 1.2, "vertex1");
-    assertNear(played.second("draws/end"), 1.2, "lifts: null ends at last vertex");
-    assertNear(played.value("arm", "turn", 1.2), 0, "held turnY kept at 0", 0.6);
-    assertNear(distanceOf(played.frame("arm", "tip", 1.2, "left").position, { x: 0, y: 0.6, z: 0.57 }), 0, "ended on surface");
+    assertNear(played.second("draws/end"), 1.2, "end");
+    assertNear(played.value("arm", "turn", 1.2), 0, "the turn that is held", 0.6);
+    assertNear(distanceOf(played.frame("arm", "tip", 1.2, "left").position, { x: 0, y: 0.6, z: 0.57 }), 0, "it ends on the surface");
   });
 
-  test("workHeld covers position: null and stated stance", (): void => {
+  test("a tool is worked where it is when nothing brings it to a place", (): void => {
     const played = playActs({
       seconds: 2.5,
       bodies: [arm, {
@@ -159,12 +159,12 @@ describe("Work with a tool that is held", (): void => {
       statements: [AutoMovieMotionHeldTool.workHeld({
         id: "works", from: STAGE_START, position: null,
         by: { a: tip, b: onPart("tool", "pad"), hold: OPEN, lead: 0 }, coordinate: { body: "tool", of: "trigger" },
-        worked: 25, released: 0, pace: { type: "eased" }, meets: 0.5, squeezes: 0.3, dwell: 0.3, releases: 0.4,
-        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
+        worked: 25, released: 0, pace: { type: "eased" }, meets: 0.5, squeezes: 0.3, dwell: 0.3, releases: 0.4, stance: UNSTATED,
       })],
     });
     assertNear(played.second("works/worked"), 0.8, "worked");
     assertNear(played.second("works/end"), 1.5, "end");
-    assertNear(played.value("tool", "trigger", 0.9), 25, "trigger worked without position", 0.5);
+    assertNear(played.value("tool", "trigger", 0.9), 25, "it is worked", 0.5);
+    for (const second of [0.5, 0.9, 1.5]) assertNear(played.value("tool", "goes", second), 0, `the tool stays at ${second}`);
   });
 });

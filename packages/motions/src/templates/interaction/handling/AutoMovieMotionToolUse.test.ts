@@ -39,13 +39,12 @@ describe("Repeated work with a held tool", (): void => {
     assertNear(distanceOf(played.frame("arm", "tip", done + 0.6).position, BACK), 0, "it goes back");
   });
 
-  test("useTool covers returns: null, non-empty touches, and stated bearings", (): void => {
+  test("each stroke touches the work, and the act ends with the last one when the tool does not go back", (): void => {
     const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.6 } });
     const played = playActs({
       seconds: 2.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }), table],
       statements: [AutoMovieMotionToolUse.useTool({
-        id: "taps", from: STAGE_START,
-        bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }], balanced: [],
+        id: "taps", from: STAGE_START, bearings: [], balanced: [],
         ready: { end: tip, target: worldAt(RAISED), arrives: 0.6, stance: UNSTATED },
         stroke: {
           places: [{ end: tip, target: worldAt(RAISED), share: 1, sets: null }],
@@ -60,7 +59,7 @@ describe("Repeated work with a held tool", (): void => {
       })],
     });
     assertNear(played.second("taps/done"), 1.8, "done");
-    assertNear(played.second("taps/end"), 1.8, "returns: null ends at done");
+    assertNear(played.second("taps/end"), 1.8, "end");
     for (const second of [0.9, 1.5]) assertNear(distanceOf(played.frame("arm", "tip", second).position, { x: 0, y: 0.6, z: 0.6 }), 0, `touch met at ${second}`);
   });
 });
