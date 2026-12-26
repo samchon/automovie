@@ -22,6 +22,7 @@ import { archetypeCaptureCatalog } from "./internal/archetypeCaptureCatalog";
 import type { ArchetypeCaptureSubjectFactory } from "./internal/capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArchetypeCaptureSubject";
+import { sameCaptureGeometry } from "./internal/capture-subjects/sameCaptureGeometry";
 import { environmentCaptureSubjects } from "./internal/environmentCaptureSubjects";
 
 /**
@@ -308,13 +309,7 @@ function build(
 function buildCaptureMember(
   { scene, pose }: IArchetypeCaptureMember,
 ): IAutoMovieRenderModelObject {
-  if (pose !== undefined && (
-    pose.parts.length !== scene.parts.length ||
-    pose.parts.some((part, index) =>
-      part.id !== scene.parts[index]!.id ||
-      part.geometry !== scene.parts[index]!.geometry,
-    )
-  ))
+  if (pose !== undefined && !sameCaptureGeometry(scene.parts, pose.parts))
     throw new Error("Placed capture requires fixed geometry across articulation");
   const built = AutoMovieRenderSceneLayout.buildModel(scene);
   if (pose !== undefined) {
