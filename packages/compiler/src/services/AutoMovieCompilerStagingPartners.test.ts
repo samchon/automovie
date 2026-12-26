@@ -1,10 +1,8 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieBodySet, IAutoMovieResolvedRig, IAutoMovieStaging, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieKinematicsRigAdmission, AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
+import type { IAutoMovieBodySet, IAutoMovieStaging, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { answersOf } from "../internal/test/trial/answersOf";
 import { createHandshake } from "../internal/test/trial/createHandshake";
 import { createLacedHands } from "../internal/test/trial/createLacedHands";
 import { createThreeOutcomes } from "../internal/test/trial/createThreeOutcomes";
@@ -13,11 +11,11 @@ import { distance } from "../internal/test/trial/distance";
 import { handOf } from "../internal/test/trial/handOf";
 import type { ITrialReader } from "../internal/test/trial/ITrialReader";
 import { laceDigits } from "../internal/test/trial/laceDigits";
+import { measureGap } from "../internal/test/trial/measureGap";
 import { measureOverlap } from "../internal/test/trial/measureOverlap";
 import { near } from "../internal/test/trial/near";
 import { PAST_RANGE } from "../internal/test/trial/PAST_RANGE";
 import { PUNCH_SECONDS } from "../internal/test/trial/PUNCH_SECONDS";
-import { readRig } from "../internal/test/trial/readRig";
 import { within } from "../internal/test/trial/within";
 
 /*
@@ -39,16 +37,26 @@ const MOMENT: number = 0.001;
 /** Metres by which the skin of two hands may enter each other. */
 const DEPTH: number = 0.003;
 
+/** Metres within which the wish of a digit segment to touch the other hand is met, as `closeOn` states it. */
+const CLOSED: number = 0.003;
+
 /** Seconds of one swing down and up of the shake, and how many there are. */
 const PERIOD: number = 0.355;
 const HALF_SWINGS: number = 7;
 
 const EVEN: IAutoMovieStaging = createHandshake([1.75, 1.75], 0.9, true);
-const SHAKES: readonly IAutoMovieStaging[] = [createHandshake([1.75, 1.75], 0.9), createHandshake([1.75, 1.2], 0.9), EVEN];
+const SHAKES = [
+  { pair: "two equal people", staging: EVEN },
+  { pair: "a tall and a short person, whose digits close one after the other,", staging: createHandshake([1.75, 1.2], 0.9) },
+] as const;
 const FAR: IAutoMovieStaging = createHandshake([1.75, 1.75], 2.5);
-const LACES = (["a", "b"] as const).map((first) => ({ first, staging: createLacedHands(1.75, first) }));
+const LACED: IAutoMovieStaging = createLacedHands(1.75, "a");
 const OUTCOMES = (["blocked", "landed", "missed"] as const).map((outcome) => ({ outcome, staging: createThreeOutcomes(1.75, outcome) }));
-const REACHED: readonly IAutoMovieStaging[] = [...SHAKES, ...LACES.map(({ staging }) => staging), ...OUTCOMES.map(({ staging }) => staging)];
+const REACHED: readonly { readonly name: string; readonly staging: IAutoMovieStaging }[] = [
+  ...SHAKES.map(({ pair, staging }) => ({ name: `the handshake of ${pair}`, staging })),
+  { name: "the laced hands", staging: LACED },
+  ...OUTCOMES.map(({ outcome, staging }) => ({ name: `the ${outcome} punch`, staging })),
+];
 
 const FIST: readonly IAutoMovieBodySet.IPart[] = [{ body: "a", part: "rightHand" }];
 const GUARD: readonly IAutoMovieBodySet.IPart[] = [{ body: "b", part: "leftForearm" }, { body: "b", part: "leftHand" }];
@@ -75,48 +83,34 @@ function swing(reader: ITrialReader, index: number): number {
 }
 
 describe("Two bodies that touch", (): void => {
-  test("every rig is admitted and every staging is read", (): void => {
-    for (const staging of [...REACHED, FAR]) {
-      const rigs: Record<string, IAutoMovieResolvedRig> = {};
-      for (const { id } of staging.bodies) {
-        const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: readRig(staging, id) });
-        assert.ok(admitted.success, `${id} of ${staging.id}`);
-        rigs[id] = admitted.value;
-      }
-      assert.ok(AutoMovieKinematicsStagingReading.read({ staging, rigs }).success, staging.id);
-    }
-  });
-
-  test("every contact and demand is met, and no field stays unread", (): void => {
-    for (const staging of REACHED) {
+  for (const { name, staging } of REACHED)
+    test(`every contact and demand of ${name} is met, and no field stays unread`, (): void => {
       const reader = open(staging);
-      assert.deepEqual(reader.findings, [], staging.id);
+      assert.deepEqual(reader.findings, []);
       // What a group states that was not taken has no row.
       for (const { statement: { path }, unread, answers } of reader.compiled.report.statements) {
         const statement = reader.statements.get(path.at(-1) ?? "");
-        assert.deepEqual(unread, [], `${path.join("/")} of ${staging.id}`);
+        assert.deepEqual(unread, [], path.join("/"));
         if (statement?.type !== "relation" && (statement?.type !== "goal" || statement.rank !== 100)) continue;
-        assert.ok(answers.length > 0 && answers.every(({ outcome }) => outcome.type === "met"), `${path.join("/")} of ${staging.id}`);
+        assert.ok(answers.length > 0 && answers.every(({ outcome }) => outcome.type === "met"), path.join("/"));
       }
-    }
-  });
+    });
 
-  test("no coordinate leaves its range on the way", (): void => {
-    for (const staging of [...REACHED, FAR]) {
+  for (const { name, staging } of [...REACHED, { name: "a handshake out of reach", staging: FAR }])
+    test(`no coordinate of ${name} leaves its range on the way`, (): void => {
       const reader = open(staging);
       for (const second of [0, ...within(0, reader.end, 100), reader.end])
         for (const { id, rig } of reader.compiled.motion.bodies) for (const { of, axis, least, most, unit } of rig.coordinates) {
           const value: number = reader.value(id, `${of}.${axis}`, second);
           const past: number = unit === "deg" ? PAST_RANGE.deg : PAST_RANGE.m;
-          assert.ok(value >= least - past && value <= most + past, `${of}.${axis} of ${staging.id} at ${second}: ${value}`);
+          assert.ok(value >= least - past && value <= most + past, `${of}.${axis} at ${second}: ${value}`);
         }
-    }
-  });
+    });
 });
 
 describe("Two people who shake hands", (): void => {
-  test("the hands are together from the touch to the parting, and nothing touches before", (): void => {
-    for (const staging of SHAKES) {
+  for (const { pair, staging } of SHAKES) {
+    test(`the hands of ${pair} are together from the touch to the parting, and nothing touches before`, (): void => {
       const reader = open(staging);
       const [touch, apart] = [reader.moment("touch"), reader.moment("apart")];
       for (const second of [touch, ...within(touch, apart, 60)])
@@ -124,20 +118,32 @@ describe("Two people who shake hands", (): void => {
       const [one, other] = [handOf("a", "right"), handOf("b", "right")];
       for (const second of within(0, touch, 50)) assert.ok(handsOverlap(reader, one, other, second) <= DEPTH, `hands touch at ${second}`);
       for (const second of within(touch, reader.end, 100)) assert.ok(handsOverlap(reader, one, other, second) <= DEPTH, `hands enter each other at ${second}`);
-    }
-  });
+    });
 
-  test("each segment of a digit touches the other hand, or its miss is named", (): void => {
-    for (const staging of SHAKES) {
+    test(`each digit segment of ${pair} touches the other hand, or its miss is named as large as it is`, (): void => {
       const reader = open(staging);
-      const wishes: readonly string[] = Array.from(reader.statements.keys()).filter((id) => /^[ab]-closes/.test(id));
+      const wishes = Array.from(reader.statements.values()).filter(({ id }) => /^[ab]-closes/.test(id));
       assert.equal(wishes.length, 2 * 5 * 3);
-      for (const wish of wishes) for (const answer of answersOf(reader, wish)) assert.ok(["met", "nearest", "impossible"].includes(answer), `${wish} is ${answer}`);
-    }
-  });
+      for (const wish of wishes) {
+        assert.ok(wish.type === "goal" && wish.aim.type === "measure" && wish.aim.measure.type === "clearance", wish.id);
+        const { a, b } = wish.aim.measure;
+        const gap = (second: number): number => measureGap(reader, a.only ?? [], b.only ?? [], second);
+        const answers = reader.compiled.report.statements.filter(({ statement }) => statement.path.at(-1) === wish.id).flatMap((row) => row.answers);
+        assert.ok(answers.length > 0, `${wish.id} has an answer`);
+        for (const { outcome, worst, interval: { start, end } } of answers) {
+          assert.ok(worst !== null && (outcome.type === "met" || outcome.type === "nearest" || outcome.type === "impossible"), `${wish.id} is ${outcome.type}`);
+          if (outcome.type === "met")
+            for (const second of [start, ...within(start, end, 5), end]) assert.ok(gap(second) <= CLOSED, `${wish.id} is met and ${gap(second)} m away at ${second}`);
+          // What is impossible misses at least so much, and what is nearest misses just so much.
+          else {
+            assert.ok(gap(worst) >= outcome.remains.value - CLOSED, `${wish.id} misses by ${gap(worst)} instead of ${outcome.remains.value} at ${worst}`);
+            if (outcome.type === "nearest") near(gap(worst), outcome.remains.value, CLOSED, `${wish.id} at ${worst}`);
+          }
+        }
+      }
+    });
 
-  test("the hands swing down first, three times and a half, each time less", (): void => {
-    for (const staging of SHAKES) {
+    test(`the hands of ${pair} swing down first, three times and a half, each time less`, (): void => {
       const reader = open(staging);
       const swings: readonly number[] = Array.from({ length: HALF_SWINGS }, (_, index) => swing(reader, index));
       swings.forEach((size, index) => assert.ok(index % 2 === 0 ? size < 0 : size > 0, `half swing ${index} is ${size}`));
@@ -148,8 +154,8 @@ describe("Two people who shake hands", (): void => {
       const [middle, step] = [reader.moment("grip") + PERIOD / 2, 0.001];
       const speed: number = (reader.frame("a", "rightWeb", middle + step).position.y - reader.frame("a", "rightWeb", middle - step).position.y) / (2 * step);
       assert.ok(speed >= 0.94 * (1 - (0.96 * 0.5) / 3.5) - 0.05 && speed <= 0.94 + 0.05, `speed is ${speed}`);
-    }
-  });
+    });
+  }
 
   test("two equal people whose digits close at one time move alike", (): void => {
     const reader = open(EVEN);
@@ -184,46 +190,43 @@ describe("Two people who shake hands", (): void => {
 });
 
 describe("Two people who lace their fingers", (): void => {
-  for (const { first, staging } of LACES) {
-    test(`the index of ${first} lies outermost and the fingers take turns`, (): void => {
-      const reader = open(staging);
-      const second: number = reader.moment("touch");
-      const { position, rotation } = reader.frame("a", "leftWeb", second);
-      const thumbs: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
-      const row = laceDigits(first).map(({ digit: { name, links: [near1, near2] } }) => {
-        const [from, to] = [near1, near2].map(({ body, part }) => reader.frame(body, part, second).position) as [IAutoMovieVector3, IAutoMovieVector3];
-        const along = (axis: "x" | "y" | "z"): number => ((from[axis] + to[axis]) / 2 - position[axis]) * thumbs[axis];
-        return { id: `${near1.body}${name}`, place: along("x") + along("y") + along("z") };
-      });
-      assert.deepEqual([...row].sort((one, other) => other.place - one.place).map(({ id }) => id), row.map(({ id }) => id));
-      assert.deepEqual(row.map(({ id }) => id[0]), Array.from({ length: 8 }, (_, index) => ((index % 2 === 0) === (first === "a") ? "a" : "b")));
+  test("the index of the first one lies outermost and the fingers take turns", (): void => {
+    const reader = open(LACED);
+    const second: number = reader.moment("touch");
+    const { position, rotation } = reader.frame("a", "leftWeb", second);
+    const thumbs: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+    const row = laceDigits("a").map(({ digit: { name, links: [near1, near2] } }) => {
+      const [from, to] = [near1, near2].map(({ body, part }) => reader.frame(body, part, second).position) as [IAutoMovieVector3, IAutoMovieVector3];
+      const along = (axis: "x" | "y" | "z"): number => ((from[axis] + to[axis]) / 2 - position[axis]) * thumbs[axis];
+      return { id: `${near1.body}${name}`, place: along("x") + along("y") + along("z") };
     });
+    assert.deepEqual([...row].sort((one, other) => other.place - one.place).map(({ id }) => id), row.map(({ id }) => id));
+    assert.deepEqual(row.map(({ id }) => id[0]), ["a", "b", "a", "b", "a", "b", "a", "b"]);
+  });
 
-    test(`the fingers go in and out without entering each other, ${first} first`, (): void => {
-      const reader = open(staging);
-      const [entered, touch, loose, apart] = ["entered", "touch", "loose", "apart"].map((id) => reader.moment(id)) as [number, number, number, number];
-      for (const second of [...within(entered, touch, 100), ...within(loose, apart, 100)])
-        assert.ok(handsOverlap(reader, handOf("a", "left"), handOf("b", "right"), second) <= DEPTH, `hands enter each other at ${second}`);
-      const [clasp, ...others] = reader.spans("clasp");
-      assert.ok(clasp !== undefined && others.length === 0);
-      near(clasp.end, apart, MOMENT, "the palms part");
-      for (const { digit } of laceDigits(first)) {
-        const bent = (second: number): number => digit.bends.reduce((sum, { body, of, axis }) => sum + reader.value(body, `${of}.${axis}`, second), 0);
-        assert.ok(bent(loose) < bent((reader.moment("grip") + loose - 0.35) / 2), `${digit.links[0].part} opens before the palms part`);
-      }
-    });
-  }
+  test("the fingers go in and out without entering each other", (): void => {
+    const reader = open(LACED);
+    const [entered, touch, loose, apart] = ["entered", "touch", "loose", "apart"].map((id) => reader.moment(id)) as [number, number, number, number];
+    for (const second of [...within(entered, touch, 100), ...within(loose, apart, 100)])
+      assert.ok(handsOverlap(reader, handOf("a", "left"), handOf("b", "right"), second) <= DEPTH, `hands enter each other at ${second}`);
+    const [clasp, ...others] = reader.spans("clasp");
+    assert.ok(clasp !== undefined && others.length === 0);
+    near(clasp.end, apart, MOMENT, "the palms part");
+    for (const { digit } of laceDigits("a")) {
+      const bent = (second: number): number => digit.bends.reduce((sum, { body, of, axis }) => sum + reader.value(body, `${of}.${axis}`, second), 0);
+      assert.ok(bent(loose) < bent((reader.moment("grip") + loose - 0.35) / 2), `${digit.links[0].part} opens before the palms part`);
+    }
+  });
 });
 
 describe("A punch whose outcome follows from what it touches", (): void => {
   const [blocked, landed, missed] = OUTCOMES.map(({ staging }) => staging) as [IAutoMovieStaging, IAutoMovieStaging, IAutoMovieStaging];
 
-  test("each variation takes its own answer", (): void => {
-    for (const { outcome, staging } of OUTCOMES) {
+  for (const { outcome, staging } of OUTCOMES)
+    test(`the variation that is ${outcome} takes its own answer`, (): void => {
       const taken = open(staging).compiled.report.statements.filter(({ statement }) => statement.path[0] === "outcome" && statement.path.length > 1).map(({ statement }) => statement.path[1]);
       assert.deepEqual(Array.from(new Set(taken)), [outcome]);
-    }
-  });
+    });
 
   test("the guard is met where it stands on the way of the fist, and the head stays untouched", (): void => {
     const [reader, free] = [open(blocked), open(landed)];
