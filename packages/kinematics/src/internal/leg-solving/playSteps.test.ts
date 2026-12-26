@@ -575,7 +575,8 @@ test("the support frame retains its measured socket across seeks and a shorter h
 
 test("a held aid transfers while an entered sole keeps its orientation", () => {
   const aid: IAutoMovieRig = {
-    type: "rig", id: "aid", links: [{ id: "stick", solids: [], mass: null }], joints: [],
+    // An even stick of half a kilogram and one metre.
+    type: "rig", id: "aid", links: [{ id: "stick", solids: [], mass: { mass: 0.5, centre: xyz(0, 0.5, 0), moments: xyz(1 / 24, 1e-4, 1 / 24), products: origin } }], joints: [],
     sites: [
       { id: "tip", on: { type: "link", id: "stick", frame: place(origin, turnBy("z", 180)) }, surface: { type: "point" } },
       { id: "grip", on: { type: "link", id: "stick", frame: place(xyz(0, 1, 0)) }, surface: { type: "point" } },
@@ -587,8 +588,8 @@ test("a held aid transfers while an entered sole keeps its orientation", () => {
     statements: [
       pin("left", 2, 3.25), pin("right", 2, 6), pin("left", 3.75, 6, xyz(0.125, 0, 0.25)),
       goalOnPlace("step", when(3.5), pair("leftSole"), xyz(0.125, 0.0625, 0.125)),
-      meetAt("first", during(2, 3), offsetFrom(TRIAL_WORLD, xyz(-0.25, 0, 0)), onBody("aid", "tip")),
-      meetAt("second", during(3.25, 6), offsetFrom(TRIAL_WORLD, xyz(-0.25, 0, 0)), onBody("aid", "tip")),
+      { ...meetAt("first", during(2, 3), offsetFrom(TRIAL_WORLD, xyz(-0.25, 0, 0)), onBody("aid", "tip")), friction: 0.8 },
+      { ...meetAt("second", during(3.25, 6), offsetFrom(TRIAL_WORLD, xyz(-0.25, 0, 0)), onBody("aid", "tip")), friction: 0.8 },
       goalOnPlace("raise", when(3.125), onBody("aid", "tip"), xyz(-0.25, 0.125, 0)),
       { type: "relation", id: "grasp", during: during(3, 6), meet: "frames",
         // The grip is 1 m above the tip. Held above the hips it leaves both legs room to step and to raise the tip.
