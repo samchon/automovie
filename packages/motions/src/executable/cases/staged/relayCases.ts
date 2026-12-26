@@ -95,8 +95,12 @@ function behind(normal: Parameters<typeof bodyWish.turnTo>[0], along: Parameters
 /** Metres of a step at full speed, and seconds on the ground and in the air. */
 const CRUISES = [1.5, 0.14, 0.115] as const;
 
-/** The runner gains speed over five steps. */
-const STEPS = runWay.paced([[0.8, 0.2, 0.04], [1, 0.18, 0.06], [1.2, 0.16, 0.08], [1.35, 0.15, 0.1], [1.45, 0.14, 0.11], ...Array.from({ length: 10 }, () => CRUISES)]);
+/** Metres ahead of the begin at which each foot lands. The runner gains speed over five steps. */
+const STEPS: runWay.IRun["steps"] = [
+  { z: 0.8, stands: 0.2, flies: 0.04 }, { z: 1.8, stands: 0.18, flies: 0.06 }, { z: 3, stands: 0.16, flies: 0.08 }, { z: 4.35, stands: 0.15, flies: 0.1 }, { z: 5.8, stands: 0.14, flies: 0.11 },
+  { z: 7.3, stands: 0.14, flies: 0.115 }, { z: 8.8, stands: 0.14, flies: 0.115 }, { z: 10.3, stands: 0.14, flies: 0.115 }, { z: 11.8, stands: 0.14, flies: 0.115 }, { z: 13.3, stands: 0.14, flies: 0.115 },
+  { z: 14.8, stands: 0.14, flies: 0.115 }, { z: 16.3, stands: 0.14, flies: 0.115 }, { z: 17.8, stands: 0.14, flies: 0.115 }, { z: 19.3, stands: 0.14, flies: 0.115 }, { z: 20.8, stands: 0.14, flies: 0.115 },
+];
 
 /** Steps by which the one ahead begins later, and seconds at which the first one begins. */
 const LATER: number = 4;

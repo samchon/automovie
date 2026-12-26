@@ -69,8 +69,7 @@ function walked(name: string, { count, ...style }: IStyle, also: (last: number) 
 type IStyle = Omit<walkWay.IWalk, "steps" | "by"> & { readonly count: number };
 
 /** Ahead with a flight in every step, and a stop. */
-function ran(name: string, rows: Parameters<typeof runWay.paced>[0], heels: boolean = true, plays: readonly IAutoMovieStagingStatement[] = []): IStagedCase {
-  const steps = runWay.paced(rows);
+function ran(name: string, steps: runWay.IRun["steps"], heels: boolean = true, plays: readonly IAutoMovieStagingStatement[] = []): IStagedCase {
   return wayCase(`gait-${name}`, {
     goes: wayCase.runs({ steps, by: "leg", heels }),
     also: () => [
@@ -118,15 +117,25 @@ const PACES = {
   slow: { count: 7, seconds: 0.68, arms: { swings: 0.17 } }, normal: { count: 5, seconds: 0.52, arms: { swings: 0.31 } }, fast: { count: 5, seconds: 0.48, leans: 0.03, arms: { swings: 0.41 } },
 } as const satisfies Record<string, IStyle>;
 
-/** Legs of each step, seconds on the ground before it and in the air. */
 const PANIC: playRows.IShown = { ...FACES.startled, "neck.twist": 0, "head.twist": 0 };
-const RUNS = {
-  jog: [[0.65, 0.28, 0.04], [0.91, 0.27, 0.07], ...even(7, [1.02, 0.26, 0.1]), [0.86, 0.27, 0.06], [0.65, 0.28, 0.04], [0.54, 0.28, 0.03]],
-  run: [[0.7, 0.25, 0.04], [1.08, 0.22, 0.08], ...even(5, [1.29, 0.2, 0.13]), [1.13, 0.22, 0.08], [0.86, 0.25, 0.05], [0.54, 0.27, 0.03]],
-  bound: [[0.6, 0.26, 0.08], [0.85, 0.25, 0.16], ...even(5, [1.05, 0.24, 0.24]), [0.85, 0.26, 0.14], [0.65, 0.28, 0.06], [0.54, 0.28, 0.03]],
-  sprint: [[0.75, 0.2, 0.04], [0.91, 0.18, 0.06], [1.18, 0.16, 0.08], [1.4, 0.14, 0.1], ...even(2, [1.5, 0.13, 0.11]), [1.29, 0.15, 0.09], [1.02, 0.18, 0.07], [0.75, 0.2, 0.05], [0.43, 0.22, 0.03]],
-} as const satisfies Record<string, Parameters<typeof runWay.paced>[0]>;
 
-function even(count: number, row: Parameters<typeof runWay.paced>[0][number]): Parameters<typeof runWay.paced>[0] {
-  return Array.from({ length: count }, () => row);
-}
+/** Legs ahead of the begin at which each foot lands, seconds on the ground before it and in the air. */
+const RUNS = {
+  jog: [
+    { z: 0.65, stands: 0.28, flies: 0.04 }, { z: 1.56, stands: 0.27, flies: 0.07 }, { z: 2.58, stands: 0.26, flies: 0.1 }, { z: 3.6, stands: 0.26, flies: 0.1 },
+    { z: 4.62, stands: 0.26, flies: 0.1 }, { z: 5.64, stands: 0.26, flies: 0.1 }, { z: 6.66, stands: 0.26, flies: 0.1 }, { z: 7.68, stands: 0.26, flies: 0.1 },
+    { z: 8.7, stands: 0.26, flies: 0.1 }, { z: 9.56, stands: 0.27, flies: 0.06 }, { z: 10.21, stands: 0.28, flies: 0.04 }, { z: 10.75, stands: 0.28, flies: 0.03 },
+  ],
+  run: [
+    { z: 0.7, stands: 0.25, flies: 0.04 }, { z: 1.78, stands: 0.22, flies: 0.08 }, { z: 3.07, stands: 0.2, flies: 0.13 }, { z: 4.36, stands: 0.2, flies: 0.13 }, { z: 5.65, stands: 0.2, flies: 0.13 },
+    { z: 6.94, stands: 0.2, flies: 0.13 }, { z: 8.23, stands: 0.2, flies: 0.13 }, { z: 9.36, stands: 0.22, flies: 0.08 }, { z: 10.22, stands: 0.25, flies: 0.05 }, { z: 10.76, stands: 0.27, flies: 0.03 },
+  ],
+  bound: [
+    { z: 0.6, stands: 0.26, flies: 0.08 }, { z: 1.45, stands: 0.25, flies: 0.16 }, { z: 2.5, stands: 0.24, flies: 0.24 }, { z: 3.55, stands: 0.24, flies: 0.24 }, { z: 4.6, stands: 0.24, flies: 0.24 },
+    { z: 5.65, stands: 0.24, flies: 0.24 }, { z: 6.7, stands: 0.24, flies: 0.24 }, { z: 7.55, stands: 0.26, flies: 0.14 }, { z: 8.2, stands: 0.28, flies: 0.06 }, { z: 8.74, stands: 0.28, flies: 0.03 },
+  ],
+  sprint: [
+    { z: 0.75, stands: 0.2, flies: 0.04 }, { z: 1.66, stands: 0.18, flies: 0.06 }, { z: 2.84, stands: 0.16, flies: 0.08 }, { z: 4.24, stands: 0.14, flies: 0.1 }, { z: 5.74, stands: 0.13, flies: 0.11 },
+    { z: 7.24, stands: 0.13, flies: 0.11 }, { z: 8.53, stands: 0.15, flies: 0.09 }, { z: 9.55, stands: 0.18, flies: 0.07 }, { z: 10.3, stands: 0.2, flies: 0.05 }, { z: 10.73, stands: 0.22, flies: 0.03 },
+  ],
+} as const satisfies Record<string, runWay.IRun["steps"]>;
