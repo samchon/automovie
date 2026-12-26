@@ -85,7 +85,8 @@ export function humanJawJoint(
         // Only a missing incisal edge calls for the actual lip contact.
         // Both jaws meet at the same point when neither has an edge.
         get front(): number {
-          return contact ??= closeHumanLips(laid, head).contact(0)[1];
+          contact ??= closeHumanLips(laid, head).contact(0)[1];
+          return contact;
         },
       },
       head,

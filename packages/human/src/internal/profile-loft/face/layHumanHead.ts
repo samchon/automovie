@@ -169,7 +169,8 @@ function prepareLook(
   }
   let grid: INode[] | undefined;
   return (first, second) => {
-    const nodes: INode[] = grid ??= sample();
+    grid ??= sample();
+    const nodes: INode[] = grid;
     const away = (at: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.hypot(at[a] - first, at[b] - second);
     let best: INode = nodes[0]!;
     let bestAway: number = away(best.at);
