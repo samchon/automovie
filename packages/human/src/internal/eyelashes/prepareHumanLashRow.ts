@@ -22,6 +22,7 @@ import { readHumanLashSeat } from "./readHumanLashSeat";
  * When scaled to physical metres, any shaft that would pierce an overhanging lid
  * fold or margin lip relaxes its emergence pitch and curl smoothly until it clears
  * the local skin while preserving exact segment length and clearance from the ball.
+ * A shaft that no pitch clears keeps its own, and the row names it.
  *
  * @reference [HumanGenProc](https://github.com/SamG-Coder/HumanGenProc): its lashes and its
  *   lid, ported
@@ -178,6 +179,7 @@ export function prepareHumanLashRow(
     : null;
   const candidate: Float64Array = new Float64Array(3 * (law.segments + 1));
   const roots: IHumanLashRoot[] = [];
+  const piercing: number[] = [];
   for (const draft of drafts) {
     const physLen: number = draft.long * scale;
     const path: Float64Array = new Float64Array(3 * (law.segments + 1));
@@ -238,10 +240,12 @@ export function prepareHumanLashRow(
           );
           if (!pathHitsTriangles(draft.seat, draft.corners, candidate, law.segments, localTris)) {
             path.set(candidate);
+            cleared = true;
             break;
           }
         }
       }
+      if (!cleared) piercing.push(roots.length);
     }
     roots.push({
       side,
@@ -255,7 +259,7 @@ export function prepareHumanLashRow(
       radius: draft.radius,
     });
   }
-  return { side, row, eye, span, roots };
+  return { side, row, eye, span, roots, piercing };
 }
 
 interface IDraftLash {

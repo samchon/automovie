@@ -108,7 +108,7 @@ test("brows and lashes of both sides are bound by one posing of each eye", (): v
   }
   function lash(side: "left" | "right"): IHumanLashSet {
     const row: IHumanLashRow = {
-      side, row: "upper", eye: [seat[0] - 0.012, seat[1], seat[2]], span: 0.01,
+      side, row: "upper", eye: [seat[0] - 0.012, seat[1], seat[2]], span: 0.01, piercing: [],
       roots: [{
         side, row: "upper", order: 0, corners: [a!, b!, c!], weights: [1 / 3, 1 / 3, 1 / 3], seat,
         path: Float64Array.of(0, 0, 0, 0.004, 0.001, 0, 0.007, 0.005, 0.001), length: 0.01, radius: 0.00005,

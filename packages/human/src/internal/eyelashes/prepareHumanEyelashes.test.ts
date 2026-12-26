@@ -353,6 +353,48 @@ test("a lid shorter than its lash-free ends is refused by row", (): void => {
   });
 });
 
+test("lashes that no pitch clears of the skin before them are drawn and named", (): void => {
+  const { skin, centres }: IEyes = eyes();
+  // A fold hangs 2.5 mm before the middle of the left lids, and every lash leaves the ball by 0.62 of its way.
+  const FOLD: number = 0.017;
+  const [cx, cy, cz]: AutoMovieVector3Tuple = centres.left;
+  const positions: number[] = Array.from(skin.bodyMesh.positions);
+  const indices: number[] = Array.from(skin.bodyMesh.indices!);
+  const start: number = positions.length / 3;
+  const [rows, columns]: readonly [number, number] = [36, 14];
+  for (let i: number = 0; i <= rows; ++i)
+    for (let j: number = 0; j <= columns; ++j) {
+      const [beta, alpha]: readonly [number, number] = [-0.6 + 0.05 * i, -0.35 + 0.05 * j];
+      positions.push(
+        cx + FOLD * Math.cos(beta) * Math.cos(alpha),
+        cy + FOLD * Math.sin(beta),
+        cz + FOLD * Math.cos(beta) * Math.sin(alpha),
+      );
+      if (i === rows || j === columns) continue;
+      const a: number = start + i * (columns + 1) + j;
+      indices.push(a, a + 1, a + columns + 2, a, a + columns + 2, a + columns + 1);
+    }
+  const outcome: IHumanLashOutcome = prepareHumanEyelashes({
+    ...skin, bodyMesh: { ...skin.bodyMesh, positions, indices },
+    coordinates: Float64Array.from({ length: positions.length }, (_: unknown, k: number): number => skin.coordinates[k] ?? 0),
+  })(pair(6, 6));
+  assert.ok(!outcome.success);
+  const [left, right]: IHumanLashSet[] = outcome.value;
+  const [upper, lower]: IHumanLashSet["rows"] = left!.rows;
+  assert.ok(upper.piercing.length > 0);
+  assert.deepEqual([lower, ...right!.rows].map((row: IHumanLashRow): number => row.piercing.length), [0, 0, 0]);
+  assert.deepEqual(outcome.diagnostics, [{
+    side: "left", row: "upper", path: "$skin.eyelid.left.upper", vertex: upper.roots[upper.piercing[0]!]!.corners[0],
+    reason: `${upper.piercing.length} of ${upper.roots.length} lashes pierce the skin before them`,
+  }]);
+  for (const { order, seat, path } of upper.roots) {
+    const tip: AutoMovieVector3Tuple = [0, 1, 2].map((k: number): number => seat[k]! + path[path.length - 3 + k]!) as AutoMovieVector3Tuple;
+    // The fold is flat between its points, so it lies up to 0.02 mm nearer.
+    if (upper.piercing.includes(order)) assert.ok(distance(tip, centres.left) > FOLD - 2e-5, `${order}`);
+    else if (Math.abs(seat[2] - cz) < 0.002) assert.ok(distance(tip, centres.left) <= FOLD, `${order}`);
+  }
+});
+
 test("faults are located per side, in order, and a length outside grows as the nearest inside", (): void => {
   const profile: IHumanLashProfile = { margins: 0, rows: 0, sets: 0 };
   const outside: IHumanLashOutcome = prepareHumanEyelashes(eyes().skin, profile)(pair(-1, 15.5));

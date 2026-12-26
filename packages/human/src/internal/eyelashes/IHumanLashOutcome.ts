@@ -12,7 +12,7 @@ export namespace IHumanLashOutcome {
     value: IHumanLashSet[];
   }
 
-  /** At least one side is changed or left out; every side that can be is still generated. */
+  /** At least one side is changed, left out or lies in the skin; every side that can be is still generated. */
   export interface IFailure {
     success: false;
 

@@ -18,4 +18,7 @@ export interface IHumanLashRow {
 
   /** The lashes, medial to lateral. */
   roots: readonly IHumanLashRoot[];
+
+  /** Orders of the lashes that pierce the skin at every pitch that was tried. */
+  piercing: readonly number[];
 }

@@ -141,6 +141,12 @@ export function prepareHumanEyelashes(
         diagnostics.push(...placed.diagnostics);
         return undefined;
       }
+      for (const { row, roots, piercing } of placed.rows)
+        if (piercing.length > 0)
+          diagnostics.push({
+            side, row, path: `$skin.eyelid.${side}.${row}`, vertex: roots[piercing[0]!]!.corners[0],
+            reason: `${piercing.length} of ${roots.length} lashes pierce the skin before them`,
+          });
       if (set === undefined || set.color !== lash.color) {
         set = {
           side,

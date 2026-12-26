@@ -61,7 +61,7 @@ function lashes(): IHumanLashSet {
     path: Float64Array.of(0, 0, 0, 0.004, 0.001, 0, 0.007, 0.005, 0.001),
     length: 0.01, radius: 0.00005,
   }));
-  const row: IHumanLashRow = { side: "left", row: "upper", eye: [0.088, 1, 0], span: 0.01, roots };
+  const row: IHumanLashRow = { side: "left", row: "upper", eye: [0.088, 1, 0], span: 0.01, roots, piercing: [] };
   const empty: IHumanLashRow = { ...row, row: "lower", roots: [] };
   return {
     side: "left", color: "black", length: 10, rows: [row, empty], count: 2, segments: 2,
