@@ -1,0 +1,49 @@
+---
+title: Authoring and evidence
+---
+
+# Authoring and evidence
+
+Open the production folder that contains `PROJECT.md`. Check the commissioned output and the decisions the filmmaker kept. For a film, choose a scene in `docs/body/screenplay/` and follow it into the source.
+
+## Put the decision in one place
+
+| Change | Where to make it |
+| --- | --- |
+| Ren’s stance | The cast record in the brief or settings |
+| What prompts Ren to feint | The screenplay beat |
+| Ren’s proportions and contact sites | The character under `src/entities/cast/` |
+| The timing of the feint and Kai’s response | The scene under `src/composition/scenes/` |
+| Which shot follows the exchange | The film under `src/composition/films/` |
+
+Register the film in `src/composition/films/index.ts`. The inspector and capture commands read the registered films through `src/subjects.ts`. The starter film imports none of the worked beats in `src/examples/`.
+
+Import SDK declarations and operations from the package entries in your production’s dependencies. Check the installed types for units and coordinate frames before combining them.
+
+## Cite the source
+
+The following abridged example ties a beat to the decision behind it. Put the citation under the heading that depends on the decision.
+
+```text
+### Feeling out {#s01-b01}
+
+<!-- @evidence docs/body/brief/cast/ren.md#stance Ren leads with his left. -->
+
+Ren steps in and feints with his left.
+```
+
+In the scene module, put the citation in the exported declaration’s doc comment.
+
+```text
+/**
+ * @evidence docs/body/screenplay/round/010-round-one.md Stage the opening exchange.
+ */
+```
+
+## Check coverage
+
+Run `pnpm run evidence` at the end of a writing stage and before delivery. The production’s `evidence.config.ts` uses `AutoMovieEvidenceConfig.create` to name the layers, file patterns and required citations.
+
+The starter checks scene code against screenplay files and entity code against subject records. An empty source layer can leave a citation check inactive. If the rule sets `exclusion: false`, the checker reports the missing source. After moving a folder, check which claims ran.
+
+A citation can point to the right scene while the performance omits a beat. Compare each exchange with the [staged picture](/docs/film/staging/) and record what the audience can see.

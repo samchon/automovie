@@ -1,0 +1,44 @@
+---
+title: Architecture
+---
+
+# Architecture
+
+Start with the part of a shot you want to change. If a hand misses a mug, check the mug’s grip, the actor’s reach and the timing of the lift. If the hand meets the grip but the audience misses it, check the camera and the cut.
+
+## From declarations to frames
+
+A declaration describes a subject or an action in TypeScript. A compiler session resolves references between declarations and computes the results a caller requests. The renderer and inspector can then draw the same staged instant.
+
+1. [Author a scene](/docs/sdk/authoring/) and cite the screenplay it stages.
+2. Declare [objects and sets](/docs/sdk/models/) and the [people and garments](/docs/sdk/human/) that interact with them.
+3. Describe [motion and contact](/docs/sdk/motion/) on a shared clock.
+4. Use a [compiler session](/docs/sdk/compiler/) to inspect the results and findings after each edit.
+5. [Play the shot or export an asset](/docs/sdk/delivery/). Check the delivered picture in the application that will use it.
+
+## Package map
+
+Use the [launcher](/docs/setup/) to create a production. It forwards production commands to the installed host. The links below open the public API for each library.
+
+The compiler connects the calculation packages in dependency order. Physics uses geometry to check moving shapes. Kinematics uses both to solve and measure motion. Film uses the staged motion to plan shots and the edit. In production code, request those calculations through the compiler session.
+
+| Package | Responsibility |
+| --- | --- |
+| `automovie` | Create a production or add one to a workspace |
+| [`@automovie/host`](https://automovie.dev/api/modules/_automovie_host.html) | Run commands, manage browser and encoder processes and publish files |
+| [`@automovie/evidence`](https://automovie.dev/api/modules/_automovie_evidence.html) | Configure citation checks between story documents and source files |
+| [`@automovie/interface`](https://automovie.dev/api/modules/_automovie_interface.html) | Define declarations, shared result types and query contracts |
+| [`@automovie/archetypes`](https://automovie.dev/api/modules/_automovie_archetypes.html) | Declare parametric models, garment patterns and environments |
+| [`@automovie/human`](https://automovie.dev/api/modules/_automovie_human.html) | Generate a human figure, skeleton, skin and contact sites from measurements |
+| [`@automovie/recovery`](https://automovie.dev/api/modules/_automovie_recovery.html) | Derive editable inputs from photos, silhouettes or meshes |
+| [`@automovie/motions`](https://automovie.dev/api/modules/_automovie_motions.html) | Compose motion statements from primitives and action templates |
+| [`@automovie/compiler`](https://automovie.dev/api/modules/_automovie_compiler.html) | Resolve declarations, track dependencies and reuse query results |
+| [`@automovie/geometry`](https://automovie.dev/api/modules/_automovie_geometry.html) | Compute shapes, skinning, joint ranges and static spatial relationships |
+| [`@automovie/physics`](https://automovie.dev/api/modules/_automovie_physics.html) | Check continuous clearance and contact, fit garments and compute physical effects |
+| [`@automovie/kinematics`](https://automovie.dev/api/modules/_automovie_kinematics.html) | Solve poses, time paths and prepare motion for playback on a rig |
+| [`@automovie/film`](https://automovie.dev/api/modules/_automovie_film.html) | Place cameras, time the edit and check takes against the film |
+| [`@automovie/render`](https://automovie.dev/api/modules/_automovie_render.html) | Draw pictures and guide passes and prepare capture and encoding instructions |
+| [`@automovie/viewer`](https://automovie.dev/api/modules/_automovie_viewer.html) | Control playback, inspection and audio in the browser |
+| [`@automovie/exchange`](https://automovie.dev/api/modules/_automovie_exchange.html) | Decode media and write portable models, scenes and cuts |
+
+The repository also contains three workspace members for development. `@automovie/config` shares build and test settings, `@automovie/test` holds benchmarks and the test type program, and `@automovie/website` builds this site. A production uses its own manifest and lockfile.

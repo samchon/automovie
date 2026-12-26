@@ -1,0 +1,37 @@
+---
+title: Motion and physics
+---
+
+# Motion and physics
+
+Start with a path, a cycle or a pose. Add constraints for the outcomes the scene depends on. A bird can follow a flight path while its wings repeat a cycle. A landing adds a timed contact between the feet and a perch.
+
+## Compose a beat
+
+[Motion templates](https://automovie.dev/api/modules/_automovie_motions.html) combine simpler declarations. In `src/examples/mugBeat.ts`, the performer walks to a bench, lifts a mug, drinks and sets it down. Follow the named moments through the example.
+
+1. At `walks/end`, `AutoMovieMotionHandling.pickUp` begins. Check that the fingers close before the mug leaves the bench.
+2. At `picks/lifts`, `AutoMovieMotionTouch.touch` begins. Watch the rim reach the mouth while the hand holds the grip.
+3. At `drinks/leaves`, `AutoMovieMotionHandling.putDown` begins. Check that the bench supports the mug before the hand releases it.
+
+A change in walking time moves the dependent moments with it. For an action the templates do not cover, compose statements in the scene. Move the action into a shared module when a second scene uses it.
+
+## Compile motion for a rig
+
+[Kinematics](https://automovie.dev/api/modules/_automovie_kinematics.html) reads the links, joint limits and sites each rig declares. It times paths, solves poses and prepares continuous motion for playback. A template that names a palm needs a rig with a corresponding site. For a mechanical gripper, declare the contacts on its jaws.
+
+Compile the interacting bodies together. Read cue times on the staging clock and check which moments survive the edit. A cut can hide the release even if the motion contains it.
+
+## Check the interval
+
+[Physics](https://automovie.dev/api/modules/_automovie_physics.html) checks collision, clearance and contact over compiled shapes. Two clear poses can hide an intersection between them. Ask for continuous clearance over the swing of a door or the path of a sleeve past a handle. Keep an inconclusive interval open for review.
+
+Use the physical effects a shot needs. For cloth, check how loose parts move after the wearer stops. For a boat, `AutoMoviePhysicsFluidWaves` supplies water height, surface normal and particle velocity. Wind and water loads depend on the shapes the scene declares.
+
+## Audit the result
+
+Declare the support contacts, grips and handovers the film needs. Pass the `compiler.staging.compile` result for every staging the film plays to `AutoMovieCompiler.audit`. An empty list can pass without checking any movement.
+
+The audit reads the compiled reports for missed contacts, joint limit violations and unexplained jumps in position, orientation or speed. A failed item records a miss. An unverified item needs more evidence.
+
+For a missed reach, check the starting distance and the preceding step. For a missing measurement, check which body, site and interval the request covered.

@@ -1,0 +1,55 @@
+---
+title: Compiler sessions
+---
+
+# Compiler sessions
+
+Keep one [AutoMovieCompiler](https://automovie.dev/api/classes/_automovie_compiler.AutoMovieCompiler.html) session open while editing a scene. It connects declarations by ID and records which inputs each query reads.
+
+## Compile one model
+
+This example uses the workbench from `src/examples/mugBeat.ts`. A one-off compile reads the declaration without adding it to the editable module.
+
+```ts
+import { AutoMovieArchetypeTable } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
+
+const bench = AutoMovieArchetypeTable.create(
+  { id: "bench", kind: "workbench", height: 0.92, depth: 0.635, mass: 52 },
+  1,
+);
+
+const compiler = new AutoMovieCompiler();
+try {
+  const result = compiler.model.compile(bench);
+  for (const warning of result.warnings ?? []) console.warn(warning);
+  if (!result.success) console.error(result.errors);
+  if (result.value !== null) console.log(result.value.model.dimensions);
+} finally {
+  compiler.close();
+}
+```
+
+Check that the compiled workbench is 0.92 m high and 0.635 m deep. If a warning reports a default material property, check whether the shot depends on that property.
+
+An `IAutoMovieResult` can carry warnings on either branch. On failure, read `errors` and inspect the fallback the operation supplies. A partial model can show where the problem lies. A null value leaves nothing to draw.
+
+## Edit a production
+
+Use `add`, `update` or `remove` for one declaration and `edit` for a group of changes. Use `replace` only when supplying the complete set. It removes omitted roots. Check the edit result before reading again because a rejected update can leave the previous declaration in place.
+
+| Session property | Request |
+| --- | --- |
+| `model` | Compile a model and request products such as its scene or joint freedoms |
+| `environment` | Resolve placements and spatial relationships |
+| `staging` | Compile interacting bodies and actions into playable motion and a report |
+| `motion` | Measure placed geometry and sample fluids and effects |
+| `film` | Resolve the edit, frame times and camera decisions |
+
+After an edit, the compiler checks dependencies on demand. A query can read different inputs and still return the same answer. In that case its callers can reuse their answers while the new dependencies govern the next edit.
+
+## Keep a revision or reuse work
+
+- Call `pin()` for a group of reads that must see one revision while edits continue. Call `release()` on the pin when finished.
+- Call `AutoMovieCompiler.createSharedStore()` and pass the result as `shared` to each session that can reuse invariant query results. The caller owns this bounded store and closes it after the last session.
+- To reuse work across processes, supply an `identity` callback when opening the session. Give `keepResult` a storage backend and a stable request key. The request runs again, reusing stored answers and findings whose inputs still match. Without a session identity, the compiler warns and skips storage.
