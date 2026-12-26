@@ -120,6 +120,7 @@ export function findDepartures(
         schedule.seconds,
         (interval.start + interval.end) / 2,
       ),
+      ...(timed.weights && { weights: timed.weights }),
     });
     // The costs begin with three shifts and three turns of a root. Its shifts come last here, and no turn is searched.
     const freedoms: readonly AutoMoviePhysicsWaySearch.IFreedom[] = (root ? [...costs.slice(6), ...costs.slice(0, 3)] : [...costs]).map(

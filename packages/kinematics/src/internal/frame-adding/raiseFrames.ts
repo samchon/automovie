@@ -167,6 +167,7 @@ export function raiseFrames(
         part,
         stated: () => true,
         bases: basesAt(staging, seconds, (interval.start + interval.end) / 2),
+        ...(timed.weights && { weights: timed.weights }),
       }).costs,
       keys: bends.filter((second) => own.has(second)),
       // A moment of the staging can belong to an act that touches none of these bodies.

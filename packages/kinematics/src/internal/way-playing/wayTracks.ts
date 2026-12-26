@@ -23,8 +23,10 @@ import { clockWay } from "../schedule-setting/clockWay";
 import { bindOrder } from "../solve-order/bindOrder";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { unitOf } from "../staging-opening/unitOf";
+import type { IRigWeight } from "../target-solving/IRigWeight";
 import { openOwnMoment } from "../target-solving/openOwnMoment";
 import { solveMoment } from "../target-solving/solveMoment";
+import { weighRig } from "../target-solving/weighRig";
 import type { IPlayedWay } from "./IPlayedWay";
 import type { IWay } from "./IWay";
 import type { IWayJoint } from "./IWayJoint";
@@ -180,6 +182,7 @@ function prepareStops(
     reads.statements[number]!.values.every(({ moment }) => seconds[moment] === 0),
   );
   const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
+  const weights: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight> = new Map(staging.bodies.map(({ rig }) => [rig, weighRig(rig)]));
   // The same statements hold at every place behind the begin.
   const orderSolve: IPasses["orderSolve"] = bindOrder();
   return (at, side, near) => {
@@ -223,6 +226,7 @@ function prepareStops(
       solids: null,
       stated: () => true,
       bases: [],
+      weights,
       // They hang on the seconds as well.
       tracks: [],
     });

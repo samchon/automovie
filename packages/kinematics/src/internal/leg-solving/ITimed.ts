@@ -18,6 +18,7 @@ import type { ILooseRequest } from "../loose-running/ILooseRequest";
 import type { IPreparedRoots } from "../root-carrying/IPreparedRoots";
 import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
 import type { IFreeContact } from "../schedule-setting/IFreeContact";
+import type { IRigWeight } from "../target-solving/IRigWeight";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import type { IPasses } from "./IPasses";
 
@@ -34,6 +35,9 @@ export interface ITimed {
    * leg. Absent, they are the same.
    */
   readonly rigs?: readonly IAutoMovieResolvedRig[];
+
+  /** What a departure costs on each rig of `staging`. One without an entry is weighed where it is asked. */
+  readonly weights?: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight>;
 
   /** What each statement depends on. */
   readonly reads: IAutoMovieResolvedReads;

@@ -20,6 +20,7 @@ import { placeCarried } from "../root-carrying/placeCarried";
 import type { IRateBound } from "../schedule-setting/IRateBound";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import type { IPoseSolids } from "./IPoseSolids";
+import type { IRigWeight } from "./IRigWeight";
 import { narrowPose } from "./narrowPose";
 import { solidsOf } from "./solidsOf";
 import { weighUnknowns } from "./weighUnknowns";
@@ -100,6 +101,7 @@ export function solveMoment(
       part,
       stated: props.stated,
       bases: props.bases,
+      ...(props.weights && { weights: props.weights }),
       ...(props.carried === undefined ? {} : { carried: props.carried }),
     });
     const masses: IMomentRequest["masses"] = props.masses.filter((mass) =>
@@ -225,6 +227,8 @@ interface IMomentRequest {
   /** Bodies whose roots are carried rigidly by a holding relation included in `order.parts`. */
   readonly carried?: ReadonlySet<number>;
   readonly bases: readonly number[];
+  /** What a departure costs on the rigs that were weighed before. */
+  readonly weights?: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight>;
   /** Frames that belong to another movement than this one. */
   readonly tracks: NonNullable<AutoMovieKinematicsPoseSolve.IProps["tracks"]>;
 }

@@ -324,6 +324,7 @@ export function solveSecond(
         : (body, freedom) => (freedom === "root" && coupledCarried.has(body) ? false : props.stated(body, freedom)),
       carried: coupledCarried,
       bases: basesAt(staging, seconds, second),
+      ...(timed.weights && { weights: timed.weights }),
       tracks: followed.tracks,
     },
   );

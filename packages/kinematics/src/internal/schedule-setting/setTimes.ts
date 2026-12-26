@@ -24,6 +24,7 @@ import { hasPassed } from "../moment-times/hasPassed";
 import { prepareRoots } from "../root-carrying/prepareRoots";
 import { momentKeys } from "../staging-opening/momentKeys";
 import { silenceReading } from "../staging-opening/silenceReading";
+import { weighRig } from "../target-solving/weighRig";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import type { IWay } from "../way-playing/IWay";
 import { freeWay } from "../way-playing/freeWay";
@@ -216,6 +217,7 @@ export function setTimes(props: ILegRead & {
   const still: ITimed = prepareRoots({
     passes,
     staging: settled,
+    weights: new Map(settled.bodies.map(({ rig }) => [rig, weighRig(rig)])),
     reads: reads.value,
     ...(props.demand === undefined ? {} : { demand: props.demand }),
     schedule,

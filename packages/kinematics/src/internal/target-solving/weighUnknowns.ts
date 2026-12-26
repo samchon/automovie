@@ -1,23 +1,20 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedCoordinateUse,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
-  IAutoMovieRigComfort,
 } from "@automovie/interface";
 
 import type { IStated } from "../joint-keeping/IStated";
 import { comfortOf } from "../joint-keeping/comfortOf";
-import { carriedReaches } from "../rig-asking/carriedReaches";
+import type { IRigWeight } from "./IRigWeight";
+import { weighRig } from "./weighRig";
 
 /**
  * Weigh the freedoms of a part by one rule for every rig.
  *
  * Where a base states values, all freedoms cost alike, except where the base states a cost
- * itself. A turn that several joints share is one freedom, so it costs the same however
- * finely it is cut. A shift costs as much as the turn that moves the farthest site by as
- * many metres. A freedom that nobody states has the comfort of its rig as its cost, which
+ * itself. A freedom that nobody states has the comfort of its rig as its cost, which
  * the solve adds, and only the least cost beside it.
  */
 export function weighUnknowns(props: {
@@ -28,15 +25,15 @@ export function weighUnknowns(props: {
   readonly carried?: ReadonlySet<number>;
   /** Numbers of the bases that hold at this second. */
   readonly bases: readonly number[];
+  /** The rigs that were weighed before. Any other one is weighed here. */
+  readonly weights?: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight>;
 }): IWeighed {
   const costs: number[] = [];
   const habits: number[] = [];
   const eased: number[] = [];
   for (const { body, root, coordinates } of props.part.unknowns) {
     const { rig } = props.staging.bodies[body]!;
-    const turn: number = meanComfort(rig);
-    const reach: number = reachOf(rig);
-    const shift: number = turn / (reach * reach);
+    const { turn, shift, coordinates: own }: IRigWeight = props.weights?.get(rig) ?? weighRig(rig);
     if (root) {
       const isCarried: boolean = props.carried?.has(body) === true;
       if (isCarried || !props.stated(body, "root")) {
@@ -54,20 +51,19 @@ export function weighUnknowns(props: {
       body,
     );
     for (const coordinate of coordinates) {
-      const own: number = rig.coordinates[coordinate]!.unit === "deg"
-        ? turn
-        : shift;
       if (!props.stated(body, coordinate)) {
         habits.push(costs.length);
         if (comfortOf(rig, coordinate) !== null) eased.push(costs.length);
       }
-      costs.push(asked.get(coordinate) ?? own * sharesOf(rig, coordinate));
+      const stated: number | undefined = asked.get(coordinate);
+      costs.push(stated === undefined ? own[coordinate]! : stated);
     }
   }
   // Below a millionth of the greatest cost the sums of the solve lose the small ones.
   const least: number = 1e-6 * Math.max(...costs);
+  const easy: ReadonlySet<number> = new Set(eased);
   return {
-    costs: Float64Array.from(costs, (cost, freedom) => (eased.includes(freedom)
+    costs: Float64Array.from(costs, (cost, freedom) => (easy.has(freedom)
       ? least
       : Math.max(cost, least))),
     habits: Int32Array.from(habits),
@@ -103,45 +99,4 @@ function statedCosts(
     });
   }
   return costs;
-}
-
-/**
- * How many times the cost of one freedom a part of a shared turn has, so that all parts
- * together cost as much as one: with parts `s` of the whole and the cost `c` for each,
- * the sum of `c s²` is to be one.
- */
-function sharesOf(rig: IAutoMovieResolvedRig, coordinate: number): number {
-  for (const { coordinates, shares } of rig.shares) {
-    if (!coordinates.includes(coordinate)) continue;
-    const parts: readonly number[] = shares === null
-      ? Array.from(coordinates, () => 1 / coordinates.length)
-      : [...shares];
-    return 1 / parts.reduce((sum, part) => sum + part * part, 0);
-  }
-  return 1;
-}
-
-/** Mean comfort of the turning freedoms of a rig, or 1 when it states none. */
-function meanComfort(rig: IAutoMovieResolvedRig): number {
-  const stated: readonly number[] = rig.coordinates.flatMap((
-    { unit },
-    coordinate,
-  ): readonly number[] => {
-    const comfort: IAutoMovieRigComfort | null = unit === "deg" ? comfortOf(rig, coordinate) : null;
-    if (comfort === null) return [];
-    if (comfort.type === "square") return [(comfort.below + comfort.above) / 2];
-    const first = comfort.rows[0]!;
-    const last = comfort.rows.at(-1)!;
-    // The slope of a square grows by twice its number for each radian.
-    return [(last.slope - first.slope) / (2 * AutoMovieGeometryMath.radians(last.at - first.at))];
-  });
-  const sum: number = stated.reduce((all, one) => all + one, 0);
-  return sum > 0 ? sum / stated.length : 1;
-}
-
-/** Greatest sum of joint distances from the root to a site, metres. */
-function reachOf(rig: IAutoMovieResolvedRig): number {
-  const reach: number = carriedReaches(rig)[0]!;
-  // A body without any extent turns and shifts alike.
-  return reach > 0 ? reach : 1;
 }
