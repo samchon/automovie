@@ -42,6 +42,39 @@ import { wishMass } from "./wishMass";
 const POST: number = 1;
 
 describe("How explicit mass wishes combine with solved target poses", (): void => {
+  test("a stated start outside its support uses the moving load before a flight", (): void => {
+    for (const z of [-0.25, 0, 0.25]) {
+      const floor = offsetFrom(onBody("ground", "floor"), { x: 0, y: 0, z });
+      const sole = onBody("post", "sole");
+      const staging: IAutoMovieStaging = {
+        ...TRIAL_SETTING, id: "launch", end: atMoment("end"),
+        bodies: [
+          placeGround(),
+          placeBody("post", createPostRig(z), { place: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+        ],
+        statements: [
+          momentAt("begin", 0), momentAt("off", 0.3), momentAt("on", 0.7), momentAt("end", 1),
+          meetAt("before", spanOf(atMoment("begin"), atMoment("off")), floor, sole),
+          meetAt("after", spanOf(atMoment("on")), floor, sole),
+        ],
+      };
+      withTimed(staging, (timed) => {
+        const step = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === POST));
+        const first = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+        const places = valueOf(weighTargets(timed, first, step, [0, 0.3, 0.7]));
+        const start = places.get(0)!.filter(({ bodies }) => bodies.includes(POST));
+        if (z === 0) {
+          assert.ok(start.some(({ edges }) => edges.length > 0));
+          assert.ok(start.every(({ velocity }) => velocity === null));
+        } else {
+          const moving = start.find(({ velocity }) => velocity !== null);
+          assert.ok(moving);
+          near(moving.centre[2]!, 0, TRIAL_SETTING.tolerance.distance, "initial centre");
+        }
+      });
+    }
+  });
+
   for (const rise of [0, 0.08]) {
     test(`an articulated end in flight keeps the mass arc between supports with a rise of ${rise} m`, (): void => {
       const staging: IAutoMovieStaging = {
@@ -157,7 +190,7 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
   });
 });
 
-function createPostRig(): IAutoMovieRig {
+function createPostRig(soleZ: number = 0): IAutoMovieRig {
   const bar = (id: string, from: number, to: number, weight: number): ReturnType<typeof createBarLink> =>
     createBarLink({
       id, from: { x: 0, y: from, z: 0 }, to: { x: 0, y: to, z: 0 }, radius: 0.05, material: "surface", mass: weight, centre: 0.5, gyration: 0.3,
@@ -173,7 +206,7 @@ function createPostRig(): IAutoMovieRig {
     sites: [{
       id: "sole", material: "surface",
       surface: { type: "patch", outline: [{ x: -0.1, z: -0.1 }, { x: 0.1, z: -0.1 }, { x: 0.1, z: 0.1 }, { x: -0.1, z: 0.1 }] },
-      on: { type: "link", id: "foot", frame: { position: { x: 0, y: -0.1, z: 0 }, rotation: turnBy("x", 180) } },
+      on: { type: "link", id: "foot", frame: { position: { x: 0, y: -0.1, z: soleZ }, rotation: turnBy("x", 180) } },
     }],
   };
 }

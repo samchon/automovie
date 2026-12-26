@@ -94,7 +94,7 @@ export function weighTargets(
       );
       const phase: IMassGroup.IPhase | undefined = before ?? behind;
       if (phase === undefined) continue;
-      const { from, to } = staging.bodies[body]!;
+      const { from, to, start } = staging.bodies[body]!;
       // Where the group ends within the life of its body, something else takes the root over.
       const isSame: boolean =
         before === undefined || behind === undefined
@@ -108,14 +108,25 @@ export function weighTargets(
       }
       // Nobody knows yet what another group that is moved with it gives or takes.
       if (isHeld(index, second)) continue;
-      const support: IAutoMovieStagingResult<IPlace | null> = supportAtRest(
+      const support: ReturnType<typeof supportAtRest> = supportAtRest(
         silent,
         movement.pieces,
         phase,
         second,
       );
       if (!support.success) return support;
-      if (support.value !== null) own.push(support.value);
+      if (support.value === null) continue;
+      // A stated start can already be accelerating towards a release. Forcing
+      // its mass over the contacts at rest would also move every held frame
+      // taken there. Use the same load and centre as the flight preview.
+      if (
+        before === undefined &&
+        start !== null &&
+        flights[index]!.length > 0 &&
+        support.value.reserve < -staging.staging.tolerance.distance
+      )
+        changed.set(second, [...(changed.get(second) ?? []), body]);
+      else own.push(support.value.place);
     }
     places.set(second, own);
   }
