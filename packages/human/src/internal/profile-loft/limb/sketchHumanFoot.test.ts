@@ -1,0 +1,36 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
+import { sketchHumanFoot } from "./sketchHumanFoot";
+
+/**
+ * Derived: the points of a sketch lie up to 2.2 mm apart on a toe and 9 mm on the foot. Between two of them the skin sags by
+ * the square of half that way over twice its radius, 0.1 mm on a tip of 8 mm and 0.2 on a sole of 50, so the lowest point
+ * stands up to that over the lowest skin.
+ */
+const SEEN: number = 0.2;
+
+test.each(Object.keys(HUMAN_TEST_PEOPLE) as (keyof typeof HUMAN_TEST_PEOPLE)[])(
+  "heel, ball and every toe of %s stand on the ground", (name): void => {
+    const { params } = HUMAN_TEST_PEOPLE[name];
+    const [joints, body] = [humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params)];
+    const { parts } = sketchHumanFoot(joints, body, { girdle: body.ankleCircumference / (2 * Math.PI) }, []);
+    const lowest = (rows: readonly (readonly AutoMovieVector3Tuple[])[]): number => Math.min(...rows.flat().map(([, y]) => y));
+    const { rows, places } = parts.foot!;
+    const heights: Record<string, number> = {
+      heel: lowest(rows.filter((_, i) => places![i]! < 0.4)),
+      ball: lowest(rows.filter((_, i) => places![i]! > 0.6)),
+      ...Object.fromEntries(Object.keys(HUMAN_TOE_FORMS).map((toe) => [toe, lowest(parts[toe]!.rows)])),
+      // A toe leaves the skin of the foot behind its first joint.
+      ...Object.fromEntries(Object.keys(HUMAN_TOE_FORMS).map((toe) =>
+        [`${toe}Tip`, lowest(parts[toe]!.rows.filter((_, i) => parts[toe]!.places![i]! > 1.2))])),
+    };
+    const told: string = Object.entries(heights).map(([part, height]) => `${part} ${height.toFixed(2)}`).join(", ");
+    assert.ok(Object.entries(heights).every(([part, height]) => part.endsWith("toe") ? height > -SEEN : Math.abs(height) < SEEN), told);
+  },
+);
