@@ -98,5 +98,21 @@ export namespace IAutoMovieGarmentStretchFit {
 
     /** Why the areas could not be measured, which are then zero, or `null`. */
     readonly reason: string | null;
+
+    /** The triangle of skin with the largest uncovered part. Absent where none is uncovered. */
+    readonly bare?: IBare;
+  }
+
+  /** Where skin is uncovered, and how the cloth lies there. */
+  export interface IBare {
+    /** Middle of the triangle, metres in the posed skin's frame. */
+    readonly at: IAutoMovieVector3;
+
+    /**
+     * Metres from there to the nearest cloth along the way out of the skin, negative
+     * inside of it. Less than the standoff it is too close, more too far. Within the
+     * standoff the cloth ends across the triangle. `null` where no cloth lies over it.
+     */
+    readonly gap: number | null;
   }
 }

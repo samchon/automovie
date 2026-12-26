@@ -1,0 +1,44 @@
+/**
+ * Read how far the nearest cloth lies from the middle of a triangle of skin, straight out of it.
+ *
+ * @param face Corners of the triangle, metres.
+ * @param cloths Corners of the triangles of the cloth, metres.
+ * @returns Metres, negative inside of the skin, or `null` where no cloth lies over the middle.
+ */
+export function readGarmentGap(
+  face: readonly number[], cloths: Iterable<readonly number[]>,
+): { readonly at: readonly [number, number, number]; readonly gap: number | null } {
+  const [[a, b, c], [d, e, f]]: number[][] = [side(face, 3), side(face, 6)] as [number[], number[]];
+  const way: number[] = [b! * f! - c! * e!, c! * d! - a! * f!, a! * e! - b! * d!];
+  const long: number = Math.sqrt(way[0]! * way[0]! + way[1]! * way[1]! + way[2]! * way[2]!);
+  const [x, y, z]: number[] = way.map((value) => value / long);
+  const at: [number, number, number] = [mean(face, 0), mean(face, 1), mean(face, 2)];
+  let gap: number | null = null;
+  for (const cloth of cloths) {
+    const [[ux, uy, uz], [vx, vy, vz]]: number[][] = [side(cloth, 3), side(cloth, 6)] as [number[], number[]];
+    // The way out meets the plane of the cloth inside of its triangle.
+    const [px, py, pz]: number[] = [y! * vz! - z! * vy!, z! * vx! - x! * vz!, x! * vy! - y! * vx!];
+    const turn: number = ux! * px! + uy! * py! + uz! * pz!;
+    if (turn === 0) continue;
+    const [sx, sy, sz]: number[] = at.map((value, k) => value - cloth[k]!);
+    const u: number = (sx! * px! + sy! * py! + sz! * pz!) / turn;
+    if (u < 0 || u > 1) continue;
+    const [qx, qy, qz]: number[] = [sy! * uz! - sz! * uy!, sz! * ux! - sx! * uz!, sx! * uy! - sy! * ux!];
+    const v: number = (x! * qx! + y! * qy! + z! * qz!) / turn;
+    if (v < 0 || u + v > 1) continue;
+    const met: number = (vx! * qx! + vy! * qy! + vz! * qz!) / turn;
+    if (Math.abs(met) <= FAR && (gap === null || Math.abs(met) < Math.abs(gap))) gap = met;
+  }
+  return { at, gap };
+}
+
+/** Own: cloth farther off lies on another side of the body, metres. */
+const FAR: number = 0.05;
+
+function side(face: readonly number[], corner: 3 | 6): number[] {
+  return [0, 1, 2].map((k) => face[corner + k]! - face[k]!);
+}
+
+function mean(face: readonly number[], axis: number): number {
+  return (face[axis]! + face[3 + axis]! + face[6 + axis]!) / 3;
+}

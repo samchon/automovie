@@ -48,8 +48,29 @@ test("coverage uses the actual draw buffers, accepts closed standoff and never d
   // Only the triangle above the halfway line lies outside the slab.
   assert.deepEqual(read(0.25, 0.75), {
     name: "front", success: false, required: 0.5, uncovered: 0.125, unresolved: 0, reason: null,
+    bare: { at: { x: 1 / 3, y: 1 / 3, z: 0 }, gap: null },
   });
   assert.equal(read(0, 0.5).uncovered, 0.375);
+});
+
+test.each([
+  // [height of the cloth, its end short of the skin's, gap told], metres
+  ["too close", 0.0004, 0, 0.0004],
+  ["inside of the skin", -0.0006, 0, -0.0006],
+  ["too far", 0.006, 0, 0.006],
+  ["not over it", 0.001, 0.02, null],
+] as const)("bare skin tells its place and that the cloth is %s", (_, height, early, expected): void => {
+  // Two triangles of skin 3 cm wide, of which the cloth over the second one is at fault.
+  const skin: number[] = [0, 0, 0, 0.03, 0, 0, 0, 0.03, 0, 0.04, 0, 0, 0.07, 0, 0, 0.04, 0.03, 0];
+  const cloth: number[] = [-0.01, -0.01, 0.001, 0.06, -0.01, 0.001, -0.01, 0.06, 0.001,
+    0.035 - early, -0.01, height, 0.1 - 4 * early, -0.01, height, 0.035 - early, 0.06 - early, height];
+  const { regions: [region] } = measureDressingCoverage({ ...wearer, positions: skin, indices: [0, 1, 2, 3, 4, 5] }, skin,
+    [{ ...layer, indices: [0, 1, 2, 3, 4, 5] }], [cloth], { ...coverage, standoff: { minimum: 0.0005, maximum: 0.005 } });
+  assert.equal(region!.success, false);
+  const { at, gap } = region!.bare!;
+  assert.ok(Math.abs(at.x - 0.05) < 1e-12 && Math.abs(at.y - 0.01) < 1e-12 && at.z === 0, JSON.stringify(at));
+  if (expected === null) assert.equal(gap, null);
+  else assert.ok(Math.abs(gap! - expected) < 1e-12, `${gap}`);
 });
 
 test("coverage follows neutral material bounds and measures area on the posed skin", (): void => {

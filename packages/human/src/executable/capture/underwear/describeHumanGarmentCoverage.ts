@@ -12,8 +12,13 @@ export function describeHumanGarmentCoverage(
 ): string {
   if (!regions.length && !findings.length) return "no required region";
   return [...findings, ...regions.filter(({ success }) => !success).map(
-    ({ name, required, uncovered, unresolved, reason }) => `${name}: ${
+    ({ name, required, uncovered, unresolved, reason, bare }) => `${name}: ${
       reason ?? `${uncovered.toPrecision(6)} uncovered and ${unresolved.toPrecision(6)} unresolved of ${
-        required.toPrecision(6)} m^2`}`,
+        required.toPrecision(6)} m^2${bare ? `, the largest ${describeBare(bare)}` : ""}`}`,
   )].join("; ");
+}
+
+function describeBare({ at: { x, y, z }, gap }: IAutoMovieGarmentStretchFit.IBare): string {
+  return `at (${[x, y, z].map((value) => value.toFixed(3)).join(", ")}) with ${
+    gap === null ? "no cloth over it" : `cloth at ${(1000 * gap).toFixed(2)} mm`}`;
 }

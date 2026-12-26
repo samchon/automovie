@@ -16,6 +16,7 @@ import { garmentProjectionGrid } from "./garmentProjectionGrid";
 import { garmentRegionPlanes } from "./garmentRegionPlanes";
 import { prepareGarmentBounds } from "./prepareGarmentBounds";
 import { prepareHollowDepth } from "./prepareHollowDepth";
+import { readGarmentGap } from "./readGarmentGap";
 
 /**
  * Prepare a binding-owned coverage reader that clips neutral triangles into
@@ -185,6 +186,7 @@ export function prepareDressingCoverage(
       let required: number = 0;
       let uncovered: number = 0;
       let unresolved: number = 0;
+      let worst: { readonly face: number[]; readonly amount: number } | undefined;
       if (!ready) prepareNeutral();
       for (const entry of entries) {
         if (entry.type === "invalid") return refuse(entry.reason);
@@ -261,6 +263,7 @@ export function prepareDressingCoverage(
               }
           }
         }
+        const before: number = uncovered;
         for (const patch of patches) {
           for (const projection of pending) {
             const uncertain: GarmentCoverageMask = patch.take(
@@ -279,6 +282,7 @@ export function prepareDressingCoverage(
             uncovered += amount;
           }
         }
+        if (uncovered - before > (worst?.amount ?? 0)) worst = { face, amount: uncovered - before };
       }
       // Detects arithmetic overflow in the integrated required area.
       if (required <= 0 || required === Infinity)
@@ -290,7 +294,16 @@ export function prepareDressingCoverage(
         uncovered,
         unresolved,
         reason: null,
+        ...(worst && { bare: tellBare(worst.face, eligible) }),
       };
+    }
+    /** Where the skin is uncovered, and the nearest of the cloths that should cover it. */
+    function tellBare(face: readonly number[], eligible: readonly number[]): IAutoMovieGarmentStretchFit.IBare {
+      const { at: [x, y, z], gap } = readGarmentGap(face, eligible.flatMap((layer) => {
+        const { indices: corners } = layers[layer]!;
+        return Array.from({ length: corners.length / 3 }, (_, i) => triangle(buffers[layer]!, corners, 3 * i));
+      }));
+      return { at: { x, y, z }, gap };
     }
     const measured: IAutoMovieGarmentStretchFit.IRegion[] = regions.map(measure);
     return {
