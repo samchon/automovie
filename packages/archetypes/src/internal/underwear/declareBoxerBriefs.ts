@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentLimit,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
@@ -14,7 +17,8 @@ import { underwearCut } from "./underwearCut";
 type Piece = IAutoMovieGarmentDeclaration.IPiece;
 type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
 
-const SIDES = ["left", "right"] as const;
+type Side = "left" | "right";
+const SIDES: readonly Side[] = ["left", "right"];
 
 /**
  * Boxer briefs of a front, a back, and a side and an inset on each leg, with the
@@ -31,21 +35,33 @@ export function declareBoxerBriefs(
   const { measures } = params;
   const cut: Underwear.IBoxerBriefsCut = underwearCut(params, "boxerBriefs");
   const block: Underwear.IBoxerBriefsBlock = underwearBlock(params, "boxerBriefs");
+  // The inset and back keep one cut. Fit the outer panel twice only when
+  // the two legs have separate measures.
+  const { thighs }: Underwear.IMeasures = measures;
+  const separate: boolean = thighs?.left !== thighs?.right;
+  const flanks: readonly Side[] = separate ? SIDES : ["left"];
+  function turn(side: Side): string {
+    return separate ? `${side}.turn` : "side.turn";
+  }
   return {
     figures: figures(measures, cut, block),
-    pieces: SIDES.flatMap((side) => pieces(params, cut, block, side)),
+    pieces: SIDES.flatMap((side: Side): Piece[] => pieces(params, cut, block, side, turn(side))),
     // The source meets two circles for both leg corners and steps the front's tusk
     // until it fits the inset.
     unknowns: [
       { id: "back.turn", above: -90, below: 90 },
-      { id: "side.turn", above: -90, below: 90 },
+      ...flanks.map((side: Side): IAutoMovieGarmentDeclaration.IUnknown => ({
+        id: turn(side), above: -90, below: 90,
+      })),
       // The seam is shorter than both sides of the corner it rounds.
       { id: "inset.tip", from: "gusset", below: "tipMost" },
       { id: "front.tusk", above: "tuskLeast", below: "tuskMost" },
     ],
     solve: [
       fit("back.turn", "left.back", "hem", "legBack"),
-      fit("side.turn", "left.side", "hem", "legSide"),
+      ...flanks.map((side: Side): IAutoMovieGarmentDeclaration.IFitting => fit(
+        turn(side), `${side}.side`, "hem", thighs ? `${side}.legSide` : "legSide",
+      )),
       fit("inset.tip", "left.inset", "gusset", {
         runs: [{ piece: "left.back", run: "crotch" }],
         plus: "tipShort",
@@ -120,6 +136,12 @@ export function declareBoxerBriefs(
         ["hips", "seat", "upperLeg", "waistToHips"],
         { above: 0, reason: "a measure is positive" },
       ),
+      ...(measures.thighs ? SIDES.map((side: Side): IAutoMovieGarmentLimit => ({
+        path: `measures.thighs.${side}`,
+        value: of({ [`${side}.legSide`]: 1 }),
+        above: 0,
+        reason: "the inset and back must leave cloth for the outer panel",
+      })) : []),
       {
         path: "measures.waistToUpperLeg",
         value: of({ hipLevel: 1 }, measures.waistToUpperLeg),
@@ -142,7 +164,7 @@ export function declareBoxerBriefs(
   };
 }
 
-/** One figure is sought until a run of the left leg has its length. */
+/** One figure is sought until a run has its length. */
 function fit(
   unknown: string,
   piece: string,
@@ -167,6 +189,7 @@ function figures(
   block: Underwear.IBoxerBriefsBlock,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { leg, inset, tusk } = block;
+  const { thighs }: Underwear.IMeasures = measures;
   return [
     { id: "measures.hips", value: sectionGirth(measures.hips) },
     { id: "measures.seat", value: sectionGirth(measures.seat) },
@@ -215,7 +238,19 @@ function figures(
     { id: "girth", value: { type: "product", values: [-1, "slimmest", cut.hips] } },
     { id: "thigh", value: { type: "product", values: ["measures.upperLeg", cut.leg] } },
     { id: "legBack", value: { type: "product", values: ["thigh", leg.back] } },
-    { id: "legSide", value: { type: "product", values: ["thigh", 1 - leg.inset - leg.back] } },
+    ...(thighs
+      ? SIDES.map((side: Side): IAutoMovieGarmentDeclaration.IFigure => ({
+          id: `${side}.legSide`,
+          value: {
+            type: "sum",
+            values: [
+              { type: "product", values: [sectionGirth(thighs[side]), cut.leg] },
+              { type: "product", values: [-1, "legBack"] },
+              { type: "product", values: [-1, "thigh", leg.inset] },
+            ],
+          },
+        }))
+      : [{ id: "legSide", value: { type: "product" as const, values: ["thigh", 1 - leg.inset - leg.back] } }]),
     {
       id: "tipMost",
       value: { type: "product", values: ["gusset", 1 + cut.hips / 2] },
@@ -231,7 +266,8 @@ function pieces(
   params: Underwear.IBlockDraft,
   cut: Underwear.IBoxerBriefsCut,
   block: Underwear.IBoxerBriefsBlock,
-  side: "left" | "right",
+  side: Side,
+  turn: string,
 ): Piece[] {
   const { segments, allowance } = params;
   const { lift, curve, hips, leg, inset } = block;
@@ -255,6 +291,17 @@ function pieces(
   const raised: Coordinate = of({ height: -1, "front.tusk": 1 });
   const lifted = (share: number): Coordinate => of({ height: rise + share });
   const shared = { grain: { x: 0, y: 1 } };
+  const around: string | undefined = params.rings?.[`${side}Leg`];
+  const ring: Pick<IAutoMovieGarmentDeclaration.IPlacement, "around"> = around === undefined ? {} : { around };
+  // A single moving corner cannot reach a narrow hem. For individual thighs
+  // centre the hem with equal side lengths before the waistband lifts.
+  const origin: IAutoMovieGarmentDeclaration.IPoint = { x: 0, y: 0 };
+  const frontLeg: IAutoMovieGarmentDeclaration.IPoint = params.measures.thighs
+    ? {
+        x: { ...share("x", origin, "leg", -1), plus: { girth: flank } },
+        y: share("y", origin, "leg", 1),
+      }
+    : { x: of({ girth: flank }), y: foot };
   const bent = { segments, allowance };
   const hem = { id: "hem", opening: `${side}.leg`, ...bent };
   const waist = { id: "waist", opening: "waist", ...bent };
@@ -266,6 +313,7 @@ function pieces(
       id: `${side}.back`,
       mirror: isLeft,
       placement: {
+        ...ring,
         translation: {
           x: out * GARMENT_STAND.middle,
           y: level,
@@ -320,6 +368,7 @@ function pieces(
       mirror: isLeft,
       // Flat beside the front, its front edge inward.
       placement: {
+        ...ring,
         pivot: { x: of({ girth: flank }), y: 0 },
         translation: {
           x: of(
@@ -335,13 +384,13 @@ function pieces(
           type: "shift",
           id: "leg",
           from: { x: 0, y: top },
-          degrees: of({ "side.turn": 1 }, -90),
+          degrees: of({ [turn]: 1 }, -90),
           length: long,
         },
       ],
       runs: [
         { ...hem, from: "leg" },
-        { id: "front", from: { x: of({ girth: flank }), y: foot }, allowance },
+        { id: "front", from: frontLeg, allowance },
         {
           ...waist,
           from: { x: of({ girth: flank }), y: lifted(lift.front) },
@@ -354,6 +403,7 @@ function pieces(
       id: `${side}.front`,
       mirror: !isLeft,
       placement: {
+        ...ring,
         translation: {
           x: out * GARMENT_STAND.middle,
           y: level,
@@ -399,6 +449,7 @@ function pieces(
       mirror: isLeft,
       // Flat before the front, its point beside the front's.
       placement: {
+        ...ring,
         pivot: { x: share("x", { x: 0, y: 0 }, "tip", 1), y: 0 },
         translation: {
           x: of({ gusset: out * tusk }, out * GARMENT_STAND.middle),

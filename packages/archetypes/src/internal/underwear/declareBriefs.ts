@@ -143,6 +143,7 @@ function piece(
 ): IAutoMovieGarmentDeclaration.IPiece {
   const { segments, allowance } = params;
   const isFront: boolean = face === "front";
+  const around: string | undefined = params.rings?.[`${side}Leg`];
   const curve = { segments, allowance };
   const leg = { opening: `${side}.leg`, ...curve };
   return {
@@ -150,6 +151,7 @@ function piece(
     grain: { x: 0, y: 1 },
     mirror: (side === "left") !== isFront,
     placement: {
+      ...(around !== undefined && { around }),
       translation: {
         x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
         y: 0,

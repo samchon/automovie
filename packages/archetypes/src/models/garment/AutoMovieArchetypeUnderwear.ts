@@ -16,6 +16,22 @@ import type { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment
 
 /** Opaque knitted garments next to the skin: a bra, briefs and boxer briefs. */
 export namespace AutoMovieArchetypeUnderwear {
+  /** Girth in metres or the name of the wearer's section on each side. */
+  export interface IThighs {
+    readonly left: number | string;
+    readonly right: number | string;
+  }
+
+  /** Names in the wearer's `rings` for placing panels before sewing. */
+  export interface IRings {
+    /** Support the bra and its band together. */
+    readonly trunk?: string;
+    /** Support the left pieces of either lower garment. */
+    readonly leftLeg?: string;
+    /** Support the right pieces of either lower garment. */
+    readonly rightLeg?: string;
+  }
+
   /** Use section names for wearer girths or metres for an independent draft. */
   export interface IMeasures {
     /** Girth of the waist. */
@@ -27,10 +43,17 @@ export namespace AutoMovieArchetypeUnderwear {
     /** Fullest girth of the seat. */
     readonly seat: number | string;
 
-    /** Girth of the thigh just below the crotch. */
+    /** Girth of the thigh just below the crotch, shared by both legs unless `thighs` is given. */
     readonly upperLeg: number;
 
-    /** Fullest girth of the chest. */
+    /**
+     * Individual thigh girths or wearer sections for boxer briefs. The inset
+     * and back keep the common `upperLeg` cut. Each side panel takes the
+     * remaining width of its leg, leaving the crotch and waist unchanged.
+     */
+    readonly thighs?: IThighs;
+
+    /** Fullest girth of the chest. A named section keeps all four arcs. */
     readonly chest: number | string;
 
     /** Girth of the neck. */
@@ -283,6 +306,12 @@ export namespace AutoMovieArchetypeUnderwear {
   /** The measures, the cloth and the resolution of a set. */
   export interface IParams {
     readonly measures: IMeasures;
+
+    /**
+     * Rings on the wearer for placing the panels and bands before sewing.
+     * An omitted ring leaves its panels flat.
+     */
+    readonly rings?: IRings;
 
     /**
      * Close sports cut with negative torso ease, a raised armhole
