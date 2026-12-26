@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryHarmonicFieldOperations,
   AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryModelValidationOperations as Validation,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform as RigidTransform,
   AutoMovieGeometryRigPoseOperations as RigPose,
@@ -12,6 +13,7 @@ import { nclose } from "@automovie/config";
 
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstraintError,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionRealization,
   IAutoMovieMeshMorphTarget,
@@ -19,6 +21,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieRigPose,
+  IAutoMovieSkinRig,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -138,18 +141,22 @@ function syntheticLids(eye: IEye = EYES.middle): {
 }
 
 /** The rig of a skin that has these lids, with the channels of its shapes. */
-function skinOf(
+function rigOf(
   { skeleton, jointAxes, restFrames }: IHumanDerivedSkinRig,
   { helpers, expressionJoints }: IHumanLidRig,
   channels: readonly string[] = [],
-): IHumanSkinPoser {
-  return prepareHumanSkinPoser(stateHumanSkinRig({
+): IAutoMovieSkinRig {
+  return stateHumanSkinRig({
     skeleton: { ...skeleton, helpers, floors: [] },
     jointAxes,
     restFrames,
     expressionJoints: [...expressionJoints, ...humanGazeJoints()],
     channels,
-  }));
+  });
+}
+
+function skinOf(...parts: Parameters<typeof rigOf>): IHumanSkinPoser {
+  return prepareHumanSkinPoser(rigOf(...parts));
 }
 
 /** An eye turned by its clinical angles, degrees. */
@@ -1622,6 +1629,15 @@ describe("deriveHumanLidRig", (): void => {
                     `${side.eye} blink closes ${closing}, contact ${side.contact}`,
                   );
               }
+  });
+
+  test("the lids and the gaze make a rig that a model may state", (): void => {
+    const { rig, lids } = syntheticLids();
+    const report: ReturnType<typeof Validation.validateModel> = Validation.validateModel({ model: {
+      id: "lids", name: null, origin: "generated", parts: [], rig: rigOf(rig, lids), body: null, materials: [], asset: null,
+    } });
+    const errors: readonly IAutoMovieConstraintError[] = report.success ? [] : report.errors;
+    assert.deepEqual(errors.filter(({ path }) => path.startsWith("$input.rig")).map(({ path, reason }) => `${path}: ${reason}`), []);
   });
 
   test.each(Object.entries(EYES))("a widened eye gives way as it blinks, %s eye", (_size, eye): void => {
