@@ -95,7 +95,6 @@ test("the loads of a scene are prepared once, when first asked, and answer for i
     const asked: string[] = [];
     let open: boolean = true;
     const request = { staging: {
-      compile: () => ({ success: true, value: { motion: moving(), report: { statements: [] } } }),
       loads: ({ second, side }: IAutoMovieCompilerStaging.ILoadRequest) => {
         asked.push("loads");
         return open ? { ...beside, value: borne(second, side) } : stale;
@@ -109,7 +108,8 @@ test("the loads of a scene are prepared once, when first asked, and answer for i
     } } as unknown as Parameters<typeof prepareStagedScene>[0];
     const scene: ReturnType<typeof prepareStagedScene> = prepareStagedScene(request, { shot, staging: {
       selection: { target: "staging", id: "yard" }, tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 },
-      replaces: new Map(), grounds: new Set(),
+      replaces: new Map(), grounds: new Set(), asked: { staging: "yard" },
+      compiled: { motion: moving(), report: { statements: [] } } as unknown as IBinding.IPlayed["compiled"],
     } }, frameInputs(shot), [], null);
     assert.ok(scene.success);
     scene.value.read(1);

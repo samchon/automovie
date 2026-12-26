@@ -24,7 +24,7 @@ import { projectStaging } from "./projectStaging";
 export function projectShot(
   context: IAutoMovieCompilerQueryContext,
   selection: IAutoMovieCompilerSelection<"shot">,
-): IAutoMovieResult<Omit<IBinding, "range">, IAutoMovieCompilerRegistry.IRelative<"edit">, Omit<IBinding, "range"> | null> {
+): IAutoMovieResult<IBinding.IProjected, IAutoMovieCompilerRegistry.IRelative<"edit">, IBinding.IProjected | null> {
   type IMissing = IAutoMovieCompilerRegistry.IRelative<"edit">;
   function missing(target: IAutoMovieCompilerSelection<"shot" | "scene" | "staging" | "environment">,
     segments: readonly string[], instead: string = ""): IMissing {
@@ -97,7 +97,7 @@ export function projectShot(
     missing,
   );
   errors.push(...earlier.errors);
-  const value: Omit<IBinding, "range"> = {
+  const value: IBinding.IProjected = {
     selection,
     scene,
     sceneName: stage.field("name")!.value,

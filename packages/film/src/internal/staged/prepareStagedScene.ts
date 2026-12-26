@@ -2,7 +2,6 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
-  IAutoMovieCompilerStaging,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieFrameReference,
@@ -21,7 +20,6 @@ import type { ICameraSample } from "../camera/ICameraSample";
 import { focusMarks } from "../camera/focusMarks";
 import type { frameInputs } from "../camera/frameInputs";
 import type { IFindings } from "../diagnostics/IFindings";
-import { causedFinding } from "../diagnostics/causedFinding";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
@@ -32,12 +30,13 @@ import type { IStagedScene } from "./IStagedScene";
 import { prepareCameraLinks } from "./prepareCameraLinks";
 
 /**
- * Compile the staging of a scene and follow every frame that a shot names in it.
+ * Play the compiled staging of a scene and follow every frame that a shot names in it.
  *
  * All names are looked up here, so that no instant searches for one. Every name
  * that does not exist is reported at once, where the author wrote it, and the
  * scene goes on without it. A motion that is not all as declared is played: the
- * binding of the shot has told what differs. Null remains where there is no motion.
+ * binding of the shot has told what differs. Null remains where the motion cannot
+ * be played.
  *
  * @param placements What stands in the environment of the scene.
  * @param room Metres that the camera keeps free around itself, and what stands still
@@ -45,22 +44,15 @@ import { prepareCameraLinks } from "./prepareCameraLinks";
  */
 export function prepareStagedScene(
   request: Pick<IAutoMovieCompilerRequest, "staging">,
-  { shot, staging }: { readonly shot: IBinding["shot"]; readonly staging: IBinding.IStaging },
+  { shot, staging }: { readonly shot: IBinding["shot"]; readonly staging: IBinding.IPlayed },
   inputs: Pick<ReturnType<typeof frameInputs>, "frames" | "regions">,
   placements: readonly IAutoMovieEnvironment.IPlacement[],
   room: { readonly radius: number; readonly world: IAutoMovieEnvironmentCollisionWorld | null } | null,
 ): IFilmResult<IStagedScene, IStagedScene | null> {
-  const { selection, tolerance, replaces, grounds, continues } = staging;
-  const played: IAutoMovieCompilerStaging.IRequest = { staging: selection, ...(continues && { continues }) };
-  const compiled: ReturnType<typeof request.staging.compile> =
-    request.staging.compile(played);
-  if (!compiled.value) return { success: false, value: null, errors: (compiled.success ? [] : compiled.errors).map((
-    cause,
-  ) =>
-    causedFinding("film.prepare", cause.kind === "stale" ? "stale" : "service", ["scene", "staging"], selection.id, cause)) };
-  const { report } = compiled.value;
+  const { tolerance, replaces, grounds, asked: played, compiled } = staging;
+  const { report } = compiled;
   // A shot can name and show links that the solve did without, because they only follow.
-  const motion: IAutoMovieStagedMotion = AutoMovieKinematicsMotionPlaying.whole({ motion: compiled.value.motion });
+  const motion: IAutoMovieStagedMotion = AutoMovieKinematicsMotionPlaying.whole({ motion: compiled.motion });
 
   // The place of each asked frame in the shot, by the object that states it.
   const places: Map<object, readonly (string | number)[]> = new Map();

@@ -21,8 +21,10 @@ import type { IBinding } from "./IBinding";
 import type { IBoundEdit } from "./IBoundEdit";
 import type { IFilmResult } from "./IFilmResult";
 import { bindShot } from "./bindShot";
+import { compileScenes } from "./compileScenes";
 import { eachOwner } from "./eachOwner";
 import { findScope } from "./findScope";
+import { readShot } from "./readShot";
 
 /**
  * Bind every shot of a sequence and lay the sequence on the clock of the film.
@@ -79,6 +81,9 @@ export function bindEdit(
   const bindings: Map<string, IBinding> = new Map();
   const ranges: Map<string, ISourceRange | null> = new Map();
   const failures: Map<number, IAutoMovieResult.IFailure<null, IFilmFinding>> = new Map();
+  const reads: readonly ReturnType<typeof readShot>[] = selected.map((shot) => readShot(request, shot));
+  const scenes: ReturnType<typeof compileScenes> = compileScenes(request, reads.map(({ value }) => value));
+  const bounds: readonly ReturnType<typeof bindShot>[] = reads.map((read, i) => bindShot(read, scenes[i]!));
   let next: number = 0;
   /** The layout plays the first of a repeated id and leaves the others out. */
   function keep(id: string, binding: IBinding | null): void {
@@ -88,10 +93,7 @@ export function bindEdit(
   }
   for (const [index, entry] of sequence.entries.entries()) {
     if (entry.type !== "play") continue;
-    const bound: ReturnType<typeof bindShot> = bindShot(
-      request,
-      selected[next++]!,
-    );
+    const bound: ReturnType<typeof bindShot> = bounds[next++]!;
     const { value, warnings } = bound;
     if (!bound.success && !value)
       failures.set(index, { success: false, value, errors: bound.errors, ...(warnings ? { warnings } : {}) });
@@ -102,7 +104,7 @@ export function bindEdit(
     const [j, clip] of
     layer.clips.entries()
   )
-    keep(clip.id, gather(found, bindShot(request, selected[next++]!), ["layers", i, "clips", j]));
+    keep(clip.id, gather(found, bounds[next++]!, ["layers", i, "clips", j]));
   const edit: IEdit | null = gather(
     found,
     layoutEdit(sequence, ranges, failures),

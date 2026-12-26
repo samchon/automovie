@@ -149,6 +149,7 @@ test("prepareProduction populates ProductionReader.cuts across a hard cut in the
         tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 },
         replaces: new Map(),
         grounds: new Set(),
+        compiled: { motion, report: { statements: [] } },
       },
       shot: {
         id,
@@ -189,11 +190,7 @@ test("prepareProduction populates ProductionReader.cuts across a hard cut in the
     } as unknown as IBinding;
   }
 
-  const request: IAutoMovieCompilerRequest = {
-    staging: {
-      compile: () => ({ success: true, value: { motion, report: { statements: [] } } }),
-    },
-  } as unknown as IAutoMovieCompilerRequest;
+  const request: IAutoMovieCompilerRequest = {} as IAutoMovieCompilerRequest;
   const queries: ReturnType<typeof filmQueries> = {
     projection: (_req: unknown, lens: Parameters<typeof projection>[0]) => ({
       success: true,

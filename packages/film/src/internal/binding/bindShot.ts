@@ -1,14 +1,7 @@
 import type {
-  AutoMovieFilmFindingKind,
-  IAutoMovieCompilerQueryContext,
-  IAutoMovieCompilerRequest,
-  IAutoMovieCompilerSelection,
-  IAutoMovieFilmShotKey,
   IAutoMovieMotionInterval,
-  IAutoMovieShot,
   IAutoMovieStagedBody,
   IAutoMovieStagingCompilation,
-  IAutoMovieStagingContinuation,
 } from "@automovie/interface";
 
 import type { IFindings } from "../diagnostics/IFindings";
@@ -25,50 +18,37 @@ import { absentSpans } from "../staged/absentSpans";
 import { namedBodies } from "../staged/namedBodies";
 import { stagedBound } from "../staged/stagedBound";
 import type { IBinding } from "./IBinding";
+import type { ICompiledScene } from "./ICompiledScene";
 import type { IFilmResult } from "./IFilmResult";
-import { continueScene } from "./continueScene";
-import { projectShot } from "./projectShot";
+import { gatherEarlier } from "./gatherEarlier";
 import { resolveBound } from "./resolveBound";
 
 /**
- * Read a shot with its scene, and find its source on the clock of the staging.
+ * Join a shot with its compiled scene, and find its source on the clock of the staging.
  *
  * What the shot states wrongly is replaced by the nearest that can be drawn, or
  * left out, and told. Null remains where nothing plays, or where no length of the
  * shot can be found.
+ *
+ * @param read The declared shot, with what is wrong with it.
+ * @param scene The scene of the shot. Null where the shot is.
  */
 export function bindShot(
-  request: IAutoMovieCompilerRequest,
-  input: string | IAutoMovieFilmShotKey | IAutoMovieShot | IAutoMovieCompilerSelection<"shot">,
+  read: IFilmResult<IBinding.IProjected, IBinding.IProjected | null>,
+  scene: ICompiledScene | null,
 ): IFilmResult<IBinding, IBinding | null> {
-  type IProjected = Omit<IBinding, "range">;
   type IPath = readonly (string | number)[];
-  const selection: IAutoMovieCompilerSelection<"shot"> = typeof input === "string"
-    ? { target: "shot", id: input }
-    : "target" in input
-      ? input
-      : input.type === "shot"
-        ? { target: "shot", id: input.id }
-        : { target: "shot", id: input.shotId, scope: input.scope ?? [] };
   const found: IFindings = { errors: [], warnings: [] };
-  const projected: IProjected | null = gather(
-    found,
-    request.run<IProjected, AutoMovieFilmFindingKind, IProjected | null>(
-      { selection },
-      (context: IAutoMovieCompilerQueryContext) =>
-        projectShot(context, selection),
-    ),
-  );
-  if (!projected) return conclude<IBinding | null>(null, found);
+  const projected: IBinding.IProjected | null = gather(found, read);
+  if (!projected || !scene) return conclude<IBinding | null>(null, found);
   const { staging, shot } = projected;
-  const continues: IAutoMovieStagingContinuation | null = projected.before.length
-    ? gather(found, continueScene(request, projected.before))
-    : null;
+  const { asked } = scene;
+  gatherEarlier(found, scene);
   const result: IAutoMovieStagingCompilation | null = gatherCauses(
     found,
     "film.bind",
     { segments: ["scene", "staging"], value: staging.selection.id },
-    request.staging.compile({ staging: staging.selection, ...(continues && { continues }) }),
+    scene.result,
   );
   if (!result) return conclude<IBinding | null>(null, found);
   const compiled: IAutoMovieStagingCompilation = result;
@@ -248,7 +228,7 @@ export function bindShot(
   return conclude<IBinding | null>(
     {
       ...projected,
-      staging: { ...staging, ...(continues && { continues }) },
+      staging: { ...staging, asked, compiled },
       shot: { ...shot, subjects, solve, clearance, editorialMarkers: markers },
       range: { start, end, events, markers },
     },

@@ -26,10 +26,9 @@ export function prepareTestScene(motion: IAutoMovieStagedMotion, options: {
     id: "shot", subjects, events, focus: { type: "distance", metres: 4 }, clearance: { type: "refuse", radius: 0 },
     placement: { type: "fixed", frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
   } as unknown as IBinding["shot"];
-  const request: Parameters<typeof prepareStagedScene>[0] = {
-    staging: { compile: () => ({ success: true, value: { motion, report: { statements: [] } } }) },
-  } as unknown as Parameters<typeof prepareStagedScene>[0];
-  return prepareStagedScene(request,
-    { shot, staging: { selection: { target: "staging", id: "yard" }, tolerance, replaces, grounds: new Set() } },
+  const selection: IBinding.IStaging["selection"] = { target: "staging", id: "yard" };
+  const staging: IBinding.IPlayed = { selection, tolerance, replaces, grounds: new Set(),
+    asked: { staging: selection }, compiled: { motion, report: { statements: [] } } as unknown as IBinding.IPlayed["compiled"] };
+  return prepareStagedScene({} as Parameters<typeof prepareStagedScene>[0], { shot, staging },
     frameInputs(shot), placements as readonly IAutoMovieEnvironment.IPlacement[], radius === undefined ? null : { radius, world });
 }

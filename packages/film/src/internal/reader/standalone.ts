@@ -6,7 +6,9 @@ import type {
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
 import { bindShot } from "../binding/bindShot";
+import { compileScenes } from "../binding/compileScenes";
 import type { filmQueries } from "../binding/filmQueries";
+import { readShot } from "../binding/readShot";
 import type { IFindings } from "../diagnostics/IFindings";
 import { conclude } from "../diagnostics/conclude";
 import { gather } from "../diagnostics/gather";
@@ -26,7 +28,9 @@ export function standalone(
     ? request.with(input)
     : request;
   const found: IFindings = { errors: [], warnings: [] };
-  const bound: IBinding | null = gather(found, bindShot(local, input));
+  const read: ReturnType<typeof readShot> = readShot(local, input);
+  const [scene]: ReturnType<typeof compileScenes> = compileScenes(local, [read.value]);
+  const bound: IBinding | null = gather(found, bindShot(read, scene!));
   if (!bound) return conclude<IShotReader | null>(null, found);
   const { range, shot } = bound;
   const interval: readonly [number, number] = [
