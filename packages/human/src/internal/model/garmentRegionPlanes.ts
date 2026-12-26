@@ -2,52 +2,28 @@ import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentCoverage,
   IAutoMovieGarmentWearer,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareGarmentBounds } from "./prepareGarmentBounds";
+
 /**
- * The bounds of a part as signed values at the corners of one neutral face.
- *
- * For joint sums `a` of `n` joints and `b` of `m` joints, the way between the
- * two places is `D / nm` with `D = nb - ma`. A corner `p` lies beyond a share
- * `s` of it when `m (np - a) D - s D²` is not negative. On one grid of
- * integers this needs no division, so neighbouring faces agree exactly.
- *
- * @returns Nothing where a joint is missing or two places coincide.
+ * Evaluate each joint plane at all three corners of a neutral triangle.
+ * The last grid entry represents one metre. Its positive scale multiplies
+ * the entire affine form, so each homogeneous cut stays exact.
  */
 export function garmentRegionPlanes(
   joints: IAutoMovieGarmentWearer["joints"],
   skin: readonly number[],
   part: IAutoMovieGarmentCoverage.IPart,
+  bounds: ReturnType<typeof prepareGarmentBounds> = prepareGarmentBounds(joints, part),
+  grid: readonly bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([...skin, 1]),
 ): Point[] | null {
-  if (!part.bounds.length) return null;
+  if (bounds === null) return null;
   const planes: Point[] = [];
-  for (const { type, from, to, share } of part.bounds) {
-    const places: (IAutoMovieVector3 | undefined)[] = [...from, ...to].map(
-      (name) => joints[name],
-    );
-    if (!from.length || !to.length || places.includes(undefined)) return null;
-    const grid: bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid(
-      [...skin, ...places.flatMap((p): number[] => [p!.x, p!.y, p!.z]), share, 1],
-    );
-    const n: bigint = BigInt(from.length);
-    const m: bigint = BigInt(to.length);
-    const unit: bigint = grid[grid.length - 1]!;
-    const wanted: bigint = grid[grid.length - 2]!;
-    const start: bigint[] = [0n, 0n, 0n];
-    const end: bigint[] = [0n, 0n, 0n];
-    for (let i: number = 0; i < places.length; ++i)
-      for (let axis: number = 0; axis < 3; ++axis)
-        (i < from.length ? start : end)[axis]! += grid[9 + 3 * i + axis]!;
-    const way: bigint[] = start.map((a, axis) => n * end[axis]! - m * a);
-    const square: bigint = way.reduce((sum, d) => sum + d * d, 0n);
-    if (!square) return null;
-    const sign: bigint = type === "beyond" ? 1n : -1n;
+  for (const [x, y, z, offset] of bounds) {
+    const constant: bigint = offset * grid[9]!;
     function corner(i: number): bigint {
-      let along: bigint = 0n;
-      for (let axis: number = 0; axis < 3; ++axis)
-        along += (n * grid[i + axis]! - start[axis]!) * way[axis]!;
-      return sign * (m * along * unit - wanted * square);
+      return x * grid[i]! + y * grid[i + 1]! + z * grid[i + 2]! + constant;
     }
     planes.push([corner(0), corner(3), corner(6)]);
   }

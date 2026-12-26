@@ -22,3 +22,28 @@ test("two projected panels leave the same narrow slit in either order", (): void
     assert.ok(Math.abs(mask.fraction() - 0.00000009999999) < Number.EPSILON);
   }
 });
+
+test("one exact half-space decision suffices even after clipping across a corner", (): void => {
+  const mask: GarmentCoverageMask = new GarmentCoverageMask();
+  const edge: [bigint, bigint, bigint] = [1n, -1n, 1n];
+  const wedge = mask.take([edge]);
+  edge.fill(0n);
+  const before = wedge.clone();
+  const half = wedge.take([[1n, -1n, -1n]]);
+  assert.equal(half.fraction(), 0.25);
+  assert.equal(wedge.fraction(), 0.5);
+  const mirrored = wedge.take([[0n, 1n, -1n]]);
+  assert.equal(mirrored.fraction() + wedge.fraction(), 0.5);
+  assert.equal(before.fraction(), 0.75);
+  let reads: number = 0;
+  const all: [bigint, bigint, bigint] = new Proxy<[bigint, bigint, bigint]>([0n, 1n, 0n], {
+    get(target, key, receiver) {
+      if (key === "0" || key === "1" || key === "2") ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const claimed = before.take([all]);
+  assert.ok(before.empty());
+  assert.equal(claimed.fraction(), 0.75);
+  assert.equal(reads, 3);
+});

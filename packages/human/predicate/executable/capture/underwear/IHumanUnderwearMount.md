@@ -14,7 +14,7 @@ Unproven. This member of `IHumanUnderwearMount` is a declaration without computa
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. This member of `IHumanUnderwearMount` is a declaration without computation; it is judged by `prepareHumanUnderwearMount` (`src/executable/capture/underwear/prepareHumanUnderwearMount.ts`), which implements it. `src/executable/capture/prepareHumanDrawSource.ts:18` keeps a `WeakMap`. The code it imports calls host math that is not exactly rounded at `src/internal/garment-wearer/measureGarmentWearer.ts:302` (`Math.hypot`), `src/internal/garment-wearer/measureGarmentWearer.ts:309` (`Math.atan2`), `src/internal/garment-wearer/measureGarmentWearer.ts:386` (`Math.hypot`) and 5 further places. Repair: replace it with a plain map owned by the call; take these from `AutoMovieGeometryMath`.
+`prepareHumanUnderwearMount` detaches each mesh of this mount and disposes its geometry and material in draw order. The source mapping in `prepareHumanDrawSource` belongs to the caller. Verify that independent mounts retain their geometry when one mount is disposed, including after a failed update.
 
 - satisfied: false
 
@@ -40,7 +40,7 @@ Unproven. This member of `IHumanUnderwearMount` is a declaration without computa
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. This member of `IHumanUnderwearMount` is a declaration without computation; it is judged by `prepareHumanUnderwearMount` (`src/executable/capture/underwear/prepareHumanUnderwearMount.ts`), which implements it. `src/executable/capture/prepareHumanDrawSource.ts:18` keeps a `WeakMap`. The code it imports calls host math that is not exactly rounded at `src/internal/garment-wearer/measureGarmentWearer.ts:302` (`Math.hypot`), `src/internal/garment-wearer/measureGarmentWearer.ts:309` (`Math.atan2`), `src/internal/garment-wearer/measureGarmentWearer.ts:386` (`Math.hypot`) and 5 further places. Repair: replace it with a plain map owned by the call; take these from `AutoMovieGeometryMath`.
+`prepareHumanUnderwearMount` checks the current shape revision and the posed copies before running `fit.update` on the actual draw buffers. A required garment stays hidden after a failed update and the error carries the report. The fit still depends on host `Math.hypot` and `Math.atan2` in `src/internal/garment-wearer/measureGarmentWearer.ts`. Route these calls through `AutoMovieGeometryMath` and verify the measurements.
 
 - satisfied: false
 

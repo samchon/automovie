@@ -324,3 +324,101 @@ test("prepared coverage builds neutral planes once per selected face and part ac
   assert.equal(twoFacePrepared(degenFirst, [validDraw]).regions[0]!.reason, "Degenerate posed skin face.");
   assert.match(twoFacePrepared(twoFaceWearer.positions, [validDraw]).regions[0]!.reason ?? "", /no way between the joints/u);
 });
+
+test("prepared coverage reads static bounds once, keeping nested poses and failed panels separate", (): void => {
+  const neutral: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0];
+  const joints = wearer.joints;
+  let places: number = 0;
+  let coordinates: number = 0;
+  let distances: number = 0;
+  const surface: IAutoMovieModelProducts["wearer"] = {
+    positions: new Proxy(neutral, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++coordinates;
+        return Reflect.get(target, key, receiver);
+      },
+    }),
+    indices: [0, 1, 2, 2, 1, 3],
+    joints: new Proxy(joints, {
+      get(target, key, receiver) {
+        ++places;
+        return Reflect.get(target, key, receiver);
+      },
+    }),
+  };
+  const requirements: IAutoMovieGarmentCoverage = {
+    get standoff() {
+      ++distances;
+      return coverage.standoff;
+    },
+    regions: ["one", "two"].map((name) => ({ name, by: ["panel"], parts: [part] })),
+  };
+  const panel: IAutoMovieGarmentStretchFit.ILayer = {
+    ...layer, indices: [0, 1, 2, 2, 1, 3], positions: new Float64Array(12),
+  };
+  const full: Float32Array = Float32Array.from(neutral, (v, i) => i % 3 === 2 ? 0.5 : v);
+  const read = prepareDressingCoverage(surface, [panel], requirements);
+  assert.deepEqual(read(neutral, []).regions.map((r) => r.reason),
+    ["Incompatible draw buffers.", "Incompatible draw buffers."]);
+  assert.equal(coordinates, 0);
+  const layers: [number, string][] = [];
+  const expected = read(neutral, [full], (face, id) => {
+    layers.push([face, id]);
+    if (layers.length === 1) {
+      const inside = read(neutral, [neutral]);
+      assert.deepEqual(inside.regions.map((r) => r.uncovered), [1, 1]);
+    }
+  });
+  assert.ok(expected.success);
+  assert.deepEqual(layers, [[0, "panel"], [1, "panel"], [0, "panel"], [1, "panel"]]);
+  const torn: Float32Array = full.slice();
+  torn[11] = Infinity;
+  assert.deepEqual(read(neutral, [torn]).regions.map((r) => r.reason),
+    ["Nonfinite garment triangle.", "Nonfinite garment triangle."]);
+  assert.deepEqual(read(neutral, [full]), expected);
+  // Two material triangles shared by two regions. Each region reads four
+  // joint references for the first bound and three for the second.
+  assert.deepEqual({ coordinates, places, distances }, { coordinates: 18, places: 14, distances: 1 });
+});
+
+test("a projection keeps the local standoff grid when another panel changes its exponent", (): void => {
+  const skin: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 1];
+  const tilted: number[] = [0, 0, 0, 1, -1, 1, 0, 1, 1];
+  const region: IAutoMovieGarmentCoverage.IRegion = { name: "incline", by: ["panel"], parts: [part] };
+  let reads: number = 0;
+  const read = prepareDressingCoverage(
+    { ...wearer, positions: skin },
+    [{ ...layer, indices: [0, 1, 2, 3, 4, 5], positions: new Float64Array(18) }],
+    {
+      regions: [region],
+      get standoff() {
+        ++reads;
+        return { minimum: 0, maximum: 0.5 };
+      },
+    },
+  );
+  function probe(z: number): IAutoMovieGarmentStretchFit.IRegion {
+    return read(skin, [[...tilted, 2, 0, z, 3, 0, z, 2, 1, z]]).regions[0]!;
+  }
+  const reference = probe(1);
+  // The height above the skin is sqrt(2) times the second barycentric weight.
+  const width: number = 1 - 0.5 / Math.sqrt(2);
+  const area: number = Math.sqrt(2) / 2;
+  assert.ok(Math.abs(reference.uncovered - area * width * width) <= Number.EPSILON);
+  assert.ok(reference.unresolved > 0 && !reference.success);
+  for (const z of [Number.MIN_VALUE, -0, Number.MAX_VALUE, 1])
+    assert.deepEqual(probe(z), reference);
+  // A covered side can leave a nonempty triangle smaller than one binary64 area.
+  const height: number = AutoMovieGeometryMath.pow(2, -900);
+  const sharp: number[] = [0, 0, 0, -1, height, 0, -1, 0, 0];
+  const corner = prepareDressingCoverage({ ...wearer, positions: sharp }, [layer], coverage);
+  function uncovered(delta: number): IAutoMovieGarmentStretchFit.IRegion {
+    const draw = new Float32Array([-delta, -1, 0.25, -delta, 3, 0.25, -3, -1, 0.25]);
+    return corner(sharp, [draw]).regions[0]!;
+  }
+  assert.ok(uncovered(0).success);
+  // The uncovered tip has area height times delta squared, divided by two.
+  assert.equal(uncovered(AutoMovieGeometryMath.pow(2, -86)).uncovered, 2 * Number.MIN_VALUE);
+  assert.equal(uncovered(AutoMovieGeometryMath.pow(2, -87)).reason, "Unrepresentable uncovered area.");
+  assert.equal(reads, 1);
+});
