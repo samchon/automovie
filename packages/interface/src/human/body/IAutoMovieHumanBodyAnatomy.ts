@@ -79,9 +79,10 @@ export interface IAutoMovieHumanBodyAnatomy {
   hipCircumference?: number;
 
   /**
-   * Neck base girth: over the back neck point, the side neck points and the
-   * front neck point (ISO 8559-1 5.3.3; ANSUR 1988). ANSUR 1988: 346.2 (16.3)
-   * and 408.4 (20.5).
+   * Neck base girth: in one plane across the back at cervicale, over both side
+   * neck points and across the front of the neck above suprasternale (ANSUR
+   * 1988). The girth of ISO 8559-1 5.3.3 runs through the front neck point and
+   * is a longer one. ANSUR 1988: 346.2 (16.3) and 408.4 (20.5).
    *
    * @exclusiveMinimum 0
    */

@@ -22,7 +22,9 @@ export function measureHumanLimb(
     return (own && body[own]) ??
       Object.entries(girth).reduce((sum, [tape, share]) => sum + share * read(tape as keyof IHumanGirths & keyof typeof girth), 0);
   });
-  const girthAt: IAutoMovieNaturalCubicSpline = Spline.create(stations.map(({ place }) => place), girths);
+  const sized: readonly (readonly [place: number, girth: number])[] = stations.flatMap(({ place, median }, i) =>
+    (median?.alone ? [] : [[place, girths[i]!] as const]));
+  const girthAt: IAutoMovieNaturalCubicSpline = Spline.create(sized.map(([place]) => place), sized.map(([, girth]) => girth));
   /** Thickness of the fat, if the section were round. */
   const fatAt = (place: number, radius: number): number => {
     if (!layer) throw new RangeError("A swelling with a tissue needs the form's layer of fat");

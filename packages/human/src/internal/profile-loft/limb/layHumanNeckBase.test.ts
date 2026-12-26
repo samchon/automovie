@@ -1,0 +1,140 @@
+import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
+import type { IHumanLimbForm } from "./IHumanLimbForm";
+import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { layHumanNeckBase } from "./layHumanNeckBase";
+import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
+import { tapeHumanNeckBase } from "./tapeHumanNeckBase";
+
+/** An upright trunk, so that a level of the body is a section of it. */
+const WAY: readonly AutoMovieVector3Tuple[] = [[0, 850, 0], [0, 980, 0], [0, 1190, 0], [0, 1370, 0], [0, 1420, 0]];
+const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
+const BODY: IAutoMovieHumanBodyMeasures = {
+  ...humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS),
+  cervicaleHeight: 1405, sideNeckPointHeight: 1395, suprasternaleHeight: 1330, cervicaleForward: -55,
+};
+/** The final skin's budget for a length, in millimetres. */
+const BUDGET: number = 2;
+/** A calliper reads a tenth of a millimetre. */
+const CALLIPER: number = 0.1;
+
+interface ILaid {
+  readonly body: IAutoMovieHumanBodyMeasures;
+  readonly form: IHumanLimbForm;
+  readonly tube: IHumanLimbTube;
+  readonly told: readonly string[];
+}
+
+function lay(change: Partial<IAutoMovieHumanBodyMeasures> = {}): ILaid {
+  const body: IAutoMovieHumanBodyMeasures = { ...BODY, ...change };
+  const told: string[] = [];
+  const form: IHumanLimbForm = layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, (measure, _, asked, drawn) =>
+    told.push(`${measure} ${asked.toFixed(1)}, drawn ${drawn.toFixed(1)}`));
+  return { body, form, told, tube: prepareHumanLimbTube(form, WAY, AHEAD, body, undefined, undefined, true) };
+}
+
+const indexOf = ({ stations }: IHumanLimbForm, level: IHumanLimbForm.IStation["level"]): number =>
+  stations.findIndex((station) => station.level === level);
+const placeOf = (form: IHumanLimbForm, level: IHumanLimbForm.IStation["level"]): number => form.stations[indexOf(form, level)]!.place;
+/** The level at which the neck has its own section. */
+const neckOf = (form: IHumanLimbForm): number => form.stations.find(({ median, place }) => !median && place > placeOf(form, "sideNeck"))!.place;
+
+function tapeOf({ form, tube }: ILaid): number {
+  return tapeHumanNeckBase(tube.at, {
+    cervicale: placeOf(form, "cervicale"), sideNeck: placeOf(form, "sideNeck"), low: placeOf(form, "suprasternale"), high: neckOf(form),
+  });
+}
+
+/** The median skin at the height of a point, behind or before the bones. */
+function median(tube: IHumanLimbTube, height: number, direction: -90 | 90): number {
+  return tube.at(tube.placeOf([0, height, 0])!, direction)[2];
+}
+
+/** Places from one to another in steps of a hundredth of a bone. */
+const between = (from: number, to: number): number[] =>
+  Array.from({ length: Math.floor((to - from) * 100) + 1 }, (_, i) => from + i / 100);
+
+describe("layHumanNeckBase", (): void => {
+  test.each([
+    ["the stated points", {}],
+    ["a back point farther behind", { cervicaleForward: -65 }],
+    ["a lower front point", { suprasternaleHeight: 1320 }],
+  ])("draws the back and the front through %s", (_, change): void => {
+    const { tube, body } = lay(change);
+    // Robbins 1983 has 138 mm between the two points where their heights differ by 81 mm and the neck base measures 408.4 mm round.
+    const front: number = body.cervicaleForward + Math.sqrt(138 * 138 - 81 * 81) / 408.4 * body.neckBaseCircumference;
+    const [back, before]: [number, number] = [median(tube, body.cervicaleHeight, -90), median(tube, body.suprasternaleHeight, 90)];
+    assert.ok(Math.abs(back - body.cervicaleForward) < CALLIPER, `${back} for ${body.cervicaleForward}`);
+    assert.ok(Math.abs(before - front) < CALLIPER, `${before} for ${front}`);
+  });
+
+  test("runs the throat straight from the notch to the front of the neck", (): void => {
+    const { form, tube } = lay();
+    const [low, high]: [number, number] = [placeOf(form, "suprasternale"), neckOf(form)];
+    const [from, to]: AutoMovieVector3Tuple[] = [low, high].map((place) => tube.at(place, 90));
+    const off: string[] = between(low, high).flatMap((place) => {
+      const [, y, z]: AutoMovieVector3Tuple = tube.at(place, 90);
+      const straight: number = from![2] + (to![2] - from![2]) * (y - from![1]) / (to![1] - from![1]);
+      return Math.abs(z - straight) > BUDGET ? [`${(z - straight).toFixed(1)} at ${y.toFixed(1)}`] : [];
+    });
+    assert.deepEqual(off, []);
+  });
+
+  test("narrows the sides from the shoulders into the neck without widening again", (): void => {
+    const { form, tube } = lay();
+    const sides: number[] = between(placeOf(form, "suprasternale"), form.stations.at(-1)!.place).map((place) =>
+      Math.max(...Array.from({ length: 31 }, (_, i) => tube.at(place, 6 * i - 90)[0])));
+    let [least, wider]: [number, number] = [Infinity, 0];
+    for (const side of sides) [least, wider] = [Math.min(least, side), Math.max(wider, side - least)];
+    assert.ok(wider <= CALLIPER, `wider again by ${wider}: ${sides.map((side) => side.toFixed(1)).join(" ")}`);
+  });
+
+  test("lets the breadth at the side neck points meet the tape round the base", (): void => {
+    // Through these points a base as narrow as the neck itself already measures 343 mm round, 99 % of the stated one.
+    const readings = [1, 1.02, 1.04].map((share) => lay({ neckBaseCircumference: share * BODY.neckBaseCircumference }));
+    assert.deepEqual(readings.flatMap(({ told }) => told), []);
+    for (const laid of readings) {
+      const { neckBaseCircumference } = laid.body;
+      assert.ok(Math.abs(tapeOf(laid) - neckBaseCircumference) <= 0.5, `${tapeOf(laid)} for ${neckBaseCircumference}`);
+    }
+  });
+
+  test("reads the tape on the neck alone as on the whole trunk", (): void => {
+    // The trials of the breadth are fitted from the station under suprasternale on.
+    const laid: ILaid = lay();
+    const alone: IHumanLimbTube = prepareHumanLimbTube(
+      laid.form, WAY, AHEAD, laid.body, undefined, undefined, true, indexOf(laid.form, "suprasternale") - 1);
+    const [part, whole]: [number, number] = [tapeOf({ ...laid, tube: alone }), tapeOf(laid)];
+    assert.ok(Math.abs(part - whole) <= 0.5, `${part} for ${whole}`);
+  });
+
+  test("tells of a tape that no breadth reaches and draws the nearest one", (): void => {
+    // The neck above it alone is longer than this.
+    const laid: ILaid = lay({ neckBaseCircumference: 0.8 * BODY.neckCircumference });
+    assert.equal(laid.told.length, 1);
+    const [measure, asked, , drawn]: string[] = laid.told[0]!.split(/,? /u);
+    assert.deepEqual([measure, Number(asked)], ["neckBaseCircumference", Number(laid.body.neckBaseCircumference.toFixed(1))]);
+    // The law reads its trials on the neck alone, to half a millimetre of tape.
+    assert.ok(Math.abs(Number(drawn) - tapeOf(laid)) <= 0.5, `${drawn} for ${tapeOf(laid)}`);
+  });
+
+  test.each([
+    ["suprasternaleHeight", { suprasternaleHeight: 1200 }],
+    ["sideNeckPointHeight", { sideNeckPointHeight: 1320 }],
+    ["cervicaleHeight", { cervicaleHeight: 1325 }],
+  ] as const)("names %s where it puts the points out of their order", (measure, change): void => {
+    const { form, told } = lay(change);
+    assert.equal(form, HUMAN_TRUNK_FORM);
+    assert.deepEqual(told.map((one) => one.split(" ")[0]), [measure]);
+  });
+
+  test("leaves a form without named levels as it is", (): void => {
+    const plain: IHumanLimbForm = { ...HUMAN_TRUNK_FORM, stations: HUMAN_TRUNK_FORM.stations.map(({ level: _, ...station }) => station) };
+    assert.equal(layHumanNeckBase(plain, WAY, BODY), plain);
+  });
+});

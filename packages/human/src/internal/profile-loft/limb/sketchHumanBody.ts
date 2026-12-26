@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryMath,
   type AutoMovieGeometryLoftAssembly,
   AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
@@ -19,31 +18,25 @@ import { HUMAN_ANKLE_REACH } from "./HUMAN_ANKLE_REACH";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
 import { HUMAN_LEG_FORM } from "./HUMAN_LEG_FORM";
-import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { HumanHipSizes } from "./HumanHipSizes";
 import type { HumanLimbTape } from "./HumanLimbTape";
 import type { IHumanHipFit } from "./IHumanHipFit";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import type { IHumanTrunk } from "./IHumanTrunk";
 import { fitHumanHipLayout } from "./fitHumanHipLayout";
 import { fitHumanHipProfiles } from "./fitHumanHipProfiles";
 import { formHumanHip } from "./formHumanHip";
-import { frameHumanLimb } from "./frameHumanLimb";
 import { layHumanLimbOnTrunk } from "./layHumanLimbOnTrunk";
-import { layHumanTrunkWay } from "./layHumanTrunkWay";
 import { leanHumanLimb } from "./leanHumanLimb";
-import { measureHumanLimb } from "./measureHumanLimb";
 import { missHumanHip } from "./missHumanHip";
-import { placeHumanNeckMiddle } from "./placeHumanNeckMiddle";
 import { placeHumanSketches } from "./placeHumanSketches";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { readHumanHip } from "./readHumanHip";
-import { shapeHumanLimb } from "./shapeHumanLimb";
 import { sinkHumanLimb } from "./sinkHumanLimb";
 import { sketchHumanFoot } from "./sketchHumanFoot";
 import { sketchHumanHand } from "./sketchHumanHand";
 import { tapeHumanShoulders } from "./tapeHumanShoulders";
-import { tapeHumanSkin } from "./tapeHumanSkin";
 
 type ISketch = AutoMovieGeometryLoftAssembly.ISketch;
 
@@ -96,6 +89,7 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
  * each half of the trunk follows the thigh of its own side.
  *
  * @param joints Joints of the person, in millimetres: left, up and forward. `leftShoulder` is the clavicle's joint with the breastbone.
+ * @param trunk The trunk's form as `layHumanTrunk` lays it on the person.
  * @param head The head on the person.
  * @param notes Takes what the body does not reach.
  * @param fingers The girths that were taken of single fingers.
@@ -104,16 +98,12 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
 export function sketchHumanBody(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures,
     HumanLimbTape | "highHipCircumference" | "hipBreadth" | "buttockDepth" | "acrossBackShoulderWidth" | "biacromialBreadth" | "cervicaleHeight" | "stature" | "lordoticAngle" | "kyphoticAngle">
-    & Partial<Pick<IAutoMovieHumanBodyMeasures, "calfHeight" | "inseam" | "midpatellaHeight" | "axillaHeight" | "waistHeight" | "backNeckToWaist" | "glutealFurrowHeight" | "sideNeckPointHeight" | "suprasternaleHeight" | "wristSkinBreadth" | "wristDepth" | "thumbBreadth" | "heelBreadth">>,
-  head: ISketch, notes: IAutoMovieConstructionDiagnostic[] = [], fingers: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths> = { left: {}, right: {} },
+    & Partial<Pick<IAutoMovieHumanBodyMeasures, "calfHeight" | "inseam" | "midpatellaHeight" | "axillaHeight" | "waistHeight" | "backNeckToWaist" | "glutealFurrowHeight" | "wristSkinBreadth" | "wristDepth" | "thumbBreadth" | "heelBreadth">>,
+  { form: trunkForm, way }: IHumanTrunk, head: ISketch, notes: IAutoMovieConstructionDiagnostic[] = [], fingers: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths> = { left: {}, right: {} },
   forms?: Omit<IHumanSkinForms, "head" | "ear">,
   rightForms?: Omit<IHumanSkinForms, "head" | "ear">,
 ): Readonly<Record<string, IHumanSkinSketch>> {
-  const baseTrunkForm = forms?.trunk ?? HUMAN_TRUNK_FORM;
-  const at = (names: readonly string[], own: typeof joints = joints): AutoMovieVector3Tuple[] => names.map((name) => readHumanJoint(own, name));
-  const [hips, neckRoot, atlas, leftFoot]: AutoMovieVector3Tuple[] = at(["hips", "neck", "atlas", "leftFoot"]);
-  const way: AutoMovieVector3Tuple[] = [...layHumanTrunkWay(hips!, neckRoot!), placeHumanNeckMiddle(neckRoot!, atlas!)];
-  const trunkForm: IHumanLimbForm = adaptTrunkForm(baseTrunkForm, way, leftFoot![1], body);
+  const at = (names: readonly string[], own: typeof joints): AutoMovieVector3Tuple[] => names.map((name) => readHumanJoint(own, name));
   // Joints that match their reflection serve both sides.
   const reflected = reflectHumanJoints(joints);
   const independentFingers = !matchHumanSides(fingers.left, fingers.right);
@@ -366,254 +356,6 @@ function dome(row: readonly AutoMovieVector3Tuple[], before: readonly AutoMovieV
 
 function meanOf(points: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple {
   return V.scale(points.reduce<AutoMovieVector3Tuple>((sum, point) => V.add(sum, point), [0, 0, 0]), 1 / points.length);
-}
-
-/** Convert a vertical height along a monotonically ascending polyline `way` to its fractional bone place. */
-function wayPlaceAtY(way: readonly AutoMovieVector3Tuple[], y: number): number {
-  if (y <= way[0]![1]) {
-    const dy: number = Math.max(1, way[1]![1] - way[0]![1]);
-    return (y - way[0]![1]) / dy;
-  }
-  for (let i: number = 0; i + 1 < way.length; ++i) {
-    const y0: number = way[i]![1];
-    const y1: number = way[i + 1]![1];
-    if (y <= y1 || i + 2 === way.length) {
-      const dy: number = Math.max(1, y1 - y0);
-      return i + (y - y0) / dy;
-    }
-  }
-  return way.length - 1;
-}
-
-/** Measure the two-half-plane ISO 8559-1 5.3.3 neck-base saddle perimeter directly on a trunk skin evaluator. */
-function measureTrunkNeckBaseSaddle(
-  at: (place: number, direction: number) => AutoMovieVector3Tuple,
-  way: readonly AutoMovieVector3Tuple[],
-  cervicaleY: number,
-  sideNeckY: number,
-  suprasternaleY: number,
-): number {
-  const pSide: number = wayPlaceAtY(way, sideNeckY);
-  const pBack: number = wayPlaceAtY(way, cervicaleY);
-  const pFront: number = wayPlaceAtY(way, suprasternaleY);
-  const neckBack: AutoMovieVector3Tuple = at(pBack, -90);
-  const neckFront: AutoMovieVector3Tuple = at(pFront, 90);
-  let neckLeft: AutoMovieVector3Tuple = at(pSide, 0);
-  for (let i: number = 0; i < 36; ++i) {
-    const p: AutoMovieVector3Tuple = at(pSide, i * 10);
-    if (p[0] > neckLeft[0]) neckLeft = p;
-  }
-  const neckRight: AutoMovieVector3Tuple = [-neckLeft[0], neckLeft[1], neckLeft[2]];
-  const sideMid: AutoMovieVector3Tuple = [0, neckLeft[1], neckLeft[2]];
-  const sideHalf: number = Math.abs(neckLeft[0]);
-
-  const halfArc = (from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, pFrom: number, pTo: number, frontSide: boolean): number => {
-    const delta: AutoMovieVector3Tuple = V.sub(to, from);
-    const reach: number = V.norm(delta);
-    if (reach <= 1e-6) return 2 * V.norm(V.sub(neckLeft, from));
-    const frontAxis: AutoMovieVector3Tuple = V.scale(delta, 1 / reach);
-    const upAxis: AutoMovieVector3Tuple = V.unit(V.cross(frontAxis, [1, 0, 0])) ?? [0, 1, 0];
-    const pts: (readonly [number, number])[] = [];
-    const push3 = (p: AutoMovieVector3Tuple): void => {
-      const rel: AutoMovieVector3Tuple = V.sub(p, from);
-      pts.push([p[0], V.dot(rel, frontAxis)]);
-    };
-    push3(from);
-    push3(to);
-    push3(neckLeft);
-    push3(neckRight);
-    const pLo: number = Math.min(pFrom, pTo);
-    const pHi: number = Math.max(pFrom, pTo);
-    const steps: number = 12;
-    const degLo: number = frontSide ? 0 : -180;
-    const degHi: number = frontSide ? 180 : 0;
-    for (let s: number = 0; s <= steps; ++s) {
-      const place: number = pLo + (pHi - pLo) * s / steps;
-      for (let d: number = 0; d <= 18; ++d) {
-        const deg: number = degLo + (degHi - degLo) * d / 18;
-        const p: AutoMovieVector3Tuple = at(place, deg);
-        const rel: AutoMovieVector3Tuple = V.sub(p, from);
-        const offPlane: number = Math.abs(V.dot(rel, upAxis));
-        const along: number = V.dot(rel, frontAxis);
-        if (offPlane <= 8 && Math.abs(p[0]) <= sideHalf + 1e-6 && along >= -1e-6 && along <= reach + 1e-6) {
-          pts.push([p[0], along]);
-        }
-      }
-    }
-    // Perimeter of the 2D convex hull minus the projected chord between neckLeft and neckRight.
-    const sorted: (readonly [number, number])[] = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const cross2 = (o: readonly [number, number], a: readonly [number, number], b: readonly [number, number]): number =>
-      (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-    const lower: (readonly [number, number])[] = [];
-    for (const p of sorted) {
-      while (lower.length >= 2 && cross2(lower[lower.length - 2]!, lower[lower.length - 1]!, p) <= 0) lower.pop();
-      lower.push(p);
-    }
-    const upper: (readonly [number, number])[] = [];
-    for (let i: number = sorted.length - 1; i >= 0; --i) {
-      const p: readonly [number, number] = sorted[i]!;
-      while (upper.length >= 2 && cross2(upper[upper.length - 2]!, upper[upper.length - 1]!, p) <= 0) upper.pop();
-      upper.push(p);
-    }
-    const hull: (readonly [number, number])[] = [...lower.slice(0, -1), ...upper.slice(0, -1)];
-    let perim: number = 0;
-    for (let i: number = 0; i < hull.length; ++i) {
-      const a: readonly [number, number] = hull[i]!;
-      const b: readonly [number, number] = hull[(i + 1) % hull.length]!;
-      perim += AutoMovieGeometryMath.hypot(b[0] - a[0], b[1] - a[1]);
-    }
-    return perim - 2 * sideHalf;
-  };
-
-  return halfArc(neckBack, sideMid, pBack, pSide, false) + halfArc(sideMid, neckFront, pSide, pFront, true);
-}
-
-/**
- * Adapt a trunk form to the person's stated crotch height (`inseam`), high-hip midpoint,
- * and ISO 8559-1 5.3.3 neck-base saddle circumference so every trunk landmark lands at
- * the person's actual anatomical height rather than a single reference person's stations.
- */
-function adaptTrunkForm(
-  form: IHumanLimbForm,
-  way: readonly AutoMovieVector3Tuple[],
-  ankleY: number,
-  body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape | "highHipCircumference" | "hipBreadth" | "buttockDepth" | "cervicaleHeight" | "stature" | "lordoticAngle" | "kyphoticAngle">
-    & Partial<Pick<IAutoMovieHumanBodyMeasures, "inseam" | "waistHeight" | "sideNeckPointHeight" | "suprasternaleHeight">>,
-): IHumanLimbForm {
-  const stations: IHumanLimbForm.IStation[] = form.stations.map((s) => ({ ...s }));
-  let reach: IHumanLimbForm.IReach = { ...form.reach };
-  let changed: boolean = false;
-
-  // 1. Taper the trunk's lower pelvic floor smoothly to `ankleY + inseam` via `reach.round`
-  // so `inseam` stays accurate without a blunt horizontal shelf or spline-station compression.
-  if (body.inseam !== undefined && stations.length >= 3) {
-    const crotchY: number = ankleY + body.inseam;
-    const hipsY: number = way[0]![1];
-    const unitY: number = Math.max(1, way[1]![1] - hipsY);
-    const hipPlace: number = stations[2]!.place;
-    const rawTip: number = (crotchY - hipsY) / unitY;
-    // Guard against mismatched joints/body (e.g. unit fixtures); stay below the lower hip station.
-    const targetTip: number = Math.min(hipPlace - 0.12, Math.max(reach.from - 0.1, rawTip));
-    const taperFrom: number = Math.min(hipPlace, targetTip + 0.28);
-    const targetFrom: number = Math.min(taperFrom - 0.04, targetTip + 0.025);
-    if (taperFrom > targetTip + 0.06 && targetFrom > reach.from + 1e-4) {
-      reach = {
-        ...reach,
-        from: targetFrom,
-        root: Math.max(reach.root, targetFrom),
-        ...(reach.seat !== undefined && { seat: Math.max(reach.seat, targetFrom) }),
-        round: [...(reach.round ?? []), { from: taperFrom, to: targetTip, power: 2.2 }],
-      };
-      changed = true;
-    }
-  }
-
-  // 2. Align the `highHipCircumference` station with the person's midpoint between `waistHeight` and `seat`.
-  if (body.waistHeight !== undefined) {
-    const highHipIdx: number = stations.findIndex(({ own }) => own === "highHipCircumference");
-    const waistIdx: number = stations.findIndex(({ section }) => section === "waist");
-    if (highHipIdx > 0 && waistIdx > highHipIdx) {
-      const seatPlace: number = form.swellings.buttock?.place ?? 0.196;
-      const seatY: number = way[0]![1] + seatPlace * Math.max(1, way[1]![1] - way[0]![1]);
-      const targetPlace: number = wayPlaceAtY(way, 0.5 * (body.waistHeight + seatY));
-      const lo: number = stations[highHipIdx - 1]!.place + 0.15;
-      const hi: number = stations[waistIdx]!.place - 0.15;
-      const clamped: number = Math.min(hi, Math.max(lo, targetPlace));
-      if (Math.abs(clamped - stations[highHipIdx]!.place) > 1e-3) {
-        stations[highHipIdx] = { ...stations[highHipIdx]!, place: clamped };
-        changed = true;
-      }
-    }
-  }
-
-  let adapted: IHumanLimbForm = changed ? { ...form, stations, reach } : form;
-
-  // 3. Calibrate the neck-base transition stations [2.7..3.25] via 1D secant fit so the
-  // trunk's ISO 8559-1 5.3.3 saddle perimeter matches `body.neckBaseCircumference`.
-  if (body.sideNeckPointHeight !== undefined && body.suprasternaleHeight !== undefined) {
-    const neckBaseIndices: number[] = [];
-    for (let i: number = 0; i < adapted.stations.length; ++i) {
-      const st: IHumanLimbForm.IStation = adapted.stations[i]!;
-      if (st.place >= 2.7 && st.place <= 3.25 && st.girth.neckBaseCircumference !== undefined) {
-        neckBaseIndices.push(i);
-      }
-    }
-    if (neckBaseIndices.length > 0) {
-      const buildScaled = (scale: number): IHumanLimbForm => ({
-        ...adapted,
-        stations: adapted.stations.map((st, idx) => {
-          if (!neckBaseIndices.includes(idx)) return st;
-          const nb: number = st.girth.neckBaseCircumference!;
-          const ub: number | undefined = st.girth.underbustCircumference;
-          const nk: number | undefined = st.girth.neckCircumference;
-          return {
-            ...st,
-            girth: {
-              ...st.girth,
-              neckBaseCircumference: nb * scale,
-              ...(ub !== undefined && { underbustCircumference: ub * (0.4 + 0.6 * scale) }),
-              ...(nk !== undefined && { neckCircumference: nk * (0.65 + 0.35 * scale) }),
-            },
-          };
-        }),
-      });
-      const rawFrame = frameHumanLimb(way, AHEAD);
-      const evalErr = (scale: number): number => {
-        const cand: IHumanLimbForm = buildScaled(scale);
-        const measures = measureHumanLimb(cand, body);
-        const radii0: number[] = measures.girths.map((g) => g / (2 * Math.PI));
-        const skin0 = shapeHumanLimb(cand, radii0, measures.swellings);
-        // One perimeter-calibration pass matches `fitHumanLimb` within <0.5 mm without running 60 rounds.
-        const radii: number[] = cand.stations.map(({ place }, i) => {
-          const drawn: number = tapeHumanSkin((d) => skin0.radius(place, d));
-          return drawn > 1e-3 ? radii0[i]! * (measures.girths[i]! / drawn) : radii0[i]!;
-        });
-        const skin = shapeHumanLimb(cand, radii, measures.swellings);
-        const at = (place: number, direction: number): AutoMovieVector3Tuple => {
-          const { origin, side, front: before } = rawFrame(place);
-          const [mx, my] = skin.middle(place);
-          const radius: number = skin.radius(place, direction);
-          const turn: number = direction * Math.PI / 180;
-          return V.combine([
-            [1, origin],
-            [mx + radius * AutoMovieGeometryMath.cos(turn), side],
-            [my + radius * AutoMovieGeometryMath.sin(turn), before],
-          ]);
-        };
-        return measureTrunkNeckBaseSaddle(
-          at,
-          way,
-          body.cervicaleHeight,
-          body.sideNeckPointHeight!,
-          body.suprasternaleHeight!,
-        ) - body.neckBaseCircumference;
-      };
-      let s0: number = 1;
-      let e0: number = evalErr(s0);
-      if (Math.abs(e0) > 1.0) {
-        let bestS: number = s0;
-        let bestE: number = Math.abs(e0);
-        let s1: number = Math.min(1.2, Math.max(0.55, s0 * (body.neckBaseCircumference / Math.max(1, body.neckBaseCircumference + e0))));
-        for (let iter: number = 0; iter < 5; ++iter) {
-          const e1: number = evalErr(s1);
-          if (Math.abs(e1) < bestE) {
-            bestE = Math.abs(e1);
-            bestS = s1;
-          }
-          if (Math.abs(e1) <= 0.5) break;
-          const slope: number = (e1 - e0) / (s1 - s0);
-          if (!Number.isFinite(slope) || Math.abs(slope) < 1e-3) break;
-          const sNext: number = Math.min(1.25, Math.max(0.52, s1 - e1 / slope));
-          if (Math.abs(sNext - s1) < 1e-4) break;
-          s0 = s1;
-          e0 = e1;
-          s1 = sNext;
-        }
-        adapted = buildScaled(bestS);
-      }
-    }
-  }
-  return adapted;
 }
 
 /** Place the axillary station at the person's stated height along the humerus. */

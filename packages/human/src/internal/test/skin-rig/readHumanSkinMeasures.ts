@@ -116,11 +116,11 @@ export function readHumanSkinMeasures(input: {
   const median: readonly (readonly [IAutoMovieVector3, IAutoMovieVector3, number])[] =
     cut({ x: 0, y: hips!.y, z: 0 }, LEFT).flatMap(({ points, chords, faces }) =>
       chords.map(([a, b], i) => [points[a]!, points[b]!, faces[i]!] as const));
-  /** The median skin at a height, on the front or on the back. */
-  function medianAt(height: number, side: 1 | -1): IAutoMovieVector3 {
+  /** The median skin of the back at a height. */
+  function backAt(height: number): IAutoMovieVector3 {
     const crossed: IAutoMovieVector3[] = median.filter(([a, b]) => (a.y < height) !== (b.y < height))
       .map(([a, b]) => mix(a, b, (height - a.y) / (b.y - a.y)));
-    return crossed.reduce((far, one) => side * one.z > side * far.z ? one : far);
+    return crossed.reduce((far, one) => (one.z < far.z ? one : far));
   }
   /** Length of the median skin of the back between two heights. */
   const back = (low: number, high: number): number => {
@@ -141,8 +141,7 @@ export function readHumanSkinMeasures(input: {
   let [low, high]: [number, number] = [Infinity, -Infinity];
   for (let i: number = 1; i < positions.length; i += 3)
     [low, high] = [Math.min(low, positions[i]!), Math.max(high, positions[i]!)];
-  const neckBack: IAutoMovieVector3 = medianAt(low + stated.cervicaleHeight, -1);
-  const neckFront: IAutoMovieVector3 = medianAt(low + stated.suprasternaleHeight, 1);
+  const neckBack: IAutoMovieVector3 = backAt(low + stated.cervicaleHeight);
   /** Tape between the skin straight over both acromia, over the back neck point. */
   const shoulders = (): number => readHumanShoulderWidth({
     positions: input.positions,
@@ -156,7 +155,7 @@ export function readHumanSkinMeasures(input: {
   if (input.sections) {
     record("inseam", crotch, median.filter(([a]) => a.y === crotch).map(([, , face]) => face));
     input.sections.set("neckBaseCircumference",
-      `back y=${neckBack.y.toFixed(2)}, side y=${(low + stated.sideNeckPointHeight).toFixed(2)}, front y=${neckFront.y.toFixed(2)}`);
+      `back y=${neckBack.y.toFixed(2)}, side y=${(low + stated.sideNeckPointHeight).toFixed(2)}`);
   }
   // Thigh girth is taken on one separated thigh strictly below the crotch (ANSUR II #88).
   const thighMid: number = mix(knee!, at("leftUpperLeg"), 0.5).y;
@@ -223,7 +222,6 @@ export function readHumanSkinMeasures(input: {
     neckBaseCircumference: readHumanNeckBaseGirth({
       cut,
       neckBack,
-      neckFront,
       sideNeckCenter: neckAxisAt(low + stated.sideNeckPointHeight),
     }),
     backNeckToWaist: back(waist, stated.cervicaleHeight),

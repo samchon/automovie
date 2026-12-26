@@ -26,15 +26,25 @@ export function shapeHumanLimb(
   { stations, swellings, reach: { round = [] } }: IHumanLimbForm, radii: readonly number[],
   heights: Readonly<Record<string, number>>, mound?: IHumanMound,
 ): IHumanLimbSkin {
-  const places: number[] = stations.map(({ place }) => place);
-  const line = (values: number[]): IAutoMovieNaturalCubicSpline => Spline.create(places, values);
-  const breadth: IAutoMovieNaturalCubicSpline = line(stations.map(({ ratio }, i) => 2 * radii[i]! / (1 + ratio)));
-  const depth: IAutoMovieNaturalCubicSpline = line(stations.map(({ ratio }, i) => 2 * radii[i]! * ratio / (1 + ratio)));
-  const square: IAutoMovieNaturalCubicSpline = line(stations.map((station) => station.square));
-  const side: IAutoMovieNaturalCubicSpline = line(stations.map((station, i) => station.side * radii[i]!));
-  const front: IAutoMovieNaturalCubicSpline = line(stations.map((station, i) => station.front * radii[i]!));
+  /** Runs through the stations that have a value of their own. */
+  const line = (value: (station: IHumanLimbForm.IStation, radius: number) => number | null): IAutoMovieNaturalCubicSpline => {
+    const [places, values]: [number[], number[]] = [[], []];
+    stations.forEach((station, i) => {
+      const own: number | null = value(station, radii[i]!);
+      if (own === null) return;
+      places.push(station.place);
+      values.push(own);
+    });
+    return Spline.create(places, values);
+  };
+  const breadth: IAutoMovieNaturalCubicSpline = line(({ ratio, median }, radius) => (median?.alone ? null : 2 * radius / (1 + ratio)));
+  const depth: IAutoMovieNaturalCubicSpline = line(({ ratio, median }, radius) => (median?.alone ? null : 2 * radius * ratio / (1 + ratio)));
+  const square: IAutoMovieNaturalCubicSpline = line((station) => (station.median?.alone ? null : station.square));
+  const side: IAutoMovieNaturalCubicSpline = line((station, radius) => (station.median?.alone ? null : station.side * radius));
+  const front: IAutoMovieNaturalCubicSpline = line((station, radius) => station.front * radius);
   // From the bone, so that it does not follow the middle of the ellipse.
-  const behind: IAutoMovieNaturalCubicSpline = line(stations.map((station, i) => (station.behind ?? 2 * station.ratio / (1 + station.ratio) - station.front) * radii[i]!));
+  const behind: IAutoMovieNaturalCubicSpline = line((station, radius) =>
+    (station.median?.behind === null ? null : (station.behind ?? 2 * station.ratio / (1 + station.ratio) - station.front) * radius));
   const lifts: [Pick<IHumanLimbForm.ISwelling, "place" | "direction" | "above" | "below" | "width">, number][] = [];
   for (const [name, swelling] of Object.entries(swellings)) {
     lifts.push([swelling, heights[name]!]);

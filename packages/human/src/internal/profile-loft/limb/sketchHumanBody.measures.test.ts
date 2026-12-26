@@ -5,16 +5,21 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanParameters,
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { perturbHumanSurvey } from "../../test/people/perturbHumanSurvey";
+import { readHumanSketchLandmarks } from "../../test/skin-rig/readHumanSketchLandmarks";
 import { readHumanSkinMeasures } from "../../test/skin-rig/readHumanSkinMeasures";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { sketchHumanSkin } from "../sketchHumanSkin";
+import { layHumanTrunk } from "./layHumanTrunk";
 import { readHumanHip } from "./readHumanHip";
 import { sketchHumanBody } from "./sketchHumanBody";
 import { sketchHumanFoot } from "./sketchHumanFoot";
@@ -113,7 +118,7 @@ function belly(edges: readonly Edge[], ankle: number, knee: number, target: numb
   for (const edge of ordered)
     for (const [, y] of edge) if (y > ankle && y < sub) events.add(y);
   const peak = read([...events].sort((a, b) => a - b)).reduce((a, b) => a.girth >= b.girth ? a : b);
-  return { sampled, peak, asked: read([target])[0]!, step: (sub - ankle) / 48 };
+  return { sampled, peak, asked: read([target])[0]! };
 }
 
 test.each(PEOPLE)(
@@ -133,58 +138,50 @@ test.each(PEOPLE)(
       const floor = Math.min(firstLeg, firstTrunk);
       if (Math.abs(floor - target) > Math.max(2, 0.005 * stated.inseam))
         misses.push(`inseam ${floor - target} mm: leg ${firstLeg - target}, trunk ${firstTrunk - target}, cap ${trunk.start[1] - target}, row ${firstRow - target}`);
-      const { sampled, peak, asked, step } = belly(side, ankle, knee, stated.calfHeight);
+      // The sampled levels lie farther apart than the budget of the height, so
+      // they only check that the exact peak is one.
+      const { sampled, peak, asked } = belly(side, ankle, knee, stated.calfHeight);
       assert.ok(peak.girth >= sampled.girth);
-      for (const { y, girth } of [sampled, peak]) {
-        const height = y - stated.calfHeight;
-        const size = girth - stated.calfCircumference;
-        if (Math.abs(height) > Math.max(2, stated.calfHeight * 0.005) ||
-          Math.abs(size) > Math.max(2, stated.calfCircumference * 0.005))
-          misses.push(`calf height ${height}, girth ${size}, girth at requested height ${asked.girth - stated.calfCircumference}, grid ${step} mm`);
-      }
+      const height = peak.y - stated.calfHeight;
+      const size = peak.girth - stated.calfCircumference;
+      if (Math.abs(height) > Math.max(2, stated.calfHeight * 0.005) ||
+        Math.abs(size) > Math.max(2, stated.calfCircumference * 0.005))
+        misses.push(`calf height ${height}, girth ${size}, girth at requested height ${asked.girth - stated.calfCircumference}`);
     }
     assert.deepEqual(misses, []);
   },
 );
 
-function layout(name: (typeof PEOPLE)[number]) {
-  const { params } = HUMAN_TEST_PEOPLE[name];
-  const known = humanBodyAnatomyResolve(params);
+/** The person's own survey, or one whose sizes all differ from it. */
+const SURVEYS = ["as surveyed", "with altered sizes"] as const;
+/** A boy of 8, a girl of 10 and a boy of 14 years, each by the sizes that they state themselves. */
+const MINORS = ["eli", "mai", "alex"] as const;
+type Name = (typeof PEOPLE | typeof MINORS)[number];
+const CASES: readonly (readonly [Name, (typeof SURVEYS)[number]])[] = [
+  ...PEOPLE.flatMap((name) => SURVEYS.map((survey) => [name, survey] as const)),
+  ...MINORS.map((name) => [name, "as surveyed"] as const),
+];
+
+function layout(name: Name, survey: (typeof SURVEYS)[number] = "with altered sizes") {
+  const params: IAutoMovieHumanParameters = name === "eli" || name === "mai" || name === "alex"
+    ? HUMAN_CAST[name]!.parameters : HUMAN_TEST_PEOPLE[name].params;
   // The same simultaneous changes as the final surface test. A single
   // edit cannot detect a later constraint overwriting an earlier fit.
-  const stated = {
-    ...known,
-    highHipCircumference: (known.waistCircumference + known.hipCircumference) / 2,
-    forearmBreadth: 2 * 0.1749 * known.forearmCircumference,
-    forearmDepth: 2 * 0.1365 * known.forearmCircumference,
-  };
-  (Object.keys(stated) as (keyof typeof stated)[]).forEach((key, i) => {
-    if (key !== "sex" && /Circumference|Breadth|Depth/u.test(key))
-      stated[key] = stated[key]! * (i % 2 ? 1.03 : 0.97);
-  });
+  const stated: IAutoMovieHumanBodyMeasures = survey === "as surveyed"
+    ? humanBodyAnatomyResolve(params) : perturbHumanSurvey(params);
   const person = { ...params, body: { ...params.body, anatomy: stated } };
   const joints = humanCanonicalJointsOf(person);
   const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
   return { joints, body, stated, ...sketchHumanSkin(joints, body, humanHeadAnatomyResolve(person, body)) };
 }
 
-test.each(PEOPLE)(
-  "a perturbed survey reaches its landmarks before joining the sketches on %s",
-  (name) => {
-    const { joints, stated, sketches: { arm, trunk, leg }, notes } = layout(name);
-    assert.ok(arm && trunk && leg);
-    const levels = (a: number, b: number): number[] =>
-      Array.from({ length: 49 }, (_, i) => a + i * (b - a) / 48);
-    const hips = [trunk.rows, leg.rows];
-    const seat = levels(stated.glutealFurrowHeight, joints.spine![1])
-      .map((y) => ({ y, back: Math.min(...sliceHumanSkin(y, hips).map(([, z]) => z)) }))
-      .reduce((a, b) => a.back <= b.back ? a : b).y;
-    const bust = levels(joints.spine![1], joints.leftUpperArm![1])
-      .map((y) => ({ y, front: Math.max(...sliceHumanSkin(y, [trunk.rows]).map(([, z]) => z)) }))
-      .reduce((a, b) => a.front >= b.front ? a : b).y;
-    const waist = levels((joints.hips![1] + joints.spine![1]) / 2, bust)
-      .map((y) => ({ y, girth: readHumanHip(y, [trunk.rows])[0] }))
-      .reduce((a, b) => a.girth <= b.girth ? a : b);
+test.each(CASES)(
+  "the survey reaches its landmarks before joining the sketches on %s %s",
+  (name, survey) => {
+    const { joints, stated, sketches, notes } = layout(name, survey);
+    const { arm, trunk } = sketches;
+    assert.ok(arm && trunk);
+    const { hips, seat, waist, highHip } = readHumanSketchLandmarks(sketches, joints, stated);
     const delta = V.sub(joints.leftLowerArm!, joints.leftUpperArm!);
     const top = V.add(joints.leftUpperArm!, V.scale(delta,
       (stated.axillaHeight - joints.leftUpperArm![1]) / delta[1]));
@@ -198,7 +195,7 @@ test.each(PEOPLE)(
       if (above > below) back += V.norm(V.sub(b, a)) * (above - below) / Math.abs(b[1] - a[1]);
     }
     const observed = {
-      highHipCircumference: readHumanHip((seat + waist.y) / 2, hips)[0],
+      highHipCircumference: highHip,
       hipCircumference: readHumanHip(seat, hips)[0],
       waistCircumference: waist.girth,
       backNeckToWaist: back,
@@ -206,25 +203,49 @@ test.each(PEOPLE)(
       upperArmCircumference: tape(arm.rows, V.add(joints.leftUpperArm!, V.scale(delta, 0.5)), delta),
     };
     const misses = (Object.keys(observed) as (keyof typeof observed)[]).flatMap((key) => {
-      const error = observed[key] - stated[key];
+      const asked = stated[key];
+      // Nobody has asked for a high hip that the survey leaves out.
+      if (asked === undefined) return [];
+      const error = observed[key] - asked;
       // Keep the final skin's 2 mm chord or half-percent tape budget.
-      if (Math.abs(error) <= Math.max(2, 0.005 * stated[key])) return [];
+      if (Math.abs(error) <= Math.max(2, 0.005 * asked)) return [];
       const findings = notes.filter((note: IAutoMovieConstructionDiagnostic) => note.detail.includes(key));
       return [{ key, error, findings }];
     });
-    assert.deepEqual(misses, []);
+    const course: string[] = Array.from({ length: 21 }, (_, i) => {
+      const y: number = stated.glutealFurrowHeight + i * (waist.y - stated.glutealFurrowHeight) / 20;
+      const back: number = Math.min(...sliceHumanSkin(y, hips).map(([, z]) => z));
+      return `y ${y.toFixed(1)}: ${[...readHumanHip(y, hips), back].map((size) => size.toFixed(1)).join(" ")}`;
+    });
+    assert.deepEqual(misses, [], [
+      JSON.stringify(misses), `stature ${stated.stature}, seat ${seat}, crotch ${joints.leftFoot![1] + stated.inseam}, waist stated at ${stated.waistHeight}`,
+      `hips at ${joints.hips}, neck at ${joints.neck}, hip joint at ${joints.leftUpperLeg}, knee at ${joints.leftLowerLeg}, ankle at ${joints.leftFoot}`,
+      "girth, breadth, depth and hindmost skin from the furrow to the waist", ...course,
+    ].join("\n"));
   },
 );
 
 // Keep each piece separate. The two triangulations distinguish a choice of
 // diagonal from a change already present in the section coordinates.
-function sections(parts: readonly IHumanSkinSketch[], flip: boolean) {
+interface IPart {
+  readonly sketch: IHumanSkinSketch;
+  readonly owner: string;
+  /** Drawn in the mirror, on the right. */
+  readonly mirrored?: true;
+}
+
+function sections(parts: readonly IPart[], flip: boolean) {
   const positions: number[] = [];
   const indices: number[] = [];
-  for (const { rows, start, end } of parts) {
+  const coordinates: number[] = [];
+  for (const [part, { sketch: { rows, start, end }, mirrored }] of parts.entries()) {
     assert.ok(start && end);
-    const add = ([x, y, z]: AutoMovieVector3Tuple): number =>
-      positions.push(z / 1000, y / 1000, -x / 1000) / 3 - 1;
+    const side: 1 | -1 = mirrored ? -1 : 1;
+    const from: number = indices.length;
+    const add = ([x, y, z]: AutoMovieVector3Tuple): number => {
+      coordinates.push(part, 0, 0);
+      return positions.push(z / 1000, y / 1000, -side * x / 1000) / 3 - 1;
+    };
     const first = add(start);
     const last = add(end);
     const width = rows[0]!.length;
@@ -241,23 +262,38 @@ function sections(parts: readonly IHumanSkinSketch[], flip: boolean) {
         if (i + 1 === rows.length) indices.push(last, a, b);
       }
     });
+    // A mirror turns every face.
+    if (mirrored)
+      for (let i: number = from; i < indices.length; i += 3)
+        [indices[i + 1], indices[i + 2]] = [indices[i + 2]!, indices[i + 1]!];
   }
-  return { positions, indices };
+  return { positions, indices, surface: { coordinates, owners: parts.map(({ owner }) => owner) } };
 }
 
-test.each(PEOPLE)(
-  "the same survey tapes crossed section rows in either direction on %s",
-  (name) => {
-    const { joints, stated, sketches, notes } = layout(name);
-    // Paired measurements in readHumanSkinMeasures take the left side and
-    // reflect it at the hip. The trunk and head already include both sides.
-    const parts = ["trunk", "head", "arm", "thumb", "leg", "foot"].map((part) => sketches[part]!);
+test.each(CASES)(
+  "the same survey tapes crossed section rows in either direction on %s %s",
+  (name, survey) => {
+    const { joints, stated, sketches, notes } = layout(name, survey);
+    // Paired measurements in readHumanSkinMeasures take the left side. The hip
+    // tape goes round both thighs and leaves out a hand that hangs beside them.
+    const parts: readonly IPart[] = [
+      { sketch: sketches.trunk!, owner: "trunk" },
+      { sketch: sketches.head!, owner: "head.mass" },
+      { sketch: sketches.arm!, owner: "arm.left" },
+      { sketch: sketches.thumb!, owner: "finger.left.thumb" },
+      { sketch: sketches.leg!, owner: "leg.left" },
+      { sketch: sketches["leg.right"] ?? sketches.leg!, owner: "leg.right", mirrored: true },
+      { sketch: sketches.foot!, owner: "leg.left.foot" },
+    ];
     const readings = [false, true].map((flip) => readHumanSkinMeasures({
       ...sections(parts, flip), joints, stated,
     }));
     const errors: string[] = [];
     for (const key of Object.keys(stated) as (keyof typeof stated)[]) {
-      if (key === "sex" || key === "acrossBackShoulderWidth") continue;
+      // The median skin of the back is one line only on a joined skin. Here the
+      // walls of the head inside the trunk would count too. The case of the landmarks
+      // above asserts it on the trunk's own line, for the same survey and budget.
+      if (key === "sex" || key === "acrossBackShoulderWidth" || key === "backNeckToWaist") continue;
       const asked = stated[key];
       if (asked === undefined) continue;
       const values = readings.map((read) => read[key]);
@@ -309,15 +345,7 @@ test.each(PEOPLE)(
       if (!Object.is(stated[key], body[key]))
         lost.push(`${key}: requested ${stated[key]}, resolved ${body[key]}`);
     const rows: IHumanSkinSketch["rows"] = sketches.trunk!.rows;
-    function levels(a: number, b: number): number[] {
-      return Array.from({ length: 49 }, (_, i) => a + i * (b - a) / 48);
-    }
-    const bust: number = levels(joints.spine![1], joints.leftUpperArm![1])
-      .map((y) => ({ y, front: Math.max(...sliceHumanSkin(y, [rows]).map(([, z]) => z)) }))
-      .reduce((a, b) => a.front >= b.front ? a : b).y;
-    const waist: number = levels((joints.hips![1] + joints.spine![1]) / 2, bust)
-      .map((y) => ({ y, girth: readHumanHip(y, [rows])[0] }))
-      .reduce((a, b) => a.girth <= b.girth ? a : b).y;
+    const waist: number = readHumanSketchLandmarks(sketches, joints, stated).waist.y;
     function behind(y: number): number {
       return Math.min(...sliceHumanSkin(y, [rows]).map(([, z]) => z));
     }
@@ -326,7 +354,8 @@ test.each(PEOPLE)(
     const chord: number = Math.sqrt(drop * drop + step * step);
     function changed(key: "backNeckToWaist" | "wristSkinBreadth" | "wristDepth", update: Partial<IAutoMovieHumanBodyMeasures>): boolean {
       const notes: IAutoMovieConstructionDiagnostic[] = [];
-      const next = sketchHumanBody(joints, { ...body, ...update }, face.sketches.head!, notes);
+      const altered: IAutoMovieHumanBodyMeasures = { ...body, ...update };
+      const next = sketchHumanBody(joints, altered, layHumanTrunk(joints, altered, notes), face.sketches.head!, notes);
       const part: string = key === "backNeckToWaist" ? "trunk" : "arm";
       const before: IHumanSkinSketch["rows"] = sketches[part]!.rows;
       const after: IHumanSkinSketch["rows"] = next[part]!.rows;

@@ -108,9 +108,26 @@ export function fitHumanLimb(
     const bare: IHumanLimbSkin = shapeHumanLimb({ ...form, stations, reach: open }, radii, swellings);
     const misses: IMiss[] = [];
     const next = { radii: [...radii], stations: [...stations], height, held: [...held], before: state.before };
-    form.stations.forEach(({ place, girth, section, calipers }, i) => {
+    form.stations.forEach(({ place, girth, section, calipers, level, median }, i) => {
       // The breadth and the depth over the breasts size this one below.
       if (i === ribs && !held[i]) return;
+      if (median) {
+        const [, middle]: readonly [number, number] = bare.middle(place);
+        const own: IHumanLimbForm.IStation = stations[i]!;
+        const behind: number = own.behind ?? 2 * own.ratio / (1 + own.ratio) - own.front;
+        // The skin follows either side by as much as that side moves.
+        const off = (measure: string, asked: number, drawn: number): number => {
+          misses.push(weigh(level ?? measure, place, asked, drawn, CALLIPER));
+          return (asked - drawn) / radii[i]!;
+        };
+        next.stations[i] = {
+          ...own,
+          ...(median.front !== undefined && { front: own.front + off("the median in front",median.front, middle + bare.radius(place, 90)) }),
+          ...(typeof median.behind === "number" && { behind: behind - off("the median behind",median.behind, middle - bare.radius(place, 270)) }),
+        };
+        // Between two sides that the median sets, a tape has nothing left to size.
+        if (median.front !== undefined && median.behind !== undefined) return;
+      }
       const own: readonly (number | undefined)[] | undefined = sections[i];
       const sampled: Float64Array | ((direction: number) => number) = own
         ? sampleSection(bare, place)
@@ -135,7 +152,7 @@ export function fitHumanLimb(
       const near: number = Math.min(SQUARE[1], Math.max(SQUARE[0], wanted));
       // A search may pass an edge once on its way.
       next.held[i] = held[i]! || (round > ROUNDS / 3 && near !== wanted);
-      next.stations[i] = { ...stations[i]!, ratio: turned, square: next.held[i] ? square : near };
+      next.stations[i] = { ...next.stations[i]!, ratio: turned, square: next.held[i] ? square : near };
       next.radii[i] = radii[i]! + (next.held[i] ? error / (2 * Math.PI) : (size[0] + size[1] - breadth - depth) / 4);
     });
     const mound: IHumanMound | undefined = moundAt(bare, height);

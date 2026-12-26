@@ -1,6 +1,13 @@
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 
 /**
+ * Depth of the neck against its breadth, women 103 and 106 mm and men 123 and 117.
+ *
+ * @reference Vasavada et al. (2008), "Head and neck anthropometry, vertebral geometry and neck strength in height-matched men and women", J Biomech 41:114-121.
+ */
+const NECK = { female: 103 / 106, male: 123 / 117 } as const;
+
+/**
  * Trunk from the crotch to the neck round the pelvis, the lumbar and thoracic spine and the neck.
  *
  * Each row is one named bone, muscle, pad of fat or fold, and its height a share
@@ -22,12 +29,14 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     { place: 1.804, girth: { underbustCircumference: 1 }, ratio: 0.79, square: 0.026, side: 0, front: 0.096 },
     { place: 2.018, girth: { underbustCircumference: 1.036 }, ratio: 0.781, square: 0.007, side: 0, front: 0.094, section: "chest" },
     { place: 2.445, girth: { underbustCircumference: 0.727, neckBaseCircumference: 0.814 }, ratio: 0.604, square: 0.045, side: 0, front: 0.049 },
-    { place: 2.744, girth: { underbustCircumference: 0.375, neckBaseCircumference: 1.245 }, ratio: 0.565, square: -0.005, side: 0, front: 0.002 },
+    { place: 2.744, girth: { underbustCircumference: 0.375, neckBaseCircumference: 1.245 }, ratio: 0.565, square: -0.005, side: 0, front: 0.002, level: "suprasternale" },
     { place: 3.005, girth: { neckBaseCircumference: 1.38 }, ratio: 0.58, square: -0.015, side: 0, front: -0.06 },
     { place: 3.188, girth: { neckBaseCircumference: 0.60, neckCircumference: 0.52 }, ratio: 0.68, square: 0.04, side: 0, front: -0.02 },
-    { place: 3.433, girth: { neckCircumference: 1 }, ratio: 0.76, square: 0.03, side: 0, front: 0.04 },
-    { place: 3.816, girth: { neckCircumference: 1 }, ratio: 0.85, square: 0.01, side: 0, front: 0.11 },
-    { place: 4.187, girth: { neckCircumference: 1 }, ratio: 0.88, square: -0.02, side: 0, front: 0.13 },
+    { place: 3.433, girth: { neckCircumference: 1 }, ratio: 0.76, square: 0.03, side: 0, front: 0.04, level: "sideNeck" },
+    { place: 3.816, girth: { neckCircumference: 1 }, ratio: 0.85, square: 0.01, side: 0, front: 0.11, level: "cervicale" },
+    { place: 4.187, girth: { neckCircumference: 1 }, ratio: 1, sex: NECK, square: -0.02, side: 0, front: 0.13 },
+    // The neck keeps its section up into the head.
+    { place: 4.7, girth: { neckCircumference: 1 }, ratio: 1, sex: NECK, square: -0.02, side: 0, front: 0.13 },
   ],
   swellings: {
     mons: { place: 0.034, direction: 90, tissue: "fat", height: 0.12, above: 0.18, below: 0.25, width: 22, sex: { female: 1, male: 0.65 } },
@@ -52,7 +61,8 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     sternalFurrow: { place: 2.04, direction: 90, tissue: "fold", height: 0.26, above: 0.28, below: 0.18, width: 10, sex: { female: 0.05, male: 1 } },
     clavicle: { place: 2.876, direction: 41.3, tissue: "bone", bone: "biacromialBreadth", height: 0.026, above: 0.133, below: 0.068, width: 25.1, paired: true },
     clavicularHollow: { place: 2.999, direction: 30, tissue: "fold", height: 0.20, above: 0.18, below: 0.18, width: 24, paired: true },
-    notch: { place: 2.919, direction: 90, tissue: "fold", height: 0.24, above: 0.14, below: 0.12, width: 10.6 },
+    // Suprasternale is the lowest place of the jugular notch.
+    notch: { place: 2.744, level: "suprasternale", direction: 90, tissue: "fold", height: 0.24, above: 0.14, below: 0.12, width: 10.6 },
     sternomastoid: { place: 3.23, direction: 58.2, tissue: "muscle", height: 0.14, above: 0.311, below: 0.362, width: 32, paired: true },
     larynx: { place: 3.55, direction: 90, tissue: "muscle", height: 0.08, above: 0.22, below: 0.22, width: 16, sex: { female: 0.05, male: 1 } },
     trapeziusUpper: { place: 3.298, direction: 277, tissue: "muscle", height: 0.08, above: 0.407, below: 0.693, width: 20.9, paired: true },

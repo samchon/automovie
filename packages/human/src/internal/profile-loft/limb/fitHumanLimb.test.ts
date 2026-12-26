@@ -22,9 +22,9 @@ const MEASURES: IHumanLimbMeasures = { girths: [900, 672, 750], swellings: { mus
 
 type Told = [measure: string, place: number, asked: number, drawn: number];
 
-function fit(more: Partial<IHumanLimbMeasures> = {}): { skin: IHumanLimbSkin; told: Told[] } {
+function fit(more: Partial<IHumanLimbMeasures> = {}, form: IHumanLimbForm = FORM): { skin: IHumanLimbSkin; told: Told[] } {
   const told: Told[] = [];
-  return { skin: fitHumanLimb(FORM, { ...MEASURES, ...more }, (...entry) => told.push(entry)), told };
+  return { skin: fitHumanLimb(form, { ...MEASURES, ...more }, (...entry) => told.push(entry)), told };
 }
 const near = (actual: number, expected: number, tolerance: number): void =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);
@@ -58,6 +58,22 @@ describe("the skin of a trunk", (): void => {
     const { skin, told } = fit({ sections: { 1: [300, 250] } });
     near(tapeHumanSkin(at(skin, 1)), 672, 0.01);
     assert.deepEqual(told.map(([measure, place, asked]) => [measure, place, asked]), [["waistBreadth", 1, 300], ["waistDepth", 1, 250]]);
+  });
+
+  test("has its back where the median sets it, beside the tape and a breadth, and keeps the share of its front", (): void => {
+    for (const behind of [-80, -110]) {
+      const form: IHumanLimbForm = { ...FORM, stations: FORM.stations.map((one, i) => (i === 1 ? { ...one, median: { behind } } : one)) };
+      const free = fit({ sections: undefined, swellings: { muscle: 0 } }, form);
+      // Without a muscle and with its bone in the middle, the section is 0.8 as deep before the bone as it is broad beside it.
+      near(free.skin.radius(1, 90) / free.skin.radius(1, 0), 0.8, 1e-9);
+      const broad = fit({ sections: { 1: [241, undefined] } }, form);
+      near(spanHumanSkin(at(broad.skin, 1), 0), 241, 0.1);
+      for (const { skin, told } of [free, broad]) {
+        assert.deepEqual(told, []);
+        near(-skin.radius(1, 270), behind, 0.1);
+        near(tapeHumanSkin(at(skin, 1)), 672, 0.01);
+      }
+    }
   });
 
   test("has breasts that fill the tape over the bust", (): void => {

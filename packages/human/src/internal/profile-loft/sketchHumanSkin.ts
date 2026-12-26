@@ -15,6 +15,8 @@ import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import type { IHumanFace } from "./face/IHumanFace";
 import { drawHumanFace } from "./face/drawHumanFace";
 import { prepareHumanFeatures } from "./face/prepareHumanFeatures";
+import type { IHumanTrunk } from "./limb/IHumanTrunk";
+import { layHumanTrunk } from "./limb/layHumanTrunk";
 import { prepareHumanSections } from "./limb/prepareHumanSections";
 import { sketchHumanBody } from "./limb/sketchHumanBody";
 
@@ -42,17 +44,19 @@ export function sketchHumanSkin(
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const accuracyMm: number = 1000 * (accuracy ?? HUMAN_SKIN_ACCURACY);
   const features: ReturnType<typeof prepareHumanFeatures> = prepareHumanFeatures(parts?.features, factories, joints, measures, head, accuracyMm, notes);
-  const face: IHumanFace = drawHumanFace(joints, measures, head, notes, forms, parts?.ears, factories, accuracy, features);
   const body = parts?.sections?.length
     ? prepareHumanSections(joints, measures, forms, parts.sections, factories, accuracyMm, notes)
     : undefined;
+  // The head and the trunk meet on one neck.
+  const trunk: IHumanTrunk = layHumanTrunk(joints, measures, notes, (body?.left ?? forms)?.trunk);
+  const face: IHumanFace = drawHumanFace(joints, measures, head, trunk.neck, notes, forms, parts?.ears, factories, accuracy, features);
   return {
     ...(features && { features }),
     face,
     notes,
     sketches: {
       ...face.sketches,
-      ...sketchHumanBody(joints, measures, face.sketches.head!, notes, fingers, body?.left ?? forms, body?.right),
+      ...sketchHumanBody(joints, measures, trunk, face.sketches.head!, notes, fingers, body?.left ?? forms, body?.right),
     },
   };
 }

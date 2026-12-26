@@ -22,6 +22,9 @@ export interface IHumanLimbForm {
 }
 
 export namespace IHumanLimbForm {
+  /** Point of the neck base whose height the person states. */
+  export type Level = "suprasternale" | "sideNeck" | "cervicale";
+
   /** Shares of the mean radius of the skin at the level. */
   export interface IStation {
     readonly place: number;
@@ -31,6 +34,8 @@ export namespace IHumanLimbForm {
     readonly own?: "highHipCircumference";
     /** Depth against breadth of the skin without its swellings. */
     readonly ratio: number;
+    /** Multiplies the ratio where the sexes differ. `layHumanNeckBase` applies that of the neck. */
+    readonly sex?: { readonly female: number; readonly male: number };
     /** How far the skin between the axes stands out of the ellipse. */
     readonly square: number;
     /** From the bone to the middle of the skin. */
@@ -53,6 +58,18 @@ export namespace IHumanLimbForm {
      * behind goes by the ratio and the front.
      */
     readonly behind?: number;
+    /** Point of the neck base at the level. `layHumanNeckBase` takes the station to the person's own one. */
+    readonly level?: Level;
+    /**
+     * Skin of the median from the bone, in millimetres to the front, where the person's
+     * own points set it. Only a form that is laid on a person has it. With `null` behind,
+     * the skin of the back runs on between the neighbours. With both given, `null`
+     * among them, the station has no tape and gives its breadth. Without `behind` the
+     * whole section moves with its front. Without `front` the front goes by its share,
+     * and the tape still sizes the section. A station with `alone` gives the front and
+     * nothing else of the skin.
+     */
+    readonly median?: { readonly front?: number; readonly behind?: number | null; readonly alone?: true };
   }
 
   /** Share of the section's area that is fat, for each hundredth of the body that is. */
@@ -78,6 +95,8 @@ export namespace IHumanLimbForm {
   /** A muscle, a bone or a hollow that the skin follows. */
   export interface ISwelling {
     readonly place: number;
+    /** Point of the neck base at which it lies. `layHumanNeckBase` takes it to the person's own one. */
+    readonly level?: Level;
     readonly direction: number;
     /** What it is made of. Its height is then a positive share of the size that `raiseHumanMark` names. */
     readonly tissue?: IHumanMark["tissue"];

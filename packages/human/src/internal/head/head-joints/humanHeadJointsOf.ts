@@ -14,15 +14,9 @@ import { humanHeadArcsTragionDrop } from "../head-arcs/humanHeadArcsTragionDrop"
 import { humanHeadMidlineOf } from "../head-landmarks/humanHeadMidlineOf";
 import { humanHeadNasionDepth } from "../head-landmarks/humanHeadNasionDepth";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
+import { humanSuprasternaleForward } from "./humanSuprasternaleForward";
 
 const DEGREE: number = Math.PI / 180;
-
-/**
- * Suprasternale ahead of cervicale, per neck base girth: 138 mm between the two
- * on the midsize man (Robbins 1983, UMTRI-83-53-2) over ANSUR 1988's men's mean
- * height difference, 81 mm, and neck base girth, 408.4 mm.
- */
-const SUPRASTERNALE_FORWARD: number = 0.2736;
 
 /**
  * The C7/T1 joint from cervicale: a share of the way to suprasternale, turned
@@ -91,7 +85,7 @@ export function humanHeadJointsOf(
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
   const size: number = head.length / HUMAN_MEASURE_TABLE[measures.sex].headLength[0]!;
 
-  const forward: number = SUPRASTERNALE_FORWARD * measures.neckBaseCircumference;
+  const forward: number = humanSuprasternaleForward(measures.neckBaseCircumference);
   const down: number = measures.cervicaleHeight - measures.suprasternaleHeight;
   const cos: number = Math.cos(NECK_RISE);
   const sin: number = Math.sin(NECK_RISE);

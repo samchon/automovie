@@ -49,15 +49,34 @@ function poseTrunkSpine(form: IHumanLimbForm, body: IHumanGirths): IHumanLimbFor
   };
 }
 
-/** Fit the sections once and place the fitted skin on any of this limb's joint paths. */
+/** Leave out the stations before one, with their sizes. The swellings keep those of the whole limb. */
+function fitFrom(
+  form: IHumanLimbForm, { girths, owns = {}, sections = {}, chest, breast, swellings }: IHumanLimbMeasures, first: number, miss?: HumanGirthMiss,
+): IHumanLimbSkin {
+  const later = <Size>(sizes: Readonly<Record<number, Size>>): Record<number, Size> => Object.fromEntries(
+    Object.entries(sizes).flatMap(([i, size]) => (Number(i) < first ? [] : [[Number(i) - first, size]])));
+  const stations: readonly IHumanLimbForm.IStation[] = form.stations.slice(first);
+  const bust: boolean = form.breast !== undefined && form.breast.place >= stations[0]!.place;
+  return fitHumanLimb({ ...form, stations, ...(!bust && { breast: undefined }) }, {
+    girths: girths.slice(first), owns: later(owns), sections: later(sections), swellings,
+    ...(bust && chest && { chest }), ...(bust && breast && { breast }),
+  }, miss);
+}
+
+/**
+ * Fit the sections once and place the fitted skin on any of this limb's joint paths.
+ *
+ * @param first The first station to fit. The skin then runs out straight there, so between the next
+ *   stations it comes near that of the whole limb without being the same.
+ */
 export function prepareHumanLimbFit(
-  form: IHumanLimbForm, body: IHumanGirths, miss?: HumanGirthMiss,
+  form: IHumanLimbForm, body: IHumanGirths, miss?: HumanGirthMiss, first: number = 0,
 ): (
   joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple, line?: AutoMovieVector3Tuple, guard?: boolean,
 ) => IHumanLimbTube {
   const posed: IHumanLimbForm = poseTrunkSpine(form, body);
   const measures: IHumanLimbMeasures = measureHumanLimb(posed, body);
-  const skin: IHumanLimbSkin = fitHumanLimb(posed, measures, miss);
+  const skin: IHumanLimbSkin = first ? fitFrom(posed, measures, first, miss) : fitHumanLimb(posed, measures, miss);
   const { reach, stations }: IHumanLimbForm = posed;
   const seat: number = reach.seat ?? reach.band?.to ?? reach.root;
   const nearest: number = stations.reduce((best: number, { place }: IHumanLimbForm.IStation, i: number): number =>
