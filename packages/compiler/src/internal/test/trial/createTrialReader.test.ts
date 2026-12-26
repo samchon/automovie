@@ -10,26 +10,23 @@ import { read } from "../read";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import { atMoment } from "./atMoment";
 import { createReachRig } from "./createReachRig";
-import { createRowRig } from "./createRowRig";
 import { createTrialReader } from "./createTrialReader";
-import { goalOnValue } from "./goalOnValue";
+import { goalOnPlace } from "./goalOnPlace";
 import { momentAt } from "./momentAt";
+import { onBody } from "./onBody";
 import { placeBody } from "./placeBody";
 import { within } from "./within";
 
-/** Two independent requests at the same moment. Only the first changes between variants. */
-function stage(angle: number): IAutoMovieStaging {
+/**
+ * Two independent arms that reach for a place at the same moment, each by a pose that is solved. Only the
+ * place of the first changes between variants.
+ */
+function stage(x: number): IAutoMovieStaging {
+  const reach = (id: string, across: number) => goalOnPlace(`${id} reaches`, atMoment("turn"), onBody(id, "tip"), { x: across, y: 0, z: 0.4 });
   return {
     ...TRIAL_SETTING, id: "paired", end: atMoment("end"),
-    bodies: [
-      placeBody("pointer", createRowRig("pointer", ["pin"]), {}, true),
-      placeBody("arm", createReachRig("arm", ["y", "x"], 0.3, 0), {}, true),
-    ],
-    statements: [
-      momentAt("begin", 0), momentAt("turn", 1), momentAt("end", 2),
-      goalOnValue({ id: "move", at: atMoment("turn"), body: "pointer", of: "pin", axis: "turn", value: angle, spread: 0 }),
-      goalOnValue({ id: "swing", at: atMoment("turn"), body: "arm", of: "h1", axis: "turn", value: -35, spread: 0 }),
-    ],
+    bodies: ["pointer", "arm"].map((id) => placeBody(id, createReachRig(id, ["y", "y"], 0.3, 30), {}, true)),
+    statements: [momentAt("begin", 0), momentAt("turn", 1), momentAt("end", 2), reach("pointer", x), reach("arm", 0.2)],
   };
 }
 
@@ -63,7 +60,7 @@ function compile(inputs: readonly IAutoMovieStaging[]) {
 }
 
 test("independent trial sessions solve afresh while repeated declarations in one session retain their poses", (): void => {
-  const inputs = [stage(20), stage(20), stage(-30), stage(-30)];
+  const inputs = [stage(0.3), stage(0.3), stage(0.1), stage(0.1)];
   const independent = inputs.flatMap((input) => compile([structuredClone(input)]));
   const shared = compile(structuredClone(inputs));
   assert.deepEqual(shared.map(({ result }) => result), independent.map(({ result }) => result));
@@ -75,7 +72,7 @@ test("independent trial sessions solve afresh while repeated declarations in one
 });
 
 test("trial report and reverse seeks retain independent playback after the database closes", (): void => {
-  const inputs = [stage(-30), stage(20)];
+  const inputs = [stage(0.1), stage(0.3)];
   const shared = compile(structuredClone(inputs));
   for (const [index, input] of inputs.entries()) {
     const calls: [number, string][] = [];
