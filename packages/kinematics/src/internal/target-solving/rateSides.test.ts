@@ -8,10 +8,13 @@ import { describe, test } from "vitest";
 
 import { standCurve } from "../curve-writing/standCurve";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
 import { createReachRig } from "../test/trial/createReachRig";
+import { keepRoot } from "../test/trial/keepRoot";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
@@ -42,9 +45,13 @@ const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value 
 };
 
 /** The second at which the statements meet, on an arm that stands bent with its tip there. */
-function solve(statements: readonly IAutoMovieStagingStatement[], rate: readonly [left: number, right: number] = [0, 0]): ISolvedKnot {
+function solve(
+  statements: readonly IAutoMovieStagingStatement[],
+  rate: readonly [left: number, right: number] = [0, 0],
+  root: boolean = false,
+): ISolvedKnot {
   return withTimed({
-    ...TRIAL_SETTING, id: "sides", end: atMoment("end"), bodies: [placeBody("arm", createReachRig("arm", ["y", "y"], 1, 0), {}, true)],
+    ...TRIAL_SETTING, id: "sides", end: atMoment("end"), bodies: [placeBody("arm", createReachRig("arm", ["y", "y"], 1, 0), {}, !root)],
     statements: [momentAt("begin", 0), momentAt("half", HALF), momentAt("end", 1), ...statements],
   }, (timed) => {
     const [left, right] = rate;
@@ -54,7 +61,8 @@ function solve(statements: readonly IAutoMovieStagingStatement[], rate: readonly
         kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, HALF, 1), coefficients: Float64Array.of(-30 - left * HALF, left, 0, 0, -30, right, 0, 0),
       }, null],
     }];
-    const asked = { unit: "test/half", pieces, open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }], solved: [] };
+    const coordinates = root ? new Int32Array(0) : Int32Array.of(0, 1);
+    const asked = { unit: "test/half", pieces, open: [{ body: 0, root, coordinates }], solved: [] };
     return valueOf(rateSides(timed, asked, valueOf(solveSecond(timed, { ...asked, second: HALF, stated: () => true }))));
   });
 }
@@ -89,18 +97,70 @@ describe("The rates on both sides of a second", (): void => {
     near(after![0]!, -10, 1e-9, "the rate behind it");
   });
 
+  const base: IAutoMovieStagingStatement = {
+    type: "base",
+    id: "swing",
+    body: "arm",
+    during: spanOf(atMoment("begin"), atMoment("end")),
+    keys: [
+      { at: atMoment("begin"), values: [{ of: "h0", axis: "turn", value: -30 }] },
+      { at: atMoment("end"), values: [{ of: "h0", axis: "turn", value: -30 }] },
+    ],
+    pace: { type: "keyed" },
+  };
+
+  const contacts = ([
+    ["begin", "half", -0.4, 0.1],
+    ["half", "end", 0.1, 0.6],
+  ] as const).map(([from, to, start, end]) => holds("shifted", from, to, {
+    type: "held", value: { keys: [key(from, start, 1), key(to, end, 1)] },
+  }));
+
+  test("a remaining correction carries its rate into and out of the contact", (): void => {
+    for (const shifted of contacts) {
+      const common = solve([shifted]);
+      const corrected = solve([shifted, base]);
+      const position = corrected.pose.bodies[0]!.values[0]!;
+      assert.ok(Math.abs(position + 30) > 1);
+      assert.deepEqual(corrected.pose.bodies[0]!.values, common.pose.bodies[0]!.values);
+      assert.deepEqual(ratesOf(corrected), ratesOf(common));
+      const jumped = solve([shifted, base], [20, -10]);
+      const [left, right] = ratesOf(jumped);
+      near(left![0]! - right![0]!, 30, 1e-9, "the authored jump is retained");
+      const carried = solve([shifted, keepRoot("arm")], [0, 0], true);
+      const free = solve([shifted], [0, 0], true);
+      assert.deepEqual(carried.pose, free.pose);
+      assert.deepEqual(carried.before ?? carried.pose, free.pose);
+    }
+  });
+
+  test("a separate base takes its own rate at either end of a displaced contact", (): void => {
+    const halves = [["begin", "half"], ["half", "end"]] as const;
+    const split = (root: boolean) => halves.map(([from, to]) => {
+      const at = atMoment(from);
+      return baseOf(
+        `swing-${from}`, "arm", spanOf(at, atMoment(to)),
+        root ? [] : [{ at, values: [{ of: "h0", axis: "turn", value: -30 }] }],
+        root ? { root: { keys: [{ at, place: TRIAL_ORIGIN }] } } : {},
+      );
+    });
+    const rates = [20, -10] as const;
+    for (const [held, contact] of contacts.entries()) {
+      const free = 1 - held;
+      const common = solve([contact], rates);
+      const separate = solve([contact, ...split(false), keepRoot("arm")], rates);
+      assert.deepEqual(separate.pose.bodies[0]!.values, common.pose.bodies[0]!.values);
+      assert.deepEqual(ratesOf(separate)[held], ratesOf(common)[held]);
+      assert.equal(ratesOf(separate)[free]![0], rates[free]);
+      const rooted = solve([contact, ...split(true), base], [0, 0], true);
+      const sides = [rooted.before!, rooted.pose];
+      assert.ok(sides[held]!.bodies[0]!.velocity!.linear.x > 0);
+      assert.equal(sides[free]!.bodies[0]!.velocity!.linear.x, 0);
+      assert.equal(sides[free]!.bodies[0]!.velocity!.angular.y, 0);
+    }
+  });
+
   test("an asymmetric contact release into a continuing base resets the free side to the base rate without bending the pose", (): void => {
-    const base: IAutoMovieStagingStatement = {
-      type: "base",
-      id: "swing",
-      body: "arm",
-      during: spanOf(atMoment("begin"), atMoment("end")),
-      keys: [
-        { at: atMoment("begin"), values: [{ of: "h0", axis: "turn", value: -30 }] },
-        { at: atMoment("end"), values: [{ of: "h0", axis: "turn", value: -30 }] },
-      ],
-      pace: { type: "keyed" },
-    };
     const knot: ISolvedKnot = solve([GOES, base], [0, 0]);
     const [before, after] = ratesOf(knot);
     near(before![0]!, speed, exact, "stance side keeps contact velocity");
@@ -108,5 +168,9 @@ describe("The rates on both sides of a second", (): void => {
     near(after![0]!, 0, exact, "released side follows continuing base rate");
     near(after![1]!, 0, exact, "released side second hinge follows base rate");
     assert.deepEqual(knot.before!.bodies[0]!.values, knot.pose.bodies[0]!.values);
+    const rooted = solve([GOES, keepRoot("arm")], [0, 0], true);
+    assert.equal(rooted.pose.bodies[0]!.velocity!.linear.x, 0);
+    assert.equal(rooted.pose.bodies[0]!.velocity!.angular.y, 0);
+    assert.ok(rooted.before!.bodies[0]!.velocity!.linear.x > 0);
   });
 });

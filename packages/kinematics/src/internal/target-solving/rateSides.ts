@@ -31,8 +31,9 @@ import { solveSecond } from "./solveSecond";
  * A rate that jumps in the movement below jumps by as much here, so a correction smooths no blow
  * that was played already.
  *
- * A freedom released to a base takes its rate there from the movement below. The contact
- * keeps its solved rate on its own side, and both sides keep the same pose.
+ * A base that starts or ends at the contact supplies the rate on its free side.
+ * Within one base a correction that still displaces a freedom keeps its rate
+ * through the contact boundary. Where it meets the base it takes the base rate.
  * Nothing is asked again where one side has no statement of its own. Two bodies that stick together
  * where they happen to touch are such a case with a jump all the same: they come with the speeds of
  * their movement, and only what holds behind the touch is asked for one speed.
@@ -112,6 +113,13 @@ export function rateSides(
     const contact: IStated = mentions(changing);
     const held: IStated = mentions(releasing ? right! : left!);
     const stated: IStated = statedBy(staging, bases);
+    // Two bases may meet at the same pose without sharing a correction.
+    const continuing: readonly number[] = bases.filter((number) =>
+      countsOnSide(timed, number, second, releasing ? "left" : "right"),
+    );
+    const across: IStated = continuing.length === bases.length
+      ? stated
+      : statedBy(staging, continuing);
     const free: IStated = (body, freedom) =>
       stated(body, freedom) && contact(body, freedom) && !held(body, freedom);
     const pose: IAutoMovieResolvedPose = releasing ? knot.pose : before;
@@ -123,11 +131,15 @@ export function rateSides(
       const open = props.open.find((entry) => entry.body === body);
       const other = base.bodies.find((entry) => entry.body === body);
       if (open === undefined || other === undefined) return one;
-      const root: boolean = open.root && free(body, "root");
+      const root: boolean = open.root && free(body, "root") &&
+        (!across(body, "root") || sameRoot(one, other));
       let rates: Float64Array | null = null;
       if (one.rates && other.rates)
         for (const coordinate of open.coordinates)
-          if (free(body, coordinate)) {
+          if (
+            free(body, coordinate) &&
+            (!across(body, coordinate) || one.values[coordinate] === other.values[coordinate])
+          ) {
             rates ??= one.rates.slice();
             rates[coordinate] = other.rates[coordinate]!;
           }
@@ -172,6 +184,17 @@ export function rateSides(
     success: true,
     value: { ...knot, pose: leaves.value, before: arrives.value },
   };
+}
+
+/** A root needs no correction at the base pose. Opposite quaternions give the same turn. */
+function sameRoot(a: IAutoMovieResolvedPose.IBody, b: IAutoMovieResolvedPose.IBody): boolean {
+  if (!AutoMovieGeometryVector3.equals(a.root.position, b.root.position)) return false;
+  const one = a.root.rotation;
+  const other = b.root.rotation;
+  return (
+    (one.w === other.w && AutoMovieGeometryVector3.equals(one, other)) ||
+    (one.w === -other.w && one.x === -other.x && one.y === -other.y && one.z === -other.z)
+  );
 }
 
 /** A pose with the rates that it has before the second, when the movement below changes its own there. */
