@@ -1,6 +1,7 @@
 import type {
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -47,19 +48,39 @@ export function cutSchedule(
 
   const { time: tolerance } = staging.staging.tolerance;
   const all: readonly IPasses.IFinding[] = errorsOf(whole);
+  const alone: Map<number, readonly IPasses.IFinding[]> = new Map();
+  /** What is told without some statements, kept for each single one. */
+  const restOf = (left: readonly number[]): readonly IPasses.IFinding[] => {
+    const known: readonly IPasses.IFinding[] | undefined = left.length === 1 ? alone.get(left[0]) : undefined;
+    const rest: readonly IPasses.IFinding[] = known ?? errorsOf(cut(without(new Set(left))));
+    if (left.length === 1) alone.set(left[0], rest);
+    return rest;
+  };
+  /** Those of the given statements without which something is no longer told in the same words. */
+  const suspectsOf = (block: readonly number[]): readonly number[] => {
+    if (block.length === 0) return [];
+    const said: ReadonlySet<string> = new Set(restOf(block).map(({ reason }) => reason));
+    if (all.every(({ reason }) => said.has(reason))) return [];
+    if (block.length === 1) return block;
+    const half: number = block.length >> 1;
+    return [...suspectsOf(block.slice(0, half)), ...suspectsOf(block.slice(half))];
+  };
+  const numbers: readonly number[] = [...staging.statements.keys()].filter(
+    (number) => staging.statements[number].statement.type !== "instant",
+  );
+  const suspects: ReadonlySet<number> = new Set([
+    ...numbers.filter((number) => isPhased(staging.statements[number])),
+    ...suspectsOf(numbers.filter((number) => !isPhased(staging.statements[number]))),
+  ]);
+
   const muted: Set<number> = new Set();
   let open: readonly IPasses.IFinding[] = all;
-  for (
-    const [number, { statement, from, to }] of
-    [...staging.statements.entries()].reverse()
-  ) {
-    if (statement.type === "instant") continue;
+  for (const number of [...numbers].reverse()) {
+    const { from, to } = staging.statements[number];
     if (from !== to && seconds[to]! - seconds[from]! < tolerance)
       muted.add(number);
-    if (open.length === 0) continue;
-    const rest: readonly IPasses.IFinding[] = errorsOf(
-      cut(without(new Set([number]))),
-    );
+    if (open.length === 0 || !suspects.has(number)) continue;
+    const rest: readonly IPasses.IFinding[] = restOf([number]);
     // Other phases can also say the same fault in other words. Then it has not gone.
     const gone: readonly IPasses.IFinding[] = open.filter(
       ({ reason, expected }) => rest.every((one) => one.reason !== reason) && countOf(rest, expected) < countOf(all, expected),
@@ -76,6 +97,16 @@ export function cutSchedule(
   if (muted.size === 0) return { staging, schedule: whole.value };
   const playable: IAutoMovieResolvedStaging = without(muted);
   return { staging: playable, schedule: cut(playable).value };
+}
+
+/**
+ * Whether the phases hang on a statement.
+ *
+ * Without any other one the phases stay, so a fault that is still told without several of those is
+ * told without each of them.
+ */
+function isPhased({ statement: { type } }: IAutoMovieResolvedStatement): boolean {
+  return type === "relation" || type === "influence" || type === "release";
 }
 
 /** How many findings ask for the same thing. */
