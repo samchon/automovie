@@ -50,6 +50,17 @@ jobs:
           cache: pnpm
       - id: dependencies
         run: pnpm install
+      # Vitest starts the files that took longest first, and orders them by size without these times.
+      # A long file that starts last keeps one worker busy while the others have nothing left.
+      - id: unit-times
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            config/node_modules/.vite/vitest/*/results.json
+            packages/*/node_modules/.vite/vitest/*/results.json
+          key: unit-times-${{ matrix.suite }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: unit-times-${{ matrix.suite }}-
       - name: Run the unit suites of each package
         # A suite that hangs fails here, and the steps below still save its ledger.
         timeout-minutes: 60
@@ -72,6 +83,14 @@ jobs:
             }
             pnpm --filter=@automovie/${{ matrix.suite }} --fail-if-no-match test
           }
+      - if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            config/node_modules/.vite/vitest/*/results.json
+            packages/*/node_modules/.vite/vitest/*/results.json
+          key: ${{ steps.unit-times.outputs.cache-primary-key }}
       - name: Save every unit verdict and worker death
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
