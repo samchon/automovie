@@ -23,8 +23,9 @@ test("a run with a ledger keeps the settings of a run without one, the reset of 
   assert.deepEqual(names(plain), ["forgetModules.ts"]);
   assert.deepEqual(names(recorded), ["forgetModules.ts", "setupHeapUse.ts"]);
   const { pool: _pool, setupFiles: _setupFiles, ...rest } = plain;
-  const { pool: _limited, setupFiles: _all, reporters, execArgv, ...others } = recorded;
+  const { pool: _limited, setupFiles: _all, runner, reporters, execArgv, ...others } = recorded;
   assert.deepEqual(others, rest);
+  assert.equal(path.basename(runner!), "StepRunner.ts");
   assert.ok(reporters);
   assert.ok(execArgv);
 });

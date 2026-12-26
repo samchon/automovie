@@ -2,19 +2,25 @@ import { EventEmitter } from "node:events";
 import type { PoolWorker, WorkerRequest, WorkerResponse } from "vitest/node";
 
 import type { ILimitedWorkerProps } from "./ILimitedWorkerProps";
+import type { IUnitStep } from "./IUnitStep";
 
 /**
- * Give each test file of a run its own time limit.
+ * Give each test file of a run and each of its steps a time limit.
  *
  * Vitest hands all files of a package to one worker in one request, and its
  * test limits are timers of that worker. A loop that never gives back control
  * lets no timer fire, so it would hide every file behind it. This worker hands
- * on one file at a time and measures it from outside. When a file reaches the
- * limit, its process is replaced by a new one, which plays the files that are
- * left. The run ends with an error for each stopped file, so it never passes.
+ * on one file at a time and measures it from outside. When a file or a step
+ * reaches its limit, its process is replaced by a new one, which plays what is
+ * left.
+ *
+ * A file with a stopped test or stopped hooks is played again, where `StepRunner`
+ * fails that step by its name and plays the others. A file that was stopped
+ * while loading, at its own limit or twice in one step is not played again. The
+ * run ends with an error for each such file, so it never passes.
  */
 export function createLimitedWorker(
-  { options, limitMs, create, onStop }: ILimitedWorkerProps,
+  { options, limitMs, stepLimitMs, create, readStep, onStop }: ILimitedWorkerProps,
 ): PoolWorker {
   const events: EventEmitter = new EventEmitter();
   let worker: PoolWorker = create(options);
@@ -24,6 +30,7 @@ export function createLimitedWorker(
   let errors: unknown[] = [];
   let timer: NodeJS.Timeout | undefined;
   let replacement: Promise<void> | undefined;
+  const stopped: Set<string> = new Set();
   // A cancelled run ends with the file in hand.
   const offCancel: () => void = options.project.vitest.onCancel((): void => {
     left = [];
@@ -42,22 +49,44 @@ export function createLimitedWorker(
       events.emit("message", end);
       return;
     }
-    timer = setTimeout((): void => {
-      replacement = replace(file);
-    }, limitMs);
+    watch(file, Date.now(), Math.min(limitMs, stepLimitMs));
     worker.send({ ...run, context: { ...run.context, files: [file] } });
   }
 
-  /** Stop the process of a file that reached the limit and start another. */
-  async function replace(file: ITestFile): Promise<void> {
+  /** Look after some milliseconds whether the file or its open step is over its limit. */
+  function watch(file: ITestFile, began: number, ms: number): void {
+    timer = setTimeout((): void => {
+      const last: IUnitStep | undefined = readStep(file.filepath);
+      // An earlier process may have left the steps of its own try.
+      const step: IUnitStep | undefined = last !== undefined && last.at >= began ? last : undefined;
+      const now: number = Date.now();
+      const fileLeft: number = began + limitMs - now;
+      const stepLeft: number = (step?.at ?? began) + stepLimitMs - now;
+      if (fileLeft > 0 && stepLeft > 0)
+        watch(file, began, Math.min(fileLeft, stepLeft));
+      else replacement = replace(file, step, fileLeft <= 0);
+    }, ms);
+  }
+
+  /** Stop the process of a file that reached a limit and start another. */
+  async function replace(
+    file: ITestFile,
+    step: IUnitStep | undefined,
+    spent: boolean,
+  ): Promise<void> {
     detach();
-    errors.push(
-      new Error(
-        `${file.filepath} was stopped after its limit of ${limitMs} ms and counts as failed.`,
-      ),
-    );
+    const replayed: boolean = !spent && step?.id !== undefined && !stopped.has(step.id);
+    if (replayed) {
+      stopped.add(step!.id!);
+      left.unshift(file);
+    } else
+      errors.push(
+        new Error(
+          `${file.filepath} was stopped after its limit of ${spent ? limitMs : stepLimitMs} ms${step === undefined ? "" : ` in "${step.name}"`} and counts as failed.`,
+        ),
+      );
     try {
-      onStop(file.filepath);
+      onStop(file.filepath, step, replayed);
       await worker.stop();
       worker = create(options);
       await worker.start();
