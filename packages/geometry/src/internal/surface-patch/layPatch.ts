@@ -9,6 +9,8 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IPatchMesh } from "./IPatchMesh";
 import type { IPatchRim } from "./IPatchRim";
 import type { IPatchStep } from "./IPatchStep";
+import type { IPatchSystems } from "./IPatchSystems";
+import { keepPatchSystem } from "./keepPatchSystem";
 import { measurePatchErrors } from "./measurePatchErrors";
 import { measurePatchMove } from "./measurePatchMove";
 import { patchNormals } from "./patchNormals";
@@ -125,11 +127,15 @@ export function layPatch(
   };
   // The damping starts where it outweighs all but the shortest waves and is
   // halved with each step down to the energy of a wave as long as the patch.
-  const least: number = LEAST_DAMPING / extent ** 2;
-  let damping: number = FIRST_DAMPING / extent ** 2;
+  const least: number = LEAST_DAMPING / (extent * extent);
+  let damping: number = FIRST_DAMPING / (extent * extent);
+  const systems: IPatchSystems = {
+    bend: keepPatchSystem(),
+    gauss: keepPatchSystem(),
+  };
   /** Step once; a step that would turn a triangle asks for a new mesh first. */
   const smooth = (fine: number): number | null => {
-    const step: IPatchStep | null = smoothPatch(mesh, rim, damping);
+    const step: IPatchStep | null = smoothPatch(mesh, rim, damping, systems);
     if (step === null) return null;
     if (step.damping > damping) {
       damping = step.damping;

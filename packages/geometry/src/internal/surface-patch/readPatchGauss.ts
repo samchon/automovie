@@ -6,8 +6,9 @@ import type { IPatchMesh } from "./IPatchMesh";
 import type { IPatchOperators } from "./IPatchOperators";
 import type { IPatchRim } from "./IPatchRim";
 import type { IPatchSums } from "./IPatchSums";
+import type { IPatchSystems } from "./IPatchSystems";
+import type { IPatchTerm } from "./IPatchTerm";
 import { patchTriangleNormal } from "./patchTriangleNormal";
-import { preparePatchSolver } from "./preparePatchSolver";
 
 /**
  * Compare the Gauss curvature of a patch with the harmonic function that takes
@@ -15,6 +16,7 @@ import { preparePatchSolver } from "./preparePatchSolver";
  * ask for no value.
  *
  * @param turn Missing angle at each vertex.
+ * @param systems Eliminations kept from the steps before.
  * @returns Null when no rim vertex gives a value, or the metric admits none.
  */
 export function readPatchGauss(
@@ -23,23 +25,32 @@ export function readPatchGauss(
   { stiffness, areas }: IPatchOperators,
   { normals, sums }: IPatchSums,
   turn: Float64Array,
+  systems: IPatchSystems,
 ): IPatchGauss | null {
   const { positions, triangles, fixed } = mesh;
   const given = (v: number): boolean => v < fixed && rim.order[v]! > 0;
   const open: number[] = [...areas.keys()].filter((v) => !given(v));
   if (open.length === areas.length) return null;
   const place: Map<number, number> = new Map(open.map((v, i) => [v, i]));
-  const solve = preparePatchSolver(
-    open.map(
-      (v) =>
-        new Map(
-          [...stiffness[v]!].flatMap(([w, value]) =>
-            place.has(w) ? [[place.get(w)!, value] as const] : [],
+  const terms: IPatchTerm[] = [
+    {
+      rows: open.map(
+        (v) =>
+          new Map(
+            [...stiffness[v]!].flatMap(([w, value]) =>
+              place.has(w) ? [[place.get(w)!, value] as const] : [],
+            ),
           ),
-        ),
-    ),
-    open.flatMap((v) => positions.slice(3 * v, 3 * v + 3)),
-  );
+      ),
+      weight: 1,
+    },
+  ];
+  const solve = systems
+    .gauss(
+      terms,
+      open.flatMap((v) => positions.slice(3 * v, 3 * v + 3)),
+    )
+    .factor(terms);
   if (solve === null) return null;
   const wanted: Float64Array = solve(
     Float64Array.from(open, (v) => {

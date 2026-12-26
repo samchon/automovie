@@ -3,10 +3,12 @@ import type { IPatchMesh } from "./IPatchMesh";
 import type { IPatchRim } from "./IPatchRim";
 import type { IPatchStep } from "./IPatchStep";
 import type { IPatchSums } from "./IPatchSums";
+import type { IPatchSystem } from "./IPatchSystem";
+import type { IPatchSystems } from "./IPatchSystems";
+import type { IPatchTerm } from "./IPatchTerm";
 import { assemblePatchOperators } from "./assemblePatchOperators";
 import { movePatch } from "./movePatch";
 import { multiplyPatchRows } from "./multiplyPatchRows";
-import { preparePatchSolver } from "./preparePatchSolver";
 import { readPatchChange } from "./readPatchChange";
 import { readPatchGauss } from "./readPatchGauss";
 import { readPatchShape } from "./readPatchShape";
@@ -38,12 +40,14 @@ import { readPatchTurn } from "./readPatchTurn";
  * the short ones to the energy.
  *
  * @param damping Damping to try first. It rises until no triangle turns.
+ * @param systems Eliminations kept from the steps before.
  * @returns The step, or null when the metric admits none.
  */
 export function smoothPatch(
   mesh: IPatchMesh,
   rim: IPatchRim,
   damping: number,
+  systems: IPatchSystems,
 ): IPatchStep | null {
   const { positions, fixed } = mesh;
   const free: number = positions.length / 3 - fixed;
@@ -66,6 +70,7 @@ export function smoothPatch(
     operators,
     state,
     turn,
+    systems,
   );
   const shape: Float64Array = readPatchShape(fixed, areas, sums, turn);
   for (let i: number = 0; i < free; ++i)
@@ -103,17 +108,16 @@ export function smoothPatch(
         right[i]! -= (entry * gauss.excess[v]!) / areas[v]!;
     });
   }
-  const places: number[] = positions.slice(3 * fixed);
+  const damped = (): IPatchTerm[] => [
+    { rows: curve, weight: 1 },
+    { rows: bound, weight: damping },
+  ];
+  const system: IPatchSystem = systems.bend(
+    damped(),
+    positions.slice(3 * fixed),
+  );
   for (let raised: number = 0; raised < MOST_RAISES; ++raised) {
-    const solve = preparePatchSolver(
-      curve.map((row, i) => {
-        const out: Map<number, number> = new Map(row);
-        for (const [j, value] of bound[i]!)
-          out.set(j, (out.get(j) ?? 0) + damping * value);
-        return out;
-      }),
-      places,
-    );
+    const solve = system.factor(damped());
     if (solve !== null) {
       const along: Float64Array = solve(right);
       const moved: number | null = movePatch(

@@ -1,9 +1,10 @@
 import type { IPatchMesh } from "./IPatchMesh";
 import type { IPatchRim } from "./IPatchRim";
+import type { IPatchTerm } from "./IPatchTerm";
 import { assemblePatchOperators } from "./assemblePatchOperators";
 import { movePatch } from "./movePatch";
 import { multiplyPatchRows } from "./multiplyPatchRows";
-import { preparePatchSolver } from "./preparePatchSolver";
+import { preparePatchSystem } from "./preparePatchSystem";
 import { readPatchBend } from "./readPatchBend";
 import { readPatchChange } from "./readPatchChange";
 
@@ -22,13 +23,18 @@ export function roughenPatch(mesh: IPatchMesh, rim: IPatchRim): boolean {
   const { areas } = operators;
   if (areas.some((area) => area <= 0)) return false;
   const change: Map<number, number>[] = readPatchChange(mesh, rim, operators);
-  const solve = preparePatchSolver(
-    multiplyPatchRows(
-      change,
-      (v) => new Map([...change[v]!].map(([i, x]) => [i, x * areas[v]!])),
-      free,
-    ),
-    positions.slice(3 * fixed),
+  const terms: IPatchTerm[] = [
+    {
+      rows: multiplyPatchRows(
+        change,
+        (v) => new Map([...change[v]!].map(([i, x]) => [i, x * areas[v]!])),
+        free,
+      ),
+      weight: 1,
+    },
+  ];
+  const solve = preparePatchSystem(terms, positions.slice(3 * fixed)).factor(
+    terms,
   );
   if (solve === null) return false;
   const bend: Float64Array = readPatchBend(mesh, rim, operators);
