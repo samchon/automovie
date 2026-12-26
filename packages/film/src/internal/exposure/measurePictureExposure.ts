@@ -26,10 +26,12 @@ export function measurePictureExposure(
     { color },
   ): [number, ISum] =>
     [Number.parseInt(color.slice(1), 16), { pixels: 0, light: 0, clipped: 0, crushed: 0 }]));
+  // Neighbouring pixels mostly have one owner, so the last one is kept.
+  let last: number = -1;
+  let sum: ISum | undefined;
   for (let i: number = 0; i < pixels.length; i += 4) {
-    const sum: ISum | undefined = sums.get(
-      colors.pixels[i]! * 65_536 + colors.pixels[i + 1]! * 256 + colors.pixels[i + 2]!,
-    );
+    const color: number = colors.pixels[i]! * 65_536 + colors.pixels[i + 1]! * 256 + colors.pixels[i + 2]!;
+    if (color !== last) sum = sums.get(last = color);
     if (sum === undefined) continue;
     const r: number = pixels[i]!;
     const g: number = pixels[i + 1]!;

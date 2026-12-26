@@ -1,4 +1,4 @@
-import type { IAutoMovieRigSolid } from "@automovie/interface";
+import type { IAutoMovieRigSolid, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ContactEdges } from "./ContactEdges";
 import { boxEdges } from "./boxEdges";
@@ -21,23 +21,24 @@ export function solidEdges(solid: IAutoMovieRigSolid): ContactEdges | null {
     case "box":
       return boxEdges({ x: 2 * solid.halfExtents.x, y: 2 * solid.halfExtents.y, z: 2 * solid.halfExtents.z });
     case "hull":
-      return boxEdges({
-        x: spanOf(solid.points.map(({ x }): number => x)),
-        y: spanOf(solid.points.map(({ y }): number => y)),
-        z: spanOf(solid.points.map(({ z }): number => z)),
-      });
+      return boxEdges(spans(solid.points.length, (at, axis): number => solid.points[at]![AXES[axis]!]));
     case "mesh":
-      return boxEdges({
-        x: spanOf(solid.positions.filter((_, i): boolean => i % 3 === 0)),
-        y: spanOf(solid.positions.filter((_, i): boolean => i % 3 === 1)),
-        z: spanOf(solid.positions.filter((_, i): boolean => i % 3 === 2)),
-      });
+      return boxEdges(spans(solid.positions.length / 3, (at, axis): number => solid.positions[3 * at + axis]!));
   }
 }
 
-/** The way from the least to the greatest of some values, or 0 of none. */
-function spanOf(values: Iterable<number>): number {
-  let [least, greatest]: [number, number] = [Infinity, -Infinity];
-  for (const value of values) [least, greatest] = [Math.min(least, value), Math.max(greatest, value)];
-  return Math.max(0, greatest - least);
+const AXES: readonly (keyof IAutoMovieVector3)[] = ["x", "y", "z"];
+
+/** The way from the least to the greatest place on each axis, or 0 of none. */
+function spans(count: number, read: (at: number, axis: number) => number): IAutoMovieVector3 {
+  const least: number[] = [Infinity, Infinity, Infinity];
+  const greatest: number[] = [-Infinity, -Infinity, -Infinity];
+  for (let at: number = 0; at < count; ++at)
+    for (let axis: number = 0; axis < 3; ++axis) {
+      const value: number = read(at, axis);
+      if (value < least[axis]!) least[axis] = value;
+      if (value > greatest[axis]!) greatest[axis] = value;
+    }
+  const [x, y, z] = greatest.map((value, axis): number => Math.max(0, value - least[axis]!));
+  return { x: x!, y: y!, z: z! };
 }
