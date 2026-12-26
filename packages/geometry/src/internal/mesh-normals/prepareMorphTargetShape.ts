@@ -125,7 +125,10 @@ export function prepareMorphTargetShape(mesh: {
         if (turned[v] === call) continue;
         turned[v] = call;
         vertices.push(v);
-        sum[3 * v] = sum[3 * v + 1] = sum[3 * v + 2] = size[v] = 0;
+        size[v] = 0;
+        sum[3 * v + 2] = 0;
+        sum[3 * v + 1] = 0;
+        sum[3 * v] = 0;
       }
 
     /** The offset of a vertex's place, laid once in a call. */
