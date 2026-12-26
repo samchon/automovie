@@ -36,7 +36,7 @@ export function checkMovement(
     value: {
       violations: violations.map(
         (
-          { of, statement, bodies, interval, worst, remains, certain }: IFinding,
+          { of, statement, bodies, interval, worst, remains, against, certain }: IFinding,
         ): AutoMovieKinematicsBaseChecking.IViolation => ({
           of,
           statement,
@@ -44,6 +44,7 @@ export function checkMovement(
           interval,
           worst,
           remains,
+          ...(against === undefined ? {} : { against }),
           ...(certain === undefined ? {} : { certain }),
         }),
       ),

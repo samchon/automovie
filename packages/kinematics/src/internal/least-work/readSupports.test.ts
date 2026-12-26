@@ -138,7 +138,13 @@ function misses(rig: IAutoMovieRig, from: number, acceleration: number, weightle
   };
   const [found, ...rest] = acceptStaged(readSupports(props, keepAnswers(props)));
   assert.deepEqual([rest, found?.untested ?? []], [[], []]);
-  return found?.violations ?? [];
+  const violations: IFindings["violations"] = found?.violations ?? [];
+  // Whoever checks the whole movement hears the same limits.
+  assert.deepEqual(
+    acceptStaged(Checking.check(props)).violations.flatMap(({ of, against }) => (of.type === "limit" && of.field === "support" ? [against] : [])),
+    violations.map(({ against }) => against),
+  );
+  return violations;
 }
 
 test("support answers retain empty slots without reading joint coordinates for unborne bodies", (): void => {
