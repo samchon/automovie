@@ -467,3 +467,83 @@ describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
     assert.throws(() => flat({ x: 0, y: 0, z: 1 }), /span a volume/);
   });
 });
+
+test("prepares new distances from replacement points without altering an earlier hull reader", () => {
+  const factory = AutoMovieGeometryPhysicalHull.createShapeFactory();
+  const still = { position: { x: 0, y: 0, z: 0 }, rotation: factory.rotation };
+  const mismatches: [number, string, string, number, number][] = [];
+  for (const size of [0.125, 8])
+    for (const axis of ["x", "z"] as const) {
+      const corners = (radius: number) => [-1, 1].flatMap(x =>
+        [-1, 1].flatMap(y => [-1, 1].map(z =>
+          ({ x: radius * x, y: radius * y, z: radius * z }))));
+      const probe = { ...still.position, [axis]: 2 * size };
+      for (const stage of ["before", "after", "supplied", "cleared", "fresh"]) {
+        const points = corners(size);
+        const shape = factory.shape(
+          "volume", "solid", still.position, points,
+          stage === "supplied" ? AutoMovieGeometryPhysicalHullFaces.build(points) : undefined,
+        );
+        assert.equal(shape.kind, "hull");
+        const prepare = (value: IAutoMoviePhysicalShape) =>
+          AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(value)(still);
+        const previous = stage === "before" ? undefined : prepare(shape);
+        if (previous) assert.equal(previous(probe, probe), size);
+        const narrow = corners(size / 2);
+        if (stage === "cleared") delete shape.hull;
+        if (stage !== "fresh") shape.points = narrow;
+        const next = prepare(stage === "fresh"
+          ? factory.shape("replacement", "solid", still.position, narrow)
+          : shape);
+        const actual = next(probe, probe);
+        const expected = 1.5 * size;
+        if (actual !== expected) mismatches.push([size, axis, stage, actual, expected]);
+        if (previous) assert.equal(previous(probe, probe), size);
+      }
+    }
+  assert.deepEqual(mismatches, []);
+});
+
+test("places scaled hulls from two live origins and keeps the supplied face owner", () => {
+  for (const size of [0.125, 16]) {
+    const factory = AutoMovieGeometryPhysicalHull.createShapeFactory();
+    const origins: string[] = [];
+    const position = factory.offset(
+      () => {
+        origins.push("world");
+        return { x: 12 * size, y: 3 * size, z: -3 * size };
+      },
+      () => {
+        origins.push("parent");
+        return { x: 8 * size, y: 5 * size, z: -4 * size };
+      },
+    );
+    assert.deepEqual(origins, ["world", "parent"]);
+    const points: IAutoMovieVector3[] = [
+      { x: 0, y: 0, z: 0 }, { x: 2 * size, y: 0, z: 0 },
+      { x: 0, y: 3 * size, z: 0 }, { x: 0, y: 0, z: 4 * size },
+    ];
+    const lazy = factory.shape("a", "rigid", position, points);
+    assert.equal(lazy.kind, "hull");
+    assert.equal(lazy.hull?.faces.length, 4);
+    const fixed = factory.shape("b", "other", position, points, lazy.hull);
+    assert.equal(fixed.kind, "hull");
+    assert.equal(fixed.hull, lazy.hull);
+    for (const shape of [fixed, lazy]) {
+      assert.equal(shape.transform.rotation, factory.rotation);
+      const bounds = AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)({
+        position: { x: -4 * size, y: 2 * size, z: -size },
+        rotation: AutoMovieGeometryQuaternion.identity(),
+      });
+      for (const [axis, length] of [["x", 2], ["y", 3], ["z", 4]] as const) {
+        assert.ok(Math.abs(bounds.min[axis]) <= ROUNDING * size);
+        assert.ok(Math.abs(bounds.max[axis] - length * size) <= ROUNDING * size);
+      }
+    }
+    const thrown = new Error("missing world placement");
+    assert.throws(() => factory.offset(
+      () => { throw thrown; },
+      () => { throw new Error("read after refusal"); },
+    ), (error: unknown) => error === thrown);
+  }
+});

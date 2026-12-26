@@ -2,41 +2,41 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-`offset` (src/physics/collision/AutoMovieGeometryPhysicalHull.ts:70) declares a signature only. Its name and parameters carry no action, body, body part or kind of object, and it has no constant or branch.
+[The placement reader](../../../src/internal/physical-shape/hull/createPhysicalHullShapeFactory.ts) accepts only two position callbacks. Its subtraction has no access to shape vertices, material or the name of either coordinate frame.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven at the declaration. `offset` (src/physics/collision/AutoMovieGeometryPhysicalHull.ts:70) is a type member that computes nothing; its implementers hold the method, constants and no-value results, and none is cited here. Repair: cite the implementers' statements, or take type declarations out of the claim.
+This is the Cartesian difference specified by the factory contract. The first callback supplies the target position, the second the reference position, both in metres and in the same axes. [Vector subtraction](../../../src/internal/vectors/vector3/subtract.ts) forms three component differences with no iteration or scale threshold. A callback exception stops evaluation at that callback.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven at the declaration. `offset` (src/physics/collision/AutoMovieGeometryPhysicalHull.ts:70) is a type member that computes nothing; its implementers hold the method, constants and no-value results, and none is cited here. No test is attributed to the signature. Repair: cite the implementers' tests, or take type declarations out of the claim.
+[The factory tests](../../../src/physics/collision/AutoMovieGeometryPhysicalHull.test.ts) place a box-like hull and a tetrahedron. For the tetrahedron the world and parent callbacks return unequal offsets on all three axes. At scales 1/8 and 16, applying the opposite translation to the resulting shape recovers the box from the origin to the scaled (2,3,4) corner. The test checks callback order and requires the first callback's exception to propagate unchanged.
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/collision/AutoMovieGeometryPhysicalHull.ts#AutoMovieGeometryPhysicalHull.IShapeFactory.shape
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-`shape` (src/physics/collision/AutoMovieGeometryPhysicalHull.ts:76) declares a signature only. Its name and parameters carry no action, body, body part or kind of object, and it has no constant or branch.
+The [shape constructor](../../../src/internal/physical-shape/hull/createPhysicalHullShapeFactory.ts) passes the declaration's id and material through as data. It uses the factory's identity rotation, the supplied translation and the current local point array. Each read can reuse supplied or constructed faces only for the array they came from.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven at the declaration. `shape` (src/physics/collision/AutoMovieGeometryPhysicalHull.ts:76) is a type member that computes nothing; its implementers hold the method, constants and no-value results, and none is cited here. Repair: cite the implementers' statements, or take type declarations out of the claim.
+[Face construction](../../../src/internal/convex-hull/physical-hull/buildPhysicalHullFaces.ts) groups supporting planes and orders coplanar vertices with Andrew's monotone chain. The weld distance is 1e−12 times the greatest absolute local component in metres. This conflicts with the 1e−9 share of extent described by IAutoMoviePhysicalHullFaces.IHull. The shortcut also uses a four-weld separation test. Reconcile the tolerance contract and show the fast and general paths agree at that boundary before crediting the complete method.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven at the declaration. `shape` (src/physics/collision/AutoMovieGeometryPhysicalHull.ts:76) is a type member that computes nothing; its implementers hold the method, constants and no-value results, and none is cited here. No test is attributed to the signature. Repair: cite the implementers' tests, or take type declarations out of the claim.
+[The public shape cases](../../../src/physics/collision/AutoMovieGeometryPhysicalHull.test.ts) cover translated and rotated boxes and a tetrahedron with unequal edge lengths. Supplied faces retain identity and the first lazy read yields four tetrahedral planes. The replacement case halves box widths along all three axes at scales 1/8 and 8. Queries along X and Z compare replacement before or after a first read, supplied faces and deleted faces against a fresh shape. A previously prepared reader still returns the original gap.
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/collision/AutoMovieGeometryPhysicalHull.ts#AutoMovieGeometryPhysicalHull.createShapeFactory
 
