@@ -138,7 +138,7 @@ export function straightWays(
     });
     const part: string = `straight/${target}/${statement}`;
     const asked: number = staging.statements.length;
-    const wished: IAutoMovieStagingResult<ITimed> = askFrames(
+    const wished: ITimed = askFrames(
       timed,
       second,
       [
@@ -167,12 +167,7 @@ export function straightWays(
           rank: null,
         },
       ],
-      part,
     );
-    if (!wished.success) {
-      tell(run, wished);
-      return null;
-    }
     const near: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
       staging,
@@ -186,7 +181,7 @@ export function straightWays(
       return null;
     }
     const solved: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(
-      wished.value,
+      wished,
       {
         unit: `${staging.staging.id}/${nameSecond(timed, second)}/${part}`,
         second,
