@@ -1,7 +1,9 @@
-import type { IAutoMovieHeightRule, IAutoMovieQuaternion,IAutoMovieRigSolid, IAutoMovieRigSolidMesh, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieHeightRule, IAutoMovieQuaternion, IAutoMovieRigSolid, IAutoMovieRigSolidMesh, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMoviePhysicsClearance } from "./AutoMoviePhysicsClearance";
 import { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsClearanceProof } from "./AutoMoviePhysicsClearanceProof";
 import { AutoMoviePhysicsClearanceReading } from "./AutoMoviePhysicsClearanceReading";
@@ -64,6 +66,92 @@ describe("The distance of solids at one pose", (): void => {
     close(z, expected[2]);
   };
   const QUARTER: IAutoMovieQuaternion = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+
+  test("preserves all signed readings across unit changes and repeated compound selections", (): void => {
+    const faults: string[] = [];
+    for (const exponent of [0, -545, -511, 515]) {
+      const h: number = AutoMovieGeometryMath.pow(2, exponent);
+      for (const span of [0, 17_179_869_184]) {
+        const centres: number[] = span === 0 ? [0, 32, 1, 36] : [0, 3 * span, 1, 5 * span + 4];
+        const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+          links: centres.map((_, i) => ({
+            parent: -1, line: null,
+            solids: (span === 0 || i % 2 === 0 ? [0] : [-span, span]).map((y, j) => ({
+              ...ball(h / 64, at(0, y * h, 0)), id: `body-${i}-${j}`,
+            })),
+          })),
+        });
+        assert.ok(prepared.success);
+        const places = Float64Array.from(centres.flatMap((y) => place(at(0, y * h, 0))));
+        const pairs = [0, 1].flatMap((a) => [2, 3].map((b) => ({ type: "apart" as const, a, b, gap: 0 })));
+        const props = { bodies: prepared.value, pairs };
+        const direct = AutoMoviePhysicsClearanceReading.read({ ...props, places });
+        const ready = AutoMoviePhysicsClearance.prepare(props);
+        assert.ok(direct.success);
+        assert.deepEqual(ready(places), direct);
+        const selection = [3, 0, 1, 3, 2];
+        assert.deepEqual(ready(places, undefined, selection), {
+          ...direct, value: selection.map((i) => direct.value[i]!),
+        });
+        const reversed = AutoMoviePhysicsClearanceReading.read({
+          ...props, places, pairs: pairs.map(({ a, b, ...rest }) => ({ ...rest, a: b, b: a })),
+        });
+        assert.ok(reversed.success);
+        // Endpoints of the two closest cores in units of h. All centre
+        // coordinates, radii and signed distances are binary fractions.
+        const ends = span === 0
+          ? [[0, 1], [0, 36], [32, 1], [32, 36]]
+          : [[0, 1], [0, 4 * span + 4], [2 * span, 1], [4 * span, 4 * span + 4]];
+        for (const [i, endpoints] of ends.entries()) {
+          for (const reverse of [false, true]) {
+            const a = endpoints[reverse ? 1 : 0]!;
+            const b = endpoints[reverse ? 0 : 1]!;
+            const normal: number = Math.sign(b - a);
+            const expected: number = Math.abs(b - a) - 1 / 32;
+            const result = (reverse ? reversed : direct).value[i]!;
+            if (result.exact && Math.abs(result.distance / h - expected) <= 0 &&
+              result.normal.y === normal && result.normal.x === 0 && result.normal.z === 0 &&
+              Math.abs(result.pointA.y / h - (a + normal / 64)) <= 0 &&
+              Math.abs(result.pointB.y / h - (b - normal / 64)) <= 0 &&
+              result.pointA.x === 0 && result.pointA.z === 0 &&
+              result.pointB.x === 0 && result.pointB.z === 0) continue;
+            faults.push(`${exponent}/${span}/${i}/${reverse}: ${result.distance / h},${result.exact},${result.normal.y}`);
+          }
+        }
+        assert.deepEqual(ready(places), direct);
+      }
+    }
+    assert.deepEqual(faults, []);
+  });
+
+  test("preserves a representable clearance when its world witnesses round together", (): void => {
+    const offset: number = 18_014_398_509_481_984;
+    const faults: string[] = [];
+    for (const local of [0, offset]) {
+      for (const origin of [0, offset]) {
+        const turn: IAutoMovieQuaternion = local === 0 ? still : { x: 0, y: 0, z: 0.6, w: 0.8 };
+        const first = at(origin - 0.28 * local, -0.96 * local, 0, turn);
+        const second = at(first.position.x + 4, first.position.y, 0, turn);
+        const a = [ball(1.5, at(local, 0, 0))];
+        const b = [ball(1, at(local, 0, 0))];
+        for (const reverse of [false, true]) {
+          for (const near of [undefined, 2]) {
+            const result = reverse
+              ? read("apart", b, a, second, first, near)
+              : read("apart", a, b, first, second, near);
+            // The four-metre translation is unchanged by the common turn.
+            // Allow its twelve quaternion and projection roundings.
+            if (result.exact && Math.abs(result.distance - 1.5) <= 12 * Number.EPSILON &&
+              Math.abs(result.normal.x - (reverse ? -1 : 1)) <= 12 * Number.EPSILON &&
+              Math.abs(result.normal.y) <= 12 * Number.EPSILON &&
+              Math.abs(result.normal.z) <= 12 * Number.EPSILON) continue;
+            faults.push(`${local}/${origin}/${reverse}/${near}: ${result.distance},${result.exact},${result.normal.x},${result.normal.y}`);
+          }
+        }
+      }
+    }
+    assert.deepEqual(faults, []);
+  });
 
   test("apart and overlapping, the direction leads from one to the other", (): void => {
     for (const [x, distance] of [[0.5, 0.2], [0.25, -0.05]] as const) {

@@ -12,8 +12,10 @@ export function writeWitness(
   way: Float64Array,
   radius: number,
   distance: number,
-  { normal, pointA, pointB }: IClearanceReadout,
+  out: IClearanceReadout,
 ): void {
+  const { normal, pointA, pointB } = out;
+  out.distance = distance;
   normal.x = way[0]!;
   normal.y = way[1]!;
   normal.z = way[2]!;

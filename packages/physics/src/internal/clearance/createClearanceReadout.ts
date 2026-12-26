@@ -5,6 +5,7 @@ export function createClearanceReadout(): IClearanceReadout {
   return {
     near: Infinity,
     far: Infinity,
+    distance: Infinity,
     normal: { x: 1, y: 0, z: 0 },
     pointA: { x: 0, y: 0, z: 0 },
     pointB: { x: 0, y: 0, z: 0 },
