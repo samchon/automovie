@@ -69,10 +69,10 @@ export namespace IAutoMovieCompilerRecords {
     readonly key?: (input: Input) => unknown;
 
     /**
-     * Freeze plain answers in place and return them directly to outermost callers
-     * without cloning when the entire answer is deeply immutable (contains no
-     * `Map`, `ArrayBuffer`, or `ArrayBufferView`). Answers holding mutable binary
-     * views or maps are still cloned at the outermost boundary.
+     * Freeze plain answers in place and return them to outermost callers without
+     * cloning. A `Map`, `ArrayBuffer` or `ArrayBufferView` in an answer stays mutable,
+     * so it is copied for each such caller together with the objects that lead to it.
+     * Every other part is shared and frozen.
      */
     readonly frozen?: boolean;
 
