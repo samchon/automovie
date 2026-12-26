@@ -30,15 +30,16 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     { place: 0.815, girth: { axillaryArmCircumference: 1.48 }, ratio: 0.78, square: 0.04, side: 0.26, front: -0.04 },
     { place: 1.004, girth: { axillaryArmCircumference: 1.32 }, ratio: 0.75, square: 0.06, side: 0.12, front: -0.01 },
     { place: 1.18, girth: { axillaryArmCircumference: 1 }, ratio: 0.828, square: -0.028, side: -0.372, front: 0.047 },
-    { place: 1.36, girth: { axillaryArmCircumference: 0.508, upperArmCircumference: 0.482 }, ratio: 0.901, square: -0.012, side: -0.06, front: 0 },
-    { place: 1.55, girth: { upperArmCircumference: 1 }, ratio: 0.858, square: -0.01, side: 0.105, front: -0.106 },
+    // From the armpit to the elbow, and below it, the tapes lie square to the bone. Farther up the plane of a tape runs through the trunk.
+    { place: 1.36, girth: { axillaryArmCircumference: 0.508, upperArmCircumference: 0.482 }, across: true, ratio: 0.901, square: -0.012, side: -0.06, front: 0 },
+    { place: 1.55, girth: { upperArmCircumference: 1 }, across: true, ratio: 0.858, square: -0.01, side: 0.105, front: -0.106 },
     // An elbow is deeper than broad. `broadenHumanElbow` gives the breadth, and the tape the depth.
     { place: 1.998, girth: { elbowCircumference: 1 }, ratio: 1.11, square: 0.045, side: 0.15, front: -0.22, calipers: ["elbowSkinBreadth"] },
     // The forearm's tape is the greatest one below the elbow, so the fuller elbow of a slender arm has ended here.
     // ESTIMATE: 3 cm below the joint, past the olecranon and the head of the radius. The section is that between its neighbours.
-    { place: 2.13, girth: { forearmCircumference: 0.99 }, ratio: 0.966, square: 0.013, side: 0.122, front: -0.261 },
+    { place: 2.13, girth: { forearmCircumference: 0.99 }, across: true, ratio: 0.966, square: 0.013, side: 0.122, front: -0.261 },
     // The greatest girth of the forearm lies where both of its muscles are fullest, between the marks of the flexors and the extensors.
-    { place: 2.21, girth: { forearmCircumference: 1 }, ratio: 0.851, square: -0.015, side: 0.097, front: -0.30, section: "forearm" },
+    { place: 2.21, girth: { forearmCircumference: 1 }, across: true, ratio: 0.851, square: -0.015, side: 0.097, front: -0.30, section: "forearm" },
     // The tape and the calipers lie over the tip of the radius, 1.5 mm from the joint.
     { place: 2.98, ...WRIST },
     // The arm goes on past the wrist with the same section, and the palm runs out of it (`leadHumanPalm`).

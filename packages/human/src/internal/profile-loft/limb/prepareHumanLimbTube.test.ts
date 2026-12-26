@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryIllinois, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -7,6 +7,7 @@ import { F1_PARAMETERS } from "../../../executable/F1_PARAMETERS";
 import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { M_AVERAGE_PARAMETERS } from "../../../executable/M_AVERAGE_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import { HUMAN_FINGER_FORMS } from "./HUMAN_FINGER_FORMS";
 import { HUMAN_FOOT_FORM } from "./HUMAN_FOOT_FORM";
@@ -19,6 +20,8 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { spanHumanSkin } from "./spanHumanSkin";
+import { tapeHumanAcross } from "./tapeHumanAcross";
+import { tapeHumanPoints } from "./tapeHumanPoints";
 import { tapeHumanSkin } from "./tapeHumanSkin";
 
 type IBody = Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape | "highHipCircumference" | "forearmBreadth" | "forearmDepth">;
@@ -69,7 +72,7 @@ test("the forearm has the breadth and the depth that were measured on it, togeth
     const tube: IHumanLimbTube = prepareHumanLimbTube(form, joints, [0, 0, 1], { ...body, ...more }, (measure) => told.push(measure));
     const middle: [number, number] = middleOf(tube, place);
     assert.deepEqual(told, []);
-    near(tapeOf(tube, place, middle), body.forearmCircumference, 0.05, "tape");
+    near(tapeHumanAcross(tube, joints, place), body.forearmCircumference, 0.05, "tape");
     const radius: (direction: number) => number = radiusOf(tube, place, middle);
     return [spanHumanSkin(radius, 0), spanHumanSkin(radius, 90)];
   };
@@ -163,10 +166,17 @@ describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {
     return shares.length === 1 && shares[0]![1] === 1 ? [[shares[0]![0] as HumanLimbTape, place] as const] : [];
   });
 
+  /** Girth of a tube as it is taped there: in the section, square to the bone, or the least one of a way. */
+  const girthOf = (tube: IHumanLimbTube, place: number): number => {
+    const { across, least = 0 }: IHumanLimbForm.IStation = form.stations.find((station) => station.place === place)!;
+    if (across) return tapeHumanAcross(tube, joints, place);
+    return Math.min(...(least ? [0, 0.25, 0.5, 0.75, 1] : [0]).map((share) => tapeOf(tube, place + share * least, middleOf(tube, place + share * least))));
+  };
+
   test.each(Object.entries(PEOPLE))("has every given girth of %s", (_name, body): void => {
     assert.ok(given.length > 0);
     const tube: IHumanLimbTube = lay(body);
-    for (const [tape, place] of given) near(tapeOf(tube, place, middleOf(tube, place)), body[tape], 0.05, tape);
+    for (const [tape, place] of given) near(girthOf(tube, place), body[tape], 0.05, tape);
   });
 
   test("changes one given girth without the others", (): void => {
@@ -175,20 +185,20 @@ describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {
       for (const step of [-10, 10]) {
         const tube: IHumanLimbTube = lay({ ...body, [changed]: body[changed] + step });
         for (const [tape, place] of given)
-          near(tapeOf(tube, place, middleOf(tube, place)), body[tape] + (tape === changed ? step : 0), 0.05, `${tape} with ${changed}`);
+          near(girthOf(tube, place), body[tape] + (tape === changed ? step : 0), 0.05, `${tape} with ${changed}`);
       }
   });
 
-  test("keeps its shape when every girth grows alike", (): void => {
+  test("keeps its shape when every bone and every girth grow alike", (): void => {
     const body: IBody = PEOPLE.F1!;
     // The sex, share of fat, and spine angles are no lengths.
     const wide: IBody = Object.fromEntries(Object.entries(body).map(([name, size]) =>
       [name, typeof size === "number" && name !== "bodyFatPercentage" && !name.endsWith("Angle") ? 1.2 * size : size])) as unknown as IBody;
-    const [one, other]: [IHumanLimbTube, IHumanLimbTube] = [lay(body), lay(wide)];
+    const long: readonly AutoMovieVector3Tuple[] = joints.map((joint) => V.scale(joint, 1.2));
+    const [one, other]: [IHumanLimbTube, IHumanLimbTube] = [lay(body), prepareHumanLimbTube(form, long, [0, 0, 1], wide)];
     for (const { place } of form.stations)
       for (let direction: number = 0; direction < 360; direction += 30) {
-        const { origin } = one.frame(place);
-        const grown: AutoMovieVector3Tuple = V.add(origin, V.scale(V.sub(one.at(place, direction), origin), 1.2));
+        const grown: AutoMovieVector3Tuple = V.scale(one.at(place, direction), 1.2);
         near(V.norm(V.sub(other.at(place, direction), grown)), 0, 0.02, `${place} at ${direction}`);
       }
   });
@@ -208,6 +218,30 @@ describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {
     }
     assert.equal(tube.placeOf(V.add(joints[0]!, V.scale(V.sub(joints[0]!, joints[1]!), 5))), null);
   });
+});
+
+test("a tape square to the bones of a bent arm finds the girths of a slender and of a heavy person", (): void => {
+  const [form, joints] = LIMBS.arm!;
+  for (const [name, { params }] of Object.entries({ averageMan: HUMAN_TEST_PEOPLE.averageMan, heavyMan: HUMAN_TEST_PEOPLE.heavyMan })) {
+    const body: IBody = humanBodyAnatomyResolve(params);
+    const tube: IHumanLimbTube = prepareHumanLimbTube(form, joints, [0, 0, 1], body, undefined, undefined, true);
+    for (const { place, girth, across } of form.stations) {
+      if (!across) continue;
+      const asked: number = Object.entries(girth).reduce((sum, [tape, share]) => sum + share * body[tape as HumanLimbTape], 0);
+      // Read point by point, without the parabola of the law.
+      const bone: number = Math.floor(place);
+      const along: AutoMovieVector3Tuple = V.unit(V.sub(joints[bone + 1]!, joints[bone]!))!;
+      const origin: AutoMovieVector3Tuple = V.add(joints[bone]!, V.scale(V.sub(joints[bone + 1]!, joints[bone]!), place - bone));
+      const side: AutoMovieVector3Tuple = V.unit(V.cross(along, [0, 0, 1]))!;
+      const cut: [number, number][] = Array.from({ length: 180 }, (_, i): [number, number] => {
+        const ahead = (one: number): number => V.dot(V.sub(tube.at(one, 2 * i), origin), along);
+        const found: number = AutoMovieGeometryIllinois.root(ahead, place - 0.2, place + 0.2, 1e-4, 60)!;
+        const off: AutoMovieVector3Tuple = V.sub(tube.at(found, 2 * i), origin);
+        return [V.dot(off, side), V.dot(off, V.cross(along, side))];
+      });
+      near(tapeHumanPoints(cut), asked, 0.001 * asked, `${name} at ${place}`);
+    }
+  }
 });
 
 test("a leg whose bones lean has level sections, as the tapes round it are", (): void => {

@@ -5,9 +5,11 @@ import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
+import { tapeHumanAcross } from "./tapeHumanAcross";
 
 /**
- * Lay the skin of a form round one person's bones, with the person's girths.
+ * Lay the skin of a form round one person's bones, with the person's girths. A station whose tape
+ * lies across the bone while its section still leans gets the section that this tape asks for.
  *
  * @param joints Joints of the trunk or the limb, in millimetres.
  * @param front Direction that the front axis follows at the first bone.
@@ -19,5 +21,32 @@ export function prepareHumanLimbTube(
   form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple,
   body: IHumanGirths, miss?: HumanGirthMiss, line?: AutoMovieVector3Tuple, guard: boolean = false, first: number = 0,
 ): IHumanLimbTube {
-  return prepareHumanLimbFit(form, body, miss, first)(joints, front, line, guard);
+  const lay = (stations: IHumanLimbForm["stations"], told?: HumanGirthMiss): IHumanLimbTube =>
+    prepareHumanLimbFit({ ...form, stations }, body, told, first)(joints, front, line, guard);
+  if (!form.stations.some(({ across }) => across)) return lay(form.stations, miss);
+  let { stations }: Pick<IHumanLimbForm, "stations"> = form;
+  for (let round: number = 1; ; ++round) {
+    const misses: Parameters<HumanGirthMiss>[] = [];
+    const tube: IHumanLimbTube = lay(stations, (...one) => misses.push(one));
+    const square: Parameters<HumanGirthMiss>[] = [];
+    const shares: readonly number[] = form.stations.map(({ across, girth, place }) => {
+      if (!across) return 1;
+      const asked: number = Object.entries(girth).reduce((sum, [tape, share]) => sum + share * (body[tape as keyof IHumanGirths] as number), 0);
+      const drawn: number = tapeHumanAcross(tube, joints, place);
+      if (Math.abs(asked - drawn) >= EVEN) square.push([Object.keys(girth).join(" with "), place, asked, drawn]);
+      return asked / drawn;
+    });
+    if (round === ROUNDS || square.length === 0) {
+      for (const one of [...misses, ...square]) miss?.(...one);
+      return tube;
+    }
+    stations = stations.map(({ girth, ...station }, i) => ({
+      ...station, girth: Object.fromEntries(Object.entries(girth).map(([tape, share]) => [tape, share * shares[i]!])),
+    }));
+  }
 }
+
+/** A tape square to the bone agrees to this many millimetres. No tailor reads a tape so closely. */
+const EVEN: number = 0.05;
+/** The tape of a leaning section changes with its neighbours too. Two more fits meet it on an average arm, and four on the heaviest. */
+const ROUNDS: number = 5;
