@@ -143,12 +143,13 @@ describe("What bodies do with each other in company", (): void => {
     meetInFlight(0.3, false);
   });
 
-  test.each([0.2, 0.3])("the flight contact is independent of the clock when the roots start %s m apart", (apart): void => {
+  // The legs stand 0.1 m aside of each root and are 0.03 m thick, so the roots need more than 0.23 m between them.
+  test.each([0.25, 0.3])("the flight contact is independent of the clock when the roots start %s m apart", (apart): void => {
     meetInFlight(apart, true);
   });
 
-  test.each(["single", "touching", "separate"] as const)("the first takeoff and the knee clock with %s supports", (kind): void => {
-    const apart = kind === "separate" ? 0.3 : 0.2;
+  test.each(["single", "close", "separate"] as const)("the first takeoff and the knee clock with %s supports", (kind): void => {
+    const apart = kind === "separate" ? 0.3 : 0.25;
     const one = placeWalker({ id: "one", legs: 4, height: 0.52, speed: 0 });
     const two = placeWalker({ id: "two", legs: 4, height: 0.52, speed: 0, x: apart });
     const jump = (id: string, x: number): AutoMovieMotionSocial.IChestBump.IJump => {
