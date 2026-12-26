@@ -664,36 +664,22 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
         },
       ],
     };
-    const replayCorrections: (readonly number[])[] = [];
-    const res = correctSpans(
-      singleStepTimed,
-      startPlayed.value,
-      0,
-      [],
-      { growths: 2, known: [] },
-      (t, m) => {
-        replayCorrections.push(m.corrections.map((c) => c.body));
-        return playMovement(t, m);
+    // Each solve of a pose tells which bodies the movement below it has corrected already.
+    const belowSolves: (readonly number[])[] = [];
+    const isMoved = ({ body, values }: { readonly body: number; readonly values: Float64Array }): boolean =>
+      values.some((value, index) => value !== stated[body]!.still[index]);
+    const passes: ITimed["passes"] = {
+      ...singleStepTimed.passes,
+      solvePose: (unit, props) => {
+        belowSolves.push(props.near.bodies.filter(isMoved).map(({ body }) => body));
+        return singleStepTimed.passes.solvePose(unit, props);
       },
-    );
+    };
+    const res = correctSpans({ ...singleStepTimed, passes }, startPlayed.value, 0, [], { growths: 2, known: [] });
     assert.equal(res.success, true);
     assert.equal(res.value.works.length, 3, `expected 3 spans (armA, armB, armC), got ${res.value.works.length}`);
-    const belowReplays = replayCorrections.slice(0, -1);
-    assert.ok(
-      belowReplays.length >= 1,
-      `expected at least one relevant cross-span below replay (armA -> armC), got ${JSON.stringify(replayCorrections)}`,
-    );
-    for (const bodies of belowReplays) {
-      assert.ok(
-        !(bodies.includes(0) && bodies.includes(2)),
-        `below replay must exclude unrelated armB (body 2) when replaying armA/armC closure, got ${JSON.stringify(bodies)}`,
-      );
-      assert.ok(
-        !(bodies.includes(1) && bodies.includes(2)),
-        `below replay must exclude unrelated armB (body 2) when replaying armC closure, got ${JSON.stringify(bodies)}`,
-      );
-    }
-    const finalBodies = replayCorrections.at(-1)!;
-    assert.ok(finalBodies.includes(0) && finalBodies.includes(1) && finalBodies.includes(2));
+    // The aim of armC is stated on armA, so it is solved over the corrected armA. Nothing is solved over armB.
+    assert.ok(belowSolves.some((bodies) => bodies.includes(0)), JSON.stringify(belowSolves));
+    assert.ok(belowSolves.every((bodies) => !bodies.includes(2)), JSON.stringify(belowSolves));
   });
 });
