@@ -7,8 +7,10 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 
 /** `walkHelpers.cycle` for a person of a case, in metres of the scene and with the left foot first. */
-export function gaitOf({ person = "a", step, seconds, steps, way = 1, lifts = 0.05 }: gaitOf.IGait): ReturnType<typeof walkHelpers.cycle> {
+export function gaitOf({ person = "a", begins, stops, step, seconds, steps, way = 1, lifts = 0.05 }: gaitOf.IGait): ReturnType<typeof walkHelpers.cycle> {
   return walkHelpers.cycle({
+    begins,
+    stops,
     step: way * step,
     seconds,
     count: steps,
@@ -24,7 +26,7 @@ export function gaitOf({ person = "a", step, seconds, steps, way = 1, lifts = 0.
 }
 export namespace gaitOf {
   /** How somebody goes. */
-  export interface IGait extends Pick<walkHelpers.ICycle, "seconds"> {
+  export interface IGait extends Pick<walkHelpers.ICycle, "seconds" | "begins" | "stops"> {
     /** The person `a` when absent. */
     readonly person?: string;
 

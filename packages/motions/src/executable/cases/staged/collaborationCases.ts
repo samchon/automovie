@@ -138,8 +138,8 @@ function throughDoor(): IStagedCase {
         id: "lifts", location: here(), from: BEGIN, support: lies(0), grip: under("a", "left").grip, closes: null,
         arrives: 1.2, loads: 0.2, holds: at("sets down/leaves"), carry: comesTo(onPart("table"), worldAt({ x: 0, y: 0.12, z: 0 }), 1.2), stays: 0, stance: UNSTATED,
       }),
-      AutoMovieMotionPassage.steps({ id: "goes", location: here(), from: at("lifts/end"), ...gaitOf({ ...gait, person: "b" }) }),
-      AutoMovieMotionPassage.steps({ id: "goes back", location: here(), from: at("lifts/end"), ...gaitOf({ ...gait, way: -1 }) }),
+      AutoMovieMotionPassage.steps({ id: "goes", location: here(), from: at("lifts/end"), ...gaitOf({ ...gait, person: "b", begins: "goes/begin", stops: "goes/end" }) }),
+      AutoMovieMotionPassage.steps({ id: "goes back", location: here(), from: at("lifts/end"), ...gaitOf({ ...gait, way: -1, begins: "goes back/begin", stops: "goes back/end" }) }),
       // It is leaned while its middle passes the door.
       AutoMovieMotionReach.through({
         id: "leads", location: here(), from: at("goes/begin"),
@@ -161,7 +161,7 @@ function leads(target: IAutoMovieFrameOffset, arrives: number): AutoMovieMotionR
 /** A lunge, a grasp of the upper arm, a yank that brings the other one back by some steps, and a palm on the back. */
 function drawnBack(): IStagedCase {
   const [ahead, comes, lunge, yank] = [0.9, 0.35, 0.4, 0.8];
-  const back = { step: comes / 2, seconds: yank / 3, steps: 2, way: -1, person: "b" } as const;
+  const back = { step: comes / 2, seconds: yank / 3, steps: 2, way: -1, person: "b", begins: "stumbles/begin", stops: "stumbles/end" } as const;
   const toe = (part: string, z: number, from: string, to: string | null, sets: string | null) => footing(part, { z }, { from, to, sets });
   const foot = (side: AutoMovieBodySide) => FOOT_PARTS.map((part) => `${side}${part}`);
   const hips = onPart("b");
@@ -290,7 +290,7 @@ function tugged(): IStagedCase {
         holds: [holds("a", "left"), holds("a", "right"), holds("b", "left"), holds("b", "right")],
       }),
       propAct.passes("heaves", at("pulls/closed"), [drawn(0.05, 0.4), drawn(-lost, gaitOf.lasts(gait) - 0.4)]),
-      ...([["a", -1], ["b", 1]] as const).map(([person, way]) => AutoMovieMotionPassage.steps({ ...gaitOf({ ...gait, person, way }), id: `${person} steps`, location: here(), from: at("pulls/closed") })),
+      ...([["a", -1], ["b", 1]] as const).map(([person, way]) => AutoMovieMotionPassage.steps({ ...gaitOf({ ...gait, person, way, begins: `${person} steps/begin`, stops: `${person} steps/end` }), id: `${person} steps`, location: here(), from: at("pulls/closed") })),
       propAct.leads("rope falls", at("pulls/leaves"), middle, [[along(fallen), 0.25], [along(fallen, radius), 0.45]], propAct.ANYHOW),
       propAct.joins("rope lies on the ground", at("rope falls/arrival1"), { a: middle, b: along(fallen, radius), hold: propAct.ANYHOW }, null),
       seen.moved(middle, STAGE_START.id, "pulls/leaves", { least: lost - 0.05 }, AXES.back),
@@ -301,7 +301,7 @@ function tugged(): IStagedCase {
 /** One turns round to the threat, the other one comes close behind, both hands go back to the hips there, and both watch. */
 function shielded(crouch: number): IStagedCase {
   const threat: IAutoMovieVector3 = { x: 0, y: 1.4, z: -2 };
-  const gait = { step: 0.2, seconds: 0.45, steps: 2, person: "b" } as const;
+  const gait = { step: 0.2, seconds: 0.45, steps: 2, person: "b", begins: "comes close/begin", stops: "comes close/end" } as const;
   const keeps = (side: AutoMovieBodySide): AutoMovieMotionClosing.IGrip => ({ grip: laidOn(["a", `${side}Palm`], ["b", `${side}Hip`], { tilt: 70 }), closes: null });
   return companyCase(crouch > 0 ? "collaboration-shield" : "collaboration-shield-calm", {
     seconds: 5.2, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: 0.75 }, facing: 180, moves: true }],

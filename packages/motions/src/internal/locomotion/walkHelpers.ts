@@ -21,7 +21,6 @@ import { foothold as treads } from "../whole-body/foothold";
 import { limbsOf } from "../whole-body/limbsOf";
 import { otherOf } from "../whole-body/otherOf";
 import { outOf } from "../whole-body/outOf";
-import { roundOf } from "../whole-body/roundOf";
 import { spreadsOf } from "../whole-body/spreadsOf";
 import { standsOn } from "../whole-body/standsOn";
 import type { IAutoMovieMotionBend } from "../../primitives/act/IAutoMovieMotionBend";
@@ -72,6 +71,12 @@ export namespace walkHelpers {
      * @multipleOf 2
      */
     readonly count: number;
+
+    /** Id of the moment at which the steps begin, as it is named beside the act that takes them, such as `walks/begin`. */
+    readonly begins: string;
+
+    /** Id of the moment at which they end, such as `walks/end`. */
+    readonly stops: string;
 
     /** The foot that goes first. The right one when absent. */
     readonly first?: AutoMovieBodySide;
@@ -196,18 +201,21 @@ export namespace walkHelpers {
       const step: AutoMovieMotionWalk.IStep | undefined = steps[Math.max(after, 1) - 1];
       return treadsOf(step?.on) ?? stated;
     };
+    /** A place of the way that looks where the way goes there. */
+    const turnedTo = (frame: IAutoMovieFrameReference, place: Required<AutoMovieMotionWalk.IPlace>): IAutoMovieFrameReference =>
+      (place.turn === 0 ? wayFrom(frame, place) : shifted(wayFrom(frame, place), undefined, leaning({ yaw: place.turn })));
     /** The hips over a place, with a share of what they sink and turned to the left. Without a height the feet decide it. */
     const root = (place: Required<AutoMovieMotionWalk.IPlace>, lower: number | undefined, sunk: number, left: number = 0): IAutoMovieMotionPlacing => ({
-      frame: onPart(person), in: wayFrom(held(onPart(person), stoodAt), { ...place, y: place.y - sunk * sinks }), place: { x: 0, ...(lower === undefined ? {} : { y: leg(lower) }), z: 0 }, facing: normal(place.turn + left), spread: spreads.hips,
+      frame: onPart(person), in: turnedTo(held(onPart(person), stoodAt), { ...place, y: place.y - sunk * sinks }), place: { x: 0, ...(lower === undefined ? {} : { y: leg(lower) }), z: 0 }, facing: left, spread: spreads.hips,
     });
     /** Hips facing the way, with only an optional chosen height so the bearing sole decides where they sit. */
     const facingAt = (place: Required<AutoMovieMotionWalk.IPlace>, lower: number | undefined, sunk: number): IAutoMovieMotionPlacing => ({
-      frame: onPart(person), in: wayFrom(held(onPart(person), stoodAt), { ...place, y: place.y - sunk * sinks }), ...(lower === undefined ? {} : { place: { y: leg(lower) } }), facing: normal(place.turn), spread: spreads.hips,
+      frame: onPart(person), in: turnedTo(held(onPart(person), stoodAt), { ...place, y: place.y - sunk * sinks }), ...(lower === undefined ? {} : { place: { y: leg(lower) } }), facing: 0, spread: spreads.hips,
     });
     /** The chest, whose place only a lean states and whose turn only one against the legs. */
     const chest = (place: Required<AutoMovieMotionWalk.IPlace>, left: number = 0, turns: boolean = anyChest): readonly IAutoMovieMotionPlacing[] => (leans === 0 && !turns ? [] : [{
-      frame: onPart(person, "chest"), in: wayFrom(held(onPart(person, "chest"), stoodAt), place),
-      ...(leans === 0 ? {} : { place: limbs.legs(roundOf({ z: leans }, place.turn)) }), ...(!turns ? {} : { facing: normal(place.turn + left) }), spread: spreads.chest,
+      frame: onPart(person, "chest"), in: turnedTo(held(onPart(person, "chest"), stoodAt), place),
+      ...(leans === 0 ? {} : { place: limbs.legs({ x: 0, z: leans }) }), ...(!turns ? {} : { facing: left }), spread: spreads.chest,
     }]);
     /** Where the person stands the chest is over the hips again, if it has turned. */
     const straight = (place: Required<AutoMovieMotionWalk.IPlace>): readonly IAutoMovieMotionPlacing[] => (!anyChest ? [] : chest(place, 0, true));
@@ -230,7 +238,7 @@ export namespace walkHelpers {
         type: "carried", frame: facing(held(sole, stoodAt)), from: stancePivot, to: targetPivot,
       };
       return {
-        frame: sole, in: carried,
+        frame: sole, in: { type: "aligned", place: carried, attitude: targetPivot },
         place: { x: passes === 0 ? 0 : leg(passes * outOf(side)), y: leg(up), z: 0 }, spread: spreads.sole,
       };
     };
@@ -301,7 +309,7 @@ export namespace walkHelpers {
    * one step apart. It lasts one step longer than their number, and nothing turns the trunk, since
    * the hands of such an act are on what it moves.
    */
-  export function cycle({ body, stood, by, step, count, seconds, first = "right", shared = SHARED, on = ROLLS, hold: holds, lowers = -0.035, lifts, limb }: ICycle): Omit<AutoMovieMotionPassage.ISteps, keyof IAutoMovieMotionStart> {
+  export function cycle({ body, stood, by, step, count, seconds, begins, stops, first = "right", shared = SHARED, on = ROLLS, hold: holds, lowers = -0.035, lifts, limb }: ICycle): Omit<AutoMovieMotionPassage.ISteps, keyof IAutoMovieMotionStart> {
     const limbs = limbsOf(body);
     const spreads = spreadsOf(body);
     const root: IAutoMovieFrameReference = held(onPart(body), stood);
@@ -335,6 +343,8 @@ export namespace walkHelpers {
     };
     const other: AutoMovieBodySide = otherOf(first);
     const point = (steps: number): IAutoMovieStagingCoursePoints.IPoint => ({ place: ORIGIN, shift: { x: 0, y: limbs.leg(lowers), ...limbs.ways(by, { z: steps * step }) } });
+    // The hips begin as high as they stand, and have sunk by the time they are between both feet.
+    const lowered: readonly IAutoMovieStagingCoursePoints.IPoint[] = [{ place: ORIGIN }, point(0.5), point(1), point(count - 0.5)];
     return {
       // The first swing of each foot sets out from its stand beside the passes.
       ends: [foot(first, 0, 1), foot(other, 0.5, 2)], period: { least: 2 * seconds, most: 2 * seconds }, count: count / 2,
@@ -345,12 +355,12 @@ export namespace walkHelpers {
         const leaves: number = tread.bears === "still" ? LEAVES : early ? (1 - shared) * seconds : seconds + LEAVES;
         const rests: number = early ? shared * seconds : 0;
         return [
-          { ...down(first, tread, 0), from: at("begin"), to: at("begin", LEAVES) }, { ...down(other, tread, 0), from: at("begin"), to: at("begin", leaves) },
-          { ...down(first, tread, count - 1), from: at("end", -seconds - rests), to: null }, { ...down(other, tread, count), from: at("end", -rests), to: null },
+          { ...down(first, tread, 0), from: at(begins), to: at(begins, LEAVES) }, { ...down(other, tread, 0), from: at(begins), to: at(begins, leaves) },
+          { ...down(first, tread, count - 1), from: at(stops, -seconds - rests), to: null }, { ...down(other, tread, count), from: at(stops, -rests), to: null },
         ];
       }),
       carrier: {
-        course: { type: "points", frame: onPart(body), in: root, attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: LEVEL }] }, points: [point(0), point(count - 0.5)] },
+        course: { type: "points", frame: onPart(body), in: root, attitude: { type: "keyed", keys: [{ at: at(begins), rotation: LEVEL }] }, points: lowered },
         pace: { type: "eased" }, tolerance: { distance: spreads.sole.distance, angle: 5 },
       },
       balanced: [],

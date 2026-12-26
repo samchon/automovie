@@ -71,7 +71,7 @@ function squeezed(): IStagedCase {
     does: () => [
       standsUntil("a", at("passes/begin")),
       AutoMovieMotionSocial.crowdNavigate({
-        id: "passes", location: here(), from: at(STAGE_START.id, 0.6), steps: gaitOf(GAIT), gaps: ["b", "c"].map((other) => ({ a: { bodies: ["a"] }, b: { bodies: [other] }, margin: 0.03 })),
+        id: "passes", location: here(), from: at(STAGE_START.id, 0.6), steps: gaitOf({ ...GAIT, begins: "passes/begin", stops: "passes/end" }), gaps: ["b", "c"].map((other) => ({ a: { bodies: ["a"] }, b: { bodies: [other] }, margin: 0.03 })),
         shows: [{ begins: 0.1, bends: twisted(-60), arrives: 0.7, lasts: walk - 1.6 }], parts: [],
       }),
       nodded(1.2, 2, 1), gone(1.4, AXES.ahead, "passes/end"),
@@ -100,7 +100,7 @@ function pushes(): IStagedCase {
     does: () => [
       standsUntil("a", at("pushes/begin")),
       AutoMovieMotionSocial.crowdNavigate({
-        id: "pushes", location: here(), from: at(STAGE_START.id, 0.6), steps: gaitOf(GAIT), gaps: [], shows: [],
+        id: "pushes", location: here(), from: at(STAGE_START.id, 0.6), steps: gaitOf({ ...GAIT, begins: "pushes/begin", stops: "pushes/end" }), gaps: [], shows: [],
         parts: [{ begins: 0.6, a: onPart("b", "leftBack"), b: onPart("a", "rightPalm"), hold: tilted(60), arrives: 0.6, lasts: 0.7 }],
       }),
       playRows.once("leans", 0.6, { "chest.flexion": 8 }, [0.5, walk - 1, 0.5]), gone(1.4, AXES.ahead, "pushes/end"),

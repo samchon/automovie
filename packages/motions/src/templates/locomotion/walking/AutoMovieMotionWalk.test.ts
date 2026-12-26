@@ -17,6 +17,8 @@ import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionLegs } from "./AutoMovieMotionLegs";
 import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
 useStageCompiler();
@@ -112,7 +114,7 @@ test("the trunk is not turned where nothing is stated, and turns when TRUNK is p
 });
 
 test("even steps roll within a pass, emit authored periodic knee bases when supplied, scale carrier tolerance by leg length, and end where both feet last landed", (): void => {
-  const gait = { body: "a", stood: STAGE_START, by: "scene", step: 0.5, count: 4, seconds: 0.5, shared: 0.2, lifts: 0.05 } as const;
+  const gait = { body: "a", stood: STAGE_START, begins: "walks/begin", stops: "walks/end", by: "scene", step: 0.5, count: 4, seconds: 0.5, shared: 0.2, lifts: 0.05 } as const;
   const { ends, count, beside, period, carrier } = walkHelpers.cycle(gait);
   assert.equal(count, 2);
   assert.deepEqual(period, { least: 1, most: 1 });
@@ -140,6 +142,47 @@ test("even steps roll within a pass, emit authored periodic knee bases when supp
   assert.deepEqual(backDefault.ends[0].contacts.map(({ b }) => b), [onPart("a", "rightHeel"), onPart("a", "rightToePads")]);
   const backExplicit = walkHelpers.cycle({ ...gait, step: -0.5, on: AutoMovieMotionWalk.BACK });
   assert.deepEqual(backExplicit.ends[0].contacts.map(({ b }) => b), [onPart("a", "rightToePads"), onPart("a", "rightHeel")]);
+});
+
+/** A walker with two legs that goes so many even steps of 0.16 m, one each half second. */
+const evenSteps = (count: number) => playActs({
+  bodies: [GROUND, placeWalker({ id: "walker", legs: 2, height: 0.52, speed: 0 })],
+  statements: [AutoMovieMotionPassage.steps({
+    ...walkHelpers.cycle({
+      body: { id: "walker", names: { leftSole: "foot0", rightSole: "foot1" } }, stood: STAGE_START, begins: "walks/begin", stops: "walks/end",
+      by: "scene", step: 0.16, count, seconds: 0.5, on: "Sole", hold: AutoMovieMotionLegs.STANDS, lifts: 0.02,
+    }),
+    id: "walks", from: STAGE_START,
+  })],
+});
+
+test("both feet stand before the first even step and after the last one", (): void => {
+  const { frame, second, motion, report } = evenSteps(2);
+  const end: number = second("walks/end");
+  const stands = motion.relations.map(({ statement, interval }) => ({
+    at: statement.path.join("/"), interval, told: report.statements.filter((one) => one.statement.path.join("/") === statement.path.join("/")).map(({ answers }) => answers),
+  }));
+  for (const [foot, goes] of [["foot1", 0.16], ["foot0", 0.32]] as const) {
+    const stood = frame("walker", foot, 0).position;
+    const places = [0.9, 1, 1.1, 1.25, end].map((at) => ({ at, trunk: frame("walker", null, at).position, [foot]: frame("walker", foot, at).position }));
+    assertNear(distanceOf(frame("walker", foot, 0.04).position, stood), 0, `${foot} before it leaves`);
+    assertNear(distanceOf(frame("walker", foot, end).position, { ...stood, z: stood.z + goes }), 0, `${foot} at the end ${JSON.stringify({ stood, places, stands })}`);
+  }
+});
+
+test.each([4, 12])("of %d even steps each foot is passed half way through its stand, and the body rests between the last two", (count): void => {
+  const feet = { left: "foot0", right: "foot1" } as const;
+  const { motion, frame, second } = evenSteps(count);
+  const ahead = (part: string | null, at: number): number => frame("walker", part, at).position.z;
+  const stands = motion.relations.filter(({ statement }) => statement.path.includes("pass"))
+    .map(({ statement, interval }) => ({ foot: feet[statement.path.at(-1)!.startsWith("left") ? "left" : "right"], middle: (interval.start + interval.end) / 2 }))
+    .sort((a, b) => a.middle - b.middle);
+  assert.equal(stands.length, count);
+  // Behind the last foot the body comes to rest.
+  for (const [index, { foot, middle }] of stands.slice(0, -1).entries())
+    assertNear(ahead(null, middle), ahead(foot, middle), `the body over foot ${index + 1}`, 0.02);
+  const end: number = second("walks/end");
+  assertNear(ahead(null, end), (ahead(feet.left, end) + ahead(feet.right, end)) / 2, "the body between both feet", 0.02);
 });
 
 test("walk parts declare arm swings as palm goals, hang arms on the final landing, and leave leg solving to the compiler", (): void => {

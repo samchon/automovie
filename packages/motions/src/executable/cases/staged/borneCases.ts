@@ -6,6 +6,7 @@ import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
+import { gone } from "../../../internal/statement/gone";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -125,7 +126,7 @@ function bears(person: string, from: IAutoMovieInstantReference, lasts: IAutoMov
 
 /** The soles where they stood, or some metres along +Z from there. A person who faces the other way counts them back. */
 function footholds(person: string, way: number): Parameters<typeof AutoMovieMotionContact.bear>[0]["ends"] {
-  const [first, ...others] = SOLES.map((part) => ({ a: facing(shifted(held(onPart(person, part), STAGE_START), { x: 0, y: 0, z: way })), b: onPart(person, part), hold: {} }));
+  const [first, ...others] = SOLES.map((part) => ({ a: gone(facing(held(onPart(person, part), STAGE_START)), { z: way }, held(onPart(person), STAGE_START)), b: onPart(person, part), hold: {} }));
   return [first!, ...others];
 }
 
@@ -167,7 +168,7 @@ function seatedOnHands(): IStagedCase {
 
 /** The one behind walks back and draws the other one by the ribs. The heels stay on the ground and trail. */
 function dragged(): IStagedCase {
-  const gait = { step: 0.25, seconds: 0.45, steps: 6, way: -1 } as const;
+  const gait = { step: 0.25, seconds: 0.45, steps: 6, way: -1, begins: "drags/begin", stops: "drags/end" } as const;
   const hips = onPart("b");
   return companyCase("social-rescue-drag", {
     seconds: 0.3 + 0.7 + 0.2 + gaitOf.lasts(gait) + 0.4, persons: [{ id: "a", moves: true }, { id: "b", person: "f-small", at: { x: 0, y: 0, z: 0.35 }, moves: true }],

@@ -164,7 +164,7 @@ function led(armed: boolean): IStagedCase {
       standsUntil("a", at("leads/closed")), standsUntil("b", at("leads/closed")),
       ...(armed ? [knifeIn("a")] : []),
       AutoMovieMotionGrappling.hold({ id: "leads", location: here(), from: BEGIN, holds: [on("leftPalm", "leftShoulderTop")], arrives: 0.5, loads: 0.1, lasts: at("b walks/end"), stance: UNSTATED, returns: [] }),
-      ...["a", "b"].map((person) => AutoMovieMotionPassage.steps({ ...gaitOf({ ...gait, person }), id: `${person} walks`, location: here(), from: at("leads/closed") })),
+      ...["a", "b"].map((person) => AutoMovieMotionPassage.steps({ ...gaitOf({ ...gait, person, begins: `${person} walks/begin`, stops: `${person} walks/end` }), id: `${person} walks`, location: here(), from: at("leads/closed") })),
       ...(armed ? [AutoMovieMotionReach.bring({
         id: "points", location: here(), from: BEGIN, end: onPart("knife", "tip"), target: shifted(onPart("b", "rightShoulderTop"), { y: 0.1 }), arrives: at("leads/closed"), stays: at("leads/leaves"), stance: UNSTATED,
       })] : []),

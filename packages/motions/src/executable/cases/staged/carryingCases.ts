@@ -111,7 +111,7 @@ function loaded(name: string, load: ILoad, shown: Pick<companyCase.ICompany, "se
 
 /** The load is lifted and carried back over six steps, kept level before the trunk. */
 function carried(name: string, load: ILoad): IStagedCase {
-  const gait = { step: 0.3, seconds: 0.45, steps: 6, way: -1 } as const;
+  const gait = { step: 0.3, seconds: 0.45, steps: 6, way: -1, begins: "walks/begin", stops: "walks/end" } as const;
   return loaded(name, load, {
     seconds: 1.7 + gaitOf.lasts(gait) + 0.4, persons: [{ id: "a", moves: true }],
     does: () => [
@@ -157,7 +157,7 @@ function slid(): IStagedCase {
       })),
       AutoMovieMotionCarrying.slideOnSurface({
         id: "slides", location: here(), from: at("right pushes/contact"), grips: [], surface: { a: onPart("table", "top"), b: facing(onPart("load")), hold: flat },
-        way: { points: [{ place: ORIGIN }, { place: { x: 0.15, y: 0, z: 0 } }], attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: LEVEL }] }, pace: { type: "eased" } },
+        way: { points: [{ place: ORIGIN }, { place: { x: 0.15, y: 0, z: 0 } }], attitude: { type: "keyed", keys: [{ at: at("slides/begin"), rotation: LEVEL }] }, pace: { type: "eased" } },
         lasts: 1, stance: UNSTATED,
       }),
     ],
@@ -182,7 +182,7 @@ function turned(): IStagedCase {
 
 /** Two kettlebells are taken off low stands beside the body and hang from the hands, standing or over some steps. */
 function hangs(walks: boolean): IStagedCase {
-  const gait = { step: 0.3, seconds: 0.5, steps: 4 } as const;
+  const gait = { step: 0.3, seconds: 0.5, steps: 4, begins: "hangs/begin", stops: "hangs/end" } as const;
   const sides: readonly AutoMovieBodySide[] = ["left", "right"];
   const place = (side: AutoMovieBodySide): IAutoMovieVector3 => ({ x: 0.34 * outOf(side), y: 0.42, z: 0.05 });
   const load = (side: AutoMovieBodySide): AutoMovieMotionCarrying.ICarryHang.ILoad => ({
@@ -220,7 +220,7 @@ function foot(part: string): IAutoMovieMotionJoin {
 
 /** A tall crate that is moved over the ground by its two bars. */
 function pushed(name: string, { way, behind = false, mass = 29.5 }: { readonly way: 1 | -1; readonly behind?: boolean; readonly mass?: number }): IStagedCase {
-  const gait = { step: 0.4, seconds: 0.65, steps: 4, way } as const;
+  const gait = { step: 0.4, seconds: 0.65, steps: 4, way, begins: "moves/contact", stops: "moves/release" } as const;
   const far: number = way * (gait.steps - 0.5) * gait.step;
   const place: IAutoMovieVector3 = { x: 0, y: 0, z: behind ? -0.32 : 0.42 };
   return companyCase(`push-pull-${name}`, {
@@ -231,7 +231,7 @@ function pushed(name: string, { way, behind = false, mass = 29.5 }: { readonly w
         id: "moves", location: here(), from: BEGIN, handles: [handle("right"), handle("left")], arrives: 0.6, stance: UNSTATED, returns: [], recovers: 0.5,
         work: {
           type: "travels", steps: gaitOf(gait),
-          load: { course: { type: "points", frame: onPart("sled"), in: worldAt(place), attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: LEVEL }] }, points: [{ place: ORIGIN }, { place: { x: 0, y: 0, z: far } }] }, pace: { type: "eased" } },
+          load: { course: { type: "points", frame: onPart("sled"), in: worldAt(place), attitude: { type: "keyed", keys: [{ at: at("moves/contact"), rotation: LEVEL }] }, points: [{ place: ORIGIN }, { place: { x: 0, y: 0, z: far } }] }, pace: { type: "eased" } },
         },
       }),
     ],

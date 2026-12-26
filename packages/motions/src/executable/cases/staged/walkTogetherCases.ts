@@ -103,7 +103,7 @@ function escorted(name: string, side: AutoMovieBodySide, holds: IHolds): IStaged
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("leads/closed"))),
       AutoMovieMotionGrappling.hold({ id: "leads", location: here(), from: BEGIN, holds, arrives: 0.7, loads: 0.1, lasts: at("b walks/end"), stance: UNSTATED, returns: [] }),
-      ...["a", "b"].map((person) => AutoMovieMotionPassage.steps({ ...gaitOf({ ...gait, person }), id: `${person} walks`, location: here(), from: at("leads/closed") })),
+      ...["a", "b"].map((person) => AutoMovieMotionPassage.steps({ ...gaitOf({ ...gait, person, begins: `${person} walks/begin`, stops: `${person} walks/end` }), id: `${person} walks`, location: here(), from: at("leads/closed") })),
       ...["a", "b"].map((person) => gone(person, "leads/leaves", 1.5)),
     ],
   });
