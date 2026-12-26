@@ -9,6 +9,7 @@ import { touching } from "../contact-surfaces/touching";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ELEVATOR_COLORS } from "./ELEVATOR_COLORS";
+import { ELEVATOR_ROUGHNESS } from "./ELEVATOR_ROUGHNESS";
 import { declareElevatorCab } from "./declareElevatorCab";
 import { declareElevatorCall } from "./declareElevatorCall";
 import { declareElevatorPanel } from "./declareElevatorPanel";
@@ -97,6 +98,7 @@ function declareLanding(
       on: { part: null, offset: { x: aside, y: doorHeight, z: face } },
       by: { y: "min", z: "min" },
       color,
+      roughness: ELEVATOR_ROUGHNESS.landing,
     },
     ...(
       [
@@ -111,6 +113,7 @@ function declareLanding(
       on: { part: null, offset: { x: sum(scaled<Dimension>(sign / 2, door), aside), z: face } },
       by: { x: inner, y: "min", z: "min" },
       color,
+      roughness: ELEVATOR_ROUGHNESS.landing,
     })),
   ];
 }

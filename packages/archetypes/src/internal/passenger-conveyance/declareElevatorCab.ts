@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { ELEVATOR_ROUGHNESS } from "./ELEVATOR_ROUGHNESS";
 import { declareElevatorLeaves } from "./declareElevatorLeaves";
 
 type Dimension = AutoMovieArchetypeElevator.Dimension;
@@ -39,6 +40,7 @@ export function declareElevatorCab(
       on: { part: null, offset: { x: aside, y: doorHeight, z } },
       by: { y: "min", z: by },
       color: colors.walls,
+      roughness: ELEVATOR_ROUGHNESS.walls,
     },
     ...SIDES.map(([side, sign, inner]): Row => ({
       id: `${names[1]}-${side}`,
@@ -46,6 +48,7 @@ export function declareElevatorCab(
       on: { part: null, offset: { x: sum(scaled(sign * 0.5, door), aside), z } },
       by: { x: inner, y: "min", z: by },
       color: colors.walls,
+      roughness: ELEVATOR_ROUGHNESS.walls,
     })),
   ];
   const doors = [
@@ -60,6 +63,7 @@ export function declareElevatorCab(
         on: { part: null },
         by: { y: "max", z: "max" },
         color: colors.floor,
+        roughness: ELEVATOR_ROUGHNESS.floor,
       },
       {
         id: "roof",
@@ -67,6 +71,7 @@ export function declareElevatorCab(
         on: { part: null, offset: { y: height } },
         by: { y: "min", z: "max" },
         color: colors.walls,
+        roughness: ELEVATOR_ROUGHNESS.walls,
       },
       ...SIDES.map(([side, sign, inner]): Row => ({
         id: `side-${side}`,
@@ -74,6 +79,7 @@ export function declareElevatorCab(
         on: { part: null, offset: { x: scaled(sign * 0.5, width) } },
         by: { x: inner, y: "min", z: "max" },
         color: colors.walls,
+        roughness: ELEVATOR_ROUGHNESS.walls,
       })),
       ...front(["header", "return"], difference(quantity<Dimension>("returnDepth"), depth), "min"),
       ...(rear
@@ -85,6 +91,7 @@ export function declareElevatorCab(
             on: { part: null, offset: { z: behind } },
             by: { y: "min", z: "max" },
             color: colors.walls,
+            roughness: ELEVATOR_ROUGHNESS.walls,
           } satisfies Row]),
       ...doors.flatMap(({ rows }) => rows),
     ],

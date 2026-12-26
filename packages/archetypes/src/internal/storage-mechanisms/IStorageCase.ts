@@ -34,5 +34,5 @@ export interface IStorageCase {
   readonly colors: Readonly<Record<AutoMovieArchetypeStorage.Colored, string>>;
 
   /** The surface that every board shares. */
-  readonly finish: Readonly<Pick<IAutoMovieModelElement, "surface">>;
+  readonly finish: Readonly<Pick<IAutoMovieModelElement, "surface" | "roughness">>;
 }

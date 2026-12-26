@@ -11,6 +11,7 @@ import { touching } from "../contact-surfaces/touching";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ELEVATOR_COLORS } from "./ELEVATOR_COLORS";
+import { ELEVATOR_ROUGHNESS } from "./ELEVATOR_ROUGHNESS";
 import { declareElevatorLeaves } from "./declareElevatorLeaves";
 
 /**
@@ -54,6 +55,7 @@ export function createElevatorLandingDoors(
         on: { part: null, offset: { y: { dimension: "doorHeight" } } },
         by: { y: "min" },
         color,
+        roughness: ELEVATOR_ROUGHNESS.doors,
       },
       ...(
         [
@@ -69,6 +71,7 @@ export function createElevatorLandingDoors(
           on: { part: null, offset: { x: { operator: "*", left: sign * 0.5, right: { dimension: "door" } } } },
           by: { x: inner, y: "min" },
           color,
+          roughness: ELEVATOR_ROUGHNESS.doors,
         }),
       ),
       ...leaves.rows,

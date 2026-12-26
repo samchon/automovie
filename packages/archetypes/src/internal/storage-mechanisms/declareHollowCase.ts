@@ -12,7 +12,7 @@ import type {
  * @param size Outer width, height and depth, the panels' thickness, and the name
  *   and height of a lowest board other than the panel `bottom`.
  * @param at Height of its underside and the place of its rear face.
- * @param look The panels' colour and surface.
+ * @param look The panels' colour, surface and finish.
  * @returns Its parts and their places.
  */
 export function declareHollowCase<D extends string>(
@@ -24,7 +24,7 @@ export function declareHollowCase<D extends string>(
     floor?: Readonly<{ part: string; height: Value<D> }>;
   }>,
   at: Readonly<{ y: Value<D>; z: Value<D> }>,
-  look: Readonly<Pick<IAutoMovieModelElement, "color" | "surface">>,
+  look: Readonly<Pick<IAutoMovieModelElement, "color" | "surface" | "roughness">>,
 ): {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];

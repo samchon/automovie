@@ -8,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { ELEVATOR_ROUGHNESS } from "./ELEVATOR_ROUGHNESS";
 import { elevatorLeaves } from "./elevatorLeaves";
 import { rearElevatorLeaf } from "./rearElevatorLeaf";
 
@@ -49,6 +50,7 @@ export function declareElevatorLeaves(
       },
       by: { x: "min", y: "min", z: face.into === 1 ? "min" : "max" },
       color,
+      roughness: ELEVATOR_ROUGHNESS.doors,
     })),
     joints: rows.map(({ id, sign, travel }) => ({
       id,
