@@ -43,9 +43,9 @@ import { HUMAN_SKIN_GRAIN } from "../skin-relief/HUMAN_SKIN_GRAIN";
 import type { IHumanFaceCompression } from "../skin-relief/IHumanFaceCompression";
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import type { IHumanMicroRelief } from "../skin-relief/IHumanMicroRelief";
-import { evaluateHumanCompressionWrinkles } from "../skin-relief/evaluateHumanCompressionWrinkles";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
 import { measureHumanFaceCompression } from "../skin-relief/measureHumanFaceCompression";
+import { prepareHumanCompressionWrinkles } from "../skin-relief/prepareHumanCompressionWrinkles";
 import { prepareHumanMicroRelief } from "../skin-relief/prepareHumanMicroRelief";
 import { prepareHumanSkinRelief } from "../skin-relief/prepareHumanSkinRelief";
 import { weighHumanFaceSkin } from "../skin-relief/weighHumanFaceSkin";
@@ -820,6 +820,8 @@ function drawSkin(
     const staticRelief: ReturnType<typeof prepareHumanSkinRelief> =
       prepareHumanSkinRelief(face, finish.wrinkles, seed, poreScale);
     const micro: IHumanMicroRelief = prepareHumanMicroRelief(texel, grown === 0 ? null : seed);
+    const compressed: ReturnType<typeof prepareHumanCompressionWrinkles> =
+      prepareHumanCompressionWrinkles(finish.wrinkles, seed);
     const compAxis: [number, number, number] = [0, 0, 0];
     // The charts of the body share one density. The finer ones of the face hold
     // the grain themselves, and the tile shrinks below what is seen there.
@@ -944,7 +946,7 @@ function drawSkin(
           compAxis[1] = sa * ay + sb * by + sc * cy;
           compAxis[2] = sa * az + sb * bz + sc * cz;
           crease = faceWeight * (1 - vermilion) *
-            evaluateHumanCompressionWrinkles(point, normal, strain, compAxis, finish.wrinkles, seed);
+            compressed(point, normal, strain, compAxis);
         }
       }
       const reliefHeight: number = baseRelief + crease;

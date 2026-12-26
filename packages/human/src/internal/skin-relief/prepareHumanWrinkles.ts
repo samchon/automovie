@@ -1,8 +1,9 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 import { HUMAN_WRINKLE_ZONE } from "./HUMAN_WRINKLE_ZONE";
 import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
 import type { IHumanWrinkleCurve } from "./IHumanWrinkleCurve";
+import { fadeHumanRelief } from "./fadeHumanRelief";
 import { layHumanWrinkleCurves } from "./layHumanWrinkleCurves";
 import { noiseHumanWrinkle } from "./noiseHumanWrinkle";
 
@@ -230,7 +231,7 @@ export function prepareHumanWrinkles(
           if (sq > softMaxSq) continue;
           const x: number = (Math.sqrt(sq) - nearest) / SOFT_NEAREST;
           if (x > 3) continue;
-          const w: number = Math.exp(-x * x);
+          const w: number = fadeHumanRelief(x * x);
           sum += w;
           weighted += w * segAlong[sIdx]!;
         }
@@ -314,8 +315,8 @@ function section(
   const us: number = d / (width * c.shoulder);
   const off: number = (d * c.bulgeSide - c.bulgeOffset) / c.bulgeWidth;
   return envelope * (
-    c.depth * (Math.exp(-us * us) * c.roll - Math.exp(-u * u)) +
-    c.bulge * Math.exp(-off * off)
+    c.depth * (fadeHumanRelief(us * us) * c.roll - fadeHumanRelief(u * u)) +
+    c.bulge * fadeHumanRelief(off * off)
   );
 }
 
@@ -327,7 +328,7 @@ function ellipse(
   ry: number,
   feather: number,
 ): number {
-  return 1 - U.smoothstepBetween(1 - feather, 1, Math.hypot(x / rx, y / ry));
+  return 1 - U.smoothstepBetween(1 - feather, 1, AutoMovieGeometryMath.hypot(x / rx, y / ry));
 }
 
 /** The skin above the brow, lifted in the middle where the glabella takes over. */
@@ -336,7 +337,7 @@ function forehead(face: IHumanFaceLandmarks, x: number, y: number): number {
   const brow: number = face.browPeak[1] - 0.0045 * bx * bx;
   const bottom: number = Math.max(
     brow - 3,
-    face.noseRoot[1] + 14 + 14 * Math.exp((-x * x) / (20 * 20)),
+    face.noseRoot[1] + 14 + 14 * fadeHumanRelief((x * x) / (20 * 20)),
   );
   return (
     U.smoothstepBetween(bottom, bottom + 5, y) *
@@ -350,8 +351,8 @@ function forehead(face: IHumanFaceLandmarks, x: number, y: number): number {
 function crow(face: IHumanFaceLandmarks, x: number, y: number): number {
   const dx: number = x - face.eyeOuter[0] - 4;
   const dy: number = y - face.eyeOuter[1];
-  const r: number = Math.hypot(dx, dy);
-  const angle: number = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const r: number = AutoMovieGeometryMath.hypot(dx, dy);
+  const angle: number = (AutoMovieGeometryMath.atan2(dy, dx) * 180) / Math.PI;
   const fan: number =
     U.smoothstepBetween(30, 24, r) *
     U.smoothstepBetween(-62, -48, angle) *

@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IHumanFaceCompression } from "./IHumanFaceCompression";
-import { evaluateHumanCompressionWrinkles } from "./evaluateHumanCompressionWrinkles";
 import { measureHumanFaceCompression } from "./measureHumanFaceCompression";
+import { prepareHumanCompressionWrinkles } from "./prepareHumanCompressionWrinkles";
 
 /** A flat square patch in the XY plane facing +Z, edge `span` metres. */
 function makePatch(cells: number, span: number): {
@@ -86,19 +86,18 @@ describe("compression-driven facial wrinkles (#6065)", (): void => {
 
   test("forms wrinkles perpendicular to compression with higher variation across the compression axis than along it", (): void => {
     const normal: readonly number[] = [0, 0, 1];
+    const wrinkle = prepareHumanCompressionWrinkles(1, 42);
     for (const angleDeg of [0, 45, 90]) {
       const theta: number = (angleDeg * Math.PI) / 180;
       const compAxis: readonly number[] = [Math.cos(theta), Math.sin(theta), 0];
       const ridgeAxis: readonly number[] = [-Math.sin(theta), Math.cos(theta), 0];
       // Measure variation moving along compression axis vs along perpendicular ridge axis.
       const sample = (s: number, t: number): number =>
-        evaluateHumanCompressionWrinkles(
+        wrinkle(
           [s * compAxis[0]! + t * ridgeAxis[0]!, s * compAxis[1]! + t * ridgeAxis[1]!, 0],
           normal,
           1,
           compAxis,
-          1,
-          42,
         );
       let acrossVar: number = 0;
       let alongVar: number = 0;
@@ -115,14 +114,15 @@ describe("compression-driven facial wrinkles (#6065)", (): void => {
   test("stays flat where uncompressed, deepens with wrinkles share, and ignores driven or unphysical targets", (): void => {
     const { positions, indices } = makePatch(12, 0.08);
     // Uncompressed point returns zero relief.
-    assert.equal(evaluateHumanCompressionWrinkles([0, 0, 0], [0, 0, 1], 0, [1, 0, 0], 1, 7), 0);
+    const [young, old] = [0, 1].map((share) => prepareHumanCompressionWrinkles(share, 7));
+    assert.equal(old!([0, 0, 0], [0, 0, 1], 0, [1, 0, 0]), 0);
     // Depth scales monotonically from young (wrinkles=0) to aged (wrinkles=1).
     let youngPeak: number = 0;
     let oldPeak: number = 0;
     for (let i: number = 0; i < 40; ++i) {
       const p: readonly number[] = [i * 0.0003, 0, 0];
-      youngPeak = Math.max(youngPeak, Math.abs(evaluateHumanCompressionWrinkles(p, [0, 0, 1], 1, [1, 0, 0], 0, 7)));
-      oldPeak = Math.max(oldPeak, Math.abs(evaluateHumanCompressionWrinkles(p, [0, 0, 1], 1, [1, 0, 0], 1, 7)));
+      youngPeak = Math.max(youngPeak, Math.abs(young!(p, [0, 0, 1], 1, [1, 0, 0])));
+      oldPeak = Math.max(oldPeak, Math.abs(old!(p, [0, 0, 1], 1, [1, 0, 0])));
     }
     assert.ok(youngPeak > 0 && oldPeak > 10 * youngPeak, `young=${youngPeak}, old=${oldPeak}`);
     // Driven pose correctives (weight defined) and unphysical warps (> 0.08 m) are ignored.
@@ -181,13 +181,19 @@ describe("compression-driven facial wrinkles (#6065)", (): void => {
       [[-0.021, 0.014, 0.005], [0.6, 0.8, 0]],
       [[0.003, 0.019, -0.002], [0.3, -0.95, 0.08]],
     ];
+    const wrinkle = prepareHumanCompressionWrinkles(0.9, 1337);
     for (const [pt, axis] of samples) {
-      const pos: number = evaluateHumanCompressionWrinkles(pt, normal, 0.85, axis, 0.9, 1337);
-      const neg: number = evaluateHumanCompressionWrinkles(
-        pt, normal, 0.85, [-axis[0]!, -axis[1]!, -axis[2]!], 0.9, 1337,
-      );
+      const pos: number = wrinkle(pt, normal, 0.85, axis);
+      const neg: number = wrinkle(pt, normal, 0.85, [-axis[0]!, -axis[1]!, -axis[2]!]);
       assert.equal(pos, neg);
     }
+  });
+
+  test("gives a point the same height whatever was asked before it", (): void => {
+    const points: number[][] = Array.from({ length: 60 }, (_, i): number[] => [0.004 * (i % 11), 0.003 * (i % 7) - 0.01, 0.002 * i]);
+    const walked = prepareHumanCompressionWrinkles(0.5, 9);
+    for (const point of points)
+      assert.equal(walked(point, [0, 0, 1], 1, [1, 0, 0]), prepareHumanCompressionWrinkles(0.5, 9)(point, [0, 0, 1], 1, [1, 0, 0]));
   });
 
   test("yields identical unsigned compression axes and wrinkle relief regardless of target order", (): void => {
@@ -217,14 +223,15 @@ describe("compression-driven facial wrinkles (#6065)", (): void => {
     assert.equal(forward.active, true);
     assert.equal(reversed.active, true);
     assert.deepEqual(forward.strain, reversed.strain);
+    const wrinkle = prepareHumanCompressionWrinkles(1, 77);
     for (let v: number = 0; v < 3; ++v) {
       const a0: readonly number[] = [forward.axis[3 * v]!, forward.axis[3 * v + 1]!, forward.axis[3 * v + 2]!];
       const a1: readonly number[] = [reversed.axis[3 * v]!, reversed.axis[3 * v + 1]!, reversed.axis[3 * v + 2]!];
       const alignment: number = Math.abs(a0[0]! * a1[0]! + a0[1]! * a1[1]! + a0[2]! * a1[2]!);
       assert.ok(alignment > 1 - 1e-6, `vertex ${v}: order rotated axis (|dot|=${alignment})`);
       const pt: readonly number[] = [positions[3 * v]! + 0.002, positions[3 * v + 1]! + 0.003, 0];
-      const r0: number = evaluateHumanCompressionWrinkles(pt, [0, 0, 1], forward.strain[v]!, a0, 1, 77);
-      const r1: number = evaluateHumanCompressionWrinkles(pt, [0, 0, 1], reversed.strain[v]!, a1, 1, 77);
+      const r0: number = wrinkle(pt, [0, 0, 1], forward.strain[v]!, a0);
+      const r1: number = wrinkle(pt, [0, 0, 1], reversed.strain[v]!, a1);
       assert.ok(Math.abs(r0 - r1) <= 1e-9, `vertex ${v}: relief mismatch ${r0} vs ${r1}`);
     }
   });
