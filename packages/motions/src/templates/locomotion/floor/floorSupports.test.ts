@@ -11,6 +11,7 @@ import { AutoMovieMotionSeat } from "./AutoMovieMotionSeat";
 const START = { body: "actor", from: at("start") };
 const GROUND = onPart("ground", "top");
 const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
+const byName = (a: string, b: string): number => a === b ? 0 : a < b ? -1 : 1;
 
 describe("Declared supports during changes of stance", (): void => {
   for (const side of ["left", "right"] as const) {
@@ -34,7 +35,7 @@ describe("Declared supports during changes of stance", (): void => {
             } else assert.deepEqual(knees("settled"), ["leftKnee", "rightKnee"]);
             if (rises && on !== "one") {
               assert.deepEqual(knees("passesUp"), [`${side}Knee`]);
-              assert.deepEqual(sites("plants"), [`${side}ToePads`, `${other}Heel`, `${other}ToePads`].sort());
+              assert.deepEqual(sites("plants"), [`${side}ToePads`, `${other}Heel`, `${other}ToePads`].sort(byName));
             }
             assert.deepEqual(sites("end"), rises ? FEET : sites("settled"));
           }
@@ -119,7 +120,7 @@ function supports(group: IAutoMovieStagingGroup) {
   const sites = (beat: string): string[] => {
     const i = beats.indexOf(beat);
     assert.ok(i >= 0, beat);
-    return spans.filter(({ from, to }) => from <= i && i < to).map(({ part }) => part).sort();
+    return spans.filter(({ from, to }) => from <= i && i < to).map(({ part }) => part).sort(byName);
   };
   for (const beat of beats)
     assert.ok(new Set(sites(beat)).size >= 2, `${group.id}/${beat}`);
