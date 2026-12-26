@@ -1,3 +1,4 @@
+import type { ICycleShift } from "./ICycleShift";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
 
@@ -18,4 +19,7 @@ export interface IReadingCycle {
 
   /** Greatest share of a period by which a member runs later than its pass. */
   readonly phase: number;
+
+  /** Its step from one pass to the next, `null` for none. Absent until it is read. */
+  shift?: ICycleShift | null;
 }
