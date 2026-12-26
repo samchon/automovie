@@ -23,7 +23,7 @@ export function keepTouches(props: {
   for (let moment: number = 0; moment < count; ++moment) {
     // A moment that never comes has no second.
     const [old, now] = [before[moment]!, after[moment]!].map(
-      (second) => (Number.isNaN(second) ? Infinity : second),
+      (second) => (second < Infinity ? second : Infinity),
     ) as [number, number];
     if (old !== now && Math.abs(old - now) > tolerance)
       first = Math.min(first, old, now);

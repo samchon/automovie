@@ -22,7 +22,7 @@ export function statementInterval(
   const called: readonly number[] = Array.from(cuts, (cut) => seconds[cut]!);
   if (called.some((second) => second <= start)) return null;
   const end: number = Math.min(
-    ...[seconds[to] ?? Number.NaN, seconds[1]!, ...called].filter((second) => !Number.isNaN(second)),
+    ...[seconds[to] ?? Number.NaN, seconds[1]!, ...called].filter((second) => second < Infinity),
   );
   const isInstant: boolean = from === to || seconds[0] === seconds[1];
   return start < end || (start === end && isInstant) ? { start, end } : null;

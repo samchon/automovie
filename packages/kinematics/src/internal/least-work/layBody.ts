@@ -43,11 +43,9 @@ export function layBody(
 ): IAutoMovieResolvedPieces {
   const { staging, schedule } = ground;
   const { id, rig, start, from, to } = staging.bodies[body]!;
-  const second = (moment: number): number => (Number.isNaN(
-    schedule.seconds[moment]!,
-  )
-    ? schedule.seconds[1]!
-    : schedule.seconds[moment]!);
+  const second = (moment: number): number => (schedule.seconds[moment]! < Infinity
+    ? schedule.seconds[moment]!
+    : schedule.seconds[1]!);
   const life: IAutoMovieMotionInterval = {
     start: second(from),
     end: second(to),
