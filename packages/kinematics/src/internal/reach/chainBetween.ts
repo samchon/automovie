@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
+import { linkChain } from "../motion-measuring/linkChain";
 import type { ISweptLinks } from "../tree-sweep/ISweptLinks";
 import { sweepFrames } from "../tree-sweep/sweepFrames";
 import type { IReachChain } from "./IReachChain";
@@ -31,23 +32,17 @@ export function chainBetween(
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
+  const up: readonly number[] = linkChain(rig, from.link);
+  const down: readonly number[] = linkChain(rig, to.link);
+  const common: number = up.find((link: number) => down.includes(link))!;
+  const skip: Uint8Array = new Uint8Array(rig.links.length).fill(1);
+  for (const link of [...up, ...down]) skip[link] = 0;
   const swept: ISweptLinks = sweepFrames(
     rig,
     { body: 0, root, values: posed, velocity: null, rates: null },
-    null,
+    skip,
     false,
   );
-
-  const above = (link: number): readonly number[] => {
-    const links: number[] = [];
-    for (let at: number = link; at >= 0; at = rig.links[at]!.parent)
-      links.push(at);
-    return links;
-  };
-  const down: readonly number[] = above(to.link);
-  const common: number = above(from.link).find((link: number) =>
-    down.includes(link),
-  )!;
   const steps: ReachStep[] = [];
   let turn: number = 0;
   for (

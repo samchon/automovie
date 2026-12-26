@@ -12,6 +12,7 @@ import type {
 
 import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { linkChain } from "../motion-measuring/linkChain";
 import { refuseWay } from "../path-laying/refuseWay";
 import { findPieces } from "../pose-joining/findPieces";
 import { findPoseHolder } from "../pose-joining/findPoseHolder";
@@ -72,11 +73,17 @@ export function placeLinks(
     );
     return out;
   };
-  const values: Float64Array | undefined = entry
-    ? Float64Array.from(entry.coordinates, (curve, index) => (curve
-        ? read(curve)[0]!
-        : entry.still[index]!))
-    : start?.values;
+  let values: Float64Array | undefined = start?.values;
+  if (entry) {
+    values = Float64Array.from(rig.coordinates, ({ rest }) => rest);
+    for (const link of new Set(links.flatMap((one) => linkChain(rig, one)))) {
+      const { first, count } = rig.links[link]!;
+      for (let index: number = first; index < first + count; ++index) {
+        const curve: IAutoMovieStagedCurve | null = entry.coordinates[index]!;
+        values[index] = curve ? read(curve)[0]! : entry.still[index]!;
+      }
+    }
+  }
   let root: IAutoMovieRigidTransform | null = null;
   if (!entry?.place || !entry.attitude) {
     if (!start)
