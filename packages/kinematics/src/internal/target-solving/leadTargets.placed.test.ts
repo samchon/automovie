@@ -60,7 +60,10 @@ for (const { name, rig, height, soles, yaw } of JUMPING_BODIES)
       const poseAt = (second: number) => targets.find((one) => one.second === second)?.knot.pose.bodies.find(({ body }) => body === 1);
       const [wished, last] = [poseAt(WISHED), poseAt(ENDS)];
       assert.ok(wished !== undefined && last !== undefined);
-      const facts: string = JSON.stringify([wished, last].map(({ root, values }) => [root.position, [...values]]));
+      const solves = targets.map(({ second, knot: { parts } }) => [second, ...parts.map(({ rounds, stopped, answers }) => ({
+        rounds, stopped, unmet: answers.filter(({ outcome }) => outcome.type !== "met").map(({ statement, part, outcome }) => [statement, part, outcome]),
+      }))]);
+      const facts: string = JSON.stringify({ poses: [wished, last].map(({ root, values }) => [root.position, [...values]]), solves });
       const { distance, angle } = TRIAL_SETTING.tolerance;
       if (to < 0) near(wished.root.position.y, height + to, distance, facts);
       else assert.ok(wished.root.position.y < height + to - 10 * distance, facts);

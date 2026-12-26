@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieStagingGoal } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieResolvedPieces, IAutoMovieStagingGoal } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -27,10 +27,13 @@ import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
 import { withTimed } from "../test/trial/withTimed";
+import { findTargets } from "./findTargets";
 import { leadTargets } from "./leadTargets";
+import { weighTargets } from "./weighTargets";
 
 /** Seconds of the moments of a jump. */
 const LOW = 0.4;
+const RISES = 0.5;
 const LEAVES = 0.65;
 const LANDS = 0.85;
 const ENDS = 1.4;
@@ -60,6 +63,14 @@ describe("The attitude that a body states where its support ends", (): void => {
         near(posed, played, TRIAL_SETTING.tolerance.distance, `${second} s ${JSON.stringify(pitches.heights)}`);
     });
 
+  // The wish for an attitude opens the root and states no place, so the place stays that of the mass.
+  for (const jumping of JUMPING_BODIES)
+    test(`${jumping.name} stays where its mass has moved it at a wish for its attitude alone`, (): void => {
+      const pitches: IPitches = jump(jumping, undefined, true);
+      const { posed } = pitches.heights.find(({ second }) => second === RISES)!;
+      near(posed, pitches.moved, TRIAL_SETTING.tolerance.distance, JSON.stringify(pitches));
+    });
+
   for (const jumping of JUMPING_BODIES)
     test(`${jumping.name} is told when its way begins no earlier than the takeoff`, (): void => {
       const pitches: IPitches = jump(jumping, "leave");
@@ -72,8 +83,9 @@ describe("The attitude that a body states where its support ends", (): void => {
  * Crouch, jump and land on the same place, and read the pitch at the takeoff after each stage.
  *
  * @param from The moment at which the way to the attitude of the takeoff is stated to begin. Absent, none is stated.
+ * @param isLevel Whether the body is wished to be upright on its way from the crouch to the takeoff.
  */
-function jump({ rig, height, soles, yaw }: (typeof JUMPING_BODIES)[number], from?: string): IPitches {
+function jump({ rig, height, soles, yaw }: (typeof JUMPING_BODIES)[number], from?: string, isLevel: boolean = false): IPitches {
   const { id } = rig;
   const contacts = (name: string, during: ReturnType<typeof spanOf>) => soles.map(([site, x, z]) =>
     meetAt(`${name}-${site}`, during, offsetFrom(onBody("ground", "floor"), { x, y: 0, z }, turnBy("y", yaw)), onBody(id, site), {
@@ -83,11 +95,12 @@ function jump({ rig, height, soles, yaw }: (typeof JUMPING_BODIES)[number], from
     ...TRIAL_SETTING, id: "jump", end: atMoment("end"),
     bodies: [placeGround(), placeBody(id, rig, { place: { ...TRIAL_ORIGIN, position: { x: 0, y: height, z: 0 } } })],
     statements: [
-      momentAt("begin", 0), momentAt("low", LOW), momentAt("leave", LEAVES), momentAt("land", LANDS), momentAt("end", ENDS),
+      momentAt("begin", 0), momentAt("low", LOW), momentAt("rise", RISES), momentAt("leave", LEAVES), momentAt("land", LANDS), momentAt("end", ENDS),
       ...contacts("leaves", spanOf(atMoment("begin"), atMoment("leave"))),
       ...contacts("lands", spanOf(atMoment("land"))),
       goalOnPlace("sinks", atMoment("low"), onBody(id), { x: 0, y: height - 0.12, z: 0 }),
       pitched("leans", "low", id, LEANS),
+      ...(isLevel ? [pitched("level", "rise", id, 0)] : []),
       { ...pitched("upright", "leave", id, 0), ...(from === undefined ? {} : { approach: { from: atMoment(from) } }) },
     ],
   }, (declaration): IPitches => {
@@ -100,6 +113,9 @@ function jump({ rig, height, soles, yaw }: (typeof JUMPING_BODIES)[number], from
     assert.ok(step >= 0);
     const base: IMovement = { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] };
     const first: IMovement = acceptStaged(firstWay(timed, base, step));
+    // Where the mass alone would have the body on its way up, before any pose is solved.
+    let moved: readonly IAutoMovieResolvedPieces[] = first.pieces;
+    acceptStaged(weighTargets(timed, first, step, findTargets(timed, step).map(({ second }) => second), (_, pieces) => { moved = pieces; }));
     const { timed: declared, movement, targets, plans } = leadTargets(timed, first, step);
     const conflicts: readonly unknown[] = told.slice();
     const settled = acceptStaged(settleStep(declared, movement, movement, step, targets, () => ({ next: null, rounds: [] })));
@@ -115,6 +131,7 @@ function jump({ rig, height, soles, yaw }: (typeof JUMPING_BODIES)[number], from
       led: pitchIn(movement),
       settled: pitchIn(settled.movement),
       crouched: pitchIn(movement, LOW),
+      moved: rootIn({ pieces: moved }, RISES).position.y,
       conflicts,
       heights: targets.map(({ second, knot }) => ({
         second, posed: knot.pose.bodies.find(({ body }) => body === 1)!.root.position.y, played: rootIn(settled.movement, second).position.y,
@@ -152,6 +169,9 @@ interface IPitches {
 
   /** The pitch at the crouch, degrees. */
   readonly crouched: number;
+
+  /** Metres of the root over the ground between the crouch and the takeoff, where its mass alone would have it. */
+  readonly moved: number;
 
   /** What `leadTargets` names as a conflict. */
   readonly conflicts: readonly unknown[];

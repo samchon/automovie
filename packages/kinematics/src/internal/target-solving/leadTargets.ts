@@ -27,6 +27,7 @@ import { poseTarget } from "./poseTarget";
 import { prepareMovement } from "./prepareMovement";
 import { rankTargets } from "./rankTargets";
 import { straightWays } from "./straightWays";
+import { underMoved } from "./underMoved";
 import { weighTargets } from "./weighTargets";
 
 /**
@@ -47,11 +48,13 @@ import { weighTargets } from "./weighTargets";
  * and left out, and each further part that finds nothing leaves what was there before it.
  *
  * @param initial The movement with everything that earlier steps have finished.
+ * @param earlier What the steps before this one have solved, for a hold that goes on from them.
  */
 export function leadTargets(
   declared: ITimed,
   initial: IMovement,
   step: number,
+  earlier: readonly ISolvedKnot[] = [],
 ): ILed {
   const { movement: start, targets: found } = layWayJoints(
     declared, initial, step, findTargets(declared, step),
@@ -103,46 +106,7 @@ export function leadTargets(
     new Map(),
   );
   /** Bodies whose mass was moved before any pose, so that nothing of their first way is left. */
-  const moved: readonly number[] = [...new Set(Array.from(movedChanged.values()).flat())];
-  /**
-   * Each target owns one second. Its mass preview stays valid even after
-   * earlier passes have laid the root through other seconds of the curve.
-   *
-   * A pose that does not place the root of a moved body stands under the preview at every second. Over
-   * the first way its joints would go to a height at which the body never is, and ask for the time of
-   * that way.
-   */
-  const piecesForTarget = (
-    current: IMovement,
-    { second, roots }: ITarget,
-  ): readonly IAutoMovieResolvedPieces[] => {
-    if (movedPieces === null) return current.pieces;
-    const unlaid: Set<number> = new Set([
-      ...(movedChanged.get(second) ?? []),
-      ...moved.filter((body) => !roots.includes(body)),
-    ]);
-    if (unlaid.size === 0) return current.pieces;
-    const out: IAutoMovieResolvedPieces[] = current.pieces.filter(
-      (piece) => !unlaid.has(piece.body),
-    );
-    for (const body of unlaid) {
-      const currentCoords = current.pieces.find(
-        (piece) =>
-          piece.body === body &&
-          piece.interval.start <= second &&
-          second <= piece.interval.end,
-      )?.coordinates;
-      for (const piece of movedPieces) {
-        if (piece.body !== body) continue;
-        out.push(
-          currentCoords === undefined
-            ? piece
-            : { ...piece, coordinates: currentCoords },
-        );
-      }
-    }
-    return out;
-  };
+  const moved: ReadonlySet<number> = new Set(Array.from(movedChanged.values()).flat());
   let movement: IMovement = start;
   let targets: readonly IPosedTarget[] = [];
   let plans: readonly IApproachPlan[] = [];
@@ -177,7 +141,9 @@ export function leadTargets(
     for (const [index, original] of found.entries()) {
       if (ranks[index] !== pass) continue;
       const target: ITarget = atCatch(original, arrivals.get(original.second));
-      const read: readonly IAutoMovieResolvedPieces[] = piecesForTarget(movement, target);
+      const read: readonly IAutoMovieResolvedPieces[] = movedPieces === null
+        ? movement.pieces
+        : underMoved(movement.pieces, movedPieces, moved, target.second);
       const pieces: readonly IAutoMovieResolvedPieces[] = madeOr(carryPlaced(timed, read, target, posed, movedChanged), read);
       const one: ReturnType<typeof poseTarget> = tellWork(
         staging.staging.id,
@@ -196,6 +162,9 @@ export function leadTargets(
             posed,
             // A target has pieces of its own where the mass or an earlier target has moved a root.
             pieces === movement.pieces ? (shared ??= prepareMovement(timed, movement, until)) : undefined,
+            // Where the mass takes a new support its attitude is found with the contacts, so that root moves with them.
+            movedPieces === null ? undefined : new Set([...moved].filter((body) => !arrivals.get(target.second)?.includes(body))),
+            earlier,
           ),
       );
       if (!one.success)
