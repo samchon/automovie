@@ -65,6 +65,29 @@ describe("A compiled motion after it was stored and loaded", (): void => {
           const asked: AutoMovieKinematicsMotionPlaying.IRead = { second: start + (i * (end - start)) / 999, side, rates: true };
           assert.deepEqual(after!.read(asked), before!.read(asked));
         }
+
+      // A read is an answer of its own. The first one may be late, and no order changes another.
+      const asked = Array.from({ length: 25 }, (_, i) => start + (i * (end - start)) / 24).flatMap((second) =>
+        (["left", "right"] as const).map((side): AutoMovieKinematicsMotionPlaying.IRead => ({ second, side, rates: true })));
+      const expected: readonly IAutoMovieStagedSample[] = asked.map((one) => before!.read(one));
+      const backward: readonly number[] = asked.map((_, i) => asked.length - 1 - i);
+      // 19 shares no factor with the 50 reads, so this order meets each once and jumps both ways.
+      const scattered: readonly number[] = asked.map((_, i) => (i * 19) % asked.length);
+      for (const order of [backward, scattered]) {
+        const fresh: Player = open(loaded.value.motion);
+        for (const i of order)
+          for (const player of [fresh, before!, fresh])
+            assert.deepEqual(player.read(asked[i]!), expected[i], `${asked[i]!.second} s ${asked[i]!.side}`);
+      }
+
+      // What a later staging would go on from: roots, holders, relations and their rates.
+      for (const [second, side] of [[start, "right"], [start + (end - start) / 3, "left"], [end, "left"]] as const) {
+        const live = AutoMovieKinematicsMotionPlaying.state({ motion: compiled.motion, second, side });
+        assert.ok(live.success);
+        assert.deepEqual(
+          AutoMovieKinematicsMotionPlaying.state({ motion: loaded.value.motion, second, side }), live, `${second} s ${side}`,
+        );
+      }
     });
 });
 
