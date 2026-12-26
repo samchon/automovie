@@ -102,6 +102,14 @@ test("refuses invalid stated body measures rather than silently replacing them w
   assert.ok(clampNotes.some((n) => n.contract === "bodyFatPercentage" && n.detail.includes("clamped")));
 });
 
+test.each([["female", 1629], ["male", 1756]] as const)("a %s person who states no posture leans forward from the ankles as the surveyed do", (sex, stature): void => {
+  const { hipForward, cervicaleForward }: IHumanBodyDefinition["measures"] = prepare({ sex, stature }).measures;
+  // Four of five groups on a force plate have the hip 45 to 64 mm before the ankles (Hasegawa et al. 2017, PMC5382592, among them).
+  assert.ok(hipForward > 45 && hipForward < 68, `${hipForward}`);
+  // Estimated in two ways, over the skin and over the bones: 80 to 92 mm.
+  assert.ok(hipForward - cervicaleForward > 78 && hipForward - cervicaleForward < 98, `${hipForward - cervicaleForward}`);
+});
+
 /** The person of a few measures and an age. */
 function prepare(anatomy: IAutoMovieHumanBodyAnatomy, ageYears?: number): IHumanBodyDefinition {
   const person: IAutoMovieHumanParameters = HUMAN_TEST_PEOPLE.averageMan.params;

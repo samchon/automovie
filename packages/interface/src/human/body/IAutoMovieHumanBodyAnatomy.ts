@@ -645,7 +645,7 @@ export interface IAutoMovieHumanBodyAnatomy {
 
   /**
    * The hip joints' centre forward of the midpoint of the ankles, standing, mm: negative behind it.
-   * Absent: a share of the stature that puts it a little behind.
+   * Absent: a share of the stature that puts it before them, as surveyed adults stand.
    */
   hipForward?: number;
 
