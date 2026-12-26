@@ -39,7 +39,7 @@ export function weighBody(
   const { add, addScaled, cross, scale, subtract } = AutoMovieGeometryVector3;
   const [loose] = rig.rig.loose ?? [];
   if (loose) return `movement of the mass of ${loose.id} of ${id}`;
-  const rested = declaredMasses(rig);
+  const rested: readonly IAutoMovieRigMass[] | string = declaredMasses(rig);
   if (typeof rested === "string") return `mass of ${rested} of ${id}`;
   const masses: readonly IAutoMovieRigMass[] = AutoMoviePhysicsContentsWeighing.weigh(
     { rig, masses: rested, read: moved.value },
@@ -47,7 +47,7 @@ export function weighBody(
   const centres: readonly IMovingFrame[] = masses.map(({ centre }, link) =>
     shiftMoving(moved.links[link]!, centre),
   );
-  const attached = attachedLinks(rig, moved.parted);
+  const attached: Uint8Array | null = attachedLinks(rig, moved.parted);
   const mass: number = masses.reduce((sum, one, link) =>
     attached && !attached[link] ? sum : sum + one.mass, 0);
   if (!(mass > 0)) return `a mass above 0 of ${id}`;

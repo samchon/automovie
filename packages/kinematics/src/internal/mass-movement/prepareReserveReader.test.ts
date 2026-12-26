@@ -1,5 +1,6 @@
 import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
+  IAutoMovieResolvedBody,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
@@ -17,6 +18,7 @@ import { describe, test } from "vitest";
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { seenSeconds } from "../motion-measuring/seenSeconds";
 import { EXCAVATOR_DIGS_STAGING } from "../test/EXCAVATOR_DIGS_STAGING";
 import { acceptStaged } from "../test/acceptStaged";
@@ -219,17 +221,17 @@ function draw(seed: number, size: number): IAsked {
 }
 
 describe("The support of a movement at single seconds", (): void => {
-  test("a detached subtree does not prevent reuse within one side of a cut", () => {
-    const context = partedLoad();
+  test("a detached subtree does not prevent reuse within one side of a cut", (): void => {
+    const context: IMeasureContext = partedLoad();
     const { staging } = context;
-    let visits = 0;
-    const watched = staging.bodies.map((body) => ({
+    let visits: number = 0;
+    const watched: readonly IAutoMovieResolvedBody[] = staging.bodies.map((body) => ({
       ...body,
       rig: {
         ...body.rig,
         links: body.rig.links.map((link) => ({
           ...link,
-          get joint() {
+          get joint(): number {
             ++visits;
             return link.joint;
           },
@@ -241,14 +243,14 @@ describe("The support of a movement at single seconds", (): void => {
       bodies: Int32Array.of(1), phase: 0, applied: [], tolerance: 1e-4,
     });
     for (const [second, side] of [[0.5, "left"], [0.5, "right"], [1, "left"]] as const) {
-      const first = acceptStaged(read(second, side));
-      const before = visits;
+      const first: number = acceptStaged(read(second, side));
+      const before: number = visits;
       assert.equal(acceptStaged(read(second, side)), first);
       assert.equal(visits, before);
     }
   });
 
-  test("a detached subtree leaves the reserve on the right side of the split", () => {
+  test("a detached subtree leaves the reserve on the right side of the split", (): void => {
     const { read } = prepare({
       ...partedLoad(), bodies: Int32Array.of(1), phase: 0, applied: [], tolerance: 1e-4,
     });
@@ -327,18 +329,18 @@ describe("The support of a movement at single seconds", (): void => {
     }
   });
 
-  test.each([32, 64])("a filling vessel beside %i dry links reads only its own coordinates for mass", (size) => {
-    const empty = point(1, ORIGIN.position);
-    const dry = chain(Array.from({ length: size }, (_, index) => ({
+  test.each([32, 64])("a filling vessel beside %i dry links reads only its own coordinates for mass", (size: number): void => {
+    const empty: IAutoMovieRigMass = point(1, ORIGIN.position);
+    const dry: IAutoMovieRig = chain(Array.from({ length: size }, (_, index) => ({
       mass: empty,
       joint: index === 0 ? undefined : {
         motion: "turn" as const, direction: { x: 0, y: 1, z: 0 }, at: ORIGIN.position,
       },
     })), 1, 0.8);
-    const base = stand(dry, Array.from({ length: size - 1 }, () => [0, 1]), 1);
-    const jar = chain([{ mass: empty }], 1, 0.8);
-    const liquid = point(1, { x: 0.5, y: 0, z: 0 });
-    const vessel = stand({
+    const base: IAsked = stand(dry, Array.from({ length: size - 1 }, () => [0, 1]), 1);
+    const jar: IAutoMovieRig = chain([{ mass: empty }], 1, 0.8);
+    const liquid: IAutoMovieRigMass = point(1, { x: 0.5, y: 0, z: 0 });
+    const vessel: IAsked = stand({
       ...jar, id: "vessel",
       links: jar.links.map((link) => ({ ...link, contents: [{
         share: 0, channels: [{ id: "a", factor: 0.5 }, { id: "b", factor: 0.5 }],
@@ -346,17 +348,17 @@ describe("The support of a movement at single seconds", (): void => {
       }] })),
       channels: ["a", "b"].map((id) => ({ id, unit: "share", range: { least: 0, most: 1 }, rest: 0 })),
     }, [[0, 1], [0, 0.5]], 1);
-    const body = base.staging.bodies[1]!;
-    const dryPieces = base.pieces[1]!;
-    const wetPieces = vessel.pieces[1]!;
-    let names = 0;
-    let dryReads = 0;
-    let wetReads = 0;
-    const watched = {
+    const body: IAutoMovieResolvedBody = base.staging.bodies[1]!;
+    const dryPieces: IAutoMovieResolvedPieces = base.pieces[1]!;
+    const wetPieces: IAutoMovieResolvedPieces = vessel.pieces[1]!;
+    let names: number = 0;
+    let dryReads: number = 0;
+    let wetReads: number = 0;
+    const watched: IAutoMovieResolvedBody = {
       ...body, rig: { ...body.rig, rig: {
         ...body.rig.rig,
         links: body.rig.rig.links.slice().reverse().map((link) => ({
-          ...link, get id() { ++names; return link.id; },
+          ...link, get id(): string { ++names; return link.id; },
         })),
       } },
     };
@@ -365,17 +367,17 @@ describe("The support of a movement at single seconds", (): void => {
       staging: { ...base.staging, bodies: [base.staging.bodies[0]!, watched, vessel.staging.bodies[1]!] },
       pieces: [
         base.pieces[0]!,
-        { ...dryPieces, get still() { ++dryReads; return dryPieces.still; } },
-        { ...wetPieces, body: 2, get still() { ++wetReads; return wetPieces.still; } },
+        { ...dryPieces, get still(): Float64Array { ++dryReads; return dryPieces.still; } },
+        { ...wetPieces, body: 2, get still(): Float64Array { ++wetReads; return wetPieces.still; } },
       ],
     };
-    const contacts = acceptStaged(AutoMovieKinematicsContactReading.read(props));
+    const contacts: Parameters<typeof prepareReserveReader>[0]["contacts"] = acceptStaged(AutoMovieKinematicsContactReading.read(props));
     names = dryReads = wetReads = 0;
     const { read } = acceptStaged(prepareReserveReader({ ...props, contacts }));
-    const initial = { names, dryReads, wetReads };
+    const initial: Record<"names" | "dryReads" | "wetReads", number> = { names, dryReads, wetReads };
     for (const second of [1, 0.25, 0, 0.75, 0.25]) {
-      const share = 0.75 * second;
-      const reserve = acceptStaged(read(second, second === 1 ? "left" : "right"));
+      const share: number = 0.75 * second;
+      const reserve: number = acceptStaged(read(second, second === 1 ? "left" : "right"));
       assert.ok(Math.abs(reserve - (1 - 0.5 * share / (size + 1 + share))) < 1e-12);
     }
     assert.deepEqual(initial, { names: size, dryReads: 0, wetReads: 1 });

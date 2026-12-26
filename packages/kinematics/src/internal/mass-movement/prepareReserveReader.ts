@@ -81,9 +81,9 @@ export function prepareReserveReader(
   } | null = null;
 
   let part: IMovementPart = parts[0]!;
-  const prepared = listMassParts(staging, bodies, pieces);
+  const prepared: ReturnType<typeof listMassParts> = listMassParts(staging, bodies, pieces);
   if (!prepared.success) return prepared;
-  let weigh = prepared.value(part.start);
+  let weigh: ReturnType<typeof prepared.value> = prepared.value(part.start);
   const weighAt = (
     second: number,
   ): IAutoMovieStagingResult<readonly IMassPart[]> =>

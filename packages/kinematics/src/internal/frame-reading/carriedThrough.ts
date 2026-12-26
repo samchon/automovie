@@ -16,10 +16,10 @@ export function carriedThrough(
   bodies: Iterable<number>,
   isFixed?: (body: number) => boolean,
 ): ReadonlySet<number> {
-  const group = new Set(bodies);
+  const group: Set<number> = new Set(bodies);
   if (!relations.length || !group.size) return group;
-  const waiting = new Map<number, ITransfer[]>();
-  const ready = Queue.createBinaryMinHeap<ITransfer>((a, b) =>
+  const waiting: Map<number, ITransfer[]> = new Map<number, ITransfer[]>();
+  const ready: Queue.IBinaryMinHeap<ITransfer> = Queue.createBinaryMinHeap<ITransfer>((a, b) =>
     a.pass < b.pass || (a.pass === b.pass && a.order < b.order),
   );
   // A destination can unlock an earlier statement only on the next pass.
@@ -28,7 +28,7 @@ export function carriedThrough(
     for (const body of targets) {
       if (group.has(body) || isFixed?.(body)) continue;
       group.add(body);
-      const pending = waiting.get(body);
+      const pending: ITransfer[] | undefined = waiting.get(body);
       if (!pending) continue;
       for (const next of pending) {
         if (next.pass !== 0) continue;
@@ -43,14 +43,14 @@ export function carriedThrough(
     if (from.some((body) => group.has(body))) return carry(to, 1, order);
     const edge: ITransfer = { order, targets: to, pass: 0 };
     for (const body of from) {
-      const pending = waiting.get(body);
+      const pending: ITransfer[] | undefined = waiting.get(body);
       if (pending) pending.push(edge);
       else waiting.set(body, [edge]);
     }
   }
   for (const [index, { a, b, lead }] of relations.entries()) {
-    const first = owners(a);
-    const second = owners(b);
+    const first: readonly number[] = owners(a);
+    const second: readonly number[] = owners(b);
     if (lead > 0) visit(first, second, 2 * index);
     if (lead < 1) visit(second, first, 2 * index + 1);
   }

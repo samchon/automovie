@@ -24,8 +24,8 @@ export function trimLoadRegion(
   { contacts, force, twist, near }: IBearingQuestion,
   prepared?: ILoadRegion,
 ): ILoadRegion | undefined {
-  const friction = contacts[0]?.friction;
-  const height = contacts[0]?.corners[0]?.y;
+  const friction: number | null | undefined = contacts[0]?.friction;
+  const height: number | undefined = contacts[0]?.corners[0]?.y;
   if (
     !friction || friction === Infinity ||
     contacts.some((contact) =>
@@ -38,17 +38,17 @@ export function trimLoadRegion(
     corners.map(({ x, z }) => ({ x, z, bearers: [owner] })),
   ), near);
   if (corners.length < 2) return { bears: false, sides: [], corners: [] };
-  const d = Math.abs(twist) / (friction * force.y);
+  const d: number = Math.abs(twist) / (friction * force.y);
   const places: ILoadPlace[] = [];
   for (const [index, a] of corners.entries()) {
-    const b = corners[(index + 1) % corners.length]!;
-    const dx = b.x - a.x;
-    const dz = b.z - a.z;
-    const length = AutoMovieGeometryMath.hypot(dx, dz);
+    const b: ILoadPlace = corners[(index + 1) % corners.length]!;
+    const dx: number = b.x - a.x;
+    const dz: number = b.z - a.z;
+    const length: number = AutoMovieGeometryMath.hypot(dx, dz);
     if (length < 2 * d)
       return corners.length === 2 ? { bears: false, sides: [], corners: [] } : undefined;
-    const share = d / length;
-    const bearers = a.bearers[0] === b.bearers[0] ? a.bearers : [...a.bearers, ...b.bearers];
+    const share: number = d / length;
+    const bearers: readonly number[] = a.bearers[0] === b.bearers[0] ? a.bearers : [...a.bearers, ...b.bearers];
     places.push({ x: a.x + share * dx, z: a.z + share * dz, bearers });
     if (share < 0.5) places.push({ x: b.x - share * dx, z: b.z - share * dz, bearers });
     if (corners.length === 2) break;

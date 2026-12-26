@@ -1,9 +1,11 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieCompilerReader,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
   IAutoMovieStagedMotion,
+  IAutoMovieStagedSample,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
@@ -14,6 +16,8 @@ import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstExistence } from "../frame-reading/firstExistence";
 import { holdLines } from "../frame-reading/holdLines";
 import { readTracks } from "../frame-reading/readTracks";
+import type { IPlayback } from "../staged-motion/IPlayback";
+import type { IPlayedMoment } from "../staged-motion/IPlayedMoment";
 import { holdsAt } from "../staged-motion/holdsAt";
 import { liveParts } from "../staged-motion/liveParts";
 import { massBodies } from "../staged-motion/massBodies";
@@ -49,32 +53,32 @@ export function prepareFramePlayer(
       (body) => body >= 0,
     ),
   );
-  const roots = Int32Array.from(rules.flatMap((part) =>
+  const roots: Int32Array = Int32Array.from(rules.flatMap((part) =>
     part.rule.type === "mass" ? [...part.bodies] : [],
   ));
   function prepare(motion: IAutoMovieStagedMotion): Reader {
     if (weighs) {
       // Include every possible carrier, even for a held or delayed mass.
       // A single sweep then sees each joint on the correct side of a split.
-      const weighed = massBodies(motion, roots);
-      const wants = new Map<number, AutoMovieKinematicsTreeSweep.IWant>();
+      const weighed: ReadonlySet<number> = massBodies(motion, roots);
+      const wants: Map<number, AutoMovieKinematicsTreeSweep.IWant> = new Map<number, AutoMovieKinematicsTreeSweep.IWant>();
       for (const body of weighed) wants.set(body, { mass: true });
-      const playback = prepareStagedMotion(
+      const playback: IPlayback = prepareStagedMotion(
         motion, motion.bodies.map((_, i) => named.has(i) || weighed.has(i)), wants,
       );
       return (second, side) => {
-        const played = playMoment(playback, second, side, true);
+        const played: IPlayedMoment = playMoment(playback, second, side, true);
         return {
           sweeps: motion.bodies.map((_, i) => played.bodies.get(i)?.links ?? null),
           relations: played.section.relations,
         };
       };
     }
-    const reader = AutoMovieKinematicsMotionPlaying.prepare({
+    const reader: IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample> = AutoMovieKinematicsMotionPlaying.prepare({
       motion, bodies: Int32Array.from([...named].sort((a, b) => a - b)),
     }).value;
     return (second, side) => {
-      const sample = reader.read({ second, side, rates: true });
+      const sample: IAutoMovieStagedSample = reader.read({ second, side, rates: true });
       return {
         sweeps: sample.bodies.map((body) => body.type === "absent" ? null : {
           frames: body.frames, velocities: body.velocities, derivatives: null, mass: null,
@@ -83,9 +87,9 @@ export function prepareFramePlayer(
       };
     };
   }
-  const played = prepare(context.motion);
+  const played: Reader = prepare(context.motion);
   const needsLaid: boolean = rules.some(isLaidFrame);
-  const laid = needsLaid && context.laid ? prepare(context.laid) : null;
+  const laid: Reader | null = needsLaid && context.laid ? prepare(context.laid) : null;
   const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(context.motion.bodies, parts);
   const firstOf = firstExistence(context.motion);
   const hasTracks: boolean = context.tracks.length > 0;
@@ -193,8 +197,8 @@ export function prepareFramePlayer(
       if ("type" in cached) return cached;
       kept.push(cached);
     }
-    const sweptLinks = played(second, side);
-    const sweptBases = laid?.(second, side);
+    const sweptLinks: IReading = played(second, side);
+    const sweptBases: IReading | undefined = laid?.(second, side);
     // Reuse section-precomputed active relation indices and evaluate each lead share curve.
     const activeRelations: AutoMovieKinematicsFrameReading.IRelation[] = [];
     for (let i: number = 0; i < sweptLinks.relations.length; ++i) {

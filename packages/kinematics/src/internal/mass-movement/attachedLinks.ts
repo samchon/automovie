@@ -10,9 +10,9 @@ export function attachedLinks(
   parted: ReadonlySet<number>,
 ): Uint8Array | null {
   if (!parted.size) return null;
-  const attached = new Uint8Array(links.length);
+  const attached: Uint8Array = new Uint8Array(links.length);
   attached[0] = 1;
-  for (let link = 1; link < links.length; ++link)
+  for (let link: number = 1; link < links.length; ++link)
     if (!parted.has(link)) attached[link] = attached[links[link]!.parent]!;
   return attached;
 }

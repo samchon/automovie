@@ -135,8 +135,8 @@ export function prepareBearingMeasure(
     );
     let whole: IWrench = { force: NONE, moment: NONE };
     for (const one of weighed) {
-      const offset = subtract(one.centre, centre);
-      for (let link = 0; link < one.wrenches.length; ++link)
+      const offset: IAutoMovieVector3 = subtract(one.centre, centre);
+      for (let link: number = 0; link < one.wrenches.length; ++link)
         if (!one.attached || one.attached[link])
           whole = addWrench(whole, one.wrenches[link]!, 1, offset);
     }

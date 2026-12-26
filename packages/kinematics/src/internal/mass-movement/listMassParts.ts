@@ -1,5 +1,6 @@
 import { AutoMovieGeometryPhysicalMassPropertiesOperations } from "@automovie/geometry";
 import type {
+  IAutoMoviePrincipalTensorFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
@@ -40,7 +41,7 @@ export function listMassParts(
   const vessels: IVessel[] = [];
   for (const body of bodies) {
     const { id, rig } = staging.bodies[body]!;
-    const masses = declaredMasses(rig);
+    const masses: readonly IAutoMovieRigMass[] | string = declaredMasses(rig);
     if (typeof masses === "string")
       return refuseMass(MASS_READING, "missing", body, `The mass of ${masses}`, `The rig of ${id} does not state what ${masses} weighs, so nobody can tell whether ${id} stays on its contacts.`, `State the mass of ${masses}, 0 kilograms when it has none.`);
     if (rig.rig.links.some(({ contents }) => contents?.length))
@@ -49,11 +50,11 @@ export function listMassParts(
   }
   // A release persists. Record the earliest cut through each link or an
   // ancestor once, even when later placements repeat the same release.
-  const until = new Map<number, Float64Array>();
+  const until: Map<number, Float64Array> = new Map<number, Float64Array>();
   for (const { body, interval, parted } of pieces) {
     if (!parted?.length || !bodies.includes(body)) continue;
     const { links } = staging.bodies[body]!.rig;
-    let ends = until.get(body);
+    let ends: Float64Array | undefined = until.get(body);
     if (!ends) {
       ends = new Float64Array(links.length).fill(Infinity);
       until.set(body, ends);
@@ -63,7 +64,7 @@ export function listMassParts(
   }
   for (const [body, ends] of until) {
     const { links } = staging.bodies[body]!.rig;
-    for (let link = 1; link < links.length; ++link)
+    for (let link: number = 1; link < links.length; ++link)
       ends[link] = Math.min(ends[link]!, ends[links[link]!.parent]!);
   }
   const remaining = (parts: readonly IMassPart[], start: number): Parts =>
@@ -75,13 +76,13 @@ export function listMassParts(
     // list of masses. A cut changes that list at a part boundary.
     const whole: Parts = finish(fixed);
     return { success: true, value: (start) => {
-      const listed = until.size ? remaining(fixed, start) : whole;
+      const listed: Parts = until.size ? remaining(fixed, start) : whole;
       return () => listed;
     } };
   }
   const read = (start: number): Weigh => (valuesOf) => {
     const parts: IMassPart[] = [];
-    let copied = 0;
+    let copied: number = 0;
     for (const { body, rig, masses, before } of vessels) {
       while (copied < before) parts.push(fixed[copied++]!);
       let values: ArrayLike<number> | undefined;
@@ -104,7 +105,7 @@ function append(parts: IMassPart[], body: number, masses: readonly IAutoMovieRig
       [products.z, y, products.x],
       [products.y, products.x, z],
     ];
-    const turned = x + y + z > 0
+    const turned: IAutoMoviePrincipalTensorFrame | null = x + y + z > 0
       ? AutoMovieGeometryPhysicalMassPropertiesOperations.physicalPrincipalAxes(
           rows,
         )

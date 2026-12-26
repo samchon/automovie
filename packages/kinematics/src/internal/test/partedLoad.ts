@@ -1,4 +1,11 @@
-import type { IAutoMovieRig, IAutoMovieRigMass } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieRig,
+  IAutoMovieRigMass,
+  IAutoMovieStagedBody,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedPlacement,
+} from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { createContext } from "../motion-measuring/createContext";
@@ -26,14 +33,14 @@ export function partedLoad(): IMeasureContext {
       },
     }],
   });
-  const chain = drawChain("arm", [{ length: 0.25 }, { length: 0.5 }]);
+  const chain: IAutoMovieRig = drawChain("arm", [{ length: 0.25 }, { length: 0.5 }]);
   const crate: IAutoMovieRig = {
     ...patch("crate", true), joints: chain.joints,
     links: chain.links.map((link, i) => ({
       ...link, mass: [point(8, 0), point(0, 0), point(2, 1)][i]!,
     })),
   };
-  const played = playStated({
+  const played: playStated.IPlayed = playStated({
     end: 1,
     bodies: [{ id: "floor", rig: patch("floor", false), fixed: true }, { id: "crate", rig: crate }],
     statements: [{
@@ -43,10 +50,10 @@ export function partedLoad(): IMeasureContext {
       b: { type: "body", body: "crate", frame: "face" },
     }],
   });
-  const body = played.motion.bodies[1]!;
-  const placement = body.placements[0]!;
-  const after = { start: 0.5, end: 1 };
-  const motion = {
+  const body: IAutoMovieStagedBody = played.motion.bodies[1]!;
+  const placement: IAutoMovieStagedPlacement = body.placements[0]!;
+  const after: IAutoMovieMotionInterval = { start: 0.5, end: 1 };
+  const motion: IAutoMovieStagedMotion = {
     ...played.motion, bodies: [played.motion.bodies[0]!, {
       ...body,
       placements: [
