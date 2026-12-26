@@ -7,11 +7,12 @@ export function enterRow(
   state: IRankedState,
   row: number,
   multiplier: number,
+  softness: number = RANKED_LIMITS.softness,
 ): void {
   const entries: Float64Array = materializeRow(state, row);
   state.factor.addRow(
     entries.subarray(state.settled),
-    state.soft[row] ? RANKED_LIMITS.softness : 0,
+    state.soft[row] ? softness : 0,
   );
   state.active.push(row);
   state.multipliers.push(multiplier);

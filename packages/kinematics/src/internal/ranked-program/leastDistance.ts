@@ -17,6 +17,7 @@ import { releaseRow } from "./releaseRow";
 export function leastDistance(
   state: IRankedState,
   end: number,
+  softness: number = RANKED_LIMITS.softness,
 ): "met" | "none" | "rounds" {
   const {
     rows,
@@ -73,7 +74,7 @@ export function leastDistance(
           vector[column] = vector[column]! - row[column]! * multiplier;
       }
       if (soft[rowIdx])
-        distance += RANKED_LIMITS.softness * multiplier * multiplier;
+        distance += softness * multiplier * multiplier;
     }
     for (let column: number = settled; column < size; ++column)
       distance += vector[column]! * vector[column]!;
@@ -120,7 +121,7 @@ export function leastDistance(
       still = 0;
     }
     side[entering] = edge;
-    enterRow(state, entering, 0);
+    enterRow(state, entering, 0, softness);
     ++state.changes;
   }
   return "rounds";

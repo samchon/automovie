@@ -18,6 +18,8 @@ export type IStructuredRank =
     }
   | {
       readonly kind: "rows";
+      /** Whether to damp this component's preference step about the stronger solution. */
+      readonly damp?: (columns: readonly number[] | Int32Array, count: number) => boolean;
       readonly rows: readonly Float64Array[];
       readonly lower: Float64Array;
       readonly upper: Float64Array;
