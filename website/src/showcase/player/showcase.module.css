@@ -276,7 +276,7 @@
     max-height: 12rem;
   }
 
-  .library:has([aria-pressed="true"]) {
+  .workspace:has(.selected) .library {
     grid-row: 2;
   }
 }

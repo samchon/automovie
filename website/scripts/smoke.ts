@@ -323,6 +323,16 @@ async function checkPlayback(page: Page, problems: string[]): Promise<void> {
   await page.setViewportSize({ width: 390, height: original.height });
   if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
     problems.push("The open inspector is wider than the phone.");
+  const search = page.getByRole("searchbox", { name: "Search scenes" });
+  const selected = page.locator('[data-scene-id="idle-quiet-stand"]');
+  await search.fill("pour");
+  await selected.waitFor({ state: "detached" });
+  const stage = await page.getByRole("region", { name: "Selected scene" }).boundingBox();
+  const catalogue = await page.getByRole("complementary", { name: "Motion catalogue" }).boundingBox();
+  if (!stage || !catalogue || stage.y + stage.height > catalogue.y)
+    problems.push("Filtering the catalogue moved the open scene below it on the phone.");
+  await search.clear();
+  await selected.waitFor();
   await page.setViewportSize(original);
 
   const workers = page.workers();
