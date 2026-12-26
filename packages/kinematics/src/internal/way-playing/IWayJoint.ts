@@ -11,6 +11,10 @@ export interface IWayJoint {
   /** Error allowed in the coordinate's own unit. */
   readonly tolerance: number;
 
+  /** Rig limits in coordinate units per second and per second squared. */
+  readonly speed?: number;
+  readonly acceleration?: number;
+
   /** Value of the coordinate along the way. */
   readonly curve: IAutoMovieStagedCurve;
 }

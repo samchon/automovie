@@ -20,6 +20,8 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 `layWays.ts` visits declared paths in order, skipping coordinate rates. It reports failed paths through `placeFinding` and keeps the other paths. Before lifting the first point into the starting frame, it associates the resolved moment of each spatial attitude key with the interval boundary or the first point at that moment. An unmatched key retains a null entry for the laying service to report.
 
+When the path is relative to the same body's fixed root frame, `wayTracks` retains the largest distance that a pose answer proves unreachable among the sampled places. It reports that lower bound and its parameter once at the course, including when the witness is a midpoint omitted from the joint fit. The reported gap does not estimate the maximum over the continuous path.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs

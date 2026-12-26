@@ -14,6 +14,8 @@ The result is decided by the statements and their ranks, the rigs, the near pose
 
 `rateOfPose` checks dependent rows with a free direction before accepting the Cholesky solution. When the rates conflict it projects them by weighted least squares in rank order. `pose-solve/rateOfPose.test.ts` checks radial and tangential velocities at three link lengths and directions. `schedule-setting/boundApproaches.test.ts` checks the played arc near an axis-aligned tangent in both directions.
 
+`rateRows` projects an active path's Cartesian velocity as a vector even when one or more position components are outside reach. Dropping only those axes would change the tangent with the choice of frame. The exclusion of missed scalar wishes and the priority of explicit speeds remain in force. `pose-solve/rateRows.test.ts` checks a missed row with almost no freedom left by the stronger rank.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings

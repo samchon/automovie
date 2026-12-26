@@ -26,9 +26,10 @@ const DIRECTIONS: Readonly<Record<string, readonly string[]>> = {
  * State what the rates have to keep at a finished pose, by the ranks.
  *
  * An unknown or a wish at its bound may go inward, and one that presses there stays. So does a
- * limit of several coordinates that is reached by a body that passes with one rate. A row that
- * the finished pose missed stands near a constrained minimum where its projected slope vanishes,
- * so it asks no rate. A wanted speed counts at the rank of its statement, after all places of
+ * limit of several coordinates that is reached by a body that passes with one rate. A missed
+ * scalar wish with vanishing projected slope asks no rate. A path gives one velocity vector:
+ * its projection on the moving frame needs all three axes even where the place is out of reach.
+ * A wanted speed counts at the rank of its statement, after all places of
  * that rank. Where a goal wants a speed, that speed says how its frame goes on and not the rate
  * of its held place, so the same directions of the same goal ask nothing beside it. The bounds
  * that the caller has for the rates come after every wish.
@@ -123,8 +124,13 @@ export function rateRows(
     asked.push(
       rows[index]!.flatMap((row: IPoseRow): readonly IRateRow[] => {
         const { change, rate, drift, lower, upper, weight } = row;
-        if (drift === null || spoken(row) || Math.abs(rowError(row)) > 1)
-          return [];
+        if (drift === null || spoken(row)) return [];
+        if (Math.abs(rowError(row)) > 1) {
+          const follows: boolean = lower === upper &&
+            (row.part === "x" || row.part === "y" || row.part === "z") &&
+            props.ways.some(({ statement }) => statement === row.statement);
+          if (!follows) return [];
+        }
         const wanted: number = rate - drift;
         const name: IAutoMovieStagingOpponent | null = nameOf(row);
         const own: Omit<IRateRow, "least" | "most"> = {

@@ -10,6 +10,8 @@ A scan of their identifiers for action, body-part and object words found only me
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
+For joints composed with a fastest pace, `path-playing/composeWay.ts` checks the speed and acceleration of the output cubic. `fitJointPiece` fits two monotone velocity ramps when the given end states and duration permit them. When a velocity extremum is required it uses the fixed-time parabolic interpolant of Hauser and Ng-Thow-Hing, with a cruise at the speed limit if needed. The difference from the cubic and its composition error share the coordinate allowance. An already conflicting clock cannot be made feasible by interpolation.
+
 It samples by an output frame rate: the call path reads FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) where the clause wants spacing derived from the motion and its tolerance.
 
 The call path writes 70 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:172`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:198`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:412`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:422`, `packages/kinematics/src/internal/mass-movement/fitContactWay.ts:198`. Repair: derive each from the declared tolerance or state its origin where it is written.

@@ -166,7 +166,7 @@ function playJoints(
       joints.push({ ...joint, curve: { ...curve, times: curve.times.map((time) => begin + time) } });
       continue;
     }
-    const played = composeWay(joint.curve, progress, begin, joint.tolerance);
+    const played = composeWay(joint.curve, progress, begin, joint.tolerance, joint);
     if (typeof played === "number") return [];
     joints.push({ ...joint, curve: played.curve });
   }

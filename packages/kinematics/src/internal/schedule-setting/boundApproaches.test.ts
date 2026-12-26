@@ -1,6 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRig,
+  IAutoMovieStagedCurve,
   IAutoMovieStaging,
   IAutoMovieStagingPace,
   IAutoMovieStagingResult,
@@ -98,6 +99,71 @@ function runBounds(staging: IAutoMovieStaging): readonly IAskedDuration[] {
 }
 
 describe("Approach time bounds for path paces", (): void => {
+  test("a coarse unreachable path reports its gap and still follows a bounded turn", (): void => {
+    for (const angle of [118.8, -118.8]) {
+      const passes: IPasses = bindPasses();
+      const findings: IPasses.IFinding[] = [];
+      let calls: number = 0;
+      const { timed, targets } = play(arcStaging(angle, { type: "fastest" }, undefined, 2), {
+        ...passes,
+        tell: (finding) => findings.push(finding),
+        solvePose: (unit, props) => {
+          ++calls;
+          return passes.solvePose(unit, props);
+        },
+      });
+      const played = timed.ways[0]!;
+      const { curve } = played.joints![0]!;
+      checkLimits(curve, angle);
+      assert.equal(targets.length, 0);
+      near(played.interval.end, 4, TRIAL_SETTING.tolerance.time, "turn on the reachable circle");
+      near(evaluateStagedCurve(curve, played.interval.end)[0]!, angle, TRIAL_SETTING.tolerance.angle, "endpoint");
+      assert.equal(calls, 2 * played.way.joints![0]!.curve.times.length - 1);
+      let gap: number = 0;
+      for (let i: number = 0; i <= 512; ++i) {
+        const t: number = played.interval.end * i / 512;
+        const [x, , z] = evaluateStagedCurve(played.place, t);
+        const radial: number = Math.abs(Math.sqrt(x! * x! + z! * z!) - 1);
+        const q: number = evaluateStagedCurve(curve, t)[0]! * Math.PI / 180;
+        const dx: number = x! - AutoMovieGeometryMath.sin(q);
+        const dz: number = z! - AutoMovieGeometryMath.cos(q);
+        assert.ok(Math.sqrt(dx * dx + dz * dz) <= radial + TRIAL_SETTING.tolerance.distance);
+        gap = Math.max(gap, radial);
+      }
+      assert.ok(gap > TRIAL_SETTING.tolerance.distance);
+      assert.deepEqual(findings.map(({ kind, segments }) => [kind, segments]), [
+        ["missed", ["statements", 2, "course"]],
+      ]);
+      assert.ok(Number(findings[0]!.value) > TRIAL_SETTING.tolerance.distance);
+      near(Number(findings[0]!.value), gap, TRIAL_SETTING.tolerance.distance, "sampled reach deficit");
+    }
+  });
+
+  test("a genuine reversal keeps both timed ramps within the joint limits", (): void => {
+    for (const angle of [90, -90]) {
+      const staging = arcStaging(angle, { type: "fastest" }, undefined, 6);
+      const path = staging.statements[2]!;
+      assert.ok(path.type === "path" && path.course.type === "points");
+      const { points } = path.course;
+      const { timed } = play({
+        ...staging,
+        statements: [...staging.statements.slice(0, 2), {
+          ...path, course: { ...path.course, points: [...points, ...points.slice(0, -1).reverse()] },
+        }],
+      });
+      const played = timed.ways[0]!;
+      const { curve } = played.joints![0]!;
+      checkLimits(curve);
+      near(played.interval.end, played.way.shortest!.least, TRIAL_SETTING.tolerance.time, "return clock");
+      near(evaluateStagedCurve(curve, played.interval.end)[0]!, 0, TRIAL_SETTING.tolerance.angle, "return");
+      const turn: number = curve.times.reduce((best, at) =>
+        Math.abs(evaluateStagedCurve(curve, at)[0]!) > Math.abs(evaluateStagedCurve(curve, best)[0]!) ? at : best,
+      );
+      near(evaluateStagedCurve(curve, turn)[0]!, angle, TRIAL_SETTING.tolerance.angle, "turn");
+      near(evaluateStagedCurve(curve, turn, 1)[0]!, 0, 1e-9, "rest at the turn");
+    }
+  });
+
   test("a smooth arc keeps one direction through an axis-aligned tangent", (): void => {
     for (const steps of [8, 7, 9]) for (const angle of [118.8, -118.8]) {
       const passes: IPasses = bindPasses();
@@ -198,3 +264,22 @@ describe("Approach time bounds for path paces", (): void => {
     near(bound.least, expected, 1e-3, "eased bound");
   });
 });
+
+function checkLimits(
+  { times, coefficients }: IAutoMovieStagedCurve,
+  direction?: number,
+): void {
+  for (let i: number = 0; i + 1 < times.length; ++i) {
+    const span: number = times[i + 1]! - times[i]!;
+    const speed = Cubic.cubicRange(coefficients, 4 * i, 0, span, 1);
+    const gain = Cubic.cubicRange(coefficients, 4 * i, 0, span, 2);
+    assert.ok(span > 0);
+    assert.ok(Math.max(Math.abs(speed.least), Math.abs(speed.greatest)) <= 59.4);
+    assert.ok(Math.max(Math.abs(gain.least), Math.abs(gain.greatest)) <= 29.7);
+    if (direction !== undefined) assert.ok(direction > 0 ? speed.least >= -1e-9 : speed.greatest <= 1e-9);
+    if (i === 0) continue;
+    const width: number = times[i]! - times[i - 1]!;
+    near(Cubic.cubicValue(coefficients, 4 * (i - 1), width), coefficients[4 * i]!, 1e-9, "position seam");
+    near(Cubic.cubicRate(coefficients, 4 * (i - 1), width), coefficients[4 * i + 1]!, 1e-9, "velocity seam");
+  }
+}

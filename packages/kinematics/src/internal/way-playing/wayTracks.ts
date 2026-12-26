@@ -14,6 +14,7 @@ import type {
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { stagingFinding } from "../finding-placing/stagingFinding";
 import { placeStarts } from "../frame-moving/placeStarts";
 import { freedomOf } from "../joint-keeping/freedomOf";
 import type { IPasses } from "../leg-solving/IPasses";
@@ -46,7 +47,8 @@ export function wayTracks(
   );
   if (!starts.success) return starts;
   const clock = clockWay(props.staging, props.way.statement);
-  const solve = prepareStops(props, clock);
+  const reach: IReachMiss = { gap: 0, at: 0 };
+  const solve = prepareStops(props, clock, reach);
   const { body, staging, way } = props;
   const rig: IAutoMovieResolvedRig = staging.bodies[body]!.rig;
   const own: boolean = way.in.type === "fixed" && way.in.body === body && way.in.link === 0;
@@ -90,7 +92,23 @@ export function wayTracks(
   }
   const joints: IWayJoint[] = [];
   const along = listTracks(staging, stretches, body, tolerances, joints);
+  const allowance: number = way.path.tolerance?.distance ?? distance;
+  if (own && reach.gap > allowance)
+    props.passes.tell(stagingFinding({
+      kind: "missed",
+      segments: ["course"],
+      value: reach.gap,
+      expected: `A path within ${allowance} m of the rig's reach`,
+      reason: `At path parameter ${reach.at} the frame misses its place by at least ${reach.gap} m. The fitted joint motion still plays.`,
+      fix: "Move the path within reach or change the joint ranges.",
+    }));
   return { success: true, value: { along, joints } };
+}
+
+/** Largest proven distance from a sampled place to the reachable set. */
+interface IReachMiss {
+  gap: number;
+  at: number;
 }
 
 /** How often a stretch of the way is halved, so that it is a thousandth of its length. */
@@ -144,6 +162,7 @@ function previousPose(
 function prepareStops(
   { passes, staging, reads, way, laid }: IWayRequest,
   { seconds, active }: ReturnType<typeof clockWay>,
+  reach: IReachMiss,
 ): (
   at: number,
   side: AutoMovieCompilerSide,
@@ -206,7 +225,16 @@ function prepareStops(
       tracks: [],
     });
     if (!solved.success) return solved;
-    const { pose } = solved.value;
+    const { pose, parts } = solved.value;
+    // Each missed axis can carry the same proof for the whole place. Retain it once,
+    // including a midpoint that the joint fit does not need as a knot.
+    for (const { answers } of parts)
+      for (const { statement, outcome } of answers)
+        if (statement === way.statement && outcome.type === "impossible" &&
+          outcome.remains.unit === "m" && outcome.remains.value > reach.gap) {
+          reach.gap = outcome.remains.value;
+          reach.at = at;
+        }
     if (kept.length === 0)
       seconds.forEach((second, moment) => second === 0 && kept.push({ moment, pose }));
     return { success: true, value: { at, pose } };
@@ -318,11 +346,11 @@ function listTracks(
     ): readonly AutoMovieKinematicsPathTiming.ITrack[] => {
       const { speed, acceleration } = limitsOf(rig, coordinate);
       const tolerance: number = body === own ? tolerances[coordinate]! : Infinity;
-      if (!Number.isFinite(tolerance) && speed === undefined && acceleration === undefined) return [];
+      if (tolerance === Infinity && speed === undefined && acceleration === undefined) return [];
       const coefficients = new Float64Array(4 * stretches.length);
       stretches.forEach((stretch, piece) => coefficients.set(cubicOf(stretch, body, coordinate), 4 * piece));
       const curve: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times, coefficients };
-      if (Number.isFinite(tolerance)) joints.push({ body, coordinate, tolerance, curve });
+      if (tolerance < Infinity) joints.push({ body, coordinate, tolerance, curve, speed, acceleration });
       // Roundoff in a stationary hinge creates arbitrary turning points in the timing grid.
       const initial = coefficients[0]!;
       const rounding: number = 64 * Number.EPSILON * Math.max(1, Math.abs(initial));
