@@ -25,10 +25,13 @@ afterAll((): void => {
 /** What rounding leaves of a placed part, metres. */
 const PLACED = 1e-6;
 
-/** A level ground 10 m square whose corner lies at a place. */
+/** A side of each ground, metres: wider than every bridge, and a body has room to start on it. */
+const SIDE = 4;
+
+/** A level square ground whose corner lies at a place. */
 const ground = (id: string, offset: IAutoMovieVector3) => ({
   id, type: "place" as const, place: { offset },
-  content: { type: "terrain" as const, width: 10, depth: 10, tolerance: 0.01,
+  content: { type: "terrain" as const, width: SIDE, depth: SIDE, tolerance: 0.01,
     finish: { color: "#889900" }, relief: { type: "plane" as const } },
 });
 
@@ -38,8 +41,8 @@ const placed = (
   before: number, behind: Omit<IAutoMovieVector3, "x">,
 ): IAutoMovieCompiledEnvironment => requireArchetypeFixture(
   compileEnvironment({ id: "yard", entries: [
-    ground("near", { x: -5, y: 0, z: before - 10 }),
-    ground("far", { x: -5, ...behind }),
+    ground("near", { x: -SIDE / 2, y: 0, z: before - SIDE }),
+    ground("far", { x: -SIDE / 2, ...behind }),
     { id: "model", type: "place", content: AutoMovieArchetypeEnvironment.model({ model, grounds, ways: [way] }) },
   ] }),
 );
@@ -126,7 +129,9 @@ describe("a way over a model", () => {
     const [from, to] = [{ y: 0, z: -1 }, { y: 0, z: length + 1 }];
     const over = requireArchetypeFixture(walk(place, from, to));
     assert.ok(Math.abs(over.length - length - 2) < PLACED, String(over.length));
-    assert.ok(!walk(place, from, to, [{ path: ["model"], state: { leaf: [raise] } }]).success);
+    const barred = walk(place, from, to, [{ path: ["model"], state: { leaf: [raise] } }]);
+    assert.ok(!barred.success);
+    assert.deepEqual(barred.errors.map(({ kind }) => kind), ["blocked"]);
   });
 
   test("a body walks up an escalator from floor to floor", () => {

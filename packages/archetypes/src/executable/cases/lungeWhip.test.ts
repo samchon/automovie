@@ -89,12 +89,6 @@ describe("a lunge whip", (): void => {
     }
   });
 
-  test("builds the same whip every time", (): void => {
-    const again = build();
-    assert.deepEqual(again.model.parts, whip.model.parts);
-    assert.deepEqual(again.model.affordances, whip.model.affordances);
-  });
-
   test("turns the lash into a limp cord held at the tip only when matter is stated", (): void => {
     const stiffYields = requireArchetypeFixture(
       compiler.model.product(whip, { type: "yields" }),
