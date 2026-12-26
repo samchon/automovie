@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { takeHumanProduct } from "../../executable/takeHumanProduct";
 import { AutoMovieHumanParameters as Human } from "../../index";
 
 // Two rigid patches on a closed measuring stand. All distances except its
@@ -151,6 +152,71 @@ test("two shoulder designs size the same layered stand and preserve its coverage
       assert.deepEqual(posed.warnings?.map(({ segments }) => segments), [["stance"]]);
       assert.deepEqual(posed.value, dressed.value);
     }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("a neutral update cannot certify the initial placement of every requested layer", (): void => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const surface = stand(1 / 2);
+    const lining = panel("lining", 1 / 128, 5 / 8);
+    const shell = panel("shell", 1 / 64, 5 / 8);
+    const badge = { ...panel("badge", 1 / 32, 1 / 8), color: "red", stretch: -1 };
+    const answer = compiler.model.product(stack(surface, [lining, shell, badge]), { type: "fit" });
+    assert.ok(!answer.success && answer.value);
+    assert.deepEqual(answer.errors.map(({ segments, reason }) => [segments, reason]), [
+      [["layers", 2, "color"], "Invalid garment support."],
+      [["layers", 2, "stretch"], "Invalid garment support."],
+    ]);
+    assert.throws(() => takeHumanProduct("the fitted sports set", answer, true),
+      (error: unknown) => error instanceof Error && error.cause === answer);
+    const fit = answer.value;
+    assert.deepEqual(fit.layers.map(({ name }) => name), ["lining", "shell"]);
+    const draw = fit.layers.map(({ positions }) => new Float32Array(positions.length));
+    const report = fit.update(surface.positions, draw, true);
+    assert.ok(report.success, JSON.stringify(report));
+    assert.deepEqual(report.regions.map(({ name, success }) => [name, success]),
+      [["lining", true], ["shell", true]]);
+    assert.deepEqual(report.contacts?.map(({ inner, outer, gap }) => [inner, outer, gap * 1024]), [
+      [null, "lining", 7], [null, "shell", 15], ["lining", "shell", 6],
+    ]);
+    assert.deepEqual(fit.update(surface.positions, draw, true), report);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("an uncovered neutral stand retains both rounded stretch failures and all contacts", (): void => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const surface = stand(3 / 4);
+    const answer = compiler.model.product(stack(surface, [
+      panel("lining", 1 / 128, 5 / 8, 1 / 8), panel("shell", 1 / 64, 5 / 8, 1 / 8),
+    ]), { type: "fit" });
+    if (!answer.success) assert.fail(JSON.stringify(answer.errors));
+    const fit = answer.value;
+    const draw = fit.layers.map(({ positions }) => new Float32Array(positions.length));
+    const report = fit.update(surface.positions, draw, true);
+    assert.equal(report.success, false);
+    assert.deepEqual(report.findings, [
+      "lining: collapsed or overstretched draw triangle.",
+      "shell: collapsed or overstretched draw triangle.",
+    ]);
+    assert.deepEqual(report.regions.map(({ name, success }) => [name, success]),
+      [["lining", false], ["shell", false]]);
+    // The half-metre front extends 1/16 m beyond each side of either strip.
+    for (const region of report.regions) {
+      assert.ok(nclose(region.required, 3 / 8, Number.EPSILON));
+      assert.ok(nclose(region.uncovered, 1 / 16, Number.EPSILON));
+      assert.equal(region.unresolved, 0);
+    }
+    assert.deepEqual(report.contacts?.map(({ inner, outer }) => [inner, outer]),
+      [[null, "lining"], [null, "shell"], ["lining", "shell"]]);
+    const { contacts, ...plain } = report;
+    assert.deepEqual(fit.update(surface.positions, draw), plain);
+    assert.deepEqual(fit.update(surface.positions, draw, true), { ...plain, contacts });
   } finally {
     compiler.close();
   }
