@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryConstruction,
+  AutoMovieGeometryExactPolynomialsOperations,
   AutoMovieGeometryMath,
   AutoMovieGeometryMatrix3,
   AutoMovieGeometrySolidVector,
@@ -603,7 +603,7 @@ function reduceRows(
 
 /** Real roots of a polynomial with coefficients in increasing power. */
 function findRealRoots(powers: readonly number[]): number[] {
-  const { rootsViewPolynomial } = AutoMovieGeometryConstruction;
+  const { rootsViewPolynomial } = AutoMovieGeometryExactPolynomialsOperations;
   const largest: number = Math.max(...powers.map(Math.abs));
   if (!(largest > 0 && largest < Infinity)) return [];
   const scaled: number[] = powers.map(

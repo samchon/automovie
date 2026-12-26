@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryConstruction,
+  AutoMovieGeometryExactPolynomialsOperations,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
@@ -70,7 +70,7 @@ export function solveRecoveryThreePointPose(
       quartic[i] = quartic[i]! + factor * value;
     });
   // Ratios above one are read as reciprocals, so every root lies in [0, 1].
-  const { rootsViewPolynomial } = AutoMovieGeometryConstruction;
+  const { rootsViewPolynomial } = AutoMovieGeometryExactPolynomialsOperations;
   const ratios: number[] = [
     ...rootsViewPolynomial(quartic),
     ...rootsViewPolynomial(quartic.slice().reverse())
