@@ -26,12 +26,17 @@ function ball(name: string, [, y, z]: AutoMovieVector3Tuple): ILoftComposition.I
   };
 }
 
-/** A ball with a hollow in its top, and a lid that is joined to its rim after the cut. */
+/**
+ * A ball with a hollow in its top, and a lid that is joined to its rim. A join rounds every wall it meets, so the
+ * lid is joined before the hollow is cut, and laid over the hollow again without a round.
+ */
 const [BODY, CUT, LID]: AutoMovieVector3Tuple[] = [[0, 0, 0], [0, 0, 12], [0, 14, 10]] as AutoMovieVector3Tuple[];
 const [EDGE, JOIN]: [number, number] = [0.4, 7];
 const lid: ILoftComposition.IPart = ball("lid", LID!);
-const hollow: ILoftComposition = { type: "difference", radius: EDGE, children: [ball("body", BODY!), ball("cut", CUT!)] };
-const covered: ILoftComposition = { type: "union", radius: JOIN, children: [hollow, lid] };
+const joined: ILoftComposition = { type: "union", radius: JOIN, children: [ball("body", BODY!), lid] };
+const covered: ILoftComposition = { type: "union", radius: 0, children: [
+  { type: "difference", radius: EDGE, children: [joined, ball("cut", CUT!)] }, lid,
+] };
 
 const read = (tree: ILoftComposition, [x, y, z]: AutoMovieVector3Tuple): number => readLoftComposition(tree, x, y, z)!.distance;
 /** Distance to the skin of a ball that is exactly round. */
@@ -40,7 +45,7 @@ const round = ([, cy, cz]: AutoMovieVector3Tuple, [, y, z]: AutoMovieVector3Tupl
 const onLid = (turn: number): AutoMovieVector3Tuple =>
   [0, LID![1] - ROUND * cosBinary64(turn), LID![2] - ROUND * sinBinary64(turn)];
 
-test("a part that covers the hollow of a cut stays where it is over the wall", () => {
+test("a part that is laid over the hollow of a cut without a round stays where it is over the wall", () => {
   // Skin of the lid that hangs in the hollow, as near to its wall as the join is wide.
   for (const turn of [0.35, 0.45, 0.55]) {
     const place: AutoMovieVector3Tuple = onLid(turn);
@@ -50,7 +55,7 @@ test("a part that covers the hollow of a cut stays where it is over the wall", (
   }
 });
 
-test("a part still joins the skin beside the hollow of a cut", () => {
+test("the round of a join stays beside a hollow that is cut from it afterwards", () => {
   // The skins meet at an angle of 110 degrees here, 1 apart, so the join stands out of both by about 0.6.
   const place: AutoMovieVector3Tuple = onLid(1.266);
   assert.ok(round(CUT!, place) > EDGE && Math.abs(round(BODY!, place) - 1) < 0.1);

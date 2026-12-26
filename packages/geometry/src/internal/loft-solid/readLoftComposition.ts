@@ -87,7 +87,6 @@ function readNode(
       distance: reading.distance,
       hold: readShare(tree.holds, reading, 1),
       fold: readShare(tree.folds, reading, 0),
-      bare: 0,
       parts: [{ part: tree, weight: 1, reading }],
     };
   }

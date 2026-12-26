@@ -50,8 +50,6 @@ export namespace ILoftComposition {
     hold: number;
     /** One over the widest round that leaves the folds of the closest skin open. Zero without a fold. */
     fold: number;
-    /** Share of the closest skin that is the wall of a cut. A part covers such a wall and does not join it. */
-    bare: number;
     /** Weights sum to one. A part that is taken away weighs negative. */
     parts: { part: IPart; weight: number; reading: ILoftSolidReading }[];
   }

@@ -6,7 +6,7 @@ export function cutLoftReading(
   reading: ILoftComposition.IReading, cut: ILoftComposition.IReading, radius: number,
 ): ILoftComposition.IReading {
   return {
-    ...negate(blendLoftReadings(negate(reading), { ...cut, bare: 1 }, radius, false)),
+    ...negate(blendLoftReadings(negate(reading), cut, radius, false)),
     hold: reading.hold,
   };
 }
@@ -16,7 +16,6 @@ function negate(reading: ILoftComposition.IReading): ILoftComposition.IReading {
     distance: -reading.distance,
     hold: reading.hold,
     fold: reading.fold,
-    bare: reading.bare,
     parts: reading.parts.map((entry) => ({ ...entry, weight: -entry.weight })),
   };
 }

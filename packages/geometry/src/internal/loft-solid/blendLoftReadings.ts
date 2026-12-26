@@ -17,8 +17,7 @@ const CELLS: number = 4;
  * Ohtake and others (ACM TOG 22(3), 2003). The rim of a part then leaves no edge.
  *
  * Beside a fold of either skin the round is as narrow as the fold asks for, so a
- * wide join does not fill it. The wall that a cut has laid bare has no round at all:
- * what is joined after the cut covers its hollow and leaves both as they are.
+ * wide join does not fill it.
  */
 export function blendLoftReadings(
   a: ILoftComposition.IReading, b: ILoftComposition.IReading, widest: number,
@@ -27,9 +26,8 @@ export function blendLoftReadings(
 ): ILoftComposition.IReading {
   const [low, high] = a.distance <= b.distance ? [a, b] : [b, a];
   const apart: number = high.distance - low.distance;
-  const wide: number = passing ? widest * (1 - Math.max(low.bare, high.bare)) : widest;
-  if (apart >= wide) return low;
-  const radius: number = passing ? Math.min(wide, 1 / Math.max(low.fold, high.fold)) : wide;
+  const radius: number = passing ? Math.min(widest, 1 / Math.max(low.fold, high.fold)) : widest;
+  if (apart >= widest) return low;
   const [ax, ay, az]: [number, number, number] = slope(low);
   const [bx, by, bz]: [number, number, number] = slope(high);
   // Where two skins have levelled each other out, as between two fingers, the slope is short and turns
@@ -37,7 +35,7 @@ export function blendLoftReadings(
   const cosine: number = ax * bx + ay * by + az * bz;
   const crossing: number = Math.max(0, 1 - cosine * cosine);
   const running: number = cosine > 0 ? 1 - crossing : 0;
-  const near: number = cosine < 0 ? Math.min(wide, CELLS * Math.min(...[...low.parts, ...high.parts].map(({ part }) => part.solid.detail))) : 0;
+  const near: number = cosine < 0 ? Math.min(widest, CELLS * Math.min(...[...low.parts, ...high.parts].map(({ part }) => part.solid.detail))) : 0;
   if (apart >= Math.max(radius, near)) return low;
   const facing: number = near > 0 ? (1 - crossing) * Math.max(0, 1 - apart / near) : 0;
   const h: number = Math.max(0, 1 - apart / radius);
@@ -52,7 +50,6 @@ export function blendLoftReadings(
     distance: low.distance + both * (running * share * apart - crossing * h * share * radius / 3 - facing * (near - apart) / 4) + over * apart,
     hold: own + h * (1 - own) * other,
     fold: low.fold + weight * (high.fold - low.fold),
-    bare: low.bare + weight * (high.bare - low.bare),
     parts: [
       ...low.parts.map((entry) => ({ ...entry, weight: entry.weight * (1 - weight) })),
       ...high.parts.map((entry) => ({ ...entry, weight: entry.weight * weight })),

@@ -32,7 +32,7 @@ export function walkLoftComposition(
     const place: ILoftPlace = walkOnStand(near.stand, near.cell, x, y, z);
     near.cell = place.cell;
     return {
-      distance: place.distance, hold: near.hold, fold: near.fold, bare: 0,
+      distance: place.distance, hold: near.hold, fold: near.fold,
       parts: [{ part: tree, weight: 1, reading: place }],
     };
   }
@@ -42,7 +42,7 @@ export function walkLoftComposition(
     for (let i: number = 1; i < children.length; ++i) {
       const cut: ILoftComposition.IReading | null = walkLoftComposition(children[i]!, parts, x, y, z);
       // Beside a cut whose body is not near, the point lies deep in that body, and the cut alone shapes the skin.
-      if (cut) result = cutLoftReading(result ?? { distance: -Infinity, hold: 1, fold: 0, bare: 0, parts: [] }, cut, radius);
+      if (cut) result = cutLoftReading(result ?? { distance: -Infinity, hold: 1, fold: 0, parts: [] }, cut, radius);
     }
     return result;
   }
