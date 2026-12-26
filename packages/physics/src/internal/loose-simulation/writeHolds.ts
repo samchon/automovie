@@ -85,8 +85,8 @@ export function writeHolds(
       second,
     );
     const grips: readonly ILooseGrip[] = [
-      ...gripEnd(one, system, a, 1, near.place, places, states, second).grips,
-      ...gripEnd(one, system, b, -1, near.place, places, states, second).grips,
+      ...gripEnd(one, system, a, 1, near.place, places, states, second, near).grips,
+      ...gripEnd(one, system, b, -1, near.place, places, states, second, far).grips,
     ];
     const [ox, oy, oz] = readOpening(one, holds[hold], from, begin, second);
     /** The first end without the way that is not closed yet. */
@@ -184,10 +184,10 @@ export function writeHolds(
       stiffenArm(system, own, arm, force.map((
       value,
     ) => -share * value));
-    for (const [end, sign] of [[a, -1], [b, 1]] as const)
+    for (const [end, sign, known] of [[a, -1, near], [b, 1, far]] as const)
       loads.push(...loadEnd(one, end, {
         statement, point: near.place, force: [sign * force[0], sign * force[1], sign * force[2]], moment: [sign * moment[0], sign * moment[1], sign * moment[2]],
-      }, places, states, second));
+      }, places, states, second, known));
   }
   return { loads, depth, pushed };
 }

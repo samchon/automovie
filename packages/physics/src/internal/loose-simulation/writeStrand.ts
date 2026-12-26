@@ -53,7 +53,7 @@ export function writeStrand(
     return { loads: [], depth: 0 };
   }
   const grips: readonly (readonly ILooseGrip[])[] = stops.map(
-    ({ end, place }) => gripEnd(one, system, end, 1, place, places, states, second).grips,
+    ({ end, known, place }) => gripEnd(one, system, end, 1, place, places, states, second, known).grips,
   );
   addMoves(
     system,
@@ -90,7 +90,7 @@ export function writeStrand(
   }
   return {
     depth: own.yields ? 0 : Math.abs(miss),
-    loads: stops.flatMap(({ end, place, way: [x, y, z] }) =>
+    loads: stops.flatMap(({ end, known, place, way: [x, y, z] }) =>
       loadEnd(
         one,
         end,
@@ -103,6 +103,7 @@ export function writeStrand(
         places,
         states,
         second,
+        known,
       ),
     ),
   };

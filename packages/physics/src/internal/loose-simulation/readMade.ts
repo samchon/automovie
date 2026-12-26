@@ -5,8 +5,8 @@ import { placeFrame } from "../influence/placeFrame";
 import { writeStillFrame } from "../influence/writeStillFrame";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseEndMade } from "./ILooseEndMade";
+import type { ILooseEndParts } from "./ILooseEndParts";
 import type { ILooseEndReading } from "./ILooseEndReading";
-import type { ILoosePass } from "./ILoosePass";
 import type { ILooseReader } from "./ILooseReader";
 import { readEnd } from "./readEnd";
 import { tellDoubt } from "./tellDoubt";
@@ -28,7 +28,7 @@ export function readMade(
   places: Float64Array,
   states: Float64Array,
   second: number,
-): IMadeReading {
+): ILooseEndReading & { readonly parts: ILooseEndParts } {
   const inner: readonly ILooseEndReading[] = members.map(({ end }) =>
     readEnd(one, end, places, states, second),
   );
@@ -72,7 +72,8 @@ export function readMade(
   const frame: Float64Array = new Float64Array(FRAME);
   writeStillFrame(laid.at, frame, 0);
   frame.set(laid.given!, 12);
-  return {
+  const parts: ILooseEndParts = {
+    inner,
     shares,
     seats: inner.map(({ place: seat }) => [
       seat[0] + beside[0],
@@ -91,34 +92,17 @@ export function readMade(
         lever: [beside[0] + a, beside[1] + b, beside[2] + c],
       };
     },
-    reading: {
-      place,
-      frame: framed ? frame : null,
-      line: rule.axes === "all" && inner.length === 1 ? inner[0].line : null,
-      reach: Math.min(
-        far > 0 ? far : Infinity,
-        ...inner.flatMap(({ reach }, member) =>
-          shares[member] > 0 ? [reach] : [],
-        ),
-      ),
-    },
   };
-}
-
-/** An end that a rule places from others, with what each of these does for it. */
-interface IMadeReading {
-  readonly reading: ILooseEndReading;
-
-  /** Share by which each of the others carries it. They add up to 1. */
-  readonly shares: readonly number[];
-
-  /** Where each of the others is held, metres in the world. Their mean by the shares is the end. */
-  readonly seats: readonly (readonly [number, number, number])[];
-
-  /**
-   * Tell how a push reaches one of the others that has a share.
-   *
-   * @param ahead From the end to the place of the push, which goes with it, metres.
-   */
-  readonly passTo: (member: number, ahead: readonly [number, number, number]) => ILoosePass;
+  return {
+    place,
+    frame: framed ? frame : null,
+    line: rule.axes === "all" && inner.length === 1 ? inner[0].line : null,
+    reach: Math.min(
+      far > 0 ? far : Infinity,
+      ...inner.flatMap(({ reach }, member) =>
+        shares[member] > 0 ? [reach] : [],
+      ),
+    ),
+    parts,
+  };
 }

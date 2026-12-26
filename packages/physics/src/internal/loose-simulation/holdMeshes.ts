@@ -251,14 +251,14 @@ export function holdMeshes(
       const { stops } = read;
       const { miss, give: soft } = yieldStrand(one, way, read, give, before, begin, second);
       if (miss <= 0) continue;
-      const pulled: ICondition["pulled"] = stops.map(({ end, place, way }) => ({
+      const pulled: ICondition["pulled"] = stops.map(({ end, known, place, way }) => ({
         way: [...way, 0, 0, 0],
-        grips: gripEnd(one, activeNodes, end, 1, place, places, states, second).grips,
+        grips: gripEnd(one, activeNodes, end, 1, place, places, states, second, known).grips,
       }));
       const [pull]: Float64Array = pullRows(sweep, [{ pulled, miss, give: soft }]);
       part([pull, 0, 0], [0, 0, 0]);
-      for (const { end, place, way: [x, y, z] } of stops)
-        loads.push(...loadEnd(one, end, { statement, point: place, force: [-pull * x, -pull * y, -pull * z], moment: [0, 0, 0] }, places, states, second));
+      for (const { end, known, place, way: [x, y, z] } of stops)
+        loads.push(...loadEnd(one, end, { statement, point: place, force: [-pull * x, -pull * y, -pull * z], moment: [0, 0, 0] }, places, states, second, known));
       continue;
     }
 
@@ -270,8 +270,8 @@ export function holdMeshes(
       second,
     );
     const grips: readonly ILooseGrip[] = [
-      ...gripEnd(one, activeNodes, a, 1, near.place, places, states, second).grips,
-      ...gripEnd(one, activeNodes, b, -1, near.place, places, states, second).grips,
+      ...gripEnd(one, activeNodes, a, 1, near.place, places, states, second, near).grips,
+      ...gripEnd(one, activeNodes, b, -1, near.place, places, states, second, far).grips,
     ];
     const [ox, oy, oz] = readOpening(
       one,
@@ -339,10 +339,10 @@ export function holdMeshes(
       conditions.reduce((sum, { way }, row) => sum + pulls[row] * way[axis], 0),
     );
     part(force, force.slice(3));
-    for (const [end, sign] of [[a, -1], [b, 1]] as const)
+    for (const [end, sign, known] of [[a, -1, near], [b, 1, far]] as const)
       loads.push(...loadEnd(one, end, {
         statement, point: near.place, force: [sign * force[0], sign * force[1], sign * force[2]], moment: [sign * force[3], sign * force[4], sign * force[5]],
-      }, places, states, second));
+      }, places, states, second, known));
   }
   return { loads, parted };
 }

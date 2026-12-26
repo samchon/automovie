@@ -2,6 +2,7 @@ import { readSize } from "../influence/readSize";
 import { turnVector } from "../influence/turnVector";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseClamp } from "./ILooseClamp";
+import type { ILooseEndReading } from "./ILooseEndReading";
 import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseSystem } from "./ILooseSystem";
 import { SAME } from "./SAME";
@@ -47,15 +48,15 @@ export function twistCords(
     const size: number = law.type === "impulse"
       ? readSize(law.size, shoved!.second) / shoved!.length
       : readSize(law.size, second);
-    const { place } = readEnd(one, at, places, states, second);
+    const known: ILooseEndReading = readEnd(one, at, places, states, second);
     const frame: Float64Array = readEnd(one, axes, places, states, second).frame!;
     const push = {
       statement,
       force: turnVector(frame, law.type === "force" ? law.force : law.impulse, size),
       moment: turnVector(frame, law.moment, size),
-      point: place,
+      point: known.place,
     };
-    for (const { cord, ...load } of loadEnd(one, at, push, places, states, second)) {
+    for (const { cord, ...load } of loadEnd(one, at, push, places, states, second, known)) {
       // What carries the place by itself gets its share as a rigid body or as what leads.
       if (!cord) continue;
       const own: readonly number[] = law.type === "impulse"
