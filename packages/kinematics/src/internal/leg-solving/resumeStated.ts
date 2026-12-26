@@ -43,16 +43,15 @@ export function resumeStated(
   const { staging, schedule } = timed;
   const { body, interval: life } = laid;
   const { id, rig } = staging.bodies[body]!;
-  const bases: readonly number[] = staging.statements.flatMap(
-    ({ statement, bodies }, number) =>
-      statement.type === "base" && bodies[0] === body ? [number] : [],
-  );
+  const bases: readonly { readonly states: ReturnType<typeof statedBy>; readonly interval: IAutoMovieMotionInterval }[] =
+    staging.statements.flatMap(({ statement, bodies }, number) =>
+      statement.type === "base" && bodies[0] === body
+        ? [{ states: statedBy(staging, [number]), interval: statementInterval(staging, schedule.seconds, number) }]
+        : []);
   const timesOf = (
     freedom: "root" | number,
   ): readonly IAutoMovieMotionInterval[] =>
-    bases.filter((number) => statedBy(staging, [number])(body, freedom)).map(
-      (number) => statementInterval(staging, schedule.seconds, number),
-    );
+    bases.flatMap(({ states, interval }) => states(body, freedom) ? [interval] : []);
   const covers = ({ start, end }: IAutoMovieMotionInterval): boolean => start <= second &&
     second < end;
 
