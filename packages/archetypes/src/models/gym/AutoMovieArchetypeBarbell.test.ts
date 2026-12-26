@@ -92,7 +92,7 @@ describe("AutoMovieArchetypeBarbell", (): void => {
     for (const [row, reason] of [
       [{ grip: 1.25, hand: 0.1 }, /closes on the shaft and not on a sleeve/],
       [{ load: 100, disc: 0.45, stack: 0.33 }, /leftSleeveMount reaches .* out of sleeve-left/],
-      [{ load: 10, disc: 0.45 }, /The discs have a thickness/],
+      [{ load: 10, disc: 0.45 }, /The discs of one side have a thickness/],
     ] as const)
       assertArchetypeFault(AutoMovieArchetypeBarbell.create({ ...params, ...row }, 3), reason);
   });
