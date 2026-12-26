@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
-import { decomposeDirections } from "./decomposeDirections";
+import { listFree } from "./listFree";
 
 /**
  * Find the ways that no row holds and along which a quadratic form falls enough.
@@ -26,10 +26,7 @@ export function findFalls(
 ): IFalls {
   const none: IFalls = { preferred: null, others: [] };
   const size: number = matrix.length;
-  const found = held.length === 0 ? null : decomposeDirections(held);
-  const free: readonly (readonly number[])[] = found === null
-    ? matrix.map((_, row) => matrix.map((_one, column) => (row === column ? 1 : 0)))
-    : found.rightColumns.filter((_, index) => (found.singularValues[index] ?? 0) <= rounding * found.singularValues[0]!);
+  const free: readonly (readonly number[])[] = listFree(held, size, rounding);
   if (free.length === 0) return none;
 
   const images = free.map((column) => matrix.map((row) => row.reduce((sum: number, bend: number, index: number): number => sum + bend * column[index]!, 0)));

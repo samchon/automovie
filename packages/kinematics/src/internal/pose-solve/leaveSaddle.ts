@@ -11,6 +11,7 @@ import { compareMisses } from "./compareMisses";
 import { comparePoses } from "./comparePoses";
 import { decomposeDirections } from "./decomposeDirections";
 import { findFalls } from "./findFalls";
+import { listFree } from "./listFree";
 import { movePose } from "./movePose";
 import { pressWish } from "./pressWish";
 import { readState } from "./readState";
@@ -39,12 +40,15 @@ import { visitRows } from "./visitRows";
  * along the slope promises.
  *
  * @param limit Greatest number of steps back to the rows that hold.
+ * @param mirrored Whether directions that nothing tells apart go to the negative side, for whoever has found no
+ *   pose behind the positive one.
  * @reference [SciPy](https://github.com/scipy/scipy/blob/main/scipy/optimize/_trustregion_exact.py): where the slope vanishes, a step along the direction of least curvature.
  */
 export function leaveSaddle(
   problem: IPoseProblem,
   state: IPoseState,
   limit: number,
+  mirrored: boolean = false,
 ): ILeftSaddle {
   const { freedoms, ranks, findings } = problem;
   const { box, misses } = state;
@@ -93,7 +97,7 @@ export function leaveSaddle(
     if (!wish.includes(row)) holds.add(key);
   });
 
-  const bends: IBends | null = readBends(problem, state, shares, steps);
+  const bends: IBends | null = readBends(problem, state, shares, held.map(({ change }) => change), steps);
   if (bends === null) return stays;
   // Where wishes of one rank contradict each other, each has a slope of its own, and leaving costs its square.
   for (const row of state.rows[rank]!) {
@@ -149,17 +153,19 @@ export function leaveSaddle(
     const ways: Float64Array[] = preferred !== null && opens(preferred) ? [preferred] : [];
     const all: Float64Array = Float64Array.from(ways[0] ?? new Float64Array(size));
     let more: boolean = false;
+    let even: boolean = false;
     for (const { lead, way } of others) {
       const back: Float64Array = way.map((share) => -share);
-      const open = (prefers[lead]! >= 0 ? [way, back] : [back, way]).find(opens);
+      const open = (prefers[lead]! > 0 || (prefers[lead] === 0 && !mirrored) ? [way, back] : [back, way]).find(opens);
       if (open === undefined) continue;
       more = true;
+      even ||= prefers[lead] === 0;
       open.forEach((share: number, unknown: number): void => {
         all[unknown] = all[unknown]! + share;
       });
     }
     if (more) ways.push(all);
-    if (ways.length > 0) return goAlong(ways);
+    if (ways.length > 0) return { ...goAlong(ways), even };
     const before: number = fixed.size;
     for (const unknown of ends) if (unknown >= 0) fixed.add(unknown);
     if (fixed.size === before) return stays;
@@ -216,11 +222,14 @@ interface ILeftSaddle {
 
   /** Whether the curvature promised one. */
   readonly promised: boolean;
+
+  /** Whether nothing told the side of a direction, so that the other one is as good. Absent, not. */
+  readonly even?: boolean;
 }
 
 /** How the slope of what is missed changes with the unknowns. */
 interface IBends {
-  /** Second derivatives, with each unknown counted in its longest step. */
+  /** Second derivatives along the ways that no row holds, with each unknown counted in its longest step. */
   readonly matrix: readonly Float64Array[];
 
   /** Unknowns that can go to neither side. */
@@ -273,17 +282,21 @@ function shareOut(held: readonly IHeld[], slope: Float64Array): readonly number[
 }
 
 /**
- * Compare the slope of all pulling rows beside the pose with that at it, turn by turn.
+ * Compare the slope of all pulling rows beside the pose with that at it.
  *
- * Shifts and slides move everything along straight lines, so they curve only together with a
- * turn, and the slopes beside that turn tell it.
+ * A fall is sought only along the ways that no row holds. Each reading beside the pose tells the curve along one
+ * way, so there is one for each of these ways, or one for each turn where fewer turns are open. Shifts and slides
+ * move everything along straight lines, so they curve only together with a turn, and the slopes beside that turn
+ * tell it.
  *
  * @param shares Factor of each row that pulls, by its name.
+ * @param held Rows that keep their value, with each unknown counted in its longest step.
  */
 function readBends(
   problem: IPoseProblem,
   state: IPoseState,
   shares: ReadonlyMap<string, number>,
+  held: readonly Float64Array[],
   steps: Float64Array,
 ): IBends | null {
   const { freedoms } = problem;
@@ -306,20 +319,69 @@ function readBends(
 
   const { least, most } = state.box;
   const matrix: readonly Float64Array[] = Array.from({ length: size }, () => new Float64Array(size));
-  const fixed: number[] = [];
   const turns = (unknown: number): boolean => freedoms[unknown]!.kind === "turn" || freedoms[unknown]!.kind === "spin";
-  for (let unknown: number = 0; unknown < size; ++unknown) {
-    const aside: number = most[unknown]! >= APART ? APART : least[unknown]! <= -APART ? -APART : 0;
-    if (aside === 0) fixed.push(unknown);
-    if (aside === 0 || !turns(unknown)) continue;
-    const step: Float64Array = new Float64Array(size);
-    step[unknown] = aside;
-    const beside: Float64Array | null = slopeAt(readState(problem, movePose(problem, state.pose, step), undefined, true));
-    if (beside === null) return null;
+  const [fixed, open]: [number[], number[]] = [[], []];
+  for (let unknown: number = 0; unknown < size; ++unknown)
+    if (most[unknown]! >= 2 * APART || least[unknown]! <= -2 * APART) open.push(unknown);
+    else fixed.push(unknown);
+  const unitOf = (unknown: number): Float64Array => {
+    const unit: Float64Array = new Float64Array(size);
+    unit[unknown] = 1;
+    return unit;
+  };
+
+  const readAt = (step: Float64Array): Float64Array | null =>
+    slopeAt(readState(problem, movePose(problem, state.pose, step), undefined, true));
+  let inside: { readonly step: Float64Array; readonly slope: Float64Array | null } | undefined;
+  /** How the slope changes along a way, all unknowns counted in their longest steps. */
+  const bendAlong = (way: readonly number[] | Float64Array): Float64Array | null => {
+    let longest: number = 0;
+    for (let unknown: number = 0; unknown < size; ++unknown)
+      longest = Math.max(longest, Math.abs(way[unknown]!) * steps[unknown]!);
+    const far: number = APART / longest;
+    const step: Float64Array = Float64Array.from(way, (share, unknown) => far * share * steps[unknown]!);
+    const side: number = [1, -1].find((sign) =>
+      step.every((by, unknown) => sign * by <= most[unknown]! && sign * by >= least[unknown]!)) ?? 0;
+    // A way that leaves one range forward and another one backward is read from a pose inside of both.
+    if (side === 0)
+      inside ??= ((from: Float64Array) => ({ step: from, slope: readAt(from) }))(Float64Array.from(steps, (_, unknown) =>
+        (most[unknown]! < APART ? -APART : least[unknown]! > -APART ? APART : 0)));
+    const from: Float64Array | null = side === 0 ? inside!.slope : here;
+    const beside: Float64Array | null = readAt(side === 0
+      ? step.map((by, unknown) => by + inside!.step[unknown]!)
+      : step.map((by) => side * by));
+    if (from === null || beside === null) return null;
+    return beside.map((slope, unknown) => ((slope - from[unknown]!) / ((side || 1) * far)) * steps[unknown]!);
+  };
+
+  const turning: readonly number[] = open.filter(turns);
+  const free = listFree([...held, ...fixed.map(unitOf)], size, FREE);
+  if (free.length < turning.length) {
+    const bends: Float64Array[] = [];
+    for (const way of free) {
+      const bend: Float64Array | null = bendAlong(way);
+      if (bend === null) return null;
+      bends.push(bend);
+    }
+    // Two ways are told twice, which cancels what the order of two turns of a root leaves.
+    const between = (one: number, other: number): number => bends[one]!.reduce(
+      (sum: number, bend: number, unknown: number): number =>
+        sum + (bend * free[other]![unknown]! + bends[other]![unknown]! * free[one]![unknown]!) / 2, 0);
+    for (let one: number = 0; one < free.length; ++one)
+      for (let other: number = 0; other < free.length; ++other) {
+        const bend: number = between(one, other);
+        matrix.forEach((row, unknown): void => row.forEach((own, column): void => {
+          row[column] = own + bend * free[one]![unknown]! * free[other]![column]!;
+        }));
+      }
+    return { matrix, fixed };
+  }
+  for (const unknown of turning) {
+    const bend: Float64Array | null = bendAlong(unitOf(unknown));
+    if (bend === null) return null;
     for (let other: number = 0; other < size; ++other) {
-      const bend: number = ((beside[other]! - here[other]!) / aside) * steps[unknown]! * steps[other]!;
-      // Two turns are told twice, which cancels what the order of two turns of a root leaves.
-      const part: number = turns(other) ? bend / 2 : bend;
+      // Here two turns are told twice.
+      const part: number = turns(other) ? bend[other]! / 2 : bend[other]!;
       matrix[unknown]![other] = matrix[unknown]![other]! + part;
       matrix[other]![unknown] = matrix[other]![unknown]! + part;
     }
