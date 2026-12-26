@@ -244,6 +244,7 @@ export function stepLoose(
   /** Radians by which each piece has turned about itself in this step. */
   const twisted: Float64Array = new Float64Array(gives.length);
   let attitudes: Float64Array = from.attitudes;
+  let clamped: ReturnType<typeof readClamps> | undefined;
   let depth: number = 0;
   let change: number = Infinity;
   let round: number = 0;
@@ -258,8 +259,8 @@ export function stepLoose(
       if (rigid >= 0)
         frames[solid]![1] = readRigidFrame(one, states, rigid, stop, shift, "right", roots[rigid]);
     }
-    attitudes =
-      turnPieces(one, base, from.attitudes, places, twisted, readClamps(one, states, end, "left"));
+    clamped = readClamps(one, states, end, "left", clamped);
+    attitudes = turnPieces(one, base, from.attitudes, places, twisted, clamped);
   }
   follow();
   /**

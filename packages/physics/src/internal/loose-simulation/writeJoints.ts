@@ -114,6 +114,7 @@ export function writeJoints(
       values,
       second,
       "left",
+      known.leads[number],
     );
     values.set(reading.values, first);
     const ends: readonly ILooseGrip[] = [[child, 1], [parent, -1]].flatMap(

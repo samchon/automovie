@@ -3,6 +3,7 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
 import { listTied } from "./listTied";
 import { readDrive } from "./readDrive";
+import { readMover } from "./readMover";
 import { readPose } from "./readPose";
 
 /**
@@ -13,7 +14,7 @@ import { readPose } from "./readPose";
  * @param locked The coordinates that keep their value.
  */
 export function readJointStep(
-  { poses, drives }: Pick<ILooseCase, "poses" | "drives">,
+  { joints, movers, poses, drives }: Pick<ILooseCase, "joints" | "movers" | "poses" | "drives">,
   { ties }: Pick<ILooseState, "ties">,
   old: Float64Array,
   second: number,
@@ -21,6 +22,7 @@ export function readJointStep(
 ): IJointStep {
   const held: ReadonlySet<number> = new Set([...locked, ...poses.flatMap((pose, number) => listTied(pose, ties[number]))]);
   return {
+    leads: joints.map(({ parent, mover }) => (parent < 0 ? readMover(movers[mover], null, second, "left") : null)),
     before: poses.map((pose) => readPose(pose, old, second)),
     asks: drives.map((drive) => (held.has(drive.number) ? null : readDrive(drive, second))),
   };
@@ -28,6 +30,9 @@ export function readJointStep(
 
 /** What the end of a step tells of its joints, whatever its rounds find. */
 interface IJointStep {
+  /** The frame of each carrier that is led, by joint, or `null` where a rigid body carries it. */
+  readonly leads: readonly (Float64Array | null)[];
+
   /** All coordinates of each body that would come to rest at once. */
   readonly before: readonly Float64Array[];
 
