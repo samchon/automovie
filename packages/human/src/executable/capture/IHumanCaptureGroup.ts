@@ -6,8 +6,9 @@ export interface IHumanCaptureGroup {
   readonly actions: readonly IHumanCaptureAction[];
 
   /**
-   * The parts to show: `body` for the whole figure, `mouth`, `tongue`, the name
-   * of a region of `HUMAN_CAPTURE_REGIONS` or a region of its own.
+   * The parts to show: `body` for the whole figure at one scale in every pose, `figure`
+   * for it as large as a level view lets it be, `mouth`, `tongue`, the name of a region
+   * of `HUMAN_CAPTURE_REGIONS` or a region of its own.
    */
   readonly of: readonly (string | IHumanCaptureRegion)[];
 

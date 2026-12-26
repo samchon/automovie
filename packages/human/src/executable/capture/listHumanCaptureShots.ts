@@ -28,9 +28,9 @@ export function listHumanCaptureShots(groups: readonly IHumanCaptureGroup[]): IH
 }
 
 function resolve(region: IHumanCaptureGroup["of"][number]): IHumanCaptureShot["region"] {
-  if (typeof region !== "string" || region === "body" || region === "mouth" || region === "tongue") return region;
+  if (typeof region !== "string" || region === "body" || region === "figure" || region === "mouth" || region === "tongue") return region;
   const found: IHumanCaptureShot["region"] | undefined = HUMAN_CAPTURE_REGIONS.find(({ name }) => name === region);
   if (found === undefined)
-    throw new Error(`No region is named ${region}. Name body, mouth, tongue, ${HUMAN_CAPTURE_REGIONS.map(({ name }) => name).join(", ")}.`);
+    throw new Error(`No region is named ${region}. Name body, figure, mouth, tongue, ${HUMAN_CAPTURE_REGIONS.map(({ name }) => name).join(", ")}.`);
   return found;
 }

@@ -32,7 +32,7 @@ export function buildHumanCaptureSurvey(
   const { instance, root, scene, camera, raster, dispose }: IHumanCaptureFigure = figure;
   if (shots.length === 0) throw new Error("A survey needs a picture.");
   const framing: ReturnType<typeof prepareHumanCaptureFraming> = figure.studio ?? prepareHumanCaptureFraming(figure, [...new Set(
-    shots.filter(({ region }) => region === "body").map(({ action }) => action.pose),
+    shots.filter(({ region }) => region === "body" || region === "figure").map(({ action }) => action.pose),
   )]);
   figure.light?.(framing.radius);
   const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera);

@@ -74,7 +74,7 @@ const PHRASE: ReturnType<typeof prepareHumanCapturePhrase> = prepareHumanCapture
  * which knows no pose, no view and no person of its own.
  */
 export const HUMAN_CAPTURE_SURVEYS = {
-  mannequin: { list: (person) => [group(person, ["neutral"], ["body"], ROUND)] },
+  mannequin: { list: (person) => [group(person, ["neutral"], ["figure"], ROUND)] },
   "pose-matrix": { list: (person) => [group(person, FIGURE, ["body"], ["front-left"])] },
   "pose-closeups": {
     list: (person) => [

@@ -194,6 +194,38 @@ test("a picture holds the whole part that it names, on a child as on a giant", a
   assert.deepEqual(cut, []);
 });
 
+test("a round fills its pictures with the figure at one scale, on a child as on a giant", async (): Promise<void> => {
+  for (const scale of SCALES) {
+    const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(bindHumanTube(false, scale).skin);
+    const { camera, instance }: IHumanCaptureFigure = figure;
+    const matrix: IHumanCaptureSurveyScene = buildHumanCaptureSurvey(
+      figure, listHumanCaptureShots(HUMAN_CAPTURE_SURVEYS.mannequin.list(surveyedOf(figure))),
+    );
+    const point: THREE.Vector3 = new THREE.Vector3();
+    const fields: Set<number> = new Set();
+    try {
+      assert.equal(matrix.frames.length, 8);
+      for (const [index, { label }] of matrix.frames.entries()) {
+        await matrix.seek(index);
+        fields.add(camera.fov);
+        let extent: number = 0;
+        instance.model.parts.get("body")!.traverseVisible((mesh): void => {
+          if (!(mesh instanceof THREE.Mesh)) return;
+          for (let i = 0; i < mesh.geometry.getAttribute("position").count; ++i) {
+            mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld).project(camera);
+            extent = Math.max(extent, Math.abs(point.x), Math.abs(point.y));
+          }
+        });
+        // Four percent of the picture stay free on each side, and little more.
+        assert.ok(extent <= 0.92 && extent > 0.85, `${scale}: ${label} reaches ${extent}`);
+      }
+      assert.equal(fields.size, 1);
+    } finally {
+      matrix.dispose();
+    }
+  }
+});
+
 test("a fixed-height portrait keeps the camera and lights when only shoulder span changes", async (): Promise<void> => {
   // Widths of the narrow and broad adults in PEOPLE, in metres.
   const portraits: number[][] = [];
