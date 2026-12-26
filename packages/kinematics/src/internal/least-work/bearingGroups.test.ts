@@ -19,10 +19,10 @@ test("support groups keep a carried rigid body with its bearer when a light chan
   const light: IAutoMovieRig = {
     ...rigid, channels: [{ id: "glow", unit: "1", range: null, rest: 0 }],
   };
-  function groups(payload: IAutoMovieRig, fixed: boolean): readonly number[][] {
+  function groups(payload: IAutoMovieRig, fixed: boolean, by: string = "base"): readonly number[][] {
     const carrier: IAutoMovieStagingRelation = {
       type: "relation", id: "carry", meet: "frames", lead: 1, during: spanOf(atMoment("start")),
-      a: onBody("bearer", "base"), b: onBody("lamp", "base"),
+      a: onBody("bearer", by), b: onBody("lamp", "base"),
     };
     const input: playStated.IPlayed = playStated({
       end: 1, statements: [carrier], bodies: [
@@ -38,4 +38,11 @@ test("support groups keep a carried rigid body with its bearer when a light chan
   assert.deepEqual(groups(arm, false), [[0, 1], [1]]);
   assert.deepEqual(groups(light, true), [[1]]);
   assert.deepEqual(groups(light, false), groups(rigid, false));
+  // What a joint of a standing machine moves is carried by it, as by a body that is free. Its foot only stands under it.
+  for (const payload of [rigid, light]) {
+    assert.deepEqual(groups(payload, true, "tip"), []);
+    assert.deepEqual(groups(payload, false, "tip"), [[0, 1]]);
+  }
+  assert.deepEqual(groups(rigid, true), [[1]]);
+  assert.deepEqual(groups(arm, true, "tip"), [[1]]);
 });
