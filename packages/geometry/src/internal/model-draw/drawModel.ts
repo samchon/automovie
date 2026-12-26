@@ -23,6 +23,7 @@ import { familyFinding } from "../family/familyFinding";
 import { finiteInputs } from "../family/finiteInputs";
 import type { IModelDraw } from "./IModelDraw";
 import type { IModelMeasure } from "./IModelMeasure";
+import type { IModelRow } from "./IModelRow";
 import type { IRounded } from "./IRounded";
 import { chooseModelOptions } from "./chooseModelOptions";
 import { constrainDraw } from "./constrainDraw";
@@ -219,9 +220,10 @@ export function drawModel(
       else if (!spec || !("value" in spec)) warn(name, fixed, reason, band.minimum, band.maximum, unit);
     }
   }
-  const rows: IAutoMovieModelConstraint[] = (draw.constraints ?? []).filter(
-    (row: IAutoMovieModelConstraint): boolean =>
-      Object.keys(row.terms).every(
+  const constraints: readonly (IModelRow | null)[] = (draw.constraints ?? []).map(numeric);
+  const rows: IModelRow[] = constraints.filter(
+    (row: IModelRow | null): row is IModelRow =>
+      row !== null && Object.keys(row.terms).every(
         (key: string): boolean => values.has(key) || bands.has(key),
       ),
   );
@@ -304,7 +306,8 @@ export function drawModel(
       tell(["limits", name], error.message);
     }
   }
-  for (const [index, row] of (draw.constraints ?? []).entries()) {
+  for (const [index, row] of constraints.entries()) {
+    if (row === null) continue;
     const terms = Object.entries(row.terms).sort(compare);
     // A row about a size that is left out says nothing about the others.
     if (
@@ -357,6 +360,26 @@ export function drawModel(
   return errors.length
     ? { success: false, value, errors, ...beside }
     : { success: true, value, ...beside };
+
+  /** A row with the number of each coefficient, or null after a finding on one without a value. */
+  function numeric(row: Constraint, index: number): IModelRow | null {
+    const terms: Record<string, number | undefined> = {};
+    let read: boolean = true;
+    for (const [name, term] of Object.entries(row.terms).sort(compare))
+      try {
+        terms[name] = typeof term === "object"
+          ? modelArithmetic(term, (): never => {
+              throw new RangeError("A coefficient reads no dimension");
+            }).value
+          : term;
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        tell(["constraints", index, "terms", name], error.message,
+          `Correct the coefficient of ${name} in ${draw.family}.`);
+        read = false;
+      }
+    return read ? { ...row, terms } : null;
+  }
 
   /** The band of a size with each narrowing that can be read, or none without a usable range. */
   function narrowed(
@@ -555,6 +578,7 @@ export function drawModel(
 }
 type Draw = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>;
 type Choice = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelChoice>;
+type Constraint = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelConstraint>;
 type Spec = IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures;
 type Relation = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelLaw>;
 type Law =

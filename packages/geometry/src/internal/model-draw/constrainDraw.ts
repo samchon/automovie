@@ -1,16 +1,14 @@
-import type {
-  IAutoMovieModelBand,
-  IAutoMovieModelConstraint,
-} from "@automovie/interface";
+import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import type { IModelRow } from "./IModelRow";
 import { sourceText } from "./sourceText";
 
 /** Bound a row by summing each unsampled term at its two extrema. */
 export function constrainDraw(
   name: string,
   band: IAutoMovieModelBand,
-  rows: readonly IAutoMovieModelConstraint[],
+  rows: readonly IModelRow[],
   selected: ReadonlyMap<string, number>,
   active: ReadonlyMap<string, IAutoMovieModelBand>,
 ): [number, number] {
