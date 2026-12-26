@@ -56,18 +56,19 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
     const between = (key: keyof IHeights): number => a[key] + (at - i) * (b[key] - a[key]);
     return { foot: between("foot"), high: between("high"), low: between("low"), end: between("end"), top: between("top") };
   };
-  /** Half the breadth of the side: a quarter ellipse from the widest place to the tragion, and from there one bow to a lower place. */
+  /** Half the breadth of the side: a quarter ellipse from the widest place to the tragion, and from there one bow to the angle of the jaw. */
   const narrow: number = Math.min(1, tragion[0] / half);
   const beside: number = narrow * half;
   const drop: number = up - tragion[1];
   /** Height of the angle of the jaw on the form. The map takes it to the person's own height, so the side has the breadth of the jaw there already. */
   const angle: number = skin(jaw.place, jaw.direction)[1];
-  const breadth = (height: number, [low, wide]: readonly [height: number, half: number]): number => {
+  const [wide]: AutoMovieVector3Tuple = gonion;
+  const breadth = (height: number): number => {
     if (height >= tragion[1]) {
       const down: number = Math.max(0, up - height) / drop;
       return half * Math.sqrt(1 - (1 - narrow * narrow) * down * down);
     }
-    const deep: number = tragion[1] - low;
+    const deep: number = tragion[1] - angle;
     const way: number = Math.min(1, (tragion[1] - height) / deep);
     // The bow leaves the ellipse with its slope, unless it would come out again below. To a broader neck it runs straight.
     const lean: number = wide > beside ? beside - wide : Math.min(half * (1 - narrow * narrow) / (narrow * drop) * deep, 2 * (beside - wide));
@@ -75,7 +76,17 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
   };
   const neckAt = (height: number, direction: number, { foot, high }: IHeights): AutoMovieVector3Tuple =>
     nape(hollow.place * (height - foot) / (high - foot), direction);
-  const sideNeck: AutoMovieVector3Tuple = neckAt(hollow.up, 0, heightsAt(0));
+  const beneath: IHeights = heightsAt(0);
+  /** Heights between which the side passes from the neck to the breadth of the jaw. */
+  const leave: number = skin(LEAVE * jaw.place, 0)[1];
+  const reached: number = beneath.end;
+  /** Half the breadth of the side at a height, which the skin before it and behind it share. */
+  const sideAt = (height: number): number => {
+    const share: number = U.smoothstepBetween(leave, reached, height);
+    const own: number = share > 0 ? breadth(height) : 0;
+    return share < 1 ? (1 - share) * neckAt(height, 0, beneath)[0] + share * own : own;
+  };
+  const sideNeck: AutoMovieVector3Tuple = neckAt(hollow.up, 0, beneath);
   const deepNeck: number = sideNeck[2] - neckAt(hollow.up, -90, heightsAt(-90))[2];
 
   /** Skin before and beside the ears. */
@@ -96,19 +107,22 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
   /** How much farther aside the skin lies than the form so that the side has its breadth. */
   const widen = (place: number, direction: number): number => {
     const side: AutoMovieVector3Tuple = skin(place, 0);
-    const [wide, height]: AutoMovieVector3Tuple = side;
+    const [aside, height]: AutoMovieVector3Tuple = side;
     // The vault closes to a point, which has no breadth to share.
-    if (wide <= 0) return 1;
-    const ratio: number = (height >= up ? close(side)[0] : breadth(height, [angle, gonion[0]])) / wide;
+    if (aside <= 0) return 1;
+    const ratio: number = (height >= up ? close(side)[0] : breadth(height)) / aside;
     return 1 + (ratio - 1) * (1 - U.smoothstepBetween(0, BEFORE, direction));
   };
   /** Skin behind the ears by the height of a point. */
   const behind = (point: AutoMovieVector3Tuple, direction: number, own: IHeights): AutoMovieVector3Tuple => {
     const [x, y, z]: AutoMovieVector3Tuple = point;
     if (y >= up) return close(point);
-    if (y <= hollow.up) return neckAt(y, direction, own);
+    if (y <= hollow.up) {
+      const [neckAside, neckUp, neckAhead]: AutoMovieVector3Tuple = neckAt(y, direction, own);
+      return [y <= leave ? neckAside : neckAside * sideAt(y) / neckAt(y, 0, beneath)[0], neckUp, neckAhead];
+    }
     const heart: number = middle + (sideNeck[2] - middle) * (1 - U.smoothstepBetween(hollow.up, up, y));
-    const [wide, deep]: [number, number] = [breadth(y, [hollow.up, sideNeck[0]]), heart - line(y)];
+    const [wide, deep]: [number, number] = [sideAt(y), heart - line(y)];
     const [aside, away]: [number, number] = [x / wide, (heart - z) / deep];
     const far: number = AutoMovieGeometryMath.hypot(aside, away);
     const [cos, sin]: [number, number] = [aside / far, away / far];
