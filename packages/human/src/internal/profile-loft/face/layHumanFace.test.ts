@@ -15,6 +15,7 @@ import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanNeck } from "../limb/IHumanNeck";
 import { layHumanTrunk } from "../limb/layHumanTrunk";
 import { reflectHumanPoint } from "../reflectHumanPoint";
+import { besideHumanNeck } from "./besideHumanNeck";
 import { drawHumanHead } from "./drawHumanHead";
 import { drawHumanLids } from "./drawHumanLids";
 import { drawHumanLips } from "./drawHumanLips";
@@ -214,8 +215,10 @@ test.each(["averageWoman", "averageMan", "smallWoman", "heavyMan"] as const)("th
   const { gonion, cervical } = head.landmarks;
   const half: number = humanHeadAnatomyResolve(params).mandibularWidth / 2;
   const drawn: number = head.side(gonion[1], gonion[2]);
-  assert.ok(Math.abs(drawn - half) < 1, `half the breadth is ${drawn.toFixed(1)}, stated ${half.toFixed(1)}`);
   const neck: IHumanNeck = neckOf(params);
+  // The skin of a neck that is broader than the jaw passes over the angle.
+  const least: number = Math.max(half, besideHumanNeck(neck, gonion[1])(gonion[2]));
+  assert.ok(Math.abs(drawn - least) < 1, `half the breadth is ${drawn.toFixed(1)}, stated ${half.toFixed(1)}, with the neck ${least.toFixed(1)}`);
   const dents: string[] = Array.from({ length: 31 }, (_, i) => i / 20).flatMap((place) => [-40, -20, 0, 20, 40].flatMap((turn): string[] => {
     const [aside, up, ahead]: AutoMovieVector3Tuple = neck.at(place, turn);
     if (up < cervical[1] || up > gonion[1] || Math.abs(ahead - gonion[2]) > 25) return [];
@@ -223,7 +226,10 @@ test.each(["averageWoman", "averageMan", "smallWoman", "heavyMan"] as const)("th
     return skin < Math.min(aside, jaw) - 1
       ? [`${(gonion[1] - up).toFixed(0)} under and ${(ahead - gonion[2]).toFixed(0)} before it ${skin.toFixed(1)}, neck ${aside.toFixed(1)}, jaw ${jaw.toFixed(1)}`] : [];
   }));
-  assert.deepEqual(dents, []);
+  assert.deepEqual(dents, [], [gonion[1] + 10, gonion[1], gonion[1] - 10, gonion[1] - 20].map((up) => `${(up - gonion[1]).toFixed(0)} over the angle, before it, the skin and the neck: ${[60, 45, 30, 15, 0, -15].map((turn) => {
+    const [aside, , ahead]: AutoMovieVector3Tuple = neck.at(AutoMovieGeometryMath.bracketedRoot((place: number): number => neck.at(place, turn)[1] - up, 0, 2, 1e-3), turn);
+    return `${(ahead - gonion[2]).toFixed(0)}:${head.side(up, ahead).toFixed(1)}/${aside.toFixed(1)}`;
+  }).join(" ")}`).join("\n"));
 });
 
 test.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman.params], ["averageMan", HUMAN_TEST_PEOPLE.averageMan.params], ["a woman with a broad head", F1_PARAMETERS]] as const)("the side of the head of %s runs from the ear to the vertex in one round", (_name: string, params: IAutoMovieHumanParameters): void => {
@@ -449,19 +455,52 @@ test.each(VAULTS)("the vault, the nape and the throat of %s reach every measure 
   assert.deepEqual(notes.filter(({ node }) => node === "head").map(({ detail }) => detail), []);
 });
 
+type ITapes<T> = Record<"bitragionCoronalArc" | "bitragionSubnasaleArc" | "bitragionMentonArc", T>;
+
+test.each(Object.keys(HUMAN_TEST_PEOPLE) as (keyof typeof HUMAN_TEST_PEOPLE)[])("every place of the head of %s lies on it, and it closes over its last sketch", (name: keyof typeof HUMAN_TEST_PEOPLE): void => {
+  const params: IAutoMovieHumanParameters = person(name);
+  const { head, lids, mouth } = lay(params);
+  const { rows, start, end } = drawHumanHead(head, lids, mouth);
+  // The head and the neck under it are no longer than twice the head's own height, so no place lies farther from the ears.
+  const far: number = 2 * humanHeadAnatomyResolve(params).height;
+  const middleOfEars: AutoMovieVector3Tuple = [0, head.tragion[1], head.tragion[2]];
+  const lost: string[] = [[start!], ...rows, [end!]].flatMap((row, i) => row.flatMap((point, k) => (apart(point, middleOfEars) < far ? [] : [`${i}/${k} ${point.join()}`])));
+  assert.deepEqual(lost, []);
+  const last: readonly AutoMovieVector3Tuple[] = rows.at(-1)!;
+  // A sketch starts behind and has its foremost point halfway round. Its points lie closer in front, so their mean is not its middle.
+  const middle: AutoMovieVector3Tuple = V.scale(V.add(last[0]!, last[last.length / 2]!), 0.5);
+  // That sketch lies so near to the end that the vault is flat in it to the eye.
+  assert.ok(apart(end!, middle) < 1, `${end!.join()} over ${middle.join()}`);
+});
+
 /** Lengths of the skin from ear to ear over the head, under the nose and under the chin, each in the plane through both ears and its middle. */
-function tapes({ head }: Laid): Record<"bitragionCoronalArc" | "bitragionSubnasaleArc" | "bitragionMentonArc", number> {
-  const { tragion, tube, carry, landmarks: { subnasale, menton, vertex } } = head;
+function tapes(face: Laid): ITapes<number> {
+  const { bitragionCoronalArc, bitragionSubnasaleArc, bitragionMentonArc }: ITapes<readonly AutoMovieVector3Tuple[]> = ways(face);
   const twice = (points: readonly AutoMovieVector3Tuple[]): number => 2 * points.slice(1).reduce((sum, point, i) => sum + apart(point, points[i]!), 0);
-  const over = Array.from({ length: 30 }, (_, i): AutoMovieVector3Tuple => {
-    const place: number = 1.9 + (tube.reach.to - 1.9) * i / 30;
-    return carry(tube.at(place, AutoMovieGeometryMath.bracketedRoot((turn: number): number => carry(tube.at(place, turn))[2] - tragion[2], -80, 80, 1e-3)));
+  return { bitragionCoronalArc: twice(bitragionCoronalArc), bitragionSubnasaleArc: twice(bitragionSubnasaleArc), bitragionMentonArc: twice(bitragionMentonArc) };
+}
+
+/** The left halves of these tapes. */
+function ways({ head }: Laid): ITapes<readonly AutoMovieVector3Tuple[]> {
+  const { tragion, tube, carry, landmarks: { subnasale, menton, vertex } } = head;
+  const over = Array.from({ length: 30 }, (_, i) => 1.9 + (tube.reach.to - 1.9) * i / 30).flatMap((place): AutoMovieVector3Tuple[] => {
+    const before = (turn: number): number => carry(tube.at(place, turn))[2] - tragion[2];
+    // The vertex does not lie over the ears on every head, and the smallest rings round it run past the plane of the tape.
+    return before(-80) < 0 && before(80) > 0 ? [carry(tube.at(place, AutoMovieGeometryMath.bracketedRoot(before, -80, 80, 1e-3)))] : [];
   });
   /** Beside the head, at shares of the way from the middle back to the ear. */
-  const beside = ([, up, ahead]: AutoMovieVector3Tuple, from: number): AutoMovieVector3Tuple[] => Array.from({ length: 20 }, (_, i): AutoMovieVector3Tuple => {
-    const share: number = from + (1 - from) * i / 20;
-    const [y, z]: Flat = [up + share * (tragion[1] - up), ahead + share * (tragion[2] - ahead)];
+  const chord = ([, up, ahead]: AutoMovieVector3Tuple, share: number): Flat => [up + share * (tragion[1] - up), ahead + share * (tragion[2] - ahead)];
+  const beside = (middle: AutoMovieVector3Tuple, from: number): AutoMovieVector3Tuple[] => Array.from({ length: 20 }, (_, i): AutoMovieVector3Tuple => {
+    const [y, z]: Flat = chord(middle, from + (1 - from) * i / 20);
     return [head.side(y, z), y, z];
+  });
+  /** Before the lip and the cheek, where the skin faces ahead and no look from the side finds it, in the plane through the subnasale and both ears. */
+  const lip: AutoMovieVector3Tuple[] = [5, 10, 15, 20, 25, 30].map((left): AutoMovieVector3Tuple => {
+    const [y, z]: Flat = chord(subnasale, AutoMovieGeometryMath.bracketedRoot((share: number): number => {
+      const [up, ahead]: Flat = chord(subnasale, share);
+      return head.front(left, up) - ahead;
+    }, -0.02, 0.5, 1e-4));
+    return [left, y, z];
   });
   /** Round the chin and the cheek in the plane through the menton and both ears, up to the ear. Under the chin the skin faces down, and no look from the side finds it. */
   const [down, before]: Flat = [tragion[1] - menton[1], menton[2] - tragion[2]];
@@ -487,9 +526,9 @@ function tapes({ head }: Laid): Record<"bitragionCoronalArc" | "bitragionSubnasa
     return kept;
   };
   return {
-    bitragionCoronalArc: twice([tragion, ...over.filter(([, y]) => y > tragion[1]), [0, vertex[1], tragion[2]]]),
-    bitragionSubnasaleArc: twice(taut([subnasale, ...[5, 10, 15, 20].map((left): AutoMovieVector3Tuple => [left, subnasale[1], head.front(left, subnasale[1])]), ...beside(subnasale, 0.3), tragion])),
-    bitragionMentonArc: twice([menton, ...round, tragion]),
+    bitragionCoronalArc: [tragion, ...over.filter(([, y]) => y > tragion[1]), [0, vertex[1], tragion[2]]],
+    bitragionSubnasaleArc: taut([subnasale, ...lip, ...beside(subnasale, (subnasale[2] - lip.at(-1)![2]) / (subnasale[2] - tragion[2])), tragion]),
+    bitragionMentonArc: [menton, ...round, tragion],
   };
 }
 
@@ -498,9 +537,12 @@ test.each(["averageWoman", "averageMan"] as const)("a tape from ear to ear over 
   const own: ReturnType<typeof tapes> = tapes(lay(params));
   // The laws read a tape on their own places, and the skin runs between these. So two stated lengths are compared, not one with its reading.
   for (const key of ["bitragionCoronalArc", "bitragionSubnasaleArc", "bitragionMentonArc"] as const) {
-    const [less, more]: number[] = [0.99, 1.01].map((share) => tapes(lay({ ...params, head: { ...params.head, [key]: share * own[key] } }))[key]);
+    const faces: Laid[] = [0.99, 1.01].map((share) => lay({ ...params, head: { ...params.head, [key]: share * own[key] } }));
+    const [less, more]: number[] = faces.map((face) => tapes(face)[key]);
     const grown: number = (more! - less!) / (0.02 * own[key]);
-    assert.ok(grown > 0.6 && grown < 1.4, `${key} of ${own[key].toFixed(1)} mm: 1 % less and more read ${less!.toFixed(1)} and ${more!.toFixed(1)}`);
+    assert.ok(grown > 0.6 && grown < 1.4, `${key} of ${own[key].toFixed(1)} mm: 1 % less and more read ${less!.toFixed(1)} and ${more!.toFixed(1)}\n${faces.map((face) =>
+      `${["zygion", "cheekbone", "buccal", "alarBase", "tragion"].map((site) => `${site} ${({ ...face.head.landmarks, tragion: face.head.tragion } as Record<string, AutoMovieVector3Tuple>)[site]!.map((part) => part.toFixed(1)).join()}`).join("; ")
+      }; tape ${ways(face)[key].map((point) => point.map((part) => part.toFixed(1)).join()).join(" ")}`).join("\n")}`);
   }
 });
 

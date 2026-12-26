@@ -62,8 +62,6 @@ const STAY: readonly (readonly [turn: number, places: readonly number[]])[] = [
  * ellipse of the mean breadth and height it would be 11.6 and 11.5 mm shorter, so the parietal bones stand out of that.
  */
 const CROWN: readonly [women: number, men: number] = [336.4, 353.3];
-/** Places of the neck above its middle, between which its front runs straight. */
-const THROAT: readonly [number, number] = [1, 1.5];
 /** Shares of the way from the menton to the throat at which the floor under the chin is held on its line. */
 const FLOOR: readonly number[] = [0.08, 0.2, 0.35, 0.5, 0.62, 0.75, 0.88];
 
@@ -133,7 +131,7 @@ export function layHumanHead(
   const sitesOn = (at: IHumanLimbTube["at"]): ISites =>
     Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks).map(([name, { place, direction }]) => [name, at(place, direction)])) as ISites;
   const { goals, stomion, pronasale, tragion } = measureHumanHead(
-    sitesOn(skin), eye, skeleton, points, [neck.at(THROAT[0], 90), neck.at(THROAT[1], 90)], measures, head, notes,
+    sitesOn(skin), eye, skeleton, points, neck, measures, head, notes,
   );
   const tube: IHumanLimbTube = { ...sections, at: closeHumanHead(skin, back, { tragion, gonion: goals.gonion!, cervical: goals.cervical! }) };
   const own: ISites = sitesOn(tube.at);

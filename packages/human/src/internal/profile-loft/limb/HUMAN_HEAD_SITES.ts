@@ -49,6 +49,7 @@ export const HUMAN_HEAD_SITES = {
     jawFront: { place: 1.34, direction: 70.5 },
     jawMiddle: { place: 1.375, direction: 52.5 },
     jawBack: { place: 1.4, direction: 30 },
+    jawSide: { place: 1.41, direction: 16.5 },
     gonion: { place: 1.42, direction: 3 },
     mastoid: { place: 1.8018, direction: 337.04 },
     nape: { place: 1.52, direction: 270 },
