@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -11,6 +11,7 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { layHumanShoulder } from "./layHumanShoulder";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
+import { tapeHumanPoints } from "./tapeHumanPoints";
 
 const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
 const SHOULDER: AutoMovieVector3Tuple = [160, 1290, 0];
@@ -29,11 +30,12 @@ const BODY: IAutoMovieHumanBodyMeasures = {
 /** A calliper reads a tenth of a millimetre. */
 const CALLIPER: number = 0.1;
 
-const armpitOf = (form: IHumanLimbForm): number => form.stations.findIndex(({ girth }) => girth.axillaryArmCircumference === 1);
+/** The law keeps the stations of the form in their order. */
+const ARMPIT: number = HUMAN_ARM_FORM.stations.findIndex(({ girth }) => girth.axillaryArmCircumference === 1);
 /** How far the arm's outer side lies from the bone at the axillary girth. */
 const outsideOf = (change: Partial<IAutoMovieHumanBodyMeasures>): number => {
   const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, ARM, { ...BODY, ...change });
-  return form.stations[armpitOf(form)]!.outside!;
+  return form.stations[ARMPIT]!.outside!;
 };
 
 describe("layHumanShoulder", (): void => {
@@ -42,7 +44,22 @@ describe("layHumanShoulder", (): void => {
     const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, joints, BODY);
     const along: AutoMovieVector3Tuple = V.unit(V.sub(joints[2]!, SHOULDER))!;
     const armpit: AutoMovieVector3Tuple = V.add(SHOULDER, V.scale(along, SHOULDER[1] - BODY.axillaHeight));
-    assert.ok(Math.abs(frameHumanLimb(joints, AHEAD).ahead(armpit, form.stations[armpitOf(form)]!.place)) <= CALLIPER);
+    assert.ok(Math.abs(frameHumanLimb(joints, AHEAD).ahead(armpit, form.stations[ARMPIT]!.place)) <= CALLIPER);
+  });
+
+  test("has the axillary girth on a tape that lies square to the humerus", (): void => {
+    const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, ARM, BODY);
+    const { at }: IHumanLimbTube = prepareHumanLimbTube(form, ARM, AHEAD, BODY);
+    const along: AutoMovieVector3Tuple = V.unit(V.sub(ARM[2]!, SHOULDER))!;
+    const out: AutoMovieVector3Tuple = V.cross(along, AHEAD);
+    const armpit: AutoMovieVector3Tuple = V.add(SHOULDER, V.scale(along, SHOULDER[1] - BODY.axillaHeight));
+    const points: [number, number][] = Array.from({ length: 120 }, (_, i) => {
+      const place: number = AutoMovieGeometryIllinois.root((one) => V.dot(along, V.sub(at(one, 3 * i), armpit)), 0.9, 1.6, 1e-3, 40)!;
+      const point: AutoMovieVector3Tuple = V.sub(at(place, 3 * i), armpit);
+      return [V.dot(point, out), V.dot(point, AHEAD)];
+    });
+    const tape: number = tapeHumanPoints(points);
+    assert.ok(Math.abs(tape - BODY.axillaryArmCircumference) <= Math.max(2, 0.005 * BODY.axillaryArmCircumference), `${tape} for ${BODY.axillaryArmCircumference}`);
   });
 
   test("keeps the stations in their order from the clavicle to the elbow", (): void => {
