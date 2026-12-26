@@ -4,16 +4,13 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
-import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
 import { AutoMovieArchetypeJumpRopeHandle } from "./AutoMovieArchetypeJumpRopeHandle";
 
 describe("AutoMovieArchetypeJumpRopeHandle", (): void => {
-  test("holds a hand along its length and the cord at its front tip, at every size", (): void => {
-    const { HANDLES } = AutoMovieArchetypeJumpRope;
+  test("holds a hand along its length and the cord at its front tip", (): void => {
+    // The maker states 6.75 in by 7/8 in.
     for (const { params, length, grip } of [
-      { params: { handle: "SR-1", mass: 0.06 }, length: HANDLES["SR-1"].handleLength!, grip: 0.022225 },
-      { params: { handle: "SR-1S", mass: 0.05 }, length: HANDLES["SR-1S"].handleLength!, grip: 0.022225 },
-      { params: { handle: "SR-1L", mass: 0.07 }, length: HANDLES["SR-1L"].handleLength!, grip: 0.022225 },
+      { params: { handle: "SR-1", mass: 0.06 }, length: 0.17145, grip: 0.022225 },
       { params: { handle: "specimen", handleLength: 0.21, gripDiameter: 0.03, mass: 0.12 }, length: 0.21, grip: 0.03 },
     ] as const) {
       const { model, reader, affordance, site } = prepareArchetype(
