@@ -13,9 +13,15 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { humanCanonicalBindOf } from "../canonical-body/canonical-bind/humanCanonicalBindOf";
+import { humanCalibrationRig } from "../model/humanCalibrationRig";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
+import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
 import type { IHumanChannelMotion } from "./IHumanChannelMotion";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
+import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
+import { registerHumanSkinFrames } from "./registerHumanSkinFrames";
 import { stateHumanSkinRig } from "./stateHumanSkinRig";
 
 describe("the rig of a drawn skin", () => {
@@ -66,6 +72,28 @@ describe("the rig of a drawn skin", () => {
       const parent = posed.get("rightUpperArm")!.worldRotation;
       const zero: IAutoMovieQuaternion = Q.multiply(parent, joint.frame.rotation);
       assert.ok(Math.abs(turnBetween(zero, posed.get("rightLowerArm")!.worldRotation) - angle) < 1e-6);
+    }
+  });
+
+  test.each([
+    ["left", "tubes", -1], ["right", "tubes", 1],
+    ["right", "averageWoman", 1], ["right", "heavyMan", 1],
+  ] as const)("a bent %s elbow brings the hand forward to its shoulder on the bones of the %s", (side, name, out) => {
+    const { place, rest } = prepare([], name === "tubes" ? undefined : lay(name));
+    const [shoulder, elbow, wrist] = ["UpperArm", "LowerArm", "Hand"].map((bone) => rest.get(`${side}${bone}`)!.worldPosition);
+    const [upper, fore] = [V.normalize(V.subtract(elbow!, shoulder!)), V.normalize(V.subtract(wrist!, elbow!))];
+    // The forearm bends in the plane of the upper arm and forward. Out of that plane it keeps the lean of the bind.
+    const lean = Math.abs(Math.asin(V.dot(fore, V.cross(upper, { x: 1, y: 0, z: 0 }))) * 180 / Math.PI);
+    for (const flexion of [90, 140]) {
+      const posed = place({ root: null, values: [{ coordinate: { of: `${side}LowerArm`, axis: "flexion" }, value: flexion }] });
+      const hand = posed.get(`${side}Hand`)!.worldPosition;
+      const reach = V.subtract(hand, elbow!);
+      const angle = Math.acos(-V.dot(V.normalize(reach), upper) ) * 180 / Math.PI;
+      const from = V.subtract(hand, shoulder!);
+      const told = `${flexion} degrees: ${angle.toFixed(1)} at the elbow, lean ${lean.toFixed(1)}, hand from the shoulder ` +
+        `${[from.x, from.y, out * from.z].map((value) => (1000 * value).toFixed(0)).join(", ")} mm ahead, up and out`;
+      assert.ok(Math.abs(angle - (180 - flexion)) <= lean + 1e-6, told);
+      assert.ok(reach.x > 0, told);
     }
   });
 
@@ -129,8 +157,8 @@ describe("the rig of a drawn skin", () => {
 
 function prepare(expressionJoints: readonly IHumanChannelMotion[] = [
   { channel: "jawOpen", joint: "jaw", flexion: 10, abduction: 0, twist: 0 },
-]) {
-  const derived: IHumanDerivedSkinRig = deriveHumanTubeRig();
+], body?: IRegisteredHumanConstruction) {
+  const derived: IHumanDerivedSkinRig = deriveHumanTubeRig(body);
   const rig: IAutoMovieSkinRig = stateHumanSkinRig({
     ...derived,
     skeleton: { ...derived.skeleton, helpers: [], floors: [] },
@@ -142,6 +170,15 @@ function prepare(expressionJoints: readonly IHumanChannelMotion[] = [
       RigPose.linkBones(poser.rig, poser.pose(pose).frames).map((bone) => [bone.bone, bone]),
     );
   return { derived, rig, place, rest: place({ root: null, values: [] }) };
+}
+
+/** The small body with the bones of a person. */
+function lay(name: keyof typeof HUMAN_TEST_PEOPLE): IRegisteredHumanConstruction {
+  const rig: ReturnType<typeof humanCalibrationRig> =
+    humanCalibrationRig(humanCanonicalBindOf(HUMAN_TEST_PEOPLE[name].params).bones, name);
+  if (!rig.success) assert.fail(rig.errors.map(({ reason }) => reason).join("\n"));
+  const { skeleton, bind } = rig.value;
+  return { ...createHumanTubeConstruction(), skeleton, bind, ...registerHumanSkinFrames(bind, { left: [0, 1], right: [0, 1] }) };
 }
 
 /** Angle between two attitudes, degrees. */
