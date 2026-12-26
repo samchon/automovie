@@ -111,7 +111,8 @@ export function createJobQueue(
       try {
         const accepted: boolean = await storage.store({
           address,
-          bytes: product.bytes.slice(),
+          // A store may keep them, because every verifier and caller gets a copy.
+          bytes: product.bytes,
           expected: candidate.generation,
         });
         if (!accepted || stale())
