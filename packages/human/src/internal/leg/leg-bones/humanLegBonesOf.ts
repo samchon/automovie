@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_POSTURE_A } from "../../body-anatomy/posture/HUMAN_POSTURE_A";
@@ -38,10 +39,11 @@ export function humanLegBonesOf(
 
   // The way from the hip to the ankle, down and outward, first in the stance of the heights.
   const drop: number = hipY - input.ankleHeight;
-  const lean: number = Math.tan(HUMAN_POSTURE_A.hipAbduction * RADIAN) * drop;
+  const lean: number = AutoMovieGeometryMath.tan(HUMAN_POSTURE_A.hipAbduction * RADIAN) * drop;
   const turn: number = (input.hipAbduction - HUMAN_POSTURE_A.hipAbduction) * RADIAN;
-  const down: number = drop * Math.cos(turn) - lean * Math.sin(turn);
-  const out: number = lean * Math.cos(turn) + drop * Math.sin(turn);
+  const [cos, sin]: [number, number] = [AutoMovieGeometryMath.cos(turn), AutoMovieGeometryMath.sin(turn)];
+  const down: number = drop * cos - lean * sin;
+  const out: number = lean * cos + drop * sin;
   const raised: number = drop - down;
 
   // The knee on the straight line from the hip to the ankle, in both planes:

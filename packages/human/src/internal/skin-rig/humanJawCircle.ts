@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanPreparedSkinJaw,
@@ -17,12 +18,12 @@ export function humanJawCircle(
   [a, b, l]: AutoMovieVector3Tuple,
   [c, d, u]: AutoMovieVector3Tuple,
 ): Pick<IAutoMovieHumanPreparedSkinJaw, "phase" | "minimumDistance" | "diameter" | "reach"> {
-  const reach: number = Math.hypot(a, b);
-  const radius: number = Math.hypot(c, d);
+  const reach: number = AutoMovieGeometryMath.hypot(a, b);
+  const radius: number = AutoMovieGeometryMath.hypot(c, d);
   return {
     reach,
-    phase: Math.atan2(b * c - a * d, a * c + b * d),
-    minimumDistance: Math.hypot(reach - radius, l - u),
+    phase: AutoMovieGeometryMath.atan2(b * c - a * d, a * c + b * d),
+    minimumDistance: AutoMovieGeometryMath.hypot(reach - radius, l - u),
     diameter: 2 * Math.sqrt(reach * radius),
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { faceHumanSkins } from "./faceHumanSkins";
@@ -15,5 +15,6 @@ export function leanHumanLimb(
 ): number {
   if (!band?.near) return 0;
   const own: number = U.smoothstepBetween(0, 1, (place - band.from) / (band.to - band.from));
-  return (1 - own) * Math.exp(-((gap / (band.near * girdle)) ** 2)) * faceHumanSkins(facing) * gap;
+  const share: number = gap / (band.near * girdle);
+  return (1 - own) * AutoMovieGeometryMath.exp(-share * share) * faceHumanSkins(facing) * gap;
 }

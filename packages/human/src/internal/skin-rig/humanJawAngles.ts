@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieQuaternionTuple } from "@automovie/interface";
 
 /**
@@ -18,9 +19,9 @@ export function humanJawAngles(
   const r12: number = 2 * (y * z - x * w);
   const r22: number = 1 - 2 * (x * x + y * y);
   return [
-    Math.atan2(r01, r00) * DEGREES,
-    0 - Math.asin(Math.max(-1, Math.min(1, r02))) * DEGREES,
-    Math.atan2(0 - r12, r22) * DEGREES,
+    AutoMovieGeometryMath.atan2(r01, r00) * DEGREES,
+    0 - AutoMovieGeometryMath.asin(Math.max(-1, Math.min(1, r02))) * DEGREES,
+    AutoMovieGeometryMath.atan2(0 - r12, r22) * DEGREES,
   ];
 }
 

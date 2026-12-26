@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanPosture } from "../../body-anatomy/posture/IHumanPosture";
@@ -17,8 +17,8 @@ export function humanArmPostureOf(
 ): { readonly upper: AutoMovieVector3Tuple; readonly hand: IHumanHandFrame } {
   const raised: number = shoulderAbduction * Math.PI / 180;
   const bent: number = elbowFlexion * Math.PI / 180;
-  const upper: AutoMovieVector3Tuple = [0, -Math.cos(raised), Math.sin(raised)];
-  const [cos, sin]: [number, number] = [Math.cos(bent), Math.sin(bent)];
+  const upper: AutoMovieVector3Tuple = [0, -AutoMovieGeometryMath.cos(raised), AutoMovieGeometryMath.sin(raised)];
+  const [cos, sin]: [number, number] = [AutoMovieGeometryMath.cos(bent), AutoMovieGeometryMath.sin(bent)];
   const along: AutoMovieVector3Tuple = [sin, cos * upper[1], cos * upper[2]];
   const across: AutoMovieVector3Tuple = [cos, -sin * upper[1], -sin * upper[2]];
   return { upper, hand: { along, across, palmar: AutoMovieGeometrySolidVector.cross(across, along) } };

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -55,8 +56,8 @@ export function humanDigitAxes(
     const level: IAutoMovieVector3 = V.normalize(upright);
     const roll: number = rolled ? THUMB_ROLL : 0;
     const back: IAutoMovieVector3 = V.add(
-      V.scale(level, Math.cos(roll)),
-      V.scale(V.cross(out, level), Math.sin(roll)),
+      V.scale(level, AutoMovieGeometryMath.cos(roll)),
+      V.scale(V.cross(out, level), AutoMovieGeometryMath.sin(roll)),
     );
     result.set(bone, {
       flexion: plain(V.cross(out, back)),

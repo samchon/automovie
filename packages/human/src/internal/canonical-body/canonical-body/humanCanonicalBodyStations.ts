@@ -125,7 +125,7 @@ export function humanCanonicalBodyStations(bind: readonly IBind[]): IStations {
       ),
     );
     const angle: number =
-      (Math.atan2(
+      (AutoMovieGeometryMath.atan2(
         AutoMovieGeometryVector3.dot(
           AutoMovieGeometryVector3.cross(volar, down),
           lateral,

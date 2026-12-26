@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { HUMAN_POSTURE_A_HAND } from "./HUMAN_POSTURE_A_HAND";
 import type { IHumanPosture } from "./IHumanPosture";
 
@@ -16,6 +18,6 @@ import type { IHumanPosture } from "./IHumanPosture";
 export const HUMAN_POSTURE_A: IHumanPosture = {
   shoulderAbduction: 45,
   elbowFlexion: 45,
-  hipAbduction: Math.atan(0.06721) * 180 / Math.PI,
+  hipAbduction: AutoMovieGeometryMath.atan2(0.06721, 1) * 180 / Math.PI,
   ...HUMAN_POSTURE_A_HAND,
 };

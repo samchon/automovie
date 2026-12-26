@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -34,7 +35,7 @@ export function humanShoulderJointOf(
   const lateral: number = -acromion[2]!;
   const dy: number = height - neck[1]!;
   const dz: number = lateral + neck[2]!;
-  const length: number = Math.hypot(dy, dz);
+  const length: number = AutoMovieGeometryMath.hypot(dy, dz);
   if (dz >= 0)
     throw new Error(
       "Shoulder frontal chord must point outward from the internal neck overlap",

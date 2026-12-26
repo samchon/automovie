@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometrySolidVector,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -22,8 +23,8 @@ export function turnHumanDigitTowardPalm(
   const radians: number = (degrees * Math.PI) / 180;
   return AutoMovieGeometryVector3.normalizeTuple(
     AutoMovieGeometrySolidVector.add(
-      AutoMovieGeometrySolidVector.scale(direction, Math.cos(radians)),
-      AutoMovieGeometrySolidVector.scale(normal, Math.sin(radians)),
+      AutoMovieGeometrySolidVector.scale(direction, AutoMovieGeometryMath.cos(radians)),
+      AutoMovieGeometrySolidVector.scale(normal, AutoMovieGeometryMath.sin(radians)),
     ),
   );
 }

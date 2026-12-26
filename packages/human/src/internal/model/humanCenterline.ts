@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -51,7 +52,7 @@ export function humanCenterline(
         previous.tangent,
         tangent,
       );
-      const sine: number = Math.hypot(cross.x, cross.y, cross.z);
+      const sine: number = AutoMovieGeometryMath.hypot(cross.x, cross.y, cross.z);
       const cosine: number = AutoMovieGeometryVector3.dot(
         previous.tangent,
         tangent,
@@ -59,7 +60,7 @@ export function humanCenterline(
       const axis: IAutoMovieVector3 | null = unit(cross);
       if (axis !== null)
         reference = AutoMovieGeometryQuaternion.rotateVector(
-          AutoMovieGeometryQuaternion.prepareAxisAngle(axis)(Math.atan2(sine, cosine) * 180 / Math.PI),
+          AutoMovieGeometryQuaternion.prepareAxisAngle(axis)(AutoMovieGeometryMath.atan2(sine, cosine) * 180 / Math.PI),
           reference,
         );
       else if (cosine < 0) return null;
@@ -78,7 +79,7 @@ export function humanCenterline(
 }
 
 function unit(v: IAutoMovieVector3): IAutoMovieVector3 | null {
-  const length: number = Math.hypot(v.x, v.y, v.z);
+  const length: number = AutoMovieGeometryMath.hypot(v.x, v.y, v.z);
   // Detects arithmetic overflow in vector norm.
   return length > 0 && length < Infinity
     ? { x: v.x / length, y: v.y / length, z: v.z / length }

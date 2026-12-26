@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanPreparedSkinJaw,
@@ -33,7 +34,7 @@ export function readHumanJawPose(
   return {
     flexion: opening === jaw.travel
       ? jaw.flexionLimit
-      : 2 * Math.asin(opening / (2 * jaw.reach)) * (180 / Math.PI),
+      : 2 * AutoMovieGeometryMath.asin(opening / (2 * jaw.reach)) * (180 / Math.PI),
     jawForward: jaw.protrusion ? forward / jaw.protrusion : 0,
     jawLeft: lateral > 0 ? lateral / jaw.lateral : 0,
     jawRight: lateral < 0 ? -lateral / jaw.lateral : 0,
