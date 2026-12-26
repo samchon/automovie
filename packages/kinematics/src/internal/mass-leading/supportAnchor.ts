@@ -18,6 +18,8 @@ import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
 interface ISupport {
   readonly own: IAutoMovieResolvedFrameFixed;
   readonly anchor: IAutoMovieResolvedFrame;
+  /** Distance between the sites, metres, or null when a translation is free. */
+  readonly separation: number | null;
   readonly read: (own: IMoving, anchor: IMoving) => {
     readonly position: Vector;
     readonly velocity: Vector;
@@ -54,6 +56,7 @@ export function supportAnchor(
   return {
     own,
     anchor,
+    separation: open.length ? null : V.length(shift),
     read: (site, bearer) => {
       const frame = first ? site : bearer;
       const rotate = (vector: Vector): Vector =>

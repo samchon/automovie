@@ -18,14 +18,17 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
 import { createBarLink } from "../test/trial/createBarLink";
+import { createReachRig } from "../test/trial/createReachRig";
 import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
+import { withTimed } from "../test/trial/withTimed";
 import { layWays } from "../way-playing/layWays";
 import { findMassGroups } from "./findMassGroups";
 import { ledInStep } from "./ledInStep";
@@ -95,6 +98,77 @@ const heightsOf = (staging: IAutoMovieStaging): readonly [number, number] | null
   );
   return valueOf(reachHeights(timed, pieces, groups[0]!, groups[0]!.phases[0]!, { x: 0, y: 1, z: 0 }));
 };
+
+/** The root of a post is stationary. Its two hinges can follow a moving load. */
+describe("Height bounds when the support has yet to follow the load", () => {
+  for (const reverse of [false, true])
+    test.each(["follower", "ready", "root", "open"] as const)(
+      `reads a %s support in ${reverse ? "reversed" : "declared"} order`,
+      (kind): void => {
+        const dimensions = [[0.6, 0.5, 0.02], [-0.4, 0.9, 0.12]] as const;
+        const cases = dimensions.map(([y, length, arm]) => {
+          const anchor = kind === "root" || kind === "open";
+          const rig: IAutoMovieRig = {
+            type: "rig", id: "load", joints: [],
+            materials: [{ id: "metal", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+            links: [{
+              id: "centre", solids: [],
+              mass: { mass: 1, centre: TRIAL_ORIGIN.position, moments: { x: 1, y: 1, z: 1 }, products: TRIAL_ORIGIN.position },
+            }],
+            sites: [{
+              id: "edge", material: "metal", surface: { type: "point" },
+              on: { type: "link", id: "centre", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 0, z: -arm } } },
+            }],
+          };
+          const post = anchor ? offsetFrom(onBody("post"), { x: 0, y: 0, z: length }) : onBody("post", "tip");
+          const edge = onBody("load", "edge");
+          const free = { type: "open" } as const;
+          const reach = y + (anchor ? 0 : length);
+          return withTimed({
+            ...TRIAL_SETTING, gravity: TRIAL_ORIGIN.position, id: "follow", end: atMoment("end"),
+            bodies: [
+              placeBody("post", createReachRig("post", ["x", "x"], length, 0), {
+                place: { ...TRIAL_ORIGIN, position: { x: 0, y, z: 0 } },
+                ...(kind === "ready" ? { values: [{ of: "h0", value: -90 }, { of: "h1", value: 90 }] } : {}),
+              }, true),
+              placeBody("load", rig, { place: { ...TRIAL_ORIGIN, position: { x: 0, y: reach, z: length + arm } } }),
+            ],
+            statements: [
+              momentAt("begin", 0), momentAt("contact", 1), momentAt("end", 2),
+              meetAt("hold", spanOf(atMoment("contact")), reverse ? edge : post, reverse ? post : edge, {
+                lead: anchor !== reverse ? 1 : 0,
+                hold: { turnX: free, turnY: free, turnZ: free, ...(kind === "open" ? { y: free } : {}) },
+                begin: { over: 0, approach: { from: atMoment("begin") } },
+              }),
+            ],
+          }, (timed) => {
+            const { pieces } = valueOf(layBase(timed));
+            const step = timed.steps.findIndex(({ stretches }) => stretches.some(({ body }) => body === 1));
+            assert.ok(step >= 0);
+            const { groups } = valueOf(findMassGroups(timed, pieces, step, [
+              { body: 1, interval: { start: 1, end: 2 }, isLed: true },
+            ]));
+            const phase = groups[0]!.phases[0]!;
+            assert.equal(phase.contacts.length, 1);
+            const bounds = valueOf(reachHeights(timed, pieces, groups[0]!, phase, { x: 0, y: 1, z: 0 }));
+            return { y, arm, reach, bounds };
+          });
+        });
+        const evidence = JSON.stringify({ kind, reverse, cases });
+        for (const { y, arm, reach, bounds } of cases) {
+          if (kind === "open") assert.equal(bounds, null, evidence);
+          else if (kind === "root") {
+            assert.ok(bounds, evidence);
+            near(bounds[0], y - arm, TRIAL_SETTING.tolerance.distance, evidence);
+            near(bounds[1], y + arm, TRIAL_SETTING.tolerance.distance, evidence);
+          } else {
+            // A quarter turn up and one back puts the tip one length up and one ahead.
+            assert.ok(bounds && bounds[0] <= reach && reach <= bounds[1], evidence);
+          }
+        }
+      },
+    );
+});
 
 describe("The heights that the joints to the contacts allow a mass", (): void => {
   test("they hold at every second of the phase and not only at its first one", (): void => {

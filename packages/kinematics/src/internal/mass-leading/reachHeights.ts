@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStagedCurve,
@@ -18,6 +19,7 @@ import { frameMotion } from "../frame-moving/frameMotion";
 import { readPose } from "../frame-moving/readPose";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { bendsOf } from "../frame-owners/bendsOf";
+import { movesLink } from "../frame-owners/movesLink";
 import type { ITimed } from "../leg-solving/ITimed";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import type { IMassGroup } from "./IMassGroup";
@@ -33,6 +35,9 @@ import { supportAnchor } from "./supportAnchor";
  * the root as in the movement so far. Where that or a contact moves, the bounds are the widest
  * of the phase, so they forbid no height that is right at one of its seconds.
  *
+ * A support that follows through its own joints contributes the reach of those joints
+ * from its root. Its current tip is only one of the possible places of contact.
+ *
  * The bounds always leave a height, since the pose from which they are read has one. Contacts
  * that no pose serves together are told where that pose is solved.
  *
@@ -46,42 +51,57 @@ export function reachHeights(
   up: IAutoMovieVector3,
 ): IAutoMovieStagingResult<readonly [number, number] | null> {
   const { passes, staging } = timed;
-  const { rig } = staging.bodies[body]!;
   if (!isLed) return { success: true, value: null };
   type Support = NonNullable<ReturnType<typeof supportAnchor>>;
-  const supports: Support[] = contacts.flatMap(({ at: { relation } }) => {
+  const supports = contacts.flatMap(({ at: { relation } }) => {
     const support = supportAnchor(staging, body, relation);
-    return support ? [support] : [];
+    return support ? [{ support, relation }] : [];
   });
   if (supports.length === 0) return { success: true, value: null };
   const seconds: readonly number[] = secondsWithin(
     interval,
-    bendsOf(staging, pieces, [...bodies, ...supports.flatMap(({ anchor }) => bodiesOfFrame(anchor))]),
+    bendsOf(staging, pieces, [...bodies, ...supports.flatMap(({ support }) => bodiesOfFrame(support.anchor))]),
   );
+  const root = {
+    link: 0,
+    transform: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+  };
   let [least, most]: [number, number] = [-Infinity, Infinity];
-  for (const support of supports) {
-    const frame = support.own;
+  for (const { support, relation } of supports) {
     let open: boolean = false;
-    const reach: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = passes.boundReach(
-      {
-        rig,
-        from: { link: frame.link, transform: frame.transform },
-        to: {
-          link: 0,
-          transform: {
-            position: { x: 0, y: 0, z: 0 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-          },
-        },
-        free: null,
-        values: Float64Array.from(rig.coordinates, ({ rest }) => rest),
-      },
-    );
+    const reach = reachToRoot(support.own);
     if (!reach.success) return reach;
+    let span: number = reach.value.most;
+    let base: Support = support;
+    const { anchor } = support;
+    if (anchor.type === "fixed" && anchor.body >= 0) {
+      const bearer = staging.bodies[anchor.body]!;
+      const may = timed.reads.statements[relation]!.may.find((one) => one.body === anchor.body);
+      if (may?.coordinates.some((one) => movesLink(bearer.rig, one, anchor.link))) {
+        // A free base gives no fixed endpoint for this chain. Nor can we
+        // project an open displacement through an as yet unknown rotation.
+        if ((!bearer.fixed && may.root) || support.separation === null) continue;
+        const other = reachToRoot(anchor);
+        if (!other.success) return other;
+        span += other.value.most + support.separation;
+        base = {
+          ...support,
+          anchor: { ...anchor, ...root, site: -1 },
+          read: (_, placed) => ({
+            position: placed.at.position,
+            velocity: placed.velocity.linear,
+            holds: () => true,
+          }),
+        };
+      }
+    }
     const height: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitCurve({
       kind: "scalar",
       seconds,
-      read: (second, side) => readHeight(support, second, side, () => { open = true; }),
+      read: (second, side) => readHeight(base, second, side, () => { open = true; }),
       tolerance: staging.staging.tolerance.distance,
       name: "The height of a mass over its contact",
       tell: passes.tell,
@@ -100,10 +120,23 @@ export function reachHeights(
       low = Math.min(low, range.least);
       high = Math.max(high, range.greatest);
     }
-    least = Math.max(least, low - reach.value.most);
-    most = Math.min(most, high + reach.value.most);
+    least = Math.max(least, low - span);
+    most = Math.min(most, high + span);
   }
   return { success: true, value: most < Infinity ? [least, most] : null };
+
+  function reachToRoot(
+    frame: IAutoMovieResolvedFrameFixed,
+  ): IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> {
+    const { rig } = staging.bodies[frame.body]!;
+    return passes.boundReach({
+      rig,
+      from: { link: frame.link, transform: frame.transform },
+      to: root,
+      free: null,
+      values: Float64Array.from(rig.coordinates, ({ rest }) => rest),
+    });
+  }
 
   /** The height that the mass has when the root lies as high as a frame. */
   function readHeight(
