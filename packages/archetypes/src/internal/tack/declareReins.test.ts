@@ -65,7 +65,27 @@ for (const detail of ["low", "high"] as const)
     assert.deepEqual(failures, []);
   });
 
-/** Closest drawn edge to the neck axis, including the inside of every chord. */
+test("a neck axis passing through a face has zero clearance even when all its edges miss", () => {
+  const neck: IAutoMovieTransform = {
+    translation: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+  // Each side is farther than half a metre from the axis.
+  const face: IAutoMovieMesh = {
+    positions: [2, 0, 0, -2, 0, 2, -2, 0, -2],
+    indices: null, normals: null, uvs: null, skin: null,
+  };
+  for (const indices of [null, [0, 2, 1]]) {
+    assert.equal(radialDistance({ ...face, indices }, neck), 0);
+    const outside = { ...neck, translation: { x: 3, y: 0, z: 0 } };
+    assert.equal(radialDistance({ ...face, indices }, outside), 1);
+  }
+  // A vertical face can project to a single line away from the axis.
+  assert.equal(radialDistance({ ...face, positions: [1, 0, 0, 2, 0, 0, 2, 1, 0] }, neck), 1);
+});
+
+/** Distance from the neck axis to the closest point of any drawn triangle. */
 function radialDistance(mesh: IAutoMovieMesh, neck: IAutoMovieTransform): number {
   const { translation, rotation: q } = neck;
   // This fixture pitches its neck about X. Project into its local XZ plane.
@@ -82,6 +102,14 @@ function radialDistance(mesh: IAutoMovieMesh, neck: IAutoMovieTransform): number
   for (let i = 0; i < indices.length; ++i) {
     const a = points[indices[i]!]!;
     const b = points[indices[i % 3 === 2 ? i - 2 : i + 1]!]!;
+    if (i % 3 === 0) {
+      // Either winding can enclose the projected axis. Edges also cover degenerate projections.
+      const c = points[indices[i + 2]!]!;
+      const ab = a.x * b.z - a.z * b.x;
+      const bc = b.x * c.z - b.z * c.x;
+      const ca = c.x * a.z - c.z * a.x;
+      if ((ab > 0 && bc > 0 && ca > 0) || (ab < 0 && bc < 0 && ca < 0)) return 0;
+    }
     const x = b.x - a.x;
     const z = b.z - a.z;
     const squared = x * x + z * z;
