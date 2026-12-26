@@ -135,7 +135,7 @@ describe("Places of a body with six equal chains", (): void => {
         })),
         statements: staging.statements.map((one, index) => ({ ...one, statement: { ...one.statement, hold: holds[index] ?? hold } as typeof one.statement })),
       },
-      pieces: [...(root ? [move(0, root, end, 12)] : []), ...(ground ? [move(1, ground, end, 0)] : [])],
+      pieces: [...(root ? [move(0, root, end, staging.bodies[0]!.rig.coordinates.length)] : []), ...(ground ? [move(1, ground, end, 0)] : [])],
     });
   };
   const only = (answer: ReturnType<typeof AutoMovieKinematicsContactPlacing.place>): AutoMovieKinematicsContactPlacing.IPlace => acceptStaged(answer)[0] ?? assert.fail();
@@ -316,6 +316,45 @@ describe("Places of a body with six equal chains", (): void => {
     assert.ok(!refused.success);
     assert.equal(kind(refused), "missed");
     near(Number(refused.errors[0]!.value), Math.hypot(0.505 * greatest, beside) - bound.most, 1e-6);
+  });
+
+  /** A cart with an arm of 3 m and 2 m in its plane, and a gripper whose tip lies 0.3 m ahead of its hinge and 0.4 m below. */
+  const crane = (size: number): IAutoMovieRig => {
+    const hinge = (id: string, parent: string, child: string, y: number) => ({
+      id, parent, child, frame: { position: { x: 0, y: y * size, z: 0 }, rotation: turn(0) },
+      motion: { type: "axes" as const, axes: [{ id: "turn", motion: "turn" as const, direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }] },
+    });
+    return {
+      type: "rig", id: "crane", materials: [],
+      links: ["cart", "boom", "stick", "gripper"].map((id) => ({ id, mass: null, solids: [] })),
+      joints: [hinge("boom", "cart", "boom", 0), hinge("stick", "boom", "stick", -3), hinge("gripper", "stick", "gripper", -2)],
+      sites: [{ id: "tip", surface: { type: "point" }, on: { type: "link", id: "gripper", frame: { position: { x: 0.3 * size, y: -0.4 * size, z: 0 }, rotation: turn(0) } } }],
+      ends: [{ id: "arm", from: "cart", site: "tip", rest: { position: { x: 0, y: -4 * size, z: 0 }, rotation: turn(0) } }],
+    };
+  };
+
+  test("an end that is held in its turn reaches only as far as the hinge before it", (): void => {
+    const level = { type: "held", value: 0 } as const;
+    for (const size of [1, 0.25]) {
+      const { links } = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: crane(size) }));
+      const gripper: IAutoMovieResolvedFrameFixed = {
+        type: "fixed", body: 0, link: links.findIndex(({ id }) => id === "gripper"), site: 0, transform: { position: { x: 0.3 * size, y: -0.4 * size, z: 0 }, rotation: turn(0) },
+      };
+      // The cart passes 3.3 m to either side of the middle of the contact, 4 m above the ground.
+      const root: Root = (second) => ({ position: { x: 6.6 * size * (second - 1.5), y: 4 * size, z: 0 }, rotation: turn(0) });
+      const place = (hold: Hold): AutoMovieKinematicsContactPlacing.IPlace =>
+        only(ask({ relations: [{ id: "grips", a: ground, b: gripper, from: 1, to: 2 }], end: 3, root, hold: { x: { type: "rested" }, ...hold }, declared: crane(size) }));
+
+      // With its turn open the gripper stretches out as well, so the middle serves both ends.
+      const free = place({ turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } });
+      near(free.values[0], 0, 1e-9 * size);
+      assert.equal(free.moved, 0);
+      // Level, its hinge stays 0.3 m behind the tip and 0.4 m above it, and only 5 m reach to that.
+      const held = place({ turnX: level, turnY: level, turnZ: level });
+      const ahead: number = (3.3 + 0.3 - Math.sqrt((3 + 2) ** 2 - (4 - 0.4) ** 2)) * size;
+      near(held.values[0], ahead, 1e-9 * size);
+      near(held.moved, ahead, 1e-9 * size);
+    }
   });
 
   test("waits for the reach of chains: an end beyond the border comes back square to it", (): void => {

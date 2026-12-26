@@ -6,6 +6,7 @@ import {
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
@@ -26,6 +27,7 @@ import type { RelationStatement } from "./RelationStatement";
 import { choosePlace } from "./choosePlace";
 import { directionShapes } from "./directionShapes";
 import { findContactSides } from "./findContactSides";
+import { findLastBearing } from "./findLastBearing";
 import { listTaken } from "./listTaken";
 import { placeOnGround } from "./placeOnGround";
 import { placeSide } from "./placeSide";
@@ -235,6 +237,9 @@ export function placeContact(
   const height: number = directions[1]!.type === "held"
     ? sign * directions[1]!.least!
     : pose.position.y;
+  // Where the turn of the end is stated, its last joint keeps one place beside it, and the chain is only as long as up to there.
+  const bearing = findLastBearing(rig, sides, directions, faces, sign * yaw);
+  const beside: IAutoMovieVector3 = bearing?.offset ?? { x: 0, y: 0, z: 0 };
   const reach: AutoMovieKinematicsReach.IReach | null = follows
     ? null
     : takeStaged(
@@ -244,7 +249,9 @@ export function placeContact(
             link: chain.from,
             transform: rig.rig.joints![rig.links[chain.links[0]!]!.joint]!.frame,
           },
-          to: { link: tip.link, transform: tip.transform },
+          to: bearing
+            ? { link: bearing.link, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }
+            : { link: tip.link, transform: tip.transform },
           free: chain.coordinates,
           values: wanted.values,
         }),
@@ -258,7 +265,9 @@ export function placeContact(
   const place: INearestPlace = choosePlace(
     staging, span.statement, sides, faces, { x: pose.position.x, z: pose.position.z }, yaw,
     // A ground that is an end itself comes to meet this one, so this chain alone need not reach it.
-    reach ? wanted.spots.map((spot) => ({ ...spot, height: spot.height - height })) : [], reach ?? ANY, limits, aside,
+    reach
+      ? wanted.spots.map((spot) => ({ ...spot, x: spot.x - beside.x, z: spot.z - beside.z, height: spot.height - height - beside.y }))
+      : [], reach ?? ANY, limits, aside,
     touchesGround(directions[1]!, tolerance.distance) ? listTaken(staging, sides, standing, tolerance) : [], tolerance.distance, findings,
   );
   const half: readonly [number, number] = [

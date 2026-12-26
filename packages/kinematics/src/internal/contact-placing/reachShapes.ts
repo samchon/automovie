@@ -23,8 +23,8 @@ export function reachShapes(
   return spots.flatMap(({ x, z, height, far }): readonly IPlaceShape[] => {
     const rise: number = Math.abs(height);
     return [
-      ...(far ? [{ type: "inside" as const, x, z, size: rise < most ? Math.sqrt(most ** 2 - rise ** 2) : most - rise, by: by(reach.most) }] : []),
-      ...(least > rise ? [{ type: "outside" as const, x, z, size: Math.sqrt(least ** 2 - rise ** 2), by: by(least) }] : []),
+      ...(far ? [{ type: "inside" as const, x, z, size: rise < most ? Math.sqrt(most * most - rise * rise) : most - rise, by: by(reach.most) }] : []),
+      ...(least > rise ? [{ type: "outside" as const, x, z, size: Math.sqrt(least * least - rise * rise), by: by(least) }] : []),
     ];
   });
 }

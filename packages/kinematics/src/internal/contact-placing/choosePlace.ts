@@ -181,7 +181,7 @@ export function choosePlace(
       { ...wanted, moved: 0, by: null };
   }
   const longest: number = spots.reduce(
-    (most, { x, z, height }) => Math.max(most, Math.sqrt((near.x - x) ** 2 + (near.z - z) ** 2 + height ** 2)), 0,
+    (most, { x, z, height }) => Math.max(most, AutoMovieGeometryMath.hypot(near.x - x, near.z - z, height)), 0,
   ) - reach.most;
   const missing: number = AutoMovieGeometryMath.bracketedBisection(
     (grown) => find("origin", reached(grown)) === null,
@@ -192,7 +192,7 @@ export function choosePlace(
   tell({
     kind: "missed",
     value: missing,
-    expected: `A place that the chain reaches at the begin and at the end, at most ${reach.most} m from its first joint`,
+    expected: `A place that the chain, which spans at most ${reach.most} m, reaches at the begin and at the end`,
     reason: `The chain of ${name} is ${missing} m too short to hold one place for the whole contact. The place that it misses the least is taken.`,
     fix: "Shorten the contact, slow the carrier down, or bring it nearer to the ground.",
   });
