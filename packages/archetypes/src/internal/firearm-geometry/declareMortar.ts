@@ -70,6 +70,8 @@ export function declareMortar(
       ),
     ],
     // The breech lies in the bed as far as it reaches down from the trunnions.
+    // @todo Name the bed and the tube alone once the engine offers a fit whose depth is
+    // that at which a round breech, laid at the trunnions, rests in the part below it.
     fits: [
       {
         parts: ["bed", "tube"],

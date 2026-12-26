@@ -53,6 +53,8 @@ export function createSackLoad(
       {
         id: "sack",
         shape: {
+          // @todo Extrude four round corners along the depth once an engine bend can run
+          // along an extrusion's outline. Its course runs along the depth today.
           type: "loft",
           outer: [
             ...[90, 60, 30, 0].map((turn) => section(-1, turn)),
