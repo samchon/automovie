@@ -309,7 +309,10 @@ test("a finish of a tube is seen as one wall and tells what its part cannot give
     const outside: number = Math.hypot(x, z) - y;
     assert.ok(Math.abs(outside - 0.1) <= 1e-9 || Math.abs(outside - 0.09) <= 1e-9);
   }
-  const result: ReturnType<typeof compile> = compile({ ...panel, drawings: [{ part: "leaf", form }] });
+  // A solid part is all wall, so it takes the same finish. It has no rim to which a wall could flare.
+  assert.ok(compile({ ...panel, drawings: [{ part: "leaf", form }] }).success);
+  const flared: IAutoMovieModelDrawingFinish = { type: "finish", bodies: [{ form: { type: "turned", wall: true, meridian: [[1, 0, 0], [1, 1, 1]] } }] };
+  const result: ReturnType<typeof compile> = compile({ ...panel, drawings: [{ part: "leaf", form: flared }] });
   assert.ok(!result.success && result.value);
   assert.deepEqual(result.errors.map(({ kind, segments }: Finding): (string | number)[] => [kind, ...segments]),
     [["range", "drawings", 0, "form"]]);
