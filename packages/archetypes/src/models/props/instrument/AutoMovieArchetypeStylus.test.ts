@@ -25,6 +25,6 @@ describe("AutoMovieArchetypeStylus", (): void => {
       ["grasp", grip.length!, 0.02],
       ["grasp round the barrel", grip.aperture!, diameter],
     ] as const)
-      assert.ok(Math.abs(size - figure) <= 1e-9, `${name}: ${size} is not ${figure}`);
+      assert.ok(Math.abs(size - figure) <= 1e-12, `${name}: ${size} is not ${figure}`);
   });
 });

@@ -28,7 +28,7 @@ describe("AutoMovieArchetypeClipboard", (): void => {
       ["across the edge", grip.length!, 0.232],
       ["the face on top", stationerySite(board.model, "face").frame.translation.y, height.high],
     ] as const)
-      assert.ok(Math.abs(size - figure) <= 1e-9, `${name}: ${size} is not ${figure}`);
+      assert.ok(Math.abs(size - figure) <= 1e-12, `${name}: ${size} is not ${figure}`);
   });
 
   test("reports an author's size beside a catalogue model", (): void => {

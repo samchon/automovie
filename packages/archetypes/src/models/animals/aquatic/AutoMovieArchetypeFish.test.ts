@@ -47,7 +47,7 @@ describe("AutoMovieArchetypeFish", (): void => {
     assert.ok(Math.abs(length(model) - stated) <= 1e-9, `${length(model)}`);
     // FishBase, Oncorhynchus mykiss: W = 0.00933 L^3.03, grams from centimetres.
     const grams: number = 0.00933 * AutoMovieGeometryMath.pow(stated * 100, 3.03);
-    assert.ok(Math.abs(model.model.properties!.mass - grams / 1000) <= 1e-9, `${model.model.properties!.mass}`);
+    assert.ok(Math.abs(model.model.properties!.mass - grams / 1000) <= 1e-12, `${model.model.properties!.mass}`);
   });
 
   test("lays the snout at the origin, the body along -Z on the belly at Y = 0", (): void => {

@@ -31,7 +31,7 @@ describe("AutoMovieArchetypePaper", (): void => {
       ["through the map", grip.aperture!, 0.007],
       ["across the edge", grip.length!, 0.11],
     ] as const)
-      assert.ok(Math.abs(size - figure) <= 1e-9, `${name}: ${size} is not ${figure}`);
+      assert.ok(Math.abs(size - figure) <= 1e-12, `${name}: ${size} is not ${figure}`);
   });
 
   test("lays a sheet's face flat on the sheet, its top toward model -Z", (): void => {
