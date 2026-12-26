@@ -315,7 +315,8 @@ function pathsOfRoots(
   second: number,
 ): readonly IAutoMovieStagingOpponent[] {
   return staging.statements.flatMap(({ statement, address, frames }: IAutoMovieResolvedStatement, number: number): readonly IAutoMovieStagingOpponent[] => {
-    if (statement.type !== "path") return [];
+    // A course of a rate leads a coordinate and has no frame.
+    if (statement.type !== "path" || statement.course.type === "rate") return [];
     const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, schedule.seconds, number);
     if (second < start || end < second) return [];
     const carried: ReturnType<typeof rigidFrameLink> = rigidFrameLink(frames[0]!, schedule.seconds, start);
