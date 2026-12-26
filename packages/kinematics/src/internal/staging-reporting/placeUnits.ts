@@ -113,16 +113,27 @@ export function placeUnits(
       unitReach[u] = Infinity;
     }
   }
-  const maxSpeed = (unit: number, from: number, to: number): number => {
-    const parent: number = parents[unit]!;
-    if (parent < 0) return 0;
-    if (
-      !(from <= to) ||
-      from < intervalStart ||
-      to > intervalEnd ||
-      hasJumpInside(jumps, from, to)
-    )
-      return Infinity;
+  const unitCount: number = units.length;
+  const SPEED_CACHE_SLOTS: number = 8;
+  const speedSlotFrom: Float64Array = new Float64Array(SPEED_CACHE_SLOTS);
+  const speedSlotTo: Float64Array = new Float64Array(SPEED_CACHE_SLOTS);
+  const speedSlotStamp: Int32Array = new Int32Array(SPEED_CACHE_SLOTS);
+  const speedSlotJump: Uint8Array = new Uint8Array(SPEED_CACHE_SLOTS);
+  const speedSlotValues: Float64Array[] = [];
+  const speedSlotEpoch: Int32Array[] = [];
+  let speedSlotCount: number = 0;
+  let speedSlotNext: number = 0;
+  let speedStampCounter: number = 0;
+  let lastSpeedSlot: number = -1;
+
+  const computeUnitSpeed = (
+    unit: number,
+    parent: number,
+    from: number,
+    to: number,
+    jumped: boolean,
+  ): number => {
+    if (jumped) return Infinity;
     if (!hasBend || from !== lastBendFrom || to !== lastBendTo) {
       bend(from, to, bentBuf);
       hasBend = true;
@@ -259,6 +270,64 @@ export function placeUnits(
     }
     const bounded: number = speed * OUTWARD;
     return bounded >= 0 && bounded < Infinity ? bounded : Infinity;
+  };
+
+  const maxSpeed = (unit: number, from: number, to: number): number => {
+    if (unit < 0 || unit >= unitCount) return 0;
+    const parent: number = parents[unit]!;
+    if (parent < 0) return 0;
+    if (!(from <= to) || from < intervalStart || to > intervalEnd)
+      return Infinity;
+    let slot: number = -1;
+    if (
+      lastSpeedSlot >= 0 &&
+      speedSlotFrom[lastSpeedSlot] === from &&
+      speedSlotTo[lastSpeedSlot] === to
+    ) {
+      slot = lastSpeedSlot;
+    } else {
+      for (let s: number = 0; s < speedSlotCount; ++s) {
+        if (speedSlotFrom[s] === from && speedSlotTo[s] === to) {
+          slot = s;
+          break;
+        }
+      }
+      if (slot < 0) {
+        if (speedSlotCount < SPEED_CACHE_SLOTS) {
+          slot = speedSlotCount++;
+          speedSlotValues.push(new Float64Array(unitCount));
+          speedSlotEpoch.push(new Int32Array(unitCount));
+        } else {
+          slot = speedSlotNext;
+          speedSlotNext = (speedSlotNext + 1) % SPEED_CACHE_SLOTS;
+        }
+        if (speedStampCounter >= 0x7ffffffe) {
+          for (let s: number = 0; s < speedSlotCount; ++s)
+            speedSlotEpoch[s]!.fill(0);
+          speedStampCounter = 0;
+        }
+        const stamp: number = ++speedStampCounter;
+        speedSlotFrom[slot] = from;
+        speedSlotTo[slot] = to;
+        speedSlotStamp[slot] = stamp;
+        speedSlotJump[slot] = hasJumpInside(jumps, from, to) ? 1 : 0;
+      }
+      lastSpeedSlot = slot;
+    }
+    const stamp: number = speedSlotStamp[slot]!;
+    const epochs: Int32Array = speedSlotEpoch[slot]!;
+    const values: Float64Array = speedSlotValues[slot]!;
+    if (epochs[unit] === stamp) return values[unit]!;
+    const result: number = computeUnitSpeed(
+      unit,
+      parent,
+      from,
+      to,
+      speedSlotJump[slot] === 1,
+    );
+    values[unit] = result;
+    epochs[unit] = stamp;
+    return result;
   };
   return {
     bodies: prepared.value,

@@ -622,4 +622,168 @@ describe("samplePlaced conservative advancement", (): void => {
     assert.ok(exhausted !== undefined && exhausted.missing !== null, "breadth-exhausted grazing span must be undecided, never clear");
     assert.ok(breadthCalls <= 80, `expected <= 80 bounded calls, got ${breadthCalls}`);
   });
+
+  test("priority-queues 256 pairs without scanning inactive pairs and batches equal-time grazing bisections", (): void => {
+    const handSize: number = 16;
+    const totalLinks: number = handSize * 2;
+    const linkDefs = Array.from({ length: totalLinks }, (_, index) => ({
+      parent: -1,
+      line: null,
+      solids: [
+        {
+          kind: "sphere" as const,
+          id: `hand-link-${index}`,
+          material: "rubber",
+          radius: 0.02,
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        },
+      ],
+    }));
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links: linkDefs });
+    assert.equal(prepared.success, true);
+
+    const h: number = AutoMovieGeometryMotionSampling.FRAME_STEP / 4;
+    const pairs: IAskedPair[] = [];
+    for (let i: number = 0; i < handSize; ++i) {
+      for (let j: number = 0; j < handSize; ++j) {
+        const diagonal: boolean = i === j;
+        pairs.push({
+          a: i,
+          b: handSize + j,
+          law: {
+            type: "clear",
+            isFirstInside: false,
+            gap: 0.02,
+            slack: diagonal && i % 2 === 1 ? 0 : 0.002,
+            statement: i * handSize + j,
+            away: true,
+            yields: null,
+          },
+        });
+      }
+    }
+    assert.equal(pairs.length, 256);
+
+    let placeCalls: number = 0;
+    let speedCalls: number = 0;
+    const placed: IPlacedUnits = {
+      bodies: prepared.value,
+      knots: new Float64Array(0),
+      slots: Array.from({ length: totalLinks }, (_, i) => i),
+      missing: Array.from({ length: totalLinks }, () => null),
+      maxSpeed: (unit) => {
+        ++speedCalls;
+        return unit >= handSize ? 1 : 0;
+      },
+      place: (second, out) => {
+        ++placeCalls;
+        out.fill(0);
+        for (let i: number = 0; i < handSize; ++i) {
+          // Separate each pair index far along X so off-diagonal pairs stay > 0.5 m apart.
+          const x: number = i * 1.0;
+          out[7 * i] = x;
+          out[7 * i + 6] = 1;
+          const b: number = handSize + i;
+          out[7 * b] = x;
+          // Even diagonal pairs dip below breach (0.018) at t = h / 2; odd diagonal pairs graze at d >= 0.02 (zero slack -> uncertified).
+          const surfaceDist: number =
+            i % 2 === 0
+              ? Math.min(0.021, 0.016 + Math.abs(second - h / 2))
+              : 0.02 + 1e-9;
+          out[7 * b + 1] = 0.04 + surfaceDist;
+          out[7 * b + 6] = 1;
+        }
+      },
+    };
+
+    const results = samplePlaced(placed, pairs, ({ law }) => law.gap, { start: 0, end: 2 * h });
+    assert.equal(results.length, 256);
+    for (let p: number = 0; p < 256; ++p) {
+      assert.equal(results[p]!.pair, pairs[p]!, `declared pair order preserved at ${p}`);
+      const i: number = Math.floor(p / handSize);
+      const j: number = p % handSize;
+      if (i !== j) {
+        assert.equal(results[p]!.missing, null, `clear off-diagonal pair ${p}`);
+        assert.deepEqual([...results[p]!.seconds], [0, h, 2 * h], `clear pair ${p} only sampled at border/middle`);
+      } else if (i % 2 === 0) {
+        assert.equal(results[p]!.missing, null, `dipping diagonal pair ${p}`);
+        assert.ok(spansBelow(results[p]!, 0.018).length > 0, `diagonal breach ${p} detected`);
+      } else {
+        assert.ok(results[p]!.missing !== null, `zero-slack grazing diagonal pair ${p} must remain undecided`);
+      }
+    }
+    // Without batched bisection, 16 grazing pairs × 10 depths would run 160+ place() calls;
+    // with lockstep equal-time batching, all 16 share the exact same midpoints (~23 place calls total).
+    assert.ok(
+      placeCalls <= 35,
+      `expected batched bisection across 256 pairs to use <= 35 place() calls, got ${placeCalls}`,
+    );
+    // Clear off-diagonal pairs (240 pairs) are only evaluated at t = 0 and t = h (never queried at bisection midpoints).
+    assert.ok(
+      speedCalls <= 2000,
+      `expected bounded maxSpeed calls without inactive pair rescans, got ${speedCalls}`,
+    );
+  });
+
+  test("synchronizes approaching pairs onto shared dyadic sub-grid without losing breaches", (): void => {
+    const count: number = 12;
+    const linkDefs = Array.from({ length: count * 2 }, (_, index) => ({
+      parent: -1,
+      line: null,
+      solids: [
+        {
+          kind: "sphere" as const,
+          id: `sync-${index}`,
+          material: "rubber",
+          radius: 0.02,
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        },
+      ],
+    }));
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links: linkDefs });
+    assert.equal(prepared.success, true);
+
+    const h: number = AutoMovieGeometryMotionSampling.FRAME_STEP / 4;
+    const pairs: IAskedPair[] = Array.from({ length: count }, (_, k) => ({
+      a: 2 * k,
+      b: 2 * k + 1,
+      law: {
+        type: "clear",
+        isFirstInside: false,
+        gap: 0.02,
+        slack: 0.002,
+        statement: k,
+        away: true,
+        yields: null,
+      },
+    }));
+    let placeCalls: number = 0;
+    const placed: IPlacedUnits = {
+      bodies: prepared.value,
+      knots: new Float64Array(0),
+      slots: Array.from({ length: count * 2 }, (_, i) => i),
+      missing: Array.from({ length: count * 2 }, () => null),
+      maxSpeed: (unit) => (unit % 2 === 1 ? 2 : 0),
+      place: (second, out) => {
+        ++placeCalls;
+        out.fill(0);
+        for (let k: number = 0; k < count; ++k) {
+          out[7 * (2 * k)] = k * 2;
+          out[7 * (2 * k) + 6] = 1;
+          out[7 * (2 * k + 1)] = k * 2;
+          // Distinct initial separations giving certified steps across [h/4, h): 0.024..0.035 m at v = 2 m/s.
+          const startDist: number = 0.024 + k * 0.0009;
+          const dist: number = Math.max(0.015, startDist - 1.5 * second);
+          out[7 * (2 * k + 1) + 1] = 0.04 + dist;
+          out[7 * (2 * k + 1) + 6] = 1;
+        }
+      },
+    };
+    const results = samplePlaced(placed, pairs, ({ law }) => law.gap, { start: 0, end: 3 * h });
+    assert.equal(results.length, count);
+    // Pair 0 starts at 0.024 and drops by 1.5 * 3h = 0.0375 -> reaches 0.015 < 0.018 breach!
+    assert.ok(spansBelow(results[0]!, 0.018).length > 0, "approaching breach must still be caught");
+    // Dyadic sub-grid snapping keeps all 12 pairs synchronized to a small shared set of timestamps (<= 20 instead of 60+).
+    assert.ok(placeCalls <= 24, `expected dyadic snapping to batch 12 approaching pairs in <= 24 calls, got ${placeCalls}`);
+  });
 });

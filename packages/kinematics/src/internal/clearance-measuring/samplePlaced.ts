@@ -14,8 +14,10 @@ import type { ISampledPair } from "./ISampledPair";
  * Read the distances of placed units over an interval.
  *
  * When `maxSpeed` bounds are available, uses conservative advancement (`dt = (d - gap) / (vA + vB)`)
- * to step across wide clear spans. Read unbounded chains once per picture while clear
- * and bracket crossings of a known gap to a quarter of a picture.
+ * scheduled through a deterministic due-time min-heap so inactive pairs are never scanned at
+ * unrelated timestamps, and batches equal-time midpoint verifications across grazing pairs.
+ * Unbounded chains read once per picture while clear and bracket crossings of a known gap to a
+ * quarter of a picture.
  *
  * @param pairs Pairs whose units all have a known way.
  * @param gapOf Metres from which on a lower bound of the distance is enough.
@@ -80,34 +82,103 @@ export function samplePlaced(
     }));
   }
 
-  // Conservative-advancement adaptive sampling between curve knots, scheduled per pair.
+  // Conservative-advancement adaptive sampling between curve knots, scheduled via due-time min-heap.
   const borders: readonly number[] = [
     ...new Set([
       interval.start,
-      ...Array.from(knots).filter((k) => k > interval.start && k < interval.end).sort((a, b) => a - b),
+      ...Array.from(knots)
+        .filter((k) => k > interval.start && k < interval.end)
+        .sort((a, b) => a - b),
       interval.end,
     ]),
   ];
   // Bracket a crossing within a quarter of a picture without losing the midpoint.
-  const step: number = AutoMovieGeometryMotionSampling.FRAME_STEP / 4;
+  const frameStep: number = AutoMovieGeometryMotionSampling.FRAME_STEP;
+  const step: number = frameStep / 4;
+  const halfStep: number = step / 2;
+  const quarterStep: number = step / 4;
+  const pairCount: number = pairs.length;
   const pairSeconds: number[][] = pairs.map(() => []);
   const pairDistances: number[][] = pairs.map(() => []);
-  const nextTime: Float64Array = new Float64Array(pairs.length);
-  const uncertifiedStart: Float64Array = new Float64Array(pairs.length);
-  const uncertifiedDist: Float64Array = new Float64Array(pairs.length);
-  const uncertifiedSpeed: Float64Array = new Float64Array(pairs.length);
-  const hasUncertified: Uint8Array = new Uint8Array(pairs.length);
-  const hasBreach: Uint8Array = new Uint8Array(pairs.length);
-  const uncertifiedGrazing: Uint8Array = new Uint8Array(pairs.length);
-  const pairBisectBudget: Int32Array = new Int32Array(pairs.length).fill(
+  const uncertifiedStart: Float64Array = new Float64Array(pairCount);
+  const uncertifiedDist: Float64Array = new Float64Array(pairCount);
+  const uncertifiedSpeed: Float64Array = new Float64Array(pairCount);
+  const hasUncertified: Uint8Array = new Uint8Array(pairCount);
+  const hasBreach: Uint8Array = new Uint8Array(pairCount);
+  const uncertifiedGrazing: Uint8Array = new Uint8Array(pairCount);
+  const pairBisectBudget: Int32Array = new Int32Array(pairCount).fill(
     MAX_PAIR_BISECT_EVALS,
   );
+  // Track the furthest timestamp already sampled per pair so border endpoints
+  // are never re-evaluated after bisection appends earlier midpoints.
+  const maxSampleTime: Float64Array = new Float64Array(pairCount).fill(-Infinity);
+  const maxSampleDist: Float64Array = new Float64Array(pairCount);
+  // Per-pair abort flag for the current batched bisection pass.
+  const stoppedVerify: Uint8Array = new Uint8Array(pairCount);
+
+  // Compact deterministic min-heap keyed by `(time, pair)` for due pairs in `[from, to)`.
+  const heapPairs: Int32Array = new Int32Array(pairCount);
+  const heapTimes: Float64Array = new Float64Array(pairCount);
+  let heapSize: number = 0;
+
+  const pushDue = (pairIndex: number, time: number): void => {
+    let idx: number = heapSize++;
+    while (idx > 0) {
+      const parent: number = (idx - 1) >>> 1;
+      const parentTime: number = heapTimes[parent]!;
+      const parentPair: number = heapPairs[parent]!;
+      if (parentTime < time || (parentTime === time && parentPair < pairIndex))
+        break;
+      heapTimes[idx] = parentTime;
+      heapPairs[idx] = parentPair;
+      idx = parent;
+    }
+    heapTimes[idx] = time;
+    heapPairs[idx] = pairIndex;
+  };
+
+  const popDue = (): number => {
+    const top: number = heapPairs[0]!;
+    const lastIdx: number = --heapSize;
+    if (lastIdx > 0) {
+      const lastTime: number = heapTimes[lastIdx]!;
+      const lastPair: number = heapPairs[lastIdx]!;
+      let idx: number = 0;
+      const half: number = lastIdx >>> 1;
+      while (idx < half) {
+        let child: number = (idx << 1) + 1;
+        const right: number = child + 1;
+        let childTime: number = heapTimes[child]!;
+        let childPair: number = heapPairs[child]!;
+        if (right < lastIdx) {
+          const rightTime: number = heapTimes[right]!;
+          const rightPair: number = heapPairs[right]!;
+          if (
+            rightTime < childTime ||
+            (rightTime === childTime && rightPair < childPair)
+          ) {
+            child = right;
+            childTime = rightTime;
+            childPair = rightPair;
+          }
+        }
+        if (lastTime < childTime || (lastTime === childTime && lastPair < childPair))
+          break;
+        heapTimes[idx] = childTime;
+        heapPairs[idx] = childPair;
+        idx = child;
+      }
+      heapTimes[idx] = lastTime;
+      heapPairs[idx] = lastPair;
+    }
+    return top;
+  };
 
   /** First exact global film frame strictly after `t`, immune to binary64 `t / frameStep` rounding. */
-  const nextFilmFrame = (t: number, frameStep: number): number => {
-    let k: number = Math.floor(t / frameStep);
-    while (k * frameStep <= t) ++k;
-    return k * frameStep;
+  const nextFilmFrame = (t: number, size: number): number => {
+    let k: number = Math.floor(t / size);
+    while (k * size <= t) ++k;
+    return k * size;
   };
 
   const evalDue = (second: number, due: readonly number[]): (number | null)[] => {
@@ -119,6 +190,8 @@ export function samplePlaced(
       const secs: number[] = pairSeconds[p]!;
       if (secs.length > 0 && secs[secs.length - 1] === second) {
         dists[n] = pairDistances[p]![secs.length - 1]!;
+      } else if (maxSampleTime[p] === second) {
+        dists[n] = maxSampleDist[p]!;
       } else {
         fresh.push(p);
         freshSlots.push(n);
@@ -140,8 +213,14 @@ export function samplePlaced(
       const one = read.value[n];
       const dist: number | null = one !== null ? one.distance : null;
       dists[freshSlots[n]!] = dist;
-      if (dist !== null && dist < pairs[p]!.law.gap - pairs[p]!.law.slack)
-        hasBreach[p] = 1;
+      if (dist !== null) {
+        if (dist < pairs[p]!.law.gap - pairs[p]!.law.slack)
+          hasBreach[p] = 1;
+        if (second > maxSampleTime[p]!) {
+          maxSampleTime[p] = second;
+          maxSampleDist[p] = dist;
+        }
+      }
       pairSeconds[p]!.push(second);
       pairDistances[p]!.push(dist ?? 0);
     }
@@ -149,79 +228,222 @@ export function samplePlaced(
   };
 
   /**
-   * Bisect an uncertified grazing sub-interval `[a, b]` against `breach = law.gap - law.slack`
-   * until every sub-span is Lipschitz-certified clear, finds a breach, or hits depth / per-pair budget.
-   * Returns `true` when bisection stopped early due to budget/depth exhaustion or a physics read fault.
+   * Verify a batch of uncertified grazing spans `[a, b]` against `breach = law.gap - law.slack`
+   * using a min-heap ordered by `(mid, pair)`. Ordering by `mid` ascending performs left-first
+   * depth descent per pair (stopping early on depth/budget exhaustion) while lockstep-batching
+   * all pairs sharing the same midpoint into one `place()` + narrowphase read.
    */
-  const verifyInterval = (
-    p: number,
-    a: number,
-    distA: number,
-    b: number,
-    distB: number,
-    breach: number,
-    speedSum: number,
-    depth: number,
-  ): boolean => {
-    if (missing[p] !== null) return true;
-    if (distA < breach || distB < breach) return false;
-    // Exact Lipschitz lower bound on [a, b]: dist(tau) >= 0.5 * (distA + distB - speedSum * (b - a)).
-    if (distA + distB - speedSum * (b - a) >= 2 * breach) return false;
-    const mid: number = a + (b - a) / 2;
-    if (
-      depth >= MAX_BISECT_DEPTH ||
-      pairBisectBudget[p]! <= 0 ||
-      !(mid > a && mid < b)
-    ) {
-      uncertifiedGrazing[p] = 1;
-      return true;
+  const verifyBatched = (initial: readonly IVerifySpan[]): void => {
+    if (initial.length === 0) return;
+    const vHeap: IVerifySpan[] = [];
+    const pushVerify = (span: IVerifySpan): void => {
+      let idx: number = vHeap.length;
+      vHeap.push(span);
+      while (idx > 0) {
+        const parent: number = (idx - 1) >>> 1;
+        const pSpan: IVerifySpan = vHeap[parent]!;
+        if (
+          pSpan.mid < span.mid ||
+          (pSpan.mid === span.mid && pSpan.p < span.p)
+        )
+          break;
+        vHeap[idx] = pSpan;
+        idx = parent;
+      }
+      vHeap[idx] = span;
+    };
+    const popVerify = (): IVerifySpan => {
+      const top: IVerifySpan = vHeap[0]!;
+      const last: IVerifySpan = vHeap.pop()!;
+      const len: number = vHeap.length;
+      if (len > 0) {
+        let idx: number = 0;
+        const half: number = len >>> 1;
+        while (idx < half) {
+          let child: number = (idx << 1) + 1;
+          const right: number = child + 1;
+          let cSpan: IVerifySpan = vHeap[child]!;
+          if (right < len) {
+            const rSpan: IVerifySpan = vHeap[right]!;
+            if (
+              rSpan.mid < cSpan.mid ||
+              (rSpan.mid === cSpan.mid && rSpan.p < cSpan.p)
+            ) {
+              child = right;
+              cSpan = rSpan;
+            }
+          }
+          if (
+            last.mid < cSpan.mid ||
+            (last.mid === cSpan.mid && last.p < cSpan.p)
+          )
+            break;
+          vHeap[idx] = cSpan;
+          idx = child;
+        }
+        vHeap[idx] = last;
+      }
+      return top;
+    };
+    const enqueueSpan = (
+      p: number,
+      a: number,
+      distA: number,
+      b: number,
+      distB: number,
+      breach: number,
+      speedSum: number,
+      depth: number,
+    ): void => {
+      if (stoppedVerify[p] === 1 || missing[p] !== null) return;
+      if (distA < breach || distB < breach) return;
+      // Exact Lipschitz lower bound on [a, b]: dist(tau) >= 0.5 * (distA + distB - speedSum * (b - a)).
+      if (distA + distB - speedSum * (b - a) >= 2 * breach) return;
+      const mid: number = a + (b - a) / 2;
+      if (depth >= MAX_BISECT_DEPTH || !(mid > a && mid < b)) {
+        uncertifiedGrazing[p] = 1;
+        stoppedVerify[p] = 1;
+        return;
+      }
+      pushVerify({ p, a, distA, b, distB, breach, speedSum, depth, mid });
+    };
+
+    for (let i: number = 0; i < initial.length; ++i) {
+      const span: IVerifySpan = initial[i]!;
+      stoppedVerify[span.p] = 0;
+      enqueueSpan(
+        span.p,
+        span.a,
+        span.distA,
+        span.b,
+        span.distB,
+        span.breach,
+        span.speedSum,
+        span.depth,
+      );
     }
-    pairBisectBudget[p] = pairBisectBudget[p]! - 1;
-    const [distMid] = evalDue(mid, [p]);
-    if (missing[p] !== null || distMid === null) return true;
-    if (distMid < breach) return false;
-    if (
-      verifyInterval(p, a, distA, mid, distMid, breach, speedSum, depth + 1)
-    )
-      return true;
-    return verifyInterval(
-      p,
-      mid,
-      distMid,
-      b,
-      distB,
-      breach,
-      speedSum,
-      depth + 1,
-    );
+
+    const batch: IVerifySpan[] = [];
+    const activeSpans: IVerifySpan[] = [];
+    const evalPairs: number[] = [];
+    while (vHeap.length > 0) {
+      const mid: number = vHeap[0]!.mid;
+      batch.length = 0;
+      while (vHeap.length > 0 && vHeap[0]!.mid === mid)
+        batch.push(popVerify());
+      activeSpans.length = 0;
+      evalPairs.length = 0;
+      for (let i: number = 0; i < batch.length; ++i) {
+        const span: IVerifySpan = batch[i]!;
+        const p: number = span.p;
+        if (stoppedVerify[p] === 1 || missing[p] !== null) continue;
+        if (pairBisectBudget[p]! <= 0) {
+          uncertifiedGrazing[p] = 1;
+          stoppedVerify[p] = 1;
+          continue;
+        }
+        pairBisectBudget[p] = pairBisectBudget[p]! - 1;
+        activeSpans.push(span);
+        evalPairs.push(p);
+      }
+      if (evalPairs.length === 0) continue;
+      const dists: (number | null)[] = evalDue(mid, evalPairs);
+      for (let i: number = 0; i < activeSpans.length; ++i) {
+        const span: IVerifySpan = activeSpans[i]!;
+        const p: number = span.p;
+        const distMid: number | null = dists[i] ?? null;
+        if (missing[p] !== null || distMid === null) {
+          stoppedVerify[p] = 1;
+          continue;
+        }
+        if (distMid < span.breach) continue;
+        enqueueSpan(
+          p,
+          span.a,
+          span.distA,
+          mid,
+          distMid,
+          span.breach,
+          span.speedSum,
+          span.depth + 1,
+        );
+        if (stoppedVerify[p] === 0)
+          enqueueSpan(
+            p,
+            mid,
+            distMid,
+            span.b,
+            span.distB,
+            span.breach,
+            span.speedSum,
+            span.depth + 1,
+          );
+      }
+    }
+    for (let i: number = 0; i < initial.length; ++i)
+      stoppedVerify[initial[i]!.p] = 0;
   };
+
+  const due: number[] = [];
+  const pendingVerify: IVerifySpan[] = [];
+  const tailUncertified: number[] = [];
 
   for (let b: number = 0; b < borders.length - 1; ++b) {
     const from: number = borders[b]!;
     const to: number = borders[b + 1]!;
     const middle: number = from + (to - from) / 2;
-    for (let p: number = 0; p < pairs.length; ++p) {
-      nextTime[p] = missing[p] === null ? from : to;
+    heapSize = 0;
+    tailUncertified.length = 0;
+    for (let p: number = 0; p < pairCount; ++p) {
       hasUncertified[p] = 0;
-    }
-    for (;;) {
-      let t: number = Infinity;
-      for (let p: number = 0; p < pairs.length; ++p) {
-        if (missing[p] !== null) continue;
-        const candidate: number = nextTime[p]!;
-        if (candidate < to && candidate < t) t = candidate;
+      if (missing[p] === null) {
+        // Ascending pair order at identical timestamp `from` already satisfies the min-heap invariant.
+        heapPairs[heapSize] = p;
+        heapTimes[heapSize] = from;
+        ++heapSize;
       }
-      if (!(t < to)) break;
-      const due: number[] = [];
-      for (let p: number = 0; p < pairs.length; ++p)
-        if (missing[p] === null && nextTime[p]! <= t) due.push(p);
-      if (due.length === 0) break;
+    }
+    while (heapSize > 0 && heapTimes[0]! < to) {
+      const t: number = heapTimes[0]!;
+      due.length = 0;
+      while (heapSize > 0 && heapTimes[0]! <= t) {
+        const p: number = popDue();
+        if (missing[p] === null) due.push(p);
+      }
+      if (due.length === 0) continue;
       const dists: (number | null)[] = evalDue(t, due);
       const until: number = t < middle ? middle : to;
+
+      // Batch-verify all grazing spans that just ended at `t` before scheduling the next step.
+      pendingVerify.length = 0;
       for (let n: number = 0; n < due.length; ++n) {
         const p: number = due[n]!;
         if (missing[p] !== null) {
-          nextTime[p] = to;
+          hasUncertified[p] = 0;
+          continue;
+        }
+        const dist: number | null = dists[n] ?? null;
+        if (hasUncertified[p] === 1 && dist !== null) {
+          hasUncertified[p] = 0;
+          const breach: number = pairs[p]!.law.gap - pairs[p]!.law.slack;
+          pendingVerify.push({
+            p,
+            a: uncertifiedStart[p]!,
+            distA: uncertifiedDist[p]!,
+            b: t,
+            distB: dist,
+            breach,
+            speedSum: uncertifiedSpeed[p]!,
+            depth: 0,
+            mid: 0,
+          });
+        }
+      }
+      if (pendingVerify.length > 0) verifyBatched(pendingVerify);
+
+      for (let n: number = 0; n < due.length; ++n) {
+        const p: number = due[n]!;
+        if (missing[p] !== null) {
           hasUncertified[p] = 0;
           continue;
         }
@@ -230,43 +452,25 @@ export function samplePlaced(
         const lawGap: number = pairs[p]!.law.gap;
         const slack: number = pairs[p]!.law.slack;
         const breach: number = lawGap - slack;
-        if (hasUncertified[p] === 1 && dist !== null) {
-          hasUncertified[p] = 0;
-          verifyInterval(
-            p,
-            uncertifiedStart[p]!,
-            uncertifiedDist[p]!,
-            t,
-            dist,
-            breach,
-            uncertifiedSpeed[p]!,
-            0,
-          );
-          if (missing[p] !== null) {
-            nextTime[p] = to;
-            continue;
-          }
-        }
         let safeDt: number = until - t;
         let speedForCert: number = 0;
         let exactCandidate: number | null = null;
         if (dist === null) {
-          safeDt = Math.min(safeDt, AutoMovieGeometryMotionSampling.FRAME_STEP);
+          safeDt = Math.min(safeDt, frameStep);
         } else if (dist < breach) {
           // Already violating law.gap - slack: bracket at quarter-frame step without skipping global film frames.
-          const frameStep: number = AutoMovieGeometryMotionSampling.FRAME_STEP;
           const nextFrame: number = nextFilmFrame(t, frameStep);
           if (nextFrame > t && nextFrame < until && nextFrame - t <= step)
             exactCandidate = nextFrame;
           else safeDt = Math.min(safeDt, step);
         } else {
-          const speedSum: number = maxSpeed(pairs[p]!.a, t, to) + maxSpeed(pairs[p]!.b, t, to);
+          const speedSum: number =
+            maxSpeed(pairs[p]!.a, t, to) + maxSpeed(pairs[p]!.b, t, to);
           speedForCert = speedSum;
           if (speedSum <= 0) {
             // Stationary over [t, to]: certified clear all the way to `until`.
           } else if (!(speedSum < Infinity)) {
             // Unbounded speed: always hit exact global film frames (counted from t = 0) to match seenSeconds.
-            const frameStep: number = AutoMovieGeometryMotionSampling.FRAME_STEP;
             const nextFrame: number = nextFilmFrame(t, frameStep);
             const dtToFrame: number = nextFrame > t ? nextFrame - t : frameStep;
             if (dist > displayGap) {
@@ -280,7 +484,7 @@ export function samplePlaced(
           } else if (dist > lawGap && slack > 0) {
             // Certified conservative step proving dist(tau) >= law.gap - slack on [t, t + dt].
             const certified: number = (dist - breach) / speedSum;
-            if (certified < step / 4 && safeDt > certified) {
+            if (certified < quarterStep && safeDt > certified) {
               // Avoid Zeno micro-steps near grazing: probe one quarter-frame and bisect soundly.
               safeDt = Math.min(safeDt, step);
               hasUncertified[p] = 1;
@@ -307,11 +511,15 @@ export function samplePlaced(
           hasUncertified[p] === 0 &&
           speedForCert > 0 &&
           speedForCert < Infinity &&
-          safeDt >= step &&
+          safeDt >= quarterStep &&
           candidate < until
         ) {
-          // Snap conservatively down onto the shared quarter-frame grid so clear pairs batch on common timestamps.
-          const snapped: number = from + Math.floor((candidate - from) / step) * step;
+          // Snap conservatively down onto the coarsest fitting dyadic sub-grid (`step`, `step/2`, `step/4`)
+          // so clear pairs synchronize onto shared probe timestamps without violating Lipschitz soundness.
+          const snapGrid: number =
+            safeDt >= step ? step : safeDt >= halfStep ? halfStep : quarterStep;
+          const snapped: number =
+            from + Math.floor((candidate - from) / snapGrid) * snapGrid;
           if (snapped > t) candidate = snapped;
         }
         if (!(candidate > t)) {
@@ -328,41 +536,53 @@ export function samplePlaced(
           }
           candidate = t + step;
         }
-        nextTime[p] = candidate > t && candidate < until ? candidate : until;
+        const nextT: number = candidate > t && candidate < until ? candidate : until;
+        if (nextT < to) {
+          pushDue(p, nextT);
+        } else if (hasUncertified[p] === 1) {
+          tailUncertified.push(p);
+        }
       }
     }
     // Verify any uncertified tail step ending at `to` once `to` is sampled (or at span boundary).
-    const boundaryDue: number[] = [];
-    for (let p: number = 0; p < pairs.length; ++p)
-      if (missing[p] === null && hasUncertified[p] === 1) boundaryDue.push(p);
-    if (boundaryDue.length > 0) {
-      const dists: (number | null)[] = evalDue(to, boundaryDue);
-      for (let n: number = 0; n < boundaryDue.length; ++n) {
-        const p: number = boundaryDue[n]!;
-        hasUncertified[p] = 0;
-        const dist: number | null = dists[n] ?? null;
-        if (missing[p] === null && dist !== null) {
-          const breach: number = pairs[p]!.law.gap - pairs[p]!.law.slack;
-          verifyInterval(
-            p,
-            uncertifiedStart[p]!,
-            uncertifiedDist[p]!,
-            to,
-            dist,
-            breach,
-            uncertifiedSpeed[p]!,
-            0,
-          );
+    if (tailUncertified.length > 0) {
+      const boundaryDue: number[] = [];
+      for (let i: number = 0; i < tailUncertified.length; ++i) {
+        const p: number = tailUncertified[i]!;
+        if (missing[p] === null && hasUncertified[p] === 1)
+          boundaryDue.push(p);
+      }
+      if (boundaryDue.length > 0) {
+        if (boundaryDue.length > 1) boundaryDue.sort((a, c) => a - c);
+        const dists: (number | null)[] = evalDue(to, boundaryDue);
+        pendingVerify.length = 0;
+        for (let n: number = 0; n < boundaryDue.length; ++n) {
+          const p: number = boundaryDue[n]!;
+          hasUncertified[p] = 0;
+          const dist: number | null = dists[n] ?? null;
+          if (missing[p] === null && dist !== null) {
+            const breach: number = pairs[p]!.law.gap - pairs[p]!.law.slack;
+            pendingVerify.push({
+              p,
+              a: uncertifiedStart[p]!,
+              distA: uncertifiedDist[p]!,
+              b: to,
+              distB: dist,
+              breach,
+              speedSum: uncertifiedSpeed[p]!,
+              depth: 0,
+              mid: 0,
+            });
+          }
         }
+        if (pendingVerify.length > 0) verifyBatched(pendingVerify);
       }
     }
   }
   const tailDue: number[] = [];
-  for (let p: number = 0; p < pairs.length; ++p) {
+  for (let p: number = 0; p < pairCount; ++p) {
     if (missing[p] !== null) continue;
-    const secs: number[] = pairSeconds[p]!;
-    if (secs.length === 0 || secs[secs.length - 1] !== interval.end)
-      tailDue.push(p);
+    if (maxSampleTime[p] !== interval.end) tailDue.push(p);
   }
   if (tailDue.length > 0) evalDue(interval.end, tailDue);
 
@@ -411,6 +631,19 @@ export function samplePlaced(
       distances: Float64Array.from(dists),
     };
   });
+}
+
+/** One uncertified grazing sub-interval queued in the equal-time bisection batch. */
+interface IVerifySpan {
+  readonly p: number;
+  readonly a: number;
+  readonly distA: number;
+  readonly b: number;
+  readonly distB: number;
+  readonly breach: number;
+  readonly speedSum: number;
+  readonly depth: number;
+  readonly mid: number;
 }
 
 /** Maximum bisection depth on an uncertified grazing span before reporting undecided. */
