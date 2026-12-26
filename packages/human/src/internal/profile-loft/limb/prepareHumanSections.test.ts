@@ -7,7 +7,11 @@ import { test } from "vitest";
 import { AutoMovieHumanModel, AutoMovieHumanParameters, type IAutoMovieHumanPartFactories } from "../../../index";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { sketchHumanSkin } from "../sketchHumanSkin";
+import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
+import { HUMAN_LEG_FORM } from "./HUMAN_LEG_FORM";
 import { HUMAN_SECTION_PARTS } from "./HUMAN_SECTION_PARTS";
 import { prepareHumanSections } from "./prepareHumanSections";
 
@@ -16,6 +20,52 @@ const REGIONS = [
   "palm", "thumb", "index", "middle", "ring", "pinky", "foot", "bigtoe", "indextoe",
   "middletoe", "ringtoe", "littletoe",
 ] as const;
+
+for (const person of ["smallWoman", "largeMan"] as const)
+  for (const [joint, digit, owner, shared] of [
+    ["lowerArm", "pinky", "arm", "leg"],
+    ["lowerLeg", "bigtoe", "leg", "arm"],
+  ] as const)
+    test(`a right ${joint} and ${digit} share the unchanged ${shared} drawing on ${person}`, () => {
+      const { params } = HUMAN_TEST_PEOPLE[person];
+      const measures = humanBodyAnatomyResolve(params);
+      const joints = humanCanonicalJointsOf(params);
+      const head = humanHeadAnatomyResolve(params, measures);
+      const reference = shared === "leg" ? HUMAN_LEG_FORM : HUMAN_ARM_FORM;
+      let reads = 0;
+      const forms = { [shared]: {
+        ...reference,
+        get stations() {
+          ++reads;
+          return reference.stations;
+        },
+      } };
+      const baseline = sketchHumanSkin(joints, measures, head, undefined, forms);
+      const single = reads;
+      assert.ok(single > 0);
+      reads = 0;
+      const sections = [joint, digit].map((region) =>
+        ({ region, side: "right", factory: "studio", revision: "a" }) as const);
+      const calls: string[] = [];
+      const { sketches } = sketchHumanSkin(joints, measures, head, undefined, forms, { sections }, {
+        sections: { studio: {
+          revision: "a",
+          prepare({ selection, side, stations }) {
+            calls.push(selection.region + "." + side);
+            return { stations: stations.map((row) => ({ ...row, front: row.front + 0.0125 })) };
+          },
+        } },
+      });
+      assert.deepEqual(calls, [joint + ".right", digit + ".right"]);
+      for (const name of [owner, digit, digit + "Nail"]) {
+        assert.ok(sketches[name] && sketches[name + ".right"]);
+        assert.notDeepEqual(sketches[name]!.rows, sketches[name + ".right"]!.rows);
+      }
+      assert.ok(sketches[shared]);
+      assert.equal(reads, single);
+      assert.deepEqual(sketches[shared], baseline.sketches[shared]);
+      assert.equal(sketches[shared + ".right"], sketches[shared]);
+    });
 
 test.each(["smallWoman", "largeMan"] as const)("section builders compose independent drawings once on %s", (name) => {
   const { params } = HUMAN_TEST_PEOPLE[name];

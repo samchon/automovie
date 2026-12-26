@@ -115,14 +115,23 @@ export function sketchHumanBody(
   const way: AutoMovieVector3Tuple[] = [...layHumanTrunkWay(hips!, neckRoot!), placeHumanNeckMiddle(neckRoot!, atlas!)];
   const trunkForm: IHumanLimbForm = adaptTrunkForm(baseTrunkForm, way, leftFoot![1], body);
   // Joints that match their reflection serve both sides.
-  const mirror: typeof joints | null = reflectHumanJoints(joints) ??
-    (rightForms || !matchHumanSides(fingers.left, fingers.right) ? joints : null);
+  const reflected = reflectHumanJoints(joints);
+  const independentFingers = !matchHumanSides(fingers.left, fingers.right);
+  const mirror = reflected ?? (rightForms || independentFingers ? joints : null);
   /** Each side with the notes on its limbs. */
   const sides = [joints, ...(mirror ? [mirror] : [])].map((own, index) => ({
-    own, told: [] as IAutoMovieConstructionDiagnostic[],
+    own,
     drawing: index ? rightForms ?? forms : forms,
     legJoints: at(["leftUpperLeg", "leftLowerLeg", "leftFoot"], own),
   }));
+  // An independent hand changes neither hip. A different foot does not
+  // change the arm. Keep both named drawings and their findings in order.
+  const other = rightForms ?? forms;
+  const first = [sides[0]!];
+  const upper = reflected || independentFingers || forms?.arm !== other?.arm ||
+    forms?.palm !== other?.palm || forms?.fingers !== other?.fingers ? sides : first;
+  const lower = reflected || forms?.leg !== other?.leg ||
+    forms?.foot !== other?.foot || forms?.toes !== other?.toes ? sides : first;
   const layHip = (fit: IHumanHipFit): {
     readonly hips: readonly IHip[];
     readonly trunkNotes: readonly IAutoMovieConstructionDiagnostic[];
@@ -133,7 +142,7 @@ export function sketchHumanBody(
     const bare: IHumanLimbTube = prepareHumanLimbTube(
       formHumanHip(trunkForm, fit), way, AHEAD, girths, noteHumanGirths(trunkNotes, "trunk"), undefined, true);
     const legNotes: IAutoMovieConstructionDiagnostic[][] = [];
-    const hips: readonly IHip[] = sides.map(({ legJoints, drawing }) => {
+    const hips: readonly IHip[] = lower.map(({ legJoints, drawing }) => {
       const ownLegNotes: IAutoMovieConstructionDiagnostic[] = [];
       legNotes.push(ownLegNotes);
       const legForm: IHumanLimbForm = adaptLegForm(drawing?.leg ?? HUMAN_LEG_FORM, legJoints, girths);
@@ -167,14 +176,14 @@ export function sketchHumanBody(
     },
     (drawn) => missHip("hipCircumference", body.hipCircumference, drawn),
   );
-  const arms: readonly IHumanLimbTube[] = sides.map(({ own, told, drawing }) => {
+  const armNotes: IAutoMovieConstructionDiagnostic[][] = upper.map(() => []);
+  const arms: readonly IHumanLimbTube[] = upper.map(({ own, drawing }, side) => {
     const armJoints: AutoMovieVector3Tuple[] = at(["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"], own);
     return prepareHumanLimbTube(adaptArmForm(drawing?.arm ?? HUMAN_ARM_FORM, armJoints, body),
-      armJoints, AHEAD, body, noteHumanGirths(told, "arm"), undefined, true);
+      armJoints, AHEAD, body, noteHumanGirths(armNotes[side]!, "arm"), undefined, true);
   });
   const laid: readonly IHip[] = acceptedHip.hips;
   notes.push(...acceptedHip.trunkNotes);
-  sides.forEach(({ told }, side) => told.push(...acceptedHip.legNotes[side]!));
   missHumanHip(body, hipSizes, missHip);
   const { acrossBackShoulderWidth: across } = body;
   // The bones hold the shoulder points apart, so the skin of the back can only tell of another width.
@@ -185,10 +194,15 @@ export function sketchHumanBody(
     if (Math.abs(drawn - across) > SHOULDERS.same)
       noteHumanGirths(notes, "trunk")("acrossBackShoulderWidth", trunkForm.swellings.acromion!.place, across, drawn);
   }
-  const limbs: readonly Readonly<Record<string, IHumanSkinSketch>>[] = sides.map(({ own, told, drawing }, side) => {
-    const [, leg]: IHip = laid[side]!;
+  const hands = upper.map(({ own, drawing }, side) => {
+    const told: IAutoMovieConstructionDiagnostic[] = [];
     const arm: IHumanLimbTube = arms[side]!;
     const { palm, digits } = sketchHumanHand(own, body, told, side ? fingers.right : fingers.left, drawing);
+    return { told, digits, arm: { ...drawArm(arm, palm, detail, step, palmStep), half: arm.girdle } };
+  });
+  const feet = lower.map(({ own, drawing }, side) => {
+    const told: IAutoMovieConstructionDiagnostic[] = [];
+    const [, leg]: IHip = laid[side]!;
     const ankleY: number = leg.frame(2).origin[1];
     const shank: number = Math.max(1, leg.frame(1).origin[1] - ankleY);
     // Scale the sub-ankle dive and band to the person's actual ankle height so the buried
@@ -211,12 +225,16 @@ export function sketchHumanBody(
       tipGirdle: body.ankleCircumference / (2 * Math.PI),
     };
     const { sole, parts } = sketchHumanFoot(own, body, ankle, told, drawing);
+    return { told, parts, leg: { ...drawLeg(leg, ankle, sole, detail, step), half: leg.girdle } };
+  });
+  const limbs = sides.map((_, side) => {
+    const a = upper.length === 1 ? 0 : side;
+    const b = lower.length === 1 ? 0 : side;
+    const hand = hands[a]!;
+    const foot = feet[b]!;
+    const told = [...armNotes[a]!, ...acceptedHip.legNotes[b]!, ...hand.told, ...foot.told];
     notes.push(...told.map((note) => (side ? { ...note, node: `${note.node}.right` } : note)));
-    return {
-      arm: { ...drawArm(arm, palm, detail, step, palmStep), half: arm.girdle },
-      leg: { ...drawLeg(leg, ankle, sole, detail, step), half: leg.girdle },
-      ...digits, ...parts,
-    };
+    return { arm: hand.arm, leg: foot.leg, ...hand.digits, ...foot.parts };
   });
   const neck: number = body.neckCircumference / (2 * Math.PI);
   const trunks: readonly IHumanLimbTube[] = laid.map(([trunk]) => trunk);
