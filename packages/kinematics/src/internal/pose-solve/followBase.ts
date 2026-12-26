@@ -1,14 +1,14 @@
-import { takeStaged } from "../staged-answers/takeStaged";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import type { ISolvedSteps } from "./ISolvedSteps";
+import { comparePoses } from "./comparePoses";
+import { isMet } from "./isMet";
 import { keepPosture } from "./keepPosture";
 import { leaveSaddle } from "./leaveSaddle";
 import { readState } from "./readState";
 import { rowError } from "./rowError";
 import { solveSteps } from "./solveSteps";
-import { stepRanks } from "./stepRanks";
 import { tryDirect } from "./tryDirect";
 
 /** Greatest way of a place in one part as a part of the reach, and greatest turn in radians. */
@@ -26,7 +26,8 @@ const RADIAN: number = Math.PI / 180;
  * the last one counts.
  *
  * A stretched chain that has to bend shows no way even to the first part. It leaves that pose along
- * the curve of what it misses, and the parts are counted again from there.
+ * the curve of what it misses, and the parts are counted again from there. Where nothing tells to which side it
+ * has to bend and one side leads to no pose, the other one is followed as well.
  *
  * All parts before the last share half of the rounds, and what they leave belongs to it.
  */
@@ -79,6 +80,8 @@ export function followBase(
   let state: IPoseState = start;
   let rounds: number = 0;
   let followed: boolean = false;
+  /** Whether what is left of the way is one part at most. */
+  let isNear: boolean = parts === 1;
   /** What is asked, with the joints counted whole once a part has shown that wishes for them contradict stronger ones. */
   let asked: IPoseProblem = problem;
   if (parts > 1) {
@@ -123,42 +126,40 @@ export function followBase(
         rounds += left.rounds;
         if (left.state !== null) {
           const next: ISolvedSteps = followBase(problem, left.state, limit - rounds);
-          return { ...next, rounds: rounds + next.rounds };
+          rounds += next.rounds;
+          const found: boolean = next.state.misses.every(({ most }, rank) => ranks[rank]!.phase > 2 || isMet(most));
+          if (found || left.even !== true || rounds >= limit) return { ...next, rounds };
+          // Nothing told the side, and behind this one there is no pose.
+          const back = leaveSaddle(problem, start, limit - rounds, true);
+          rounds += back.rounds;
+          if (back.state === null || rounds >= limit) return { ...next, rounds };
+          const other: ISolvedSteps = followBase(problem, back.state, limit - rounds);
+          return { ...(comparePoses(other.state, next.state, 0) ? other : next), rounds: rounds + other.rounds };
         }
       }
       if (rounds >= half) break;
-      let from: IPoseState = here;
-      if (asked === problem) {
-        // A part is short enough for its slopes to tell whether stronger wishes contradict those for joints.
-        // Told only by the pose in which the steps end, a leg has turned about its own length by then.
-        ++rounds;
-        const step = takeStaged(stepRanks(problem, here, 1, null), problem.findings);
-        if (step !== null) asked = keepPosture(problem, { rows: here.rows, misses: step.promised });
-        if (asked !== problem) from = readState(asked, state.pose, spared, true);
-      }
-      const left: number = half - rounds;
-      if (left <= 0) break;
-      const stepped: ISolvedSteps = solveSteps(asked, from, left, spared, asked !== problem);
+      // A part is short enough for its slopes to tell whether stronger wishes contradict those for joints.
+      const stepped: ISolvedSteps = solveSteps(asked, here, half - rounds, spared, asked !== problem, asked === problem);
+      asked = stepped.shared ?? asked;
       ({ state } = stepped);
       rounds += stepped.rounds;
       progress = nextProgress;
     }
+    isNear = 1 - progress <= 1.5 * minStep;
   }
 
-  /** Read a pose as the caller asks for it. */
-  const plain = (found: IPoseState): IPoseState =>
-    asked === problem ? found : readState(problem, found.pose, undefined, true);
   const last: IPoseState = readState(asked, state.pose, undefined, true);
   // Retry the direct solve only after a direct step succeeded. Otherwise
   // the same conflicting wishes can consume every round before ranks count.
   if (followed) {
     const { state: met, nearest, rounds: more } = tryDirect(asked, last, limit - rounds);
     rounds += more;
+    const shared: Pick<ISolvedSteps, "shared"> = asked === problem ? {} : { shared: asked };
     if (met !== null)
-      return { state: plain(met), rounds, stopped: "settled", eased: true };
+      return { state: met, rounds, stopped: "settled", eased: true, ...shared };
     if (nearest !== undefined)
-      return { state: plain(nearest), rounds, stopped: "rounds", eased: false, contradicts: true };
+      return { state: nearest, rounds, stopped: "rounds", eased: false, contradicts: true, ...shared };
   }
-  const stepped: ISolvedSteps = solveSteps(asked, last, limit - rounds, undefined, asked !== problem);
-  return { ...stepped, state: plain(stepped.state), rounds: rounds + stepped.rounds };
+  const stepped: ISolvedSteps = solveSteps(asked, last, limit - rounds, undefined, asked !== problem, isNear && asked === problem);
+  return { ...(asked === problem ? {} : { shared: asked }), ...stepped, rounds: rounds + stepped.rounds };
 }

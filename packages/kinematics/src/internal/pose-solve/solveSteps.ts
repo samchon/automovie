@@ -9,6 +9,7 @@ import { closeIn } from "./closeIn";
 import { compareMisses } from "./compareMisses";
 import { comparePoses } from "./comparePoses";
 import { isMet } from "./isMet";
+import { keepPosture } from "./keepPosture";
 import { movePose } from "./movePose";
 import { prepareSeries } from "./prepareSeries";
 import { readState } from "./readState";
@@ -30,6 +31,9 @@ import { stepRanks } from "./stepRanks";
  *
  * @param contradicts Whether the start meets the stronger wishes and what it misses contradicts
  *   them. No pose serves all of them then, so the order of the ranks judges from the first step.
+ * @param foresees Whether the way is so short, or the contradiction so sure, that a step within its greatest
+ *   length tells which wishes for joints the stronger ones contradict. Their joints count whole from that
+ *   step on. Told only by the pose in which the steps end, a leg has turned about its own length by then.
  * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): trust-region least-squares step control.
  * @reference [Momentum](https://github.com/facebookresearch/momentum): trust-region QR solver step acceptance.
  */
@@ -39,6 +43,7 @@ export function solveSteps(
   limit: number,
   spared?: ReadonlyMap<number, readonly number[]>,
   contradicts: boolean = false,
+  foresees: boolean = false,
 ): ISolvedSteps {
   const { freedoms, ranks, findings } = problem;
   const wishes: number = ranks.filter(({ phase }) => phase <= 2).length;
@@ -56,6 +61,8 @@ export function solveSteps(
   let rounds: number = 0;
   let stopped: ISolvedSteps["stopped"] = "rounds";
   let eased: boolean = false;
+  /** Whether a step is still to tell which wishes the stronger ones contradict. */
+  let isOpen: boolean = foresees;
   for (const gathered of contradicts ? [0] : [wishes, 0]) {
     let [best, now]: [IPoseState, IPoseState] = [answer, answer];
     let radius: number = 1;
@@ -90,6 +97,15 @@ export function solveSteps(
       if (asked === null)
         return { state: answer, rounds, stopped: "rounds", eased: false };
       const { promised } = asked;
+      // A step that its greatest length cuts misses wishes for that alone.
+      if (isOpen && largest(asked.step, "step") < TOUCHES * radius) {
+        isOpen = false;
+        const shared: IPoseProblem = keepPosture(problem, { rows: now.rows, misses: promised });
+        if (shared !== problem) {
+          const rest: ISolvedSteps = solveSteps(shared, readState(shared, now.pose, spared, true), limit - rounds, spared, true);
+          return { ...rest, rounds: rounds + rest.rounds, shared };
+        }
+      }
       const gains: boolean = compareMisses(promised, best.misses, gathered) > 0;
       const within: boolean = now.misses.every(({ most }) => isMet(most));
       const factor: number = series(within ? asked.step : null);

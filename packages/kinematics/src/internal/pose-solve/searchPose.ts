@@ -110,7 +110,7 @@ function findBeyond(problem: IPoseProblem, state: IPoseState): NonNullable<IPose
 
 /** Search the nearest pose to wishes that no pose can meet together. The ranks count from the first step. */
 function searchBeyond(problem: IPoseProblem, begun: IPoseState, spent: number): ISolvedSteps {
-  const solved: ISolvedSteps = solveSteps(problem, begun, problem.props.rounds - spent, undefined, true);
+  const solved: ISolvedSteps = solveSteps(problem, begun, problem.props.rounds - spent, undefined, true, true);
   return shareOut(problem, begun, { ...solved, rounds: spent + solved.rounds }, isPosed(problem));
 }
 
@@ -131,17 +131,27 @@ function isPosed({ freedoms }: IPoseProblem): boolean {
  * @param stated Whether the pose keeps to stated values.
  */
 function shareOut(problem: IPoseProblem, begun: IPoseState, found: ISolvedSteps, stated: boolean): ISolvedSteps {
+  const { rounds, stopped, eased } = found;
   const limit: number = problem.props.rounds;
-  const solved: ISolvedSteps = found;
+  const plain: IPoseState = found.shared === undefined ? found.state : readState(problem, found.state.pose, undefined, true);
   // Wishes that contradict each other are no lost way. The ranks share out what is left from there.
-  const shared: IPoseProblem = keepPosture(problem, solved.state);
-  if (shared === problem && solved.contradicts !== true) return searchOn(problem, begun, found, stated);
+  const kept: IPoseProblem = keepPosture(problem, plain);
+  if (kept === problem && found.contradicts !== true)
+    return searchOn(problem, begun, { state: plain, rounds, stopped, eased }, stated);
 
-  const read = (of: IPoseProblem, state: IPoseState): IPoseState =>
-    shared === problem ? state : readState(of, state.pose, undefined, true);
-  const parted: ISolvedSteps = solveSteps(shared, read(shared, solved.state), limit - found.rounds, undefined, true);
-  const ended: ISolvedSteps = searchOn(shared, begun, { ...parted, rounds: found.rounds + parted.rounds }, stated);
-  return { ...ended, state: read(problem, ended.state) };
+  const shared: IPoseProblem = kept === problem ? problem : found.shared ?? kept;
+  let parted: ISolvedSteps = found;
+  if (shared !== found.shared || found.contradicts === true) {
+    const from: IPoseState = shared === problem ? plain
+      : shared === found.shared ? found.state : readState(shared, plain.pose, undefined, true);
+    parted = solveSteps(shared, from, limit - rounds, undefined, true);
+    parted = { ...parted, rounds: rounds + parted.rounds };
+  }
+  const ended: ISolvedSteps = searchOn(shared, begun, parted, stated);
+  return {
+    state: shared === problem ? ended.state : readState(problem, ended.state.pose, undefined, true),
+    rounds: ended.rounds, stopped: ended.stopped, eased: ended.eased,
+  };
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseState } from "./IPoseState";
 
 /** What a search has found. */
@@ -20,4 +21,10 @@ export interface ISolvedSteps {
    * ranks have not shared out yet what is left. Absent, not.
    */
   readonly contradicts?: boolean;
+
+  /**
+   * The problem with the joints counted whole, where the first step has shown that stronger wishes contradict
+   * those for joints. The state is one of it then. Absent, what was asked is what was solved.
+   */
+  readonly shared?: IPoseProblem;
 }
