@@ -165,9 +165,7 @@ export function mirrorStatement(
     // An unknown name is reported where the names are resolved.
     const quiet: IReading = { ...reading, report: Reading.openReport() };
     const [number] = findStatements(quiet, entry, segments, id);
-    const relation: IReadingEntry | undefined = reading.entries.find(
-      (one: IReadingEntry): boolean => one.number === number,
-    );
+    const relation: IReadingEntry | undefined = reading.numbered[number ?? -1];
     return relation?.node.type === "relation" &&
       relation.symmetries.includes(symmetry) &&
       mirrorFrame(quiet, mirror, [], relation.node.a as PlainFrame).turned;

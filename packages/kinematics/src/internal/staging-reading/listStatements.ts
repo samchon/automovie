@@ -37,9 +37,6 @@ export function listStatements(
   },
 ): void {
   const { report, decisions } = reading;
-  let count: number = reading.entries.filter(
-    ({ number }): boolean => number >= 0,
-  ).length;
   walk(declared, place, around);
 
   function walk(
@@ -89,7 +86,7 @@ export function listStatements(
       inside: [],
       cycle: null,
       open: groups === null || ran === null,
-      number: holds ? -1 : count++,
+      number: holds ? -1 : reading.numbered.length,
       moment: node.type === "choice"
         ? addMoment(reading, address, "end")
         : node.type === "instant"
@@ -102,6 +99,7 @@ export function listStatements(
           : -1,
     };
     reading.entries.push(entry);
+    if (!holds) reading.numbered.push(entry);
     if (node.type === "manner") reading.manners.push(entry);
     checkId(entry);
     const inner: Omit<IReadingAround, "scope"> = { address, phase, symmetries };

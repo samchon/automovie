@@ -122,6 +122,7 @@ function runBoundMomentsTrie(count: number): {
     usedValues: new Set(),
     top: emptyScope,
     entries,
+    numbered: [],
     manners: [],
     moments,
     durations: [],
@@ -226,6 +227,7 @@ describe("boundMoments open-cycle trie complexity guard", (): void => {
           cycle: null,
         },
       ],
+      numbered: [],
       manners: [],
       moments,
       durations: [

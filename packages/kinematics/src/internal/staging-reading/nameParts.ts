@@ -158,9 +158,7 @@ export function nameParts(
     );
     statements.push(...found);
     if (statement.type === "manner") return;
-    const [node] = reading.entries.flatMap((one) => (one.number === found[0]
-      ? [one.node]
-      : []));
+    const node: IReadingEntry["node"] | undefined = reading.numbered[found[0] ?? -1]?.node;
     const fits: boolean = found.length === 1 &&
       node !== undefined &&
       (reader === "active" ? node.type !== "instant" : node.type === "relation");

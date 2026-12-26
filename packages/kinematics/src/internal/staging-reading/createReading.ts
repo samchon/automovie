@@ -34,6 +34,7 @@ export function createReading(
       pass: 0,
     },
     entries: [],
+    numbered: [],
     manners: [],
     durations: [],
     tracks: [],

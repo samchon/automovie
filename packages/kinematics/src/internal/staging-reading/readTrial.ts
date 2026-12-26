@@ -28,6 +28,7 @@ export function readTrial(
   const trial: IReading = {
     ...reading,
     entries: [...reading.entries],
+    numbered: [...reading.numbered],
     manners: [...reading.manners],
     moments: [...reading.moments],
     durations: [...reading.durations],

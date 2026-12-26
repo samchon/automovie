@@ -19,7 +19,7 @@ export function findStatements(
   )?.entry;
   if (found === undefined) return [];
   if (found.number >= 0) return [found.number];
-  return reading.entries.filter((one: IReadingEntry): boolean => one.number >= 0 && isWithin(one, found)).map(
+  return reading.numbered.filter((one: IReadingEntry): boolean => isWithin(one, found)).map(
     ({ number }): number => number,
   );
 }

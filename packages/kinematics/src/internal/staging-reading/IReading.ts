@@ -44,6 +44,9 @@ export interface IReading {
   /** All occurrences in the order of the text and then by pass. */
   readonly entries: IReadingEntry[];
 
+  /** Those of them that have a number, each at its own. */
+  readonly numbered: IReadingEntry[];
+
   /** Those of them that are manners, because most statements ask for these alone. */
   readonly manners: IReadingEntry[];
 
