@@ -1,6 +1,7 @@
 import type {
   IAutoMovieResolvedSpan,
   IAutoMovieStagingReportRound,
+  IAutoMovieTolerance,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
@@ -28,6 +29,7 @@ import { uniteSpans } from "./uniteSpans";
  * @param ids The bodies of the staging by their numbers.
  * @param known Larger spans that earlier rounds have found.
  * @param targets Declared poses that can coincide with a worst second.
+ * @param tolerance What a place and a turn may miss, which tells how finely a time is divided.
  */
 export function planSpans(
   works: readonly ISpanWork[],
@@ -37,6 +39,7 @@ export function planSpans(
   ids: readonly string[],
   known: readonly IAutoMovieResolvedSpan[] = [],
   targets: readonly Pick<ITarget, "second" | "statements">[] = [],
+  tolerance?: Pick<IAutoMovieTolerance, "distance" | "angle">,
 ): IPlan {
   const older: readonly IAutoMovieResolvedSpan[] = works.map(
     ({ span }) => span,
@@ -102,6 +105,7 @@ export function planSpans(
         work,
         Array.from(found.get(work) ?? [], (number) => violations[number]!),
         ids,
+        tolerance,
       ));
       continue;
     }

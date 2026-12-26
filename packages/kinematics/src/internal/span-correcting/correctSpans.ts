@@ -76,6 +76,7 @@ export function correctSpans(
       ids,
       known,
       targets,
+      timed.staging.staging.tolerance,
     );
     const end = (): IAutoMovieStagingResult<ICorrected> => {
       works.forEach(({ findings }) =>

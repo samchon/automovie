@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedSpan,
   IAutoMovieStagingReportRound,
+  IAutoMovieTolerance,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
@@ -10,6 +11,7 @@ import { straysAcross } from "../least-work/straysAcross";
 import { isRateLimit } from "../schedule-setting/isRateLimit";
 import { needsTime } from "../schedule-setting/needsTime";
 import type { ISpanWork } from "./ISpanWork";
+import { countPieces } from "./countPieces";
 import { isUnborne } from "./isUnborne";
 
 type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
@@ -34,18 +36,22 @@ const ROOM: number = 1 / 4;
  * seconds have to leave it the same room. It ends, because each bend is taken once.
  *
  * Each time gets one second at a check, whatever is missed in it. Another miss there is seen by the
- * next check, if that second has not taken it away.
+ * next check, if that second has not taken it away. Only a miss that spreads over all of a time like the
+ * error of a cubic tells at once into how many equal pieces it has to be divided. They count as the
+ * divisions that would give as many.
  *
  * Solving the same pose again adds nothing. A rate at that second depends on the cubic beside
  * it, as does the acceleration that the supports must bear. Divide that time when no miss
  * inside it already names a second.
  *
  * @param ids The bodies of the staging by their numbers.
+ * @param tolerance What a place and a turn may miss. Absent, every time is divided in two.
  */
 export function halveSpan(
   work: ISpanWork,
   violations: readonly IViolation[],
   ids: readonly string[],
+  tolerance?: Pick<IAutoMovieTolerance, "distance" | "angle">,
 ): IHalving {
   // Mostly the first and the last solve stand at the ends themselves.
   const solved: readonly number[] = [
@@ -59,9 +65,10 @@ export function halveSpan(
     number,
     {
       readonly gap: IAutoMovieMotionInterval;
-      readonly second: number;
+      readonly seconds: readonly number[];
       readonly beside: boolean;
-      readonly isBend: boolean;
+      /** How many of the divisions it uses up. A bend uses none. */
+      readonly halvings: number;
     }
   > = new Map();
   const ended: IAutoMovieStagingReportRound[] = [];
@@ -101,16 +108,25 @@ export function halveSpan(
     ) jointLimited = true;
     const beside: boolean = around === null;
     const existing = chosen.get(start);
-    if (existing !== undefined && (!existing.beside || beside)) continue;
-    chosen.set(start, { gap, second, beside, isBend: bend !== null });
+    const pieces: number = bend !== null || beside || tolerance === undefined
+      ? 2
+      : Math.min(countPieces(violation, gap, tolerance), 1 << (HALVINGS - divided));
+    // Of misses that name one second the first one counts, and before it one that asks for more pieces.
+    if (
+      existing !== undefined && (!existing.beside || beside) &&
+      (existing.halvings === 0 || pieces <= existing.seconds.length + 1)
+    ) continue;
+    chosen.set(start, {
+      gap,
+      seconds: pieces === 2 ? [second] : Array.from({ length: pieces - 1 }, (_, index) => start + ((index + 1) * (end - start)) / pieces),
+      beside,
+      halvings: bend !== null ? 0 : pieces > 4 ? 3 : pieces > 2 ? 2 : 1,
+    });
   }
   const halved: readonly IAutoMovieMotionInterval[] = [...chosen.values()].flatMap(
-    ({ gap, isBend }) => (isBend ? [] : [gap]),
+    ({ gap, halvings }) => Array.from({ length: halvings }, () => gap),
   );
-  const seconds: readonly number[] = Array.from(
-    chosen.values(),
-    ({ second }) => second,
-  );
+  const seconds: readonly number[] = [...chosen.values()].flatMap((one) => one.seconds);
   return {
     work: seconds.length === 0
       ? work
