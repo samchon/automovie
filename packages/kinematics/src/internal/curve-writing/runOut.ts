@@ -30,6 +30,7 @@ import { standCurve } from "./standCurve";
  *
  * @param finished The finished movement in the numbers of the leg.
  * @param bodies Numbers of the bodies that begin in it.
+ * @param below The resumed coordinates with additions, before corrections.
  * @returns Further corrections, each from the second on.
  */
 export function runOut(
@@ -37,6 +38,7 @@ export function runOut(
   { corrections, raised, pieces }: Pick<IMovement, "corrections" | "raised" | "pieces">,
   bodies: ReadonlySet<number>,
   second: number,
+  below: readonly IAutoMovieResolvedPieces[],
 ): readonly IAutoMovieResolvedPieces[] {
   const { staging, reads, schedule } = timed;
   const sections: readonly IRootSection[] = rootSections(timed, true);
@@ -65,19 +67,19 @@ export function runOut(
     );
     const none: readonly null[] = rig.coordinates.map(() => null);
 
-    const joints: readonly (IAutoMovieStagedCurve | null)[] = rig.coordinates.map(
-      (_, coordinate) =>
-        fadeCurve(
-          "scalar",
-          sumOf(
-            1,
-            ended.map((one) => one.coordinates[coordinate]!),
-            second,
-          ),
-          second,
-          until,
-        ),
-    );
+    // A range stop can change both the value and speed inside a solved piece.
+    // Only the difference between the played left side and the new base runs out.
+    const resumed = below.find((one) => one.body === body);
+    const joints: readonly (IAutoMovieStagedCurve | null)[] = rig.coordinates.map((_, coordinate) => {
+      if (!ended.some((one) => one.coordinates[coordinate] !== null)) return null;
+      const before: IMoving = jointAt(last, coordinate, second, "left");
+      if (resumed !== undefined) {
+        const after: IMoving = jointAt(resumed, coordinate, second, "right");
+        before.values[0]! -= after.values[0]!;
+        before.rates[0]! -= after.rates[0]!;
+      }
+      return fadeCurve("scalar", before, second, until);
+    });
     if (joints.some((one) => one !== null))
       added.push({
         body, interval: { start: second, end: until }, holder: last.holder, place: null, attitude: null,
@@ -189,6 +191,21 @@ export function runOut(
 interface IMoving {
   readonly values: Float64Array;
   readonly rates: Float64Array;
+}
+
+/** Read a joint on one side of a decision, including a constant held without a curve. */
+function jointAt(
+  piece: IAutoMovieResolvedPieces,
+  coordinate: number,
+  second: number,
+  side: "left" | "right",
+): IMoving {
+  const curve: IAutoMovieStagedCurve | null = piece.coordinates[coordinate]!;
+  const values: Float64Array = Float64Array.of(piece.still[coordinate]!);
+  const rates: Float64Array = new Float64Array(1);
+  if (curve !== null)
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, values, rates, 0);
+  return { values, rates };
 }
 
 /** What some corrections add together at the second at which they end. */
