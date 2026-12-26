@@ -2,6 +2,7 @@ import type { IAutoMovieResolvedPose, IAutoMovieRig } from "@automovie/interface
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { LASTING } from "../test/LASTING";
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
@@ -137,12 +138,14 @@ describe("rateRows missed-row exclusion", (): void => {
           of: { type: "body", body: "arm", frame: "tip" },
           hold: { y: 1.1, z: 0.2 },
           rank: 10,
+          when: LASTING,
         }),
         wishFrame({
           id: "impossible-tip-x",
           of: { type: "body", body: "arm", frame: "tip" },
           hold: { z: 1.9 },
           rank: 20,
+          when: LASTING,
         }),
       ],
     });

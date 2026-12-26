@@ -22,6 +22,9 @@ export interface IRateRow {
    */
   readonly sharpness: number;
 
+  /** Number of the statement that asks for a place, or -1 for anything else. */
+  readonly statement: number;
+
   /** What stands behind both bounds, or `null` where nothing has a name. */
   readonly behind: readonly [least: IAutoMovieStagingOpponent | null, most: IAutoMovieStagingOpponent | null];
 

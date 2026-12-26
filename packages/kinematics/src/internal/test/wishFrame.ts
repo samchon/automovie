@@ -3,8 +3,8 @@ import type { IAutoMovieDirection, IAutoMovieDirections, IAutoMovieFrameReferenc
 
 
 /**
- * A wish at the instant `start` that one frame stands in another one as told. A number holds
- * a direction there, and every direction that is not named is open.
+ * A wish at the instant `start`, or as long as is told, that one frame stands in another one as told.
+ * A number holds a direction there, and every direction that is not named is open.
  */
 export function wishFrame({ id, around = { type: "world" }, of, hold, speed, ...more }: wishFrame.IProps): IAutoMovieStagingGoal {
   const directions: IAutoMovieDirections = Object.fromEntries(Reading.DIRECTION_NAMES.map((name): [string, IAutoMovieDirection] => {
@@ -18,7 +18,7 @@ export function wishFrame({ id, around = { type: "world" }, of, hold, speed, ...
 }
 export namespace wishFrame {
   /** What is wished. */
-  export interface IProps extends Pick<IAutoMovieStagingGoal, "id" | "rank" | "weight"> {
+  export interface IProps extends Pick<IAutoMovieStagingGoal, "id" | "rank" | "weight">, Partial<Pick<IAutoMovieStagingGoal, "when">> {
     /** The frame in which it is told. Absent, the world. */
     readonly around?: IAutoMovieFrameReference;
 

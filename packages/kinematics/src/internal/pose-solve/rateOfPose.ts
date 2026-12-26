@@ -7,6 +7,8 @@ import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseState } from "./IPoseState";
 import type { IRateRow } from "./IRateRow";
 import { answerSpeeds } from "./answerSpeeds";
+import { asksPlaceAlone } from "./asksPlaceAlone";
+import { onlyArrives } from "./onlyArrives";
 import { prepareBalance } from "./prepareBalance";
 import { rankRates } from "./rankRates";
 import { ratePose } from "./ratePose";
@@ -52,7 +54,7 @@ export function rateOfPose(
         ? { ...one, velocity: null, rates: null }
         : one),
     );
-    return { pose: { bodies: still }, answers: [], settled: true };
+    return { pose: { bodies: still }, answers: [], settled: true, yields: [] };
   }
 
   const near: Float64Array = Float64Array.from(
@@ -74,7 +76,9 @@ export function rateOfPose(
 
   // A curve that passes the end of a range with one rate only touches it, so it has the rate 0 there.
   // What the greatest speed leaves from a neighbour is no end of a range and does not count.
-  const { rows, atLeast, atMost } = hold;
+  const { atLeast, atMost } = hold;
+  const rows = hold.rows.filter(({ row }) => row === null || (row.drift !== null && !asksPlaceAlone(problem, row, speeds)));
+  const inward: 1 | -1 = onlyArrives(props) ? -1 : 1;
   const touched = (unknown: number, most: boolean): boolean => {
     const { body, coordinate } = freedoms[unknown]!;
     return (most ? atMost : atLeast)[unknown] === 1 && coordinate >= 0 && props.passing?.includes(bodies[body]!.body) === true
@@ -87,9 +91,7 @@ export function rateOfPose(
     unknown: number,
   ): number =>
     (side !== 0 ? side : touched(unknown, true) ? 1 : touched(unknown, false) || isLocked(unknown) ? -1 : 0));
-  const kept = rows.filter(
-    ({ presses, row }) => presses && row?.drift !== null,
-  );
+  const kept = rows.filter(({ presses }) => presses);
   const asked: readonly (readonly IRateRow[])[] = rateRows(
     problem,
     state,
@@ -111,7 +113,7 @@ export function rateOfPose(
     centre: Float64Array,
     wanted: readonly (readonly IRateRow[])[],
     direct: boolean,
-  ): readonly [Float64Array, boolean] => {
+  ): readonly [rates: Float64Array, settled: boolean, yields: readonly number[]] => {
     if (direct) {
       const free: Uint8Array = Uint8Array.from(
         pressed,
@@ -136,7 +138,7 @@ export function rateOfPose(
         rate: number,
         unknown: number,
       ): boolean => (atLeast[unknown] === 1 && rate < -STILL) || (atMost[unknown] === 1 && rate > STILL))
-        || rows.some(({ presses, row, change, side }): boolean => !presses && row?.drift !== null && side * (along(change, rates) - (row === null ? 0 : row.rate - row.drift!)) > STILL);
+        || rows.some(({ presses, row, change, side }): boolean => !presses && (row === null ? 1 : inward) * side * (along(change, rates) - (row === null ? 0 : row.rate - row.drift!)) > STILL);
       // Dependent rows can agree on position but ask for incompatible rates.
       // Share the conflict by rank unless the row has no free direction to move.
       if (!leaves && !changes.some((change, index): boolean =>
@@ -147,7 +149,9 @@ export function rateOfPose(
         const softness: Float64Array | null = yieldRates(freedoms, [kept.map(({ row, change }) => ({
           change, sharpness: row === null ? 0 : sharpnessOf(bodies, row.unit, row.tolerance),
         }))], null, balance, bends, free);
-        if (softness === null) return [rates, true];
+        const yields: readonly number[] = kept.flatMap(({ row, change }, index) =>
+          (row !== null && (softness?.[index] || isFlat(change, sharpnessOf(bodies, row.unit, row.tolerance), free)) ? [row.statement] : []));
+        if (softness === null) return [rates, true, yields];
         const wide: readonly Float64Array[] = softenRows(changes, softness);
         const width: number = wide[0]!.length;
         const yielding = prepareBalance(
@@ -156,14 +160,14 @@ export function rateOfPose(
           Uint8Array.from({ length: width }, (_, place: number): number => free[place] ?? 1),
         );
         const given: Float64Array = yielding.pull(yielding.load(right));
-        return [eased.map((rate: number, unknown: number): number => rate + given[unknown]!), true];
+        return [eased.map((rate: number, unknown: number): number => rate + given[unknown]!), true, yields];
       }
     }
     // Which rows hold the rates is known only behind the program, so what gives way is asked there.
     let softness: Float64Array | null = null;
     for (;;) {
       const program = takeStaged(rankRates(wanted, bends, centre, softness), findings);
-      if (program === null) return [centre, false];
+      if (program === null) return [centre, false, []];
       const { active } = program;
       const free: Uint8Array = new Uint8Array(count).fill(1);
       for (const row of active[0]!) if (row < count) free[row] = 0;
@@ -185,7 +189,11 @@ export function rateOfPose(
         freedoms, holding, known === null ? null : Float64Array.from(places, (place) => known[place]!), null, bends, free,
       );
       if (found === null)
-        return [centre.map((rate: number, unknown: number): number => rate + program.step[unknown]!), program.stopped === "settled"];
+        return [
+          centre.map((rate: number, unknown: number): number => rate + program.step[unknown]!), program.stopped === "settled",
+          wanted.flat().flatMap(({ statement, change, sharpness }, place) =>
+            (statement >= 0 && (known?.[place] || isFlat(change, sharpness, free)) ? [statement] : [])),
+        ];
       const next: Float64Array = known?.slice() ?? new Float64Array(first);
       places.forEach((place: number, index: number): void => {
         next[place] = found[index]!;
@@ -196,17 +204,23 @@ export function rateOfPose(
 
   // The bounds of the caller are the last rank. Rates that stay within them unasked are the answer.
   const bounds: AutoMovieKinematicsPoseSolve.IRates | null = props.rates;
-  let [rates, settled] = find(base, bounds === null ? asked : asked.slice(0, -1), plain);
+  let [rates, settled, yields] = find(base, bounds === null ? asked : asked.slice(0, -1), plain);
   if (bounds !== null && rates.some((rate: number, unknown: number): boolean => {
     const value: number = rate * freedoms[unknown]!.scale;
     return value < bounds.least[unknown]! || value > bounds.most[unknown]!;
   }))
-    [rates, settled] = find(base, asked, false);
+    [rates, settled, yields] = find(base, asked, false);
   return {
     pose: ratePose(problem, state.pose, rates),
     answers: answerSpeeds(problem, asked, bends, rates),
     settled,
+    yields: [...new Set(yields)].filter((statement) => statement >= 0),
   };
+}
+
+/** Whether the greatest slope of a row is no leverage by itself, at the same border as in `yieldRates`. */
+function isFlat(change: Float64Array, sharpness: number, free: Uint8Array): boolean {
+  return change.every((slope, unknown) => free[unknown] === 0 || slope * slope < sharpness);
 }
 
 /** Rate below which nothing moves, radians or metres per second. */
@@ -222,4 +236,7 @@ interface IRatedPose {
 
   /** Whether the rate solve finished every rank. */
   readonly settled: boolean;
+
+  /** Statements with a row that gave way because no slope of the pose moves its value. */
+  readonly yields: readonly number[];
 }

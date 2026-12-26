@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { GROUND_RIG } from "../test/GROUND_RIG";
+import { LASTING } from "../test/LASTING";
 import { acceptStaged } from "../test/acceptStaged";
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
@@ -28,6 +29,7 @@ test("bounds of rates change nothing while the rates keep them, and else another
       of: { type: "body", body: "arm", frame: "tip" },
       around: { type: "body", body: "ground", frame: "top" },
       hold: { z: 0 },
+      when: LASTING,
     })],
   });
   const near: IAutoMovieResolvedPose = {
@@ -69,6 +71,7 @@ test("a radial component cannot change the rate of a single turning link", (): v
         of: { type: "body", body: "link", frame: "tip" },
         around: { type: "body", body: "ground", frame: "top" },
         hold: { y: 0, z: 0 },
+        when: LASTING,
       })],
     });
     for (const radial of [0, 0.01, -0.05]) {

@@ -6,6 +6,7 @@ import { describe, test } from "vitest";
 import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { FOUR_LEGGED_RIG } from "../test/FOUR_LEGGED_RIG";
 import { GROUND_RIG } from "../test/GROUND_RIG";
+import { LASTING } from "../test/LASTING";
 import { acceptStaged } from "../test/acceptStaged";
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
@@ -33,8 +34,8 @@ function follow(bend: number, beside: "nothing" | "a missed wish" | "wide bounds
       rig: drawChain("chain", [-bend / 2, bend].map((rest) => ({ length: 0.5, freedom: { rest } }))), fixed: true,
     }],
     statements: [wishFrame({
-      id: "stay", of: { type: "body", body: "chain", frame: "tip" }, hold: { y: AutoMovieGeometryMath.cos(bend / 2 * DEGREE), z: 0 },
-    }), ...(beside === "a missed wish" ? [wishFrame({ id: "aside", of: { type: "body", body: "chain", frame: "tip" }, hold: { x: 0.5 } })] : [])],
+      id: "stay", of: { type: "body", body: "chain", frame: "tip" }, hold: { y: AutoMovieGeometryMath.cos(bend / 2 * DEGREE), z: 0 }, when: LASTING,
+    }), ...(beside === "a missed wish" ? [wishFrame({ id: "aside", of: { type: "body", body: "chain", frame: "tip" }, hold: { x: 0.5 }, when: LASTING })] : [])],
     tolerance: { distance: TOLERANCE },
   });
   const near: IAutoMovieResolvedPose = {
@@ -84,7 +85,7 @@ describe("The rates of a chain that keeps its tip while its root moves nearer", 
         bodies: [{ rig: GROUND_RIG, fixed: true }, { rig: FOUR_LEGGED_RIG, place }],
         statements: [
           ...([["fore-left", 0.2, 0.8], ["hind-right", -0.2, -0.3]] as const).map(([leg, x, z]) => wishFrame({
-            id: leg, of: { type: "body", body: FOUR_LEGGED_RIG.id, frame: `${leg}-hoof` }, hold: { x, y: 0, z }, rank: 10,
+            id: leg, of: { type: "body", body: FOUR_LEGGED_RIG.id, frame: `${leg}-hoof` }, hold: { x, y: 0, z }, rank: 10, when: LASTING,
           })),
           {
             type: "path", id: "goes", rank: 20, during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, pace: { type: "even", ramp: 0 },

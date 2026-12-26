@@ -68,6 +68,7 @@ export function solvePose(
       rounds,
       stopped,
       eased: eased && rated.settled,
+      ...(rated.yields.length === 0 ? {} : { yields: Int32Array.from(rated.yields) }),
     },
     [...problem.findings, ...state.findings],
   );
