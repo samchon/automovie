@@ -15,10 +15,5 @@
     "rootDir": "../..",
     "outDir": "lib"
   },
-  "include": [
-    "*.ts",
-    "showcase/check.mts",
-    "showcase/probe.ts",
-    "showcase/waves.test.ts"
-  ]
+  "include": ["**/*.ts", "**/*.mts"]
 }
