@@ -65,14 +65,15 @@ export function mountHumanDressingFit(
     const attribute: THREE.Float32BufferAttribute =
       new THREE.Float32BufferAttribute(layer.positions, 3).setUsage(THREE.DynamicDrawUsage);
     geometry.setAttribute("position", attribute);
-    const mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+    const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
       color: new THREE.Color(r, g, b), roughness: 0.88, side: THREE.DoubleSide,
-    }));
+    });
+    const mesh = new THREE.Mesh(geometry, material);
     mesh.name = "underwear." + layer.name;
     mesh.visible = false;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    return { layer, mesh, attribute };
+    return { layer, mesh, geometry, material, attribute };
   });
   const layers: readonly Float32Array[] = draws.map(
     ({ attribute }: IHumanUnderwearDraw): Float32Array => {
@@ -112,11 +113,11 @@ export function mountHumanDressingFit(
             throw new Error("Divergent garment skin copies at vertex " + offset / 3);
         }
       }
-      for (const [i, { layer, mesh, attribute }] of draws.entries()) {
-        const { index, drawRange } = mesh.geometry;
-        if (mesh.parent === instance.model.object &&
+      for (const [i, { layer, mesh, geometry, attribute }] of draws.entries()) {
+        const { index, drawRange } = geometry;
+        if (mesh.parent === instance.model.object && mesh.geometry === geometry &&
             mesh.matrixWorld.equals(instance.model.object.matrixWorld) &&
-            mesh.geometry.getAttribute("position") === attribute && attribute.array === layers[i] &&
+            geometry.getAttribute("position") === attribute && attribute.array === layers[i] &&
             attribute.itemSize === 3 && !attribute.normalized &&
             index !== null && index.itemSize === 1 && !index.normalized && index.count === layer.indices.length &&
             drawRange.start === 0 && drawRange.count >= index.count) {
@@ -154,10 +155,10 @@ export function mountHumanDressingFit(
     dispose(): void {
       if (disposed) return;
       disposed = true;
-      releaseHumanOutfit(draws.flatMap(({ mesh }) => [
+      releaseHumanOutfit(draws.flatMap(({ mesh, geometry, material }) => [
         () => { mesh.removeFromParent(); },
-        () => mesh.geometry.dispose(),
-        () => mesh.material.dispose(),
+        () => geometry.dispose(),
+        () => material.dispose(),
       ]));
     },
   };
