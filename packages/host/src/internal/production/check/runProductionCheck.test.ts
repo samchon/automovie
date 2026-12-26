@@ -9,16 +9,50 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieRenderPicture } from "@automovie/render";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import childProcess from "node:child_process";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
-import { createRequire } from "node:module";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { afterEach, beforeEach, describe, test, vi } from "vitest";
 
 import { createRenderReport } from "../../test/render/createRenderReport";
 import { runProductionCheck } from "./runProductionCheck";
+
+/** What Git answers to each command. Where a case gives none, no checkout stands. No process starts. */
+let git: Record<string, string>;
+
+beforeEach((): void => {
+  git = {};
+  const answer = (args: readonly string[]): string => {
+    const command: string = args[args.indexOf("-C") + 2]!;
+    if (!Object.hasOwn(git, command)) throw new Error("fatal: not a git repository");
+    return git[command]!;
+  };
+  vi.spyOn(childProcess, "execFileSync").mockImplementation(((
+    program: string,
+    args: readonly string[],
+  ): string => {
+    assert.equal(program, "git");
+    return answer(args);
+  }) as never);
+  vi.spyOn(childProcess, "execFile").mockImplementation(((
+    program: string,
+    args: readonly string[],
+    _options: object,
+    done: (error: Error | null, stdout: string) => void,
+  ): void => {
+    assert.equal(program, "git");
+    setImmediate(done, null, answer(args));
+  }) as never);
+  syncBuiltinESMExports();
+});
+
+afterEach((): void => {
+  vi.restoreAllMocks();
+  syncBuiltinESMExports();
+});
 
 describe("runProductionCheck", () => {
   interface IRun {
@@ -322,20 +356,22 @@ describe("runProductionCheck", () => {
               process.platform === "win32" ? "junction" : "dir",
             );
           }
-          function commit(...files: string[]): void {
-            execFileSync("git", ["-C", root, "add", "--", ...files]);
-            execFileSync("git", [
-              "-C",
-              root,
-              "-c",
-              "user.name=Test",
-              "-c",
-              "user.email=test@example.com",
-              "commit",
-              "-qm",
-              "fixture files",
-            ]);
+          /** Answer as at a commit whose tracked files hold these blobs. */
+          function commit(revision: string, blobs: Readonly<Record<string, string>>): void {
+            git = {
+              "rev-parse": `${revision.repeat(40)}\n`,
+              "ls-tree": Object.entries(blobs)
+                .map(([file, blob]): string => `100644 blob ${blob.repeat(40)}\tlinked-sdk/${file}\0`)
+                .join(""),
+              diff: "",
+              "ls-files": "",
+            };
           }
+          const tracked: Readonly<Record<string, string>> = {
+            "package.json": "a",
+            ...(built ? { ".gitignore": "b" } : { "index.cjs": "b", "witness.cjs": "c" }),
+            "witness.test.cjs": "d",
+          };
           if (versioning === "Git-managed" || versioning === "linked build") {
             const unused: string = path.join(modules, "unused");
             await fs.mkdir(unused);
@@ -355,10 +391,9 @@ describe("runProductionCheck", () => {
               path.join(sdk, "witness.test.cjs"),
               "exports.value = 1;\n",
             );
-            if (built)
-              await fs.writeFile(path.join(sdk, ".gitignore"), "/lib/\n");
-            execFileSync("git", ["-C", root, "init", "-q"]);
-            commit("linked-sdk");
+            // The folder that marks a checkout.
+            await fs.mkdir(path.join(root, ".git"));
+            commit("1", tracked);
           }
 
           const load: NodeJS.Require = createRequire(
@@ -408,7 +443,7 @@ describe("runProductionCheck", () => {
               path.join(modules, "unused", "index.cjs"),
               "exports.value = 2;\n",
             );
-            commit("outside.txt", "linked-sdk/witness.test.cjs");
+            commit("2", { ...tracked, "witness.test.cjs": "e" });
             assert.equal(
               (await check(root, measured, { checks, run: false })).items[1]
                 ?.state,
@@ -417,6 +452,8 @@ describe("runProductionCheck", () => {
           }
 
           await writeWitness(0);
+          // Git names a changed file that it tracks. The built one is ignored.
+          if (versioning === "Git-managed") git["diff"] = "linked-sdk/witness.cjs\0";
           const retained: IAutoMovieProductionCheck.IReport = await check(
             root,
             measured,
@@ -1058,28 +1095,9 @@ describe("runProductionCheck", () => {
       const root: string = path.join(scratch, "checkout");
       const nested: string = path.join(root, "movies", "episode");
       await fs.mkdir(nested, { recursive: true });
-      const git = (...args: string[]): string =>
-        execFileSync("git", ["-C", root, ...args], {
-          encoding: "utf8",
-          windowsHide: true,
-        }).trim();
-      git("init", "--quiet", "--template=");
-      const revision: string = git(
-        "-c",
-        "user.name=AutoMovie Test",
-        "-c",
-        "user.email=test@example.invalid",
-        "commit-tree",
-        git("write-tree"),
-        "-m",
-        "Capture source fixture",
-      );
-      git("update-ref", "HEAD", revision);
-      await fs.mkdir(path.join(root, ".git", "info"), { recursive: true });
-      await fs.writeFile(
-        path.join(root, ".git", "info", "exclude"),
-        "/*.png\n/record.json\n/movies/episode/*.png\n/movies/episode/record.json\n",
-      );
+      const revision: string = "a".repeat(40);
+      const clean: string = `# branch.oid ${revision}\n# branch.head master\n`;
+      git = { "rev-parse": `${root.replaceAll("\\", "/")}\n`, status: clean };
       const picture = {
         width: 4,
         height: 2,
@@ -1159,8 +1177,10 @@ describe("runProductionCheck", () => {
           },
         });
       }
-      assert.equal(git("status", "--porcelain"), "");
       assert.equal((await assess(root)).items[0]?.state, "passed");
+      git["status"] = `${clean}? film.ts\n`;
+      assert.equal((await assess(root)).items[0]?.state, "unobserved");
+      git["status"] = clean;
       assert.equal(
         (await assess(root, "b".repeat(40))).items[0]?.state,
         "unobserved",

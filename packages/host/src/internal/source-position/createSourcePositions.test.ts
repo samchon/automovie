@@ -1,4 +1,4 @@
-import * as esbuild from "esbuild";
+import type { OnLoadOptions, PluginBuild } from "esbuild";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import { createRequire } from "node:module";
@@ -63,26 +63,25 @@ describe("createSourcePositions", () => {
     });
   });
 
-  test("writes the sources that esbuild bundles", async () => {
-    await withProduction(true, async (root: string): Promise<void> => {
-      const entry: string = path.join(root, "src", "beat.ts");
-      fs.writeFileSync(
-        entry,
-        'const f = (value: object): object => value;\nexport const walk = f({ id: "a" });\n',
-      );
-      const { outputFiles } = await esbuild.build({
-        absWorkingDir: root,
-        entryPoints: [entry],
-        bundle: true,
-        write: false,
-        minify: true,
-        format: "esm",
-        plugins: [createPositionBundlePlugin(createSourcePositions(root))],
-      });
-      assert.match(
-        outputFiles[0]!.text,
-        /location:\{file:"src\/beat\.ts",line:2,column:23\}/u,
-      );
+  test("writes the sources that esbuild loads, as their own language", () => {
+    withProduction(true, (root: string): void => {
+      const loads: [OnLoadOptions, (args: { path: string }) => unknown][] = [];
+      void createPositionBundlePlugin(createSourcePositions(root)).setup({
+        onLoad: (options: OnLoadOptions, load: (args: { path: string }) => unknown) => loads.push([options, load]),
+      } as unknown as PluginBuild);
+      const [[{ filter, namespace }, load]] = loads as [(typeof loads)[0]];
+      assert.equal(namespace, "file");
+      assert.equal(filter.flags, "", "a Go expression has no flag");
+      for (const [name, isTaken] of [["beat.ts", true], ["beat.mjs", true], ["Panel.tsx", false], ["beat.json", false]] as const)
+        assert.equal(filter.test(name), isTaken, name);
+      const read = (name: string, source: string): unknown => {
+        const file: string = path.join(root, "src", name);
+        fs.writeFileSync(file, source);
+        return load({ path: file });
+      };
+      assert.deepEqual(read("beat.ts", SOURCE), { contents: WRITTEN, loader: "ts" });
+      assert.deepEqual(read("beat.js", SOURCE), { contents: WRITTEN.replace("beat.ts", "beat.js"), loader: "js" });
+      assert.equal(read("id.ts", "export const id = 1;"), undefined);
     });
   });
 });
