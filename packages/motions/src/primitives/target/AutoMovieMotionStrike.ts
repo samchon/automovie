@@ -155,7 +155,7 @@ export namespace AutoMovieMotionStrike {
     readonly in: IAutoMovieFrameReference;
   }
 
-  /** The thing reaches a place. The speed with which it leaves follows. */
+  /** The thing reaches a place. The speed with which it leaves follows. A place that it misses fails the compilation. */
   export interface ILeavesPlace {
     /** The variant. */
     readonly type: "place";
@@ -218,7 +218,7 @@ export namespace AutoMovieMotionStrike {
             ? wound(windup.joints, "release")
             : [{ ...placed("back", at("turn"), thrown, shifted(held(windup.release, at("release")), windup.turn)), approach: { from: at("begin") } }]),
           ...(windup.release === undefined ? [] : [{ ...placed("leaves", at("release"), thrown, windup.release), approach }]),
-          leaves.type === "speed" ? { ...leaving(thrown, at("release"), leaves), approach } : placed("arrives", at("arrival"), thrown, leaves.target, leaves.hold),
+          leaves.type === "speed" ? { ...leaving(thrown, at("release"), leaves), approach } : reached("arrival", thrown, leaves),
           ...posed(at("release"), given, "", at("begin")),
         ],
       };
@@ -251,7 +251,7 @@ export namespace AutoMovieMotionStrike {
         }
       : {
           moments: [comes("end", at("begin"), leaves.arrives)],
-          way: [placed("arrives", at("end"), thing, leaves.target, leaves.hold)],
+          way: [reached("end", thing, leaves)],
         }));
   }
 
@@ -399,6 +399,11 @@ export namespace AutoMovieMotionStrike {
       )]),
       ...posed(at("contact"), stance, "", at("begin")),
     ];
+  }
+
+  /** The place to which a thing is sent. Its flight is found for it, so the place is a demand. */
+  function reached(moment: string, thing: IAutoMovieFrameReference, { target, hold }: ILeavesPlace): StatementDraft {
+    return { ...placed("arrives", at(moment), thing, target, hold), required: true };
   }
 
   function leaving(

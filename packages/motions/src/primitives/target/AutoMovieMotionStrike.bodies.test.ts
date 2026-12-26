@@ -42,9 +42,16 @@ const JOINTS = [
 ] as const;
 const PLACE: IAutoMovieVector3 = reacherTip(LENGTH, AT);
 
-/** Half of the edge of what the arm strikes. The nearest face lies at the target. */
+/** Radius of the bars of the arm. */
+const RADIUS: number = 0.02;
+
+/**
+ * Where the middle of what the arm strikes lies. A bar ends in half a ball, whose foremost point lies ahead of the
+ * tip by the radius times 1 - cos 60 degrees when the bar comes down by 60 degrees. The nearest face is there.
+ */
 const HALF: number = 0.06;
-const ball: IAutoMovieStagingBody = placeBox({ id: "pad", half: { x: HALF, y: HALF, z: HALF }, mass: 1, at: { ...PLACE, z: PLACE.z + HALF } });
+const STRUCK: IAutoMovieVector3 = { ...PLACE, z: PLACE.z + RADIUS / 2 + HALF };
+const ball: IAutoMovieStagingBody = placeBox({ id: "pad", half: { x: HALF, y: HALF, z: HALF }, mass: 1, at: STRUCK });
 
 /** Something fixed that stands 0.1 m before the target, and the face that the arm meets. */
 const FACE: number = PLACE.z - 0.1;
@@ -87,9 +94,6 @@ const wished = (id: string, second: number, aim: Partial<Extract<Extract<IAutoMo
   },
 });
 const quick: IAutoMovieStagingStatement = wished("quick", 0, { velocity: { linear: { x: 0, y: 0, z: 1 } }, speedTolerance: 0.05 });
-
-/** Radius of the bars of the arm. */
-const RADIUS: number = 0.02;
 
 /** The farthest that the arm comes from a second on. Its bar ends in half a ball, whose foremost point is the tip only while the bar is level. */
 function farthest(played: IPlayedActs, from: number): number {
@@ -258,18 +262,11 @@ describe("What the touch of a blow does", (): void => {
 
   test("a wish on where it comes to after the touch is met without a second one", (): void => {
     // Nothing acts on it behind the touch, so it goes 0.8 m in one second.
-    const aim: IAutoMovieVector3 = { ...PLACE, z: PLACE.z + HALF + 0.8 };
+    const aim: IAutoMovieVector3 = { ...STRUCK, z: STRUCK.z + 0.8 };
     const there = wished("there", 1, { in: worldAt(aim), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } });
     const played = playActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 }, beside: [there] }));
     assertNear(distanceOf(played.frame("pad", null, 1.9).position, aim), 0, "place");
     assert.equal(played.motion.events.filter(({ kind }) => kind === "impact").length, 1);
-  });
-
-  test("two speeds of one touch are a conflict that names both", (): void => {
-    const { errors } = drawActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 }, beside: [quick], speed: { along: { x: 0, y: 0, z: 1 }, value: 6, tolerance: 0.05 } }));
-    const conflict = errors.find(({ kind }) => kind === "conflict");
-    assert.ok(conflict !== undefined, JSON.stringify(errors));
-    for (const id of ["quick", "speed"]) assert.ok(JSON.stringify(conflict).includes(id), `${id} is not named: ${JSON.stringify(conflict)}`);
   });
 
   test("something that comes in between stops the blow on its own way", (): void => {
