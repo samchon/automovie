@@ -29,7 +29,7 @@ test("high detail turns the handle of a brush and crimps its ferrule", () => {
   assert.ok(Math.abs(reach(sleeve, "z") - ferrule!) <= 1e-9);
   const start = length! - tipLength! - ferrule!;
   const crimp = run(sleeve, start + 0.255 * ferrule!, start + 0.305 * ferrule!);
-  assert.ok(Math.abs(reach(crimp, "x") - 1.84 * radius!) <= 1e-9);
+  assert.ok(Math.abs(reach(crimp, "x") - 0.92 * reach(sleeve, "x")) <= 1e-9);
 });
 
 test("high detail rounds the butt of a loop tool and the knob of a knitting needle", () => {

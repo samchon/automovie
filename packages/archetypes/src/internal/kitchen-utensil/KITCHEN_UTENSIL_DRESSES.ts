@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
-import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { carvedForm } from "../detail-forms/carvedForm";
 import { piecedForm } from "../detail-forms/piecedForm";
+import { ringForm } from "../detail-forms/ringForm";
 import { roundedBox } from "../detail-forms/roundedBox";
 import { turnedForm } from "../detail-forms/turnedForm";
 
@@ -20,7 +20,10 @@ const hemmed = (across: "x" | "z"): IDetailForm.Dress => {
   return piecedForm({ dress: roundedBox(0.1), size: [1, 1, 1] }, fold(-0.48), fold(0.48));
 };
 
-const BARREL: IDetailForm.Row = [/^barrel$/, ROUND_DRESSES.easedRing];
+/** A roller that is nearly all wall, so that its rims are broken by a small share of it. */
+const BARREL: IDetailForm.Row = [/^barrel$/, ringForm([
+  [0.95, 0], [1, 0, 0.05], [1, 1, -0.05], [0.95, 1], [0.05, 1], [0, 1, -0.05], [0, 0, 0.05], [0.05, 0],
+])];
 
 /** The visible forms of each kitchen utensil's straight parts, and of a pin whose author turns its handles. */
 export const KITCHEN_UTENSIL_DRESSES: Readonly<

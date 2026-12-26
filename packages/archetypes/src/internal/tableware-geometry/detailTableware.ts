@@ -21,7 +21,7 @@ const QUARTERS = [[1, 1, CORNER], [-1, 1, [...CORNER].reverse()], [-1, -1, CORNE
 
 /** Shares of a platter's height, of the way from its foot to its rim, and of its wall that its lip gives way. */
 const LIP: readonly (readonly [at: number, share: number, drawn: number])[] =
-  [[0, 0, 0], [0.4, 0.34, 0], [0.86, 0.93, 0], [0.94, 1, 0.04], [1, 1, 0.3]];
+  [[0, 0, 0], [0.4, 0.34, 0], [0.86, 0.93, 0], [0.94, 1, 0], [1, 1, 0.3]];
 
 const [height, thickness] = [quantity<Dimension>("height"), quantity<Dimension>("thickness")];
 

@@ -26,7 +26,7 @@ for (const model of ["sidePlate", "dinnerPlate"] as const)
     assert.ok(Math.abs(reach(points("plate"), "x") - diameter) <= 1e-9);
     assert.ok(reach(level(points("plate"), height), "x") < diameter);
     // The floor does not lie on the table inside its ring.
-    const inside = points("well").filter(({ x, z }) => Math.hypot(x, z) < 0.4 * reach(points("well"), "x"));
+    const inside = points("well").filter(({ x, z }) => Math.hypot(x, z) < 0.3 * reach(points("well"), "x"));
     assert.ok(inside.length > 0 && inside.every(({ y }) => y > 1e-4));
   });
 

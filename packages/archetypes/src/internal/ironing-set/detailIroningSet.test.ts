@@ -19,8 +19,12 @@ for (const share of [0.8, 1.2])
   test(`high detail bores the vents of an iron ${share} times as long and arches its tank`, () => {
     const soleLength = share * REFERENCE.clothesIron.soleLength;
     const { soleWidth, bodyHeight } = REFERENCE.clothesIron;
+    // The button keeps its place on a handle that is shorter with the sole.
+    const buttonDiameter = share * REFERENCE.clothesIron.buttonDiameter;
     const points = assertDetailNear(
-      (options) => AutoMovieArchetypeIroningSet.create({ kind: "clothesIron", ...REFERENCE.clothesIron, soleLength, ...options }),
+      (options) => AutoMovieArchetypeIroningSet.create({
+        kind: "clothesIron", ...REFERENCE.clothesIron, soleLength, buttonDiameter, ...options,
+      }),
       ["soleplate", "body", "dialKnob", "dialMark", "button"],
       0.12 * soleWidth,
       [{ dial: [90] }],

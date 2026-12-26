@@ -79,7 +79,10 @@ test("high detail narrows the handles of a spatula and a whisk behind their head
     ["handle"],
     0.4 * handleDiameter,
   )("handle");
-  assert.ok(Math.abs(reach(at(whisk, "z", 0.62), "x") - 0.84 * handleDiameter) <= 1e-9);
+  // The axis rises toward the loops, so the slimmest ring lies between two heights and not at one.
+  const start = Math.min(...whisk.map(({ z }) => z));
+  const slim = whisk.filter(({ z }) => Math.abs((z - start) / reach(whisk, "z") - 0.62) <= 0.06);
+  assert.ok(Math.abs(reach(slim, "x") - 0.84 * handleDiameter) <= 1e-9);
 });
 
 test("high detail scallops the tips of tongs into three lobes", () => {
