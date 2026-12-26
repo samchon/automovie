@@ -15,7 +15,7 @@ export function pushUp(p: exerciseBody.IBody, way: Omit<floorWays.IPlank, "pose"
   const [top, bottom] = [pose(5), pose(90)];
   const down: floorWays.IWay = p.floor.plank({ ...way, pose: top });
   return {
-    positions: [...down.positions, ...p.times(2).flatMap((n) => [{ ...bottom, name: `bottom${n}`, arrives: 0.7 }, { ...top, name: `top${n}`, arrives: 0.7 }])],
-    contacts: [...down.contacts, ...["leftPalm", "rightPalm", "leftToePads", "rightToePads"].map((part) => down.on(part, null))], balanced: down.balanced,
+    goes: down, rests: p.down(down, ["leftPalm", "rightPalm", "leftToePads", "rightToePads"]),
+    set: p.set(p.same(2), () => ({ positions: [{ ...bottom, name: "bottom", arrives: 0.7 }, { ...top, name: "top", arrives: 0.7 }] })),
   };
 }

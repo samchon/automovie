@@ -1,4 +1,4 @@
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { FLOOR_EXERCISES } from "../../../internal/exercise/FLOOR_EXERCISES";
 import type { IExerciseCourse } from "../../../internal/exercise/IExerciseCourse";
@@ -6,22 +6,18 @@ import { LEG_EXERCISES } from "../../../internal/exercise/LEG_EXERCISES";
 import { ONE_LEG_EXERCISES } from "../../../internal/exercise/ONE_LEG_EXERCISES";
 import { STANDING_EXERCISES } from "../../../internal/exercise/STANDING_EXERCISES";
 import { THING_EXERCISES } from "../../../internal/exercise/THING_EXERCISES";
+import { armsOf } from "../../../internal/exercise/armsOf";
 import { exerciseBody } from "../../../internal/exercise/exerciseBody";
+import { exerciseSet } from "../../../internal/exercise/exerciseSet";
 import { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
-import { bounded } from "../../../internal/statement/bounded";
-import { onPart } from "../../../internal/statement/onPart";
-import type { IFingers } from "../../../internal/whole-body/IFingers";
 import { SIDES } from "../../../internal/whole-body/SIDES";
-import { armBends } from "../../../internal/whole-body/armBends";
 import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
-import { bendsOf } from "../../../internal/whole-body/bendsOf";
-import { standsOn } from "../../../internal/whole-body/standsOn";
 import { timed } from "../../../internal/whole-body/timed";
 import { underFeet } from "../../../internal/whole-body/underFeet";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
@@ -121,99 +117,52 @@ export namespace AutoMovieMotionExercise {
     return act(props, ({ body, kind, side, still, count, alternates = false, loads, stood = at("begin"), ground = underFeet(body, stood), on, seconds }) => {
       const hands: Readonly<Partial<Record<AutoMovieBodySide, string>>> = loads?.hands ?? {};
       const does: (p: exerciseBody.IBody) => IExerciseCourse = KINDS[kind];
-      const { contacts, balanced, repeat, ...course } = does(exerciseBody({
+      const { goes, rests = [], set, closes } = does(exerciseBody({
         body, stood, ground, act: "goes", side, count, alternates, on: { site: on?.site ?? ground },
+        // The number of a repetition is the end of a name.
+        whole: Object.keys(seconds ?? {}).some((name) => /\d$/.test(name)),
       }));
+      const who = { body, stood };
       const weights: readonly string[] = [...new Set(SIDES.flatMap((hand) => hands[hand] ?? []))];
-      const closes = loads === undefined ? [] : SIDES.flatMap((hand) => (hands[hand] === undefined ? [] : [AutoMovieMotionClosing.close({ ...grip.closes({ body, side: hand, on: hands[hand] }), id: `${hand}Grips`, location, from: at("begin"), arrives: loads.arrives, closes: loads.closes, lasts: null })]));
-      if (repeat !== undefined && seconds === undefined) {
-        const who = { body, stood };
-        const { hipsAt, massOver, chestAt, trunkAt } = standsOn(who);
-        const { before, beforeContacts, balanced: beforeBalanced, period, count: passes, pass, passContacts, after: tail, afterContacts } = repeat;
-        const passPositions: readonly AutoMovieMotionPassage.IRepeat.IPosition[] = pass.map(({ name, share, of, over, bears, hips, leans, chest = bears === undefined && leans === undefined ? hips : null, feet = [], bends }) => {
-          const lean: number | null = leans !== undefined ? leans : bears === undefined || chest !== null ? null : 0;
-          const placed = hips ?? (bears === undefined ? null : OPEN_HIPS);
-          return {
-            name,
-            share,
-            ...(of === undefined ? {} : { of }),
-            root: placed === null ? null : hipsAt(placed, over),
-            named: [...(bears === undefined ? [] : [massOver(bears, weights)]), ...(chest === null ? [] : [chestAt(chest, over)]), ...(lean === null ? [] : [trunkAt(lean)]), ...feet],
-            bends: bends === undefined ? [] : bendsOf(body, bends),
-          };
-        });
-        const entries: readonly (readonly [moment: string, inner: string, pose: IExerciseCourse.IPose])[] = [
-          ...before.map(({ name, arrives: _a, ...pose }) => [name, `goes/${name}`, pose] as const),
-          ...Array.from({ length: passes }, (_, index) => pass.map((one) => [one.at(index + 1), `reps/way/${one.name}${index}`, one] as const)).flat(),
-          ...tail.map(({ name, arrives: _a, ...pose }) => [name, `closes/${name}`, pose] as const),
-        ];
-        const [first, ...others] = strokesOf(body, entries.map(([, inner, pose]) => ({ pose, arrives: at(inner) })), hands);
-        const [firstTail, ...otherTail] = beatsOf(who, tail, "begin", weights);
-        return {
-          moments: [
-            after("still", at("way/goes/still"), 0),
-            ...entries.map(([name, inner]) => after(name, at(`way/${inner}`), 0)),
-            after("end", at("way/closes/end"), 0),
-          ],
-          way: [
-            AutoMovieMotionPassage.course({
-              id: "goes", location, from: at("begin"), beats: [beat("still", still), ...beatsOf(who, before, "still", weights)],
-              contacts: beforeContacts.filter(({ from, to }) => from !== to), balanced: beforeBalanced.map((span) => ({ ...span, bodies: [bodyOf.id(body), ...weights] })),
-            }),
-            AutoMovieMotionPassage.repeat({
-              id: "reps", location, from: at("goes/ready"), period: { least: period, most: period }, count: passes,
-              parts: [{ id: "body", phase: 0, positions: passPositions, contacts: passContacts, joints: [] }],
-            }),
-            AutoMovieMotionPassage.course({
-              id: "closes", location, from: at("reps/end"), beats: [firstTail!, ...otherTail],
-              contacts: afterContacts.filter(({ from, to }) => from !== to), balanced: [],
-            }),
-            AutoMovieMotionGesture.gesture({ id: "arms", location, from: at("goes/still"), strokes: [first!, ...others], aims: [], returns: [], stance: UNSTATED }),
-            ...closes,
-          ],
-        };
-      }
-      const positions = timed(course.positions, seconds);
-      const [first, ...others] = strokesOf(body, positions.map(({ name, arrives: _a, ...pose }) => ({ pose, arrives: at(`goes/${name}`) })), hands);
+      const bodies: readonly [string, ...string[]] = [bodyOf.id(body), ...weights];
+      const repeated: readonly IExerciseCourse.IPose[] = set?.turns.flatMap(({ positions }) => positions) ?? [];
+      const arms = armsOf(body, hands, [...goes.positions, ...repeated, ...(closes?.positions ?? [])]);
+      const done: number = goes.positions.length + repeated.length;
+      const cycle = set === undefined ? null : exerciseSet({ who, bodies, set, rests, begins: goes.positions.at(-1)?.name ?? "still", seconds, arms: arms.slice(goes.positions.length, done) });
+      const into = timed(goes.positions, seconds);
+      const out = timed(closes?.positions ?? [], seconds);
+      const [leaves, ...follow] = beatsOf(who, out, "begin", weights);
+      /** The contacts and balances of a way. What ends where it begins is none. */
+      const spans = ({ contacts = [], balanced = [] }: Omit<IExerciseCourse.IWay, "positions">) =>
+        ({ contacts: contacts.filter(({ from, to }) => from !== to), balanced: balanced.map((span) => ({ ...span, bodies })) });
+      /** What both hands do on a way that is gone once. In the repetitions the pass says it. */
+      const armsAt = (way: "goes" | "closes", since: string, positions: readonly IExerciseCourse.IPosition[], own: readonly armsOf.IArms[]) => {
+        const [first, ...others] = positions.map(({ name }, index): AutoMovieMotionGesture.IStroke =>
+          ({ arrives: at(`${way}/${name}`), lasts: 0, shakes: [], places: own[index]!.ends.map((end) => ({ ...end, stance: UNSTATED })), shape: own[index]!.bends }));
+        return first === undefined ? [] : [AutoMovieMotionGesture.gesture({ id: `${way}Arms`, location, from: at(`${way}/${since}`), strokes: [first, ...others], aims: [], returns: [], stance: UNSTATED })];
+      };
       return {
-        moments: [...["still", ...positions.map(({ name }) => name)].map((name) => after(name, at(`way/goes/${name}`), 0)), after("end", at("way/goes/end"), 0)],
+        moments: [
+          after("still", at("way/goes/still"), 0), ...into.map(({ name }) => after(name, at(`way/goes/${name}`), 0)),
+          ...(cycle?.moments ?? []).map(([name, path]) => after(name, at(`way/${path}`), 0)), ...out.map(({ name }) => after(name, at(`way/closes/${name}`), 0)),
+          after("end", at(`way/${leaves !== undefined ? "closes" : cycle === null ? "goes" : "reps"}/end`), 0),
+        ],
         way: [
           AutoMovieMotionPassage.course({
-            id: "goes", location, from: at("begin"), beats: [beat("still", still), ...beatsOf({ body, stood }, positions, "still", weights)],
-            // What ends where it begins is none, as where no way lies between two repetitions.
-            contacts: contacts.filter(({ from, to }) => from !== to), balanced: balanced.map((span) => ({ ...span, bodies: [bodyOf.id(body), ...weights] })),
+            id: "goes", location, from: at("begin"), beats: [beat("still", still), ...beatsOf(who, into, "still", weights)],
+            ...spans({ ...goes, contacts: [...(goes.contacts ?? []), ...(cycle?.beside ?? rests.map(({ since, sets, on: down }) => down({ from: since, to: null, sets })))] }),
           }),
-          AutoMovieMotionGesture.gesture({ id: "arms", location, from: at("goes/still"), strokes: [first!, ...others], aims: [], returns: [], stance: UNSTATED }),
-          ...closes,
+          ...armsAt("goes", "still", into, arms),
+          ...(cycle === null ? [] : [AutoMovieMotionPassage.repeat({
+            id: "reps", location, from: at("goes/end"), period: cycle.period, count: cycle.count,
+            parts: [{ id: "body", phase: 0, positions: cycle.positions, contacts: cycle.contacts, balanced: cycle.balanced, joints: [] }],
+          })]),
+          ...(leaves === undefined ? [] : [AutoMovieMotionPassage.course({ id: "closes", location, from: at("reps/end"), beats: [leaves, ...follow], ...spans(closes ?? {}) }), ...armsAt("closes", "begin", out, arms.slice(done))]),
+          ...(loads === undefined ? [] : SIDES.flatMap((hand) => (hands[hand] === undefined ? [] : [AutoMovieMotionClosing.close({ ...grip.closes({ body, side: hand, on: hands[hand] }), id: `${hand}Grips`, location, from: at("begin"), arrives: loads.arrives, closes: loads.closes, lasts: null })]))),
         ],
       };
     });
   }
-}
-
-/** What both hands do at each position. */
-function strokesOf(
-  body: IAutoMovieMotionBody,
-  positions: readonly { readonly pose: IExerciseCourse.IPose; readonly arrives: IAutoMovieInstantReference }[],
-  loads: Readonly<Partial<Record<AutoMovieBodySide, string>>>,
-): readonly AutoMovieMotionGesture.IStroke[] {
-  const kept: Record<AutoMovieBodySide, IFingers> = { left: {}, right: {} };
-  return positions.map(({ pose: { arms, hands = {}, meets = [] }, arrives }) => {
-    const shown = SIDES.map((side) => {
-      const hand: IExerciseCourse.IHand = hands[side] ?? { fingers: {}, arm: arms };
-      // A hand keeps its fingers until a position changes them, and those round a weight all the time.
-      kept[side] = loads[side] === undefined ? hand.fingers ?? kept[side] : {};
-      return { side, at: hand.at, arm: hand.at === undefined ? hand.arm : undefined, fingers: kept[side] };
-    });
-    return {
-      arrives, lasts: 0, shakes: [],
-      places: [
-        ...shown.flatMap(({ side, at: place }) => (place === undefined ? [] : [{ end: onPart(body, `${side}Palm`), target: grip.placeFor({ ...place, body, side }), hold: NEARLY, stance: UNSTATED }])),
-        ...meets.map(([end, target, hold]) => ({ end: onPart(body, end), target, hold, stance: UNSTATED })),
-      ],
-      shape: shown.flatMap(({ side, arm, fingers }) => [...(arm === undefined ? [] : armBends({ body, side }, arm)), ...grip.bends({ body, side }, fingers)]),
-    };
-  });
 }
 
 /** Every exercise that needs no thing. Those from a start to an effort and back are rows of one course. */
@@ -223,10 +172,3 @@ const KINDS: Readonly<Record<AutoMovieMotionExercise.Kind | AutoMovieMotionExerc
   ...(Object.fromEntries(Object.entries(STANDING_EXERCISES).map(([name, row]) => [name, (p: exerciseBody.IBody) => repeatedExercise(p, row(p))])) as Record<keyof typeof STANDING_EXERCISES, (p: exerciseBody.IBody) => IExerciseCourse>),
   ...LEG_EXERCISES, ...ONE_LEG_EXERCISES, ...FLOOR_EXERCISES, ...THING_EXERCISES,
 };
-
-/** Hips that face ahead, wherever they are. */
-const OPEN_HIPS = { x: null, y: null, z: null } as const;
-
-/** A hand in the air says the same within ten degrees. */
-const TEN = bounded(10);
-const NEARLY: IAutoMovieDirections = { turnX: TEN, turnY: TEN, turnZ: TEN };

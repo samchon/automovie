@@ -1,9 +1,4 @@
-import type { IAutoMovieNumberSum } from "@automovie/interface";
-
-import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { sum } from "../statement/sum";
-import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
-import { SIDES } from "../whole-body/SIDES";
 import type { IExerciseCourse } from "./IExerciseCourse";
 import { STANDS } from "./STANDS";
 import type { exerciseBody } from "./exerciseBody";
@@ -15,55 +10,30 @@ import type { exerciseBody } from "./exerciseBody";
  * it, `back<n>` and `rest<n>`, counted from 1, and then `stood`.
  */
 export function repeatedExercise(p: exerciseBody.IBody, { tempo: [out, stop, back], pause = 0.3, wide = 0, start, passes = [], returns = [], effort, lifts }: repeatedExercise.IRow): IExerciseCourse {
-  const times: readonly number[] = p.times(2);
-  const last: number = times.length;
   const way = wide === 0 ? null : p.into({ first: p.side, left: p.legs({ x: wide }), right: p.legs({ x: sum({ value: wide, factor: -1 }) }), pose: STANDS });
-  const rested = (n: number): string => (pause === 0 ? `back${n}` : `rest${n}`);
-  /** One repetition in order: the pose of each position, its names in a pass and in a course, and seconds since the one before. */
-  const beats: readonly IBeat[] = [
-    ...passes.map(({ arrives: seconds, ...pose }, index): IBeat => ({ pose, seconds, name: `passesx${index}`, at: (n) => `passes${n}x${index}` })),
-    { pose: effort, seconds: out, name: "effort", at: (n) => `effort${n}` },
-    ...(stop === 0 ? [] : [{ pose: effort, seconds: stop, name: "held", at: (n: number) => `held${n}` }]),
-    ...returns.map(({ arrives: seconds, ...pose }, index): IBeat => ({ pose, seconds, name: `returnsx${index}`, at: (n) => `returns${n}x${index}` })),
-    { pose: start, seconds: back, name: "back", at: (n) => `back${n}` },
-    ...(pause === 0 ? [] : [{ pose: start, seconds: pause, name: "rest", at: (n: number) => `rest${n}` }]),
-  ];
-  /** When the foot or the heel that comes up is down. A foot is up from the start on, a heel in the effort alone. */
-  const spans: readonly (readonly [from: string, to: string | null, sets: string | null])[] = lifts?.since === "ready" ? [["begin", "still", null], ["stood", null, rested(last)]]
-    : [["begin", "ready", null], ...times.map((n) => [`back${n}`, n === last ? null : rested(n), stop === 0 ? `effort${n}` : `held${n}`] as const)];
-  const period: IAutoMovieNumberSum = sum(...beats.map(({ seconds }) => seconds));
-  // Per-rep lifting contacts (`lifts.since === "effort"`) keep their flat course so `sets` never wraps across a pass boundary or splits the final `[back<last>, null]` contact.
-  const canRepeat: boolean = lifts?.since !== "effort";
-  const allParts: readonly string[] = SIDES.flatMap((foot) => FOOT_PARTS.map((part) => `${foot}${part}`));
-  const repeat: IExerciseCourse.IRepeat | undefined = !canRepeat ? undefined : {
-    before: [...(way?.positions ?? []), { ...start, name: "ready", arrives: 0.8 }],
-    beforeContacts: way !== null ? [...way.contacts, ...way.on(null)] : allParts.map((part): AutoMovieMotionPassage.ICourse.IContact =>
-      lifts?.parts.includes(part)
-        ? p.footing(part, {}, { from: "begin", to: "still", sets: null })
-        : p.footing(part, {}, { from: "begin", to: null, sets: null })),
-    balanced: [{ from: way === null ? "begin" : "stance", to: null }],
-    period,
-    count: last,
-    // Each lies at the seconds up to it out of those of the pass, and the last one at its end.
-    pass: beats.map(({ pose, name, at }, index): IExerciseCourse.IPassPosition => ({
-      ...pose, name, at, ...(index === beats.length - 1 ? { share: 1 } : { share: sum(...beats.slice(0, index + 1).map(({ seconds }) => seconds)), of: period }),
-    })),
-    passContacts: [],
-    after: [{ ...STANDS, name: "stood", arrives: 0.8 }],
-    afterContacts: way !== null || lifts === undefined ? [] : allParts
-      .filter((part) => lifts.parts.includes(part))
-      .map((part): AutoMovieMotionPassage.ICourse.IContact => p.footing(part, {}, { from: "stood", to: null, sets: "begin" })),
-  };
+  const between = (name: string, poses: readonly repeatedExercise.IPassed[]): readonly IExerciseCourse.IRepeated[] =>
+    poses.map((pose, index) => ({ ...pose, name: `${name}x${index}`, as: (n) => `${name}${n}x${index}` }));
+  /** What is up from the start on, and not in the effort alone. */
+  const up: readonly string[] = lifts?.since === "ready" ? lifts.parts : [];
+  const [leaving, staying] = [p.feet().filter(({ part }) => up.includes(part)), p.feet().filter(({ part }) => !up.includes(part))];
   return {
-    positions: [
-      ...(way?.positions ?? []), { ...start, name: "ready", arrives: 0.8 },
-      ...times.flatMap((n) => beats.map(({ pose, at, seconds }): IExerciseCourse.IPosition => ({ ...pose, name: at(n), arrives: seconds }))),
-      { ...STANDS, name: "stood", arrives: 0.8 },
-    ],
-    contacts: way !== null ? [...way.contacts, ...way.on(null)] : allParts.flatMap((part) =>
-      lifts?.parts.includes(part) ? spans.map(([from, to, sets]) => p.footing(part, {}, { from, to, sets })) : [p.footing(part, {}, { from: "begin", to: null, sets: null })]),
-    balanced: [{ from: way === null ? "begin" : "stance", to: null }],
-    ...(repeat === undefined ? {} : { repeat }),
+    goes: {
+      positions: [...(way?.positions ?? []), { ...start, name: "ready", arrives: 0.8 }],
+      contacts: way !== null ? [...way.contacts, ...way.on(null)] : leaving.map(({ on: down }) => down({ from: "begin", to: "still", sets: null })),
+      balanced: [{ from: way === null ? "begin" : "stance", to: null }],
+    },
+    rests: way === null ? staying : [],
+    set: p.set(p.same(2), () => ({
+      positions: [
+        ...between("passes", passes), { ...effort, name: "effort", arrives: out }, ...(stop === 0 ? [] : [{ ...effort, name: "held", arrives: stop }]),
+        ...between("returns", returns), { ...start, name: "back", arrives: back }, ...(pause === 0 ? [] : [{ ...start, name: "rest", arrives: pause }]),
+      ],
+      lifts: lifts?.since === "effort" ? lifts.parts.map((part) => ({ part, leaves: "begin", comes: "back", sets: stop === 0 ? "effort" : "held" })) : [],
+    })),
+    closes: {
+      positions: [{ ...STANDS, name: "stood", arrives: 0.8 }],
+      contacts: leaving.map(({ on: down }) => down({ from: "stood", to: null, sets: "begin" })),
+    },
   };
 }
 export namespace repeatedExercise {
@@ -89,15 +59,5 @@ export namespace repeatedExercise {
   }
 
   /** A pose on the way, and seconds to it from the one before. */
-  export type IPassed = Omit<IExerciseCourse.IPosition, "name">;
-}
-
-/** One position of a repetition. */
-interface IBeat {
-  readonly pose: IExerciseCourse.IPose;
-  readonly seconds: number;
-
-  /** Its name in a pass, and that of repetition `n`, counted from 1. */
-  readonly name: string;
-  readonly at: (n: number) => string;
+  export type IPassed = Omit<IExerciseCourse.IPosition, "name" | "sets">;
 }

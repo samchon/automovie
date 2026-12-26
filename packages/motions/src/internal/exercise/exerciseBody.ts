@@ -1,4 +1,4 @@
-import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieNumberLength, IAutoMovieNumberSum } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieNumberLength, IAutoMovieNumberSum } from "@automovie/interface";
 
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
@@ -22,7 +22,7 @@ import type { IExerciseCourse } from "./IExerciseCourse";
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
 /** Whoever does an exercise, with the lengths of that body and the side that works, in which every exercise is stated. */
-export function exerciseBody({ side, count, alternates, on, ...who }: exerciseBody.IWho) {
+export function exerciseBody({ side, count, alternates, whole, on, ...who }: exerciseBody.IWho) {
   const { body, stood, ground } = who;
   const { leg, arm, arms, legs } = limbsOf(body);
   const { footing, footRaised } = standsOn(who);
@@ -43,13 +43,36 @@ export function exerciseBody({ side, count, alternates, on, ...who }: exerciseBo
   /** Both arms alike by their joints. */
   const armed = (own: IArm, fingers: IExerciseCourse.IHand["fingers"] = FINGERS.eased): NonNullable<IExerciseCourse.IPosition["hands"]> => ({ left: { arm: own, fingers }, right: { arm: own, fingers } });
 
+  /** Both sides in turn. */
+  const alternating = (usual: number): readonly AutoMovieBodySide[] => times(usual).map((n) => (n % 2 === 0 ? other : side));
+  const same = (usual: number): readonly AutoMovieBodySide[] => times(usual).map(() => side);
+
   return {
     /** The side that works or begins, and the other one. */
     side, other, on, ground,
     leg, arm, legs, aside, reach, both, armed, part, times, footing, footRaised, spreads,
 
-    /** The side that works in each repetition. */
-    turns: (usual: number): readonly AutoMovieBodySide[] => times(usual).map((n) => (alternates && n % 2 === 0 ? other : side)),
+    /** The side that works in each repetition: the same one, both in turn, or as the author says. */
+    same, alternating, turns: alternates ? alternating : same,
+
+    /** Repetitions whose sides are given. Those that come again with the same sides are the passes of one cycle. */
+    set: (sides: readonly AutoMovieBodySide[], write: (side: AutoMovieBodySide) => IExerciseCourse.IRepetition): IExerciseCourse.ISet => {
+      const every: number = whole ? sides.length : sides.findIndex((_, index) =>
+        sides.length % (index + 1) === 0 && sides.every((own, turn) => own === sides[turn % (index + 1)])) + 1;
+      return { count: sides.length / every, turns: sides.slice(0, every).map(write) };
+    },
+
+    /** Both ends of both feet where they stood, from the begin on. */
+    feet: (): readonly IExerciseCourse.IRest[] => SIDES.flatMap((foot) => FOOT_PARTS.map((end): IExerciseCourse.IRest => {
+      const name = `${foot}${end}`;
+      return { part: name, since: "begin", sets: null, on: (span) => footing(name, {}, span) };
+    })),
+
+    /** Parts that bear the body at the end of a way down. */
+    down: (way: floorWays.IWay, parts: readonly string[]): readonly IExerciseCourse.IRest[] => parts.map((name) => {
+      const { from, to: _to, sets, hold = {}, ...first } = way.on(name, null);
+      return { part: name, since: from, sets, on: (span, lay) => ({ ...first, hold: lay === undefined ? hold : laid(hold, lay), ...span }) };
+    }),
 
     /** Ways down to the ground, whose first foot is that of the side that works. */
     floor: floorWays({ ...who, first: side }),
@@ -88,6 +111,9 @@ export namespace exerciseBody {
     /** Whether the sides change from one repetition to the next. */
     readonly alternates: boolean;
 
+    /** Whether every repetition is written for itself, as where one of them has a time of its own. */
+    readonly whole: boolean;
+
     readonly on: IOn;
   }
 
@@ -99,4 +125,9 @@ export namespace exerciseBody {
 
   /** The body as the exercises take it. */
   export type IBody = ReturnType<typeof exerciseBody>;
+}
+
+/** The same directions, of which those that are kept are the ones at a moment. */
+function laid(hold: IAutoMovieDirections, lay: IAutoMovieInstantReference): IAutoMovieDirections {
+  return Object.fromEntries(Object.entries(hold).map(([axis, direction]) => [axis, direction?.type === "kept" ? { type: "kept", at: lay } : direction]));
 }
