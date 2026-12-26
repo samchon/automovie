@@ -5,6 +5,7 @@ import { walkHelpers } from "../../../internal/locomotion/walkHelpers";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { onPart } from "../../../internal/statement/onPart";
+import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -181,12 +182,12 @@ test("walk plays through the SDK covering slope, waits, toes, passes, bobs, sink
   const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
   const rest = playActs({ seconds: 0.1, gravity: 0, bodies: [body], declarations: [declaration], statements: [] });
   const palm = rest.frame("a", "rightPalm", 0).position;
-  const bag = placeBox({ id: "bag", half: { x: 0.05, y: 0.08, z: 0.05 }, mass: 1, at: palm });
+  const bag = placeBox({ id: "bag", half: { x: 0.05, y: 0.08, z: 0.05 }, mass: 1, at: { ...palm, y: palm.y - 0.08 } });
   const played = playActs({
-    bodies: [body, bag], declarations: [declaration],
+    bodies: [GROUND, body, bag], declarations: [declaration],
     statements: [
       AutoMovieMotionContact.hold({
-        id: "holdsBag", from: STAGE_START, a: onPart("a", "rightPalm"), b: onPart("bag", "middle"),
+        id: "holdsBag", from: STAGE_START, a: onPart("a", "rightPalm"), b: onPart("bag", "top"),
         hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } }, lasts: null, stance: UNSTATED,
       }),
       AutoMovieMotionWalk.walk({
@@ -218,10 +219,10 @@ test("onMarks plays through the SDK covering ground, rests, waits, leans, lift, 
   const leftStart = rest.frame("a", "leftSole", 0).position;
   const rightStart = rest.frame("a", "rightSole", 0).position;
   const played = playActs({
-    bodies: [body], declarations: [declaration],
+    bodies: [GROUND, body], declarations: [declaration],
     statements: [AutoMovieMotionWalk.onMarks({
       id: "marks", from: STAGE_START, body: "a", seconds: 0.6, shared: 0.25, loads: 0.3,
-      ground: worldAt(ORIGIN),
+      ground: onPart("ground", "top"),
       rests: { left: worldAt({ ...leftStart, y: 0 }), right: worldAt({ ...rightStart, y: 0 }) },
       marks: [
         { side: "left", to: worldAt({ x: leftStart.x, y: 0, z: leftStart.z + 0.4 }), waits: 0.2, lift: 0.06, leans: 0.55 },
@@ -237,7 +238,7 @@ test("onMarks plays through the SDK covering ground, rests, waits, leans, lift, 
   assertNear(distanceOf(played.frame("a", null, land1, "left").position, played.frame("a", null, land1).position), 0, "onMarks join continuity", 0.005);
 
   const cut = playActs({
-    seconds: 1.5, bodies: [body], declarations: [declaration],
+    seconds: 1.5, bodies: [GROUND, body], declarations: [declaration],
     statements: [AutoMovieMotionWalk.onMarks({
       id: "cut", from: STAGE_START, until: { ...STAGE_START, offset: 0.4 }, body: "a", seconds: 0.6, shared: 0.25, loads: 0.3,
       marks: [

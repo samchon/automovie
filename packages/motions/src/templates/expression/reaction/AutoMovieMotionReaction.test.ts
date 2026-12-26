@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { onPart } from "../../../internal/statement/onPart";
+import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { placePerson } from "../../../internal/test/staging/placePerson";
@@ -10,6 +12,8 @@ import { useStageCompiler } from "../../../internal/test/staging/useStageCompile
 import { AutoMovieMotionReaction } from "./AutoMovieMotionReaction";
 
 useStageCompiler();
+
+const GROUND_TOP = onPart("ground", "top");
 
 describe("Reactions: give, stagger, and fall", (): void => {
   test("give plays through the SDK and recovers over staying feet", (): void => {
@@ -45,12 +49,12 @@ describe("Reactions: give, stagger, and fall", (): void => {
     assert.ok(played.frame("a", "leftSole", 1.65).position.z < played.frame("a", "leftSole", 0).position.z - 0.25, "left foot stepped back");
   });
 
-  test("fall plays both back and front falls through the SDK", (): void => {
+  test("fall onto back plays through the SDK", (): void => {
     const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
     const back = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [GROUND, body], declarations: [declaration],
       statements: [AutoMovieMotionReaction.fall({
-        id: "fallsBack", from: STAGE_START, body: "a", notices: 0.2, onto: "back",
+        id: "fallsBack", from: STAGE_START, body: "a", ground: GROUND_TOP, notices: 0.2, onto: "back",
         seated: 0.5, rolls: 0.4, supine: 0.4, rollLean: -45,
       })],
     });
@@ -58,11 +62,14 @@ describe("Reactions: give, stagger, and fall", (): void => {
       assertNear(back.second(`fallsBack/${name}`), second, name);
     }
     assert.ok(back.frame("a", "upperBack", 1.5).position.y < back.frame("a", "upperBack", 0).position.y - 0.8, "upper back reaches ground in back fall");
+  });
 
+  test("fall onto front plays through the SDK", (): void => {
+    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
     const front = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [GROUND, body], declarations: [declaration],
       statements: [AutoMovieMotionReaction.fall({
-        id: "fallsFront", from: STAGE_START, body: "a", notices: 0.2, onto: "front",
+        id: "fallsFront", from: STAGE_START, body: "a", ground: GROUND_TOP, notices: 0.2, onto: "front",
         kneels: 0.5, braced: 0.4, prone: 0.5, kneelLean: 30, kneelHip: 100, braceLean: 70, braceElbow: 30,
         kneeAhead: 0.2, palmOut: 0.22, palmAhead: 0.55,
       })],

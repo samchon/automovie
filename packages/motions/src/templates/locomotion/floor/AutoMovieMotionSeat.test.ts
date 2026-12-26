@@ -3,8 +3,10 @@ import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { onPart } from "../../../internal/statement/onPart";
+import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
@@ -18,9 +20,9 @@ describe("Sitting down and rising from a seat", (): void => {
     const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
     const stool = placeBox({ id: "stool", half: { x: 0.25, y: seatHeight / 2, z: 0.25 }, mass: null, at: { x: 0, y: seatHeight / 2, z: -0.3 } });
     const played = playActs({
-      bodies: [body, stool], declarations: [declaration],
+      bodies: [GROUND, body, stool], declarations: [declaration],
       statements: [
-        AutoMovieMotionSeat.sit({ id: "sits", from: STAGE_START, body: "a", on: onPart("stool", "top"), seconds: 1.2, leans: 0.08 }),
+        AutoMovieMotionSeat.sit({ id: "sits", from: STAGE_START, until: { type: "instant", id: "rises/begin" }, body: "a", on: onPart("stool", "top"), seconds: 1.2, leans: 0.08 }),
         AutoMovieMotionSeat.rise({ id: "rises", from: { type: "instant", id: "sits/end" }, body: "a", on: onPart("stool", "top"), seconds: 1.0, leans: 0.08 }),
       ],
     });
@@ -35,14 +37,14 @@ describe("Sitting down and rising from a seat", (): void => {
     // Continuity at sit -> rise join.
     const l = played.frame("a", null, 1.2, "left").position;
     const r = played.frame("a", null, 1.2).position;
-    assertNear(Math.hypot(l.x - r.x, l.y - r.y, l.z - r.z), 0, "sit/rise join continuity", 0.005);
+    assertNear(distanceOf(l, r), 0, "sit/rise join continuity", 0.005);
   });
 
   test("sit honors until cancellation", (): void => {
     const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
     const stool = placeBox({ id: "stool", half: { x: 0.25, y: 0.22, z: 0.25 }, mass: null, at: { x: 0, y: 0.22, z: -0.3 } });
     const played = playActs({
-      seconds: 1.6, bodies: [body, stool], declarations: [declaration],
+      seconds: 1.6, bodies: [GROUND, body, stool], declarations: [declaration],
       statements: [AutoMovieMotionSeat.sit({ id: "sits", from: STAGE_START, until: { ...STAGE_START, offset: 0.6 }, body: "a", on: onPart("stool", "top"), seconds: 1.4 })],
     });
     assert.ok(played.frame("a", "seat", 1.4).position.y > 0.44 + 0.05, "cancelled sit stops before resting on stool");
