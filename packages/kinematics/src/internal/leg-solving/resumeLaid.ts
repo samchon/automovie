@@ -33,7 +33,8 @@ export function resumeLaid(
     else if (second <= interval.start) stated.push(entry);
     else {
       const isLed: boolean =
-        finished.led.some((one) => one.body === body && one.interval.start < second && second <= one.interval.end) ||
+        // What lies in the axes of a bearer is no place in the world from which a base could take it over.
+        finished.led.some((one) => one.body === body && one.in === undefined && one.interval.start < second && second <= one.interval.end) ||
         sections.some((one) => one.body === body && one.by === "base" && one.interval.start < second && second <= one.interval.end);
       const resumed: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = resumeStated(
         timed,

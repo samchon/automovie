@@ -129,6 +129,9 @@ export namespace IMovement {
 
     /** Its seconds. */
     readonly interval: IAutoMovieMotionInterval;
+
+    /** Set where its curves lie in the axes of the link that bears the root then. Absent, they lie in the world. */
+    readonly in?: "bearer";
   }
 
   /** A coordinate that something else leads from a second on. */

@@ -6,6 +6,7 @@ export function isSameSection(a: IRootSection, b: IRootSection): boolean {
     a.body === b.body &&
     a.holder === b.holder &&
     a.by === b.by &&
+    a.in === b.in &&
     a.interval.start === b.interval.start &&
     a.interval.end === b.interval.end
   );

@@ -14,6 +14,7 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { playRounds } from "../test/trial/playRounds";
 import { spanOf } from "../test/trial/spanOf";
+import { wishFrame } from "../test/wishFrame";
 
 const OPEN = { type: "open" } as const;
 const FREE: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };
@@ -43,6 +44,10 @@ const closes = (closed: string): readonly IAutoMovieStagingStatement[] => [
 test.each<readonly [string, readonly IAutoMovieStagingStatement[]]>([
   ["a thing without joints that hangs on a leading arm goes with it to the wish of the arm", []],
   ["a thing that hangs on an arm whose jaw closes on it goes with it to the wish of the arm", closes("closed")],
+  ["a thing that is turned under an arm stays on it while the arm swings", [{
+    ...wishFrame({ id: "turns", when: { type: "moment", at: atMoment("arrives") }, of: onBody("block"), hold: { turnY: 20 } }),
+    approach: { from: atMoment("closed") },
+  }]],
 ])("%s", (_name, more): void => {
   const { violations, detail } = playRounds({
     ...TRIAL_SETTING, id: "hangs", gravity: { x: 0, y: 0, z: 0 }, end: atMoment("end"),

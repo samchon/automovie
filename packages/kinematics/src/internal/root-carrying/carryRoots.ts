@@ -269,7 +269,8 @@ function listReads(
   { staging, schedule, reads }: ITimed,
   section: IRootSection,
 ): readonly (Parameters<typeof isMovedOtherwise>[3] & { readonly wait?: number })[] {
-  const { body, holder, by, interval } = section;
+  const { body, holder, by, in: axes, interval } = section;
+  if (axes === "bearer") return [{ body, interval, root: true, wait: 0 }];
   const begin: IAutoMovieMotionInterval = {
     start: interval.start,
     end: interval.start,
@@ -340,7 +341,7 @@ function compareRoots(
 function layRoot(
   timed: ITimed,
   givers: readonly IRootSection[],
-  { body, interval, holder, by }: IRootSection,
+  { body, interval, holder, by, in: axes }: IRootSection,
   entry: IAutoMovieResolvedPieces,
   done: readonly IAutoMovieResolvedPieces[],
   before: (
@@ -490,6 +491,11 @@ function layRoot(
     });
   }
 
+  const cut = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve =>
+    interval.end > interval.start ? cutCurve(curve, interval.start, interval.end) : curve;
+  if (axes === "bearer" && entry.place !== null && entry.attitude !== null)
+    return { success: true, value: { place: cut(entry.place), attitude: cut(entry.attitude) } };
+
   // Everything else is known in the world and is written in the axes of the holder.
   // A leader whose frame is rigid in no link is never a holder, and the world holds the body then.
   const link: { readonly body: number; readonly link: number } =
@@ -542,13 +548,7 @@ function layRoot(
     const back: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
       bearer.value,
     );
-    const write = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve =>
-      moveCurve(
-        interval.end > interval.start
-          ? cutCurve(curve, interval.start, interval.end)
-          : curve,
-        back,
-      );
+    const write = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve => moveCurve(cut(curve), back);
     return {
       success: true,
       value: { place: write(place), attitude: write(attitude) },

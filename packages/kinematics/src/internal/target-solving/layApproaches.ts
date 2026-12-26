@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
+  IAutoMovieRigidTransform,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
@@ -50,6 +51,7 @@ import type { IApproachPlan } from "./IApproachPlan";
 import type { IPassedPose } from "./IPassedPose";
 import type { IPosedTarget } from "./IPosedTarget";
 import { PLAIN_APPROACH } from "./PLAIN_APPROACH";
+import { hangWays } from "./hangWays";
 
 /** The movement with the ways between its targets. */
 interface ILaid {
@@ -61,6 +63,8 @@ interface ILaid {
 
 /** What the ways of the targets change in the inputs of a movement. */
 type IPlayed = Pick<IMovement, "stated" | "led" | "taken" | "corrections">;
+
+type IHungWays = ReturnType<typeof hangWays>;
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -81,6 +85,9 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * none for any other.
  *
  * A body whose ways come out as they were laid before keeps everything that was made from them.
+ *
+ * The way of a root that hangs on a link is laid and written in the axes of that link, from one place on it to the
+ * next. A body that only rides there stands still in them.
  *
  * @param start The movement without the ways of these targets, with the additions that were laid
  *   last.
@@ -108,6 +115,7 @@ export function layApproaches(
     second - Math.max(...marks.filter((one) => one < second), -Infinity),
     Math.min(...marks.filter((one) => one > second), Infinity) - second,
   );
+  const hung: IHungWays = hangWays(timed, targets, plans, passed);
   let previous: IMovement | undefined = before;
   let { added } = start;
   let led: readonly IPosedTarget[] = lessAll(added, targets);
@@ -121,6 +129,7 @@ export function layApproaches(
       led,
       plans,
       drawn,
+      hung,
       laying === 0 ? "" : `/${laying}`,
       preview,
       previous,
@@ -217,6 +226,7 @@ function isSamePose(
  *
  * @param targets In order of time, with the poses that the ways themselves meet.
  * @param passed The poses to which they are drawn between their targets.
+ * @param hung The poses of the roots whose ways lie in the axes of their bearers.
  * @param part What the names of the answers end with.
  */
 function layOnce(
@@ -225,6 +235,7 @@ function layOnce(
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
   passed: readonly IPassedPose[],
+  hung: IHungWays,
   part: string,
   preview?: {
     readonly changed: ReadonlyMap<number, readonly number[]>;
@@ -391,14 +402,24 @@ function layOnce(
     const coordinates: readonly number[] = group.flatMap(
       ({ freedom }) => (freedom === "root" ? [] : [freedom]),
     );
+    const own = root === undefined ? undefined : hung.get(root);
     const state: IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody> = stateAt(
       body,
       begin,
       stands,
       life,
+      own?.from.root,
     );
     if (!state.success) return state;
     const now: IAutoMovieResolvedPose.IBody = state.value;
+    /** The body with its root in the axes in which its way lies. */
+    const within = (
+      pose: IAutoMovieResolvedPose,
+      hangs: IAutoMovieResolvedPose.IBody | undefined,
+    ): IAutoMovieResolvedPose => ({
+      bodies: pose.bodies.filter((one) => one.body === body).map((one) =>
+        (hangs === undefined ? one : { ...one, root: hangs.root, velocity: hangs.velocity })),
+    });
 
     let laid: IAutoMovieResolvedPieces | null = null;
     if (paced !== null && meets.length > 0) {
@@ -459,13 +480,12 @@ function layOnce(
             all,
           ): AutoMovieKinematicsApproachLaying.ITarget => ({
             second: targets[target]!.second,
-            pose: { bodies: comingTo(targets[target]!).bodies.filter((one) => one.body === body) },
+            pose: within(comingTo(targets[target]!), own?.at.get(target)),
             // One that lies before this way belongs to another body, which sets off earlier for the same target.
-            through: passed
-              .filter((one) => one.target === target && one.statement === statement && one.second > (k === 0 ? begin : targets[all[k - 1]!.target]!.second))
-              .map(({ second, pose }) => ({ second, pose: { bodies: pose.bodies.filter((
-                one,
-              ) => one.body === body) } })),
+            through: passed.flatMap((one, index) =>
+              (one.target === target && one.statement === statement && one.second > (k === 0 ? begin : targets[all[k - 1]!.target]!.second)
+                ? [{ second: one.second, pose: within(one.pose, own?.through.get(index)) }]
+                : [])),
             time,
             own: group.flatMap(({ freedom, meets: own }) =>
               freedom === "root"
@@ -587,6 +607,7 @@ function layOnce(
             .filter((one) => one.body === body && one.by === "rest")
             .map(({ interval }): IMovement.ILed => ({
               body, interval: { start: Math.max(begin, interval.start), end: Math.min(time.end, interval.end) },
+              ...(own === undefined ? {} : { in: "bearer" as const }),
             }))
             .filter(({ interval }) => interval.start < interval.end || (interval.start === interval.end && life.start === life.end)),
         );
@@ -664,7 +685,8 @@ function layOnce(
     const begin: number = first.start;
     const lifeStart: number = schedule.seconds[staging.bodies[body]!.from]!;
     if (begin > lifeStart) {
-      const hasRoot: boolean = group.some(({ freedom }) => freedom === "root");
+      // One that hangs on a link begins where its target has it on that link, wherever the link is.
+      const hasRoot: boolean = group.some((plan) => plan.freedom === "root" && !hung.has(plan));
       const inheritedHere = inherited.get(`${body}/${begin}`);
       const readsJoints: boolean = group.some(
         ({ freedom }) =>
@@ -675,12 +697,7 @@ function layOnce(
         begin !== resumed &&
         !inheritedHere?.has("root") &&
         entry.place !== null &&
-        led.some(
-          (one) =>
-            one.body === body &&
-            one.interval.start < begin &&
-            begin <= one.interval.end,
-        );
+        isLedInWorld(body, begin);
       const needsRef: boolean = (hasRoot && !isPlaced) || readsJoints;
       if (needsRef) {
         const deps: Float64Array = depUntil[body]!;
@@ -731,12 +748,24 @@ function layOnce(
       !passed.some((one) => one.target === target && one.statement === statement);
   }
 
-  /** The state from which a list sets off. */
+  /** Whether a way or a mass has led a root through its places in the world up to a second. */
+  function isLedInWorld(body: number, second: number): boolean {
+    const last: IMovement.ILed | undefined = led.filter(({ body: other, interval: { start: from, end } }) =>
+      other === body && from < second && second <= end).at(-1);
+    return last !== undefined && last.in === undefined;
+  }
+
+  /**
+   * The state from which a list sets off.
+   *
+   * @param hangs Where the root is on the link that bears it, for a way that lies in the axes of that link.
+   */
   function stateAt(
     body: number,
     second: number,
     stands: boolean,
     life: IAutoMovieMotionInterval,
+    hangs?: IAutoMovieRigidTransform,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody> {
     const first: IPosedTarget | undefined = targetAt.get(second);
     const posed: IAutoMovieResolvedPose.IBody | undefined = first?.knot.pose.bodies.find(
@@ -764,9 +793,7 @@ function layOnce(
     const inheritedHere = inherited.get(`${body}/${second}`);
     const isPlaced: boolean = second !== resumed && !inheritedHere?.has("root") &&
       entry.place !== null &&
-      led.some((
-      one,
-    ) => one.body === body && one.interval.start < second && second <= one.interval.end);
+      isLedInWorld(body, second);
     const now: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read([
       {
         ...entry,
@@ -783,7 +810,7 @@ function layOnce(
         carriedCoords.push(coordinate);
     }
     let beforeBody: IAutoMovieResolvedPose.IBody | null = null;
-    if ((!isPlaced && !isPreviewed) || carriedCoords.length > 0) {
+    if ((hangs === undefined && !isPlaced && !isPreviewed) || carriedCoords.length > 0) {
       const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
         referencePieces,
       );
@@ -799,7 +826,7 @@ function layOnce(
       previewBody = previewed.value.bodies[0]!;
     }
     const rooted: IAutoMovieResolvedPose.IBody =
-      previewBody !== null ? previewBody : isPlaced ? own : beforeBody!;
+      hangs !== undefined ? { ...own, root: hangs } : previewBody !== null ? previewBody : isPlaced ? own : beforeBody!;
     const isCaught: boolean =
       isPreviewed &&
       sections.some(
@@ -859,10 +886,10 @@ function layOnce(
       success: true,
       value: {
         body,
-        root: isRootPosed ? posed!.root : rooted.root,
+        root: isRootPosed && hangs === undefined ? posed!.root : rooted.root,
         values,
         velocity:
-          (stands && !inheritedHere?.has("root")) || isCaught
+          hangs !== undefined || (stands && !inheritedHere?.has("root")) || isCaught
             ? { linear: ZERO, angular: ZERO }
             : (begun ?? rooted).velocity,
         rates,

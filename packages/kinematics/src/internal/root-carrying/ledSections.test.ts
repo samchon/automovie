@@ -23,6 +23,14 @@ describe("The sections of a root that a mass or a way leads", (): void => {
     assert.deepEqual(timesOf(ledSections([section(0, 4)], [led(0, 1), led(3, 4)])), [["base", 0, 1], ["rest", 1, 3], ["base", 3, 4]]);
   });
 
+  test("the last one that leads it says in which axes, and no two axes are joined", (): void => {
+    const onBearer = (start: number, end: number) => ({ ...led(start, end), in: "bearer" as const });
+    const axesOf = (sections: readonly IRootSection[]) => sections.map(({ in: axes, interval: { start, end } }) => [axes, start, end]);
+    assert.deepEqual(axesOf(ledSections([section(0, 4)], [led(0, 4), onBearer(1, 3)])), [[undefined, 0, 1], ["bearer", 1, 3], [undefined, 3, 4]]);
+    assert.deepEqual(axesOf(ledSections([section(0, 4)], [onBearer(0, 4), led(2, 4)])), [["bearer", 0, 2], [undefined, 2, 4]]);
+    assert.deepEqual(axesOf(ledSections([section(0, 4)], [onBearer(0, 2), onBearer(2, 4)])), [["bearer", 0, 4]]);
+  });
+
   test("another body, and what has a place already, stay as they are", (): void => {
     assert.deepEqual(timesOf(ledSections([section(0, 4)], [led(0, 4, 1)])), [["rest", 0, 4]]);
     const held: IRootSection = section(0, 4, 7);

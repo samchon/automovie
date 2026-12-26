@@ -19,7 +19,7 @@ import type { IApproachPlan } from "./IApproachPlan";
 import type { IPosedTarget } from "./IPosedTarget";
 import { PLAIN_APPROACH } from "./PLAIN_APPROACH";
 import { approachOf } from "./approachOf";
-import { listRides } from "./listRides";
+import { bearingLink } from "./bearingLink";
 import { partLeaders } from "./partLeaders";
 
 /**
@@ -30,7 +30,10 @@ import { partLeaders } from "./partLeaders";
  * there. A statement that lasts keeps what it reads, so the targets behind its begin and
  * behind its end are lists of their own. So are those from the first to the last key of a
  * row, through which its pace leads. The approach of the strongest statement that states one
- * counts. A root that only rides on what bears it has no way of its own.
+ * counts.
+ *
+ * The way of a root that hangs on a moving link lies in the axes of that link, so the body stays in its hold however
+ * the link swings between two targets. Where a base takes the root over behind it, its way lies in the world as the base.
  *
  * @param step Number of the step. What earlier ones have finished stays.
  * @param targets In order of time.
@@ -67,7 +70,6 @@ export function planApproaches(
   }
   /** What leads each part of a target. Each freedom asks for it again. */
   const leaders: Map<IPosedTarget, ReturnType<typeof partLeaders>> = new Map();
-  const rides: readonly IRootSection[] = listRides(timed, sections, targets);
   const plans: IApproachPlan[] = [];
   for (const [body, freedom] of freedomsOf(targets)) {
     const life: IAutoMovieMotionInterval = {
@@ -75,12 +77,8 @@ export function planApproaches(
       end: seconds[staging.bodies[body]!.to]!,
     };
     const own: number[] = [];
-    for (let i: number = 0; i < targets.length; ++i) {
-      const { second } = targets[i]!;
-      if (isLaid(targets[i]!, body, freedom) && !(freedom === "root" &&
-        rides.some(({ body: rider, interval: { start, end } }) => rider === body && start < second && second <= end)))
-        own.push(i);
-    }
+    for (let i: number = 0; i < targets.length; ++i)
+      if (isLaid(targets[i]!, body, freedom)) own.push(i);
     const keptSet: Set<number> = new Set();
     const keptBehindSet: Set<number> = new Set();
     const kept: number[] = [];
@@ -184,12 +182,16 @@ export function planApproaches(
         const one: number = untils[u]!;
         if (one >= last && one > start && one < until) until = one;
       }
+      const hangs: IApproachPlan["hangs"] | null = freedom === "root" && !stated.some((one) => one.start === until)
+        ? hangsDuring(open, start, until)
+        : null;
       plans.push({
         body,
         freedom,
         start,
         until,
         stands,
+        ...(hangs === null ? {} : { hangs }),
         paced: stands ? null : run ?? null,
         meets: list
           .filter((index) => targets[index]!.second > start)
@@ -198,6 +200,18 @@ export function planApproaches(
     }
   }
   return plans;
+
+  /** The link on which a body hangs all along a time, or `null` where none does or no target tells where it hung there first. */
+  function hangsDuring(open: readonly IRootSection[], start: number, until: number): IApproachPlan["hangs"] | null {
+    const section: IRootSection | undefined = open.find(({ interval }) =>
+      interval.start <= start && start < interval.end && until <= interval.end);
+    const on: ReturnType<typeof bearingLink> = section === undefined ? null : bearingLink(staging, section);
+    if (section === undefined || on === null) return null;
+    let from: number = -1;
+    for (const [index, { second }] of targets.entries())
+      if (section.interval.start <= second && second <= start) from = index;
+    return from < 0 ? null : { on, from };
+  }
 
   /**
    * Whether a statement brings the root to its place where two open sections meet.
