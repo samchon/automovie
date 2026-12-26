@@ -71,13 +71,14 @@ export function MotionStage({ motion: { id, title, text }, close }: {
           aria-label="Time"
           aria-valuetext={`${second.toFixed(1)} of ${duration.toFixed(1)} seconds`}
           min={0}
-          max={duration}
+          // A share of the example, since a slider keeps 15 digits and may never reach a length with more.
+          max={1}
           step="any"
-          value={second}
+          value={ready ? second / duration : 0}
           disabled={!ready}
           onChange={(event) => {
             play(false);
-            view.current?.seek(Number(event.target.value));
+            view.current?.seek(Number(event.target.value) * duration);
           }}
         />
         <button type="button" aria-label="Zoom in" disabled={!ready} onClick={() => view.current?.turn(0, 0, 1 / 1.2)}>+</button>
