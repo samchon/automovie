@@ -23,7 +23,7 @@ import { pairRows } from "./pairRows";
 import { readState } from "./readState";
 import { stateProblem } from "./stateProblem";
 
-function makeRigWithPositions(id: string, xs: readonly number[]): IAutoMovieRig {
+function makeRigWithPositions(id: string, xs: readonly number[], across: number = 0.1): IAutoMovieRig {
   const first = createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
   return {
     ...first,
@@ -35,7 +35,7 @@ function makeRigWithPositions(id: string, xs: readonly number[]): IAutoMovieRig 
           kind: "box" as const,
           id: `box-${idx}`,
           material: "surface",
-          halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+          halfExtents: { x: 0.1, y: across, z: across },
           transform: { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
         },
       ],
@@ -60,9 +60,11 @@ function buildScenario(props: {
   readonly most: number;
   readonly pairType?: "apart" | "inside";
   readonly dropBodyB?: boolean;
+  /** Half of the height and the depth of what `b` is made of. */
+  readonly across?: number;
 }) {
   const rigA = makeRigWithPositions("a", props.xsA);
-  const rigB = makeRigWithPositions("b", props.xsB);
+  const rigB = makeRigWithPositions("b", props.xsB, props.across);
   const staging: IAutoMovieStaging = {
     ...TRIAL_SETTING,
     id: "pair-rows-proof",
@@ -606,6 +608,35 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
     const exactAnswers = answerPose(problem, readState(problem, near, undefined, false), "settled");
     const prunedAnswers = answerPose(problem, readState(problem, near, undefined, true), "settled");
     assert.deepEqual(prunedAnswers, exactAnswers);
+  });
+
+  // The balls of walls that are 10 m high hold the block, so only their faces tell that the second one stands 1.8 m away.
+  test.each([
+    ["a lower bound alone", Infinity, null, [1]],
+    ["a bound on both sides", 0.2, null, []],
+    ["a body without a pose", Infinity, "dropped", []],
+  ] as const)("a wide wall beyond the bound of a step is only proven far with %s", (_name, most, dropped, far): void => {
+    const { problem, scene } = buildScenario({ xsA: [0], xsB: [0.25, 2], least: 0.1, most, across: 5, dropBodyB: dropped !== null });
+    const asked: (number | null)[] = [];
+    const pruned: IPoseState.IPrunedPair[] = [];
+    const findings: StagedFinding[] = [];
+    const rows = pairRows(problem, scene, findings, (sc, sol, nums, near, f) => {
+      asked.push(near);
+      return readSolids(sc, sol, nums, near, f);
+    }, pruned);
+    assert.deepEqual(pruned.map(({ pair }) => pair), far);
+    if (dropped !== null) return assert.equal(findings.length, 2, "each pair is told once");
+    assert.deepEqual(findings, []);
+    assert.equal(asked.length, 1);
+    // The bound, the slack and a tenth of the tolerance, because nothing moves there.
+    if (most === Infinity) assert.ok(Math.abs(asked[0]! - 0.103) < 1e-12, String(asked[0]));
+    else assert.equal(asked[0], null);
+    assert.deepEqual(rows.map(({ row }) => row.pair), far.length > 0 ? [0] : [0, 1]);
+    const near = problem.props.near;
+    assert.deepEqual(
+      answerPose(problem, readState(problem, near, undefined, true), "settled"),
+      answerPose(problem, readState(problem, near, undefined, false), "settled"),
+    );
   });
 
   test("search-time pruning handles one-sided bounds, retains ties/violations/inside/missing, and pre-filters distant kept pairs", (): void => {

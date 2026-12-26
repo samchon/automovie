@@ -222,7 +222,17 @@ export function pairRows(
     string,
     { readonly most: number; readonly tolerance: number; row?: number }
   > = new Map();
+  /** Metres that one step can bring a solid. One without an end that moves can come from anywhere. */
+  const stepOf = (solid: number): number => {
+    const ball: IWorldBall | null = ballOf(solid);
+    if (ball !== null) return moveBoundOf(solid, ball);
+    const body: number = bodyOfSolid(first, solid);
+    return scene.columns.some((one) => one.body === body) ? Infinity : 0;
+  };
+  /** Metres beside its gap beyond which every bounded pair is met behind any step, or infinite where one asks for its distance. */
+  let cutoff: number = prunedOut === undefined ? Infinity : 0;
   const boundedEntries: {
+    readonly number: number;
     readonly own: readonly number[];
     readonly asked: IAskedRange;
     readonly tolerance: number;
@@ -312,18 +322,42 @@ export function pairRows(
     }
     if (own.length === 0) continue;
     for (let i: number = 0; i < own.length; ++i) allBounded.push(own[i]!);
-    boundedEntries.push({ own, asked, tolerance });
+    boundedEntries.push({ number, own, asked, tolerance });
+    // A bounded distance alone that one step cannot reach needs no more than a proof that it is far enough.
+    if (asked.most < Infinity || asked.least === -Infinity) cutoff = Infinity;
+    for (let i: number = 0; i < own.length && cutoff < Infinity; ++i) {
+      const { pair } = pairs[own[i]!]!;
+      cutoff = pair.type === "inside" ? Infinity : Math.max(
+        cutoff,
+        asked.least + slack + AT_BOUND * tolerance + stepOf(pair.a) + stepOf(pair.b) - pair.gap,
+      );
+    }
   }
   let shared: readonly ISolidGap[] | null = null;
   if (allBounded.length > 0) {
     const before: number = findings.length;
-    const gaps: readonly ISolidGap[] = read(
+    let gaps: readonly ISolidGap[] = read(
       scene,
       solids,
       allBounded,
-      null,
+      cutoff === Infinity ? null : cutoff,
       findings,
     );
+    if (cutoff < Infinity) {
+      if (findings.length > before) {
+        // Beside a pair that has no distance, a far one could not be told from it.
+        findings.length = before;
+        gaps = read(scene, solids, allBounded, null, findings);
+      } else {
+        gaps = gaps.filter(({ pair, distance, exact }) => exact || distance < gapOf(pair) + cutoff);
+        let there: number = 0;
+        for (const { number, own } of boundedEntries)
+          for (const pair of own)
+            if (gaps[there]?.pair === pair) ++there;
+            else prunedOut!.push({ rank: pairs[pair]!.rank, statement: number, pair });
+        prunedOut!.sort((a, b) => a.statement - b.statement || a.pair - b.pair);
+      }
+    }
     // An upper-only request for several pairs can omit the Jacobian of all
     // but its nearest one. A kept distance always needs the full derivative.
     if (
