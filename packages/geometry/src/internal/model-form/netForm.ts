@@ -9,10 +9,19 @@ import { netLine } from "../net-strings/netLine";
 import { openingPanel } from "../net-strings/openingPanel";
 import { pushNetString } from "../net-strings/pushNetString";
 import { surfacePanel } from "../net-strings/surfacePanel";
+import { closedMoments } from "../vessel-contents/closedMoments";
 import type { IModelForm } from "./IModelForm";
 import { meshForm } from "./meshForm";
 
-/** Draw every family of strings over the panel of a net, and tell where strings double back. */
+/**
+ * Draw every family of strings over the panel of a net, and tell where strings double back.
+ *
+ * Each string is a closed bar, and the matter of the net is the sum of all of them. Where two
+ * strings cross at one height, what they share counts twice: the square of the width times the
+ * depth. Of two families at one pitch that is half the width over the pitch of the whole, a
+ * fortieth for a string of 2 mm every 40 mm. Strings that pass each other by an `offset` or a
+ * weave share nothing.
+ */
 export function netForm(
   rule: IAutoMovieModelShapePattern.IStrings, tell: (reason: string) => void,
 ): IModelForm {
@@ -31,5 +40,6 @@ export function netForm(
     throw new RangeError("No string of the net crosses its panel");
   if (folds)
     tell(`The panel of the net doubles back. Its strings are cut off square there, at ${folds} places`);
-  return meshForm({ type: "mesh", mesh: { ...mesh, skin: null } });
+  // The triangles stand in order with three corners of their own each, as the moments read them.
+  return { ...meshForm({ type: "mesh", mesh: { ...mesh, skin: null } }), ...closedMoments(mesh.positions) };
 }

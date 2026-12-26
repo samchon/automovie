@@ -16,24 +16,32 @@ function build(shape: IAutoMovieModelShape): readonly IModelForm[] {
   return result.value;
 }
 
-/** Require the volume that closed threads of one section enclose along their summed length. */
-function assertThreads(mesh: IAutoMovieMesh, section: number, length: number): void {
-  const { positions, indices } = mesh;
+/**
+ * Measure what a closed mesh encloses as pyramids over a place, and what rounding may add to it.
+ * Each triple product keeps a few rounding errors of the product of its corners' lengths.
+ */
+function enclosed(
+  { positions, indices }: IAutoMovieMesh, from: ArrayLike<number>,
+): { readonly volume: number; readonly rounding: number } {
   const count: number = indices?.length ?? positions.length / 3;
   let volume: number = 0;
   let size: number = 0;
   for (let t: number = 0; t < count; t += 3) {
     const [a, b, c] = [0, 1, 2].map((k) => {
       const at: number = 3 * (indices?.[t + k] ?? t + k);
-      return [positions[at]!, positions[at + 1]!, positions[at + 2]!] as const;
+      return [positions[at]! - from[0]!, positions[at + 1]! - from[1]!, positions[at + 2]! - from[2]!] as const;
     });
     volume += (a![0] * (b![1] * c![2] - b![2] * c![1]) + a![1] * (b![2] * c![0] - b![0] * c![2])
       + a![2] * (b![0] * c![1] - b![1] * c![0])) / 6;
     size += Math.hypot(...a!) * Math.hypot(...b!) * Math.hypot(...c!) / 6;
   }
-  // Each triple product keeps a few rounding errors of the product of its corners' lengths.
-  const miss: number = Math.abs(volume - section * length);
-  assert.ok(miss <= 16 * Number.EPSILON * size, `${volume} of ${section * length}`);
+  return { volume, rounding: 16 * Number.EPSILON * size };
+}
+
+/** Require the volume that closed threads of one section enclose along their summed length. */
+function assertThreads(mesh: IAutoMovieMesh, section: number, length: number): void {
+  const { volume, rounding } = enclosed(mesh, [0, 0, 0]);
+  assert.ok(Math.abs(volume - section * length) <= rounding, `${volume} of ${section * length}`);
 }
 
 test("a reversed face through the origin cannot hide behind a positive signed volume", (): void => {
@@ -270,9 +278,13 @@ const net = (rule: Omit<IAutoMovieModelShapePattern.IStrings, "type">): IAutoMov
 /** The corners a drawn net's triangles stand on. */
 function drawn([form]: readonly IModelForm[]): { mesh: IAutoMovieMesh; points: IAutoMovieVector3[] } {
   assert.ok(form?.geometry.type === "mesh");
-  assert.equal(form.volume, 0);
   assert.equal(form.solid, undefined);
   const { mesh } = form.geometry;
+  // The form states what its closed strings enclose, whether that is read from the world's origin or from a corner of theirs.
+  const measured = enclosed(mesh, [0, 0, 0]);
+  const near = enclosed(mesh, mesh.positions.slice(0, 3));
+  assert.ok(measured.volume > measured.rounding, `${measured.volume}`);
+  assert.ok(Math.abs(form.volume - measured.volume) <= measured.rounding + near.rounding, `${form.volume} of ${measured.volume}`);
   return { mesh, points: Array.from({ length: mesh.positions.length / 3 }, (_, i) =>
     ({ x: mesh.positions[3 * i]!, y: mesh.positions[3 * i + 1]!, z: mesh.positions[3 * i + 2]! })) };
 }
