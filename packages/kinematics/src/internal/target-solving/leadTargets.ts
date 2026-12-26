@@ -12,10 +12,10 @@ import { tellWork } from "../leg-solving/tellWork";
 import { valueOrBefore } from "../leg-solving/valueOrBefore";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { turnStrikes } from "../strike-resolving/turnStrikes";
+import { layWayJoints } from "../way-playing/layWayJoints";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IPassedPose } from "./IPassedPose";
 import type { IPosedTarget } from "./IPosedTarget";
-import type { ITarget } from "./ITarget";
 import { assumeApproaches } from "./assumeApproaches";
 import { findTargets } from "./findTargets";
 import { fitRates } from "./fitRates";
@@ -43,14 +43,16 @@ import { weighTargets } from "./weighTargets";
  * Without such a target the movement stays as it is. A target that finds no pose is told at its statement
  * and left out, and each further part that finds nothing leaves what was there before it.
  *
- * @param start The movement with everything that earlier steps have finished.
+ * @param initial The movement with everything that earlier steps have finished.
  */
 export function leadTargets(
   declared: ITimed,
-  start: IMovement,
+  initial: IMovement,
   step: number,
 ): ILed {
-  const found: readonly ITarget[] = findTargets(declared, step);
+  const { movement: start, targets: found } = layWayJoints(
+    declared, initial, step, findTargets(declared, step),
+  );
   if (found.length === 0)
     return {
       timed: declared,

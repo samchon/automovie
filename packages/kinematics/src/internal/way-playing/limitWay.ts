@@ -28,15 +28,16 @@ export function limitWay(props: {
   readonly staging: IAutoMovieResolvedStaging;
   readonly reads: IAutoMovieResolvedReads;
   readonly way: IWay;
+  readonly before: readonly IWay[];
   readonly laid: AutoMovieKinematicsPathLaying.ILaid;
-}): IAutoMovieStagingResult<readonly AutoMovieKinematicsPathTiming.ITrack[]> {
+}): IAutoMovieStagingResult<Pick<IWay, "along" | "joints">> {
   const { staging, way, laid } = props;
   const tracks: AutoMovieKinematicsPathTiming.ITrack[] = [
     limitTrack(laid.place, {}, null),
   ];
   const link = rigidFrameLink(way.frame);
   if (link === null)
-    return { success: true, value: tracks };
+    return { success: true, value: { along: tracks } };
 
   const body: IAutoMovieResolvedBody = staging.bodies[link.body]!;
   const add = (
@@ -81,11 +82,9 @@ export function limitWay(props: {
   });
 
   if (way.path.pace.type !== "fastest" || link.link === 0)
-    return { success: true, value: tracks };
-  const joints: IAutoMovieStagingResult<readonly AutoMovieKinematicsPathTiming.ITrack[]> = wayTracks(
-    props,
-  );
+    return { success: true, value: { along: tracks } };
+  const joints: ReturnType<typeof wayTracks> = wayTracks({ ...props, body: link.body });
   return joints.success
-    ? { success: true, value: [...tracks, ...joints.value] }
+    ? { success: true, value: { ...joints.value, along: [...tracks, ...joints.value.along] } }
     : joints;
 }

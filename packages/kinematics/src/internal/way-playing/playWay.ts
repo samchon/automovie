@@ -20,10 +20,12 @@ import { lineCurve } from "../curve-writing/lineCurve";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IPasses } from "../leg-solving/IPasses";
+import { composeWay } from "../path-playing/composeWay";
 import { missingTime } from "../schedule-setting/missingTime";
 import { unitOf } from "../staging-opening/unitOf";
 import type { IPlayedWay } from "./IPlayedWay";
 import type { IWay } from "./IWay";
+import type { IWayJoint } from "./IWayJoint";
 import { rollLimit } from "./rollLimit";
 import { slopeOnWay } from "./slopeOnWay";
 import { timeWay } from "./timeWay";
@@ -127,6 +129,7 @@ export function playWay(props: {
     value: {
       way,
       interval,
+      joints: playJoints(way, progress, interval.start),
       place: played.place,
       attitude: played.attitude,
       bends: bendsOf(interval, progress),
@@ -134,6 +137,22 @@ export function playWay(props: {
       slower,
     },
   };
+}
+
+/** Keep the joint fit together. When it is too large, the ordinary pose solve takes over. */
+function playJoints(
+  way: IWay,
+  progress: IAutoMovieStagedCurve,
+  begin: number,
+): readonly IWayJoint[] {
+  if (way.path.pace.type !== "fastest" || !way.joints) return [];
+  const joints: IWayJoint[] = [];
+  for (const joint of way.joints) {
+    const played = composeWay(joint.curve, progress, begin, joint.tolerance);
+    if (typeof played === "number") return [];
+    joints.push({ ...joint, curve: played.curve });
+  }
+  return joints;
 }
 
 /** What a way turns by beside its own direction, over its seconds. */

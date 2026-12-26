@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IWay } from "./IWay";
+import type { IWayJoint } from "./IWayJoint";
 
 /** A declared way over its time. */
 export interface IPlayedWay {
@@ -12,6 +13,9 @@ export interface IPlayedWay {
 
   /** Its seconds. */
   readonly interval: IAutoMovieMotionInterval;
+
+  /** The same joints that determined its timing, over its seconds. */
+  readonly joints?: readonly IWayJoint[];
 
   /** Place over seconds, in the frame in which the way is stated. */
   readonly place: IAutoMovieStagedCurve;

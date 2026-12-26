@@ -1,9 +1,9 @@
 /**
  * Factor a symmetric matrix by Cholesky and leave out each row that repeats earlier ones.
  *
- * Independent row/column blocks (zero off-diagonal coupling between components) are factored
- * independently in original ascending row order so every floating-point sum is preserved
- * bit-for-bit while reducing cost from O(E^3) to O(sum m_c^3).
+ * Factor each connected block separately. A derivative that is negligible on the scale
+ * of its block goes last, so roundoff in an earlier row cannot claim the only direction
+ * of a later one. Keep such a row if it still has an independent direction.
  *
  * A row that says the same as others does no harm and gets no load. Whether it can hold is
  * not told here, because the pose is measured afterwards.
@@ -43,8 +43,8 @@ export function factorRows(matrix: Float64Array, size: number): IRowFactor {
     }
   }
 
-  // Single coupled component: factor directly without extra gather/scatter.
-  if (edges === size - 1) {
+  // Avoid a permutation when the whole matrix can be factored in place.
+  if (edges === size - 1 && !needsPivot(matrix, size)) {
     const lower: Float64Array = factorDenseBlock(matrix, size, repeats);
     return {
       repeats,
@@ -78,6 +78,13 @@ export function factorRows(matrix: Float64Array, size: number): IRowFactor {
       }
       continue;
     }
+    // Keep declaration order within each group, including proportional rows of similar size.
+    const floor: number = REPEATS * rows.reduce(
+      (largest: number, row: number): number => Math.max(largest, matrix[size * row + row]!),
+      0,
+    );
+    const weak = (row: number): number => matrix[size * row + row]! <= floor ? 1 : 0;
+    rows.sort((a: number, b: number): number => weak(a) - weak(b));
     const subMatrix: Float64Array = new Float64Array(m * m);
     for (let i: number = 0; i < m; ++i) {
       const ri: number = rows[i]!;
@@ -123,6 +130,19 @@ export function factorRows(matrix: Float64Array, size: number): IRowFactor {
     return answer;
   };
   return { repeats, solve };
+}
+
+/** Whether a negligible row precedes a significant one in a single block. */
+function needsPivot(matrix: Float64Array, size: number): boolean {
+  let largest: number = 0;
+  for (let row: number = 0; row < size; ++row)
+    largest = Math.max(largest, matrix[size * row + row]!);
+  let weak: boolean = false;
+  for (let row: number = 0; row < size; ++row) {
+    if (matrix[size * row + row]! <= REPEATS * largest) weak = true;
+    else if (weak) return true;
+  }
+  return false;
 }
 
 function factorDenseBlock(

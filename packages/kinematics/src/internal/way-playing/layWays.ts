@@ -67,6 +67,7 @@ export function layWays(props: {
       };
       const way: IAutoMovieStagingResult<IWay> = layWay(
         { ...props, passes },
+        ways,
         statement,
         resolved,
         resolved.statement,
@@ -90,6 +91,7 @@ type Course = AutoMovieKinematicsPathLaying.ICourse["course"];
 
 function layWay(
   { passes, staging, reads }: Parameters<typeof layWays>[0],
+  before: readonly IWay[],
   statement: number,
   resolved: IAutoMovieResolvedStatement,
   path: IWay["path"],
@@ -160,11 +162,12 @@ function layWay(
   if (laid === null)
     return { success: false, value: null, errors: [...findingsOf(answer)] };
   findingsOf(answer).forEach((finding) => passes.tell(finding));
-  const along: IAutoMovieStagingResult<readonly AutoMovieKinematicsPathTiming.ITrack[]> = limitWay(
+  const along: ReturnType<typeof limitWay> = limitWay(
     {
       passes,
       staging,
       reads,
+      before,
       way: open,
       laid,
     },
@@ -173,7 +176,7 @@ function layWay(
   const way: IWay = {
     ...open,
     laid,
-    along: along.value ?? [limitTrack(laid.place, {}, null)],
+    ...(along.value ?? { along: [limitTrack(laid.place, {}, null)] }),
   };
   const time = (duration: number | null): ReturnType<IPasses["timeWay"]> =>
     timeWay({ passes, staging, way, laid, duration, marks: [] });
