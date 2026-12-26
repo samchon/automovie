@@ -29,12 +29,23 @@ export function checkGripGap(
   const cuts = new Set([motion.interval.start, motion.interval.end]);
   const holder = ball.placements[0]!;
   assert.ok(holder.type === "held" && holder.body === actor, JSON.stringify(holder));
+  // Check the reach independently of the collision cores. In these grips
+  // the chain and the sphere centre stay within a hand span of the wrist.
+  const wrist = hand.rig.links[holder.link]!.id;
+  const fingertips = hand.rig.rig.ends!.filter(({ from }) => from === wrist);
+  const span = 2 * Math.max(...fingertips.map(({ rest: { position: { x, y, z } } }) => length(x, y, z)));
+  let offset = 0;
   for (const placement of ball.placements) {
     assert.ok(placement.type === "held" && placement.body === actor && placement.link === holder.link);
-    assert.equal(Cubic.stagedCurveVaries(motion.curves[placement.place]!, 0), false);
+    const place = motion.curves[placement.place]!;
+    assert.equal(Cubic.stagedCurveVaries(place, 0), false);
+    const c = place.coefficients;
+    offset = Math.max(offset, length(c[0]!, c[4]!, c[8]!));
+    assert.ok(offset <= span);
     cuts.add(placement.interval.start);
     cuts.add(placement.interval.end);
   }
+  const checked = new Set<IAutoMovieStagedCurve>();
   const surfaces = parts.flatMap((part) => {
     const link = hand.rig.links.findIndex(({ id }) => id === part);
     const { solids } = hand.rig.rig.links.find(({ id }) => id === part)!;
@@ -55,14 +66,22 @@ export function checkGripGap(
           if (index < 0) continue;
           const curve = motion.curves[index]!;
           assert.ok(curve.kind === "scalar" && !curve.repeats);
-          for (const t of curve.times) cuts.add(t);
+          if (!checked.has(curve)) {
+            for (const t of curve.times) cuts.add(t);
+            checkRates(curve);
+            checked.add(curve);
+          }
           turns.push({ curve, radius });
         }
         const { x, y, z } = hand.rig.rig.joints![joint.joint]!.frame.position;
         radius = up(radius + length(x, y, z));
         i = joint.parent;
       }
-      return { part, link, core, turns };
+      assert.ok(radius > 0 && radius <= span, JSON.stringify({ part, radius, span }));
+      // A point within radius of the wrist is at most radius + offset
+      // from the ball's centre. The surface is one ball radius closer.
+      const farthest = up(up(radius + offset) - shape.radius);
+      return { part, link, core, turns, farthest };
     });
   });
   const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
@@ -76,9 +95,9 @@ export function checkGripGap(
     assert.ok(a?.type === "present" && b?.type === "present");
     const gaps = new Float64Array(surfaces.length);
     for (const index of due) {
-      const { core, link, part } = surfaces[index]!;
+      const { core, link, part, farthest } = surfaces[index]!;
       assert.ok(Separation.separateCores(core, a.frames, 7 * link, centre, b.frames, 0, Infinity, work, out));
-      assert.ok(out.distance >= 0 && out.distance < Infinity, JSON.stringify({ part, second, side, distance: out.distance }));
+      assert.ok(out.distance >= 0 && out.distance <= farthest, JSON.stringify({ part, second, side, distance: out.distance, farthest }));
       gaps[index] = out.distance;
     }
     return gaps;
@@ -87,8 +106,11 @@ export function checkGripGap(
     const open = due.filter((index) => {
       let speed = 0;
       for (const { curve, radius } of surfaces[index]!.turns) {
-        const rate = boundRate(curve, a, b);
-        assert.ok(Number.isFinite(rate) && Number.isFinite(radius));
+        const { piece, outside } = Cubic.locateCurvePiece(curve.times, a, "right");
+        if (outside) continue;
+        const rate = boundRate(curve, piece, a, b);
+        const width = curve.times[piece + 1]! - curve.times[piece]!;
+        assert.ok(rate >= 0 && rate * width <= 9 * 360);
         if (rate > 0) speed = up(speed + up(radius * up(rate * up(Math.PI / 180))));
       }
       // A negative gap would require more travel than both endpoint
@@ -112,11 +134,22 @@ export function checkGripGap(
   }
 }
 
+/**
+ * Finger axes stay within a turn. For a cubic over that range, Markov's
+ * polynomial inequality bounds speed times duration by 3 squared times
+ * the range. Check the derivative hull independently of the local bound.
+ */
+function checkRates({ times, coefficients }: IAutoMovieStagedCurve): void {
+  for (let i = 0; i + 1 < times.length; ++i) {
+    const width = times[i + 1]! - times[i]!;
+    const hull = Cubic.cubicHullBounds(coefficients, 4 * i, up(width));
+    assert.ok(hull.max - hull.min <= 360 && hull.maxAbsRate * width <= 9 * 360);
+  }
+}
+
 /** Enclose the quadratic rate on a subinterval of one cubic, including its interior extremum. */
-function boundRate(curve: IAutoMovieStagedCurve, a: number, b: number): number {
+function boundRate(curve: IAutoMovieStagedCurve, piece: number, a: number, b: number): number {
   const { times, coefficients } = curve;
-  const { piece, outside } = Cubic.locateCurvePiece(times, a, "right");
-  if (outside) return 0;
   const c1 = coefficients[4 * piece + 1]!;
   const c2 = coefficients[4 * piece + 2]!;
   const c3 = coefficients[4 * piece + 3]!;
