@@ -448,18 +448,16 @@ export function wishMass(
   /** Directions of the world in which a relation holds the places of its frames together. */
   function heldBy(relation: number, second: number): IAutoMovieStagingResult<readonly IAutoMovieVector3[]> {
     const hold = holdOf(staging, relation);
+    const held: readonly IAutoMovieVector3[] = (["x", "y", "z"] as const).flatMap((name, axis) => {
+      const type = hold[name]?.type ?? "held";
+      return type === "held" || type === "kept" ? [WORLD_AXES[axis]!] : [];
+    });
+    // All three together span the world, however the frame lies in it.
+    if (held.length === 0 || held.length === 3) return { success: true, value: held };
     const frame = frameMotion(timed, pieces, [staging.statements[relation]!.frames[0]!], second, sideAt(second));
     if (!frame.success) return frame;
     const { rotation } = frame.value[0]!.at;
-    return {
-      success: true,
-      value: (["x", "y", "z"] as const).flatMap((name, axis) => {
-        const type = hold[name]?.type ?? "held";
-        return type === "held" || type === "kept"
-          ? [AutoMovieGeometryQuaternion.rotateVector(rotation, WORLD_AXES[axis]!)]
-          : [];
-      }),
-    };
+    return { success: true, value: held.map((axis) => AutoMovieGeometryQuaternion.rotateVector(rotation, axis)) };
   }
 
   /** A translation of this root relative to an independent frame. */

@@ -47,10 +47,18 @@ describe("A corrected joint beside a supported root", (): void => {
       }
     });
 
-  test("ignores unrelated repairs and contacts that leave the root free", (): void => {
+  test("ignores unrelated repairs and contacts that act through a joint", (): void => {
     const original = centre(false, 0, "none");
-    for (const scenario of ["later", "other", "open", "tip"] as const)
+    for (const scenario of ["later", "other", "tip"] as const)
       assert.deepEqual(centre(false, 0, scenario), original);
+  });
+
+  test("wants the mass only where a contact holds the root", (): void => {
+    // The pin slides along x. It still holds the height and the depth of the root under the new arm.
+    const [height, depth, ...others] = centre(false, 0, "open");
+    near(height!, 0.5, 1e-12, "height over the pin");
+    near(depth!, 0, 1e-12, "depth over the pin");
+    assert.equal(others.length, 0);
   });
 
   test("reads the repaired bend without sweeping the holder of the previous root", (): void => {

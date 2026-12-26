@@ -135,11 +135,10 @@ function giverOf(
     return last.by;
   // A frame of the world leads as well, although it is no holder with axes of its own.
   // What the joints meet beside it, as the soles below a seated body, changes nothing of that.
+  // Two that hold the root as a whole may ask for different places, so neither leads alone.
   if (holder === -1) {
-    const anchors: Int32Array = relations.filter((one) =>
-      whole(one) && holderLink(staging, body, one)?.body === -1,
-    );
-    if (anchors.length === 1) return anchors[0]!;
+    const anchors: Int32Array = relations.filter(whole);
+    if (anchors.length === 1 && holderLink(staging, body, anchors[0]!)?.body === -1) return anchors[0]!;
   }
   return "rest";
 }
