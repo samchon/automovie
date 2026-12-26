@@ -19,6 +19,7 @@ import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import { foldAll } from "../leg-solving/foldAll";
 import { sayAddress } from "../moment-times/sayAddress";
 import type { IRootSection } from "../root-carrying/IRootSection";
 import { rootSections } from "../root-carrying/rootSections";
@@ -31,9 +32,13 @@ import { uniteUnknowns } from "../span-correcting/uniteUnknowns";
 import { nameSecond } from "../staging-opening/nameSecond";
 import { solveSecond } from "../target-solving/solveSecond";
 import type { IEdgeLift } from "./IEdgeLift";
+import type { ILiftedKnot } from "./ILiftedKnot";
 import type { IOpenedLift } from "./IOpenedLift";
 import { findEdgeLifts } from "./findEdgeLifts";
+import { findLowBetween } from "./findLowBetween";
+import { movesSame } from "./movesSame";
 import { openForLift } from "./openForLift";
+import { passLifted } from "./passLifted";
 import { wishLifts } from "./wishLifts";
 
 /**
@@ -68,6 +73,8 @@ export function liftOverEdges(
   const findings: IPasses.IFinding[] = [...findingsOf(lifts)];
   const sections: readonly IRootSection[] = lifts.value.length === 0 ? [] : rootSections(timed, true);
   const departures: IAutoMovieResolvedPieces[] = [];
+  /** Lifts whose missing metres are told already. */
+  const told: Set<IEdgeLift> = new Set();
   for (const { lifts: own, interval, unknowns } of groupLifts(lifts.value)) {
     if (unknowns.length === 0) {
       own.forEach((lift) => tellLow(lift, lift.height));
@@ -78,31 +85,81 @@ export function liftOverEdges(
       ...own.flatMap((lift) => [lift.second, lift.interval.start, lift.interval.end]),
       ...decidingSeconds(timed, unknowns),
     ].filter((second) => start < second && second < end);
-    const knots: ISolvedKnot[] = [];
+    const solved: Map<number, ILiftedKnot> = new Map();
     const moments: number[] = [...new Set([...inner, ...(own.some(({ lasts }) => lasts) ? [end] : [])])]
       .sort((a, b) => a - b);
     for (const second of moments) {
-      const knot: IAutoMovieStagingResult<ISolvedKnot> = solve(own, second, moments.length === 1);
-      if (knot.success) knots.push(knot.value);
+      const knot: IAutoMovieStagingResult<ILiftedKnot> = solve(own, second, moments.length === 1);
+      if (knot.success) solved.set(second, knot.value);
       else findings.push(...findingsOf(knot));
     }
-    if (knots.length === 0) continue;
-    const joined: ReturnType<typeof joinSpan> = joinSpan(
-      timed,
-      {
-        interval,
-        violated: { start: knots[0]!.second, end: knots.at(-1)!.second },
-        unknowns,
-        between: "clear",
-      },
-      pieces,
-      knots,
-      fullMovement,
-    );
+    if (solved.size === 0) continue;
+    const passed: IPassed[] = [];
+    let joined: ReturnType<typeof joinSpan> = join();
+    for (const pair of pairLifts(own)) {
+      const lows: IOpenedLift[] = [];
+      while (![...pair, ...lows].some((lift) => told.has(lift))) {
+        const lifted: ReturnType<typeof foldAll> = foldAll(timed, pieces, joined.corrections);
+        const found: ReturnType<typeof findLowBetween> = lifted.success
+          ? findLowBetween(timed, pieces, lifted.value, pair, [...solved.keys()])
+          : lifted;
+        if (!found.success) {
+          findings.push(...findingsOf(found));
+          break;
+        }
+        if (found.value === null) break;
+        const { lift, missing } = found.value;
+        // A later pass has taken the height that was solved there.
+        if (lows.some(({ second }) => second === lift.second)) {
+          tellLow(lift, missing);
+          break;
+        }
+        const { moved, open }: ReturnType<typeof openForLift> = openForLift(timed, pieces, lift.statement, lift.second, led, sections);
+        const low: IOpenedLift = { ...lift, open };
+        const knot: IAutoMovieStagingResult<ILiftedKnot> = solve([...own, ...passed.flatMap((one) => one.lows), low], lift.second, false);
+        if (!knot.success) {
+          findings.push(...findingsOf(knot));
+          break;
+        }
+        lows.push(low);
+        solved.set(lift.second, knot.value);
+        const known: IPassed | undefined = passed.find((one) => one.lows === lows);
+        if (known === undefined) passed.push({ lows, between: lift.interval, moved });
+        joined = join();
+      }
+    }
     findings.push(...joined.findings);
     departures.push(...joined.corrections);
+
+    /** Join the solved seconds, led through all of them where a frame was low between two heights. */
+    function join(): ReturnType<typeof joinSpan> {
+      const knots: readonly ISolvedKnot[] = passed.reduce<readonly ILiftedKnot[]>(
+        (known, { between, moved }) => passLifted(known, between, interval, moved),
+        [...solved.values()].sort((a, b) => a.knot.second - b.knot.second),
+      ).map(({ knot }) => knot);
+      return joinSpan(
+        timed,
+        {
+          interval,
+          violated: { start: knots[0]!.second, end: knots.at(-1)!.second },
+          unknowns,
+          between: "clear",
+        },
+        pieces,
+        knots,
+        fullMovement,
+      );
+    }
   }
   return answerWith(departures, findings);
+
+  /** Lifts of one link behind a contact and before the next one, with the time from height to height. */
+  function pairLifts(own: readonly IOpenedLift[]): readonly (readonly [IOpenedLift, IOpenedLift])[] {
+    return own.filter(({ edge, lasts }) => edge === "end" && !lasts).flatMap((one) =>
+      own.filter((other) => other.edge === "begin" && one.second < other.second &&
+        other.interval.start === one.interval.start && other.interval.end === one.interval.end &&
+        movesSame(staging, one, other)).map((other) => [one, other] as const));
+  }
 
   /** Lifts that share an unknown while both act, with everything that any of them moves. */
   function groupLifts(all: readonly IEdgeLift[]): readonly IGroup[] {
@@ -143,7 +200,7 @@ export function liftOverEdges(
     own: readonly IOpenedLift[],
     second: number,
     alone: boolean,
-  ): IAutoMovieStagingResult<ISolvedKnot> {
+  ): IAutoMovieStagingResult<ILiftedKnot> {
     const side: AutoMovieCompilerSide = second === seconds[1]
       ? "left"
       : "right";
@@ -174,7 +231,7 @@ export function liftOverEdges(
       ),
     );
     if (open.length === 0)
-      return { success: true, value: { second, pose: near.value, asked: [], parts: [] } };
+      return { success: true, value: { knot: { second, pose: near.value, asked: [], parts: [] }, below: near.value } };
     const solved: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(
       wished.value.timed,
       {
@@ -229,13 +286,16 @@ export function liftOverEdges(
         return { ...one, velocity: below.velocity, rates };
       },
     );
-    return { success: true, value: { ...knot, pose: { bodies } } };
+    return { success: true, value: { knot: { ...knot, pose: { bodies } }, below: near.value } };
   }
 
   function tellLow(
-    { statement, edge, second, held }: IEdgeLift,
+    lift: IEdgeLift,
     missing: number,
   ): void {
+    if (told.has(lift)) return;
+    told.add(lift);
+    const { statement, edge, second, held }: IEdgeLift = lift;
     const holder: number = held === null ? -1 : typeof held.by === "number" ? held.by : held.holder;
     const leads: string = holder === -1 ? "its own stated way" : sayAddress(staging.statements[holder]!.address);
     const cause: string = held === null
@@ -329,6 +389,13 @@ interface ICourse {
 
   /** The factor of the cube of the time. */
   readonly bend: number;
+}
+
+/** Solved low places between two heights of one link. */
+interface IPassed {
+  readonly lows: IOpenedLift[];
+  readonly between: IAutoMovieMotionInterval;
+  readonly moved: readonly IAutoMovieResolvedPart.IUnknown[];
 }
 
 /** Lifts that move the same joints at the same time, so that they are found together. */

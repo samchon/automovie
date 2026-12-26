@@ -28,6 +28,9 @@ export interface IEdgeLift {
   /** Metres that are missing there along the normal of `a`. */
   readonly height: number;
 
+  /** Metres along the normal of `a` at which `b` is wanted there: its place in the contact and the stated distance. */
+  readonly level: number;
+
   /** Whether nothing decides the frame behind this contact, so that it stays lifted to its end. */
   readonly lasts: boolean;
 

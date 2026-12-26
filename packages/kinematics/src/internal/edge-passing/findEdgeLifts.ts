@@ -39,7 +39,8 @@ import { findEdgeMover } from "./findEdgeMover";
  *
  * The free frame has the stated height over the place at which it was held after a fixed share of the
  * time to the next second that decides it, as a foot is up early in its step. The other end
- * of that time has the same share, so a frame that is lifted at both is highest between them.
+ * of that time has the same share. What a frame that is lifted at both loses between them is read
+ * from the lifted movement, because a leg on hinges sinks there and a slider does not.
  *
  * The rise takes a share of the time of its own way, so it asks for accelerations of the size that
  * this way has.
@@ -153,7 +154,8 @@ export function findEdgeLifts(
         findings.push(...findingsOf(there));
         continue;
       }
-      const height: number = Math.max(held.value[1]!, 0) + clear - there.value[1]!;
+      const level: number = Math.max(held.value[1]!, 0) + clear;
+      const height: number = level - there.value[1]!;
       if (height <= distance) continue;
       lifts.push({
         statement: number,
@@ -163,6 +165,7 @@ export function findEdgeLifts(
         interval: gap,
         second,
         height,
+        level,
         lasts: edge === "end" && gap.end === seconds[staging.bodies[body]!.to]! && !decidingSeconds(timed, [last]).some((
           one,
         ) => one > contact),

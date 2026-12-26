@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedStatement,
   IAutoMovieRigidTransform,
@@ -21,6 +20,7 @@ import { OPEN_DIRECTIONS } from "../target-solving/OPEN_DIRECTIONS";
 import { askFrames } from "../target-solving/askFrames";
 import type { IEdgeLift } from "./IEdgeLift";
 import { liftAt } from "./liftAt";
+import { movesSame } from "./movesSame";
 
 /**
  * State the lifts that act at a second as goals of that second, in a staging of their own.
@@ -87,7 +87,7 @@ export function wishLifts(
     // The highest lifts of one link give their preferences together. The lower
     // ones ask only for their clearance, so they never pull against a higher lift.
     const isLeading: boolean = lifts.every(
-      (other, place) => heights[place]! <= height || !movesSame(lift, other),
+      (other, place) => heights[place]! <= height || !movesSame(staging, lift, other),
     );
     if (isLeading)
       wishes.push({ ...asked({ position: AutoMovieGeometryVector3.add(at.position, shift), rotation: at.rotation }), hold: {}, rank: null });
@@ -101,16 +101,6 @@ export function wishLifts(
   return wished.success
     ? { success: true, value: { timed: wished.value, statements: numbers } }
     : wished;
-
-  function movesSame(one: IEdgeLift, other: IEdgeLift): boolean {
-    const [a, b]: readonly IAutoMovieResolvedFrame[] = [one, other].map(
-      ({ statement, moving }) => staging.statements[statement]!.frames[moving]!,
-    );
-    return a?.type === "fixed" &&
-      b?.type === "fixed" &&
-      a.body === b.body &&
-      a.link === b.link;
-  }
 }
 
 /** A staging that asks for the height of some lifts at one second. */
