@@ -67,7 +67,10 @@ export function measureStruts(
       );
     const held: readonly IAutoMovieMotionInterval[] = requests
       .flatMap(({ members }) => members)
-      .filter((member) => frames.some((frame) => movesFrame(staging, frame, movesIn(staging, [member]))))
+      .filter((member) => {
+        const moves = movesIn(staging, [member]);
+        return frames.some((frame) => movesFrame(staging, frame, moves));
+      })
       .map(({ from, to }) => ({ start: seconds[from]!, end: seconds[to]! }));
     const isLed = (second: number): boolean => held.every(({ start, end }) => second < start || end < second);
     const length: IAutoMovieStagedCurve | null = writeSize(seconds, resolved, law.length, life);

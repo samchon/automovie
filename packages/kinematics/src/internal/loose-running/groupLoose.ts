@@ -74,6 +74,10 @@ export function groupLoose(
   const simulated: readonly ILooseRequest.IMember[] = parts.filter((one) => !lagging.includes(one));
   const members: readonly ILooseRequest.IMember[] = [...simulated, ...spans];
   if (parts.length + spans.length === 0) return answerWith([], findings);
+  /** What each member moves, asked by one statement after the other. */
+  const moving: ReadonlyMap<ILooseRequest.IMember, ReturnType<typeof movesIn>> = new Map(
+    [...members, ...lagging].map((one) => [one, movesIn(staging, [one])]),
+  );
 
   const lifeOf = (
     { from, to }: Pick<ILooseRequest.IMember, "from" | "to">,
@@ -138,7 +142,7 @@ export function groupLoose(
       const link = { body: rigid.body, link: rigid.link, loose: null };
       const hung: readonly IHeldSide[] = [...members.entries()].flatMap(
         ([member, one]): readonly IHeldSide[] => {
-          if (one.part.loose === null || !movesIn(staging, [one])(link))
+          if (one.part.loose === null || !moving.get(one)!(link))
             return [];
           const own: IAutoMovieMotionInterval = overlapOf(lifeOf(one), during);
           return own.start < own.end || during.start === during.end
@@ -226,7 +230,7 @@ export function groupLoose(
           : [];
     if (isTie || joined.some(({ type }) => type === "derived"))
       together.push([...members.entries()].flatMap(([member, one]) =>
-        (overlapInTime(lifeOf(one), during) && joined.some((frame) => movesFrame(staging, frame, movesIn(staging, [one]))) ? [member] : [])));
+        (overlapInTime(lifeOf(one), during) && joined.some((frame) => movesFrame(staging, frame, moving.get(one)!)) ? [member] : [])));
     if (stated.type !== "relation") continue;
     const [a, b] = frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
     join(sidesOf(a, during), sidesOf(b, during));
@@ -464,7 +468,7 @@ export function groupLoose(
       return frame.body === body &&
       staging.bodies[body]!.rig.sites[frame.site]!.loose === loose;
     if (frame.type === "fixed")
-      return movesIn(staging, [member])({
+      return moving.get(member)!({
         body: frame.body,
         link: frame.link,
         loose: null,
