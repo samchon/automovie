@@ -25,7 +25,7 @@ const dropped = (frame: ITurnedFrame): string => {
 describe("refineContourInteractions64", () => {
   test("does no work for fewer than two selected rings", () => {
     const out = refineContourInteractions64([ring("a", [[0, 0], [1, 0], [1, 1]])], [0], none, (): void => {}, 0.25);
-    assert.deepEqual(out, { qualified: true, diagnostics: [], refinements: 0, chordPairs: 0, exactOrientationTests: 0, elapsedMs: null });
+    assert.deepEqual(out, { qualified: true, diagnostics: [], refinements: 0, chordPairs: 0, exactOrientationTests: 0 });
   });
 
   test("separates disjoint rings by their chord boxes alone", () => {
@@ -33,11 +33,10 @@ describe("refineContourInteractions64", () => {
     for (const frame of TURNED_FRAMES) {
       const a: Ring = ring("a", [[0, 0], [1, 0], [1, 1], [0, 1]], frame);
       const b: Ring = ring("b", [[5, 0], [6, 0], [6, 1], [5, 1]], frame);
-      const out = refineContourInteractions64([a, b], [0, 1], none, (): void => {}, 0.25, true);
+      const out = refineContourInteractions64([a, b], [0, 1], none, (): void => {}, 0.25);
       assert.equal(out.qualified, true);
       assert.deepEqual(out.diagnostics, []);
       assert.deepEqual([out.refinements, out.chordPairs, out.exactOrientationTests], [0, 16, 0]);
-      assert.ok(typeof out.elapsedMs === "number" && out.elapsedMs >= 0);
     }
   });
 

@@ -20,9 +20,7 @@ export function tessellateContourStrip64(
   ) => void,
   identity?: (point: AutoMovieVector3Tuple) => string | undefined,
   observe?: (observation: IAutoMovieObservation) => void,
-  observeWork: boolean = false,
 ): void {
-  const started: number | null = observeWork ? performance.now() : null;
   let dpCalls: number = 0,
     expandedConflicts: number = 0,
     peakQueue: number = 0;
@@ -349,7 +347,6 @@ export function tessellateContourStrip64(
       dpCalls,
       expandedConflicts,
       peakQueue,
-      elapsedMs: started === null ? null : performance.now() - started,
       qualified: qualified && omitted === 0,
       diagnostics: [...diagnostics],
     });

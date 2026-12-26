@@ -29,13 +29,6 @@ export interface IAutoMovieContourLoft64 {
   intervals: readonly IAutoMovieContourLoft64.IInterval[];
 
   /**
-   * Explicitly measure strip-search elapsed time; omitted or false leaves
-   * elapsedMs null. Mesh and qualification arithmetic do not depend on this
-   * observation.
-   */
-  observeWork?: boolean;
-
-  /**
    * Positive chord-error tolerance for cubic tessellation, millimetres; not a
    * surface-error bound.
    *
@@ -135,15 +128,15 @@ export namespace IAutoMovieContourLoft64 {
      * Pass-local source-leaf interaction work before shared-boundary emission.
      * Refinements count contact-driven leaf splits; chordPairs and
      * exactOrientationTests count actual visited pairs and exact determinant
-     * calls. Timing is null without observeWork. Pass qualification is separate
-     * from retained historical diagnostics.
+     * calls. Pass qualification is separate from retained historical
+     * diagnostics.
      */
     interactionObservations?: IInteractionObservation[];
     /**
      * Source-free strip qualification and work observations. An emitted
      * candidate remains displayable when topology/link/orientation
      * qualification fails; qualified does not certify injectivity, C1 or visual
-     * quality. Timing is null unless observeWork was requested.
+     * quality.
      */
     stripObservations?: IStripObservation[];
 
@@ -271,11 +264,6 @@ export namespace IAutoMovieContourLoft64 {
     /** Number of exact determinant calls made while qualifying this pass. */
     exactOrientationTests: number;
     /**
-     * Observed wall-clock duration in milliseconds, or null when observeWork
-     * was omitted or false.
-     */
-    elapsedMs: number | null;
-    /**
      * Ordered local interaction qualifications and failure explanations; empty
      * means no diagnostics were published for the pass.
      */
@@ -312,11 +300,6 @@ export namespace IAutoMovieContourLoft64 {
      * candidate.
      */
     peakQueue: number;
-    /**
-     * Actual strip admission, construction, search and emission time,
-     * milliseconds; null without explicit observeWork.
-     */
-    elapsedMs: number | null;
     /**
      * Whether the emitted candidate passed the strip topology, link and
      * orientation checks; not an injectivity or C1 certificate.

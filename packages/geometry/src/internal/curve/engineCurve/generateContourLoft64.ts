@@ -300,7 +300,6 @@ export function generateContourLoft64(
       register,
       walks.prepare,
       sampleToleranceMm,
-      input.observeWork ?? false,
     );
 
   contourMutable = false;
@@ -389,7 +388,6 @@ export function generateContourLoft64(
             (record: GenerateContourLoft64StripObservation): void => {
               observation = record;
             },
-            input.observeWork ?? false,
           );
         else {
           const upward: boolean = group.a.length > 0;
@@ -445,7 +443,6 @@ export function generateContourLoft64(
             dpCalls: 0,
             expandedConflicts: 0,
             peakQueue: 0,
-            elapsedMs: null,
             qualified: true,
             diagnostics: [],
           };

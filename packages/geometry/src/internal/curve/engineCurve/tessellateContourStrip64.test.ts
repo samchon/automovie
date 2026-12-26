@@ -80,7 +80,7 @@ describe("tessellateContourStrip64", () => {
           assert(O.admits(a, b, tiles), `${label} admissible`);
           assert.deepStrictEqual(tiles.length, n + m, `${label} count`);
           assert(
-            record !== undefined && record.qualified && record.elapsedMs === null,
+            record !== undefined && record.qualified,
             `${label} qualified`,
           );
           const again: O.Triangle[] = strip(a, b).tiles;

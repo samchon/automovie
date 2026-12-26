@@ -1,5 +1,5 @@
 /**
- * Qualification and measured work of contour interaction refinement.
+ * Qualification and counted work of contour interaction refinement.
  *
  * Refinement chooses a coordinate projection from the first selected ring and
  * classifies its represented chords by exact dyadic orientation signs.
@@ -12,7 +12,7 @@ export namespace IAutoMovieRefineContourInteractions64 {
   /**
    * Newly owned trace and scalar observations after one refinement call. Fewer
    * than two selected rings returns qualified:true, empty diagnostics and zero
-   * counters; requested timing can still report that invocation's duration.
+   * counters.
    */
   export interface IResult {
     /**
@@ -39,10 +39,5 @@ export namespace IAutoMovieRefineContourInteractions64 {
     chordPairs: number;
     /** Exact dyadic orientation predicate calls made by this invocation. */
     exactOrientationTests: number;
-    /**
-     * Observed invocation duration in milliseconds when observeWork is true;
-     * null otherwise. Timing never influences refinement or qualification.
-     */
-    elapsedMs: number | null;
   }
 }

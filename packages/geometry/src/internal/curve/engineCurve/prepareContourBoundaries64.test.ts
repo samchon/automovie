@@ -33,7 +33,7 @@ const run = (
   rings: Ring[][],
   prepareSlit: (rings: Ring[], selection: number[]) => void = (): void => {},
 ): IAutoMoviePrepareContourBoundaries64.IResult<Group> =>
-  prepareContourBoundaries64<Ring, Group>([{ k: 1, groups }], rings, [0, 5], (): undefined => undefined, (): void => {}, prepareSlit, 0.25, false);
+  prepareContourBoundaries64<Ring, Group>([{ k: 1, groups }], rings, [0, 5], (): undefined => undefined, (): void => {}, prepareSlit, 0.25);
 
 describe("prepareContourBoundaries64", () => {
   test("marks a group unsupported by its first unsupported ring and leaves it unrefined", () => {

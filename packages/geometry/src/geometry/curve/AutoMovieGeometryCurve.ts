@@ -487,8 +487,6 @@ export namespace AutoMovieGeometryCurve {
    * incident slab then uses the same ring objects and inherited phase
    * identities; separate coordinates are never welded. Unresolved geometric
    * qualification remains diagnostic while finite geometry stays admissible.
-   * Per-pass timings are opt-in observations and never influence refinement or
-   * publication.
    */
   export function prepareContourBoundaries64<
     R extends IAutoMoviePrepareContourBoundaries64Ring,
@@ -503,7 +501,6 @@ export namespace AutoMovieGeometryCurve {
     register: (ring: R, knot: IAutoMovieContourLoftCurves64.IKnot) => void,
     prepareSlit: (rings: R[], selection: number[]) => void,
     toleranceMm: number,
-    observeWork: boolean,
   ): IAutoMoviePrepareContourBoundaries64.IResult<G> {
     return implementation.prepareContourBoundaries64<R, G>(
       plans,
@@ -513,7 +510,6 @@ export namespace AutoMovieGeometryCurve {
       register,
       prepareSlit,
       toleranceMm,
-      observeWork,
     );
   }
 
@@ -534,7 +530,7 @@ export namespace AutoMovieGeometryCurve {
    * or exhausted numeric subdivision remains explicit and keeps finite
    * geometry. This is not a certificate of source-curve simplicity, injectivity
    * or exact floating-point subdivision. Actual predicate/refinement counts are
-   * returned; elapsed time is measured only on explicit request.
+   * returned.
    */
   export function refineContourInteractions64<
     R extends IAutoMovieRefineContourInteractions64Ring,
@@ -546,7 +542,6 @@ export namespace AutoMovieGeometryCurve {
     ) => IAutoMovieContourLoftCurves64.ILeaf | undefined,
     register: (ring: R, knot: IAutoMovieContourLoftCurves64.IKnot) => void,
     toleranceMm: number,
-    observeWork: boolean = false,
   ): IAutoMovieRefineContourInteractions64.IResult {
     return implementation.refineContourInteractions64<R>(
       rings,
@@ -554,7 +549,6 @@ export namespace AutoMovieGeometryCurve {
       leaf,
       register,
       toleranceMm,
-      observeWork,
     );
   }
 
@@ -653,9 +647,8 @@ export namespace AutoMovieGeometryCurve {
    * triangle area. Separate identities can distinguish the two sides of a
    * doubled branch slit. The observer reports sheet qualification independently
    * from emitted geometry. If no candidate qualifies, finite positive-area
-   * tiles can remain available with diagnostics. Supply work observation to
-   * measure elapsed time. Slit identities remain separate even when their
-   * points coincide.
+   * tiles can remain available with diagnostics. Slit identities remain
+   * separate even when their points coincide.
    */
   export function tessellateContourStrip64(
     rawA: AutoMovieVector3Tuple[],
@@ -667,7 +660,6 @@ export namespace AutoMovieGeometryCurve {
     ) => void,
     identity?: (point: AutoMovieVector3Tuple) => string | undefined,
     observe?: (observation: IAutoMovieObservation) => void,
-    observeWork: boolean = false,
   ): void {
     return implementation.tessellateContourStrip64(
       rawA,
@@ -675,7 +667,6 @@ export namespace AutoMovieGeometryCurve {
       emit,
       identity,
       observe,
-      observeWork,
     );
   }
 

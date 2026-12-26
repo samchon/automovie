@@ -121,7 +121,6 @@ export function reconstructRecoveryWalls(
           ),
         }),
       ),
-      observeWork: options.observeWork ?? false,
     });
   const lofted: IAutoMovieContourLoft64.IResult | null = contour.value;
   const joins: IAutoMovieRecoveryLevelJoin[] = [];

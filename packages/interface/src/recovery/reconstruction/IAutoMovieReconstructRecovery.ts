@@ -13,12 +13,6 @@ export namespace IAutoMovieReconstructRecovery {
   /** Controls of one reconstruction call. */
   export interface IOptions {
     /**
-     * Collect available execution timing observations when true. Omission
-     * leaves timing disabled.
-     */
-    observeWork?: boolean;
-
-    /**
      * Previously realized analytic result to reuse for this reconstruction
      * call.
      */

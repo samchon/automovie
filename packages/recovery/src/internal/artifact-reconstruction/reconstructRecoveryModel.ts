@@ -57,10 +57,7 @@ export function reconstructRecoveryModel(
     options.onProgress?.("reconstruction", 0, 1);
     if (pollRecoveryCancellation(cancellation))
       return terminateRecovery(operator, "cancelled", ["Cancelled before reconstruction"]);
-    const value: IAutoMovieRecoveryReconstruction = reconstructRecovery(
-      canonical,
-      { observeWork: options.observeWork },
-    );
+    const value: IAutoMovieRecoveryReconstruction = reconstructRecovery(canonical);
     let cancelled: boolean = pollRecoveryCancellation(cancellation);
     if (!cancelled) {
       options.onProgress?.("reconstruction", 1, 1);

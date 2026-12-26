@@ -68,7 +68,4 @@ export interface IAutoMovieRecoveryOptions {
    * station set.
    */
   sectionLimit?: number;
-
-  /** Collect operation timing observations without changing geometry. */
-  observeWork?: boolean;
 }

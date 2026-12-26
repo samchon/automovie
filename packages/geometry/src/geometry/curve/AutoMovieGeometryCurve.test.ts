@@ -979,7 +979,6 @@ describe("AutoMovieGeometryCurve", (): void => {
         () => {},
         () => {},
         0.1 * scale,
-        false,
       );
       assert.equal(preppedBounds.interactions.get(boundGroup)?.qualified, true);
 
