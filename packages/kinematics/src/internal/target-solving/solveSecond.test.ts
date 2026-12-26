@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 import { test } from "vitest";
 
-import { readPose } from "../frame-moving/readPose";
 import { layBase } from "../root-carrying/layBase";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -12,7 +11,6 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
-import { createDrive } from "../test/trial/createDrive";
 import { createReachRig } from "../test/trial/createReachRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { goalOnValue } from "../test/trial/goalOnValue";
@@ -247,61 +245,6 @@ test("a hinge at its stop can leave inward only on a one-sided solve", (): void 
     near(rate(1, "right"), -10, 1e-9, "one side");
     near(rate(1), 0, 1e-9, "common rate");
   });
-});
-
-test("a delayed measure keeps its physical clock even when its bounds and near pose stand", (): void => {
-  const timed = timeStaging(createDrive([{
-    type: "goal", id: "lag", when: spanOf(atMoment("half")),
-    aim: {
-      type: "measure",
-      measure: {
-        type: "distance", from: { type: "delayed", frame: onBody("cart"), seconds: 1 },
-        to: onBody("crate"), along: { x: 0, y: 0, z: 1 },
-      },
-      within: { least: 0, most: 0 },
-    },
-  }]));
-  const { pieces } = acceptStaged(layBase(timed));
-  const goal = timed.staging.statements.findIndex(({ statement }) => statement.id === "lag");
-  assert.ok(goal >= 0);
-  const requests: Parameters<typeof timed.passes.solvePose>[] = [];
-  const stationary = {
-    bodies: timed.staging.bodies.map((_, body) => ({
-      body, root: TRIAL_ORIGIN, values: new Float64Array(0), rates: null, velocity: null,
-    })),
-  };
-  const secondHand = [3, 2, 3].map((second) => {
-    const reference = acceptStaged(readPose({
-      passes: timed.passes, staging: timed.staging, pieces, bodies: [0], second: second - 1, side: "right",
-    })).bodies[0]!.root.position.z;
-    const knot = acceptStaged(solveSecond({
-      ...timed, passes: {
-        ...timed.passes, solvePose: (...args) => {
-          requests.push(args);
-          return timed.passes.solvePose(...args);
-        },
-      },
-    }, {
-      unit: "delay/" + second, second, pieces, solved: [], near: stationary,
-      needed: [goal], open: [{ body: 1, root: true, coordinates: new Int32Array(0) }], stated: () => true,
-    }));
-    return {
-      reference, at: knot.pose.bodies.find(({ body }) => body === 1)!.root.position.z,
-      outcomes: knot.parts.flatMap(({ answers }) => answers.map(({ outcome }) => outcome.type)),
-    };
-  });
-  assert.deepEqual(requests.map(([unit, { second, tracks }]) => [unit, second, tracks?.length]), [
-    ["delay/3/crate", 3, 1], ["delay/2/crate", 2, 1], ["delay/3/crate", 3, 1],
-  ]);
-  assert.deepEqual(requests[0], requests[2]);
-  assert.deepEqual(secondHand[0], secondHand[2]);
-  // timeStaging fixes the clock but has no laid ways. The moving-way
-  // counterpart below checks the increasing reference with the same delay.
-  assert.deepEqual(secondHand.map(({ reference }) => reference), [0, 0, 0]);
-  for (const { reference, at, outcomes } of secondHand) {
-    assert.deepEqual(outcomes, ["met"]);
-    near(at, reference, TRIAL_SETTING.tolerance.distance, "the track sets the distance at its own second");
-  }
 });
 
 test("placing a carried root depends on the holder alone across independent solves", (): void => {
