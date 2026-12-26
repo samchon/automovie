@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
 import type { IHumanHairBody } from "./IHumanHairBody";
 
@@ -38,7 +40,7 @@ export function holdHumanHair(
     shell.clear(point, 0, margin);
     if (side !== 0) body.clear(point, 0, margin, side);
     for (let axis: number = 0; axis < 3; ++axis) out[axis] = point[axis]! - out[axis]!;
-    return Math.hypot(out[0]!, out[1]!, out[2]!);
+    return AutoMovieGeometryMath.hypot(out[0]!, out[1]!, out[2]!);
   };
 
   // The head and the body may each ask for a way out of its own.
@@ -52,12 +54,12 @@ export function holdHumanHair(
     const from: Float64Array = way.slice();
     const up: Float64Array = out.map((value: number): number => value / deep);
     const aim = (angle: number): void => {
-      const s: number = Math.sin(angle) / across;
-      const c: number = Math.cos(angle) - s * share;
+      const s: number = AutoMovieGeometryMath.sin(angle) / across;
+      const c: number = AutoMovieGeometryMath.cos(angle) - s * share;
       for (let axis: number = 0; axis < 3; ++axis) way[axis] = c * from[axis]! + s * up[axis]!;
     };
     let low: number = 0;
-    let high: number = Math.atan2(across, share);
+    let high: number = AutoMovieGeometryMath.atan2(across, share);
     for (let half: number = 0; half < HALVES; ++half) {
       const middle: number = (low + high) / 2;
       aim(middle);

@@ -13,7 +13,8 @@ import type { IHumanNail } from "./IHumanNail";
 
 /** From this share of its length on the plate leaves the banks, which are gone after the second share. */
 const FREE = { from: 0.62, over: 0.22 } as const;
-const ROUNDS: number = 30;
+/** Halvings that bring a quarter of a turn to 0.02 degree, and the end of the plate still closer. */
+const ROUNDS: number = 12;
 /**
  * The plate ends at the latest where the skin of the tip has turned away from it
  * by this angle, 45 degrees: there the pulp begins. ESTIMATE.
