@@ -2,6 +2,7 @@ import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
+  IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -94,11 +95,22 @@ export function productAtEnd(
       kept.value,
     );
     if (!to.success) return to;
-    const way: number = AutoMovieGeometryVector3.length(
-      AutoMovieGeometryVector3.subtract(to.value, from.value),
-    );
+    const way: number = wayTo(statement, from.value, to.value);
     product =
       Math.max(product, way * EASED_PRODUCT <= speed * (second - begin) ? EASED_PRODUCT : (speed * (second - begin)) / way);
   }
   return { success: true, value: product };
+}
+
+/** Metres that the stated speed counts: those of the end, or those by which the distance has changed whose rate is stated. */
+function wayTo(
+  statement: IAutoMovieResolvedStatement["statement"],
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+): number {
+  const { length, subtract, dot } = AutoMovieGeometryVector3;
+  if (statement.type !== "goal" || statement.aim.type !== "measure" || statement.aim.measure.type !== "rate" ||
+    statement.aim.measure.of.type !== "distance") return length(subtract(to, from));
+  const { along } = statement.aim.measure.of;
+  return Math.abs(along === undefined ? length(to) - length(from) : dot(along, subtract(to, from)));
 }
