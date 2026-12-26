@@ -51,6 +51,7 @@ export function searchBracketedCrossing<ErrorT extends IAutoMovieError>(
     low: props.low,
     high: props.high,
   };
+  let zero: number = NaN;
   const search: Search =
     first !== 0 &&
     last !== 0 &&
@@ -66,6 +67,7 @@ export function searchBracketedCrossing<ErrorT extends IAutoMovieError>(
             if (x === props.high) return [last, current];
             const sampled: Reading = read(x);
             if (!sampled.success) return [null, sampled];
+            if (sampled.value === 0) zero = x;
             return [sampled.value, { success: true, value: narrowed(current.value, x, sampled.value) }];
           },
           { success: true, value: whole },
@@ -77,8 +79,13 @@ export function searchBracketedCrossing<ErrorT extends IAutoMovieError>(
       : { success: true, value: whole };
   if (!search.success) return search;
   let { low, high }: Bracket = search.value;
+  // A reading of exactly zero ends the search with one end on the root and the other one wherever it stood: the threshold
+  // then lies beside that end.
+  const step: number = Math.max(props.tolerance, Number.EPSILON * Math.max(Math.abs(low), Math.abs(high)));
+  let beside: number = zero === low ? low + step : zero === high ? high - step : NaN;
   while (high - low > props.tolerance) {
-    const mid: number = (low + high) / 2;
+    const mid: number = beside > low && beside < high ? beside : (low + high) / 2;
+    beside = NaN;
     if (mid <= low || mid >= high) break;
     const sampled: Reading = read(mid);
     if (!sampled.success) return sampled;

@@ -55,4 +55,21 @@ describe("bracketedCrossing", () => {
     // Bisection needs ceil(log2(2e12)) = 41 reads plus the two ends.
     assert.ok(reads < 43, `${reads}`);
   });
+
+  test("closes both sides of a located root down to neighbouring numbers without bisecting the whole bracket", () => {
+    // The chord meets the first root exactly and the others but for rounding, and the far end has not moved then.
+    for (const root of [3, 1 / 3, Math.PI, 7.1])
+      for (const sense of [1, -1]) {
+        let reads: number = 0;
+        const found: AutoMovieGeometryMath.IBracketedCrossingResult = bracketedCrossing({
+          f: (x: number): number => (++reads, 0.37 * (x - root)),
+          past: (value: number): boolean => (sense > 0 ? value > 0 : value >= 0),
+          low: 0,
+          high: 8,
+          tolerance: 2 ** -200,
+        });
+        assert.ok(found.low <= root && found.high >= root && found.high - found.low <= 2 ** -51 * root, `${found.low}, ${found.high}`);
+        assert.ok(reads <= 12, `${reads} readings for ${root}`);
+      }
+  });
 });

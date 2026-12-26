@@ -48,10 +48,12 @@ export function foldRootSearch<Carried>(
     const chord: number = (a * fb - b * fa) / (fb - fa);
     const lower: number = Math.min(a, b);
     const upper: number = Math.max(a, b);
+    // A step finer than the numbers themselves would not leave the end.
+    const step: number = Math.max(tolerance / 2, Number.EPSILON * Math.max(Math.abs(lower), Math.abs(upper)));
     const inward: number = chord === lower
-      ? lower + tolerance / 2
+      ? lower + step
       : chord === upper
-        ? upper - tolerance / 2
+        ? upper - step
         : NaN;
     const nextX: number =
       lower < chord && chord < upper
