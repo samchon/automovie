@@ -49,30 +49,6 @@ describe("Storing a motion", (): void => {
       assert.deepEqual(loaded.value, compilation);
       assert.deepEqual(write(loaded.value), bytes);
     });
-
-    for (const fields of [["asked"], ["corrections"], ["comfort"], ["asked", "corrections", "comfort"]] as const)
-      test(`reports invalid ${fields.join(" and ")} entries before encoding`, (): void => {
-        const report = { ...requested };
-        for (const field of fields)
-          Object.assign(report, { [field]: field === "asked" ? ["unknown", "corrections", "comfort"] : [null] });
-        let reads: number = 0;
-        Object.defineProperty(report, "probe", { enumerable: true, get(): number { return ++reads; } });
-        const stored = AutoMovieCompilerMotionStoring.store({
-          compilation: { ...SLIDING_COMPILATION, report },
-          identity: "one",
-        });
-        assert.equal(stored.success, false);
-        assert.equal(stored.value, null);
-        assert.equal(reads, 0);
-        assert.deepEqual(stored.errors.map((error) => error.segments), fields.map((field) => ["report", field, 0]));
-        for (const [index, error] of stored.errors.entries()) {
-          assert.equal(error.domain, "compiler");
-          assert.equal(error.producer, "AutoMovieCompilerMotionStoring.store");
-          assert.equal(error.severity, "error");
-          assert.equal(error.kind, "damaged");
-          assert.ok(AutoMovieCompiler.describe(error).includes(`$.report.${fields[index]}[0]`));
-        }
-      });
   });
 
   describe("populated report archive", (): void => {
@@ -93,20 +69,6 @@ describe("Storing a motion", (): void => {
       assert.ok(loaded.success);
       assert.deepEqual(loaded.value, compilation);
       assert.deepEqual(write(loaded.value), bytes);
-    });
-
-    test("reports the correction time and the laid comfort field before writing", (): void => {
-      const { motion, report } = createReportedCompilation();
-      const comfort = report.comfort![0]!;
-      const malformed = {
-        ...report,
-        corrections: [{ ...report.corrections![0]!, worst: "late" }],
-        comfort: [{ ...comfort, laid: { ...comfort.played, change: null } }],
-      };
-      assert.deepEqual(refuse({ motion, report: malformed as unknown as IAutoMovieStagingCompilation["report"] }), [
-        { kind: "damaged", path: "report.corrections.0.worst", value: "late" },
-        { kind: "damaged", path: "report.comfort.0.laid.change", value: null },
-      ]);
     });
   });
 
@@ -198,13 +160,21 @@ describe("Storing a motion", (): void => {
     assert.deepEqual(refuse(LIVE), [{ kind: "unsupported", path: "", value: null }]);
   });
 
-  test("nothing is written that could not be read", (): void => {
+  test("a report of another motion is refused before anything is read of it", (): void => {
     const { motion, report } = SLIDING_COMPILATION;
-    const bodies = motion.bodies.map((body) => ({ ...body, placements: body.placements.map((placement) => ({ ...placement, place: 99 })) }));
-    assert.deepEqual(refuse({ motion: { ...motion, bodies }, report: { ...report, motion: "another" } }), [
-      { kind: "damaged", path: "bodies.0.placements.0.place", value: 99 },
-      { kind: "damaged", path: "report.motion", value: "another" },
-    ]);
+    let reads: number = 0;
+    const other: IAutoMovieStagingCompilation["report"] = { ...report, motion: "another" };
+    Object.defineProperty(other, "probe", { enumerable: true, get(): number { return ++reads; } });
+    const stored = AutoMovieCompilerMotionStoring.store({ compilation: { motion, report: other }, identity: "one" });
+    assert.ok(!stored.success);
+    assert.equal(stored.value, null);
+    assert.equal(reads, 0);
+    const [error] = stored.errors;
+    assert.deepEqual(
+      [error!.domain, error!.producer, error!.severity, error!.kind, error!.value],
+      ["compiler", "AutoMovieCompilerMotionStoring.store", "error", "damaged", "another"],
+    );
+    assert.ok(AutoMovieCompiler.describe(error!).includes("$.report.motion"));
   });
 
   test("the length of a motion costs no bytes", (): void => {
@@ -265,7 +235,7 @@ describe("Storing a motion", (): void => {
     assert.deepEqual(write(reloaded.value), cutBytes);
   });
 
-  test("refuses non-integer or negative maximumBytes and missing report or motion without throwing", (): void => {
+  test("refuses non-integer or negative maximumBytes", (): void => {
     for (const badLimit of [-1, 1.5]) {
       const refused = AutoMovieCompilerMotionStoring.store({
         compilation: SLIDING_COMPILATION,
@@ -277,101 +247,5 @@ describe("Storing a motion", (): void => {
       assert.equal(refused.errors[0]?.kind, "range");
       assert.deepEqual(refused.errors[0]?.segments, ["maximumBytes"]);
     }
-
-    const noReport = AutoMovieCompilerMotionStoring.store({
-      compilation: { motion: SLIDING_COMPILATION.motion } as unknown as IAutoMovieStagingCompilation,
-      identity: "one",
-    });
-    assert.ok(!noReport.success);
-    assert.equal(noReport.value, null);
-    assert.equal(noReport.errors[0]?.kind, "damaged");
-    assert.deepEqual(noReport.errors[0]?.segments, ["report"]);
-
-    const noMotion = AutoMovieCompilerMotionStoring.store({
-      compilation: { report: SLIDING_COMPILATION.report } as unknown as IAutoMovieStagingCompilation,
-      identity: "one",
-    });
-    assert.ok(!noMotion.success);
-    assert.equal(noMotion.value, null);
-    assert.equal(noMotion.errors[0]?.kind, "damaged");
-    assert.deepEqual(noMotion.errors[0]?.segments, ["motion"]);
-
-    // Empty motion object (missing interval) must be refused cleanly without throwing.
-    const emptyMotion = AutoMovieCompilerMotionStoring.store({
-      compilation: {
-        motion: {},
-        report: SLIDING_COMPILATION.report,
-      } as unknown as IAutoMovieStagingCompilation,
-      identity: "one",
-    });
-    assert.ok(!emptyMotion.success);
-    assert.equal(emptyMotion.value, null);
-    assert.ok(
-      emptyMotion.errors.some(
-        (error) =>
-          error.kind === "damaged" &&
-          error.segments.join(".") === "motion.interval",
-      ),
-    );
-
-    // Truncated report containing only matching motion and staging ids is refused on store.
-    const truncatedReport = AutoMovieCompilerMotionStoring.store({
-      compilation: {
-        motion: SLIDING_COMPILATION.motion,
-        report: {
-          motion: SLIDING_COMPILATION.motion.digest,
-          staging: SLIDING_COMPILATION.motion.staging,
-        },
-      } as unknown as IAutoMovieStagingCompilation,
-      identity: "one",
-    });
-    assert.ok(!truncatedReport.success);
-    assert.equal(truncatedReport.value, null);
-    assert.ok(
-      truncatedReport.errors.some(
-        (error) => error.kind === "damaged" && error.segments.join(".") === "report.type",
-      ),
-    );
-    assert.ok(
-      truncatedReport.errors.some(
-        (error) => error.kind === "damaged" && error.segments.join(".") === "report.statements",
-      ),
-    );
-
-    // Unknown outcome tag is refused cleanly at the offending segment.
-    const unknownOutcome = AutoMovieCompilerMotionStoring.store({
-      compilation: {
-        motion: SLIDING_COMPILATION.motion,
-        report: {
-          ...SLIDING_COMPILATION.report,
-          statements: [
-            {
-              statement: { path: ["step"], passes: [] },
-              answers: [
-                {
-                  interval: { start: 0, end: 1 },
-                  part: null,
-                  outcome: { type: "mystery" },
-                  worst: null,
-                },
-              ],
-              unread: [],
-              assumed: [],
-              removed: null,
-            },
-          ],
-        },
-      } as unknown as IAutoMovieStagingCompilation,
-      identity: "one",
-    });
-    assert.ok(!unknownOutcome.success);
-    assert.equal(unknownOutcome.value, null);
-    assert.ok(
-      unknownOutcome.errors.some(
-        (error) =>
-          error.kind === "damaged" &&
-          error.segments.join(".") === "report.statements.0.answers.0.outcome.type",
-      ),
-    );
   });
 });

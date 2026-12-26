@@ -76,9 +76,8 @@ export function readStored(
   if (AutoMovieGeometryPicture.digestAutoMovieBytes(payload) !== stated)
     return refuse("damaged", begin, AutoMovieGeometryPicture.digestAutoMovieBytes(payload), stated, `The payload, bytes ${begin} to ${bytes.length}, was changed after it was written.`);
 
-  // A right digest says that nothing changed since it was made. Bytes that were changed
-  // before that end in one of these three errors, in the decoder or where the check
-  // meets a field that is not there.
+  // A right digest says that nothing changed since this program wrote the bytes. Bytes that
+  // something else wrote with a digest of its own end in one of these errors of the decoder.
   try {
     return checkCompilation(
       Plain.decodePlainContent(payload) as IAutoMovieStagingCompilation,
