@@ -154,8 +154,13 @@ export function driveMeshes(
         cell: number,
       ): number {
       const left: number = 1 - before[cell];
+      // A fluid without a surface holds all that is left.
+      if (!bounded) {
+        before[cell] += left;
+        return left;
+      }
       const surface: Float64Array = readSurface(
-        bounded ? wave : null,
+        wave,
         frame,
         second,
         [0, 1, 2].map((axis) => Array.from(corners).reduce((
@@ -163,19 +168,17 @@ export function driveMeshes(
           point,
         ) => sum + places[3 * point + axis] / corners.length, 0)),
       );
-      const share: number = bounded
-        ? Math.min(
-            left,
-            shareBelow(
-              Array.from(corners, (point) =>
-                [0, 1, 2].reduce(
-                  (sum, axis) => sum + surface[4 + 3 * axis] * (places[3 * point + axis] - surface[axis]),
-                  0,
-                ),
-              ),
+      const share: number = Math.min(
+        left,
+        shareBelow(
+          Array.from(corners, (point) =>
+            [0, 1, 2].reduce(
+              (sum, axis) => sum + surface[4 + 3 * axis] * (places[3 * point + axis] - surface[axis]),
+              0,
             ),
-          )
-        : left;
+          ),
+        ),
+      );
       before[cell] += share;
       return share;
     }
