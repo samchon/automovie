@@ -338,7 +338,8 @@ interface IClothFace extends IBaseClothFace {
 
 /** Only a face reached in this refit needs exact coordinates. */
 function gridOf(face: IClothFace): ReturnType<typeof garmentProjectionGrid> {
-  return face.grid ??= garmentProjectionGrid(face.cloth);
+  face.grid ??= garmentProjectionGrid(face.cloth);
+  return face.grid;
 }
 
 function buildBaseHierarchy(
