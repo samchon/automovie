@@ -2,21 +2,24 @@ import assert from "node:assert/strict";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanNose } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import type { IHumanHead } from "./IHumanHead";
+import type { IHumanNose } from "./IHumanNose";
 import { drawHumanNostril } from "./drawHumanNostril";
+import { layHumanNose } from "./layHumanNose";
 
 const WIDTH: number = 36;
+const LANDMARKS: Parameters<typeof layHumanNose>[0] = { sellion: [0, 1580, 128], subnasale: [0, 1530, 132], pronasale: [0, 1542, 148] };
 
-/** The underside of a nose whose columella lies level: a plane that rises steeply behind the opening's plane. */
-const HEAD: Pick<IHumanHead, "front" | "landmarks"> = {
-  front: (_, height) => 140 + 1000 * (height - 1530),
-  landmarks: { alare: [WIDTH / 2, 1530, 128], pronasale: [0, 1530, 150], subnasale: [0, 1530, 132] } as unknown as IHumanHead["landmarks"],
-};
+function noseOf(stated: Partial<IAutoMovieHumanNose> = {}): IHumanNose {
+  return layHumanNose(LANDMARKS, "female", { width: WIDTH, height: 50, protrusion: 20, ...stated }, () => LANDMARKS.subnasale[2]);
+}
 
-/** The rim of the opening seen from below: left and forward. */
-function rim(nose: Partial<IAutoMovieHumanNose> = {}): (readonly [left: number, ahead: number])[] {
-  const { rows } = drawHumanNostril(HEAD, { width: WIDTH, height: 50, protrusion: 18, ...nose });
-  return rows[1]!.map(([left, , ahead]: AutoMovieVector3Tuple) => [left, ahead]);
+/** The rim of the opening on the underside of the nose: left, and ahead from the subnasale. */
+function rim(stated: Partial<IAutoMovieHumanNose> = {}): (readonly [left: number, ahead: number])[] {
+  const nose: IHumanNose = noseOf(stated);
+  const [, y, z]: AutoMovieVector3Tuple = nose.place(0, 1, 0);
+  const [rise, run]: [number, number] = [y - LANDMARKS.subnasale[1], z - LANDMARKS.subnasale[2]];
+  const { rows } = drawHumanNostril(nose);
+  return rows[1]!.map(([left, up, forward]) => [left, (up - LANDMARKS.subnasale[1]) * rise + (forward - LANDMARKS.subnasale[2]) * run]);
 }
 
 /** Distance and direction from one point of the rim to the one across from it. */
@@ -26,14 +29,22 @@ function axis(points: ReturnType<typeof rim>, from: number): readonly [length: n
 }
 
 describe("drawHumanNostril", () => {
-  test("opens the nostril by the length, the breadth and the angle the person states", () => {
+  test("opens the nostril by the length, the breadth and the angle the person states, before the upper lip", () => {
     for (const [nostrilLength, nostrilBreadth, nostrilAngle] of [[9, 6, 0], [14, 5, 45], [7, 7, -10]] as const) {
       const points: ReturnType<typeof rim> = rim({ nostrilLength, nostrilBreadth, nostrilAngle });
       const [length, angle] = axis(points, 0);
       assert.ok(Math.abs(length - nostrilLength) < 1e-6, `${length}`);
       assert.ok(Math.abs(angle - nostrilAngle) < 1e-6, `${angle}`);
       assert.ok(Math.abs(axis(points, points.length / 4)[0] - nostrilBreadth) < 1e-6);
+      assert.ok(points.every(([, ahead]) => ahead > 0), "the opening runs down the lip");
     }
+  });
+
+  test("leaves the columella and the wing their published thickness", () => {
+    const aside: number[] = rim().map(([left]) => left);
+    // 6.92 mm between both nostrils and 4.74 mm of wing on a nose 32.6 mm wide.
+    assert.ok(Math.min(...aside) >= 6.92 / 32.6 * WIDTH / 2, `${Math.min(...aside)}`);
+    assert.ok(WIDTH / 2 - Math.max(...aside) >= 4.74 / 32.6 * WIDTH, `${Math.max(...aside)}`);
   });
 
   test("takes shares of the nose's width for a person who states nothing", () => {

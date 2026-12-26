@@ -3,6 +3,7 @@ import type { IHumanEarRingForm } from "./IHumanEarRingForm";
 /** Anatomical relief form of the auricle on the axes of its plate. */
 export interface IHumanEarForm {
   readonly lean: number;
+  readonly top: number;
   readonly from: number;
   readonly breadth: number;
   readonly middle: number;

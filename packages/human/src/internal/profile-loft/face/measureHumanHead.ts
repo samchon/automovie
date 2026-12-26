@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -11,7 +11,7 @@ import type { IHumanSkeletonLaw } from "../../head/IHumanSkeletonLaw";
 import { humanBitragionBreadth } from "../../head/head-landmarks/humanBitragionBreadth";
 import type { IHumanHead } from "./IHumanHead";
 
-type ISites = IHumanHead["landmarks"];
+type ISites = Omit<IHumanHead["landmarks"], "pronasale" | "alare">;
 
 /** Submental inclination in degrees where the person states none, as the contract declares it. */
 const SUBMENTAL: number = 20;
@@ -25,6 +25,45 @@ const SUBMENTAL: number = 20;
  */
 const SHORTEST: number = 0.2;
 
+/** Place of the face beside the midline: its height over the subnasale as a share of the way to the eye, and its depth behind it as a share of the way back to the tragion, women then men. */
+interface IBeside {
+  readonly rise: number;
+  readonly back: readonly [women: number, men: number];
+}
+/**
+ * Depths of the skin beside the midline. The edge of the orbit is the lowest point of the socket on the Frankfort plane, 19.6
+ * and 22.7 mm behind the subnasale (Gordon et al. 1989, NATICK/TR-89/044). The others are the points of a profile analysis on 26
+ * white women and 20 white men (Arnett et al. 1999, Am J Orthod Dentofacial Orthop 116:239-253), turned back by the 3.5
+ * degrees by which its heads are held higher: under the pupil 13.8 and 17.1, the cheekbone 19.5 and 24.1, the base of the wing 12.8
+ * and 15.0. The way back to the tragion is 98.3 and 104.6 (Gordon et al. 1989).
+ *
+ * ESTIMATE: the analysis prints no heights. The cheekbone lies 20 to 25 mm under the outer corner of the eye by its own description,
+ * the point under the pupil halfway between the orbit and the wing, and the base of the wing a little over the subnasale.
+ */
+const BESIDE: Readonly<Record<"orbitale" | "subpupil" | "cheekbone" | "alarBase", IBeside>> = {
+  orbitale: { rise: 0.708, back: [0.199, 0.217] },
+  subpupil: { rise: 0.41, back: [0.14, 0.163] },
+  cheekbone: { rise: 0.46, back: [0.198, 0.23] },
+  alarBase: { rise: 0.1, back: [0.13, 0.143] },
+};
+/** The base of the wing lies this many times as far aside as the wing. */
+const WING: number = 1.12;
+/**
+ * How far the corner of the mouth lies behind the line between the lips on the midline, as a share of its way aside.
+ *
+ * ESTIMATE: the lips lie on the row of the teeth, which falls back by 13 mm to the first premolars, 24 mm aside.
+ */
+const ARCH: number = 0.55;
+/** Shares of the way from the angle of the jaw to the menton at which the border is held. */
+const BORDER: readonly [back: number, middle: number, front: number] = [0.3, 0.6, 0.85];
+/**
+ * How far a tape from ear to ear may change the face: the depths beside the nose as a share of their usual ones, the power of the
+ * jaw's border, and the share to which each is found, under a tenth of a millimetre.
+ *
+ * ESTIMATE: beyond these the cheek would stand before the lip or behind the teeth, and the chin would be a square or a point.
+ */
+const TAPE: { readonly cheek: readonly [number, number]; readonly chin: readonly [number, number]; readonly exact: number } = { cheek: [0.4, 1.6], chin: [0.3, 0.8], exact: 1e-3 };
+
 /**
  * Places of the landmarks of one person's head by the person's own measures: the
  * midline by the law of the head's landmarks, the vault as the form has it, which is
@@ -33,8 +72,7 @@ const SHORTEST: number = 0.2;
  * All places count from the nasion, which stands as high over the eyes and as far
  * ahead of them as the person's own does. A place whose height no measure names keeps
  * its share of the way between the ones beside it, and one whose depth none names keeps
- * that of the form. The place of the wing of the nose counts by the height of the nose and
- * by how far its tip stands out.
+ * that of the form.
  *
  * @param own Landmarks of the form in the person's girths.
  * @param eye Middle of the left eyeball, in millimetres: left, up and forward.
@@ -42,13 +80,15 @@ const SHORTEST: number = 0.2;
  * @param landmarks Landmarks of the person's midline in the frame of those joints.
  * @param throat Two points of the straight front of the person's neck, from below, in the frame of the eye.
  * @param notes Takes what the head does not reach.
- * @returns The landmarks, the height of the line between the lips, and the notch over the tragus.
+ * @returns The landmarks, the height of the line between the lips, the tip of the nose, and the notch over the tragus.
  */
 export function measureHumanHead(
   own: ISites, eye: AutoMovieVector3Tuple, joints: IHumanSkeletonLaw.IHead, landmarks: IHumanHeadLandmarks,
   throat: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple],
   measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity, notes: IAutoMovieConstructionDiagnostic[],
-): { readonly goals: Partial<ISites>; readonly stomion: number; readonly tragion: AutoMovieVector3Tuple } {
+): {
+  readonly goals: Partial<ISites>; readonly stomion: number; readonly pronasale: AutoMovieVector3Tuple; readonly tragion: AutoMovieVector3Tuple;
+} {
   const height: number = eye[1] + landmarks.nasion[1] - joints.eyes.left.centre[1];
   const ahead: number = eye[2] + landmarks.nasion[0] - joints.eyes.left.centre[0];
   const put = ([forward, up]: readonly [number, number]): AutoMovieVector3Tuple =>
@@ -68,8 +108,6 @@ export function measureHumanHead(
   };
   const beside = (half: number, [, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [half, level(y), z];
   const pronasale: AutoMovieVector3Tuple = put(landmarks.pronasale);
-  /** How far the nose of the person stands out against that of the form. */
-  const out: number = (pronasale[2] - subnasale[2]) / (own.pronasale[2] - own.subnasale[2]);
   const stomionPoint: AutoMovieVector3Tuple = put(landmarks.stomion);
   const labraleSuperius: AutoMovieVector3Tuple = put(landmarks.labraleSuperius);
   const labraleInferius: AutoMovieVector3Tuple = put(landmarks.labraleInferius);
@@ -100,31 +138,57 @@ export function measureHumanHead(
     detail: `The front of the neck meets the floor under the chin ${meet.toFixed(1)} mm behind the menton. The head is drawn with ${shortest.toFixed(1)} mm.`,
   });
   const cervical: AutoMovieVector3Tuple = [0, menton[1] - floor * sin, menton[2] - floor * cos];
-  const lawGonion: AutoMovieVector3Tuple = put(landmarks.gonion);
-  // The mandibular angle (gonion) lies anterior to the C1 atlas vertebra (Gray's Anatomy; Farkas 1994),
-  // keeping the oropharyngeal posterior wall anterior to C1/skull even on large-vault pediatric or high-BMI builds.
-  // Sexual dimorphism of the mandibular ramus and gonial angle follows published craniofacial norms
-  // (Farkas 1994; Chole et al. 2013): women retain a softer, higher gonial angle (~125–128° from the
-  // ANSUR headboard landmark), whereas men carry a longer vertical ramus and squarer posterior gonial
-  // corner (~118–121°).
+  // The angle of the jaw lies before the first vertebra, also under a long vault or much fat, so that the throat has its room.
   const atlasAhead: number = ahead + Math.max(joints.atlas[0], joints.skull[0]) - landmarks.nasion[0];
-  const isFemale: boolean = measures.sex === "female";
-  const gonionY: number = isFemale ? lawGonion[1] : up - 0.75 * (up - menton[1]);
-  const gonionAhead: number = isFemale ? lawGonion[2] : forward + 0.72 * (lawGonion[2] - forward);
-  return { stomion: stomionPoint[1], tragion: [humanBitragionBreadth(measures.sex, head) / 2, up, forward], goals: {
+  const [, angle, corner] = put(landmarks.gonion);
+  const gonion: AutoMovieVector3Tuple = [
+    head.mandibularWidth / 2,
+    // It lies above the menton by a fifth of the lower face at least.
+    Math.max(menton[1] + 0.22 * (subnasale[1] - menton[1]), angle),
+    Math.max(atlasAhead + 0.005 * head.length, corner),
+  ];
+  const sex: 0 | 1 = measures.sex === "female" ? 0 : 1;
+  const { face: { nose, mouth, intercanthalWidth, eyePair } } = head;
+  const tragion: AutoMovieVector3Tuple = [humanBitragionBreadth(measures.sex, head) / 2, up, forward];
+  /** A place of the face beside the midline, by its shares of the ways from the subnasale up to the eye and back to the tragion. */
+  const cheek = (left: number, { rise, back }: IBeside, flat: number): AutoMovieVector3Tuple =>
+    [left, subnasale[1] + rise * (eye[1] - subnasale[1]), subnasale[2] - flat * back[sex] * (subnasale[2] - forward)];
+  const cheekbone = (flat: number): AutoMovieVector3Tuple => cheek(intercanthalWidth / 2 + eyePair.left.palpebralFissureLength, BESIDE.cheekbone, flat);
+  const alarBase = (flat: number): AutoMovieVector3Tuple => cheek(WING * nose.width / 2, BESIDE.alarBase, flat);
+  /**
+   * The border runs straight from the angle to the menton when it is seen from the side. Seen from below it is a parabola where its
+   * power is a half, and the smaller the power, the broader the chin.
+   */
+  const border = (share: number, power: number): AutoMovieVector3Tuple =>
+    [gonion[0] * AutoMovieGeometryMath.pow(1 - share, power), gonion[1] + share * (menton[1] - gonion[1]), gonion[2] + share * (menton[2] - gonion[2])];
+  // A tape from ear to ear says how full the skin is under it. Between its places it runs round the face, or straight where the skin is flat.
+  const taped = (
+    arc: number | undefined, usual: number, [least, most]: readonly [number, number], radius: number, line: (part: number) => readonly AutoMovieVector3Tuple[],
+  ): number => {
+    if (arc === undefined) return usual;
+    const over = (part: number): number => line(part).reduce(({ last, sum }, next) => {
+      const chord: number = V.norm(V.sub(next, last));
+      return { last: next, sum: sum + 2 * chord * (1 + chord * chord / (24 * radius * radius)) };
+    }, { last: tragion, sum: -arc }).sum;
+    // The tape is shorter over a flatter face.
+    return over(least) <= 0 ? least : over(most) >= 0 ? most : AutoMovieGeometryMath.bracketedRoot(over, least, most, TAPE.exact);
+  };
+  const [, zygionUp, zygionAhead] = put(landmarks.zygion);
+  const zygion: AutoMovieVector3Tuple = [head.faceWidth / 2, zygionUp, zygionAhead];
+  // The tape lies on both cheekbones and is stretched over the hollow beside the wing.
+  const flat: number = taped(head.bitragionSubnasaleArc, 1, TAPE.cheek, head.faceWidth / 2, (part) => [zygion, cheekbone(part), subnasale]);
+  // From the ear to the chin the cheek is flat.
+  const power: number = taped(head.bitragionMentonArc, 0.5, TAPE.chin, Infinity, (part) => [border(BORDER[1], part), border(BORDER[2], part), menton]);
+  return { stomion: stomionPoint[1], pronasale, tragion, goals: {
     // The form's vault already has the length, the breadth and the height of the person's head.
     vertex: own.vertex, opisthocranion: own.opisthocranion, eurion: own.eurion,
-    glabella, nasion: [0, height, ahead], pronasale, subnasale,
-    alare: [head.face.nose.width / 2, level(own.alare[1]), subnasale[2] + out * (own.alare[2] - own.subnasale[2])],
+    glabella, nasion: [0, height, ahead], sellion: put(landmarks.sellion), subnasale,
     labraleSuperius, stomion: stomionPoint, labraleInferius, sublabiale,
     pogonion, menton, cervical,
-    zygion: beside(head.faceWidth / 2, own.zygion),
+    zygion,
     frontotemporale: beside(head.minimumFrontalWidth / 2, own.frontotemporale),
-    gonion: [
-      head.mandibularWidth / 2,
-      // Mandibular angle lies above menton (>= 22% of lower facial height menton–subnasale; Farkas 1994).
-      Math.max(menton[1] + 0.22 * (subnasale[1] - menton[1]), gonionY),
-      Math.max(atlasAhead + 0.005 * head.length, gonionAhead),
-    ],
+    orbitale: cheek(eye[0], BESIDE.orbitale, 1), subpupil: cheek(eye[0], BESIDE.subpupil, flat), cheekbone: cheekbone(flat), alarBase: alarBase(flat),
+    mouthSide: [mouth.width / 2, stomionPoint[1], stomionPoint[2] - ARCH * mouth.width / 2],
+    jawFront: border(BORDER[2], power), jawMiddle: border(BORDER[1], power), jawBack: border(BORDER[0], power), gonion,
   } };
 }

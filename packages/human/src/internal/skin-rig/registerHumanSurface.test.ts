@@ -33,10 +33,10 @@ test("every part of a whole body has an owner", (): void => {
     "thumb", "index", "middle", "ring", "pinky", "bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe",
   ];
   const pairs: string[] = [
-    "ear", "earHollow", "lids", "globe", "nostril", "arm", "leg", "foot", ...digits, ...digits.map((digit) => `${digit}Nail`),
+    "ear", "earHollow", "lids", "globe", "noseWing", "nostril", "arm", "leg", "foot", ...digits, ...digits.map((digit) => `${digit}Nail`),
   ];
   const parts: string[] = [
-    "trunk", "head", "lips", "lipSlit", "mouth.sac", ...pairs, ...pairs.map((pair) => `${pair}.right`),
+    "trunk", "head", "nose", "lips", "lipSlit", "mouth.sac", ...pairs, ...pairs.map((pair) => `${pair}.right`),
   ];
   const owners: string[] = humanSurfaceOwners(parts);
   // A chart is read by its owner's name, so no two parts share one.

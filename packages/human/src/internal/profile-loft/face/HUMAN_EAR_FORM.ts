@@ -19,6 +19,12 @@
 export const HUMAN_EAR_FORM = {
   /** The long axis leans back from the vertical by this angle in degrees. */
   lean: 11,
+  /**
+   * How far the top of the ear stands off the head as a share of the protrusion at the tragion: 7.6 and 10.3 mm of 17.3 and 19.6,
+   * women and men of 20 to 29 (Cho et al. 2025), and 8.4 and 9.8 of 17.2 and 19.5 (PMC12148551). ESTIMATE: the plate turns back to
+   * the head as much at the lobe as at the top.
+   */
+  top: 0.49,
   /** Lowest place of the ear and its farthest one back, from the tragion. */
   from: -0.397,
   breadth: 0.9103,
@@ -37,10 +43,11 @@ export const HUMAN_EAR_FORM = {
   /** Upper end of the wall round the concha: the antihelix behind, the antitragus below, the tragus in front and the lower crus above. The intertragic notch parts the two tragi. */
   rim: {
     reach: { places: [0.296, 0.281, 0.397, 0.469, 0.46, 0.413, 0.334, 0.422, 0.285, 0.443, 0.467, 0.364],
-      swellings: { notch: { at: 0.8729, height: 0.2878, wide: 0.055 }, tragus: { at: 0.78, height: -0.25, wide: 0.05 } },
+      swellings: { notch: { at: 0.8729, height: 0.2878, wide: 0.055 }, tragus: { at: 0.78, height: -0.28, wide: 0.05 } },
     },
     height: { places: [0.007, -0.022, 0.104, 0.163, 0.173, 0.159, 0.022, -0.004, -0.071, -0.039, 0.09, 0.067],
-      swellings: { notch: { at: 0.889, height: -0.1517, wide: 0.055 } },
+      // The tragus is a flap that stands back over the opening, 3 mm higher than the skin before it.
+      swellings: { notch: { at: 0.889, height: -0.1517, wide: 0.055 }, tragus: { at: 0.78, height: 0.09, wide: 0.045 } },
     },
   },
   /** Foot of that wall as a share of the way to its rim, and its height. The crus of the helix comes over it, and where it reaches the rim there is no wall. */
@@ -62,6 +69,6 @@ export const HUMAN_EAR_FORM = {
   },
   /** The tail of the helix starts over the lobule at this turn. */
   tail: { turn: 0.087, ease: 0.2489 },
-  /** The edge is free from a turn at the lobule to one at the front of the helix. */
-  root: { helix: 0.5861, lobule: 0.83, ease: 0.1027 },
+  /** The edge is free from a turn at the front of the lobule to one at the front of the helix. Between both 0.82 of the ear's length is attached (Cho et al. 2025). */
+  root: { helix: 0.5861, lobule: 0.875, ease: 0.1027 },
 } as const;

@@ -23,10 +23,12 @@ const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.28, 0.45];
 const OUTWARD: readonly number[] = [0.08, 0.14, 0.2, 0.27, 0.36, 0.47, 0.58, 0.7, 0.8, 0.9, 1];
 /**
  * The margin stands before the skin round the orbit or behind it. That way fades
- * over this share of the lid's breadth, faster at the margin than at the end.
- * ESTIMATE: read on one woman.
+ * over this share of the lid's breadth. The lids are one skin with the head's from 0.52 to 0.62, so
+ * nothing of it may be left there. It leaves with neither a step nor a bend, or
+ * the end would show as the rim of a mask: `(1 - way) ^ 2 (1 + full way)`.
+ * ESTIMATE: `full` keeps the 0.41 that one woman's lid has halfway.
  */
-const FADES = { up: 0.667, down: 0.88, aside: 0.854, power: 1.283 } as const;
+const FADES = { up: 0.62, down: 0.62, aside: 0.62, full: 1.28 } as const;
 /** Share of the lid's breadth at which the points of a sketch lie closest. A crease that lies elsewhere takes them along. Own: where the crease of one woman lies. */
 const CLOSE: number = 0.188;
 /**
@@ -52,6 +54,17 @@ const ROUND: number = 0.519;
  * that wall as far as `deep`.
  */
 const UNDER = { wall: 0.72, deep: 0.68 } as const;
+/**
+ * The caruncle and the fold beside it fill the inner corner before the eyeball. Between the
+ * lids' margins there the opening would otherwise run out in a wedge 4 to 5 mm deep, finer
+ * than the cells, which breaks into teeth beside a dark gap. The floor lies `deep` behind the
+ * margins up to the share `from` of the opening's length and is gone at `to`, where the
+ * eyeball has come up. Both walls run `past` the line between the lids and are `thick`, so
+ * that they close. Lengths are shares of the opening's.
+ *
+ * ESTIMATE: a caruncle and fold of about 4 mm on an opening of 30 mm.
+ */
+const CARUNCLE = { from: 0.06, to: 0.2, deep: 0.035, thick: 0.08, past: 0.02 } as const;
 
 /** Minimum soft-tissue cover over the eye pocket (`HUMAN_EYE_POCKET_FILM`) and smooth-floor half-width, as shares of palpebral fissure length. */
 const COVER_SHARE: number = 0.025;
@@ -101,7 +114,10 @@ function sketch(
   /** Keep the first skin station near the lash margin so a high crease never stretches the rounded margin upward. */
   const first: number = Math.min(OUTWARD[0]!, close / 2);
   /** Share of its thickness that the lid keeps at a share of the way over which it fades. */
-  const thick = (way: number): number => AutoMovieGeometryMath.pow(Math.max(0, 1 - way), FADES.power);
+  const thick = (way: number): number => {
+    const left: number = Math.max(0, 1 - way);
+    return left * left * (1 + FADES.full * way);
+  };
   const folded: number = FOLD.depth * length * Math.min(1, crease.depth / (FOLD.full * length));
   // Minimum pre-tarsal/orbicularis cover over the eye pocket (`drawHumanEyePocket`) so
   // deep-set orbits never allow the lower or upper lid skin to dip inside the globe cut,
@@ -161,8 +177,14 @@ function sketch(
   const [near, far]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [skin[3]!, skin.at(-1)!];
   const body: AutoMovieVector3Tuple = [near[0], near[1], Math.min(near[2], back[2]) - BEHIND * length];
   const inside: AutoMovieVector3Tuple = V.scale(faceHumanEyeball(back, radius + FILM), UNDER.wall * radius);
-  // The wall from there back to the margin. In the inner corner the walls of both lids meet and stand for the caruncle.
-  const wall: AutoMovieVector3Tuple[] = [[0.7, 0.3], [0.35, 0.65]].map(([deep, near]) => V.combine([[deep!, inside], [near!, back]]));
+  // The wall from there back to the margin. In the inner corner the walls of both lids meet on the line between them and stand for the caruncle.
+  const other: AutoMovieVector3Tuple = inner(share, lid === "upper" ? "lower" : "upper");
+  const past: number = Math.min(CARUNCLE.past * length, V.norm(V.sub(other, back)) / 2);
+  const medial: number = 1 - U.smoothstepBetween(CARUNCLE.from, CARUNCLE.to, share);
+  const wall: AutoMovieVector3Tuple[] = ([[0.7, 0.3, CARUNCLE.thick], [0.35, 0.65, 0]] as const).map(([deep, near, under]) => V.combine([
+    [(1 - medial) * deep, inside], [(1 - medial) * near + medial / 2, back], [medial / 2, other],
+    [medial, [0, lid === "upper" ? -past : past, -(CARUNCLE.deep + under) * length]],
+  ]));
 
   return [
     back, V.combine([[0.5, back], [0.5, edge], [FULL * length, [0, 0, 1]]]), V.combine([[1 - ROUND, edge], [ROUND / 2, back], [ROUND / 2, skin[0]!]]), ...skin,

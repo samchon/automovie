@@ -83,7 +83,7 @@ export namespace IAutoMovieHumanPartFactories {
     readonly socket: IHumanLidOpening;
     readonly lids: AutoMovieVector3Tuple;
     readonly lips: Pick<IHumanHead, "landmarks" | "front" | "stomion">;
-    readonly nostril: Pick<IHumanHead, "landmarks" | "front">;
+    readonly nostril: Pick<IHumanHead, "landmarks" | "front" | "nose">;
     readonly mouth: Pick<IAutoMovieHumanOralAnatomy, "teeth" | "tongue">;
     readonly tongue: Pick<IAutoMovieHumanOralAnatomy, "teeth">;
   }

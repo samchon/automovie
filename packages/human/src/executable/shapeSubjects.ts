@@ -67,7 +67,7 @@ function sketchPerson(source: IAutoMovieHumanParameters, factories?: IAutoMovieH
   return { ...sketches, "mouth.sac": sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY) };
 }
 
-const HEAD: readonly string[] = ["head", "ear", "earHollow", "lids", "globe", "nostril", "lips", "lipSlit", "mouth.sac"];
+const HEAD: readonly string[] = ["head", "ear", "earHollow", "lids", "globe", "nose", "noseWing", "nostril", "lips", "lipSlit", "mouth.sac"];
 const DIGITS: readonly string[] = ["thumb", "index", "middle", "ring", "pinky"];
 const TOES: readonly string[] = ["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"];
 

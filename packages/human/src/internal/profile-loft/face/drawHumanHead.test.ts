@@ -28,23 +28,23 @@ const HEAD: Pick<IHumanHead, "tube" | "carry" | "steep" | "landmarks"> = {
 };
 
 /** A mouth 50 mm wide on a level line of the post, with 8 mm of red over and under it. */
-const MOUTH: Pick<IHumanMouth, "half" | "breadth" | "lap" | "beside" | "middle" | "contact"> = {
-  half: 25, breadth: 10, lap: 4,
+const MOUTH: Pick<IHumanMouth, "half" | "under" | "beside" | "middle" | "contact"> = {
+  half: 25, under: 4,
   beside: (left, height) => Math.max(0, M.hypot(Math.max(0, Math.abs(left) - 25), height - 1500) - 8),
   middle: () => 1500,
   contact: (side) => [1500, AXIS + Math.sqrt(RADIUS * RADIUS - 625 * side * side)],
 };
 
 /** Lids so far away that the skin of this head never meets them. */
-const LID: Pick<IHumanLidOpening, "eye" | "radius" | "beside"> = { eye: [30, 1560, 120], radius: 12, beside: () => 2 };
+const LID: Pick<IHumanLidOpening, "eye" | "radius" | "beside" | "under"> = { eye: [30, 1560, 120], radius: 12, beside: () => 2, under: 0.5 };
 
 function draw(mouth: typeof MOUTH = MOUTH): AutoMovieVector3Tuple[] {
   return drawHumanHead(HEAD as IHumanHead, [LID as IHumanLidOpening], mouth as IHumanMouth).rows.flat() as AutoMovieVector3Tuple[];
 }
 
-/** Whether a point lies before the axis and as near to the red as its skin reaches. */
+/** Whether a point lies before the axis and so near to the red that it goes under the lips. */
 function near([left, height, ahead]: AutoMovieVector3Tuple): boolean {
-  return ahead > AXIS && MOUTH.beside(left, height) < MOUTH.breadth;
+  return ahead > AXIS && MOUTH.beside(left, height) < MOUTH.under;
 }
 
 describe("drawHumanHead", () => {

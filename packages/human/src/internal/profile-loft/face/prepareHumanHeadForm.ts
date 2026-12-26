@@ -5,12 +5,9 @@ import type { prepareHumanFeatures } from "./prepareHumanFeatures";
 /** Each relief has one owner. The neck and the shared section addresses stay fixed. */
 const PROFILES: Readonly<Record<"skull" | "face" | "brow" | "nose", readonly string[]>> = {
   skull: ["mastoid"],
-  face: ["cheekbone", "zygomaticArch", "buccalHollow", "tearTrough", "temple", "nasolabialFold",
-    "philtralColumn", "philtralDimple", "mentolabialSulcus", "chin", "chinSide", "jawline", "gonialAngle",
-    "retromandibularHollow", "submentalHollow", "mandibularNotch"],
+  face: ["temple", "philtralColumn", "philtralDimple", "mentolabialSulcus", "chin", "retromandibularHollow", "submentalHollow"],
   brow: ["browRidge", "browTail", "eyeSocket", "innerSocket", "lidFold"],
-  nose: ["nasion", "noseBridge", "noseTip", "noseSide", "ala", "alarCrease", "columella",
-    "softTriangle", "supraalarCrease", "tipDome"],
+  nose: ["nasion", "noseBridge"],
 } as const;
 
 /** Compose feature curves before fitting the common tube and laying the landmarks. */

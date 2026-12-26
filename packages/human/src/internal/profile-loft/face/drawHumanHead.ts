@@ -1,7 +1,4 @@
-import {
-  type AutoMovieGeometryLoftAssembly,
-  AutoMovieGeometryUnitStepOperations as U,
-} from "@automovie/geometry";
+import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { lapHumanSkin } from "../limb/lapHumanSkin";
@@ -15,10 +12,10 @@ const REF_HEIGHT: number = 220;
 const DETAIL: number = 1.4;
 const DETAIL_BOUNDS: readonly [min: number, max: number] = [1.0, 1.8];
 
-/** Directions of half a sketch in degrees: the back and the side of the head, the cheek, and the nose and the mouth. */
+/** Directions of half a sketch in degrees: the back and the side of the head, the cheek, the outer half of the eye, and the nose and the mouth. */
 const TURNS: readonly number[] = [
-  ...Array.from({ length: 21 }, (_, i) => -90 + 6 * i), ...Array.from({ length: 12 }, (_, i) => 33 + 3 * i),
-  ...Array.from({ length: 31 }, (_, i) => 67.5 + 0.75 * i),
+  ...Array.from({ length: 21 }, (_, i) => -90 + 6 * i), ...Array.from({ length: 5 }, (_, i) => 33 + 3 * i),
+  ...Array.from({ length: 14 }, (_, i) => 46.5 + 1.5 * i), ...Array.from({ length: 31 }, (_, i) => 67.5 + 0.75 * i),
 ];
 /** Distances of the sketches at the reference head height: under the chin, over the face from the chin to the brow, and over the vault. */
 const CHIN: number = 1.3;
@@ -68,28 +65,32 @@ export function drawHumanHead(
 }
 
 function sinkUnderLids(
-  [x, y, z]: AutoMovieVector3Tuple, { eye, radius, beside, lap, shell }: IHumanLidOpening, steep: IHumanHead["steep"],
+  [x, y, z]: AutoMovieVector3Tuple, { eye, radius, beside, under, shell }: IHumanLidOpening, steep: IHumanHead["steep"],
 ): AutoMovieVector3Tuple {
   // The skin before the ear lies far behind the outer corner, and the distance to the lids is looked up only before it.
   if (z < eye[2] - 2 * radius) return [x, y, z];
   const [left, up]: [number, number] = [x - eye[0], y - eye[1]];
-  const share: number = beside(left, up);
-  if (share >= 1) return [x, y, z];
+  const way: number = 1 - beside(left, up) / under;
+  if (way <= 0) return [x, y, z];
   const floor: number = eye[2] + shell(radius * (1 - FLOOR_SHARE), left, up);
-  return [x, y, z - lapHumanSkin((1 - share) / (1 - lap)) * steep(x, y) - (1 - U.smoothstepBetween(0, 1, share / lap)) * Math.max(0, z - floor)];
+  return [x, y, z - goUnder(way, z - floor) - lapHumanSkin(way) * steep(x, y)];
+}
+
+/** Part of the way down to the floor under a part. It starts so late that the skin has left the part slowly before. */
+function goUnder(way: number, deep: number): number {
+  return way * way * way * Math.max(0, deep);
 }
 
 function sinkUnderLips(
-  [x, y, z]: AutoMovieVector3Tuple, { half, beside, breadth, lap, middle, contact }: IHumanMouth, steep: IHumanHead["steep"],
+  [x, y, z]: AutoMovieVector3Tuple, { half, beside, under, middle, contact }: IHumanMouth, steep: IHumanHead["steep"],
 ): AutoMovieVector3Tuple {
   // Gate on lateral span, vertical band, and 2D rim proximity before querying the depth of the face.
-  if (x > half + breadth) return [x, y, z];
+  if (x > half + under) return [x, y, z];
   const side: number = Math.min(1, x / half);
   if (Math.abs(y - middle(side)) > half) return [x, y, z];
-  const off: number = beside(x, y);
-  if (off >= breadth) return [x, y, z];
+  const way: number = 1 - beside(x, y) / under;
+  if (way <= 0) return [x, y, z];
   const [, ahead] = contact(side);
   if (z < ahead - half) return [x, y, z];
-  const behind: number = BEHIND_SHARE * half;
-  return [x, y, z - lapHumanSkin((breadth - off) / (breadth - lap)) * steep(x, y) - (1 - U.smoothstepBetween(0, 1, off / lap)) * Math.max(0, z - ahead + behind)];
+  return [x, y, z - goUnder(way, z - ahead + BEHIND_SHARE * half) - lapHumanSkin(way) * steep(x, y)];
 }

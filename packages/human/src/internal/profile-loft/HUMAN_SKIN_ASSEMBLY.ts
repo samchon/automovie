@@ -45,11 +45,14 @@ export const HUMAN_SKIN_ASSEMBLY: IHumanSkinNode = union(share(0.1836, "leg"),
     cut(SEAM.cut,
       // The neck of the trunk ends inside the head, so the mouth opens both.
       union(share(0.3569, "head"), "trunk",
-        // The rim of the nostril is round. The other cuts are sharp.
-        cut(share(0.3209, "nostril"),
+        // The rim of the nostril is round, but not so wide that it takes the columella between both. The other cuts are sharp.
+        cut(share(0.11, "nostril"),
           // The ear covers the walls of its hollow in the head.
           union(share(0.5091, "ear"),
-            cut(SEAM.cut, union(SEAM.lay, "head", "lips", pair("lids")), pair("earHollow")), pair("ear")),
+            // The nose stands on the face and runs out into it in a round valley. The groove over its wings is shallow.
+            cut(SEAM.cut,
+              union(share(0.2, "nose"), union(SEAM.lay, "head", "lips", pair("lids")), union(share(0.15, "nose"), "nose", pair("noseWing"))),
+              pair("earHollow")), pair("ear")),
           pair("nostril"))),
       pair("globe"),
       "lipSlit",

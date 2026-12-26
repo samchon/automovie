@@ -13,7 +13,7 @@ import { sketchHumanTusk } from "./sketchHumanTusk";
 
 /** Millimetres. A straight, closed contact above and below the same horizontal line. */
 const mouth: IHumanMouth = {
-  half: 25, breadth: 7, lap: 2.85,
+  half: 25, breadth: 7, lap: 2.85, under: 2.1,
   middle: () => 1500,
   contact: () => [1500, 140],
   border: (_, lip) => [lip === "upper" ? 1508 : 1492, 146],

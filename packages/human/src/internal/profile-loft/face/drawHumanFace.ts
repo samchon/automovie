@@ -24,6 +24,8 @@ import { drawHumanHead } from "./drawHumanHead";
 import { drawHumanLids } from "./drawHumanLids";
 import { drawHumanLipSlit } from "./drawHumanLipSlit";
 import { drawHumanLips } from "./drawHumanLips";
+import { drawHumanNose } from "./drawHumanNose";
+import { drawHumanNoseWing } from "./drawHumanNoseWing";
 import { drawHumanNostril } from "./drawHumanNostril";
 import { humanEarFactory } from "./humanEarFactory";
 import { layHumanFace } from "./layHumanFace";
@@ -31,7 +33,7 @@ import type { prepareHumanFeatures } from "./prepareHumanFeatures";
 import { shapeHumanEar } from "./shapeHumanEar";
 
 /**
- * Draw the head of one person with its lids, lips, nostrils and ears from the
+ * Draw the head of one person with its nose, lids, lips and ears from the
  * person's measures. An ear or an eye of the right side is drawn by itself only
  * where it differs from the left one.
  *
@@ -73,9 +75,9 @@ export function drawHumanFace(
   const pocket = (own: IHumanLidOpening, side: "left" | "right"): IHumanSkinSketch =>
     features?.draw("socket", side, own, (): IHumanSkinSketch => drawHumanEyePocket(own), closed) ?? drawHumanEyePocket(own);
   const nostril = (side: "left" | "right"): IHumanSkinSketch => {
-    const anatomical = (): IHumanSkinSketch => drawHumanNostril(head, identity.face.nose);
+    const anatomical = (): IHumanSkinSketch => drawHumanNostril(head.nose);
     const cut: IHumanSkinSketch = features?.draw("nostril", side, head, anatomical, closed) ?? anatomical();
-    return { ...cut, half: identity.face.nose.width / 2 };
+    return { ...cut, half: head.nose.half };
   };
   const [left, right] = lids;
   return {
@@ -89,6 +91,7 @@ export function drawHumanFace(
       globe: pocket(left, "left"),
       ...(right && { "lids.right": { ...drawHumanLids(head, right), half: right.half[0] } }),
       ...((right || features?.has("socket")) && { "globe.right": pocket(right ?? left, "right") }),
+      nose: drawHumanNose(head.nose), noseWing: drawHumanNoseWing(head.nose),
       nostril: nostril("left"),
       ...(features?.has("nostril") && { "nostril.right": nostril("right") }),
       lips: drawHumanLips(head, face.mouth), lipSlit: drawHumanLipSlit(face.mouth),

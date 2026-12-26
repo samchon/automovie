@@ -34,4 +34,6 @@ export interface IHumanEar {
   head(back: number, up: number, apply?: IHumanEar["place"]): number;
   /** The point on the person. */
   place(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple;
+  /** The same on a plate that keeps the angle of the tragion up to its ends, as a drawing on a flat sheet needs it. */
+  flat(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple;
 }

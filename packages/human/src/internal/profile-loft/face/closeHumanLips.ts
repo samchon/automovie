@@ -43,9 +43,14 @@ const CHEEK: number = 0.45;
 /** The lips are closed over the first share of that depth and have parted at the second. */
 const OPEN = { from: 0.4, to: 0.7 } as const;
 
-/** Breadth of the skin of the lips round their red, and where it starts to go under the skin of the head, as shares of the mouth's width. */
-const BREADTH: number = 0.1426;
-const LAP: number = 0.057;
+/**
+ * Breadth of the skin of the lips round their red, where it starts to go under the skin of the head, and where that one has come up
+ * from under it, as shares of the mouth's width. Each of the two leaves the other over 3.5 mm at least on a mouth of 50 mm, and
+ * they lie in one skin over 1.2 mm.
+ */
+const BREADTH: number = 0.18;
+const LAP: number = 0.095;
+const UNDER: number = 0.07;
 /** Points of a border at which the distance to it is looked for. */
 const POINTS: number = 24;
 
@@ -94,7 +99,7 @@ export function closeHumanLips(head: Pick<IHumanHead, "front" | "stomion" | "lan
   const [upper, lower] = [rim("upper"), rim("lower")];
   const cut: number = Math.max(CUT_BOUNDS[0], Math.min(CUT_BOUNDS[1], CUT_SHARE * mouth.width));
   return {
-    half, middle, border, breadth: BREADTH * mouth.width, lap: LAP * mouth.width,
+    half, middle, border, breadth: BREADTH * mouth.width, lap: LAP * mouth.width, under: UNDER * mouth.width,
     slit: {
       cut, open: OPEN,
       front: (side) => Math.max(border(side, "upper")[1], border(side, "lower")[1]),

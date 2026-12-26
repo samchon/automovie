@@ -5,7 +5,7 @@ import {
   AutoMovieGeometryUnitStepOperations as U,
   type IAutoMoviePeriodicCubic,
 } from "@automovie/geometry";
-import type { IAutoMovieHumanEar } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanEar } from "@automovie/interface";
 
 import { HUMAN_EAR_FORM } from "./HUMAN_EAR_FORM";
 import type { IHumanEar } from "./IHumanEar";
@@ -33,8 +33,12 @@ interface ILines {
 const PLACES: number = 120;
 /** Share of a turn to which the end of the attachment is found, far below a thousandth of a millimetre of the edge. */
 const EXACT: number = 1e-6;
+/** Share of its swing to which the plate is turned back, a hundredth of a millimetre at its top. */
+const CLOSE: number = 1e-3;
 /** Rounds in which the skin of the head is found along the way out of the plate. */
 const ROUNDS: number = 10;
+/** Step in millimetres under which another round moves nothing that is seen. */
+const SEEN: number = 1e-3;
 /** Way from the edge to the furrow in breadths of the helix, at least. */
 const BESIDE: number = 1.6;
 /** Turn of the back of the ear, where breadths of its lines are measured. */
@@ -43,9 +47,9 @@ const BACK: number = 0.25;
 /**
  * Shape the auricle of one person's left ear by its length, its breadth and its
  * protrusion. The auricle is a plate that swings out from the head as a door
- * does: its breadth along the head and its protrusion are the two sides of that
- * angle. On the plate the concha is a bowl with an upright wall, and the helix
- * is a tube on the edge.
+ * does: its breadth along the head and its protrusion at the tragion are the two
+ * sides of that angle, which closes towards the top and the lobe. On the plate the
+ * concha is a bowl with an upright wall, and the helix is a tube on the edge.
  */
 export function shapeHumanEar(
   { tragion, side }: Pick<IHumanHead, "tragion" | "side">,
@@ -63,15 +67,18 @@ export function shapeHumanEar(
     furrow: lines(form.furrow),
     behind: { reach: prepareRing(form.behind.reach), depth: prepareRing(form.behind.depth) },
   };
-  const wide: number = Math.hypot(breadth, protrusion);
+  const wide: number = AutoMovieGeometryMath.hypot(breadth, protrusion);
   const [sin, cos]: [number, number] = [protrusion / wide, breadth / wide];
   const lean: number = form.lean * Math.PI / 180;
-  const place: IHumanEar["place"] = ([back, up, out]) => {
-    const [behind, left]: [number, number] = [back * cos - out * sin, back * sin + out * cos];
-    return V.add(tragion, [left, up * Math.cos(lean) - behind * Math.sin(lean), -up * Math.sin(lean) - behind * Math.cos(lean)]);
+  const [leaning, upright]: [number, number] = [AutoMovieGeometryMath.sin(lean), AutoMovieGeometryMath.cos(lean)];
+  /** Swing the plate out by the sine and the cosine of its angle to the head. */
+  const swing = ([back, up, out]: AutoMovieVector3Tuple, [away, along]: readonly [number, number]): AutoMovieVector3Tuple => {
+    const [behind, left]: [number, number] = [back * along - out * away, back * away + out * along];
+    return V.add(tragion, [left, up * upright - behind * leaning, -up * leaning - behind * upright]);
   };
+  const flat: IHumanEar["flat"] = (point) => swing(point, [sin, cos]);
   const ray = (turn: number): readonly [number, number] =>
-    [wide / 2 * Math.sin(2 * Math.PI * turn), -length / 2 * Math.cos(2 * Math.PI * turn)];
+    [wide / 2 * AutoMovieGeometryMath.sin(2 * Math.PI * turn), -length / 2 * AutoMovieGeometryMath.cos(2 * Math.PI * turn)];
 
   // The outline has the measured length and breadth, whatever its curve is.
   const ends = (ring: Line, extra: number = 0): readonly [low: number, high: number, far: number] => {
@@ -99,12 +106,27 @@ export function shapeHumanEar(
     return [middle[0] + reach * back * across, middle[1] + reach * up * tall];
   };
 
+  // The protrusion is taken at the tragion. Towards both ends the plate turns back to the head, as far as brings its top to its own share of it.
+  const turnedBy = (point: AutoMovieVector3Tuple, share: number): AutoMovieVector3Tuple => {
+    const end: number = Math.min(1, point[1] / ((point[1] > 0 ? 1 + form.from : form.from) * length));
+    const away: number = sin * (1 - share * end * end);
+    return swing(point, [away, Math.sqrt(1 - away * away)]);
+  };
+  const crown: number = Array.from({ length: PLACES }, (_, i) => i / PLACES).reduce((best, turn) => requested(turn)[1] > requested(best)[1] ? turn : best);
+  const highest: AutoMovieVector3Tuple = [...requested(crown), wide * line.edge.height(crown)];
+  const beyond = (share: number): number => {
+    const [left, up, ahead]: AutoMovieVector3Tuple = turnedBy(highest, share);
+    return left - side(up, ahead) - form.top * protrusion;
+  };
+  const turned: number = beyond(0) <= 0 ? 0 : beyond(1) >= 0 ? 1 : AutoMovieGeometryMath.bracketedRoot(beyond, 0, 1, CLOSE);
+  const place: IHumanEar["place"] = (point) => turnedBy(point, turned);
+
   // The concha has its own measures where they were taken. The intertragic notch is its lowest place.
   const [bottom, top, wall] = ends(line.rim.reach);
   // Normalizing an authored contour must not resize the independent bowl.
   const [baseLow, baseHigh, baseFar] = outline ? ends(prepareRing(form.edge.reach)) : [low, high, far];
   const baseTall: number = length / (baseHigh - baseLow);
-  const upright: number = conchaLength === undefined ? baseTall : conchaLength / (top - bottom);
+  const bowl: number = conchaLength === undefined ? baseTall : conchaLength / (top - bottom);
   const broad: number = conchaBreadth === undefined
     ? (form.breadth * wide - middle[0]) / baseFar
     : (conchaBreadth - middle[0]) / wall;
@@ -112,7 +134,7 @@ export function shapeHumanEar(
   const inner = (turn: number): readonly [number, number] => {
     const [back, up] = ray(turn);
     const reach: number = line.rim.reach(turn);
-    return [middle[0] + reach * back * broad, notch + (reach * up - bottom) * upright];
+    return [middle[0] + reach * back * broad, notch + (reach * up - bottom) * bowl];
   };
   const deep: number = conchaDepth === undefined ? 1 : conchaDepth / (wide * (line.rim.height(BACK) - line.foot.height(BACK)));
   const sunk = (turn: number, height: number): number => {
@@ -180,7 +202,9 @@ export function shapeHumanEar(
     }
     for (let i: number = 0; i < ROUNDS; ++i) {
       const [left, height, ahead] = apply([back, up, out]);
-      out += (side(height, ahead) - left) * cos;
+      const step: number = (side(height, ahead) - left) * cos;
+      out += step;
+      if (Math.abs(step) < SEEN) break;
     }
     return out;
   };
@@ -190,9 +214,9 @@ export function shapeHumanEar(
   const crus: IHumanEar["crus"] = (back, up) => {
     const [x, y]: readonly [number, number] = [toBack - fromBack, toUp - fromUp];
     const share: number = Math.min(1, Math.max(0, ((back - fromBack) * x + (up - fromUp) * y) / (x * x + y * y)));
-    const off: number = Math.hypot(back - fromBack - share * x, up - fromUp - share * y) / (form.crus.breadth * wide);
+    const off: number = AutoMovieGeometryMath.hypot(back - fromBack - share * x, up - fromUp - share * y) / (form.crus.breadth * wide);
     // It sinks into the floor on its way, so it has no end there.
-    return deep * form.crus.height * wide * (1 - U.smoothstepBetween(0, 1, share)) * Math.exp(-(off * off));
+    return deep * form.crus.height * wide * (1 - U.smoothstepBetween(0, 1, share)) * AutoMovieGeometryMath.exp(-(off * off));
   };
   /** The front edge comes free where the measured attachment ends. */
   const freeAt = (drop: number): number => {
@@ -214,7 +238,7 @@ export function shapeHumanEar(
     furrow: (turn) => {
       // The furrow ends before the helix, which rises from it.
       const [[a, b], [c, d]] = [inner(turn), outer(turn)];
-      const most: number = Math.max(0, 1 - BESIDE * tube / Math.hypot(c - a, d - b));
+      const most: number = Math.max(0, 1 - BESIDE * tube / AutoMovieGeometryMath.hypot(c - a, d - b));
       return [...between(turn, Math.min(most, furrow * line.furrow.reach(turn))), lowest(turn)];
     },
     edge: (turn) => [...outer(turn), wide * line.edge.height(turn)],
@@ -223,7 +247,7 @@ export function shapeHumanEar(
     rooted: (turn) => U.smoothstepBetween(0, 1, (turn - free) / form.root.ease + 0.5) * U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.ease + 0.5),
     wide, helix: tube,
     narrow: form.narrow,
-    head, place,
+    head, place, flat,
   };
 }
 
@@ -232,6 +256,6 @@ function prepareRing({ places, swellings }: IRing): Line {
   const curve: IAutoMoviePeriodicCubic.IPrepared = AutoMovieGeometryPeriodicCubic.create(places);
   return (turn) => Object.values(swellings ?? {}).reduce((sum, { at, height, wide }) => {
     const away: number = turn - at - Math.round(turn - at);
-    return sum + height * Math.exp(-((away / wide) ** 2));
+    return sum + height * AutoMovieGeometryMath.exp(-away * away / (wide * wide));
   }, curve.at(2 * Math.PI * turn));
 }

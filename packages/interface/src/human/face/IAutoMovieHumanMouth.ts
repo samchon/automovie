@@ -36,8 +36,8 @@ export interface IAutoMovieHumanMouth {
   cupidsBowHeight?: number;
 
   /**
-   * How far the corners lie below stomion (negative: above). Absent: 0.065 of `width`, read
-   * on one woman.
+   * How far the corners lie below stomion (negative: above). Absent: 0.018 of `width`, about
+   * 0.9.
    */
   commissureDrop?: number;
 

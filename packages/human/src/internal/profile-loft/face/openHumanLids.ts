@@ -49,9 +49,13 @@ const TANGENT: number = 0.842;
 const CARUNCLE: number = 0.188;
 
 /** Breadths of the lids' skin from the margin up to the brow, down to the cheek and out to both sides, as shares of the fissure's length. */
-const BREADTH = { up: 0.5363, down: 0.5047, inside: 0.2839, outside: 0.4101 } as const;
-/** From this share of their breadth on the lids go under the skin of the head. */
-const LAP: number = 0.68;
+const BREADTH = { up: 0.5363, down: 0.5047, inside: 0.36, outside: 0.4101 } as const;
+/**
+ * From this share of their breadth on the lids go under the skin of the head, which itself goes under them inside the smaller share.
+ * Each of the two leaves the other over 4 mm at least on a fissure of 30 mm, and they lie in one skin over 1 mm.
+ */
+const LAP: number = 0.62;
+const UNDER: number = 0.52;
 /** Skin of the upper lid that shows over its crease at least, so a high crease widens the lid, as a share of the fissure's length. */
 const OVER: number = 0.1073;
 /** Millimetres within which the breadth between the corners is found: a thousandth of the finest cell of the lids. */
@@ -128,7 +132,7 @@ export function openHumanLids(
   const rim: readonly AutoMovieVector3Tuple[] = (["upper", "lower"] as const).flatMap((lid) =>
     Array.from({ length: POINTS + 1 }, (_, i) => margin((1 - AutoMovieGeometryMath.cos(Math.PI * i / POINTS)) / 2, lid)));
   return {
-    eye, radius: radial, axial: derived.axial, shell, cornea, middle, breadth, margin, lap: LAP, crease: { height: creaseHeight, depth: creaseDepth },
+    eye, radius: radial, axial: derived.axial, shell, cornea, middle, breadth, margin, lap: LAP, under: UNDER, crease: { height: creaseHeight, depth: creaseDepth },
     beside: (left, up) => {
       const share: number = (left - inside) / across;
       if (share > 0 && share < 1 && up < margin(share, "upper")[1] && up > margin(share, "lower")[1]) return 0;
