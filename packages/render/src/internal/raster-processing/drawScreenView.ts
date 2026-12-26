@@ -4,7 +4,7 @@ import type { IPngHighRange } from "./IPngHighRange";
 import type { IPngTexels } from "./IPngTexels";
 import { PQ } from "./PQ";
 import { SCREEN_VIEW } from "./SCREEN_VIEW";
-import { prepareSrgbByte } from "./prepareSrgbByte";
+import { encodeSrgbByte } from "./encodeSrgbByte";
 
 /** Linear light to BT.709 primaries, by rows (Rec. ITU-R BT.2087; P3 likewise). */
 const TO_BT709: Readonly<
@@ -48,14 +48,19 @@ export function drawScreenView(
   { width, height, data }: IPngTexels,
   { transfer, primaries }: IPngHighRange,
 ): IAutoMovieRasterImage {
-  // The light of every sample value: of the display for PQ, of the scene for HLG.
   const deep: boolean = data instanceof Uint16Array;
   const top: number = deep ? 65_535 : 255;
-  const light: Float64Array = Float64Array.from(
-    { length: top + 1 },
-    (_: unknown, code: number): number =>
-      transfer === "pq" ? PQ.decode(code / top) : decodeHlg(code / top),
-  );
+  // -1 is a value that no sample has had yet.
+  const light: Float64Array = new Float64Array(top + 1).fill(-1);
+  /** The light of a sample value: of the display for PQ, of the scene for HLG. */
+  function lightOf(code: number): number {
+    let value: number = light[code]!;
+    if (value < 0) {
+      value = transfer === "pq" ? PQ.decode(code / top) : decodeHlg(code / top);
+      light[code] = value;
+    }
+    return value;
+  }
   const [wr, wg, wb] = LUMINANCE[primaries];
   const matrix: readonly number[] = TO_BT709[primaries];
 
@@ -79,14 +84,13 @@ export function drawScreenView(
   }
   // The brightest code of a PQ pixel decides its share, so each code is rolled off once.
   const shares: Float64Array = new Float64Array(transfer === "pq" ? top + 1 : 0).fill(-1);
-  const encode: ReturnType<typeof prepareSrgbByte> = prepareSrgbByte();
   const pixels: Uint8ClampedArray<ArrayBuffer> = new Uint8ClampedArray(
     width * height * 4,
   );
   for (let at: number = 0; at < data.length; at += 4) {
-    let r: number = light[data[at]!]!;
-    let g: number = light[data[at + 1]!]!;
-    let b: number = light[data[at + 2]!]!;
+    let r: number = lightOf(data[at]!);
+    let g: number = lightOf(data[at + 1]!);
+    let b: number = lightOf(data[at + 2]!);
     if (transfer === "hlg") {
       const gain: number =
         SCREEN_VIEW.peak * (wr * r + wg * g + wb * b) ** 0.2;
@@ -98,14 +102,14 @@ export function drawScreenView(
     if (transfer === "hlg") share = shareOf(Math.max(r, g, b));
     else {
       const most: number = Math.max(data[at]!, data[at + 1]!, data[at + 2]!);
-      if (shares[most]! < 0) shares[most] = shareOf(light[most]!);
+      if (shares[most]! < 0) shares[most] = shareOf(lightOf(most));
       share = shares[most]!;
     }
     r *= share;
     g *= share;
     b *= share;
     for (let channel: number = 0; channel < 3; ++channel)
-      pixels[at + channel] = encode(
+      pixels[at + channel] = encodeSrgbByte(
         Math.min(
           1,
           Math.max(
