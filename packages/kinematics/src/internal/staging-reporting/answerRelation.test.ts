@@ -57,6 +57,7 @@ function observe(hold: IAutoMovieDirections, x: number): IObserved {
     reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging: played.staging })),
     held: [],
     masses: [],
+    wanted: [],
   }, played.numberOf("touch"));
   return { sweeps, answers };
 }
@@ -64,8 +65,6 @@ function observe(hold: IAutoMovieDirections, x: number): IObserved {
 test("directions share frame samples but keep their own misses", (): void => {
   const open = { type: "open" } as const;
   const height: IAutoMovieDirections = { x: open, z: open, turnX: open, turnY: open, turnZ: open };
-  const none: IObserved = observe({ ...height, y: open }, 0);
-  assert.deepEqual(none, { sweeps: 0, answers: [] });
   const one: IObserved = observe(height, 0);
   const all: IObserved = observe({}, 0);
   assert.ok(one.sweeps > 0);

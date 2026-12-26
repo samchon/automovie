@@ -1,15 +1,110 @@
-import type { IAutoMovieResolvedStatement, IAutoMovieStagedMotion, IAutoMovieStagingAssumed, IAutoMovieStagingReport } from "@automovie/interface";
+import type { AutoMovieResolvedNumbers, IAutoMovieResolvedStatement, IAutoMovieRig, IAutoMovieStagedMotion, IAutoMovieStagingAssumed, IAutoMovieStagingAttitude, IAutoMovieStagingReport } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { lineCurve } from "../internal/curve-writing/lineCurve";
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { drawChain } from "../internal/test/drawChain";
 import { drawFollowers } from "../internal/test/drawFollowers";
 import { stageBases } from "../internal/test/stageBases";
 import { TRIAL_ORIGIN } from "../internal/test/trial/TRIAL_ORIGIN";
 import { writeBoom } from "../internal/test/writeBoom";
+import type { AutoMovieKinematicsBaseChecking } from "./AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsBaseLaying } from "./AutoMovieKinematicsBaseLaying";
 import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
 import { AutoMovieKinematicsStagingReporting } from "./AutoMovieKinematicsStagingReporting";
+
+/** The value of the one joint at the begin, in the middle and at the end of two seconds, each with its rate. */
+type Course = readonly { readonly value: number; readonly rate: number }[];
+
+describe("What a motion shows of a way that a joint follows", (): void => {
+  const slide = drawChain("slide", [{ length: 0, motion: { type: "axes", axes: [{ id: "along", motion: "slide", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }] } }]);
+  const hinge = drawChain("hinge", [{ length: 1 }]);
+  // A metre in two seconds, once evenly and once a quarter of a metre ahead in the middle.
+  const even: Course = [{ value: 0, rate: 0.5 }, { value: 0.5, rate: 0.5 }, { value: 1, rate: 0.5 }];
+  const ahead: Course = [{ value: 0, rate: 0.5 }, { value: 0.75, rate: 0.5 }, { value: 1, rate: 0.5 }];
+  const swing: Course = [{ value: 0, rate: 0 }, { value: 30, rate: 0 }, { value: 0, rate: 0 }];
+
+  const standing = lineCurve("attitude", 0, 2, [0, 0, 0, 1], [0, 0, 0, 1]);
+  const line = lineCurve("place", 0, 2, [0, 0, 0], [0, 0, 1]);
+  const spot = lineCurve("place", 0, 2, [0, 0, 0], [0, 0, 0]);
+
+  /** The answers for a way of the link behind the joint. */
+  const answers = (props: {
+    readonly rig: IAutoMovieRig;
+    readonly played: Course;
+    /** The course of the joint before any correction. */
+    readonly laid: Course;
+    readonly attitude: AutoMovieResolvedNumbers<IAutoMovieStagingAttitude>;
+    /** Where the way leads the link, or `null` when nobody tells it. */
+    readonly led: Pick<AutoMovieKinematicsBaseChecking.IWanted, "place" | "attitude"> | null;
+  }): IAutoMovieStagingReport["statements"][number]["answers"] => {
+    const move = (course: Course) => {
+      const plain = stageBases([props.rig], [[]], [{
+        from: 0, to: 2, root: [[0, TRIAL_ORIGIN], [2, TRIAL_ORIGIN]],
+        keys: course.map((one, second) => [second, [{ of: "joint-1", ...one }]] as const),
+      }], 2);
+      const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...plain, carried: [] }));
+      return { ...plain, motion: acceptStaged(AutoMovieKinematicsMotionWriting.write({ staging: plain.staging, schedule: plain.schedule, pieces, loose: [], events: [] })) };
+    };
+    const { staging, schedule, reads, motion } = move(props.played);
+    const [base] = staging.statements;
+    assert.ok(base);
+    const at = { type: "instant", id: "plain" } as const;
+    const way: IAutoMovieResolvedStatement = {
+      ...base, address: { path: ["way"], passes: [] }, coordinates: [], moments: Int32Array.of(0, 1), from: 0, to: 1,
+      frames: [
+        { type: "fixed", body: 0, link: 1, site: -1, transform: TRIAL_ORIGIN },
+        { type: "fixed", body: -1, link: -1, site: -1, transform: TRIAL_ORIGIN },
+      ],
+      statement: {
+        type: "path", id: "way", during: { type: "interval", from: at, to: at }, pace: { type: "even", ramp: 0 },
+        course: {
+          type: "points", frame: { type: "body", body: "body-0", frame: "link-1" }, in: { type: "world" }, attitude: props.attitude,
+          points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 0, y: 0, z: 1 } }],
+        },
+      },
+    };
+    const number: number = staging.statements.length;
+    const told = acceptStaged(AutoMovieKinematicsStagingReporting.report({
+      staging: { ...staging, statements: [...staging.statements, way] }, schedule, motion, laid: move(props.laid).motion,
+      reads: { ...reads, statements: [...reads.statements, reads.statements[0]!] },
+      wanted: props.led === null ? [] : [{ statement: number, target: 0, ...props.led }],
+      masses: [], held: [], rounds: [], untested: [], assumed: [],
+    }));
+    return told.statements[number]!.answers;
+  };
+  const free = { type: "free" } as const;
+
+  test("a motion that keeps it has met it, however its joint would have gone without a correction", (): void => {
+    const found = answers({ rig: slide, played: even, laid: ahead, attitude: free, led: { place: line, attitude: null } });
+    assert.deepEqual(found.map(({ part, outcome }) => [part, outcome.type]), [["place", "met"]]);
+  });
+
+  test("a motion that leaves it has missed it, also when nothing was corrected", (): void => {
+    const missed = answers({ rig: slide, played: ahead, laid: ahead, attitude: free, led: { place: line, attitude: null } })
+      .filter(({ outcome }) => outcome.type !== "met");
+    assert.equal(missed.length, 1);
+    const [{ outcome, worst }] = missed as [typeof missed[number]];
+    assert.ok(outcome.type === "nearest" && outcome.remains.unit === "m");
+    assert.ok(Math.abs(outcome.remains.value - 0.25) <= 0.001, `${outcome.remains.value} m`);
+    assert.ok(worst !== null && Math.abs(worst - 1) <= 0.05, `at ${worst} s`);
+  });
+
+  test("a link that turns away from the stated attitude at its place has missed the heading alone", (): void => {
+    const missed = answers({
+      rig: hinge, played: swing, laid: swing, attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } }, led: { place: spot, attitude: standing },
+    }).filter(({ outcome }) => outcome.type !== "met");
+    assert.deepEqual(missed.map(({ part }) => part), ["heading"]);
+    const [{ outcome }] = missed as [typeof missed[number]];
+    assert.ok(outcome.type === "nearest" && Math.abs(outcome.remains.value - 30) <= 0.1, JSON.stringify(outcome));
+  });
+
+  test("a way of which nobody tells where it leads is untested and never met", (): void => {
+    const found = answers({ rig: slide, played: even, laid: even, attitude: free, led: null });
+    assert.deepEqual(found.map(({ part, outcome }) => [part, outcome.type]), [["place", "untested"]]);
+  });
+});
 
 describe("What a motion shows of its staging", (): void => {
   const report = (

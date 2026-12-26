@@ -4,6 +4,7 @@ import type { IAutoMovieResolvedFrame } from "@automovie/interface";
 export function isLaidFrame(frame: IAutoMovieResolvedFrame): boolean {
   return frame.type === "derived" &&
     frame.rule.type === "base" &&
+    frame.rule.without === undefined &&
     frame.rule.frame.type === "body" &&
     frame.rule.frame.body === "";
 }

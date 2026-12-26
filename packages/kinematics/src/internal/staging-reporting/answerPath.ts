@@ -9,12 +9,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import type { IMeasureBound } from "../motion-measuring/IMeasureBound";
+import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { boundNumber } from "../motion-measuring/boundNumber";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
-import { laidFrame } from "../motion-measuring/laidFrame";
+import { wayFrame } from "../motion-measuring/wayFrame";
 import type { IReportBasis } from "./IReportBasis";
 import { askMeasures } from "./askMeasures";
 import { askedTime } from "./askedTime";
@@ -29,11 +32,14 @@ const AXES: readonly IAutoMovieVector3[] = [
 /**
  * Tell how far a frame or a coordinate left the way that was laid for it.
  *
- * The way itself stands in the motion before the corrections, with its pace and its
- * corners. So the frame is compared with where it stands there at the same second.
+ * A frame is compared with where its declared way leads it at the same second, as the check of the
+ * movement does. The motion before the corrections has the way only where a root follows it: joints
+ * go there from pose to pose, so it may leave the way itself.
+ *
+ * A coordinate with a stated rate has its place in the motion before the corrections alone.
  */
 export function answerPath(
-  { context }: IReportBasis,
+  { context, wanted }: IReportBasis,
   number: number,
 ): readonly IAutoMovieStagingAnswer[] {
   const resolved: IAutoMovieResolvedStatement = context.staging.statements[number]!;
@@ -72,14 +78,23 @@ export function answerPath(
 
   const { attitude } = course;
   const turns: boolean = attitude !== undefined && attitude.type !== "free";
-  if (!laid)
-    return ["place", ...(turns ? ["heading"] : [])].map((part) => untestedAnswer(interval, part, "motion before the corrections"));
+  const led: AutoMovieKinematicsBaseChecking.IWanted | undefined = wanted.find(
+    ({ statement }) => statement === number,
+  );
+  if (led === undefined || led.place === null || (turns && led.attitude === null))
+    return ["place", ...(turns ? ["heading"] : [])].map((part) => untestedAnswer(interval, part, "place to which the way leads its frame"));
   const frame: IAutoMovieResolvedFrame = resolved.frames[0]!;
-  const way: IAutoMovieResolvedFrame = laidFrame(frame);
+  const track: AutoMovieKinematicsFrameReading.ITrack = wayFrame(
+    frame,
+    { ...led, place: led.place },
+    interval,
+  );
+  const way: IAutoMovieResolvedFrame = track.frame;
+  const beside: IMeasureContext = { ...context, tracks: [track, ...context.tracks] };
   const none = { least: null, most: boundNumber(0) };
   const place: readonly IAutoMovieStagingAnswer[] =
     askMeasures(
-      context,
+      beside,
       "place",
       [
         {
@@ -98,7 +113,7 @@ export function answerPath(
   return [
     ...place,
     ...askMeasures(
-      context, "heading",
+      beside, "heading",
       axes.map((axis) => ({ reader: { type: "angle", from: way, to: frame, axisA: axis, axisB: axis, about: null }, bounds: none, tolerance: tolerance?.angle ?? null })),
       interval, side,
     ),

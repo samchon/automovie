@@ -39,7 +39,7 @@ import { untestedAnswer } from "./untestedAnswer";
 export function reportStaging(
   props: AutoMovieKinematicsStagingReporting.IProps,
 ): IAutoMovieStagingResult<IAutoMovieStagingReport> {
-  const { assumed, held, laid, masses, measured = [], motion, rounds, schedule, staging, tracks = [], untested, violations = [] } = props;
+  const { assumed, held, laid, masses, measured = [], motion, rounds, schedule, staging, tracks = [], untested, violations = [], wanted = [] } = props;
   const { id, report: asked = [] } = staging.staging;
   const isAsked = (part: AutoMovieStagingReportPart): boolean => asked.includes(
     part,
@@ -71,7 +71,7 @@ export function reportStaging(
     { staging, schedule, motion, tracks },
     laid,
   );
-  const basis: IReportBasis = { context, reads, masses, held };
+  const basis: IReportBasis = { context, reads, masses, held, wanted };
   const corrections: readonly IAutoMovieStagingReportCorrection[] | null = isAsked("corrections")
     ? reportCorrections(basis, reads)
     : null;

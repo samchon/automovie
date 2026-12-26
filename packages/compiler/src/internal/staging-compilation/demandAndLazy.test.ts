@@ -632,7 +632,7 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
           slideReport.answers.every(({ outcome }) => outcome.type === "met"),
       );
       // Confirm "hinged" actually received a correction from its 0 deg base to 45 deg
-      // (exercising the `!isLaid && !needsLaid` path branch) and "mover" reached x = 1.
+      // while "mover" reached x = 1.
       const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: compiled.value.motion });
       assert.ok(player.success);
       const midSample = player.value.read({ second: 1 });
@@ -1051,7 +1051,7 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
     }
   });
 
-  test("reportPlayed skips writeLaid for untouched path bodies and invokes writeLaid when the path body itself is corrected (Item 14)", (): void => {
+  test("reportPlayed makes the motion before the corrections only for a report that asks for them (Item 14)", (): void => {
     const at = (id: string): { readonly type: "instant"; readonly id: string } => ({
       type: "instant",
       id,
@@ -1149,8 +1149,8 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
           const slideRow = reported.report.statements.find(({ statement }) => statement.path[0] === "slide");
           assert.ok(slideRow && slideRow.answers.every(({ outcome }) => outcome.type === "met"));
           if (!correctPathBody) {
-            // Untouched path body reuses `motion` directly as `laid` without running `writeLaid`.
-            assert.equal(laidPassed, played.value.motion);
+            // A path of a frame is compared with its own way, so nothing here reads the motion before the corrections.
+            assert.equal(laidPassed, null);
           } else {
             // Positive control: `writeLaid` produces a distinct pre-correction motion (hinged at 0 deg vs corrected 45 deg)!
             assert.ok(laidPassed !== null && laidPassed !== played.value.motion);

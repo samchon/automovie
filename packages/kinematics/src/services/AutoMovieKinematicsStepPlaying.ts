@@ -27,6 +27,7 @@ import { playSteps } from "../internal/leg-solving/playSteps";
 import { tellWork } from "../internal/leg-solving/tellWork";
 import { untestedReport } from "../internal/leg-solving/untestedReport";
 import type { IDecision as Decision } from "../internal/schedule-setting/IDecision";
+import { wantedWays } from "../internal/way-playing/wantedWays";
 
 /** Work out the movement of a leg step by step. */
 export namespace AutoMovieKinematicsStepPlaying {
@@ -177,6 +178,21 @@ export namespace AutoMovieKinematicsStepPlaying {
     movement: Omit<IMovement, "pieces" | "slips">,
   ): IAutoMovieStagingResult<IMovement> {
     return playMovement(timed, movement);
+  }
+
+  /**
+   * Tell where each declared way leads its frame in the world.
+   *
+   * It is the way itself at its seconds, whatever moves the frame, and the same one by which the
+   * movement is checked while it is worked out. One in a frame that moves goes with that frame as
+   * `movement` has it, within the tolerance of the staging. A path that states the rate of a
+   * coordinate leads no frame and is not among them.
+   */
+  export function ways(
+    timed: ITimed,
+    movement: Pick<IMovement, "pieces">,
+  ): ReturnType<typeof wantedWays> {
+    return wantedWays(timed, movement.pieces);
   }
 
   /**
