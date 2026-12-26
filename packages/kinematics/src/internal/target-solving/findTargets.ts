@@ -21,12 +21,14 @@ import { rootSections } from "../root-carrying/rootSections";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { uniteUnknowns } from "../span-correcting/uniteUnknowns";
 import type { ITarget } from "./ITarget";
+import { approachOf } from "./approachOf";
 
 /**
- * Find the seconds at which one step needs a pose that no base states.
+ * Find the seconds at which one step needs a solved pose.
  *
  * Such a second is the moment of a wish or of a key, or the begin or the end of a relation, a
- * coupling or a path, when it reads a joint without a base there. A wish asks for a pose also when it reads a
+ * coupling or a path, when it reads a joint without a base there. An explicit approach
+ * also needs a target for the joints a base lets it move. A wish asks for a pose also when it reads a
  * root that nothing places. A relation or a path does not do so by the root alone, because
  * the mass places that root and the joints follow. A coordinate that runs at a rate arrives
  * nowhere, so its path asks for none.
@@ -188,13 +190,14 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
         number: number,
       ): readonly IAutoMovieResolvedPart.IUnknown[] =>
         collectMovable(number, new Set());
-      const needs: readonly number[] = statements.filter((number) =>
-        movable(number).some(
-          ({ body, root, coordinates }) => (root && isFree(body)) || coordinates.some((
-            one,
-          ) => !stated(body, one)),
-        ),
-      );
+      const needs: readonly number[] = statements.filter((number) => {
+        const approached: boolean = approachOf(staging.statements[number]!) !== null &&
+          statementInterval(staging, seconds, number).start === second;
+        return movable(number).some(
+          ({ body, root, coordinates }) => (root && isFree(body)) ||
+            coordinates.some((one) => approached || !stated(body, one)),
+        );
+      });
       if (needs.length === 0) return [];
       const open: ITarget["open"] = openTied(staging, uniteUnknowns(active.flatMap(movable)), isDecided).filter(
         ({ root, coordinates }) => root || coordinates.length > 0,

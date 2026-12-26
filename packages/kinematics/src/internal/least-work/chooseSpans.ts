@@ -255,19 +255,16 @@ export function chooseSpans(
       start: Math.min(...own.map((one: IFinding): number => one.interval.start)),
       end: Math.max(...own.map((one: IFinding): number => one.interval.end)),
     };
-    const fixedDecided: ReadonlySet<number> = new Set(
+    const decided: Set<number> = new Set(
       placed
         .filter((one: IPlacedUnknown): boolean => one.holder === undefined && meetsTime(one.interval, violated))
         .map((one: IPlacedUnknown): number => one.unknown),
     );
-    const decided: Set<number> = new Set(fixedDecided);
-    const heldBy: Map<number, readonly { readonly relation: number; readonly interval: IAutoMovieMotionInterval }[]> = new Map();
-    for (const [unknown, list] of heldByAll) {
-      if (fixedDecided.has(unknown)) continue;
-      heldBy.set(unknown, list);
-      if (isHeldAcross(list, violated, bodyLifeOf(unknown)))
+    // A common mass can decide a carried root while the joints of its holder still move it.
+    // Keep the relation traversable even where the root itself cannot open.
+    for (const [unknown, list] of heldByAll)
+      if (!decided.has(unknown) && isHeldAcross(list, violated, bodyLifeOf(unknown)))
         decided.add(unknown);
-    }
     const seeds: readonly number[] = own.flatMap(
       ({ statement, reads }: IFinding): number[] =>
         (statement < 0 ? reads : props.reads.statements[statement]!.may).flatMap(
@@ -280,7 +277,7 @@ export function chooseSpans(
       ),
     );
     for (const seed of seeds) {
-      const holders = heldBy.get(seed);
+      const holders = heldByAll.get(seed);
       if (holders === undefined || !decided.has(seed)) continue;
       for (const { relation, interval: span } of holders)
         if (
@@ -302,9 +299,9 @@ export function chooseSpans(
       size < open.unknowns.size + open.statements.size;
     ) {
       size = open.unknowns.size + open.statements.size;
-      open = growOpenSet(props, roots, decided, interval, open, graph, heldBy);
+      open = growOpenSet(props, roots, decided, interval, open, graph, heldByAll);
       interval = correctionTime(props, roots, placed, violated, own, open);
-      open = growOpenSet(props, roots, decided, interval, open, graph, heldBy);
+      open = growOpenSet(props, roots, decided, interval, open, graph, heldByAll);
     }
     return { findings: indexes, violated, interval, open };
   }

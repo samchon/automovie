@@ -7,9 +7,11 @@ import { drawChain } from "../test/drawChain";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import type { IFinding } from "./IFinding";
@@ -58,6 +60,49 @@ function createTwoBranchRig(id: string): IAutoMovieRig {
 }
 
 describe("chooseSpans coordinate and attachment-chain target seeding", (): void => {
+  test("a carried load in a common mass opens only its holder's branch", (): void => {
+    const interval = { start: 0, end: 1 };
+    const during = spanOf(atMoment("begin"), atMoment("end"));
+    withTimed({
+      ...TRIAL_SETTING, id: "shared-mass", end: atMoment("end"),
+      bodies: [
+        placeBody("carrier", createTwoBranchRig("carrier")),
+        placeBody("load", createBlockRig({ id: "load", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] })),
+        placeGround(),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 1),
+        { type: "relation", id: "anchor", during, meet: "frames", a: onBody("ground", "floor"), b: onBody("carrier"), hold: {} },
+        { type: "relation", id: "carry", during, meet: "frames", a: onBody("carrier", "leftTip"), b: onBody("load"), hold: {} },
+        {
+          type: "goal", id: "level", when: during,
+          aim: {
+            type: "frame", in: { type: "world" }, frame: onBody("load"),
+            hold: { x: { type: "open" }, y: { type: "open" }, z: { type: "open" } },
+          },
+        },
+      ],
+    }, ({ staging, schedule, reads }) => {
+      const statement: number = staging.statements.findIndex((one) => one.statement.id === "level");
+      const result = chooseSpans({
+        staging, schedule, reads, interval, pieces: [], clearances: [], wanted: [], last: null,
+        masses: [{
+          bodies: Int32Array.of(0, 1), phase: 0, interval, mass: 1, load: null,
+          centre: { kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12) },
+        }],
+      }, [{
+        statement, of: { type: "statement", statement: staging.statements[statement]!.address },
+        bodies: Int32Array.of(1), interval: { start: 0.25, end: 0.75 }, worst: 0.5,
+        weight: 2, cells: { first: 15, weights: Float64Array.of(2) },
+        remains: { value: 2, unit: "deg" }, reads: [],
+      }]);
+      assert.ok(result.success);
+      assert.deepEqual(result.value.flatMap(({ unknowns }) => unknowns), [
+        { body: 0, root: false, coordinates: Int32Array.of(0) },
+      ]);
+    });
+  });
+
   test("excludes unrelated limb goals/keys on the same body while keeping affected-chain and decided-root turnarounds", (): void => {
     const rig: IAutoMovieRig = createTwoBranchRig("twin");
     const statements: readonly IAutoMovieStagingStatement[] = [

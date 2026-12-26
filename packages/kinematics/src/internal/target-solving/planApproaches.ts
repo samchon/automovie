@@ -39,11 +39,12 @@ export function planApproaches(
   const { staging, schedule, steps } = timed;
   const { seconds } = schedule;
   const sections: readonly IRootSection[] = rootSections(timed, true);
-  const bases: readonly { readonly stated: IStated; readonly interval: IAutoMovieMotionInterval }[] =
+  const bases: readonly { readonly number: number; readonly stated: IStated; readonly interval: IAutoMovieMotionInterval }[] =
     staging.statements.flatMap(({ statement }, number) =>
       statement.type === "base"
         ? [
             {
+              number,
               stated: statedBy(staging, [number]),
               interval: statementInterval(staging, seconds, number),
             },
@@ -124,6 +125,23 @@ export function planApproaches(
         const one: number = starts[s]!;
         if (one < second && one > start) start = one;
       }
+      // An explicit approach within a base leaves its earlier keys in place. The first
+      // two moments of a base are its bounds, followed by a moment for each key.
+      if (freedom !== "root")
+        for (const base of bases) {
+          if (base.interval.start >= second || second > base.interval.end || !base.stated(body, freedom))
+            continue;
+          const { statement, moments, coordinates } = staging.statements[base.number]!;
+          if (statement.type !== "base") continue;
+          start = Math.max(start, base.interval.start);
+          let use: number = 0;
+          for (const [key, { values }] of statement.keys.entries()) {
+            const at: number = seconds[moments[key + 2]!]!;
+            if (start < at && at < second && coordinates.slice(use, use + values.length).some((one) => one.coordinates.includes(freedom)))
+              start = at;
+            use += values.length;
+          }
+        }
       let bucket: number[] | undefined = lists.get(start);
       if (bucket === undefined) {
         bucket = [];
@@ -138,7 +156,10 @@ export function planApproaches(
     for (const [start, list] of lists) {
       const last: number = targets[list[list.length - 1]!]!.second;
       const stands: boolean = keptBehindSet.has(start);
-      let until: number = life.end;
+      // A continuing base takes the coordinate back at the wish.
+      let until: number = freedom !== "root" && stated.some((one) => one.start <= last && last < one.end)
+        ? last
+        : life.end;
       for (let u: number = 0; u < untils.length; ++u) {
         const one: number = untils[u]!;
         if (one >= last && one > start && one < until) until = one;

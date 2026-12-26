@@ -20,10 +20,12 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBarLink } from "../test/trial/createBarLink";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { keepRoot } from "../test/trial/keepRoot";
 import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
@@ -41,6 +43,32 @@ import { readMass } from "./readMass";
 const POST: number = 1;
 
 describe("What a solve hears of a common mass", (): void => {
+  test("a carried load cannot enlarge the sole supporting its bearer", (): void => {
+    for (const [height, mass] of [[0.6, 30], [2.5, 400]] as const) {
+      const base: IAutoMovieStaging = standing(height, mass, false);
+      const load: IAutoMovieRig = createBlockRig({
+        id: "load", mass: 2, half: { x: 0.2, y: 0.1, z: 0.2 },
+        sites: [{
+          id: "bottom", patch: { x: 0.2, z: 0.2 },
+          frame: { position: { x: 0, y: -0.1, z: 0 }, rotation: turnBy("x", 180) },
+        }],
+      });
+      const { places } = inspect({
+        ...base,
+        bodies: [...base.bodies, placeBody("load", load, {
+          place: { position: { x: 0, y: height + 0.2, z: 0 }, rotation: TRIAL_ORIGIN.rotation },
+        })],
+        statements: [...base.statements, keepRoot("load"), meetAt(
+          "rests", spanOf(atMoment("begin")), offsetFrom(onBody("post"), { x: 0, y: height, z: 0 }),
+          onBody("load", "bottom"), { lead: 0, hold: { turnY: { type: "open" } } },
+        )],
+      });
+      const edges = places.filter(({ bodies }) => bodies.includes(POST)).flatMap(({ edges }) => edges);
+      assert.equal(edges.length, 4);
+      for (const edge of edges) near(edge.most, 0.1, TRIAL_SETTING.tolerance.distance, "sole border");
+    }
+  });
+
   test("the joints get the borders of the support, and the place only where the root does not follow the mass", (): void => {
     for (const [height, mass] of [[0.6, 30], [2.5, 400]] as const) {
       const carried = inspect(standing(height, mass, false));

@@ -58,7 +58,7 @@ export interface IMovement {
   readonly moved: readonly IMovedFrame[];
 
   /** The movements of the common masses. */
-  readonly masses: readonly IAutoMovieResolvedMass[];
+  readonly masses: readonly IMovement.IMass[];
 
   /** What moved by itself so far, in the order in which it was run. Its roots and joints lie in `pieces`. */
   readonly runs: readonly ILaidRun[];
@@ -107,6 +107,12 @@ export interface IMovement {
   readonly resumed?: readonly IAutoMovieResolvedPieces[];
 }
 export namespace IMovement {
+  /** A moving mass needs the relations that bear it, including shared holds, only outside flight. */
+  export type IMass = IAutoMovieResolvedMass & (
+    | { readonly load: null }
+    | { readonly bearing: Int32Array }
+  );
+
   /** A time in which the root of one body follows its own curves. */
   export interface ILed {
     /** Number of the body. */

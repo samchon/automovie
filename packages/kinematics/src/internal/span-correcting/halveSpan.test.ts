@@ -82,6 +82,23 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual(answer.ended, []);
   });
 
+  test("a support miss at a knot refines the cubic on the affected side", (): void => {
+    const work: ISpanWork = {
+      ...spanOf([0, 1, 3]),
+      knots: [0, 1, 3].map((second) => knotAt(second, MET, true)),
+    };
+    const between = (start: number, end: number, worst: number): readonly number[] =>
+      halveSpan(work, [{
+        ...missOf(start, end, 1), worst, statement: -1,
+        of: { type: "limit", body: "b", part: "mass", field: "support", limit: { value: 0, unit: "m" } },
+      }], IDS).work.between;
+    assert.deepEqual(between(0, 0.1, 0), [0.25]);
+    assert.deepEqual(between(2.9, 3, 3), [2.5]);
+    assert.deepEqual(between(0.9, 1, 1), [0.75]);
+    assert.deepEqual(between(1, 1.1, 1), [1.5]);
+    assert.deepEqual(between(1, 1, 1), []);
+  });
+
   test("a rate that only the cubic passes gets a second, also where it is greatest at a solved one", (): void => {
     const work: ISpanWork = spanOf([0, 1, 3]);
     const between = (...one: Parameters<typeof rateOf>): readonly number[] => halveSpan(work, [rateOf(...one)], IDS).work.between;
@@ -149,7 +166,7 @@ function rateOf(field: "speed" | "acceleration", start: number, end: number, wor
   };
 }
 
-function knotAt(second: number, outcome?: IAutoMovieStagingOutcome): ISolvedKnot {
+function knotAt(second: number, outcome?: IAutoMovieStagingOutcome, edge: boolean = false): ISolvedKnot {
   return {
     second,
     pose: { bodies: [] },
@@ -160,7 +177,7 @@ function knotAt(second: number, outcome?: IAutoMovieStagingOutcome): ISolvedKnot
         : [
             {
               pose: { bodies: [] },
-              answers: [{ statement: 3, pair: -1, part: null, outcome }],
+              answers: [{ statement: edge ? -1 : 3, pair: -1, part: edge ? "edge" : null, outcome }],
               limits: [],
               rounds: 1,
               stopped: "settled",
