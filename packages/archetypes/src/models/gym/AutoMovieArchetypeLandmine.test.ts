@@ -44,7 +44,7 @@ describe("AutoMovieArchetypeLandmine", (): void => {
   });
 
   test("reports a tube without a wall and one that turns inside its post", (): void => {
-    assertArchetypeFault(AutoMovieArchetypeLandmine.create({ ...landmine, outer: landmine.bore }), /./);
+    assertArchetypeFault(AutoMovieArchetypeLandmine.create({ ...landmine, outer: landmine.bore }), "The tube has a wall.");
     assertArchetypeFault(AutoMovieArchetypeLandmine.create({ ...landmine, arm: 0.01 }), /tube enters/);
   });
 });

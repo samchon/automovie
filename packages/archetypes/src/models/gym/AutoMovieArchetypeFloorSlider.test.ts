@@ -25,7 +25,7 @@ describe("AutoMovieArchetypeFloorSlider", (): void => {
   });
 
   test("reports a plate as thick as the whole slider", (): void => {
-    assertArchetypeFault(AutoMovieArchetypeFloorSlider.create({ ...slider, base: slider.thickness }), /./);
+    assertArchetypeFault(AutoMovieArchetypeFloorSlider.create({ ...slider, base: slider.thickness }), "The plate slides under its pad.");
   });
 
   test("publishes the stated underside friction", (): void => {

@@ -89,15 +89,21 @@ describe("AutoMovieArchetypeBarbell", (): void => {
     }, 3));
     const faults = requireDrawnFaults(invalid);
     assert.ok(faults.some(({ segments }) => segments.at(-1) === "grip"));
-    for (const row of [
-      { grip: 1.25, hand: 0.1 },
-      { load: 100, disc: 0.45, stack: 0.33 },
-      { load: 10, disc: 0.45 },
-    ]) {
-      const result = compiler.model.compile(AutoMovieArchetypeBarbell.create({ ...params, ...row }, 3));
-      requireDrawnFaults(result);
-    }
-    assert.ok(Math.abs(bar("womens", 0).model.properties!.mass - 15) <= 1e-12);
+    for (const [row, reason] of [
+      [{ grip: 1.25, hand: 0.1 }, /closes on the shaft and not on a sleeve/],
+      [{ load: 100, disc: 0.45, stack: 0.33 }, /leftSleeveMount reaches .* out of sleeve-left/],
+      [{ load: 10, disc: 0.45 }, /The discs have a thickness/],
+    ] as const)
+      assertArchetypeFault(AutoMovieArchetypeBarbell.create({ ...params, ...row }, 3), reason);
+  });
+
+  test("sets either hand by the stated grip and leaves the shaft between the collars", (): void => {
+    const { reader, site } = prepareArchetype(AutoMovieArchetypeBarbell.create({
+      ...GYM_INPUTS.barbell, kind: "mens", load: 0, grip: 0.6,
+    }, 3));
+    assertNear(site("leftGrip").x, 0.3, "left hand");
+    assertNear(site("rightGrip").x, -0.3, "right hand");
+    assertNear(archetypeExtent(reader, "x", ["shaft"]).size, BETWEEN, "shaft");
   });
 
   test("bends the shaft of a bar with a whip by its channel, level at rest, and no other bar", (): void => {
