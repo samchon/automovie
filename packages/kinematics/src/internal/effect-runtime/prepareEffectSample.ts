@@ -18,6 +18,16 @@ import { turnEffectParticle } from "./turnEffectParticle";
 
 const prepareLerp = AutoMovieGeometryKeyframesOperations.prepareLerp;
 
+/** The most particles of which one prepared stream keeps what they drew. */
+const MAX_DRAWN: number = 65_536;
+
+/** What one particle draws for its whole life. */
+interface IDrawn {
+  readonly size: number;
+  readonly opacity: number;
+  readonly turn: ReturnType<typeof turnEffectParticle>;
+}
+
 /**
  * Bind a compiled stream once and sample it at any second, in any order.
  *
@@ -51,7 +61,21 @@ export function prepareEffectSample(
     ? AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(fade)
     : (ageRatio) => AutoMovieGeometryMath.sin(Math.PI * ageRatio);
   const finalSize: number | undefined = recipe.particle.size.end;
+  const drawn: Map<number, IDrawn> = new Map();
   return sampleAt;
+
+  /** What a particle keeps for its whole life, drawn at its first sample. */
+  function drawnOf(index: number): IDrawn {
+    const known: IDrawn | undefined = drawn.get(index);
+    if (known !== undefined) return known;
+    const own: IDrawn = {
+      size: sizeAt(effectValue(effect.seed, index, 0x73697a65)),
+      opacity: opacityAt(effectValue(effect.seed, index, 0x6f706163)),
+      turn: turnEffectParticle(effect.seed, index, recipe.particle.turn),
+    };
+    if (drawn.size < MAX_DRAWN) drawn.set(index, own);
+    return own;
+  }
 
   function snapFloor(value: number, scale: number): number {
     const product: number = value * scale;
@@ -151,24 +175,15 @@ export function prepareEffectSample(
       const { age, lifetime, initial, velocity, landing, settled }: IEffectParticleState = state;
       const ageRatio: number = Math.min(1, age / lifetime);
       const travel: number = Math.min(age, landing);
-      const initialSize: number = sizeAt(
-        effectValue(effect.seed, index, 0x73697a65),
-      );
+      const { size: initialSize, opacity: initialOpacity, turn }: IDrawn = drawnOf(index);
       let size: number = initialSize;
       if (finalSize !== undefined) {
         const travelRatio: number = travel / lifetime;
         size = initialSize * (1 - travelRatio) + finalSize * travelRatio;
       }
       const opacity: number =
-        opacityAt(effectValue(effect.seed, index, 0x6f706163)) *
-        intensity *
-        (settled ? 1 : fadeAt(ageRatio));
-      const rotation: IAutoMovieQuaternion | null = turnEffectParticle(
-        effect.seed,
-        index,
-        recipe.particle.turn,
-        state,
-      );
+        initialOpacity * intensity * (settled ? 1 : fadeAt(ageRatio));
+      const rotation: IAutoMovieQuaternion | null = turn(state);
       particles.push({
         index,
         position: {
