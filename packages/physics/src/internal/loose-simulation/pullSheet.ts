@@ -123,16 +123,21 @@ export function pullSheet(
       { sheets: [own], volumes: [] },
       { sheets: [shape], volumes: [] },
       orders, sweep, wear, { strains: [out], sizes: [] }, settles,
+      threadMatters && [threadMatters], sheetScratch?.miss, singleMask && [singleMask],
     );
     // Adjacent triangles can undo a stiff sheet's first projection. Stop at
     // the requested distance, or once a correction no longer improves it.
     let miss: number = residual();
+    if (miss <= distance) return out;
+    const at: number = 3 * first;
+    const end: number = at + 3 * shape.count;
+    const places: Float64Array = new Float64Array(end - at);
+    const forces: Float64Array = new Float64Array(end - at);
+    const pulls: Float64Array = new Float64Array(out.cells.length);
     for (let pass: number = 1; miss > distance && pass < cells.length && budget.left > 0; ++pass) {
-      const at: number = 3 * first;
-      const end: number = at + 3 * shape.count;
-      const places: Float64Array = sweep.places.slice(at, end);
-      const forces: Float64Array = sweep.forces.slice(at, end);
-      const pulls: Float64Array = out.cells.slice();
+      places.set(sweep.places.subarray(at, end));
+      forces.set(sweep.forces.subarray(at, end));
+      pulls.set(out.cells);
       budget.left -= meshSweepCost(corners.length, 0, shape.count, 0);
       for (const cell of cells)
         if (areas[cell] > 0) solve(cell, all, evens[cell]!);

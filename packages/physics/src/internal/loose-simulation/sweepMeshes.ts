@@ -213,7 +213,17 @@ export function sweepMeshes(
     pulls: EMPTY_F64,
   };
   const strainedScratch = createStrained();
+  const missScratch: IMissScratch = {
+    present: createStrained(),
+    past: createStrained(),
+    points: [0, 0, 0],
+    lags: EMPTY_F64,
+    misses: EMPTY_F64,
+    wanted: EMPTY_F64,
+    far: EMPTY_F64,
+  };
   const sheetScratch: ISheetScratch = {
+    miss: missScratch,
     strained: strainedScratch,
     points: [0, 0, 0],
     all: { rows: [0, 1, 2], ways: strainedScratch.moves, misses: new Float64Array(3) },
@@ -223,15 +233,6 @@ export function sweepMeshes(
       { rows: [2], ways: strainedScratch.moves.subarray(18, 27), misses: new Float64Array(1) },
     ],
     alike: new Float64Array(1),
-  };
-  const missScratch: IMissScratch = {
-    present: createStrained(),
-    past: createStrained(),
-    points: [0, 0, 0],
-    lags: EMPTY_F64,
-    misses: EMPTY_F64,
-    wanted: EMPTY_F64,
-    far: EMPTY_F64,
   };
   const sheetMatterCache = own.sheetMatterCache;
   const matterHooks = own.matterHooks;
