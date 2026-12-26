@@ -150,7 +150,7 @@ describe("drawCartoonScene", (): void => {
 
   test("inspects the selected surfaces during outlines and still sees omissions in colour", (): void => {
     const set: ReturnType<typeof harness> = harness();
-    const { gl, scene, camera, body, crown, glass, twigs } = set;
+    const { gl, scene, camera, body, crown, glass, twigs }: ReturnType<typeof harness> = set;
     const paint: THREE.Mesh["material"] = body.material;
     const pane: THREE.Mesh["material"] = glass.material;
     const leaves: THREE.Mesh["material"] = crown.material;
@@ -159,7 +159,7 @@ describe("drawCartoonScene", (): void => {
     AutoMovieRenderStyle.describe(crown, { form: "ink" });
     AutoMovieRenderStyle.bind(scene, STYLE);
     let pass: number = 0;
-    gl.render = (drawn, view): void => {
+    gl.render = (drawn: THREE.Object3D, view: THREE.Camera): void => {
       if (drawn !== scene) return;
       if (++pass === 1) {
         assert.equal(AutoMovieRenderInspection.visibleMaterial(twigs, view), null);

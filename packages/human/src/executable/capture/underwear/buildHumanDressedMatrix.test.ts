@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type {
+  IAutoMovieGarmentStretchFit,
   IAutoMovieHumanAppearance,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMesh,
@@ -12,6 +13,7 @@ import {
   AutoMovieRenderStyle,
   type IAutoMovieRenderModelInstance,
   type IAutoMovieRenderPreparedModel,
+  type IAutoMovieRenderStrandsObject,
 } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -36,6 +38,7 @@ import { F_FINISHED_PARAMETERS } from "../skin-appearance/F_FINISHED_PARAMETERS"
 import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
 import { prepareHumanSkinPaint } from "../skin-appearance/prepareHumanSkinPaint";
 import type { IHumanDressedMounts } from "./IHumanDressedMounts";
+import type { IHumanUnderwearMount } from "./IHumanUnderwearMount";
 import { buildHumanDressedMatrix } from "./buildHumanDressedMatrix";
 import { prepareHumanUnderwearMount } from "./prepareHumanUnderwearMount";
 
@@ -459,7 +462,17 @@ test("a dressed figure retains both a failed finish release and a failed figure 
   }
 });
 
-function requiredFinish() {
+/** The same required layers through placement, inspection and release. */
+interface IRequiredFinish {
+  readonly subject: IFigure;
+  readonly root: THREE.Group;
+  readonly instance: IAutoMovieRenderModelInstance;
+  readonly before: ITemplateState;
+  readonly record: IRecord;
+  readonly matrix: IHumanCaptureActionScene;
+}
+
+function requiredFinish(): IRequiredFinish {
   const subject: IFigure = figure(bindHumanTube(false).skin);
   const { root, instance }: IFigure = subject;
   const before: ITemplateState = capture(instance);
@@ -467,17 +480,20 @@ function requiredFinish() {
   const owner: IHumanCaptureFigure = scene(subject, (): void => {});
   const matrix: IHumanCaptureActionScene = buildHumanDressedMatrix(owner, shots(subject), {
     ...mounts(record, root),
-    garment() {
-      const pair = PIECES.map((name) => {
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }));
+    garment(): IHumanUnderwearMount {
+      const pair: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>[] = PIECES.map((
+        name: string,
+      ): THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> => {
+        const mesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> =
+          new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }));
         mesh.name = name;
         instance.model.object.add(mesh);
         return mesh;
       });
       return {
-        update: () => ({
+        update: (): IAutoMovieGarmentStretchFit.IReport => ({
           success: true,
-          regions: ["chest", "pelvis"].map((name) =>
+          regions: ["chest", "pelvis"].map((name: string): IAutoMovieGarmentStretchFit.IRegion =>
             ({ name, success: true, required: 1, uncovered: 0, unresolved: 0, reason: null })),
         }),
         dispose(): void {
@@ -495,10 +511,10 @@ function requiredFinish() {
 }
 
 test("a required finish follows the same wearer through stale, detached and hidden attachments", async (): Promise<void> => {
-  const { subject, root, instance, before, record, matrix } = requiredFinish();
+  const { subject, root, instance, before, record, matrix }: IRequiredFinish = requiredFinish();
   try {
-    const hair = record.hair!;
-    const head = hair.parent!;
+    const hair: NonNullable<IRecord["hair"]> = record.hair!;
+    const head: THREE.Object3D = hair.parent!;
     await matrix.seek(0);
     assert.equal(root.visible, true);
     record.stale = true;
@@ -536,44 +552,45 @@ test("a required finish follows the same wearer through stale, detached and hidd
   }
 });
 
-test.each(["strands", "cartoon"])("a required finish checks the original and drawn %s slots", async (style): Promise<void> => {
-  const { subject, root, instance, before, record, matrix } = requiredFinish();
-  const { scene, camera } = matrix;
+test.each(["strands", "cartoon"])("a required finish checks the original and drawn %s slots", async (style: string): Promise<void> => {
+  const { subject, root, instance, before, record, matrix }: IRequiredFinish = requiredFinish();
+  const { scene, camera }: IHumanCaptureActionScene = matrix;
   const hair: THREE.Mesh = record.hair!;
   const source: THREE.Material = record.hair!.material;
   hair.geometry.setAttribute(AutoMovieRenderStrands.OFFSET,
     new THREE.BufferAttribute(new Float32Array(3 * hair.geometry.getAttribute("position").count), 3));
-  const binding = AutoMovieRenderStrands.bind(hair);
+  const binding: IAutoMovieRenderStrandsObject = AutoMovieRenderStrands.bind(hair);
   const calls: string[] = [];
   let replace: boolean = false;
-  const renderer = {
+  const gl: THREE.WebGLRenderer = {
     clippingPlanes: [],
-    resetState: () => {},
-    dispose: () => {},
+    resetState(): void {},
+    dispose(): void {},
     shadowMap: { autoUpdate: true },
-    getCurrentViewport: (out: THREE.Vector4) => out.set(0, 0, 128, 128),
-    getDrawingBufferSize: (out: THREE.Vector2) => out.set(128, 128),
-    getRenderTarget: () => null,
-    getActiveCubeFace: () => 0,
-    getActiveMipmapLevel: () => 0,
-    setRenderTarget: () => {},
-    getClearColor: (out: THREE.Color) => out,
-    getClearAlpha: () => 1,
-    setClearColor: () => {},
+    getCurrentViewport: (out: THREE.Vector4): THREE.Vector4 => out.set(0, 0, 128, 128),
+    getDrawingBufferSize: (out: THREE.Vector2): THREE.Vector2 => out.set(128, 128),
+    getRenderTarget: (): null => null,
+    getActiveCubeFace: (): number => 0,
+    getActiveMipmapLevel: (): number => 0,
+    setRenderTarget(): void {},
+    getClearColor: (out: THREE.Color): THREE.Color => out,
+    getClearAlpha: (): number => 1,
+    setClearColor(): void {},
     render: (drawn: THREE.Object3D): void => {
       if (drawn !== scene) return;
-      const slot = hair.material;
+      const slot: THREE.Mesh["material"] = hair.material;
       calls.push(Array.isArray(slot) ? "pair" : slot.visible ? "paint" : "outline");
       if (replace && calls.at(-1) !== "paint") hair.material = source;
       scene.onBeforeRender(gl, scene, camera, hair.geometry, source, root);
     },
-  };
-  const gl = renderer as unknown as THREE.WebGLRenderer;
+  } as unknown as THREE.WebGLRenderer;
   if (style === "cartoon") {
     source.transparent = true;
     AutoMovieRenderStyle.bind(scene, HUMAN_CAPTURE_CARTOON);
   }
-  const draw = (): void => AutoMovieRenderStyle.draw(gl, scene, camera);
+  function draw(): void {
+    AutoMovieRenderStyle.draw(gl, scene, camera);
+  }
   try {
     await matrix.seek(0);
     draw();

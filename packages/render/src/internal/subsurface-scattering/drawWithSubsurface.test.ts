@@ -53,9 +53,11 @@ describe("drawWithSubsurface", (): void => {
 
   test("reads the inspected layer during scattering and restores visibility after a failed draw", (): void => {
     const set: ReturnType<typeof harness> = harness(0.01);
-    const { camera, scene, wall, gl } = set;
-    const material = wall.material as THREE.Material;
-    const read = (): THREE.Material | null => AutoMovieRenderInspection.visibleMaterial(wall, camera);
+    const { camera, scene, wall, gl }: ReturnType<typeof harness> = set;
+    const material: THREE.Material = wall.material as THREE.Material;
+    function read(): THREE.Material | null {
+      return AutoMovieRenderInspection.visibleMaterial(wall, camera);
+    }
     const failure: Error = new Error("lost draw");
     set.renderer.render = (drawn: THREE.Object3D): void => {
       if (drawn !== scene) return;
@@ -70,7 +72,7 @@ describe("drawWithSubsurface", (): void => {
       throw failure;
     };
     try {
-      assert.throws(() => drawWithSubsurface(gl, scene, camera, () => {}), failure);
+      assert.throws((): void => drawWithSubsurface(gl, scene, camera, (): void => {}), failure);
       assert.equal(read(), material);
       wall.layers.disableAll();
       assert.equal(read(), null);

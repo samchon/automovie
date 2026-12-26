@@ -1,15 +1,16 @@
 import type * as THREE from "three";
 
 import { INSPECTED_SURFACE } from "./INSPECTED_SURFACE";
+import type { IInspectedSurface } from "./IInspectedSurface";
 
 /** Read the selected surface even while an auxiliary pass borrows it. */
 export function readVisibleMaterial(
   mesh: THREE.Mesh,
   camera: THREE.Camera,
 ): THREE.Material | null {
-  const saved: ReturnType<typeof INSPECTED_SURFACE.get> = INSPECTED_SURFACE.get(mesh);
+  const saved: IInspectedSurface | undefined = INSPECTED_SURFACE.get(mesh);
   if (saved !== undefined) {
-    const { drawn, visible }: typeof saved = saved;
+    const { drawn, visible }: IInspectedSurface = saved;
     if (mesh.material !== drawn || (saved.masked && mesh.layers.mask !== 0)) return null;
     if (Array.isArray(drawn)) {
       if (typeof visible === "boolean" || drawn.length !== visible.length) return null;

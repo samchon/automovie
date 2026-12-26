@@ -94,8 +94,8 @@ describe("drawWithStrands", (): void => {
         assert.ok(Array.isArray(pair));
         const solid: THREE.Material = pair[0]!;
         for (const keepSolid of [false, true]) {
-          assert.throws(() => drawChosenMaterials(renderer, scene,
-            (_, part) => keepSolid && part === solid,
+          assert.throws((): void => drawChosenMaterials(renderer, scene,
+            (_: THREE.Object3D, part: THREE.Material): boolean => keepSolid && part === solid,
             (): void => {
               assert.equal(mesh.layers.test(camera.layers), keepSolid);
               assert.equal(read(), material);
