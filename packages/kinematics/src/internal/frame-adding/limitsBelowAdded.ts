@@ -40,10 +40,19 @@ export function limitsBelowAdded(
   const bound: ReturnType<typeof certainBelowAdded> = certainBelowAdded(timed, movement);
   const findings: IPasses.IFinding[] = [];
   const measured: IViolation[] = [...violations];
+  const numbers: number[] = [];
   const kept: readonly IViolation[] = violations.flatMap((
     violation,
     index,
   ): readonly IViolation[] => {
+    const left: readonly IViolation[] = below(violation, index);
+    for (let count: number = 0; count < left.length; ++count) numbers.push(coordinates[index]!);
+    return left;
+  });
+  return { measured, violations: kept, coordinates: Int32Array.from(numbers), findings };
+
+  /** What is left of a violation without the additions. */
+  function below(violation: IViolation, index: number): readonly IViolation[] {
     const { of, bodies, interval, remains } = violation;
     const body: number = bodies[0] ?? -1;
     if (
@@ -93,8 +102,7 @@ export function limitsBelowAdded(
         }),
       );
     return [];
-  });
-  return { measured, violations: kept, findings };
+  }
 }
 
 type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
@@ -104,6 +112,9 @@ interface IBelow {
   /** The played misses in the original order, with the same indices as the correction spans. */
   readonly measured: readonly IViolation[];
   readonly violations: readonly IViolation[];
+
+  /** The coordinate of each of `violations`, or -1 where it speaks of none. */
+  readonly coordinates: Int32Array;
   readonly findings: readonly IPasses.IFinding[];
 }
 

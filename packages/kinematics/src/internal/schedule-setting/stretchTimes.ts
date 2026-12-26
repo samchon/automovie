@@ -24,6 +24,8 @@ import { stretchPhases } from "./stretchPhases";
  * What lies at the border of two steps belongs to the later one, which knows both sides.
  *
  * @param solve Sets the times for a state, or `null` when the seconds stay as they are.
+ * @param when Whether it is asked before anything of the step is corrected or behind it. Each has its own round,
+ *   because a correction may lead the joints through poses that need another time.
  */
 export function stretchTimes(
   timed: ITimed,
@@ -31,6 +33,7 @@ export function stretchTimes(
   step: number,
   violations: readonly IViolation[],
   solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
+  when: "before" | "behind" = "behind",
 ): IRetiming {
   if (solve === null) return { next: null, rounds: [] };
   const { staging, schedule, steps } = timed;
@@ -51,7 +54,7 @@ export function stretchTimes(
     : stretchPhases(timed, over, tolerance);
   if (asked.length === 0) return { next: null, rounds: [] };
 
-  const key: string = `duration/${stretches[0]!.body}/${stretches[0]!.from}`;
+  const key: string = `duration/${when}/${stretches[0]!.body}/${stretches[0]!.from}`;
   const done: number = state.counts.get(key) ?? 0;
   if (done < ROUNDS) {
     const next: IPassState = {
@@ -81,7 +84,7 @@ export function stretchTimes(
 type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
 
 /**
- * How often the movement of one step gets more time. ASSUMED: a way through the same poses scales with its
+ * How often the movement of one step gets more time on each side of its corrections. ASSUMED: a way through the same poses scales with its
  * time, so one bound meets the limit, and what still exceeds it is told.
  */
 const ROUNDS: number = 1;

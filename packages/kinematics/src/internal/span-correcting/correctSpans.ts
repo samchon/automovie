@@ -4,18 +4,22 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { tellAt } from "../finding-placing/tellAt";
 import { holdLocks } from "../joint-keeping/holdLocks";
 import type { ICorrected } from "../leg-solving/ICorrected";
 import type { ILook } from "../leg-solving/ILook";
 import type { IMovement } from "../leg-solving/IMovement";
+import type { IRetiming } from "../leg-solving/IRetiming";
 import type { ITimed } from "../leg-solving/ITimed";
 import { checkMovement } from "../leg-solving/checkMovement";
 import { playMovement } from "../leg-solving/playMovement";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import type { ISpanWork } from "./ISpanWork";
+import { askBefore } from "./askBefore";
 import { coversSpan } from "./coversSpan";
 import { cutSpans } from "./cutSpans";
+import { mendableSpans } from "./mendableSpans";
 import { planSpans } from "./planSpans";
 import { relevantCorrections } from "./relevantCorrections";
 import { sharedSolves } from "./sharedSolves";
@@ -35,6 +39,9 @@ import { solveSpan } from "./solveSpan";
  * finds nothing at all, the movement stays as the round before has left it. Of what the joining of
  * a span tells, only that of the corrections which stay is told.
  *
+ * Where a limit asks for more time whatever is corrected, it is asked for at the first look, and nothing is
+ * solved at the old seconds.
+ *
  * @param step Number of the step. What earlier ones have finished is read and not moved.
  * @param targets The poses through which the movement was led.
  */
@@ -43,7 +50,7 @@ export function correctSpans(
   start: IMovement,
   step: number,
   targets: readonly IPosedTarget[],
-  { growths, known, previous = null, distances = null }: IFrom,
+  { growths, known, previous = null, distances = null, stretch = null }: IFrom,
   play: typeof playMovement = playMovement,
 ): IAutoMovieStagingResult<ICorrected> {
   const ids: readonly string[] = timed.staging.bodies.map(({ id }) => id);
@@ -51,7 +58,7 @@ export function correctSpans(
   let works: readonly ISpanWork[] = [];
   let movement: IMovement = start;
   let last: ILook | null = previous;
-  let measured: ILook["distances"] | null = distances ?? previous?.distances ?? null;
+  let measured: ILook["distances"] | null = distances;
   for (let grown: number = 0; ; ) {
     const looked: ReturnType<typeof checkMovement> = checkMovement(
       timed,
@@ -67,12 +74,19 @@ export function correctSpans(
     last = look;
     measured = look.distances;
     const { checked } = look;
-    const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(
-      timed,
-      step,
-      checked,
-      movement.locks ?? holdLocks(timed, movement.pieces),
+    const spans: readonly IAutoMovieResolvedSpan[] = mendableSpans(
+      cutSpans(timed, step, checked, movement.locks ?? holdLocks(timed, movement.pieces)),
+      checked.violations,
+      movement,
+      targets,
+      timed.staging.staging.tolerance,
     );
+    if (stretch !== null && movement === start && spans.length > 0) {
+      const asked: ReturnType<typeof askBefore> = askBefore(look, spans);
+      const { next }: IRetiming = asked.length === 0 ? { next: null, rounds: [] } : stretch(asked);
+      if (next !== null)
+        return { success: true, value: { movement, works, look, grown, larger, rounds: [], next } };
+    }
     const plan: ReturnType<typeof planSpans> = planSpans(
       works,
       spans,
@@ -173,11 +187,14 @@ interface IFrom {
   /** Larger spans that earlier rounds of the step have found. */
   readonly known: readonly IAutoMovieResolvedSpan[];
 
-  /** A check of the same declarations and times, before this step moved anything. */
+  /** The last look before this work, whatever it saw. What still stands of it is not tested again. */
   readonly previous?: ILook | null;
 
   /** Distances measured on the way to the start at the same declarations and times. */
   readonly distances?: ILook["distances"] | null;
+
+  /** Asks for the time that no correction would save, before the first one. Absent, only what is left behind all of them asks. */
+  readonly stretch?: ((violations: readonly AutoMovieKinematicsBaseChecking.IViolation[]) => IRetiming) | null;
 }
 
 function correctionsOf(

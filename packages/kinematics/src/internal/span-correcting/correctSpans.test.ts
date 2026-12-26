@@ -56,7 +56,7 @@ test("work across support corrections leaves independent frame answers alone", (
       assert.deepEqual(warm, cold);
       visits.push(warm.answers.requirements.filter((one, i) =>
         one === old.checked.answers.requirements[i] && one !== checked.answers.requirements[i] &&
-        one.holds.some(({ of }) => of.type === "statement")).length);
+        /^\d+\//.test(one.asked?.name ?? "")).length);
     }
     history.push({ props, checked });
     return answer;
@@ -65,7 +65,13 @@ test("work across support corrections leaves independent frame answers alone", (
     durations: [], limits: new Map(), wanted: [], counts: new Map(),
   }, null);
   assert.equal(played.type, "played");
-  assert.ok(played.checked.holds.some(({ of }) => of.type === "statement" && of.statement.path.at(-1) === "stay"));
+  /** What a look answered of a statement. */
+  const answerOf = ({ answers }: Checking.IChecked, name: string) => {
+    const number = timed.staging.statements.findIndex(({ address }) => address.path.at(-1) === name);
+    return answers.requirements.findIndex(({ asked }) => asked?.name.startsWith(`${number}/`) === true);
+  };
+  const stayed = played.checked.answers.requirements[answerOf(played.checked, "stay")]!;
+  assert.deepEqual([stayed.violations.length, stayed.untested.length], [0, 0]);
   assert.ok(visits.length > 0, `Checks: ${history.length}, steps: ${timed.steps.length}`);
   assert.ok(visits.every((count) => count === 0), JSON.stringify({ visits, steps: timed.steps.length }));
   // The second step can write a new curve even when its goal stays at rest.
@@ -73,8 +79,7 @@ test("work across support corrections leaves independent frame answers alone", (
   const first = history[0]!;
   const second = history[1]!;
   for (const [body, name] of ["reach", "stay"].entries()) {
-    const index = first.checked.answers.requirements.findIndex((one) =>
-      one.holds.some(({ of }) => of.type === "statement" && of.statement.path.at(-1) === name));
+    const index = answerOf(first.checked, name);
     assert.ok(index >= 0, name);
     const before = first.props.pieces.filter((one) => one.body === body);
     const after = second.props.pieces.filter((one) => one.body === body);
@@ -157,7 +162,7 @@ test("a carriage that sets off inside a corrected time is met at that second and
   assert.deepEqual(drive([["start", 0], ["end", 0.3]], true), drive([["start", 0], ["end", 0.3]], false));
 });
 
-test("work across support corrections starts fresh after a clock, load or detached link changes", () => {
+test("a step finds behind a look at another clock, load, partition or detached link what a first look finds", () => {
   const stage = (middle: number) => timeStaging({
     ...TRIAL_SETTING, id: "arm", end: atMoment("end"),
     bodies: [placeBody("arm", createReachRig("arm", ["y", "y"], 0.5, 0), { place: TRIAL_ORIGIN }, true)],
@@ -199,12 +204,13 @@ test("work across support corrections starts fresh after a clock, load or detach
       { ...one, interval: { start: 1, end: 2 } },
     ]),
   };
-  for (const [before, after, old, reuse] of [
-    [base, base, observed, true],
-    [base, base, { ...observed, schedule: stage(1.5).schedule }, false],
-    [base, loaded, observed, false], [loaded, base, observed, false],
-    [base, parted, observed, false], [parted, base, observed, false],
-    [base, split, observed, false], [split, base, observed, false],
+  // The check above compares each answer behind the other look with that of a first one.
+  for (const [before, after, old] of [
+    [base, base, observed],
+    [base, base, { ...observed, schedule: stage(1.5).schedule }],
+    [base, loaded, observed], [loaded, base, observed],
+    [base, parted, observed], [parted, base, observed],
+    [base, split, observed], [split, base, observed],
   ] as const) {
     const look = acceptStaged(checkMovement(old, before, 0, null));
     checks.length = 0;
@@ -212,6 +218,6 @@ test("work across support corrections starts fresh after a clock, load or detach
       () => ({ next: null, rounds: [] }), { timed: old, look }));
     assert.equal(answer.type, "settled");
     assert.ok(checks.length > 0);
-    assert.equal(checks[0]!.last, reuse ? look : null);
+    assert.equal(checks[0]!.last, look);
   }
 });

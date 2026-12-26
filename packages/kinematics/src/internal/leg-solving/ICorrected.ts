@@ -6,6 +6,7 @@ import type {
 import type { ISpanWork } from "../span-correcting/ISpanWork";
 import type { ILook } from "./ILook";
 import type { IMovement } from "./IMovement";
+import type { IRetimed } from "./IRetimed";
 
 /** A movement after its corrections, with what is still to be said about them. */
 export interface ICorrected {
@@ -26,4 +27,7 @@ export interface ICorrected {
 
   /** Work that stopped at its number of rounds. */
   readonly rounds: readonly IAutoMovieStagingReportRound[];
+
+  /** New times that were asked for before anything was corrected. Then nothing was. Absent, there are none. */
+  readonly next?: IRetimed;
 }

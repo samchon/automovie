@@ -93,6 +93,14 @@ describe("More time for a step that exceeds a limit of its rig", (): void => {
     });
   });
 
+  test("what is asked before the corrections leaves the round behind them", (): void => {
+    const { state } = stretchTimes(timed, EMPTY, stepOf(0), [tooFast(0, 1, 1.5)], allow(), "before").next!;
+    const refuse = () => assert.fail("No further times are set.");
+    assert.equal(stretchTimes(timed, state, stepOf(0), [tooFast(0, 1, 1.5)], refuse, "before").rounds[0]?.rounds, 1);
+    const { next } = stretchTimes(timed, state, stepOf(0), [tooFast(0, 1, 1.5)], allow());
+    assert.deepEqual([...next!.state.counts.values()], [1, 1]);
+  });
+
   test("a bound that a declared second forbids is told and keeps no other from its time", (): void => {
     const both: readonly AutoMovieKinematicsBaseChecking.IViolation[] = [tooFast(0, 1, 1.5), tooFast(0, 3, 2)];
     const one = stretchTimes(timed, EMPTY, stepOf(0), both, allow([3])).next;
