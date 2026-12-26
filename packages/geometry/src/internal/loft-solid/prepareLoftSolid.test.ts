@@ -5,6 +5,20 @@ import { test } from "vitest";
 import type { ILoftSolid } from "./ILoftSolid";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 
+test("a straight length of a tube has two rings for each sketch, however fine the detail", () => {
+  /** Places along the tube at which it has a ring or a tip. */
+  const rings = (sketches: number, detail: number): number => {
+    const rows: AutoMovieVector3Tuple[][] = Array.from({ length: sketches }, (_, i) => {
+      const y: number = 4 * i;
+      return [[4, y, 0], [0, y, 4], [-4, y, 0], [0, y, -4]];
+    });
+    const { charts } = prepareLoftSolid({ rows, start: [0, -4, 0], end: [0, 4 * sketches, 0], detail });
+    return new Set(charts.filter((_, i) => i % 2 === 0)).size;
+  };
+  // The bend at the round ends falls to a quarter from sketch to sketch, so none is left in the middle.
+  for (const detail of [0.5, 0.125]) assert.equal(rings(24, detail) - rings(14, detail), 2 * 10);
+});
+
 test("refining a loft samples each outline without rereading its control points", () => {
   const rows: AutoMovieVector3Tuple[][] = [0, 1, 2].map(
     (y: number): AutoMovieVector3Tuple[] => [[4, y, 0], [0, y, 4], [-4, y, 0], [0, y, -4]],

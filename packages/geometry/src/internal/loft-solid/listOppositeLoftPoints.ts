@@ -3,7 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { ICubicKnotWeights } from "./ICubicKnotWeights";
 import { crossLoftOutline } from "./crossLoftOutline";
 import { measureLoftOutline } from "./measureLoftOutline";
-import { weighCubicKnots } from "./weighCubicKnots";
+import { prepareCubicKnots } from "./prepareCubicKnots";
 
 /**
  * List the place opposite every point of a closed sketch, half its length round
@@ -18,7 +18,7 @@ export function listOppositeLoftPoints(
   const across: [number, number][] = row.map((_, j) => crossLoftOutline(lengths, [j, 0]));
   const between: boolean = across.some(([, share]) => share > 0);
   const weights: ICubicKnotWeights | null = between
-    ? weighCubicKnots(lengths.slice(0, m), across, lengths[m]!, corners)
+    ? prepareCubicKnots(lengths.slice(0, m), lengths[m]!, corners).weigh(across)
     : null;
   return across.map(([i, share], j) => ({
     nearest: share < 0.5 ? i : (i + 1) % m,

@@ -1,19 +1,18 @@
+import type { ICubicKnots } from "./ICubicKnots";
 import type { ICubicKnotWeights } from "./ICubicKnotWeights";
 
 /**
- * Weigh the values at increasing knots for places on their C2 cubic.
+ * Prepare the C2 cubic through values at increasing knots.
  *
  * Open ends are natural. A period closes the curve from the last knot to the
  * first. At a corner the curves of both sides end on their own, so each leaves
  * it with its own tangent.
  */
-export function weighCubicKnots(
+export function prepareCubicKnots(
   knots: readonly number[],
-  /** Interval after a knot and the share of it. */
-  places: readonly (readonly [interval: number, share: number])[],
   period?: number,
   corners: readonly number[] = [],
-): ICubicKnotWeights {
+): ICubicKnots {
   const n: number = knots.length;
   const at = (i: number): number =>
     period === undefined
@@ -54,26 +53,30 @@ export function weighCubicKnots(
       for (let c = k; c < 2 * n; ++c) system[r]![c]! -= factor * system[k]![c]!;
     }
   }
-  const value: Float64Array[] = [];
-  const slope: Float64Array[] = [];
-  for (const [i, b] of places) {
-    const h: number = at(i + 1) - at(i);
-    const a: number = 1 - b;
-    const j: number = wrap(i + 1);
-    const v: Float64Array = new Float64Array(n);
-    const d: Float64Array = new Float64Array(n);
-    v[i]! += a;
-    v[j]! += b;
-    d[i]! -= 1 / h;
-    d[j]! += 1 / h;
-    for (let c = 0; c < n; ++c) {
-      const left: number = system[i]![n + c]!;
-      const right: number = system[j]![n + c]!;
-      v[c]! -= a * b * ((1 + a) * left + (1 + b) * right) * h * h / 6;
-      d[c]! += ((3 * b * b - 1) * right - (3 * a * a - 1) * left) * h / 6;
+  const bend: Float64Array[] = system.map((row) => row.subarray(n));
+  const weigh = (places: readonly (readonly [interval: number, share: number])[]): ICubicKnotWeights => {
+    const value: Float64Array[] = [];
+    const slope: Float64Array[] = [];
+    for (const [i, b] of places) {
+      const h: number = at(i + 1) - at(i);
+      const a: number = 1 - b;
+      const j: number = wrap(i + 1);
+      const v: Float64Array = new Float64Array(n);
+      const d: Float64Array = new Float64Array(n);
+      v[i]! += a;
+      v[j]! += b;
+      d[i]! -= 1 / h;
+      d[j]! += 1 / h;
+      for (let c = 0; c < n; ++c) {
+        const left: number = bend[i]![c]!;
+        const right: number = bend[j]![c]!;
+        v[c]! -= a * b * ((1 + a) * left + (1 + b) * right) * h * h / 6;
+        d[c]! += ((3 * b * b - 1) * right - (3 * a * a - 1) * left) * h / 6;
+      }
+      value.push(v);
+      slope.push(d);
     }
-    value.push(v);
-    slope.push(d);
-  }
-  return { value, slope };
+    return { value, slope };
+  };
+  return { bend, weigh };
 }

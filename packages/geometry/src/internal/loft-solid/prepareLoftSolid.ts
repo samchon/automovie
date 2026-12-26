@@ -3,16 +3,18 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { AutoMovieGeometryPchip64 } from "../../geometry/curve/AutoMovieGeometryPchip64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ICubicKnotWeights } from "./ICubicKnotWeights";
+import type { ICubicKnots } from "./ICubicKnots";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidSketch } from "./ILoftSolidSketch";
 import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
 import { crossLoftOutline } from "./crossLoftOutline";
+import { divideLoftIntervals } from "./divideLoftIntervals";
 import { listOppositeLoftPoints } from "./listOppositeLoftPoints";
 import { measureLoftOutline } from "./measureLoftOutline";
+import { prepareCubicKnots } from "./prepareCubicKnots";
 import { prepareLoftNodeSlabs } from "./prepareLoftNodeSlabs";
 import { prepareLoftTriangleCoeffs } from "./prepareLoftTriangleCoeffs";
 import { sumTriangleDipoles } from "./sumTriangleDipoles";
-import { weighCubicKnots } from "./weighCubicKnots";
 
 /**
  * Loft closed sketches into a closed solid.
@@ -64,44 +66,34 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     phases.push(phases[j]! + mean);
   }
 
-  // Readings follow the curved surface between samples, so these may be coarser
-  // than the cells.
-  const step: number = 2 * sketch.detail;
+  const lines: ICubicKnots = tips
+    ? prepareCubicKnots(stations)
+    : prepareCubicKnots(stations.slice(0, n), stations[n]!);
+  /** The curve round each sketch, or null where its points meet in one place. */
+  const round: ({ readonly lengths: number[]; readonly cubic: ICubicKnots } | null)[] = rows.map((row) => {
+    const lengths: number[] = measureLoftOutline(row);
+    return lengths[m] === 0 ? null
+      : { lengths, cubic: prepareCubicKnots(lengths.slice(0, m), lengths[m]!, corners) };
+  });
+  const parts: ReturnType<typeof divideLoftIntervals> = divideLoftIntervals({
+    detail: sketch.detail, rows, sequence, point, stations, along: lines, round,
+  });
   const spread = (
-    from: number, to: number, size: (i: number) => number, breaks: readonly number[] = [],
+    from: number, to: number, counts: readonly number[], breaks: readonly number[] = [],
   ): [number, number][] => {
     const out: [number, number][] = [];
     for (let i = from; i < to; ++i) {
-      // A curve may turn a quarter between two sketch points. Where they stand
-      // closer than the readings, half of an interval already follows it.
-      const length: number = size(i);
-      const parts: number = length > step
-        ? Math.max(4, Math.ceil(length / step))
-        : 2;
-      for (let k = 0; k < parts; ++k) out.push([i, k / parts]);
+      for (let k = 0; k < counts[i]!; ++k) out.push([i, k / counts[i]!]);
       // Both sides of a corner have their own normal there.
       if (breaks.includes((i + 1) % to)) out.push([i, 1]);
     }
     return out;
   };
-  const reach = (e: number): number => {
-    let far: number = 0;
-    for (let j = 0; j < m; ++j)
-      far = Math.max(far, gap(point(e, j), point(e + 1, j)));
-    return far;
-  };
   const us: [number, number][] = tips
-    ? spread(spill, spill + n + 1, reach).slice(1)
-    : spread(0, n, reach);
-  const vs: [number, number][] = spread(
-    0,
-    m,
-    (j) => Math.max(...rows.map((row) => gap(row[j]!, row[(j + 1) % m]!))),
-    corners,
-  );
-  const along: ICubicKnotWeights = tips
-    ? weighCubicKnots(stations, us)
-    : weighCubicKnots(stations.slice(0, n), us, stations[n]!);
+    ? spread(spill, spill + n + 1, parts.stations).slice(1)
+    : spread(0, n, parts.stations);
+  const vs: [number, number][] = spread(0, m, parts.phases, corners);
+  const along: ICubicKnotWeights = lines.weigh(us);
 
   const wide: number = vs.length;
   /** Places on one sketch and their slopes against the common phase. */
@@ -112,12 +104,13 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     const slopes: Float64Array = new Float64Array(3 * wide);
     const { row: station, turned } = sequence[e]!;
     const row: readonly AutoMovieVector3Tuple[] = rows[station] ?? [point(e, 0)];
-    const own: number[] = measureLoftOutline(row);
+    const curve = round[station];
     // An end is a single point, and points may meet.
-    if (own.at(-1) === 0) {
+    if (!curve) {
       for (let c = 0; c < wide; ++c) places.set(row[0]!, 3 * c);
       return { places, slopes };
     }
+    const own: number[] = curve.lengths;
     const turns = (knots: readonly number[]): number[] =>
       Array.from(
         { length: m + 5 },
@@ -128,8 +121,7 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
       turns(own),
     );
     const rates: number[] = [];
-    const { value, slope } = weighCubicKnots(
-      own.slice(0, m),
+    const { value, slope } = curve.cubic.weigh(
       vs.map(([j, share]): [number, number] => {
         const phase: number = phases[j]! + share * (phases[j + 1]! - phases[j]!);
         rates.push(passage.at(phase, true));
@@ -137,8 +129,6 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
         const at: [number, number] = [j, Math.min(1, Math.max(0, reached))];
         return turned ? crossLoftOutline(own, at) : at;
       }),
-      own[m]!,
-      corners,
     );
     // All samples use the same control points in the same order.
     const points: Float64Array = new Float64Array(3 * m);

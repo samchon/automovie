@@ -9,7 +9,7 @@ import type { ILoftFacing } from "./ILoftFacing";
  * Knots go one group at a time, always the one whose removal deviates least
  * (Lyche and Morken 1987). The samples that stay settle where their curve runs
  * through the middle of the others. The deviation is that of the curve
- * `weighCubicKnots` draws through them, on knots at their chords, and it counts
+ * `prepareCubicKnots` draws through them, on knots at their chords, and it counts
  * every original sample.
  *
  * The lines lie on a skin. A sample that slides along the skin leaves it only by
