@@ -12,6 +12,7 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import { humanBodyAnatomyResolve } from "../../internal/body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { HUMAN_FINGER_FORMS } from "../../internal/profile-loft/limb/HUMAN_FINGER_FORMS";
 import { HUMAN_TEST_PEOPLE } from "../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { createHumanClinicalRig } from "../../internal/test/skin-rig/createHumanClinicalRig";
 import { bindHumanTube } from "../../internal/test/skin-rig/bindHumanTube";
@@ -94,6 +95,7 @@ test("the ankles of a relaxed person stand under the hips on level soles", (): v
 
 test("the fingers of a standing person hang bent and close together, with the thumb beside the index finger", (): void => {
   const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
+  const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(HUMAN_TEST_PEOPLE.averageMan.params);
   try {
     assert.ok(instance.applyPose({ root: null, values: prepareHumanCaptureStance(rig)(HUMAN_CAPTURE_STANCES.standing) }).success);
     const bones: ReadonlyMap<string, IAutoMovieResolvedBone> = new Map(instance.resolvedBones().map((bone) => [bone.bone, bone]));
@@ -119,8 +121,16 @@ test("the fingers of a standing person hang bent and close together, with the th
       assert.ok(spreads[3]! - spreads[0]! < 20, told);
       for (const finger of ["Index", "Middle", "Ring", "Little"]) {
         const bent: number = degrees(bone(`${finger}Proximal`, `${finger}Intermediate`).angleTo(bone(`${finger}Intermediate`, `${finger}Distal`)));
-        assert.ok(bent > 30 && bent < 46, `${side} ${finger} bends by ${bent.toFixed(1)} degrees`);
+        assert.ok(bent > 22 && bent < 38, `${side} ${finger} bends by ${bent.toFixed(1)} degrees`);
       }
+      // Fingers that only lie parallel stand open at their ends, where they are narrower than at the middle joints.
+      const broad: number[] = [HUMAN_FINGER_FORMS.index!, HUMAN_FINGER_FORMS.middle!, HUMAN_FINGER_FORMS.ring!, HUMAN_FINGER_FORMS.pinky!].map(({ skin }) =>
+        skin.stations.find(({ place }) => place === 3)!.girth.handCircumference! * measures.handCircumference / Math.PI);
+      const ends: number[] = ["Index", "Middle", "Ring", "Little"].map((finger) => 1000 * at(`${side}${finger}Distal`).dot(across));
+      ends.slice(1).forEach((end, i) => {
+        const open: number = (ends[i]! - end - (broad[i]! + broad[i + 1]!) / 2) / broad[i + 1]!;
+        assert.ok(open < 1 / 3, `${side} fingers ${i + 1} and ${i + 2} stand open by ${open.toFixed(2)} of a finger at their end joints`);
+      });
       // The tip of a resting thumb lies beside the middle joint of the index finger. Its end is nearly straight, so the tip lies
       // on the way of the bone before it. ESTIMATE: nine tenths of that bone farther.
       const [root, middle, before, end]: THREE.Vector3[] =
