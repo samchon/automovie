@@ -4,7 +4,7 @@ import { placeLooseLinks } from "./placeLooseLinks";
 
 /**
  * Enclose every solid, point and piece in a box along the axes of the world, in the order of
- * {@link ILooseCase.links}.
+ * {@link ILooseCase.links}. The box of a solid is wider by its clearance, so what comes that near is found.
  *
  * What no ball encloses, such as a ground, and what no distance can be read of have a box without
  * an end, so that a search over the boxes leaves none of them out.
@@ -27,7 +27,7 @@ export function boundLooseLinks(
   const middle: Float64Array = new Float64Array(3);
   for (let link: number = 0; 6 * link < boxes.length; ++link) {
     const radius: number = faults[link] === null
-      ? balls[4 * link + 3]
+      ? balls[4 * link + 3] + (link < solids.length ? solids[link].clearance : 0)
       : Infinity;
     placePoint(poses, 7 * link, balls, 4 * link, middle);
     for (let axis: number = 0; axis < 3; ++axis) {

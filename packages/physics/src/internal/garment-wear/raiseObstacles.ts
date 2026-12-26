@@ -2,6 +2,7 @@ import type { IAutoMovieGarmentSolver, IAutoMovieRigSolidMesh } from "@automovie
 
 import { surfaceFault } from "../clearance/surfaceFault";
 import type { IGarmentObstacle } from "./IGarmentObstacle";
+import type { IGarmentWall } from "./IGarmentWall";
 import { raiseSurface } from "./raiseSurface";
 import { readGarmentNear } from "./readGarmentNear";
 
@@ -20,7 +21,7 @@ export function raiseObstacles(
   obstacles: readonly IGarmentObstacle[],
   material: number | IAutoMovieGarmentSolver.IThickness,
   deviation: number = 0,
-): readonly (IAutoMovieRigSolidMesh & { readonly minimumRadius?: number })[] {
+): readonly IGarmentWall[] {
   const thickness: number = typeof material === "number" ? material : material.base;
   const varies: boolean = typeof material !== "number" && material.faces !== undefined;
   const near: number = readGarmentNear(thickness);
@@ -29,8 +30,8 @@ export function raiseObstacles(
     if (index === 0 && varies) {
       // Skin contact requires max(stated clearance, local radius + deviation).
       // Split the contact tolerance equally between the obstacle and the sheet.
-      const minimumRadius: number = obstacle.clearance - deviation + near / 2;
-      return raise(obstacle, deviation + near / 2, id).map((solid) => ({ ...solid, minimumRadius }));
+      const clearance: number = Math.max(0, obstacle.clearance - deviation + near / 2);
+      return raise(obstacle, deviation + near / 2, id).map((solid) => ({ ...solid, clearance }));
     }
     const by: number = obstacle.clearance + (near - thickness) / 2;
     const { indices, thickness: lower } = obstacle;

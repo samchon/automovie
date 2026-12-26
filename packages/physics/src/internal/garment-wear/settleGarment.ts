@@ -4,13 +4,13 @@ import type {
   IAutoMovieGarmentFabric,
   IAutoMovieGarmentTopology,
   IAutoMovieRigLooseSheet,
-  IAutoMovieRigSolidMesh,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { settleLooseRest } from "../loose-simulation/settleLooseRest";
 import type { IGarmentLevel } from "./IGarmentLevel";
+import type { IGarmentWall } from "./IGarmentWall";
 import { requestGarment } from "./requestGarment";
 import { writeGarmentSheet } from "./writeGarmentSheet";
 
@@ -32,7 +32,7 @@ export function settleGarment(
   topology: IAutoMovieGarmentTopology,
   fabric: IAutoMovieGarmentFabric,
   start: Float64Array,
-  solids: readonly IAutoMovieRigSolidMesh[],
+  solids: readonly IGarmentWall[],
   levels: readonly IGarmentLevel[],
   stitches: readonly (readonly [number, number])[],
   gravity: IAutoMovieVector3,

@@ -57,7 +57,7 @@ export function pressSolids(
     const mark: number = from.marks[slot];
     const { distance, normal, pointB } = readings[index];
     if (stuck.has(slot)) continue;
-    const { rigid } = solids[solid];
+    const { rigid, clearance } = solids[solid];
     const wall: ILooseWall = wallOf(
       one,
       walls.get(cord * solids.length + solid)!,
@@ -120,7 +120,7 @@ export function pressSolids(
         (value, axis) => value + carryPlace(sweep, rigid, at)[axis],
       );
     }
-    const radius: number = middle ? 0 : Math.max(radii[item], one.props.wallRadii?.minimum[solid] ?? 0);
+    const radius: number = middle ? 0 : Math.max(radii[item], clearance);
     const begun: readonly [number, number, number] = turnInto(
       before,
       0,

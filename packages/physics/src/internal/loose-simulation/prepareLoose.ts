@@ -206,7 +206,7 @@ export function prepareLoose(
   const measured = prepareSolids(
     report,
     [
-      ...props.led.flatMap(({ body, link, solid, material }) => (solid ? [{ part: { body, link, loose: null }, solid, material, rigid: -1, shift: -1, mover: findLooseMover(props, movers, { type: "link", body, link }) }] : [])),
+      ...props.led.flatMap(({ body, link, solid, material, clearance = 0 }) => (solid ? [{ part: { body, link, loose: null }, solid, material, clearance, rigid: -1, shift: -1, mover: findLooseMover(props, movers, { type: "link", body, link }) }] : [])),
       ...carried.map((solid) => ({ ...solid, mover: -1 })),
     ],
     loosened,

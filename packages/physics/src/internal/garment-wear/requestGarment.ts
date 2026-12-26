@@ -1,16 +1,15 @@
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigLooseSheet,
-  IAutoMovieRigSolidMesh,
   IAutoMovieStagedCurve,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
-import type { ILooseCase } from "../loose-simulation/ILooseCase";
 import { meshSweepCost } from "../loose-simulation/meshSweepCost";
 import type { IGarmentLevel } from "./IGarmentLevel";
+import type { IGarmentWall } from "./IGarmentWall";
 import { readGarmentNear } from "./readGarmentNear";
 
 /**
@@ -28,12 +27,12 @@ import { readGarmentNear } from "./readGarmentNear";
 export function requestGarment(
   sheet: IAutoMovieRigLooseSheet,
   thickness: number,
-  solids: readonly (IAutoMovieRigSolidMesh & { readonly minimumRadius?: number })[],
+  solids: readonly IGarmentWall[],
   levels: readonly IGarmentLevel[],
   stitches: readonly (readonly [number, number])[],
   gravity: IAutoMovieVector3,
   seconds?: number,
-): ILooseCase["props"] {
+): AutoMoviePhysicsLooseSimulation.IProps {
   /** What rests on something keeps so much more, since it is known to within so much. */
   const near: number = readGarmentNear(thickness);
   const cloth: IAutoMovieRigLooseSheet = {
@@ -43,11 +42,6 @@ export function requestGarment(
       panels: sheet.panels.map((panel) => ({ ...panel, thickness: (panel.thickness ?? sheet.thickness) + near })),
     }),
   };
-  let wallRadii: ILooseCase["props"]["wallRadii"];
-  if (solids.some((solid) => solid.minimumRadius !== undefined)) {
-    const minimum = Float64Array.from(solids, (solid) => solid.minimumRadius ?? 0);
-    wallRadii = { minimum, maximum: minimum.reduce((x, y) => Math.max(x, y), 0) };
-  }
   const always = { start: SECONDS.start, end: Infinity };
   const part: AutoMoviePhysicsLooseSimulation.IPart = { body: CLOTH, link: null, loose: 0 };
   function pointOf(point: number): AutoMoviePhysicsLooseSimulation.IEnd {
@@ -81,7 +75,10 @@ export function requestGarment(
     } }],
     led: [
       { body: WORLD, link: 0, solid: null, material: null, move: STANDS },
-      ...solids.map((solid, index) => ({ body: WORLD, link: index + 1, solid, material: null, move: STANDS })),
+      ...solids.map((solid, index): AutoMoviePhysicsLooseSimulation.ILed => ({
+        body: WORLD, link: index + 1, solid, material: null, move: STANDS,
+        ...(solid.clearance !== undefined && { clearance: solid.clearance }),
+      })),
     ],
     holds: [
       ...stitches.map(([a, b], index): AutoMoviePhysicsLooseSimulation.IHold => ({
@@ -96,7 +93,6 @@ export function requestGarment(
     contacts: [{ body: WORLD, link: null, loose: null }, part].map((other, index) => ({
       statement: stitches.length + levels.length + index, a: [part], b: [other], during: always, response: slides, resists: null, breaks: null,
     })),
-    ...(wallRadii && { wallRadii }),
     changes: [],
     laws: [],
     gravity,

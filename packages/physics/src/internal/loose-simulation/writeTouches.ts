@@ -108,7 +108,8 @@ export function writeTouches(
     const [before, after] = frames[solid];
     // Deep inside the nearest surface changes, so what passes is held at its middle.
     const middle: boolean = rule.kind === "passes";
-    const radius: number = middle ? 0 : points.length > 1 ? cords[cord].radius : radii[item];
+    const thick: number = points.length > 1 ? cords[cord].radius : radii[item];
+    const radius: number = middle ? 0 : Math.max(thick, solids[solid].clearance);
     const up: readonly [number, number, number] = [
       normal.x,
       normal.y,
@@ -223,7 +224,7 @@ export function writeTouches(
         ? lengths[item - masses.length]
         : (masses[item] - loads[item]) / cords[cord].cord.density;
       const lies = rule.layers.length > 0 && !middle
-        ? areaOfContact({ edge: 2 * long, round: 0, radius }, depth)
+        ? areaOfContact({ edge: 2 * long, round: 0, radius: thick }, depth)
         : { area: 0, growth: 0 };
       const pressed = middle
         ? { force: 0, give, first: 0 }

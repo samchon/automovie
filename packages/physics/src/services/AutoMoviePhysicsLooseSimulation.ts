@@ -136,6 +136,14 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** Its material, or `null` when it is unknown. */
     readonly material: IAutoMovieRigMaterial | null;
 
+    /**
+     * Metres that the solid keeps at least between itself and the middle of cords, sheets and volumes that touch
+     * it. What is thicker keeps half of its own thickness. Absent or 0, everything does. A pair that passes keeps none.
+     *
+     * @minimum 0
+     */
+    readonly clearance?: number;
+
     /** Movement of the link in the world. */
     readonly move: AutoMoviePhysicsInfluencePreparing.IMove;
   }

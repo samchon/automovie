@@ -68,10 +68,11 @@ export function prepareSolids(
   return {
     links,
     carriers: given.map(({ mover }) => mover),
-    solids: given.map(({ part, solid, material, rigid, shift }, index) => ({
+    solids: given.map(({ part, solid, material, clearance, rigid, shift }, index) => ({
       part,
       solid,
       material,
+      clearance,
       rigid,
       shift,
       inner: readInner(cores[index][0] ?? null),

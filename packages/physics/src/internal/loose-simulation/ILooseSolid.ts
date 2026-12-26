@@ -17,6 +17,9 @@ export interface ILooseSolid {
   /** Its material, or `null` when it is unknown. */
   readonly material: IAutoMovieRigMaterial | null;
 
+  /** Metres that the middle of cords, sheets and volumes keeps at least from it where they touch. 0 for one of a rigid body. */
+  readonly clearance: number;
+
   /** Number of the rigid body that carries it, or -1 for a led one. */
   readonly rigid: number;
 

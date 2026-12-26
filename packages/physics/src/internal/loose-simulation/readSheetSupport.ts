@@ -58,7 +58,7 @@ export function readSheetSupport(
     AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle(triangle, corners, 0, null, 0);
     for (const [solid, obstacle] of span.solids.entries()) {
       if (obstacle?.type !== "surface") return -Infinity;
-      const needed: number = Math.max(radius, one.props.wallRadii?.minimum[solid] ?? 0);
+      const needed: number = Math.max(radius, solids[solid]!.clearance);
       const gap: number = searchSurface(triangle, origin, obstacle.tree, 7 * solid, poses, needed + room, 0, work);
       room = Math.min(room, gap - needed);
       if (room < 0) return room;
