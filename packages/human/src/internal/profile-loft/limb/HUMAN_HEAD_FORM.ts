@@ -30,11 +30,12 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
     // The jaw stands before the bones, the more so the nearer to the chin.
     { place: 1.12, girth: { neckCircumference: 0.65, headCircumference: 0.26 }, ratio: 1.26, square: -0.05, side: 0, front: 0.315 },
     // The sections of the face are plain ellipses before the bones. A share that changed from one to the next would lie as a border across the cheek.
+    // So would the mouth if a whole section stood out for it. From the chin to the upper lip their fronts lie on one straight line.
     { place: 1.25, girth: { headCircumference: 0.7 }, ratio: 1.56, square: -0.009, squareAhead: 0, side: 0, front: 0.526 },
-    { place: 1.38, girth: { headCircumference: 0.753 }, ratio: 1.367, square: -0.137, squareAhead: 0, side: 0, front: 0.436 },
-    { place: 1.52, girth: { headCircumference: 0.813 }, ratio: 1.33, square: -0.107, squareAhead: 0, side: 0, front: 0.331 },
+    { place: 1.38, girth: { headCircumference: 0.781 }, ratio: 1.454, square: -0.137, squareAhead: 0, side: 0, front: 0.421 },
+    { place: 1.52, girth: { headCircumference: 0.858 }, ratio: 1.459, square: -0.107, squareAhead: 0, side: 0, front: 0.314 },
     // The bones turn from the neck into the skull here, so the back needs a section between its neighbours, whose shares lie on theirs.
-    { place: 1.6, girth: { headCircumference: 0.8695 }, ratio: 1.398, square: -0.049, squareAhead: 0, side: 0, front: 0.285 },
+    { place: 1.6, girth: { headCircumference: 0.892 }, ratio: 1.461, square: -0.049, squareAhead: 0, side: 0, front: 0.278 },
     { place: 1.68, girth: { headCircumference: 0.924 }, ratio: 1.484, square: 0.023, squareAhead: 0, side: 0, front: 0.241 },
     { place: 1.85, girth: { headCircumference: 0.965 }, ratio: 1.547, square: 0.17, squareAhead: 0, side: 0, front: 0.122 },
     { place: 2, girth: { headCircumference: 0.945 }, ratio: 1.35, square: 0.129, squareAhead: 0, side: 0, front: 0.083 },
