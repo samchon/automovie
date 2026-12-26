@@ -60,7 +60,22 @@ export function followRing(
   if (bend === null || bend === 0) return null;
 
   let last: readonly number[] = open.map((one: number): number => still[one]!);
+  // The size of a ring and the fit of its curve ask for the same seconds.
+  const solved: Readonly<Record<AutoMovieCompilerSide, Map<number, IRingState | string>>> = { left: new Map(), right: new Map() };
   const solve = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IRingState | string => {
+    const known: IRingState | string | undefined = solved[side].get(second);
+    if (known === undefined) {
+      const state: IRingState | string = close(second, side);
+      solved[side].set(second, state);
+      return state;
+    }
+    if (typeof known !== "string") last = known.values;
+    return known;
+  };
+  const close = (
     second: number,
     side: AutoMovieCompilerSide,
   ): IRingState | string => {
