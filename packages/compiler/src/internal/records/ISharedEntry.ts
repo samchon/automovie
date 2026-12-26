@@ -1,7 +1,8 @@
 import type { IAnswer } from "./IAnswer";
+import type { ISieved } from "./ISieved";
 
 /** One cached invariant answer held inside a caller-owned shared store. */
-export interface ISharedEntry {
+export interface ISharedEntry extends ISieved<ISharedEntry> {
   /** Composite key of query name, code version and exact input version. */
   readonly key: string;
 
@@ -13,9 +14,4 @@ export interface ISharedEntry {
 
   /** The objects that hold the bytes of the answer. Several entries can hold one. */
   readonly owners: ReadonlyMap<object, number>;
-
-  /** SIEVE visited bit and doubly-linked queue pointers. */
-  visited: boolean;
-  newer?: ISharedEntry;
-  older?: ISharedEntry;
 }

@@ -4,7 +4,9 @@ import type { IAutoMovieCompilerSharedStore } from "@automovie/interface";
 import type { IAnswer } from "./IAnswer";
 import type { ISharedEntry } from "./ISharedEntry";
 import type { ISharedStore } from "./ISharedStore";
+import type { ISieve } from "./ISieve";
 import { SHARED_STORE } from "./SHARED_STORE";
+import { sieve } from "./sieve";
 
 /**
  * Default 256 MiB (`2^28` bytes) budget for a caller-owned shared invariant store:
@@ -27,13 +29,11 @@ const INLINE_KEY_LIMIT: number = 128;
  * Create a caller-owned bounded shared store for pure invariant compiler queries
  * (`edges.length === 0`).
  *
- * Uses single-hand SIEVE eviction to enforce `capacity` in bytes, partitions all
+ * Enforces `capacity` in bytes with the queue of `sieve`, partitions all
  * entries by `version` plus any session bundle digest, and releases every entry on
  * `close()`. An entry whose measured size exceeds `capacity` is not stored and leaves
  * existing entries untouched; `capacity: 0` disables retention.
  *
- * @reference [SIEVE (Zhang et al., NSDI 2024)](https://www.usenix.org/conference/nsdi24/presentation/zhang-yazhuo):
- *   single-hand FIFO eviction with visited bits.
  * @reference [Salsa](https://github.com/salsa-rs/salsa): durability-gated cross-session
  *   sharing of invariant query results.
  */
@@ -51,9 +51,7 @@ export function createSharedStore(
   const charges: Map<object, { readonly bytes: number; references: number }> = new Map();
   let bytes: number = 0;
   let closed: boolean = false;
-  let newest: ISharedEntry | undefined;
-  let oldest: ISharedEntry | undefined;
-  let hand: ISharedEntry | undefined;
+  let queue: ISieve<ISharedEntry> = { queued: 0 };
 
   function compositeKey(
     name: string,
@@ -63,37 +61,12 @@ export function createSharedStore(
     return `${name.length}:${name}|${version.length}:${version}|${codeVersion.length}:${codeVersion}|${inputVersion}`;
   }
 
-  function insert(entry: ISharedEntry): void {
-    entry.visited = false;
-    entry.newer = undefined;
-    entry.older = newest;
-    if (newest) newest.newer = entry;
-    else oldest = entry;
-    newest = entry;
-  }
-
-  function remove(entry: ISharedEntry): void {
-    if (hand === entry) hand = entry.newer;
-    if (entry.newer) entry.newer.older = entry.older;
-    else newest = entry.older;
-    if (entry.older) entry.older.newer = entry.newer;
-    else oldest = entry.newer;
-    entry.newer = undefined;
-    entry.older = undefined;
-  }
-
   function evictOne(): boolean {
-    let cursor: ISharedEntry | undefined = hand ?? oldest;
-    while (cursor?.visited) {
-      cursor.visited = false;
-      cursor = cursor.newer ?? oldest;
-    }
-    if (!cursor) return false;
-    hand = cursor.newer;
-    remove(cursor);
-    entries.delete(cursor.key);
-    bytes -= cursor.bytes;
-    release(cursor.owners);
+    const entry: ISharedEntry | undefined = sieve.next(queue);
+    if (!entry) return false;
+    entries.delete(entry.key);
+    bytes -= entry.bytes;
+    release(entry.owners);
     return true;
   }
 
@@ -162,19 +135,18 @@ export function createSharedStore(
       answer,
       bytes: own,
       owners,
+      queued: false,
       visited: false,
     };
     entries.set(key, entry);
-    insert(entry);
+    sieve.insert(queue, entry);
   }
 
   function close(): void {
     closed = true;
     entries.clear();
     charges.clear();
-    newest = undefined;
-    oldest = undefined;
-    hand = undefined;
+    queue = { queued: 0 };
     bytes = 0;
   }
 

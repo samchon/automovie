@@ -3,9 +3,10 @@ import type { IAutoMovieCompilerContentKey } from "@automovie/interface";
 import type { IAnswer } from "./IAnswer";
 import type { IEdge } from "./IEdge";
 import type { IQuery } from "./IQuery";
+import type { ISieved } from "./ISieved";
 
 /** What stands under one computation, one view and one identity. It holds one version. */
-export interface IRecord {
+export interface IRecord extends ISieved<IRecord> {
   readonly query: IQuery;
   readonly entry: string;
 
@@ -69,10 +70,4 @@ export interface IRecord {
     edges: ReadonlyMap<object, number>;
     answer: ReadonlyMap<object, number>;
   };
-
-  /** Its place in the queue of answers that may be dropped. */
-  queued: boolean;
-  visited: boolean;
-  newer?: IRecord;
-  older?: IRecord;
 }
