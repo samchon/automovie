@@ -26,6 +26,9 @@ export interface IAskedLimit {
   /** Seconds at which its tolerance changes, so that no question reaches over one of them. */
   readonly cuts: readonly number[];
 
+  /** Whether a bound over the whole motion already shows that it is kept, so that nothing has to be read. */
+  readonly kept: boolean;
+
   /** Prepare what is read over a time in which the body exists, between two of the cuts. */
   readonly ask: (
     interval: IAutoMovieMotionInterval,

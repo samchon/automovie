@@ -14,6 +14,7 @@ import { sourceTrack } from "../motion-measuring/sourceTrack";
 import type { IDifference } from "./IDifference";
 import { answerSources } from "./answerSources";
 import { askWithin } from "./askWithin";
+import { isSameCurve } from "./isSameCurve";
 import { joinTimes } from "./joinTimes";
 import { leastValue } from "./leastValue";
 import { linkFrame } from "./linkFrame";
@@ -102,13 +103,6 @@ function isSameRoot(
       return false;
     return ([[one.place, other.place], [one.attitude, other.attitude]] as const).every((
       [own, before],
-    ) => {
-      const [curve, beside] = [played.curves[own]!, laid.curves[before]!];
-      return isSameList(curve.times, beside.times) && isSameList(curve.coefficients, beside.coefficients) && !curve.repeats && !beside.repeats;
-    });
+    ) => isSameCurve(played.curves[own]!, laid.curves[before]!));
   });
-}
-
-function isSameList(a: Float64Array, b: Float64Array): boolean {
-  return a.length === b.length && a.every((one, index) => one === b[index]);
 }

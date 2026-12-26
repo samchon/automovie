@@ -25,7 +25,7 @@ test("a touch alone states no distance where neither the staging nor a rig does"
   });
   const [one, other] = staging.bodies.map(({ rig }, body): ISolidUnit => ({ body, link: 0, numbers: [0], solids: rig.rig.links[0]!.solids }));
   const law = pairLaw({
-    staging, second: 0.5, rigs: [[], []], meetings: [],
+    staging, second: 0.5, rigs: [[], []], drawn: [[], []], meetings: [],
     touches: [{
       by: "relation", a: [{ body: 0, link: 0 }], b: [{ body: 1, link: 0 }], depth: 0.01,
       interval: { start: 0, end: 1 }, core: { start: 0, end: 1 },

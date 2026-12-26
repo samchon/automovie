@@ -14,6 +14,9 @@ export interface IPairRules {
   /** The relations of the rig of each body. */
   readonly rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[];
 
+  /** How far the drawn surface of each link of each body stands out of its solids, where that is stated. */
+  readonly drawn: readonly (readonly (number | undefined)[])[];
+
   /** The meetings that hold, with the bodies that belong to both groups now. */
   readonly meetings: readonly (IPairMeeting & {
     readonly bodiesA: ReadonlySet<number>;

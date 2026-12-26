@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometrySortedSearchOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedBody,
@@ -65,7 +68,7 @@ export function sourceFollower(
     (second) => {
       const absent = missingBody(body, second, "right");
       if (absent) return absent;
-      const next: number = cuts.find((cut) => cut > second) ?? second;
+      const next: number = cuts[AutoMovieGeometrySortedSearchOperations.searchSorted(cuts, second, "right")] ?? second;
       const cubics: readonly Float64Array[] = leading(second);
       // One plane holds up to the next cut, and in the middle no border leaves two to choose from.
       const { base, slopes } = plane(cubics.map((one) => AutoMovieGeometryCubicPieceOperations.cubicValue(one, 0, (next - second) / 2)));

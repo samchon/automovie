@@ -5,8 +5,8 @@ import type {
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { findComforts } from "../motion-measuring/findComforts";
-import { askedTime } from "./askedTime";
-import { statementsAt } from "./statementsAt";
+import type { askedTime } from "./askedTime";
+import type { prepareStatementsAt } from "./prepareStatementsAt";
 
 /**
  * Tell where a wish moves joints of a body whose pose no base states, and where its rig does not
@@ -16,15 +16,14 @@ export function assumedPose(
   context: IMeasureContext,
   number: number,
   reads: IAutoMovieResolvedReads,
+  time: ReturnType<typeof askedTime>,
+  statementsAt: ReturnType<typeof prepareStatementsAt>,
 ): readonly IAutoMovieStagingAssumedOpen[] {
   const { staging } = context;
-  const resolved = staging.statements[number]!;
-  const { type } = resolved.statement;
-  if (type !== "relation" && type !== "goal" && type !== "path") return [];
-  const time = askedTime(context, resolved);
-  if (typeof time === "string") return [];
+  const { type } = staging.statements[number]!.statement;
+  if ((type !== "relation" && type !== "goal" && type !== "path") || typeof time === "string") return [];
   const based: ReadonlySet<number> = new Set(
-    statementsAt(context, time.interval.start).filter((one) => one.resolved.statement.type === "base").map(
+    statementsAt(time.interval.start).filter((one) => one.resolved.statement.type === "base").map(
       (one) => one.resolved.bodies[0]!,
     ),
   );

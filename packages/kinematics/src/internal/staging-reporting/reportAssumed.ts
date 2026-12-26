@@ -7,11 +7,13 @@ import type {
 } from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import { askedTime } from "./askedTime";
 import { assumedBearing } from "./assumedBearing";
 import { assumedGrowth } from "./assumedGrowth";
 import { assumedPlace } from "./assumedPlace";
 import { assumedPose } from "./assumedPose";
 import { assumedRest } from "./assumedRest";
+import type { prepareStatementsAt } from "./prepareStatementsAt";
 
 /** The order in which the kinds are told. */
 const KINDS: readonly IAutoMovieStagingAssumed["type"][] = [
@@ -34,6 +36,7 @@ const KINDS: readonly IAutoMovieStagingAssumed["type"][] = [
  * and poses knows is taken over as it was handed on. Nothing here is a miss.
  *
  * @param handed The decisions for this statement that were handed on.
+ * @param statementsAt What holds at a second, prepared once for the whole report.
  */
 export function reportAssumed(
   context: IMeasureContext,
@@ -41,14 +44,16 @@ export function reportAssumed(
   reads: IAutoMovieResolvedReads,
   corrections: readonly IAutoMovieStagingReportCorrection[],
   handed: readonly IAutoMovieStagingAssumed[],
+  statementsAt: ReturnType<typeof prepareStatementsAt>,
 ): readonly IAutoMovieStagingAssumed[] {
+  const time: ReturnType<typeof askedTime> = askedTime(context, context.staging.statements[number]!);
   const all: readonly IAutoMovieStagingAssumed[] = [
     ...handed,
-    ...assumedPose(context, number, reads),
-    ...assumedRest(context, number),
+    ...assumedPose(context, number, reads, time, statementsAt),
+    ...assumedRest(context, number, statementsAt),
     ...assumedGrowth(context, number, reads, corrections),
-    ...assumedPlace(context, number),
-    ...assumedBearing(context, number, reads),
+    ...assumedPlace(context, number, time, statementsAt),
+    ...assumedBearing(context, number, reads, time, statementsAt),
   ];
   const keyed = all.map((what) => ({
     what,

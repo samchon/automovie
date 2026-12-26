@@ -7,9 +7,7 @@ import type {
   IAutoMovieStagingRelation,
 } from "@automovie/interface";
 
-import type { IMeasureOpen } from "../motion-measuring/IMeasureOpen";
 import type { ITrack } from "../motion-measuring/ITrack";
-import type { ITrackEnd } from "../motion-measuring/ITrackEnd";
 import { boundNumber } from "../motion-measuring/boundNumber";
 import { findRelation } from "../motion-measuring/findRelation";
 import { prepareTrack } from "../motion-measuring/prepareTrack";
@@ -19,6 +17,7 @@ import type { IReportBasis } from "./IReportBasis";
 import { askMeasures } from "./askMeasures";
 import { askedTime } from "./askedTime";
 import { momentSide } from "./momentSide";
+import { shareSamples } from "./shareSamples";
 import { statementBodies } from "./statementBodies";
 import { untestedAnswer } from "./untestedAnswer";
 import { walkDirections } from "./walkDirections";
@@ -159,27 +158,4 @@ function onTrack(asked: IAskedMeasure, track: ITrack): IAskedMeasure {
   return asked.reader.type === "direction"
     ? { ...asked, reader: { ...asked.reader, track } }
     : asked;
-}
-
-/**
- * Tabulate only the frame values and rates that the directions actually ask for.
- * The table lives for one interval of one relation. At a cut each side can have
- * a different pose. Each direction still chooses its own samples and angle branch.
- */
-function shareSamples(track: ITrack): ITrack {
-  type Sample = ITrackEnd | IMeasureOpen;
-  const left: Map<number | string, Sample> = new Map();
-  const right: Map<number | string, Sample> = new Map();
-  return {
-    cuts: track.cuts,
-    read(second: number, side: AutoMovieCompilerSide): Sample {
-      const row: Map<number | string, Sample> = side === "left" ? left : right;
-      const key: number | string = Object.is(second, -0) ? "-0" : second;
-      const found: Sample | undefined = row.get(key);
-      if (found !== undefined) return found;
-      const value: Sample = track.read(second, side);
-      row.set(key, value);
-      return value;
-    },
-  };
 }

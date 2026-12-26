@@ -39,10 +39,11 @@ export function readComfort(
     const source: IMeasureSource = sourceComfort(context, number, null, during);
     const part = integrateComfort(motion, body, uses, during);
     [comfort, change, seconds] = [comfort + part.comfort, change + part.change, seconds + during.end - during.start];
+    const { bound, enclose }: IBounded = boundComfort(source, during);
     const found = leastValue(
-      sourceOpposite(source),
+      sourceOpposite({ ...source, enclose }),
       during,
-      RESOLUTION * boundComfort(source, during),
+      RESOLUTION * bound,
       time,
     );
     if (typeof found === "string") continue;
@@ -82,12 +83,21 @@ export function readComfort(
 /** How near the greatest value is found, as a share of a value that none exceeds. */
 const RESOLUTION: number = 1e-6;
 
-/** A number that no value of a comfort exceeds over a time. */
+/** A comfort whose greatest value has a bound. */
+interface IBounded {
+  /** A number that no value of it exceeds over the time. */
+  readonly bound: number;
+
+  /** Enclose it, with the ranges between two cuts that the bound was read from. */
+  readonly enclose: IMeasureSource["enclose"];
+}
+
+/** Bound a comfort over a time by its ranges between the cuts, which the search for its greatest value asks first. */
 function boundComfort(
   source: IMeasureSource,
   { start, end }: IAutoMovieMotionInterval,
-): number {
-  if (start === end) return 0;
+): IBounded {
+  if (start === end) return { bound: 0, enclose: source.enclose };
   const cuts: readonly number[] = [
     start,
     ...[...new Set(source.cuts)].filter((cut) => cut > start && cut < end).sort((
@@ -96,8 +106,18 @@ function boundComfort(
     ) => a - b),
     end,
   ];
-  return Math.max(0, ...cuts.slice(1).map((to, index) => {
+  const ranges: Map<number, { readonly to: number; readonly range: IMeasureRange | IMeasureOpen }> = new Map();
+  let bound: number = 0;
+  for (const [index, to] of cuts.slice(1).entries()) {
     const range: IMeasureRange | IMeasureOpen = source.enclose(cuts[index]!, to, null);
-    return range.type === "open" ? 0 : range.most;
-  }));
+    ranges.set(cuts[index]!, { to, range });
+    if (range.type !== "open") bound = Math.max(bound, range.most);
+  }
+  return {
+    bound,
+    enclose: (from, to, before) => {
+      const known = ranges.get(from);
+      return known?.to === to ? known.range : source.enclose(from, to, before);
+    },
+  };
 }

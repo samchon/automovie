@@ -12,6 +12,7 @@ import { addOpponents } from "./addOpponents";
 import { clipTimes } from "./clipTimes";
 import { compareCoordinate } from "./compareCoordinate";
 import { compareRoot } from "./compareRoot";
+import { isSameCurve } from "./isSameCurve";
 import { rigCoordinate } from "./rigCoordinate";
 
 /**
@@ -71,7 +72,7 @@ export function reportCorrections(
   }
 }
 
-/** Whether a coordinate keeps one number in both motions. */
+/** Whether both motions write a coordinate by the same numbers, which most of them do. */
 function isSameNumber(
   played: IAutoMovieStagedMotion,
   laid: IAutoMovieStagedMotion,
@@ -79,7 +80,8 @@ function isSameNumber(
   coordinate: number,
 ): boolean {
   const [a, b] = [played.bodies[number]!, laid.bodies[number]!];
-  return a.coordinates[coordinate]! < 0 &&
-    b.coordinates[coordinate]! < 0 &&
-    a.still[coordinate] === b.still[coordinate];
+  const [own, before]: readonly [number, number] = [a.coordinates[coordinate]!, b.coordinates[coordinate]!];
+  return own < 0 || before < 0
+    ? own < 0 && before < 0 && a.still[coordinate] === b.still[coordinate]
+    : isSameCurve(played.curves[own]!, laid.curves[before]!);
 }

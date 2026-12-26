@@ -14,6 +14,7 @@ import type { ISolidUnit } from "./ISolidUnit";
 import type { ITouch } from "./ITouch";
 import type { ITouchLink } from "./ITouchLink";
 import { boundLinks } from "./boundLinks";
+import { drawnLinks } from "./drawnLinks";
 import { findPassages } from "./findPassages";
 import { findRigRules } from "./findRigRules";
 import { groupBodies } from "./groupBodies";
@@ -42,6 +43,7 @@ export function collectPairFindings(
   const bodyCount: number = staging.bodies.length;
   const rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[] =
     staging.bodies.map(({ rig }) => findRigRules(rig));
+  const drawn: ReturnType<typeof drawnLinks> = drawnLinks(staging.bodies);
   const { all, meetings, moves, times, touches }: IPairTable = preparePairTable(context, rigs);
 
   const unitsByBody: ISolidUnit[][] = Array.from(
@@ -161,6 +163,7 @@ export function collectPairFindings(
     const rules: Parameters<typeof pairLaw>[0] = {
       staging,
       rigs,
+      drawn,
       second,
       touches: activeTouches,
       meetings: activeMeetings,

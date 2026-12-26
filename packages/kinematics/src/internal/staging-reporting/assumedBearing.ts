@@ -7,9 +7,9 @@ import type {
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { frameParts } from "../motion-measuring/frameParts";
 import type { IStatementTime } from "./IStatementTime";
-import { askedTime } from "./askedTime";
+import type { askedTime } from "./askedTime";
 import { keptSeconds } from "./keptSeconds";
-import { statementsAt } from "./statementsAt";
+import type { prepareStatementsAt } from "./prepareStatementsAt";
 
 /**
  * Tell what bears a body when a goal is met or a relation begins, where nobody stated it.
@@ -22,15 +22,14 @@ export function assumedBearing(
   context: IMeasureContext,
   number: number,
   reads: IAutoMovieResolvedReads,
+  time: ReturnType<typeof askedTime>,
+  statementsAt: ReturnType<typeof prepareStatementsAt>,
 ): readonly IAutoMovieStagingAssumedBearing[] {
   const { schedule: { seconds }, staging } = context;
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { type } = resolved.statement;
-  if (type !== "goal" && type !== "relation") return [];
-  const time = askedTime(context, resolved);
-  if (typeof time === "string") return [];
-  const second: number = time.interval.start;
-  const holding: readonly IStatementTime[] = statementsAt(context, second);
+  if ((type !== "goal" && type !== "relation") || typeof time === "string") return [];
+  const holding: readonly IStatementTime[] = statementsAt(time.interval.start);
   const moved: ReadonlySet<number> = new Set(
     reads.statements[number]!.may.map(({ body }) => body),
   );

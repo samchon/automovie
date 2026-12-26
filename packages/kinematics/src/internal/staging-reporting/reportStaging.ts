@@ -17,6 +17,7 @@ import { createContext } from "../motion-measuring/createContext";
 import { sameAddress } from "../motion-measuring/sameAddress";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IReportBasis } from "./IReportBasis";
+import { prepareStatementsAt } from "./prepareStatementsAt";
 import { reportAssumed } from "./reportAssumed";
 import { reportComfort } from "./reportComfort";
 import { reportCorrections } from "./reportCorrections";
@@ -78,6 +79,7 @@ export function reportStaging(
   const removed: ReturnType<typeof reportRemoved> = isAsked("removed")
     ? reportRemoved(context, props)
     : new Map();
+  const statementsAt: ReturnType<typeof prepareStatementsAt> = prepareStatementsAt(context);
   const statements: readonly IAutoMovieStagingReportStatement[] = staging.statements.map(
     ({ address, location, statement }, number) => {
       const found: readonly IAutoMovieStagingAnswer[] = reportHeld(
@@ -114,6 +116,7 @@ export function reportStaging(
           assumed.filter(({ statement }) => statement === number).map(
             ({ what }) => what,
           ),
+          statementsAt,
         ),
         removed: removed.get(number)?.removed ?? null,
       };

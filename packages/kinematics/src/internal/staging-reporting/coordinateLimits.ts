@@ -1,11 +1,16 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingUnit,
   IAutoMovieResolvedCoordinateUse,
+  IAutoMovieStagedBody,
+  IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
 import { coordinateAllowance } from "../least-work/coordinateAllowance";
 import { rateAllowance } from "../least-work/rateAllowance";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import { coordinateCubic } from "../motion-measuring/coordinateCubic";
+import { coordinateKnots } from "../motion-measuring/coordinateKnots";
 import { nameCoordinate } from "../motion-measuring/nameCoordinate";
 import { rateUnit } from "../motion-measuring/rateUnit";
 import { sourceCoordinate } from "../motion-measuring/sourceCoordinate";
@@ -37,10 +42,17 @@ export function coordinateLimits(
     const near: number = coordinateAllowance(rig, coordinate, staging.staging.tolerance);
     const use: IAutoMovieResolvedCoordinateUse = { body: number, coordinates: Int32Array.of(coordinate), shares: null };
     const asked: IAskedLimit[] = [];
+    const bounds: readonly IBounds[] = boundOrders(motion, motion.bodies[number]!, coordinate);
     if (least > -Infinity)
-      asked.push(askLimit(part, "range", least, unit, (interval) => [askWithin(sourceCoordinate(motion, use, interval, 0, unit), least, Infinity, near)]));
+      asked.push({
+        ...askLimit(part, "range", least, unit, (interval) => [askWithin(sourceCoordinate(motion, use, interval, 0, unit), least, Infinity, near)]),
+        kept: bounds[0]!.least >= least,
+      });
     if (most < Infinity)
-      asked.push(askLimit(part, "range", most, unit, (interval) => [askWithin(sourceCoordinate(motion, use, interval, 0, unit), -Infinity, most, near)]));
+      asked.push({
+        ...askLimit(part, "range", most, unit, (interval) => [askWithin(sourceCoordinate(motion, use, interval, 0, unit), -Infinity, most, near)]),
+        kept: bounds[0]!.greatest <= most,
+      });
     if (by)
       for (
         const [field, value, column, low, high] of
@@ -64,8 +76,36 @@ export function coordinateLimits(
           sourceCoordinate(motion, use, interval, order, rate), -value, value, rateAllowance(phases, interval, value, order, staging.staging.tolerance.time),
         )]),
         cuts,
+        kept: bounds[order]!.least >= -value && bounds[order]!.greatest <= value,
       });
     }
     return asked;
   });
+}
+
+/** Bound a coordinate, its speed and its acceleration over a whole motion in one walk over its pieces. */
+function boundOrders(
+  motion: IAutoMovieStagedMotion,
+  body: IAutoMovieStagedBody,
+  coordinate: number,
+): readonly IBounds[] {
+  const { start, end } = motion.interval;
+  const knots: readonly number[] = [start, ...[...new Set(coordinateKnots(motion, body, [coordinate], motion.interval))].sort((a, b) => a - b), end];
+  const bounds: IBounds[] = [0, 1, 2].map(() => ({ least: Infinity, greatest: -Infinity }));
+  for (let index: number = 1; index < knots.length; ++index) {
+    const cubic: Float64Array = coordinateCubic(motion, body, coordinate, knots[index - 1]!);
+    for (const order of [0, 1, 2] as const) {
+      const { least, greatest } = AutoMovieGeometryCubicPieceOperations.cubicRange(cubic, 0, 0, knots[index]! - knots[index - 1]!, order);
+      const own: IBounds = bounds[order]!;
+      own.least = Math.min(own.least, least);
+      own.greatest = Math.max(own.greatest, greatest);
+    }
+  }
+  return bounds;
+}
+
+/** What a value never leaves. */
+interface IBounds {
+  least: number;
+  greatest: number;
 }

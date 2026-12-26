@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySortedSearchOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedRelation,
@@ -12,6 +13,7 @@ import type { IPairMeeting } from "../staging-reporting/IPairMeeting";
 import type { IPairRules } from "../staging-reporting/IPairRules";
 import type { ISolidUnit } from "../staging-reporting/ISolidUnit";
 import type { ITouch } from "../staging-reporting/ITouch";
+import { drawnLinks } from "../staging-reporting/drawnLinks";
 import { findMeetings } from "../staging-reporting/findMeetings";
 import { groupBodies } from "../staging-reporting/groupBodies";
 import { pairLaw } from "../staging-reporting/pairLaw";
@@ -38,6 +40,7 @@ export function preparePairGround(
 ): IPairGround {
   const { motion, staging } = context;
   const meetings: readonly IPairMeeting[] = findMeetings(context);
+  const drawn: ReturnType<typeof drawnLinks> = drawnLinks(staging.bodies);
   const onlyMeetings: boolean = staging.staging.clearance === null && rigs.every(
     (rules: readonly AutoMovieKinematicsClearanceMeasuring.IRule[]): boolean => rules.length === 0,
   );
@@ -80,7 +83,7 @@ export function preparePairGround(
       const key: string = near.map((touch) => `${numberOf(touch)}${placeOf(touch, second)}`).join();
       let found: IPairTable.IDuring | undefined = known.get(key);
       if (found === undefined) {
-        found = prepare({ staging, rigs, second, touches: near, meetings: active }, present, units);
+        found = prepare({ staging, rigs, drawn, second, touches: near, meetings: active }, present, units);
         known.set(key, found);
       }
       return found;
@@ -121,18 +124,12 @@ export function preparePairGround(
 
   /** What exists and which meetings hold around a second. On a cut itself both sides count, so nothing is kept there. */
   function stageAt(second: number): IStage {
-    let low: number = 0;
-    let high: number = cuts.length;
-    while (low < high) {
-      const middle: number = (low + high) >>> 1;
-      if (cuts[middle]! < second) low = middle + 1;
-      else high = middle;
-    }
-    if (!isSteady || cuts[low] === second) return stand(second);
-    const known: IStage | undefined = stages[low];
+    const at: number = AutoMovieGeometrySortedSearchOperations.searchSorted(cuts, second, "left");
+    if (!isSteady || cuts[at] === second) return stand(second);
+    const known: IStage | undefined = stages[at];
     if (known !== undefined) return known;
     const stage: IStage = stand(second);
-    stages[low] = stage;
+    stages[at] = stage;
     return stage;
   }
 

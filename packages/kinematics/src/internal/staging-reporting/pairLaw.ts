@@ -1,5 +1,3 @@
-import type { IAutoMovieResolvedStaging } from "@automovie/interface";
-
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IPairLaw } from "./IPairLaw";
 import type { IPairRules } from "./IPairRules";
@@ -28,7 +26,7 @@ import { containsUnit } from "./containsUnit";
  * what it keeps.
  */
 export function pairLaw(
-  { meetings, rigs, second, staging, touches }: IPairRules,
+  { drawn, meetings, rigs, second, staging, touches }: IPairRules,
   a: ISolidUnit,
   b: ISolidUnit,
 ): IPairLaw | string | null {
@@ -73,7 +71,7 @@ export function pairLaw(
   ): IPairLaw => ({
     type: "clear",
     isFirstInside: false,
-    gap: margin + drawnOut(staging, a, b),
+    gap: margin + drawnOut(drawn, a, b),
     slack,
     statement,
     away: true,
@@ -157,25 +155,13 @@ function leadsAway({ by, core }: ITouch, second: number): boolean {
 
 /** How far the drawn surfaces of both links stand out of their solids together, or 0 where one does not state it. */
 function drawnOut(
-  { bodies }: IAutoMovieResolvedStaging,
+  drawn: IPairRules["drawn"],
   a: ISolidUnit,
   b: ISolidUnit,
 ): number {
-  const one: number | undefined = drawnOf(bodies, a);
-  if (one === undefined) return 0;
-  const other: number | undefined = drawnOf(bodies, b);
-  return other === undefined ? 0 : one + other;
-}
-
-function drawnOf(
-  bodies: IAutoMovieResolvedStaging["bodies"],
-  { body, link }: ISolidUnit,
-): number | undefined {
-  const { links, rig } = bodies[body]!.rig;
-  const id: string = links[link]!.id;
-  for (let i: number = 0; i < rig.links.length; ++i)
-    if (rig.links[i]!.id === id) return rig.links[i]!.drawn;
-  return undefined;
+  const one: number | undefined = drawn[a.body]![a.link];
+  const other: number | undefined = drawn[b.body]![b.link];
+  return one === undefined || other === undefined ? 0 : one + other;
 }
 
 function holds(

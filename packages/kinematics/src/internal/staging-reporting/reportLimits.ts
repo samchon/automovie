@@ -77,9 +77,10 @@ export function reportLimits(
         ? [{ limit: of, answer }]
         : []);
     const read: readonly IAutoMovieStagingReportLimit[] = asked.flatMap((
-      { any, ask, cuts, direction, field, limit, part, without },
-    ) =>
-      times
+      { any, ask, cuts, direction, field, kept, limit, part, without },
+    ) => kept
+      ? []
+      : times
         .flatMap((one) => withoutTimes(one, without))
         .flatMap((one) => cutSeconds([], one, cuts).flatMap((end, index, all) => index === 0 ? [] : [{ start: all[index - 1]!, end }]))
         .flatMap((interval) => answerSources(direction, ask(interval), any, interval, "right", time))

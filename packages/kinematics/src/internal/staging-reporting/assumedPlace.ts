@@ -12,10 +12,10 @@ import type {
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { anchorFrame } from "../motion-measuring/anchorFrame";
 import { prepareFramePlayer } from "../motion-measuring/prepareFramePlayer";
-import { askedTime } from "./askedTime";
+import type { askedTime } from "./askedTime";
 import { keptSeconds } from "./keptSeconds";
+import type { prepareStatementsAt } from "./prepareStatementsAt";
 import { statementBodies } from "./statementBodies";
-import { statementsAt } from "./statementsAt";
 
 /**
  * Tell which place a relation took over, once for each second from which one of its directions
@@ -27,19 +27,19 @@ import { statementsAt } from "./statementsAt";
 export function assumedPlace(
   context: IMeasureContext,
   number: number,
+  time: ReturnType<typeof askedTime>,
+  statementsAt: ReturnType<typeof prepareStatementsAt>,
 ): readonly IAutoMovieStagingAssumedPlace[] {
   const { motion, schedule: { seconds }, staging } = context;
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
-  if (resolved.statement.type !== "relation") return [];
-  const time = askedTime(context, resolved);
-  if (typeof time === "string") return [];
+  if (resolved.statement.type !== "relation" || typeof time === "string") return [];
   const [a, b]: readonly IAutoMovieResolvedFrame[] = resolved.frames;
   const named: readonly number[] = statementBodies(resolved);
   return keptSeconds(resolved, seconds, time.interval.start).flatMap(
     (second) => {
       const { start, end } = motion.interval;
       if (!(second >= start && second <= end)) return [];
-      const holding = statementsAt(context, second).filter(
+      const holding = statementsAt(second).filter(
         (one) => one.number !== number,
       );
       if (

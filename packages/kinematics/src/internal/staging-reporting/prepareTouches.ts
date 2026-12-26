@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySortedSearchOperations } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieMotionInterval,
@@ -35,26 +36,27 @@ export function prepareTouches(
   context: IMeasureContext,
 ): (context: IMeasureContext) => readonly ITouch[] {
   const { motion, staging } = context;
-  const decisions: readonly IDecision[] = staging.statements.flatMap(
-    (resolved) => findDecisions(context, resolved),
-  );
+  const { searchSorted } = AutoMovieGeometrySortedSearchOperations;
+  const decisions: readonly number[][] = staging.bodies.map(() => []);
+  for (const resolved of staging.statements) {
+    const seconds: readonly number[] = findDecisions(context, resolved);
+    if (seconds.length > 0)
+      for (const body of new Set(statementBodies(resolved))) decisions[body]?.push(...seconds);
+  }
+  for (const seconds of decisions) seconds.sort((a, b) => a - b);
   const widen = (
     { start, end }: IAutoMovieMotionInterval,
     links: readonly ITouchLink[],
   ): IAutoMovieMotionInterval => {
-    const near: readonly number[] = decisions
-      .filter(({ bodies }) => links.some(({ body }) => bodies.includes(body)))
-      .map(({ second }) => second);
-    return {
-      start: Math.max(
-        motion.interval.start,
-        ...near.filter((second) => second < start),
-      ),
-      end: Math.min(
-        motion.interval.end,
-        ...near.filter((second) => second > end),
-      ),
-    };
+    let [from, to]: [number, number] = [motion.interval.start, motion.interval.end];
+    for (const body of new Set(links.map((link) => link.body))) {
+      const seconds: readonly number[] = decisions[body]!;
+      const before: number | undefined = seconds[searchSorted(seconds, start, "left") - 1];
+      const behind: number | undefined = seconds[searchSorted(seconds, end, "right")];
+      if (before !== undefined && before > from) from = before;
+      if (behind !== undefined && behind < to) to = behind;
+    }
+    return { start: from, end: to };
   };
   const join = (
     by: ITouch["by"],
@@ -83,17 +85,11 @@ export function prepareTouches(
   ];
 }
 
-/** A second at which a statement decides where some bodies are. */
-interface IDecision {
-  readonly second: number;
-  readonly bodies: readonly number[];
-}
-
 /** The seconds at which a statement begins or ends to decide where bodies are, or does so at one. */
 function findDecisions(
   context: IMeasureContext,
   resolved: IAutoMovieResolvedStatement,
-): readonly IDecision[] {
+): readonly number[] {
   const { type } = resolved.statement;
   if (
     type !== "relation" &&
@@ -106,16 +102,13 @@ function findDecisions(
   const time = askedTime(context, resolved);
   if (typeof time === "string") return [];
   const { start, end } = time.whole;
-  const bodies: readonly number[] = statementBodies(resolved);
   const keys: readonly number[] = type === "keys"
     ? Array.from(
         resolved.moments,
         (moment) => context.schedule.seconds[moment]!,
       )
     : [];
-  return [start, end, ...keys].filter((second) => second < Infinity).map(
-    (second) => ({ second, bodies }),
-  );
+  return [start, end, ...keys].filter((second) => second < Infinity);
 }
 
 /** The links that carry a frame. The world has none. */
