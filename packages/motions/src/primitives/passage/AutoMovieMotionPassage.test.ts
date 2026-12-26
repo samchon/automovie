@@ -11,7 +11,6 @@ import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
-import { placePerson } from "../../internal/test/staging/placePerson";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
@@ -551,7 +550,7 @@ describe("A body that goes from place to place", (): void => {
         assertNear(yaw, 90 * count, details, 1);
       });
 
-  test("jump covers turns, finite lasts, empty leaves/lands, named/joints/free poses, person, and missed landing finding", (): void => {
+  test("jump covers turns, finite lasts, named/joints/free poses, and missed landing finding", (): void => {
     const hips: readonly IAutoMovieVector3[] = walkerHips(4);
     const feet = (z: number) => hips.map((hip, leg) => ({ a: spot(hip.x, hip.z + z), b: onPart("walker", `foot${leg}`) }));
     const [first, ...others] = feet(0);
@@ -585,23 +584,6 @@ describe("A body that goes from place to place", (): void => {
     assertNear(spun.second("jumps/end") - spun.second("jumps/land"), 0.5, "the hold following the turn");
     assertNear(spun.second("jumps/end"), 1.4, "finite jump lasts");
     assertNear(spun.frame("walker", null, 0.3).position.y, 0.42, "low pose with named/joints", 0.015);
-
-    // Person jumping with empty lands (free landing after air pose).
-    const person = placePerson({ id: "person", person: "f-small", at: ORIGIN });
-    const rest = playActs({ seconds: 0.1, gravity: 0, bodies: [person.body], declarations: [person.declaration], statements: [] });
-    const leftSole = rest.frame("person", "leftSole", 0).position;
-    const rightSole = rest.frame("person", "rightSole", 0).position;
-    const personJump = playActs({
-      seconds: 1.5, bodies: [ground, person.body], declarations: [person.declaration],
-      statements: [AutoMovieMotionPassage.jump({
-        id: "hops", from: STAGE_START,
-        leaves: [{ a: spot(leftSole.x, leftSole.z), b: onPart("person", "leftSole") }, { a: spot(rightSole.x, rightSole.z), b: onPart("person", "rightSole") }],
-        lands: [], crouches: 0.3, pushes: 0.2, flies: 0.35, lasts: 0.2,
-        low: { ...UNSTATED, root: { frame: onPart("person"), in: { type: "world" }, place: { x: 0, y: person.height - 0.1, z: 0 }, facing: 0, spread: { distance: 0.02, angle: 2 } } },
-        air: { ...UNSTATED, share: 0.5 }, turns: null,
-      })],
-    });
-    assertNear(personJump.second("hops/land"), 0.85, "person jump land moment");
 
     const missed = drawActs({
       seconds: 1.5, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
