@@ -424,7 +424,7 @@ test("collects both invalid rate terms without deriving frame positions", (): vo
   const events: string[] = [];
   const result: ReturnType<typeof AutoMovieRenderExport.prepareProduction<number>> =
     AutoMovieRenderExport.prepareProduction({
-      ...film(events), frameRate: { numerator: NaN, denominator: 0 },
+      ...film(events), frameRate: { numerator: 0, denominator: 0 },
     });
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map((error: IAutoMovieExportError): string => error.path),

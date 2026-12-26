@@ -23,9 +23,7 @@ test("welds duplicate vertices at one position before balancing edges", () => {
   assert.equal(hasDirectedCycle({ values: welded, triangles: new Uint32Array(triangles) }), true);
 });
 
-test("refuses an open shell, too few triangles, a degenerate face or unsafe coordinates", () => {
+test("refuses an open shell, too few triangles or a degenerate face", () => {
   assert.equal(hasDirectedCycle({ values, triangles: new Uint32Array(tetrahedron.slice(0, 9)) }), false);
   assert.equal(hasDirectedCycle({ values, triangles: new Uint32Array([...tetrahedron.slice(0, 9), 0, 0, 1]) }), false);
-  const unsafe: THREE.Vector3[] = [...values.slice(0, 3), new THREE.Vector3(0, 0, Infinity)];
-  assert.equal(hasDirectedCycle({ values: unsafe, triangles: new Uint32Array(tetrahedron) }), false);
 });

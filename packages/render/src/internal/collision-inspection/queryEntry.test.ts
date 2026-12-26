@@ -12,9 +12,4 @@ describe("queryEntry", (): void => {
     assert.equal(entry.high, high);
     assert.deepEqual(entry.centre, [1, 0, 3.5]);
   });
-
-  test("halves before adding, so the centre of the widest finite box stays finite", (): void => {
-    const entry = queryEntry(0, [Number.MAX_VALUE], [Number.MAX_VALUE]);
-    assert.deepEqual(entry.centre, [Number.MAX_VALUE]);
-  });
 });

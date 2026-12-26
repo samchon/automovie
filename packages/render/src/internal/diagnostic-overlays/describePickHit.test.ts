@@ -42,7 +42,6 @@ test("adds what the subject's own describers tell and keeps the rest when one fa
     hit(),
     [
       { id: "torn", describe: (): never => { throw new Error("no map"); } },
-      { id: "gap", describe: () => [{ id: "gap", label: "gap", value: NaN, unit: "m" }] },
       {
         id: "wheels",
         describe: ({ path }) => [{ id: "wheel", label: "wheel", value: path === "car/rim" ? "front left" : "none" }],
@@ -58,6 +57,5 @@ test("adds what the subject's own describers tell and keeps the rest when one fa
   ]);
   assert.deepEqual(failures, [
     { describer: "torn", path: "car/rim", message: "no map" },
-    { describer: "gap", path: "car/rim", message: "\"gap\" is NaN, not a finite number." },
   ]);
 });

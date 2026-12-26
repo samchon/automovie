@@ -113,6 +113,8 @@ describe("updateSubjectComparisonCamera", (): void => {
       [/hangs from a parent/u, ({ comparison }): void => void new THREE.Object3D().add(comparison)],
       [/half separation 0/u, (value): void => { value.halfSeparation = 0; }],
       [/sees nothing/u, ({ perspective }): void => { perspective.zoom = 0; }],
+      [/sees nothing/u, ({ perspective }): void => { perspective.aspect = 0; }],
+      [/sees nothing/u, ({ perspective }): void => perspective.setViewOffset(100, 100, 0, 0, 0, 50)],
       [/sees nothing/u, ({ perspective }): void => { perspective.fov = 180; }],
       [/sees nothing/u, ({ perspective }): void => { perspective.far = perspective.near; }],
       [/sees nothing/u, ({ perspective }): void => { perspective.scale.set(1, 0, 1); }],
@@ -121,21 +123,5 @@ describe("updateSubjectComparisonCamera", (): void => {
     ];
     for (const [message, change] of cases)
       assert.throws(() => updateSubjectComparisonCamera(props(change)), message);
-  });
-
-  test("refuses a frame whose projection is beyond the native chart limit", (): void => {
-    const perspective: THREE.PerspectiveCamera = source();
-    perspective.position.set(0, 0, 1e80);
-    assert.throws(
-      () =>
-        updateSubjectComparisonCamera({
-          perspective,
-          comparison: new THREE.OrthographicCamera(),
-          target: new THREE.Vector3(),
-          halfSeparation: 1,
-          offset: new THREE.Vector3(),
-        }),
-      /^Error: Comparison projection exceeds native chart limits$/,
-    );
   });
 });

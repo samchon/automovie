@@ -75,7 +75,7 @@ describe("applyRenderInspection", (): void => {
   function close(actual: readonly number[], expected: readonly number[], name: string): void {
     assert.equal(actual.length, expected.length, name);
     for (const [index, value] of actual.entries())
-      assert.ok(Math.abs(value - (expected[index] ?? NaN)) <= TOLERANCE, `${name}: ${actual.join(",")}`);
+      assert.ok(Math.abs(value - expected[index]!) <= TOLERANCE, `${name}: ${actual.join(",")}`);
   }
 
   test("draws a floor grid's lines, axes and origin, one path per line named by its coordinate", (): void => {

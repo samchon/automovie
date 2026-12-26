@@ -7,7 +7,7 @@ import { followInspectionSource } from "./followInspectionSource";
 function close(actual: THREE.Matrix4, expected: THREE.Matrix4): void {
   const wanted: readonly number[] = expected.elements;
   for (const [index, value] of actual.elements.entries())
-    assert.ok(Math.abs(value - (wanted[index] ?? NaN)) < 1e-12, `element ${index}: ${value} vs ${wanted[index]}`);
+    assert.ok(Math.abs(value - wanted[index]!) < 1e-12, `element ${index}: ${value} vs ${wanted[index]}`);
 }
 
 function source(): THREE.Object3D {

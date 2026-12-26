@@ -61,7 +61,7 @@ export function auditDeliveryContent(
       ...Object.values(settings),
       ...Object.values(levels ?? {}),
     ])
-      if (typeof level === "number" && !(level >= 0 && level <= 1))
+      if (typeof level === "number" && (level < 0 || level > 1))
         throw new Error("Invalid delivery detector threshold");
   }
   for (const { detector } of expected.allowances ?? [])

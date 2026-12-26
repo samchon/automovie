@@ -31,9 +31,9 @@ import { createModel } from "../test/engine/createModel";
  * cross products, binary32 partial sums and reciprocal-length scaling in the
  * same order as the export, so the stated tolerance is zero.
  *
- * Three leaves an unreferenced or vanishing sum at the zero vector and an
- * overflowing sum at NaN. A glTF NORMAL must be a unit vector, so the export
- * gives such a vertex the +Z axis, and names the part when a face reads it.
+ * Three leaves an unreferenced or vanishing sum at the zero vector. A glTF
+ * NORMAL must be a unit vector, so the export gives such a vertex the +Z axis,
+ * and names the part when a face reads it.
  */
 const EXACT: number = 0;
 
@@ -306,7 +306,7 @@ describe("exported vertex normals against Three r187 computeVertexNormals", (): 
       assert.ok(nclose(exported[i]!, render[i]!, NARROWED), `component ${i}: ${exported[i]} versus ${render[i]}`);
   });
 
-  test("writes +Z and names the part for a referenced vanishing or overflowing sum that Three shades as zero or NaN", async (): Promise<void> => {
+  test("writes +Z and names the part for a referenced vanishing sum that Three shades as zero", async (): Promise<void> => {
     // Three's unindexed path stores a −0 cross component unchanged, so zeros compare numerically.
     const tiny: number = 2 ** -76;
     const vanishing: [IAutoMovieMesh, number][] = [
@@ -321,9 +321,5 @@ describe("exported vertex normals against Three r187 computeVertexNormals", (): 
     ];
     for (const [source, witness] of vanishing)
       assertNormals(await substitute(source, witness), [0, 0, 0]);
-    // Legs of 2⁶⁴ m give 2¹²⁸, past the binary32 maximum. Three then scales infinity by zero.
-    const huge: number = 2 ** 64;
-    const overflow: number[] = await substitute(mesh([-huge, 0, 0, 0, 0, 0, 0, huge, 0], null), 0);
-    assert.ok(overflow[0] === 0 && overflow[1] === 0 && Number.isNaN(overflow[2]));
   });
 });

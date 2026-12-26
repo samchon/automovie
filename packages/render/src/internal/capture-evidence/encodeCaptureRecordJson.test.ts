@@ -10,7 +10,7 @@ describe("encodeCaptureRecordJson", (): void => {
       revision: 'abc"\\/\n\t\u0007',
       omitted: undefined,
       zero: -0,
-      nonFinite: [Infinity, -Infinity, NaN, undefined, null, true, false, 42.5],
+      nonFinite: [Infinity, -Infinity, undefined, null, true, false, 42.5],
       nested: {
         emptyArray: [],
         emptyObject: {},

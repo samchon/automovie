@@ -13,7 +13,7 @@ describe("pickInspection", (): void => {
   function close(actual: readonly number[], expected: readonly number[], name: string): void {
     assert.equal(actual.length, expected.length, `${name}: ${actual.join(",")}`);
     for (const [index, value] of actual.entries())
-      assert.ok(Math.abs(value - (expected[index] ?? NaN)) <= TOLERANCE, `${name}: ${actual.join(",")}`);
+      assert.ok(Math.abs(value - expected[index]!) <= TOLERANCE, `${name}: ${actual.join(",")}`);
   }
 
   /** What a hit tells, by attribute. */

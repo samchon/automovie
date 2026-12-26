@@ -36,14 +36,19 @@ export function updateSubjectComparisonCamera(
     );
   updateWorldPlacement(source);
   source.updateProjectionMatrix();
+  const { view } = source;
   if (
     source.fov <= 0 ||
     source.fov >= 180 ||
     source.near <= 0 ||
     source.far <= source.near ||
-    // A zoom of zero gives no number at all, which equals nothing.
-    !(Math.abs(source.projectionMatrix.determinant()) > 0) ||
-    !(Math.abs(source.matrixWorld.determinant()) > 0)
+    // The projection divides by these, and by the size of the window.
+    source.zoom === 0 ||
+    source.aspect === 0 ||
+    (view?.enabled &&
+      [view.fullWidth, view.fullHeight, view.width, view.height].includes(0)) ||
+    source.projectionMatrix.determinant() === 0 ||
+    source.matrixWorld.determinant() === 0
   )
     throw new Error("The perspective camera of a comparison sees nothing");
 
