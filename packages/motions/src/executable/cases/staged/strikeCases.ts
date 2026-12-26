@@ -66,7 +66,7 @@ interface IStruck {
 }
 
 /** One blow of `a` out of the guard on `b`. */
-function struck(name: string, { kind, lead = "left", on, distance = BLOWS[kind].distance / limbs.inLegs(1) }: IStruck): IStagedCase {
+function struck(name: string, { kind, lead = "left", on, distance = (BLOWS[kind].ends.z + 0.2) / limbs.inLegs(1) }: IStruck): IStagedCase {
   const { kicks = false, faces: [, turned] = [0, 0], elbow, ...row }: IBlow = BLOWS[kind];
   const { side, end, along } = ownOf(kind, lead);
   const met: string = on ?? (lead === "left" ? row.on : row.on.replace(/^(left|right)/, (one) => otherOf(one as AutoMovieBodySide)));

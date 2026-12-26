@@ -27,7 +27,7 @@ import { levelAt } from "../../../internal/whole-body/levelAt";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
-import type { sized } from "../../../internal/whole-body/sized";
+import { sized } from "../../../internal/whole-body/sized";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionImpact } from "../../../primitives/act/IAutoMovieMotionImpact";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
@@ -176,7 +176,7 @@ export namespace AutoMovieMotionFight {
               blow: {
                 kicks: kicks ? side : null, switches, winds: timing.winds, drives, settles: timing.settles,
                 hopTimes: timing.hopTimes, kickTimes: timing.kickTimes,
-                faces: degrees(faces), ...(draws === undefined ? {} : { draws: sided(draws) }), push, sinks, lowers: timing.sinks,
+                faces: degrees(faces), draws: draws === undefined ? sized.times(sided(faces[1]), 0.5) : sided(draws), push, sinks, lowers: timing.sinks,
               },
             }),
             id: "goes", location, from: at("begin"),

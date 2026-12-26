@@ -8,15 +8,15 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`lead`, `ground`, and `stance` (beat durations, stance offsets, hand-close arrival, and fist raise timing/offsets) are required authored inputs of `IGuard` (`AutoMovieMotionFight.ts:53-94`); no default lead foot, places, or durations remain.
+`lead`, `ground` and `stance` are required inputs of `IGuard`. The stance says how long each beat lasts, where the foot, the hips and the fists go and when the hands close.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFight.test.ts` plays `guard` for both leads (mirroring) and observes arrival/end moments, raised fist placement, and explicit `ground` and `stood` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionFight.test.ts` reads from the declaration, for either foot ahead, which soles bear in each beat, how long the beats last and that both fists come to the jaw with the guard. No small case plays a guard.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionFight.ts#AutoMovieMotionFight.strike
 
@@ -28,13 +28,13 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`lead`, `ground`, `stance`, `blow`, `timing` (`winds`, `finish`, `settles`, `elbowSpread`, `push`, `sinks`, `hopTimes`, `kickTimes`), `against` (with explicit `on`), and `speed` are required authored inputs of `IStrike` (`AutoMovieMotionFight.ts:99-192`); no hidden table lookup, default partner part, or hardcoded spread/finish durations remain.
+`lead`, `ground`, `stance`, `blow`, `timing`, `against` and `speed` are required inputs of `IStrike`. The other side and the half turn of a foot that is drawn back are sums of numbers of the blow, which the compiler reads.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFight.test.ts` plays `teep` mirroring and `jab` against a bag target with stated `speed`, asserting `guard -> turn -> contact` order and contact meeting through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionFight.test.ts` reads from the declaration which soles bear in each beat of a kick and of a jab, that a kick is mirrored with the other foot ahead, how far the hips turn back and which moments of the blow are those of the act. No small case plays a blow.
 
-- satisfied: true
+- satisfied: false
 

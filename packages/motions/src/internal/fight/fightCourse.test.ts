@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { LEVEL } from "../statement/LEVEL";
 import { facing } from "../statement/facing";
 import { onPart } from "../statement/onPart";
 import { sum } from "../statement/sum";
 import { STAGE_START } from "../test/staging/STAGE_START";
 import { limbsOf } from "../whole-body/limbsOf";
-import { BLOWS } from "./BLOWS";
 import { fightCourse } from "./fightCourse";
 
 const GROUND = onPart("ground", "top");
@@ -32,7 +30,7 @@ describe("Fighting course", (): void => {
     assert.deepEqual(loads.named[0]?.in, facing(onPart("a", "rightSole")));
     assert.deepEqual(loads.named[0]?.place, { x: 0, z: 0 });
 
-    const kick = courseFor({ drives: BLOWS.sideKick.drives, faces: BLOWS.sideKick.faces, draws: BLOWS.sideKick.draws, kicks: "left" });
+    const kick = courseFor({ drives: 0.18, faces: [-65, -85], kicks: "left" });
     for (const beatName of ["bears", "winds", "drives", "draws"] as const) {
       const beat = kick.beats.find(({ name }) => name === beatName);
       assert.ok(beat !== undefined, `missing ${beatName}`);
@@ -63,22 +61,5 @@ describe("Fighting course", (): void => {
     assert.deepEqual(depths({ drives: 0.15, faces: [-15, -65], kicks: "right", switches: true }), [
       ["guard", guarded], ["hops", low], ["swapped", low], ["bears", sunk], ["winds", sunk], ["drives", sunk], ["lands", guarded],
     ]);
-  });
-
-  test("uses explicit draw angles from BLOWS on kicking blows", (): void => {
-    for (const [name, blow] of Object.entries(BLOWS)) {
-      if ("kicks" in blow && blow.kicks) {
-        assert.equal(typeof blow.draws, "number", `${name} must declare explicit draws`);
-      }
-    }
-
-    for (const key of ["backKick", "spinningHookKick", "armada"] as const) {
-      const blow = BLOWS[key];
-      const course = courseFor({ drives: blow.drives, faces: blow.faces, draws: blow.draws, kicks: "right" });
-      const draws = course.beats.find(({ name }) => name === "draws");
-      assert.ok(draws?.root !== null && draws?.root !== undefined);
-      assert.ok(draws.root.in.type === "offset");
-      assert.deepEqual(draws.root.in.by.rotation, { ...LEVEL, turns: [{ axis: "y", degrees: blow.draws }] });
-    }
   });
 });

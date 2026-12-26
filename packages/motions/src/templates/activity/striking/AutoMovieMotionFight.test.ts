@@ -6,6 +6,7 @@ import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { findStatement } from "../../../internal/test/staging/findStatement";
+import { numberOf } from "../../../internal/test/staging/numberOf";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
@@ -62,6 +63,18 @@ describe("Blows by their names", (): void => {
       assert.deepEqual(findStatement(strike, `blow/arrival${index}`, "instant").bounds?.at(-1)?.after, at(`../goes/${beat}`));
       assert.deepEqual(findStatement(strike, name, "instant").bounds, [{ after: at(`blow/arrival${index}`), least: 0, most: 0 }]);
     }
+  });
+
+  test.each(SIDES)("a foot is drawn back half way round from its kick, and out of a spin the way goes on, with the %s one ahead", (lead): void => {
+    const drawn = (kind: "teep" | "armada") => {
+      const strike = AutoMovieMotionFight.strike({ ...START, id: "strikes", blow: AutoMovieMotionFight.BLOWS[kind], timing: TIMING, lead, against: null, speed: null });
+      const { aim } = findStatement(strike, "goes/way/turns7", "goal");
+      assert.ok(aim.type === "frame" && typeof aim.turns?.count === "object");
+      return [aim.turns.count.from, aim.turns.count.to].map(numberOf);
+    };
+    // Degrees to the left with the left foot ahead, and to the right with the other.
+    const way = lead === "left" ? 1 : -1;
+    assert.deepEqual([drawn("teep"), drawn("armada")], [[20 * way, 10 * way], [-310 * way, -320 * way]]);
   });
 
   test("a blow at somebody ends at a contact, and its moments are those of the blow", (): void => {
