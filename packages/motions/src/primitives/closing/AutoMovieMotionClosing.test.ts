@@ -1,8 +1,10 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieRigJoint, IAutoMovieRigLink } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
+import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
@@ -162,8 +164,9 @@ describe("Members that close and members that stand between others", (): void =>
     assert.ok(Math.abs(cut.value("arm", "lift", 1.2) - full.value("arm", "lift", 1.2)) > 2, "until stops closing before contact");
     assert.equal(poseWork().depth, 1);
     assert.ok(poseWork().reused > beforeCut.reused, "cutting a movement retains shared pose work");
-    const paths = [full, cut].map((played) => {
+    const paths = [full, cut].map((played, i) => {
       const gap = readClosingGap(played, "arm", ["far"], "block");
+      checkTurningGap(played, gap, i === 0 ? 1.6 : 0.45);
       return [gap(0, 0.4, 24), gap(0.4, 0.45, 3), gap(0.45, 1, 33), gap(1, 1.6, 36)];
     });
     for (const [i, path] of paths.entries()) {
@@ -219,6 +222,7 @@ describe("Members that close and members that stand between others", (): void =>
         })],
       });
       const distance = readClosingGap(played, "arm", ["far"], "block");
+      checkTurningGap(played, distance, 1.6);
       const path = [distance(0, 0.4, 24), distance(0.4, 1, 36), distance(1, 1.6, 36)];
       const angles = [0, 0.4, 1, 1.6].map((at) =>
         opens.map(({ coordinate }) => played.value("arm", coordinate.of, at, undefined, at === 1.6 ? "left" : "right")));
@@ -318,3 +322,68 @@ describe("Members that close and members that stand between others", (): void =>
     assert.ok(unreachable.played.frame("arm", "tip", 0.75).position.z > 0.9, "arm reaches toward the unreachable gap");
   });
 });
+
+/** Bound the played far capsule against the stationary block between readings. */
+function checkTurningGap(
+  { motion }: IPlayedActs,
+  gap: ReturnType<typeof readClosingGap>,
+  end: number,
+): void {
+  const cuts = new Set([0, end]);
+  for (const body of motion.bodies) {
+    for (const placement of body.placements) {
+      assert.ok(placement.type === "free");
+      for (const curve of [placement.place, placement.attitude])
+        assert.equal(Cubic.stagedCurveVaries(motion.curves[curve]!, 0), false);
+      cuts.add(placement.interval.start);
+      cuts.add(placement.interval.end);
+    }
+  }
+  const arm = motion.bodies.find(({ id }) => id === "arm")!;
+  const turns = Array.from(arm.coordinates, (index, i) => {
+    const { of, unit } = arm.rig.coordinates[i]!;
+    assert.equal(unit, "deg");
+    assert.ok(of === "turn" || of === "lift" || of === "bend");
+    const curve = motion.curves[index];
+    if (index < 0) return null;
+    assert.ok(curve?.kind === "scalar" && !curve.repeats);
+    for (const knot of curve.times) cuts.add(knot);
+    // The two bars are 0.5 m each, including the rounded cap. Every point
+    // is within one bar of the bend and two bars of the lift and post axes.
+    return { curve, radius: of === "bend" ? 0.5 : 1 };
+  });
+  const up = (value: number): number =>
+    value + Math.max(Number.MIN_VALUE, Math.abs(value) * Number.EPSILON);
+  const knots = [...cuts].filter((time) => time >= 0 && time <= end).sort((a, b) => a - b);
+  for (let i = 1; i < knots.length; ++i) {
+    const a = knots[i - 1]!;
+    const b = knots[i]!;
+    let speed = 0;
+    for (const turn of turns) {
+      if (!turn) continue;
+      const { times, coefficients } = turn.curve;
+      const { piece, outside } = Cubic.locateCurvePiece(times, a, "right");
+      if (outside) continue;
+      // The Bernstein hull of the quadratic derivative includes both
+      // endpoints and every interior extremum of the actual cubic's rate.
+      const width = up(times[piece + 1]! - times[piece]!);
+      const rate = Cubic.cubicHullBounds(coefficients, 4 * piece, width).maxAbsRate;
+      speed = up(speed + up(turn.radius * up(rate * up(Math.PI / 180))));
+    }
+    const check = (from: number, to: number): void => {
+      // Each endpoint covers half the interval. The distance to the fixed
+      // block can drop by at most speed times the time from the nearer end.
+      // At a knot the adjacent checks read its left and right limits.
+      const { first, last } = gap(from, to, 1);
+      const room = Math.min(first.least, last.least) + 0.002;
+      const travel = up(speed * up(to - from)) / 2;
+      if (-up(-room) >= travel) return;
+      // Unresolved at the staging's time resolution is a failure.
+      assert.ok(room >= 0 && to - from > 0.001, JSON.stringify({ from, to, first, last, travel }));
+      const mid = from + (to - from) / 2;
+      check(from, mid);
+      check(mid, to);
+    };
+    check(a, b);
+  }
+}
