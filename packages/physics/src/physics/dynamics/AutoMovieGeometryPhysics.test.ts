@@ -30,65 +30,6 @@ const ACCUMULATED: number = ulps(1, 2 ** 22);
 const preparePhysicalShapeNormal = AutoMovieGeometryPhysicalShapeOperations.preparePhysicalShapeNormal;
 const IDENTITY: IAutoMovieRigidTransform = pose(point());
 
-describe("preparePhysicalShapePairDistance", () => {
-  it("keeps a single signed distance through capsule and box contact in either order", () => {
-    const capsuleShape = capsule(0.25, 0.5);
-    const boxShape = box(point(1, 1, 1), pose(point(0.125)));
-    const read = Physics.preparePhysicalShapePairDistance(capsuleShape, boxShape);
-    const reverse = Physics.preparePhysicalShapePairDistance(boxShape, capsuleShape);
-    const parent: IAutoMovieRigidTransform = {
-      position: point(3, 4, 5),
-      rotation: { x: 0, y: 0, z: 1, w: 0 },
-    };
-    const placed = ({ x, y, z }: IAutoMovieVector3): IAutoMovieRigidTransform => ({
-      ...parent,
-      position: point(3 - x, 4 - y, 5 + z),
-    });
-    for (const [position, distance] of [
-      [point(1.5), 0.125],
-      [point(1.375), 0],
-      [point(1.25), -0.125],
-      [point(1.3125, 0, 1.25), 0.0625],
-      [point(1.25, 1.75, 1.25), 0.125],
-    ] as const) {
-      close(read(placed(position), parent), distance);
-      close(reverse(parent, placed(position)), distance);
-    }
-    const collapsed = Physics.preparePhysicalShapePairDistance(
-      { ...capsuleShape, halfLength: 0 },
-      boxShape,
-    );
-    assert.equal(collapsed(placed(point(1.375)), parent), 0);
-    const crossing = Physics.preparePhysicalShapePairDistance(
-      { ...capsuleShape, halfLength: 1.5 },
-      boxShape,
-    );
-    close(crossing(placed(point(0.625)), parent), -0.75);
-  });
-
-  it("reduces an existing minimum through touch and into penetration", () => {
-    const shape = sphere(1);
-    const readBox = Physics.preparePhysicalShapePairDistance(shape, box(point(1, 1, 1)));
-    const readSphere = Physics.preparePhysicalShapePairDistance(shape, shape);
-    assert.equal(readBox(IDENTITY, pose(point(4)), 0.5), 0.5);
-    assert.equal(readBox(IDENTITY, pose(point(2)), 0.5), 0);
-    assert.equal(readSphere(IDENTITY, pose(point(1.75)), 0), -0.25);
-    assert.equal(readBox(IDENTITY, pose(point(0.75)), -0.25), -1.25);
-    assert.equal(readSphere(IDENTITY, pose(point(1.75)), -1.25), -1.25);
-  });
-
-  it("retains pair clearance where squaring would overflow or underflow", () => {
-    const wide = Physics.preparePhysicalShapePairDistance(sphere(1), sphere(1));
-    close(wide(IDENTITY, pose(point(1e200))), 1e200, 1e185);
-    const tiny = 1e-200;
-    let widthReads = 0;
-    const thin = box({ get x() { ++widthReads; return tiny; }, y: tiny, z: tiny });
-    const narrow = Physics.preparePhysicalShapePairDistance(thin, sphere(tiny));
-    assert.ok(widthReads <= 9);
-    close(narrow(IDENTITY, pose(point(3 * tiny))), tiny, 1e-203);
-  });
-});
-
 describe("preparePhysicalShapeSegmentDistance", () => {
   it("binds the capsule axis before later changes to its parent pose", () => {
     const parent = pose(point(0, 2));

@@ -9,7 +9,6 @@ import { prepareShapePairContact as pairContact } from "../../internal/physical-
 import { preparePhysicalShapeNearest as nearest } from "../../internal/physical-shape-reads/preparePhysicalShapeNearest";
 import { preparePhysicalShapeSpan as span } from "../../internal/physical-shape-reads/preparePhysicalShapeSpan";
 import { preparePhysicalShapeGjk as gjk } from "../../internal/physical-shape/gjk/preparePhysicalShapeGjk";
-import { preparePhysicalShapePairDistance as pairDistance } from "../../internal/physical-shape/pair/preparePhysicalShapePairDistance";
 import { preparePhysicalShapeDistanceRead } from "../../internal/physical-shape/query/preparePhysicalShapeDistanceRead";
 
 /** Mass properties and geometric queries on supplied solids. */
@@ -20,9 +19,6 @@ export namespace AutoMovieGeometryPhysics {
     b: IAutoMovieVector3,
     taper?: readonly [number, number],
   ) => number;
-
-  /** Bind a pair of shapes for distance queries at parent poses. */
-  export const preparePhysicalShapePairDistance = pairDistance;
 
   /** Bind a shape and then its pose for repeated world segment queries. */
   export const preparePhysicalShapeSegmentDistance = preparePhysicalShapeDistanceRead;

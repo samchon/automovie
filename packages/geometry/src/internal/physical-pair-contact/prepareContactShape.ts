@@ -5,9 +5,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type {
-  AutoMovieGeometryPhysicsPairDistanceTypes,
-} from "../../physics/collision/AutoMovieGeometryPhysicsPairDistanceTypes";
 import {
   readPhysicalShapeHull,
 } from "../convex-hull/physical-hull/readPhysicalShapeHull";
@@ -17,6 +14,7 @@ import {
 import {
   preparePhysicalShapeFrame,
 } from "../physical-shape/frame/preparePhysicalShapeFrame";
+import type { IPhysicalShapeWires } from "../physical-shape/pair/IPhysicalShapeWires";
 import { prepareConvexCore } from "../physical-shape/pair/prepareConvexCore";
 import {
   readPhysicalShapeWires,
@@ -62,7 +60,7 @@ export function prepareContactShape(
     preparePhysicalShapeFrame({
       transform: wireTransform,
     });
-  const wires: AutoMovieGeometryPhysicsPairDistanceTypes.IWires =
+  const wires: IPhysicalShapeWires =
     readPhysicalShapeWires(shape);
   const bounds: IShapeContact["bounds"] = preparePhysicalShapeBounds(shape);
   const nearestAt: ShapeNearestAt =

@@ -1,13 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type {
-  AutoMovieGeometryPhysicsPairDistanceTypes,
-} from "../../physics/collision/AutoMovieGeometryPhysicsPairDistanceTypes";
+import type { IPhysicalShapeWires } from "../physical-shape/pair/IPhysicalShapeWires";
 import { physicalBoxEdges } from "../physical-shape/pair/physicalBoxEdges";
 
 /* Bind the private wire endpoints only when their signed corners agree. */
 export function readContactBoxCorners(
-  wires: AutoMovieGeometryPhysicsPairDistanceTypes.IWires,
+  wires: IPhysicalShapeWires,
 ): readonly IAutoMovieVector3[] | undefined {
   const corners: IAutoMovieVector3[] = [];
   const edges = physicalBoxEdges;
