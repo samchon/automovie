@@ -131,9 +131,6 @@ export function fitRates(
         ...(bound === null ? {} : { rates: bound }),
       },
     );
-  const free: IAutoMovieStagingResult<ISolvedKnot> = solve(timed, null);
-  if (!free.success) return free;
-  let answer: ISolvedKnot = free.value;
   const summed: readonly IArrival[] = arrivals.map((one): IArrival => {
     const { body, freedom, way, most } = one;
     if (most === null || freedom === "root") return one;
@@ -144,22 +141,20 @@ export function fitRates(
   });
   const isOver = (pose: IAutoMovieResolvedPose, one: IArrival): boolean => one.most !== null &&
     rateAlong(pose, one) > one.most;
+  const bounded: IAutoMovieStagingResult<ISolvedKnot> = solve(
+    timed,
+    summed.some(({ most }) => most !== null) ? boundOf(summed) : null,
+  );
+  if (!bounded.success) return bounded;
+  let answer: ISolvedKnot = bounded.value;
   if (summed.some((one) => isOver(answer.pose, one))) {
-    const bounded: IAutoMovieStagingResult<ISolvedKnot> = solve(
-      timed,
-      boundOf(summed),
+    const still: IAutoMovieStagingResult<ISolvedKnot> = solve(
+      { ...timed, staging: stillStaging(staging, statements) },
+      null,
     );
-    if (!bounded.success) return bounded;
-    answer = bounded.value;
-    if (summed.some((one) => isOver(answer.pose, one))) {
-      const still: IAutoMovieStagingResult<ISolvedKnot> = solve(
-        { ...timed, staging: stillStaging(staging, statements) },
-        null,
-      );
-      if (!still.success) return still;
-      answer =
-        { ...answer, pose: mixRates(still.value.pose, answer.pose, summed) };
-    }
+    if (!still.success) return still;
+    answer =
+      { ...answer, pose: mixRates(still.value.pose, answer.pose, summed) };
   }
   // An unstated tracking smoothness rate must never violate the incoming approach's
   // acceleration envelope and push an author's arrival moment. Scale rates smoothly toward 0
