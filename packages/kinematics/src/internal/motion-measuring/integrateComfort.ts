@@ -24,33 +24,26 @@ export function integrateComfort(
   interval: IAutoMovieMotionInterval,
 ): IComfortIntegrals {
   const { start, end } = interval;
-  const cuts: readonly number[] = [
-    start,
-    ...[...new Set(comfortCuts(motion, body, uses, interval))].filter((cut) => cut > start && cut < end).sort((
-      a,
-      b,
-    ) => a - b),
-    end,
-  ];
   let [comfort, change]: [number, number] = [0, 0];
-  for (const [index, to] of cuts.slice(1).entries())
-    for (const { coordinate, parts } of uses) {
+  // Each coordinate has cuts of its own, and one at rest has none.
+  for (const use of uses) {
+    const { coordinate, parts } = use;
+    const inner: readonly number[] = body.coordinates[coordinate]! < 0
+      ? []
+      : [...new Set(comfortCuts(motion, body, [use], interval))].filter((cut) => cut > start && cut < end).sort((a, b) => a - b);
+    const cuts: readonly number[] = [start, ...inner, end];
+    for (const [index, to] of cuts.slice(1).entries()) {
       const seconds: number = to - cuts[index]!;
-      const cubic: Float64Array = coordinateCubic(
-        motion,
-        body,
-        coordinate,
-        cuts[index]!,
-      );
+      const cubic: Float64Array = coordinateCubic(motion, body, coordinate, cuts[index]!);
       const { part, controls } = comfortControls(parts, cubic, seconds);
-      const [a, b]: readonly number[] = [0, seconds].map((u) =>
-        AutoMovieGeometryCubicPieceOperations.cubicAcceleration(cubic, 0, u),
-      );
-      comfort +=
-        (seconds *
-        controls.reduce((sum, one) => sum + one, 0)) / controls.length;
-      change += (part.bend * seconds * (a! ** 2 + a! * b! + b! ** 2)) / 3;
+      const [a, b]: readonly [number, number] = [
+        AutoMovieGeometryCubicPieceOperations.cubicAcceleration(cubic, 0, 0),
+        AutoMovieGeometryCubicPieceOperations.cubicAcceleration(cubic, 0, seconds),
+      ];
+      comfort += (seconds * controls.reduce((sum, one) => sum + one, 0)) / controls.length;
+      change += (part.bend * seconds * (a * a + a * b + b * b)) / 3;
     }
+  }
   return { comfort, change };
 }
 
