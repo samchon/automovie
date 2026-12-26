@@ -22,8 +22,11 @@ import type { HumanMeasureName } from "./HumanMeasureName";
  * - NHANES 2015-2018, 20 to 29 years: relaxed upper arm girth.
  *
  * ESTIMATE: in a relaxed upper arm or forearm a person keeps the rank of the flexed one,
- * which ANSUR 1988 took. The breadth and the depth of the natural waist follow the law of
- * the section at the navel, since no survey took them.
+ * which ANSUR 1988 took. It took no breadth or depth at the natural waist. Women have there
+ * the shares of the girth that Clauser et al. 1972 (AMRL-TR-70-5, 1,905 women) measured, 0.359
+ * and 0.253. The first stays within 0.357 to 0.361 from their slender to their stout women. Men follow the
+ * law of the section at the navel, because the calipers of the one survey that measured
+ * them there (Hertzberg et al. 1954) seem to have pressed the flesh.
  *
  * Derived: maximum likelihood factor analysis of the correlations, by parameter-expanded
  * expectation maximization until no share moves by more than 1e-6. The squares of a row's
@@ -98,8 +101,8 @@ export const HUMAN_MEASURE_TABLE: Readonly<
     elbowBreadth: [61.9, 4.07, -0.438, 0.096, 0.235, 0.163, -0.114, -0.32, 0.127, -0.086, 0.122, 0.128, 0.118, 0.046],
     wristBreadth: [49.5, 3.02, -0.243, 0.01, 0.356, 0.229, -0.137, -0.344, 0.087, 0.028, 0.132, 0.044, 0.126, -0.004],
     kneeBreadth: [92.5, 5.66, -0.397, 0.331, 0.392, 0.106, -0.054, -0.212, 0.132, 0.058, -0.204, -0.047, -0.063, 0.029],
-    waistBreadth: [268, 21.98, -0.624, 0.072, 0.052, 0.438, 0.057, -0.194, -0.186, 0.283, -0.107, -0.098, 0.086, 0.359],
-    waistDepth: [185.6, 20.99, -0.544, 0.128, 0.009, 0.239, 0.025, -0.252, -0.108, 0.038, -0.166, -0.207, 0.248, 0.462],
+    waistBreadth: [260.5, 21.37,-0.624, 0.072, 0.052, 0.438, 0.057, -0.194, -0.186, 0.283, -0.107, -0.098, 0.086, 0.359],
+    waistDepth: [183.6, 20.77,-0.544, 0.128, 0.009, 0.239, 0.025, -0.252, -0.108, 0.038, -0.166, -0.207, 0.248, 0.462],
   },
   male: {
     mass: [78.5, 11.11, 0.054, -0.327, 0.333, 0.385, 0.601, 0.055, -0.06, -0.187, 0.313, -0.295, 0.137, -0.094],

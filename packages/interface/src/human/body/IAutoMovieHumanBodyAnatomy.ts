@@ -385,11 +385,11 @@ export interface IAutoMovieHumanBodyAnatomy {
   /**
    * Waist breadth: the torso's horizontal breadth at the natural waist, the
    * waist circumference's level, standing, tissue uncompressed; the front
-   * outline's knot there. No survey takes it at this level: ANSUR 1988 and
-   * ANSUR II take the waist breadth at the navel (ANSUR II: 299.9 and 326.4,
-   * means), so the default is a derivation: the navel section's
-   * breadth-on-girth law (ANSUR 1988) at the natural waist girth, 268.0 (20.6)
-   * and 302.1 (23.6) at the surveyed natural girths.
+   * outline's knot there. ANSUR 1988 and ANSUR II take the waist breadth at the
+   * navel (ANSUR II: 299.9 and 326.4, means), so the default is a derivation.
+   * Women have 0.359 of the natural waist girth (Clauser et al. 1972), 260.5 at
+   * the surveyed girth. Men follow the navel section's breadth-on-girth law
+   * (ANSUR 1988), 302.1 (23.6) at the surveyed girth.
    *
    * @exclusiveMinimum 0
    */
@@ -397,11 +397,11 @@ export interface IAutoMovieHumanBodyAnatomy {
 
   /**
    * Waist depth: horizontal, abdomen to back, at the natural waist, the waist
-   * circumference's level, standing; the side outline's knot there. No survey
-   * takes it at this level (ANSUR II at the navel: 213.0 and 237.8, means), so
-   * the default is the navel section's depth-on-girth law (ANSUR 1988) at the
-   * natural waist girth, 185.6 (17.5) and 220.0 (20.5) at the surveyed natural
-   * girths.
+   * circumference's level, standing; the side outline's knot there. ANSUR II
+   * takes it at the navel (213.0 and 237.8, means), so the default is a
+   * derivation. Women have 0.253 of the natural waist girth (Clauser et al.
+   * 1972), 183.6 at the surveyed girth. Men follow the navel section's
+   * depth-on-girth law (ANSUR 1988), 220.0 (20.5) at the surveyed girth.
    *
    * @exclusiveMinimum 0
    */
