@@ -15,6 +15,10 @@ import { MAGAZINE_ROUNDS } from "../../internal/stage-prop-geometry/MAGAZINE_ROU
 import { MAGAZINE_UNITS } from "../../internal/stage-prop-geometry/MAGAZINE_UNITS";
 import { createMagazineArchetype } from "../../internal/stage-prop-geometry/createMagazineArchetype";
 import { MAGAZINE_COLORS } from "../../internal/stage-prop-geometry/MAGAZINE_COLORS";
+import { MAGAZINE_DRESS } from "../../internal/stage-prop-geometry/MAGAZINE_DRESS";
+import { drawMagazine } from "../../internal/stage-prop-geometry/drawMagazine";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a box magazine that comes off its gun. */
 export namespace AutoMovieArchetypeMagazine {
@@ -53,7 +57,8 @@ export namespace AutoMovieArchetypeMagazine {
     AutoMovieArchetypeMagazine.Affordance,
     AutoMovieArchetypeMagazine.Dimension
   > {
-    return createMagazineArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createMagazineArchetype(own, seed), detail, MAGAZINE_DRESS, () => drawMagazine(own));
   }
 
   /**
@@ -166,7 +171,8 @@ export namespace AutoMovieArchetypeMagazine {
    * The parameters: the kind, whether it is loaded, and any free dimension
    * fixed to a value inside its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

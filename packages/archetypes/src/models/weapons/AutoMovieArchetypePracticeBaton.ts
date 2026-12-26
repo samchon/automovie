@@ -11,6 +11,9 @@ import { CLUB_REFERENCE } from "../../internal/stage-prop-geometry/CLUB_REFERENC
 import type { ClubDimension } from "../../internal/stage-prop-geometry/ClubDimension";
 import { createPracticeBatonArchetype } from "../../internal/stage-prop-geometry/createPracticeBatonArchetype";
 import { PRACTICE_BATON_COLORS } from "../../internal/stage-prop-geometry/PRACTICE_BATON_COLORS";
+import { drawPracticeBaton } from "../../internal/stage-prop-geometry/drawPracticeBaton";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A straight practice baton. */
 export namespace AutoMovieArchetypePracticeBaton {
@@ -33,7 +36,8 @@ export namespace AutoMovieArchetypePracticeBaton {
     AutoMovieArchetypePracticeBaton.Affordance,
     ClubDimension
   > {
-    return createPracticeBatonArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createPracticeBatonArchetype(own, seed), detail, [], drawPracticeBaton);
   }
 
   /**
@@ -98,7 +102,8 @@ export namespace AutoMovieArchetypePracticeBaton {
   > = CLUB_BUILD_MODELS.baton;
 
   /** The baton's sizes and identity. */
-  export interface IParams extends Partial<Record<Shape | Followed, number>> {
+  export interface IParams
+    extends Partial<Record<Shape | Followed, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     mass: number;
 

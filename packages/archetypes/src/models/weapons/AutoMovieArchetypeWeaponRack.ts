@@ -9,9 +9,12 @@ import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { WEAPON_RACK_BANDS } from "../../internal/costume-fittings/WEAPON_RACK_BANDS";
 import { WEAPON_RACK_BUILD } from "../../internal/costume-fittings/WEAPON_RACK_BUILD";
 import { WEAPON_RACK_COLOR } from "../../internal/costume-fittings/WEAPON_RACK_COLOR";
+import { WEAPON_RACK_DRESS } from "../../internal/costume-fittings/WEAPON_RACK_DRESS";
 import { WEAPON_RACK_MODELS } from "../../internal/costume-fittings/WEAPON_RACK_MODELS";
 import { WEAPON_RACK_UNITS } from "../../internal/costume-fittings/WEAPON_RACK_UNITS";
 import { createWeaponRackArchetype } from "../../internal/costume-fittings/createWeaponRackArchetype";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a floor rack in which weapons stand upright. */
 export namespace AutoMovieArchetypeWeaponRack {
@@ -40,7 +43,8 @@ export namespace AutoMovieArchetypeWeaponRack {
     AutoMovieArchetypeWeaponRack.Affordance,
     AutoMovieArchetypeWeaponRack.Dimension
   > {
-    return createWeaponRackArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createWeaponRackArchetype(own, seed), detail, WEAPON_RACK_DRESS);
   }
 
   /**
@@ -112,7 +116,8 @@ export namespace AutoMovieArchetypeWeaponRack {
   export const COLOR: string = WEAPON_RACK_COLOR;
 
   /** Source location, model selection and authored rack dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

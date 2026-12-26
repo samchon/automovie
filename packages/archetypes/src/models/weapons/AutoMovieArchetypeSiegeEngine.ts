@@ -4,11 +4,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { SIEGE_ENGINE_COLORS } from "../../internal/siege-geometry/SIEGE_ENGINE_COLORS";
+import { SIEGE_ENGINE_DRESS } from "../../internal/siege-geometry/SIEGE_ENGINE_DRESS";
 import { SIEGE_ENGINE_REFERENCE } from "../../internal/siege-geometry/SIEGE_ENGINE_REFERENCE";
 import { createSiegeEngineArchetype } from "../../internal/siege-geometry/createSiegeEngineArchetype";
+import { drawSiegeEngine } from "../../internal/siege-geometry/drawSiegeEngine";
 import { SIEGE_ENGINE_KINDS } from "../../internal/stage-mechanisms/SIEGE_ENGINE_KINDS";
 import { SIEGE_ENGINE_UNITS } from "../../internal/stage-mechanisms/SIEGE_ENGINE_UNITS";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Trebuchets and mangonels that throw a stone. */
 export namespace AutoMovieArchetypeSiegeEngine {
@@ -45,7 +49,10 @@ export namespace AutoMovieArchetypeSiegeEngine {
     AutoMovieArchetypeSiegeEngine.Affordance,
     AutoMovieArchetypeSiegeEngine.Dimension
   > {
-    return createSiegeEngineArchetype(params, seed);
+    const { detail, ...own } = params;
+    const model = createSiegeEngineArchetype(own as IParams, seed);
+    const boxed: boolean = model.parts.some(({ id }) => id === "counterweight");
+    return dressModel(model, detail, SIEGE_ENGINE_DRESS, () => drawSiegeEngine(boxed));
   }
 
   /**
@@ -195,7 +202,8 @@ export namespace AutoMovieArchetypeSiegeEngine {
   export interface IParams
     extends
       Record<Measure, number>,
-      Partial<Record<Exclude<Dimension, Measure>, number>> {
+      Partial<Record<Exclude<Dimension, Measure>, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
