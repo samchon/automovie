@@ -66,9 +66,9 @@ describe("bracketedCrossing", () => {
           past: (value: number): boolean => (sense > 0 ? value > 0 : value >= 0),
           low: 0,
           high: 8,
-          tolerance: 2 ** -200,
+          tolerance: Number.MIN_VALUE,
         });
-        assert.ok(found.low <= root && found.high >= root && found.high - found.low <= 2 ** -51 * root, `${found.low}, ${found.high}`);
+        assert.ok(found.low <= root && found.high >= root && found.high - found.low <= 2 * Number.EPSILON * root, `${found.low}, ${found.high}`);
         assert.ok(reads <= 12, `${reads} readings for ${root}`);
       }
   });
