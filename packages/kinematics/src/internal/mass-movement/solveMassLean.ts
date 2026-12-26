@@ -33,6 +33,11 @@ export function solveMassLean(
   close: number,
 ): readonly ((seconds: number) => IMassPoint)[] {
   const last: IPiece = pieces[pieces.length - 1]!;
+  // One transfer serves both boundary passes and the endpoints of the written curve.
+  // Beyond wT = 1 use the bounded exponential form even when reading near the start.
+  const short = pieces.map((piece) =>
+    piece.load && piece.speed * piece.seconds <= 1 ? shortFlow(piece, piece.seconds) : null,
+  );
   let after: ICondition = { a: 1, b: 1 / last.speed, d: end };
   let conditions: readonly ICondition[] = goBack(after);
   let place: Vector = begin;
@@ -107,7 +112,9 @@ export function solveMassLean(
     let b: number = finalB;
     for (let index: number = pieces.length - 1; index >= 0; --index) {
       const { seconds, speed, load, kept } = pieces[index]!;
-      if (load) {
+      const flow = short[index];
+      if (flow) [a, b] = carryBack(a, b, flow);
+      else if (load) {
         const fades: number = AutoMovieGeometryMath.exp(-speed * seconds);
         const square: number = fades * fades;
         [a, b] = [
@@ -130,7 +137,11 @@ export function solveMassLean(
     for (let index: number = pieces.length - 1; index >= 0; --index) {
       const piece: IPiece = pieces[index]!;
       const { seconds, speed, load, kept, shift } = piece;
-      if (load) {
+      const flow = short[index];
+      if (flow) {
+        d = V.addScaled(V.addScaled(d, flow.place, -a), flow.rate, -b);
+        [a, b] = carryBack(a, b, flow);
+      } else if (load) {
         const fades: number = AutoMovieGeometryMath.exp(-speed * seconds);
         const square: number = fades * fades;
         const [first, ended]: readonly [IMassPoint, IMassPoint] = [readLoad(piece, 0), readLoad(piece, seconds)];
@@ -159,13 +170,18 @@ export function solveMassLean(
     return { alpha, dConst: d };
   }
 
-  /** Evaluate only the end place of `goOn(from)` without allocating piece closures. */
+  /** Evaluate only the end place of `goOn(from)` without retaining the pieces. */
   function goOnEnd(from: Vector): Vector {
     let at: Vector = from;
     for (let index: number = 0; index < pieces.length; ++index) {
       const piece: IPiece = pieces[index]!;
       const { seconds, speed, load, kept, shift } = piece;
       if (index > 0) at = V.addScaled(shift, at, kept);
+      const flow = short[index];
+      if (flow) {
+        at = readShort(piece, flow, at, conditions[index]!)(seconds).place;
+        continue;
+      }
       if (!load) {
         const { a, b, d }: ICondition = conditions[index]!;
         const rate: Vector = V.scale(V.addScaled(d, at, -a), 1 / b);
@@ -200,9 +216,14 @@ export function solveMassLean(
   function goBack(final: ICondition): readonly ICondition[] {
     const found: ICondition[] = [];
     let { a, b, d }: ICondition = final;
-    for (const piece of [...pieces].reverse()) {
+    for (let index: number = pieces.length - 1; index >= 0; --index) {
+      const piece: IPiece = pieces[index]!;
       const { seconds, speed, load, kept, shift } = piece;
-      if (load) {
+      const flow = short[index];
+      if (flow) {
+        d = V.addScaled(V.addScaled(d, flow.place, -a), flow.rate, -b);
+        [a, b] = carryBack(a, b, flow);
+      } else if (load) {
         const fades: number = AutoMovieGeometryMath.exp(-speed * seconds);
         const square: number = fades * fades;
         const [first, ended]: readonly [IMassPoint, IMassPoint] = [readLoad(piece, 0), readLoad(piece, seconds)];
@@ -228,6 +249,12 @@ export function solveMassLean(
     return pieces.map((piece, index) => {
       const { seconds, speed, load, kept, shift } = piece;
       if (index) at = V.addScaled(shift, at, kept);
+      const flow = short[index];
+      if (flow) {
+        const read = readShort(piece, flow, at, conditions[index]!);
+        at = read(seconds).place;
+        return read;
+      }
       if (!load) {
         const { a, b, d }: ICondition = conditions[index]!;
         const rate: Vector = V.scale(V.addScaled(d, at, -a), 1 / b);
@@ -296,6 +323,68 @@ interface ICondition {
   readonly a: number;
   readonly b: number;
   readonly d: Vector;
+}
+
+/** The coefficients of the end condition after substituting the short flow. */
+function carryBack(a: number, b: number, { rise, span, gain }: ReturnType<typeof shortFlow>): readonly [number, number] {
+  return [a + (a * rise + b * gain), b + (b * rise + a * span)];
+}
+
+/**
+ * The solution of c'' = w²(c − p) on a short interval.
+ *
+ * With z = w u, write A = cosh(z) − 1, B = sinh(z)/z − 1 and C = 2A/z² − 1.
+ * Integrating the polynomial load against the hyperbolic sine gives the particular
+ * solution −A p₀ − u B p₁ − u² C p₂, with zero initial position and velocity.
+ * This keeps the quadratic term on the scale of the load on this interval. The
+ * steady particular solution would subtract terms of size 2 p₂/w² at both ends.
+ *
+ * @reference Al-Mohy and Higham (2011), Computing the Action of the Matrix
+ *   Exponential, section 2, polynomial forcing and phi functions.
+ */
+function shortFlow({ speed, load }: IPiece, u: number) {
+  const [origin, slope, bend] = load!;
+  const z: number = speed * u;
+  const square: number = z * z;
+  // For |z| ≤ 1 the omitted tails start at z^18 / 19! and 2 z^18 / 20!,
+  // each below half a binary64 epsilon of its leading term even after summation.
+  let odd: number = 0;
+  let even: number = 0;
+  for (let n: number = 16; n >= 2; n -= 2) {
+    odd = (square * (1 + odd)) / (n * (n + 1));
+    even = (square * (1 + even)) / ((n + 1) * (n + 2));
+  }
+  const rise: number = (square * (1 + even)) / 2;
+  const span: number = u * (1 + odd);
+  const gain: number = speed * z * (1 + odd);
+  const force = (a: number, b: number, c: number): Vector => ({
+    x: a * origin.x + b * slope.x + c * bend.x,
+    y: a * origin.y + b * slope.y + c * bend.y,
+    z: a * origin.z + b * slope.z + c * bend.z,
+  });
+  return {
+    rise, span, gain,
+    place: force(-rise, -u * odd, -u * u * even),
+    rate: force(-gain, -rise, -2 * u * odd),
+  };
+}
+
+/** Start on the boundary condition and add only the change since then. */
+function readShort(
+  piece: IPiece,
+  end: ReturnType<typeof shortFlow>,
+  start: Vector,
+  { a, b, d }: ICondition,
+): (u: number) => IMassPoint {
+  const rate: Vector = V.scale(V.addScaled(d, start, -a), 1 / b);
+  return (u) => {
+    if (u === 0) return { place: start, rate };
+    const flow = u === piece.seconds ? end : shortFlow(piece, u);
+    return {
+      place: V.add(start, V.addScaled(V.addScaled(flow.place, start, flow.rise), rate, flow.span)),
+      rate: V.add(rate, V.addScaled(V.addScaled(flow.rate, start, flow.gain), rate, flow.rise)),
+    };
+  };
 }
 
 /** The movement over a load that is neither left nor come to: the load and its bend by `2 / w^2`. */
