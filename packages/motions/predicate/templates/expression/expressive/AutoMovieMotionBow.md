@@ -14,9 +14,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionBow.test.ts` plays `bow` through the SDK and asserts the beat moments, trunk lean angle, staying feet, and upright recovery. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionBow.test.ts` reads from the declaration that both feet stay, by how many degrees the trunk leans and that the weight stays where it was. No small case plays a bow.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/expression/expressive/AutoMovieMotionBow.ts#AutoMovieMotionBow.curtsy
 
@@ -34,6 +34,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionBow.test.ts` plays `curtsy` through the SDK and asserts the beat moments, rear foot placement, hip sink, and return home. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionBow.test.ts` reads from the declaration that the foot behind bears on its toes while the hips are low, and that it comes home. No small case plays a curtsy.
 
-- satisfied: true
+- satisfied: false

@@ -14,9 +14,9 @@ The positions are the authored data of the action, in shares of the leg and in j
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFloor.test.ts` plays `down` through the SDK for all five `onto` values (`seat`, `back`, `front`, `hands`, `fours`) with `side`, `ground`, and custom `seconds`, asserting beat order, hip lowering, and join continuity. Local Vitest was not yet run per PR #7530 rules.
+`floorSupports.test.ts` reads from the declaration, for either side, that the support goes from one part to the next without a gap on each way down. No small case plays one.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/locomotion/floor/AutoMovieMotionFloor.ts#AutoMovieMotionFloor.up
 
@@ -34,6 +34,6 @@ The way up is assembled from the declared way down by reversing its order and re
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFloor.test.ts` plays `up` through the SDK for all five `off` values (`seat`, `back`, `front`, `hands`, `fours`) with `ground`, `side`, and custom `seconds`, asserting recovery to standing and continuity with `down`. Local Vitest was not yet run per PR #7530 rules.
+`floorSupports.test.ts` reads from the declaration that the way up has the same contacts as the way down in reverse. No small case plays one.
 
-- satisfied: true
+- satisfied: false

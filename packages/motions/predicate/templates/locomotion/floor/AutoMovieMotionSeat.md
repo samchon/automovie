@@ -14,9 +14,9 @@ The half-way place and the leaning are declared data of the action and the autho
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSeat.test.ts` plays `sit` through the SDK at multiple seat heights with `leans`, custom `seconds`, and `until`, asserting beat order, seated height, and join continuity. Local Vitest was not yet run per PR #7530 rules.
+`floorSupports.test.ts` reads from the declaration that both feet bear throughout and the seat from the sitting on, and how far the chest is ahead of it. No small case plays it.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/locomotion/floor/AutoMovieMotionSeat.ts#AutoMovieMotionSeat.rise
 
@@ -34,6 +34,6 @@ The forward lean for gathering adds a fixed share to the authored `leans` as dat
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSeat.test.ts` plays `rise` through the SDK with `leans` and custom `seconds`, asserting `gathers -> rises -> stands` order, standing recovery, and continuity from the seat. Local Vitest was not yet run per PR #7530 rules.
+`floorSupports.test.ts` reads from the declaration that the seat bears until the body has gathered itself and both feet throughout, and how the stated seconds are shared. No small case plays it.
 
-- satisfied: true
+- satisfied: false

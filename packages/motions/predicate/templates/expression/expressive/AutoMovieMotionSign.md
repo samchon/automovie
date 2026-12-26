@@ -14,9 +14,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSign.test.ts` checks structural lowering and plays `nod` and hand signs (`thumbUp` with `both: true`, `toward`, and `stood`) through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionSign.test.ts` reads from the declaration the passes of a sign that repeats, how it fades, the shares of a face and of the digits that stay, the mirrored hand and the way home of both. No small case plays a sign.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/expression/expressive/AutoMovieMotionSign.ts#AutoMovieMotionSign.phrase
 
@@ -34,9 +34,9 @@ Every entry of `IPhrase.signs` supplies complete authored `times` (`arrives`, `c
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSign.test.ts` plays a sequential multi-sign `phrase` through the SDK and asserts `shown0`, `leaves0`, `shown1`, `leaves1`, and `end`. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionSign.test.ts` reads from the declaration that the signs come one after the other and that only a sign with a hand moves one. No small case plays a phrase.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/expression/expressive/AutoMovieMotionSign.ts#AutoMovieMotionSign.point
 
@@ -54,9 +54,9 @@ Every entry of `IPhrase.signs` supplies complete authored `times` (`arrives`, `c
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSign.test.ts` checks the palm alignment goal and plays all four pointing ways (`index`, `palm`, `gun`, `thumb`) through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionSign.test.ts` reads from the declaration which end each of the four ways aims at the place, and how the open palm is turned. No small case plays a pointing hand.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/expression/expressive/AutoMovieMotionSign.ts#AutoMovieMotionSign.size
 
@@ -74,6 +74,6 @@ Every entry of `IPhrase.signs` supplies complete authored `times` (`arrives`, `c
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSign.test.ts` plays `size` (including changing size via `to`) through the SDK and verifies the palm-to-palm separation against `metres` and `to.metres`. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionSign.test.ts` reads from the declaration that each palm is half of the stated metres beside the chest, and that a second size follows without a rest. No small case plays a size.
 
-- satisfied: true
+- satisfied: false

@@ -14,7 +14,7 @@ One course declares the still, the optional step, the sinking, the push, the fli
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionJump.test.ts` checks structural declarations and plays `jump` through the SDK, observing step order, join continuity, `sinks`, `pushes`, `low`/`absorbed`, `kicks`, and `until`. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionJump.test.ts` reads from the declaration which parts bear at each beat off both feet and off one, the bend of the free leg, the turns and when a foot that kicks sets out for the ground. No small case plays a jump of a person.
 
-- satisfied: true
+- satisfied: false
 
