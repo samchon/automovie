@@ -32,6 +32,16 @@ describe("detachParts", (): void => {
     }
   });
 
+  test("copies no mesh of a drawing where something else names it too", (): void => {
+    const geometry = draw([...TRIANGLE]);
+    assert.ok(geometry.type === "mesh");
+    const kept = { parts: [part("a", geometry)], cells: new Map([["a", { mesh: geometry.mesh, solids: [{ mass: 1 }] }]]) };
+    const read = detachParts(kept);
+    assert.deepEqual(read, kept);
+    assert.equal(read.cells.get("a")!.mesh, geometry.mesh);
+    assert.notEqual(read.cells.get("a")!.solids, kept.cells.get("a")!.solids);
+  });
+
   test("lets nobody write into a shared drawing", (): void => {
     const { parts } = detachParts({ parts: [part("a", draw([...TRIANGLE]))] });
     assert.throws(() => { positionsOf(parts[0]!)[0] = 7; }, TypeError);

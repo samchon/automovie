@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
+import { copyPlainContent } from "../plain-content/copyPlainContent";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
 
@@ -22,10 +23,10 @@ export function posedMesh(
     throw new RangeError(`The drawing on ${part.id} requires deformation`);
   if ((source.indices?.length ?? source.positions.length / 3) < 3)
     throw new RangeError(`No drawn triangles on ${part.id}`);
-  if (!part.transform) return structuredClone(source);
+  if (!part.transform) return copyPlainContent(source);
   const { translation, rotation } = admitRigidTransform(part.transform);
   return {
-    ...structuredClone({ ...source, positions: [], normals: null }),
+    ...copyPlainContent({ ...source, positions: [], normals: null }),
     positions: placed(
       source.positions,
       preparePoint({ position: translation, rotation }),

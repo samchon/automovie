@@ -19,6 +19,7 @@ import { supportArea } from "../environment-runtime/supportArea";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
+import { copyPlainContent } from "../plain-content/copyPlainContent";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -56,7 +57,7 @@ import { splitModel } from "./splitModel";
  */
 export function modelReader(
   record: IModelRecord, preparation: IAutoMovieModelReader.IPreparation, issues?: ModelIssues,
-  frozen: ReadonlySet<IAutoMovieModelPart["geometry"]> = freezeDrawings(record.model.parts),
+  frozen: ReturnType<typeof freezeDrawings> = freezeDrawings(record.model.parts),
 ): IAutoMovieModelReader {
   type Request = IAutoMovieModelReader.IRequest;
   type Sample = IAutoMovieModelReader.ISample;
@@ -136,7 +137,7 @@ export function modelReader(
       ),
     };
   }
-  const joints: IAutoMovieModelProducts["joints"] = structuredClone(
+  const joints: IAutoMovieModelProducts["joints"] = copyPlainContent(
     record.joints,
   );
   freezeData(joints);
@@ -224,7 +225,7 @@ export function modelReader(
         if (value.type === "pose") return detachParts(value, frozen);
         if (value.type === "repose")
           return { ...value, model: detachParts(value.model, frozen) };
-        return structuredClone(value);
+        return copyPlainContent(value);
       });
     });
 
@@ -268,7 +269,7 @@ export function modelReader(
         for (const id of replacements.keys())
           tell(["transforms", id], "Unknown replacement part", id);
         const adjusted = poseLines(record.model.spans, parts, affordances, record.linePaths);
-        if (adjusted.warnings) told.warnings.push(...structuredClone(adjusted.warnings()));
+        if (adjusted.warnings) told.warnings.push(...copyPlainContent(adjusted.warnings()));
         return {
           type: "repose",
           model: {
@@ -306,7 +307,7 @@ export function modelReader(
           : request.type === "span" ? posed.warnings(request.line)
           : request.type === "site" ? posed.warnings(request.id, true)
           : undefined;
-        if (warnings?.length) told.warnings.push(...structuredClone(warnings));
+        if (warnings?.length) told.warnings.push(...copyPlainContent(warnings));
       }
       switch (request.type) {
         case "mesh": {

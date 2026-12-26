@@ -32,6 +32,7 @@ import { of } from "../rigid-transforms/transform/of";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { ownerPath } from "../path-tree/ownerPath";
 import { pathNode } from "../path-tree/pathNode";
+import { copyPlainContent } from "../plain-content/copyPlainContent";
 import type { ContentDemand } from "./ContentDemand";
 import { DRAWN_PRODUCTS } from "./DRAWN_PRODUCTS";
 import { ENVIRONMENT_MODEL } from "./ENVIRONMENT_MODEL";
@@ -478,13 +479,13 @@ export function installModel(
         ] };
         // Project a live selector before crossing the database's copy boundary.
         // A publication already names its record, so compute content projections on demand
-        // and return a detached copy so caller mutation cannot corrupt the cached record.
+        // and return a detached copy with the frozen drawings, so caller mutation cannot corrupt the cached record.
         if (!("record" in target))
           return projection(context, { input: { target, demand } });
         if (isContentDemand(demand))
           return compute(context, MODEL_CONTENTS[demand.type](target.record), demand);
         return modelAttempt("model.product", (issues) =>
-          structuredClone(modelProduct(target.record, demand, issues)),
+          copyPlainContent(modelProduct(target.record, demand, issues), target.frozen()),
         );
       });
     }
