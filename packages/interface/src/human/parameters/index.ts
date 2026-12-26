@@ -8,3 +8,4 @@ export type * from "./IAutoMovieHumanMassPrior";
 export type * from "./IAutoMovieHumanParameters";
 export type * from "./IAutoMovieHumanParts";
 export type * from "./IAutoMovieHumanSurveyPrior";
+export type * from "./IAutoMovieHumanTusk";
