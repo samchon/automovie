@@ -29,11 +29,13 @@ export function applyModelDrawings(
   path: (node: object) => readonly (string | number)[],
   issues: ModelIssues,
 ): void {
-  const indices: Map<IAutoMovieModelPart, number> = new Map(parts.map((part, index) => [part, index]));
+  const indices: Map<IAutoMovieModelPart, number> = new Map(parts.map(
+    (part: IAutoMovieModelPart, index: number): [IAutoMovieModelPart, number] => [part, index],
+  ));
   const meshes: Map<IAutoMovieModelDrawing.IForm, IAutoMovieMesh> = new Map();
   for (const drawing of drawings) {
     const at: readonly (string | number)[] = path(drawing);
-    const { part, form } = drawing;
+    const { part, form }: IAutoMovieModelDrawing = drawing;
     const names: readonly string[] = typeof part === "string" ? [part] : part.path;
     const feature: string | number | undefined = typeof part === "string" ? undefined : part.feature;
     const source: ISource | undefined = pathValue(sources, names);
@@ -54,7 +56,7 @@ export function applyModelDrawings(
       let missingCell: boolean = false;
       for (const target of targets) {
         duplicate ||= parts[indices.get(target.part)!] !== target.part;
-        const { geometry } = target.part;
+        const { geometry }: IAutoMovieModelPart = target.part;
         if (geometry.type === "mesh" && (geometry.mesh.skin || geometry.mesh.targets?.length || geometry.mesh.contact))
           deforming = true;
         else if (form.type === "truncate" && !target.form.cell) missingCell = true;
