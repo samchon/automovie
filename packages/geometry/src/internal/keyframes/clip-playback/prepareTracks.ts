@@ -3,6 +3,7 @@ import type { IAutoMovieClip, IAutoMovieTrack } from "@automovie/interface";
 import { channelKey } from "../../scene-graph/resolve/channelKey";
 import { prepareNormalizeClipTime } from "../normalizeClipTime";
 import { ClipPlaybackInputError } from "./ClipPlaybackInputError";
+import { holdTrack } from "./holdTrack";
 import type { IPreparedTrack } from "./IPreparedTrack";
 import type { IPreparedTrackClock } from "./IPreparedTrackClock";
 import type { IPreparedTracks } from "./IPreparedTracks";
@@ -15,7 +16,8 @@ import { validateTrackShape } from "./validateTrackShape";
 /**
  * Validate a clip once and prepare each of its tracks.
  *
- * Tracks on equal key times share one clock, wherever they stand in the clip,
+ * A track that holds one value has no clock, so its key times are never searched.
+ * Other tracks on equal key times share one clock, wherever they stand in the clip,
  * so a sample searches each distinct time array once and passes the segment
  * to every track on it. ozz-animation (744eb9d) likewise keeps one
  * `timepoints` array that every track's keys index
@@ -46,12 +48,13 @@ export function prepareTracks(
       keys.push(key);
       const start: number = track.times[0]!;
       validateTrackShape(track, key, clip.duration, `${path}.tracks[${index}]`);
-      const clock: number = clockOf(track.times);
+      const held: (() => number[]) | undefined = holdTrack(track);
+      const clock: number = held === undefined ? clockOf(track.times) : -1;
       return {
         channel: { ...track.channel },
         start,
         clock,
-        read: prepareTrack(track, clocks[clock]),
+        read: held ?? prepareTrack(track, clocks[clock]),
       };
     },
   );
