@@ -15,6 +15,51 @@ import { searchPose } from "./searchPose";
 import { stateProblem } from "./stateProblem";
 import { warmPose } from "./warmPose";
 
+describe("Two links of one body that begin inside the gap between them", (): void => {
+  const still = { x: 0, y: 0, z: 0, w: 1 } as const;
+  /** A trunk with an arm that hangs beside it, and a bin with a flap that hangs before it. */
+  const BODIES = {
+    person: {
+      gap: 0.02, least: -80, shallow: -10, deep: -75, axis: { x: 0, y: 0, z: 1 }, pivot: { x: 0.23, y: 0, z: 0 },
+      own: { kind: "capsule", id: "trunk", material: "any", radius: 0.15, halfLength: 0.3, transform: { rotation: still, position: { x: 0, y: -0.2, z: 0 } } },
+      hung: { kind: "capsule", id: "arm", material: "any", radius: 0.04, halfLength: 0.15, transform: { rotation: still, position: { x: 0, y: -0.15, z: 0 } } },
+      // The lower end of the arm, 0.23 m beside the axis of the trunk at its pivot, comes as near as 0.15 + 0.04 + 0.02 m.
+      room: (turn: number): number => 0.23 + 0.3 * Math.sin(turn) - 0.21,
+    },
+    machine: {
+      gap: 0.01, least: -80, shallow: -12, deep: -70, axis: { x: -1, y: 0, z: 0 }, pivot: { x: 0, y: 0.22, z: 0.26 },
+      own: { kind: "box", id: "bin", material: "any", halfExtents: { x: 0.2, y: 0.2, z: 0.2 }, transform: { rotation: still, position: { x: 0, y: 0, z: 0 } } },
+      hung: { kind: "box", id: "flap", material: "any", halfExtents: { x: 0.15, y: 0.15, z: 0.01 }, transform: { rotation: still, position: { x: 0, y: -0.15, z: 0 } } },
+      // The inner edge of the flap's lower end comes as near as 0.01 m to the front of the bin at 0.2 m.
+      room: (turn: number): number => 0.26 + 0.3 * Math.sin(turn) - 0.01 * Math.cos(turn) - 0.21,
+    },
+  } as const;
+  for (const [name, { gap, least, axis, pivot, own, hung, room, ...begins }] of Object.entries(BODIES))
+    for (const depth of ["shallow", "deep"] as const)
+      test(`a ${name} leaves a ${depth} overlap on the side that its joint allows`, (): void => {
+        const rig: IAutoMovieRig = {
+          type: "rig", id: name, materials: [{ id: "any" }],
+          links: [{ id: "own", mass: null, solids: [own] }, { id: "hung", mass: null, solids: [hung] }],
+          joints: [{
+            id: "hinge", parent: "own", child: "hung", frame: { position: pivot, rotation: still },
+            motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: axis, range: { least, most: 120 }, rest: 0 }] },
+          }],
+        };
+        const stated: stateBodies.IStated = stateBodies({ bodies: [{ rig, fixed: true, values: [{ of: "hinge", value: begins[depth] }] }], statements: [] });
+        const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [stated.staging.bodies[0]!.rig] }).value;
+        const { state } = searchPose(stateProblem(askPose(stated, {
+          habits: Int32Array.of(0), guess: stated.pose,
+          solids: { ...prepared, slack: 0.0005, pairs: [{ pair: { type: "apart", a: 0, b: 1, gap }, statement: null, rank: 200 }] },
+        })));
+        const turn: number = state.pose.bodies[0]!.values[0]!;
+        const left: number = room(turn * Math.PI / 180);
+        assert.ok(room(begins[depth] * Math.PI / 180) < -0.02);
+        assert.ok(left >= -0.001, `${name} stays ${-left} m inside the gap at ${turn} degrees`);
+        // The least change that gives room is the one to take.
+        assert.ok(left <= 0.005, `${name} goes ${left} m beyond the gap, to ${turn} degrees`);
+      });
+});
+
 describe("searchPose at a stationary miss", (): void => {
   test("leaves a flat clearance plateau only along a clear sweep", (): void => {
     const rotation = { x: 0, y: 0, z: 0, w: 1 };

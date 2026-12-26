@@ -137,7 +137,7 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   }
   const second: ISolvedSteps = solveSteps(problem, seed, limit - first.rounds);
   const best: ISolvedSteps = comparePoses(second.state, first.state, 0) &&
-    clearSweep(problem, pose, second.state.pose)
+    clearSweep(problem, pose, second.state.pose, first.state)
     ? second
     : first;
   return { ...best, rounds: first.rounds + second.rounds };
@@ -214,17 +214,28 @@ function projectContacts(
   return { ...first, rounds };
 }
 
-/** Certify a range restart against kept pairs, including those distant at either end. */
+/**
+ * Certify a range restart against kept pairs, including those distant at either end.
+ *
+ * A pair that is too near where the sweep begins has no clear way out. It only has to be clear at the
+ * end, which the comparison of both poses decides, so the sweep is asked for all others.
+ *
+ * @param stuck The state at the begin when that can be such a pose.
+ */
 function clearSweep(
   problem: IPoseProblem,
   from: IAutoMovieResolvedPose,
   to: IAutoMovieResolvedPose,
+  stuck?: IPoseState,
 ): boolean {
   const { solids, staging, rounds } = problem.props;
   if (solids === null) return true;
   const { bodies, first } = solids;
-  const pairs = solids.pairs.filter(({ statement }) =>
-    statement === null || staging.statements[statement]?.statement.type !== "goal",
+  const inside: ReadonlySet<number> = new Set(
+    stuck?.rows.flatMap((rows) => rows.filter(({ pair, lower }) => pair >= 0 && lower > 1).map(({ pair }) => pair)),
+  );
+  const pairs = solids.pairs.filter(({ statement }, index) =>
+    !inside.has(index) && (statement === null || staging.statements[statement]?.statement.type !== "goal"),
   );
   if (pairs.length === 0) return true;
   const step = departPose(problem, to, from);
