@@ -124,6 +124,7 @@ export function settleStep(
         targets,
         lists.masses,
         `/${played++}`,
+        best?.corrected.movement.corrections,
       ),
       { movement: begin, held: [] },
     );

@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import { holdsPlace } from "../contact-resting/holdsPlace";
 import { meetByRoot } from "../contact-resting/meetByRoot";
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
@@ -41,6 +42,7 @@ import { supportFlights } from "./supportFlights";
  *
  * @param targets The poses through which the movement was led.
  * @param initial The state already found for the beginning of the group.
+ * @param corrections The preceding round's corrections, already included in `pieces`.
  */
 export function wishMass(
   timed: ITimed,
@@ -48,6 +50,7 @@ export function wishMass(
   { body, phases, until }: IMassGroup,
   targets: readonly IPosedTarget[],
   initial?: AutoMovieKinematicsMassMovement.IState,
+  corrections: readonly IAutoMovieResolvedPieces[] = [],
 ): IAutoMovieStagingResult<readonly IWish[]> {
   const { passes, staging, schedule } = timed;
   const { start } = phases[0]!.interval;
@@ -124,10 +127,25 @@ export function wishMass(
     }
     const open: readonly IAutoMovieVector3[] = openDirections(covered);
     if (open.length === 0) continue;
+    // A support can fix a point of the root while leaving the joints free.
+    // Use the same joint values as rootUnderMass. Using the old centre here
+    // would move the supported root by the change in its arm to the centre.
+    let pose: IAutoMovieResolvedPose = knot.pose;
+    if (
+      corrections.some((one) => one.body === body && one.interval.start <= second && second <= one.interval.end) &&
+      statements.some((number) => holdsPlace(staging, body, number))
+    ) {
+      const played = readPose({ passes, staging, pieces, bodies: [body], second, side: sideAt(second) });
+      if (!played.success) return played;
+      const current = played.value.bodies[0];
+      if (current) pose = {
+        bodies: pose.bodies.map((one) => one.body === body ? { ...one, values: current.values } : one),
+      };
+    }
     const mass: IAutoMovieStagingResult<IMassState> = massAt(
       passes,
       staging,
-      knot.pose,
+      pose,
       bodiesAt(second),
     );
     if (!mass.success) return mass;

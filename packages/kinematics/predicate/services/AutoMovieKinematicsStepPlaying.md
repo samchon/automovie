@@ -4,6 +4,8 @@
 
 `leg-solving/playSteps.ts` follows the timed staging's dependency order. The declared motions, contact and load constraints, earlier leg and bounds on the requested interval decide which steps must run. Bodies enter by their staging indices.
 
+When a frame relation fixes the position of a point on the root, `mass-leading/wishMass.ts` uses the corrected joints from the preceding round to locate the centre relative to the solved root. Directions already covered by explicit mass goals remain covered. Flight and contact with an articulated link keep their own placement rules.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
@@ -19,6 +21,8 @@ For a free contact, `playSteps` calls `meetContacts`. The target branch in `cont
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+`src/internal/mass-leading/revisedMass.test.ts` checks the implied centre of two equal masses when a hinge turns, with the root turned or straight and the frame order reversed. An unrelated correction, an open translation and a distal contact leave the original target alone. This check reaches the mass wish inside a step.
 
 The [play test](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts#L79-L108) replaces both the person and excavator statements with two instants. Only the custom hinge has a keyed bend. The assertions check the played tag and a lower bound on piece count. Check actual composed poses, timing and findings from active steps on unrelated rigs at different scales and orientations.
 

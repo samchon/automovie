@@ -47,6 +47,7 @@ import { wishMass } from "./wishMass";
  * @param targets The poses through which the movement was led.
  * @param tipped Bodies on a known way that their contacts do not bear.
  * @param part What the names of the answers end with. Each call of one step has its own.
+ * @param corrections Corrections already present in the pieces of the preceding round.
  */
 export function moveMasses(
   timed: ITimed,
@@ -56,6 +57,7 @@ export function moveMasses(
   targets: readonly IPosedTarget[],
   tipped: readonly IMassAsked[],
   part: string,
+  corrections?: readonly IAutoMovieResolvedPieces[],
 ): IAutoMovieStagingResult<IMassed> {
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
@@ -252,7 +254,7 @@ export function moveMasses(
     );
     if (!end.success) return end;
     const wishes: ReturnType<typeof wishMass> = group.isLed
-      ? wishMass(told, pieces, group, targets, start.value)
+      ? wishMass(told, pieces, group, targets, start.value, corrections)
       : { success: true, value: [] };
     if (!wishes.success) return wishes;
     let base: IAutoMovieStagedCurve | null = null;
