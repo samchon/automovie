@@ -336,12 +336,14 @@ function buryHumanEnd(tube: IHumanLimbTube, place: number, turn: number): AutoMo
   return V.add(bare, V.scale(out, -sink));
 }
 
-/** The head's root passes into the trunk's skin. Places count along the trunk. */
+/** The head's root passes into the trunk's skin and leaves it while the trunk dives. Places count along the trunk. */
 function seatHead(head: ISketch, trunk: IHumanLimbTube, girdle: number): ISketch {
-  const seat: Pick<IHumanLimbTube, "reach" | "girdle"> = { reach: HUMAN_HEAD_REACH, girdle };
+  const { tip = HUMAN_HEAD_REACH.root, to } = trunk.reach;
+  const { near, ...reach } = HUMAN_HEAD_REACH;
+  const seat: Pick<IHumanLimbTube, "reach" | "girdle"> = { reach: { ...reach, to, band: { from: tip, to, near } }, girdle };
   return { ...head, rows: head.rows.map((row) => row.map((point) => {
     const place: number | null = trunk.placeOf(point);
-    if (place === null || place >= HUMAN_HEAD_REACH.to) return point;
+    if (place === null || place >= to) return point;
     const { direction, out } = trunk.bearing(point, place);
     return V.add(point, V.scale(out, leanHumanLimb(seat, place, -trunk.over(point, place), 1) - sinkHumanLimb(seat, place, direction)));
   })) };

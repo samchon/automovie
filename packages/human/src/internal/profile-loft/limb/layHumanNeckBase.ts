@@ -81,9 +81,12 @@ export function layHumanNeckBase(
     const { origin, front } = frame(place);
     return V.dot(front, V.sub(point, origin));
   };
-  const levels: Readonly<Record<IHumanLimbForm.Level, number>> = { suprasternale, sideNeck, cervicale };
+  const levels: Readonly<Partial<Record<IHumanLimbForm.Level, number>>> = { suprasternale, sideNeck, cervicale };
   const swellings: IHumanLimbForm["swellings"] = Object.fromEntries(Object.entries(form.swellings).map(([name, swelling]) =>
-    [name, swelling.level ? { ...swelling, place: levels[swelling.level] } : swelling]));
+    [name, { ...swelling, place: (swelling.level && levels[swelling.level]) ?? swelling.place }]));
+  const { tip = cervicale, to: end }: IHumanLimbForm.IReach = form.reach;
+  // The whole ring of the base is the trunk's own skin, so the trunk dives into the head above it alone.
+  const reach: IHumanLimbForm.IReach = { ...form.reach, tip: cervicale, to: cervicale + end - tip };
   const radius: number = body.neckCircumference / (2 * Math.PI);
   // The neck's own section has its tape, so it stands before its base does.
   const own: IHumanLimbTube["at"] = prepareHumanLimbTube(
@@ -112,7 +115,7 @@ export function layHumanNeckBase(
     const { square, front: start } = form.stations[side]!;
     return {
       ...form,
-      swellings,
+      swellings, reach,
       stations: [
         ...form.stations.slice(0, low),
         { ...form.stations[low]!, place: suprasternale, median: { front: before(notch, suprasternale) } },
