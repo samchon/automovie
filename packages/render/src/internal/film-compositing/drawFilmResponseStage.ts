@@ -6,6 +6,7 @@ import type { AutoMovieRenderFilmResponseStage } from "../../scene/lighting/Auto
 import type { IFilmHaze } from "../volumetric-lighting/IFilmHaze";
 import { applyFilmMediumPass } from "../volumetric-lighting/applyFilmMediumPass";
 import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
+import type { IFilmOverlays } from "./IFilmOverlays";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 import type { IFilmResponseStagePrior } from "./IFilmResponseStagePrior";
 import type { IFilmTargets } from "./IFilmTargets";
@@ -80,7 +81,7 @@ export function drawFilmResponseStage(
     : plain && !deep && target !== null && target.isXRRenderTarget !== true
       ? 1
       : 0;
-  const overlays: Map<THREE.Object3D, number> = collectFilmOverlays(scene);
+  const { masks: overlays, used }: IFilmOverlays = collectFilmOverlays(scene);
   let failures: unknown[] | undefined;
   try {
     withFrozenSceneMatrices(scene, (): void => {
@@ -111,7 +112,7 @@ export function drawFilmResponseStage(
 
       // 4. Display overlays over the picture, occluded by the scene's depth.
       if (overlays.size !== 0) {
-        const bit: number = freeFilmOverlayLayer(scene, prior.cameraMask);
+        const bit: number = freeFilmOverlayLayer(used | prior.cameraMask);
         for (const object of overlays.keys()) object.layers.mask = bit;
         camera.layers.mask = bit;
         scene.background = null;

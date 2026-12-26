@@ -1,11 +1,10 @@
 import type * as THREE from "three";
 
-import { isPointLight } from "../three-kinds/isPointLight";
-import { isSpotLight } from "../three-kinds/isSpotLight";
 import type { ILightPatternStore } from "./ILightPatternStore";
+import type { IPatternedLight } from "./IPatternedLight";
 import { attachSceneLightPatterns } from "./attachSceneLightPatterns";
 import { createLightPatternStore } from "./createLightPatternStore";
-import { readLightPatternSpec } from "./readLightPatternSpec";
+import { listPatternedLights } from "./listPatternedLights";
 import { readSceneLightPatterns } from "./readSceneLightPatterns";
 import { syncSceneLightPatterns } from "./syncSceneLightPatterns";
 import { withLightPatternStore } from "./withLightPatternStore";
@@ -26,21 +25,16 @@ export function withSceneLightPatterns<Result>(
   run: (store: ILightPatternStore | undefined) => Result,
 ): Result {
   const existing: ILightPatternStore | undefined = readSceneLightPatterns(scene);
+  const lights: readonly IPatternedLight[] = listPatternedLights(scene);
   if (existing !== undefined) {
-    syncSceneLightPatterns(scene, existing);
+    syncSceneLightPatterns(lights, existing);
     return withLightPatternStore(existing, (): Result => run(existing));
   }
-  let hasPatterned: boolean = false;
-  scene.traverse((object: THREE.Object3D): void => {
-    if (hasPatterned) return;
-    if (!isPointLight(object) && !isSpotLight(object)) return;
-    if (readLightPatternSpec(object) !== undefined) hasPatterned = true;
-  });
-  if (!hasPatterned) return run(undefined);
+  if (lights.length === 0) return run(undefined);
   const scoped: ILightPatternStore = createLightPatternStore();
   attachSceneLightPatterns(scene, scoped);
   try {
-    syncSceneLightPatterns(scene, scoped);
+    syncSceneLightPatterns(lights, scoped);
     return withLightPatternStore(scoped, (): Result => run(scoped));
   } finally {
     attachSceneLightPatterns(scene, undefined);

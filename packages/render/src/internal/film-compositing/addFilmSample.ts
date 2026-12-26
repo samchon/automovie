@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import type { IFilmOverlays } from "./IFilmOverlays";
 import type { IFilmSampleSum } from "./IFilmSampleSum";
 import type { IFilmSampleSumPrior } from "./IFilmSampleSumPrior";
 import type { IFilmSampleSumProps } from "./IFilmSampleSumProps";
@@ -40,9 +41,7 @@ export function addFilmSample(
     exposure: renderer.toneMappingExposure,
     autoClear: renderer.autoClear,
   };
-  const overlays: Map<THREE.Object3D, number> = collectFilmOverlays(
-    props.scene,
-  );
+  const { masks: overlays }: IFilmOverlays = collectFilmOverlays(props.scene);
   const uniforms: Record<string, THREE.IUniform> = sum.material.uniforms;
   let failures: unknown[] | undefined;
   try {

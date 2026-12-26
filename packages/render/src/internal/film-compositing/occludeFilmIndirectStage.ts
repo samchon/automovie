@@ -12,6 +12,7 @@ import type { FilmMaskSlots } from "./FilmMaskSlots";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmIndirectTargets } from "./IFilmIndirectTargets";
 import type { IFilmOcclusionRaster } from "./IFilmOcclusionRaster";
+import type { IFilmOverlays } from "./IFilmOverlays";
 import { collectFilmOverlays } from "./collectFilmOverlays";
 import { drawFilmIndirectPass } from "./drawFilmIndirectPass";
 import { prepareFilmIndirectTargets } from "./prepareFilmIndirectTargets";
@@ -51,7 +52,7 @@ export function occludeFilmIndirectStage(
 
   // Display overlays state no scene light and are drawn after the response,
   // so they occlude nothing.
-  const overlays: Map<THREE.Object3D, number> = collectFilmOverlays(scene);
+  const { masks: overlays }: IFilmOverlays = collectFilmOverlays(scene);
   const swaps: IMaterialSwap[] = [];
   let prepared: boolean = false;
   try {
