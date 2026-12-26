@@ -53,7 +53,7 @@ const KEPT: number = 4;
 /** Maximum impact-localization splits allowed within one nominal substep to bound Zeno/chatter cascades. */
 const MAX_STRIKE_SPLITS: number = 8;
 
-/** Halvings within one nominal step whose rounds did not settle. */
+/** Halvings within one nominal step whose rounds did not settle, or which may have passed a surface. */
 const MAX_UNSETTLED_SPLITS: number = 4;
 
 /** Derive substep count for `[start, end]` from physical CFL, contact/constraint activity, and tolerance. */
@@ -126,7 +126,7 @@ function chooseStepCount(
 /**
  * Step a stretch of at most a sixtieth of a second with a fixed number of small steps.
  *
- * A step whose rounds do not settle is done anew by a part of its length, and nothing else is. What the last
+ * A step whose rounds do not settle or that may pass a surface is done anew by a part of its length, and nothing else is. What the last
  * round of a step still moved then, what may have passed a surface and what lies in something firm by more than
  * the tolerance is the fault of the frame, which is told and played.
  *
@@ -287,9 +287,6 @@ export function stepFrame(
           half.left <= distance &&
           half.way <= 1 &&
           !half.state.jumped &&
-          half.parted.length === 0 &&
-          half.dropped.length === 0 &&
-          half.snapped.length === 0 &&
           half.loosened.length === 0 &&
           half.freed.length === 0 &&
           half.unlapped.length === 0 &&
@@ -298,7 +295,8 @@ export function stepFrame(
           !half.laps.some((lap) => lap.strikes)
         ) {
           read = half;
-          tookStartupHalf = true;
+          // Behind a step in which something comes apart everything begins anew, so no second half belongs to it.
+          tookStartupHalf = half.parted.length === 0 && half.dropped.length === 0 && half.snapped.length === 0;
           ++splitInTurn;
         }
       }
@@ -318,8 +316,10 @@ export function stepFrame(
           ? findStrike(one, span, state, begin, stop, budget) ?? long
           : long;
         if (strikes && read && read.second < stop) ++strikeSplits;
-        // Shorter steps settle in fewer rounds, so a step that found no answer goes on by a part of itself.
-        while (!strikes && read && read.left > distance && splitInTurn < MAX_UNSETTLED_SPLITS) {
+        // Shorter steps settle in fewer rounds and pass no surface unseen, so a step that found no sure answer goes on by a part of itself.
+        // Cords that cross are cut at their touch below.
+        const crosses: boolean = span.weave.crosses.size > 0;
+        while (!strikes && read && (read.left > distance || (read.way > 1 && !crosses)) && splitInTurn < MAX_UNSETTLED_SPLITS) {
           const part: ILooseStep | null = stepLoose(one, span, state, begin, (begin + read.second) / 2, false, budget);
           if (!part || part.hits.some((hit) => hit.strikes)) break;
           read = part;
