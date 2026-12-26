@@ -28,6 +28,8 @@ const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "op
 const tip = onPart("arm", "tip");
 const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
 const cube = (at: IAutoMovieVector3) => placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at });
+/** The same cube, which sticks where it is in a passage. */
+const wad = (at: IAutoMovieVector3) => placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at, pull: 10 });
 const arm = (length: number) => placeReacher({ id: "arm", length, at: ORIGIN });
 const LIES: IAutoMovieVector3 = { x: 0.15, y: 0.64, z: 0.6 };
 const CARRIED: IAutoMovieVector3 = { x: -0.2, y: 0.9, z: 0.5 };
@@ -195,7 +197,7 @@ describe("Things that are taken, used and put down", (): void => {
     const played = playActs({
       seconds: 3.5,
       bodies: [
-        placeReacher({ id: "arm", length: 0.6, at: ORIGIN, values: { lift: 95, bend: -140 } }), placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: along(0.6) }),
+        placeReacher({ id: "arm", length: 0.6, at: ORIGIN, values: { lift: 95, bend: -140 } }), wad(along(0.6)),
       ],
       statements: [AutoMovieMotionHandling.ram({
         id: "rams", from: STAGE_START, guide: { a: worldAt(mouth), b: tip, hold: open }, arrives: 0.8, stance: UNSTATED,
@@ -382,7 +384,7 @@ describe("Things that are taken, used and put down", (): void => {
 
     const finiteHolds = playActs({
       seconds: 3,
-      bodies: [placeReacher({ id: "arm", length: 0.6, at: ORIGIN, values: { lift: 95, bend: -140 } }), placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: along(0.6) })],
+      bodies: [placeReacher({ id: "arm", length: 0.6, at: ORIGIN, values: { lift: 95, bend: -140 } }), wad(along(0.6))],
       statements: [AutoMovieMotionHandling.ram({
         id: "rams", from: STAGE_START, guide: { a: worldAt(mouth), b: tip, hold: open }, arrives: 0.6, stance: UNSTATED,
         home: { end: tip, target: worldAt(along(0.8)), arrives: 0.5, stance: UNSTATED }, dwell: 0.2,

@@ -111,7 +111,8 @@ describe("Things that are let go and loads that are worked against", (): void =>
 
   test.each([0, 2])("a thing that is let go at %d m/s goes on by its weight alone", (speed): void => {
     const cube = placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { x: 0, y: 1.04, z: 0 } });
-    const shelf = placeBox({ id: "shelf", half: { x: 0.02, y: 0.02, z: 0.02 }, mass: null, at: { x: 0, y: 0.98, z: 0 } });
+    // What a thing hangs from holds on to more than its 3 N of weight.
+    const shelf = placeBox({ id: "shelf", half: { x: 0.02, y: 0.02, z: 0.02 }, mass: null, at: { x: 0, y: 0.98, z: 0 }, pull: 10 });
     // End just past `lets/end` (0.7 s), before the 2 m/s toss falls back onto `shelf` at ~0.81 s.
     const played = playActs({
       seconds: 0.75, bodies: [shelf, cube],
@@ -176,7 +177,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
 
   test("release covers opening members and stated stance", (): void => {
     const cube = placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { x: 0, y: 1.04, z: 0 } });
-    const shelf = placeBox({ id: "shelf", half: { x: 0.02, y: 0.02, z: 0.02 }, mass: null, at: { x: 0, y: 0.98, z: 0 } });
+    const shelf = placeBox({ id: "shelf", half: { x: 0.02, y: 0.02, z: 0.02 }, mass: null, at: { x: 0, y: 0.98, z: 0 }, pull: 10 });
     const member = placeReacher({ id: "member", length: 0.3, at: { x: 2, y: 0, z: 0 } });
     const played = playActs({
       seconds: 0.8, bodies: [shelf, cube, member],

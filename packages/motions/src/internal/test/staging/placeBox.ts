@@ -8,6 +8,8 @@ import { rotatedBy } from "./rotatedBy";
  * Its moments of inertia are those of a full box.
  *
  * @param props.mass Kilograms, or `null` for a box that never moves.
+ * @param props.pull Newtons by which its sites hold on against their normals, as a magnet or a hook
+ *   does. Absent, they only bear.
  */
 export function placeBox(props: {
   readonly id: string;
@@ -15,12 +17,14 @@ export function placeBox(props: {
   readonly mass: number | null;
   readonly at: IAutoMovieVector3;
   readonly velocity?: IAutoMovieVector3;
+  readonly pull?: number;
 }): IAutoMovieStagingBody {
-  const { id, half, mass, at, velocity } = props;
+  const { id, half, mass, at, velocity, pull } = props;
   const share: number = (mass ?? 0) / 3;
+  const holds: Pick<IAutoMovieRigSite, "pull"> = pull === undefined ? {} : { pull };
   const level = { x: 0, y: 0, z: 0, w: 1 };
   const face = (site: string, y: number): IAutoMovieRigSite => ({
-    id: site, material: "wood",
+    id: site, material: "wood", ...holds,
     on: { type: "link", id: "box", frame: { position: { x: 0, y, z: 0 }, rotation: y < 0 ? rotatedBy("z", 180) : level } },
     surface: { type: "patch", outline: [{ x: -half.x, z: -half.z }, { x: half.x, z: -half.z }, { x: half.x, z: half.z }, { x: -half.x, z: half.z }] },
   });
@@ -40,7 +44,7 @@ export function placeBox(props: {
       }],
       sites: [
         face("top", half.y), face("bottom", -half.y),
-        { id: "middle", material: "wood", on: { type: "link", id: "box", frame: { position: { x: 0, y: 0, z: 0 }, rotation: level } }, surface: { type: "point" } },
+        { id: "middle", material: "wood", ...holds, on: { type: "link", id: "box", frame: { position: { x: 0, y: 0, z: 0 }, rotation: level } }, surface: { type: "point" } },
       ],
     },
   };
