@@ -62,8 +62,8 @@ export function declareTrousers(
   params: Trousers.IParams,
   options?: Trousers.IBlockOptions,
 ): IAutoMovieGarmentDeclaration {
-  const attached = options?.attachedWaist ?? false;
-  const waistY = attached ? options?.waistY : undefined;
+  const attached: boolean = options?.attachedWaist ?? false;
+  const waistY: IAutoMovieGarmentDeclaration.Formula | undefined = attached ? options?.waistY : undefined;
   const { rise, depth, band } = params;
   const plies: Trousers.IPlies = { waist: 2, fly: 2, hem: 3, ...params.plies };
   const { button = GARMENT_FASTENERS.trouserButton, slider = GARMENT_FASTENERS.slider } = params;

@@ -276,7 +276,11 @@ export namespace AutoMovieArchetypeTrousers {
     readonly id?: string;
     /** Sew the waist to an upper block. The fly then ends below the waist seam. */
     readonly attachedWaist?: boolean;
-    /** Height of the attached waist above the support, such as the upper block's hem level. */
+    /**
+     * With `attachedWaist`, give the waist height in metres relative to the
+     * support as a formula, such as the upper block's `"top.hemLevel"` figure.
+     * The waist stays at the support origin if omitted or unattached.
+     */
     readonly waistY?: IAutoMovieGarmentDeclaration.Formula;
   }
 

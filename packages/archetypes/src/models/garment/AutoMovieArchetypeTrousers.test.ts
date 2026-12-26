@@ -1,5 +1,6 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieGarmentCut } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
@@ -58,15 +59,15 @@ function jumpsuit(
   torso: number,
   pockets: AutoMovieArchetypeTrousers.IParams["pockets"],
   waistY?: AutoMovieArchetypeTrousers.IBlockOptions["waistY"],
-) {
-  const top = Shirt.block({
+): ReturnType<typeof cutGarment> {
+  const top: G.IBlock = Shirt.block({
     sleeveless: true, closed: true, left: { shoulder: 0.19 },
     chest: even(0.23), chestEase: even(0.02), hip: params.waist, hipEase: params.waistEase,
     levels: [], torso, depth: 0.19, slope: 13, halfNeck: 0.075,
     frontDrop: 0.09, backDrop: 0.025, placket: 0.015,
     density: params.density, segments: 8, allowance: { seam: 0.01, neck: 0.01, hem: 0.01 },
   }, { id: "top", attachedWaist: true });
-  const legs = AutoMovieArchetypeTrousers.block({
+  const legs: G.IBlock = AutoMovieArchetypeTrousers.block({
     ...params, pockets, fly: [0.3, 0.65],
   }, { id: "legs", attachedWaist: true, waistY });
   return cutGarment(G.draft(undefined, {
@@ -78,15 +79,16 @@ function jumpsuit(
 }
 
 describe("AutoMovieArchetypeTrousers", (): void => {
-  it("places both forks and the pocket bags one rise below the attached shirt hem", () => {
+  it("places both forks and the pocket bags one rise below the attached shirt hem", (): void => {
     for (const torso of [0.42, 0.46]) {
-      const cut = jumpsuit(torso, params.pockets, "top.hemLevel");
+      const cut: ReturnType<typeof cutGarment> = jumpsuit(torso, params.pockets, "top.hemLevel");
       assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
       const { placements, holds } = cut.value;
       assert.deepEqual(holds, []);
-      const hem = placements["top.left.front"]!.translation.y;
+      const hem: number = placements["top.left.front"]!.translation.y;
       assert.ok(nclose(hem, -torso, 1e-9));
-      const lower = Object.entries(placements).filter(([id]) => id.startsWith("legs."));
+      const lower: [string, IAutoMovieGarmentCut.IPlacement][] = Object.entries(placements)
+        .filter(([id]) => id.startsWith("legs."));
       assert.equal(lower.length, 8);
       for (const [id, { translation }] of lower)
         assert.ok(nclose(translation.y + params.rise, hem, 1e-9),
@@ -94,8 +96,8 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     }
   });
 
-  it("joins mirrored trouser darts to a sleeveless top and retains the fly below the seam", () => {
-    const cut = jumpsuit(0.42, { front: false, back: false });
+  it("joins mirrored trouser darts to a sleeveless top and retains the fly below the seam", (): void => {
+    const cut: ReturnType<typeof cutGarment> = jumpsuit(0.42, { front: false, back: false });
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
     assert.deepEqual(cut.value.holds, []);
     assert.deepEqual(cut.value.topology!.rims.map((r) => r.names[0]).sort(), [
