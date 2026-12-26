@@ -99,23 +99,21 @@ export function clearGarmentStart(
   };
 
   for (const nearest of surfaces) {
-    const rawProbe: ((point: GarmentPoint) => IGarmentDistance.IProbe) | undefined =
-      (nearest as IGarmentDistance)[garmentProbe];
+    // A surface that tells no probe has read its side and its way out already.
+    const rawProbe: (point: GarmentPoint) => IGarmentDistance.IProbe =
+      (nearest as IGarmentDistance)[garmentProbe] ?? ((point) => {
+        const { gap: signedDistance, out } = nearest(point);
+        return { distance: Math.abs(signedDistance), signedDistance, resolveGap: () => signedDistance, resolveOut: () => out };
+      });
     /** The way out and how far it leads, or null for a point clear of the surface. */
     const leave = (
       point: GarmentPoint,
     ): { out: GarmentPoint; by: number } | null => {
-      if (rawProbe !== undefined) {
-        const p: IGarmentDistance.IProbe = rawProbe(point);
-        const found: number = p.signedDistance < 0 ? p.resolveGap() : p.distance;
-        return found >= gap
-          ? null
-          : { out: p.resolveOut(), by: gap + gap * SPARE - found };
-      }
-      const { gap: found, out } = nearest(point);
+      const p: IGarmentDistance.IProbe = rawProbe(point);
+      const found: number = p.signedDistance < 0 ? p.resolveGap() : p.distance;
       return found >= gap
         ? null
-        : { out, by: gap + gap * SPARE - found };
+        : { out: p.resolveOut(), by: gap + gap * SPARE - found };
     };
     if (fresh === null) {
       for (let i: number = 0; i < points.length; ++i) {
@@ -169,246 +167,63 @@ export function clearGarmentStart(
       const prescreenBound: number =
         gap + Math.max(span(a, middle), span(b, middle), span(c, middle));
       let deepest: { out: GarmentPoint; by: number; weights: [number, number, number] } | undefined;
-      if (rawProbe !== undefined) {
-        const prescreenRaw: IGarmentDistance.IProbe = rawProbe(middle);
-        if (prescreenRaw.signedDistance < 0) {
-          const d: number = prescreenRaw.distance;
-          const pruneNeg: boolean = -d >= prescreenBound;
-          const prunePos: boolean = d >= prescreenBound;
-          if (pruneNeg === prunePos) {
-            if (pruneNeg) return;
-          } else if (prescreenRaw.resolveGap() >= prescreenBound) {
-            return;
-          }
-        } else if (prescreenRaw.distance >= prescreenBound) {
-          return;
-        }
-        // Hierarchically subdivide the triangle, pruning any sub-triangle whose
-        // centroid distance exceeds gap + its circumradius.
-        const maxEdge: number = Math.max(span(a, b), span(b, c), span(c, a));
-        const maxDepth: number = maxEdge > limit
-          ? Math.min(MAX_SUBDIV_DEPTH, Math.ceil(AutoMovieGeometryMath.log(maxEdge / limit) / Math.LN2))
-          : 0;
-        const checkSubTriangleRaw = (
-          w0a: number,
-          w0b: number,
-          w0c: number,
-          w1a: number,
-          w1b: number,
-          w1c: number,
-          w2a: number,
-          w2b: number,
-          w2c: number,
-          depth: number,
-          cachedX?: number,
-          cachedY?: number,
-          cachedZ?: number,
-          cachedRaw?: IGarmentDistance.IProbe,
-        ): void => {
-          const wa: number = (w0a + w1a + w2a) / 3;
-          const wb: number = (w0b + w1b + w2b) / 3;
-          const wc: number = (w0c + w1c + w2c) / 3;
-          const mx: number = wa * a[0] + wb * b[0] + wc * c[0];
-          const my: number = wa * a[1] + wb * b[1] + wc * c[1];
-          const mz: number = wa * a[2] + wb * b[2] + wc * c[2];
-          const raw: IGarmentDistance.IProbe =
-            cachedRaw !== undefined &&
-            Object.is(mx, cachedX) &&
-            Object.is(my, cachedY) &&
-            Object.is(mz, cachedZ)
-              ? cachedRaw
-              : rawProbe([mx, my, mz]);
-          const bestBy: number = deepest?.by ?? 0;
-          let knownGap: number | undefined;
-          if (raw.signedDistance >= 0) {
-            knownGap = raw.distance;
-          } else {
-            const d: number = raw.distance;
-            const negGap: number = -d;
-            const posGap: number = d;
-            const negImproves: boolean = negGap < gap && gap + gap * SPARE - negGap > bestBy;
-            const posImproves: boolean = posGap < gap && gap + gap * SPARE - posGap > bestBy;
-            if (negImproves || posImproves) knownGap = raw.resolveGap();
-          }
-          if (knownGap !== undefined && knownGap < gap) {
-            const by: number = gap + gap * SPARE - knownGap;
-            if (by > bestBy)
-              deepest = { out: raw.resolveOut(), by, weights: [wa, wb, wc] };
-          }
-          if (depth >= maxDepth) return;
-          const p0x: number = w0a * a[0] + w0b * b[0] + w0c * c[0];
-          const p0y: number = w0a * a[1] + w0b * b[1] + w0c * c[1];
-          const p0z: number = w0a * a[2] + w0b * b[2] + w0c * c[2];
-          const p1x: number = w1a * a[0] + w1b * b[0] + w1c * c[0];
-          const p1y: number = w1a * a[1] + w1b * b[1] + w1c * c[1];
-          const p1z: number = w1a * a[2] + w1b * b[2] + w1c * c[2];
-          const p2x: number = w2a * a[0] + w2b * b[0] + w2c * c[0];
-          const p2y: number = w2a * a[1] + w2b * b[1] + w2c * c[1];
-          const p2z: number = w2a * a[2] + w2b * b[2] + w2c * c[2];
-          const r0: number = AutoMovieGeometryMath.hypot(p0x - mx, p0y - my, p0z - mz);
-          const r1: number = AutoMovieGeometryMath.hypot(p1x - mx, p1y - my, p1z - mz);
-          const r2: number = AutoMovieGeometryMath.hypot(p2x - mx, p2y - my, p2z - mz);
-          const pruneBound: number = gap + Math.max(r0, r1, r2);
-          if (knownGap !== undefined) {
-            if (knownGap >= pruneBound) return;
-          } else {
-            const d: number = raw.distance;
-            const pruneNeg: boolean = -d >= pruneBound;
-            const prunePos: boolean = d >= pruneBound;
-            if (pruneNeg === prunePos) {
-              if (pruneNeg) return;
-            } else if (raw.resolveGap() >= pruneBound) {
-              return;
-            }
-          }
-          const m01a: number = (w0a + w1a) * 0.5;
-          const m01b: number = (w0b + w1b) * 0.5;
-          const m01c: number = (w0c + w1c) * 0.5;
-          const m12a: number = (w1a + w2a) * 0.5;
-          const m12b: number = (w1b + w2b) * 0.5;
-          const m12c: number = (w1c + w2c) * 0.5;
-          const m20a: number = (w2a + w0a) * 0.5;
-          const m20b: number = (w2b + w0b) * 0.5;
-          const m20c: number = (w2c + w0c) * 0.5;
-          const next: number = depth + 1;
-          checkSubTriangleRaw(w0a, w0b, w0c, m01a, m01b, m01c, m20a, m20b, m20c, next);
-          checkSubTriangleRaw(m01a, m01b, m01c, w1a, w1b, w1c, m12a, m12b, m12c, next);
-          checkSubTriangleRaw(m20a, m20b, m20c, m12a, m12b, m12c, w2a, w2b, w2c, next);
-          checkSubTriangleRaw(
-            m01a,
-            m01b,
-            m01c,
-            m12a,
-            m12b,
-            m12c,
-            m20a,
-            m20b,
-            m20c,
-            next,
-            mx,
-            my,
-            mz,
-            raw,
-          );
-        };
-        checkSubTriangleRaw(
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          middle[0],
-          middle[1],
-          middle[2],
-          prescreenRaw,
+      const first: IGarmentDistance.IProbe = rawProbe(middle);
+      if (isBeyond(first, prescreenBound)) return;
+      // Hierarchically subdivide the triangle, pruning any sub-triangle whose
+      // centroid distance exceeds gap + its circumradius.
+      const maxEdge: number = Math.max(span(a, b), span(b, c), span(c, a));
+      const maxDepth: number = maxEdge > limit
+        ? Math.min(MAX_SUBDIV_DEPTH, Math.ceil(AutoMovieGeometryMath.log(maxEdge / limit) / Math.LN2))
+        : 0;
+      const checkSubTriangle = (
+        w0a: number, w0b: number, w0c: number,
+        w1a: number, w1b: number, w1c: number,
+        w2a: number, w2b: number, w2c: number,
+        depth: number,
+        /** The middle of the triangle around it, and what was read there. The inner one of four has the same. */
+        above?: { readonly at: GarmentPoint; readonly raw: IGarmentDistance.IProbe },
+      ): void => {
+        const wa: number = (w0a + w1a + w2a) / 3;
+        const wb: number = (w0b + w1b + w2b) / 3;
+        const wc: number = (w0c + w1c + w2c) / 3;
+        const at: GarmentPoint = blend(a, b, c, wa, wb, wc);
+        const raw: IGarmentDistance.IProbe =
+          above && Object.is(at[0], above.at[0]) && Object.is(at[1], above.at[1]) && Object.is(at[2], above.at[2])
+            ? above.raw
+            : rawProbe(at);
+        const bestBy: number = deepest?.by ?? 0;
+        const most: number = gap + gap * SPARE;
+        // Its side is asked for only where that could lead farther out than what was found.
+        const known: number | undefined = raw.signedDistance >= 0
+          ? raw.distance
+          : most + raw.distance > bestBy
+            ? raw.resolveGap()
+            : undefined;
+        if (known !== undefined && known < gap && most - known > bestBy)
+          deepest = { out: raw.resolveOut(), by: most - known, weights: [wa, wb, wc] };
+        if (depth >= maxDepth) return;
+        const bound: number = gap + Math.max(
+          span(blend(a, b, c, w0a, w0b, w0c), at),
+          span(blend(a, b, c, w1a, w1b, w1c), at),
+          span(blend(a, b, c, w2a, w2b, w2c), at),
         );
-      } else {
-        const prescreen = nearest(middle);
-        if (prescreen.gap >= prescreenBound) return;
-        const maxEdge: number = Math.max(span(a, b), span(b, c), span(c, a));
-        const maxDepth: number = maxEdge > limit
-          ? Math.min(MAX_SUBDIV_DEPTH, Math.ceil(AutoMovieGeometryMath.log(maxEdge / limit) / Math.LN2))
-          : 0;
-        const checkSubTriangle = (
-          w0a: number,
-          w0b: number,
-          w0c: number,
-          w1a: number,
-          w1b: number,
-          w1c: number,
-          w2a: number,
-          w2b: number,
-          w2c: number,
-          depth: number,
-          cachedX?: number,
-          cachedY?: number,
-          cachedZ?: number,
-          cachedReading?: ReturnType<ReturnType<typeof prepareGarmentDistance>>,
-        ): void => {
-          const wa: number = (w0a + w1a + w2a) / 3;
-          const wb: number = (w0b + w1b + w2b) / 3;
-          const wc: number = (w0c + w1c + w2c) / 3;
-          const mx: number = wa * a[0] + wb * b[0] + wc * c[0];
-          const my: number = wa * a[1] + wb * b[1] + wc * c[1];
-          const mz: number = wa * a[2] + wb * b[2] + wc * c[2];
-          const reading =
-            cachedReading !== undefined &&
-            Object.is(mx, cachedX) &&
-            Object.is(my, cachedY) &&
-            Object.is(mz, cachedZ)
-              ? cachedReading
-              : nearest([mx, my, mz]);
-          if (reading.gap < gap) {
-            const by: number = gap + gap * SPARE - reading.gap;
-            if (by > (deepest?.by ?? 0))
-              deepest = { out: reading.out, by, weights: [wa, wb, wc] };
-          }
-          if (depth >= maxDepth) return;
-          const p0x: number = w0a * a[0] + w0b * b[0] + w0c * c[0];
-          const p0y: number = w0a * a[1] + w0b * b[1] + w0c * c[1];
-          const p0z: number = w0a * a[2] + w0b * b[2] + w0c * c[2];
-          const p1x: number = w1a * a[0] + w1b * b[0] + w1c * c[0];
-          const p1y: number = w1a * a[1] + w1b * b[1] + w1c * c[1];
-          const p1z: number = w1a * a[2] + w1b * b[2] + w1c * c[2];
-          const p2x: number = w2a * a[0] + w2b * b[0] + w2c * c[0];
-          const p2y: number = w2a * a[1] + w2b * b[1] + w2c * c[1];
-          const p2z: number = w2a * a[2] + w2b * b[2] + w2c * c[2];
-          const r0: number = AutoMovieGeometryMath.hypot(p0x - mx, p0y - my, p0z - mz);
-          const r1: number = AutoMovieGeometryMath.hypot(p1x - mx, p1y - my, p1z - mz);
-          const r2: number = AutoMovieGeometryMath.hypot(p2x - mx, p2y - my, p2z - mz);
-          if (reading.gap >= gap + Math.max(r0, r1, r2)) return;
-          const m01a: number = (w0a + w1a) * 0.5;
-          const m01b: number = (w0b + w1b) * 0.5;
-          const m01c: number = (w0c + w1c) * 0.5;
-          const m12a: number = (w1a + w2a) * 0.5;
-          const m12b: number = (w1b + w2b) * 0.5;
-          const m12c: number = (w1c + w2c) * 0.5;
-          const m20a: number = (w2a + w0a) * 0.5;
-          const m20b: number = (w2b + w0b) * 0.5;
-          const m20c: number = (w2c + w0c) * 0.5;
-          const next: number = depth + 1;
-          checkSubTriangle(w0a, w0b, w0c, m01a, m01b, m01c, m20a, m20b, m20c, next);
-          checkSubTriangle(m01a, m01b, m01c, w1a, w1b, w1c, m12a, m12b, m12c, next);
-          checkSubTriangle(m20a, m20b, m20c, m12a, m12b, m12c, w2a, w2b, w2c, next);
-          checkSubTriangle(
-            m01a,
-            m01b,
-            m01c,
-            m12a,
-            m12b,
-            m12c,
-            m20a,
-            m20b,
-            m20c,
-            next,
-            mx,
-            my,
-            mz,
-            reading,
-          );
-        };
-        checkSubTriangle(
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          middle[0],
-          middle[1],
-          middle[2],
-          prescreen,
-        );
-      }
+        if (known === undefined ? isBeyond(raw, bound) : known >= bound) return;
+        const m01a: number = (w0a + w1a) * 0.5;
+        const m01b: number = (w0b + w1b) * 0.5;
+        const m01c: number = (w0c + w1c) * 0.5;
+        const m12a: number = (w1a + w2a) * 0.5;
+        const m12b: number = (w1b + w2b) * 0.5;
+        const m12c: number = (w1c + w2c) * 0.5;
+        const m20a: number = (w2a + w0a) * 0.5;
+        const m20b: number = (w2b + w0b) * 0.5;
+        const m20c: number = (w2c + w0c) * 0.5;
+        const next: number = depth + 1;
+        checkSubTriangle(w0a, w0b, w0c, m01a, m01b, m01c, m20a, m20b, m20c, next);
+        checkSubTriangle(m01a, m01b, m01c, w1a, w1b, w1c, m12a, m12b, m12c, next);
+        checkSubTriangle(m20a, m20b, m20c, m12a, m12b, m12c, w2a, w2b, w2c, next);
+        checkSubTriangle(m01a, m01b, m01c, m12a, m12b, m12c, m20a, m20b, m20c, next, { at, raw });
+      };
+      checkSubTriangle(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, { at: middle, raw: first });
       if (!deepest) return;
       const { out, by, weights } = deepest;
       const w0: number = weights[0];
@@ -509,6 +324,16 @@ function heapPop(heap: number[]): number {
     heap[i] = last;
   }
   return top;
+}
+
+/** Whether a surface lies as far off as a bound. The side is asked for only where the way to it is as long. */
+function isBeyond(raw: IGarmentDistance.IProbe, bound: number): boolean {
+  return raw.distance >= bound && (raw.signedDistance >= 0 || raw.resolveGap() >= bound);
+}
+
+/** The place of a face by the weights of its corners. */
+function blend(a: GarmentPoint, b: GarmentPoint, c: GarmentPoint, u: number, v: number, w: number): GarmentPoint {
+  return [u * a[0] + v * b[0] + w * c[0], u * a[1] + v * b[1] + w * c[1], u * a[2] + v * b[2] + w * c[2]];
 }
 
 function span(a: GarmentPoint, b: GarmentPoint): number {
