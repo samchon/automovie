@@ -4,6 +4,7 @@ import * as THREE from "three";
 
 import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import { describeHumanGarmentCoverage } from "./describeHumanGarmentCoverage";
+import { prepareHumanWearerBinding } from "./prepareHumanWearerBinding";
 
 /**
  * Keep the measured layers attached to their wearer through every inspection.
@@ -15,15 +16,13 @@ export function prepareHumanOutfitInspection(
   { scene, root, instance, prepared, camera }: IHumanCaptureFigure,
   names: readonly string[],
   attachments?: ReadonlyMap<THREE.Mesh, THREE.Object3D | null>,
+  checkWearer: () => void = prepareHumanWearerBinding(prepared, instance).check,
 ): {
   cover(report: IAutoMovieGarmentStretchFit.IReport | void, pose: string): void;
   check(): void;
   dispose(): void;
 } {
   const model: THREE.Object3D = instance.model.object;
-  const body: THREE.Object3D | undefined = instance.model.parts.get("body");
-  const shape: number = instance.shapeRevision;
-  const { revision, bodyMesh } = prepared;
   const layers = names.map((name: string) => {
     const meshes: THREE.Object3D[] = model.children.filter((child) => child.name === name);
     const mesh: THREE.Object3D | undefined = meshes[0];
@@ -34,24 +33,27 @@ export function prepareHumanOutfitInspection(
     const index: THREE.BufferAttribute | null = geometry.index;
     if (!(position instanceof THREE.BufferAttribute) || !position.count || !index?.count)
       throw new Error(`Missing triangles for ${name}.`);
-    return { name, mesh, geometry, position, index, version: position.version, triangles: index.version };
+    return {
+      name, mesh, geometry, position, index, places: position.array, rows: index.array,
+      version: position.version, triangles: index.version,
+    };
   });
   const required = AutoMovieArchetypeUnderwear.COVERAGE.regions;
   const bounds: THREE.Sphere = new THREE.Sphere();
   let shown: string | undefined;
   function verify(view: THREE.Camera): void {
-    if (shown === undefined || instance.disposed || instance.shapeRevision !== shape ||
-        prepared.revision !== revision || prepared.bodyMesh !== bodyMesh ||
-        model.parent !== root || root.parent !== scene || !model.visible ||
-        !body || body !== instance.model.parts.get("body") || !body.matrixWorld.equals(model.matrixWorld))
+    checkWearer();
+    if (shown === undefined || model.parent !== root || root.parent !== scene || !model.visible)
       throw new Error("The wearer no longer matches the fitted pose.");
-    for (const { name, mesh, geometry, index, position, version, triangles } of layers) {
-      if (mesh.parent !== model || mesh.name !== name || !mesh.visible ||
-          !mesh.layers.test(view.layers) || !mesh.matrixWorld.equals(model.matrixWorld) ||
-          mesh.geometry !== geometry || geometry.getAttribute("position") !== position ||
-          position.version !== version || geometry.index !== index || index.version !== triangles ||
-          geometry.drawRange.start !== 0 || geometry.drawRange.count < index.count)
-        throw new Error(`Missing or changed layer ${name}.`);
+    for (const { name, mesh, geometry, index, position, places, rows, version, triangles } of layers) {
+      // The version alone cannot identify an attribute's backing array.
+      const bound: boolean = mesh.parent === model && mesh.name === name && mesh.visible &&
+          mesh.layers.test(view.layers) && mesh.matrixWorld.equals(model.matrixWorld) &&
+          mesh.geometry === geometry && geometry.getAttribute("position") === position &&
+          position.array === places && position.version === version &&
+          geometry.index === index && index.array === rows && index.version === triangles &&
+          geometry.drawRange.start === 0 && geometry.drawRange.count >= index.count;
+      if (!bound) throw new Error(`Missing or changed layer ${name}.`);
       const original: unknown = mesh.material;
       if (!(original instanceof THREE.Material) || !original.visible)
         throw new Error(`Hidden surface for ${name}.`);

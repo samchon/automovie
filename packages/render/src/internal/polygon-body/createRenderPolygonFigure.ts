@@ -24,8 +24,9 @@ const COMPRESSION: string = "compression" satisfies keyof IAutoMovieRenderFigure
 
 /**
  * Build the drawing once from the evaluator's neutral pose or the measured
- * bind. The latter keeps the modules in model axes until `bindBody` puts
- * them and the face on the rig's rest frames in a single sweep.
+ * bind. Anatomical modules open in model axes. Each extra surface opens
+ * on its declared frame, including the orientation of its parent.
+ * `bindBody` puts both and the face on the rig's rest frames in one sweep.
  *
  * `place` applies an evaluated pose to the existing groups. First placement
  * builds the face, and each later call writes only the marks that changed. A
@@ -46,16 +47,25 @@ export function createRenderPolygonFigure(
   input: AutoMovieRenderHumanPolygon.ICreateFigureProps | AutoMovieRenderHumanPolygon.IBindFigureProps,
 ): AutoMovieRenderHumanPolygon.IFigure {
   const { partColors, profile } = input;
+  const attachments = "humanoid" in input ? input.humanoid.attachments : undefined;
   const rest: Pick<IAutoMovieRenderFigureSkeleton.IOutput, "bones" | "posed"> =
     "evaluate" in input ? input.evaluate({}) : {
       bones: [...input.bones],
-      posed: input.bones.map(({ bone, position: [x, y, z] }) => ({
-        bone,
-        position: { x, y, z },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-      })),
+      posed: [
+        ...input.bones.map(({ bone, position: [x, y, z] }) => ({
+          bone,
+          position: { x, y, z },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        })),
+        ...attachments?.map(({ bone, frame }) => ({ bone, ...frame })) ?? [],
+      ],
     };
+  const bind = "humanoid" in input ? attachments?.length ? {
+    bones: input.humanoid.bones,
+    joints: [...input.humanoid.joints, ...attachments.map(({ bone }) => ({ bone, carrier: bone }))],
+  } : input.humanoid : undefined;
   const drawing: IHumanPolygonDrawing = buildHumanPolygon(rest, {
+    ...(attachments && { attachments }),
     ...(partColors === undefined ? {} : { partColors }),
     ...(profile === undefined ? {} : { profile }),
   });
@@ -95,7 +105,7 @@ export function createRenderPolygonFigure(
       let free: readonly Vector3[] = [];
       const binding: IAutoMovieRenderBodyBinding = bindStagedBody({
         object, bones, doubles: helpers, parts,
-        ...("humanoid" in input ? { bind: input.humanoid } : {}),
+        ...(bind && { bind }),
         expressionTargets: [{
           names: new Set([...Object.keys(CARTOON_CHANNEL_UNITS), COMPRESSION]),
           setExpressionValue: (name: string, value: number): void => {

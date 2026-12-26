@@ -253,6 +253,41 @@ test("a required outfit checks original visibility under a scene override", asyn
   }
 });
 
+test.each(["position", "index", "draw range"] as const)(
+  "a required outfit rejects a changed %s before a repeated draw without refitting",
+  async (fault): Promise<void> => {
+    const f = fixture();
+    const matrix = f.build();
+    const { geometry } = f.bottom;
+    try {
+      await matrix.seek(0);
+      f.inspect({});
+      assert.ok(f.root.visible);
+      const position = geometry.getAttribute("position");
+      assert.ok(position instanceof THREE.BufferAttribute);
+      const index = geometry.index!;
+      const places = position.array;
+      const triangles = index.array;
+      const count = geometry.drawRange.count;
+      // Swapping the array does not advance the attribute's version.
+      if (fault === "position") position.array = new Float32Array(places.length);
+      else if (fault === "index") index.array = new Uint16Array(triangles.length);
+      else geometry.setDrawRange(0, Number.NaN);
+      assert.throws(() => f.inspect({}), /underwear\.boxerBriefs/u);
+      assert.ok(!f.root.visible);
+      position.array = places;
+      index.array = triangles;
+      geometry.setDrawRange(0, count);
+      await matrix.seek(0);
+      f.inspect({});
+      assert.ok(f.root.visible);
+      assert.equal(f.state.count, 1);
+    } finally {
+      f.dispose(matrix);
+    }
+  },
+);
+
 test("a required outfit checks both camera clips and the current rest shape on each draw", async (): Promise<void> => {
   const f = fixture();
   const matrix = f.build();

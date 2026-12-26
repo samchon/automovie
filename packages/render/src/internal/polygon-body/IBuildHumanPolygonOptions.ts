@@ -1,7 +1,10 @@
 import type { AutoMovieHumanModel } from "@automovie/human";
+import type { IAutoMovieHumanProducts } from "@automovie/interface";
 
 /** Optional colours and contact profile of a polygon drawing. */
 export interface IBuildHumanPolygonOptions {
+  /** Additional carrier-local surfaces at the same bind. */
+  readonly attachments?: readonly IAutoMovieHumanProducts.IPolygonAttachment[];
   /**
    * RGB hex overrides for matching emitted parts; omitted parts retain clay.
    */

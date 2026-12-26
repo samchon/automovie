@@ -9,8 +9,9 @@ import type {
 import { AutoMovieKinematicsRigAdmission, AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import { AutoMovieRenderHumanPolygon, type IAutoMovieRenderBodyBinding } from "../../index";
 
-import { Box3, Mesh, type Object3D, Quaternion, Vector3 } from "three";
+import { Box3, DoubleSide, FrontSide, Mesh, MeshStandardMaterial, type Object3D, Quaternion, Vector3 } from "three";
 
+import { readCollisionJointedBody } from "../../internal/collision-inspection/readCollisionJointedBody";
 import { readDrawFaults } from "../../internal/draw-faults/readDrawFaults";
 import { createHumanPolygonFixture } from "../../internal/test/human/createHumanPolygonFixture";
 import type { IAutoMovieRenderFigureBonePlacement } from "./IAutoMovieRenderFigureBonePlacement";
@@ -22,6 +23,178 @@ const person = {
 } as const;
 
 describe("AutoMovieRenderHumanPolygon playback", (): void => {
+  it("carries paired and nested polygon surfaces at their actual folded frames", () => {
+    const compiler = new AutoMovieCompiler();
+    const segment = {
+      sections: [0, 0.17].map((at) => ({ at, outline: [
+        { x: 0.024, y: 0 }, { x: 0, y: 0.022 }, { x: -0.012, y: 0 },
+      ] })),
+      turns: [{ id: "fold", direction: { x: 0, y: 1, z: 0 }, range: { least: -45, most: 70 } }],
+      frame: { position: { x: 0.1, y: 0, z: -0.08 }, rotation: { x: 0, y: 0.6, z: 0, w: 0.8 } },
+    };
+    const subject = { ...person, branches: [
+      { ...segment, anchor: "port", id: "child", pair: "other" },
+      { ...segment, anchor: "head", id: "crest", decorative: true },
+      { ...segment, anchor: "chest", id: "port", pair: "starboard",
+        membrane: { corner: 0, edge: [{ x: 0.16, y: 0 }, { x: 0.07, y: 0 }] } },
+    ] };
+    try {
+      compiler.replace([subject]);
+      const body = compiler.model.product(subject, { type: "rig" }).value;
+      const bones = compiler.model.product(subject, { type: "polygonBind" }).value;
+      const humanoid = compiler.model.product(subject, { type: "humanoid" }).value;
+      assert.ok(body && bones && humanoid);
+      const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: body });
+      assert.ok(admitted.success);
+      const rig = admitted.value;
+      const ids = rig.links.filter(({ id }) => id.startsWith("branch/")).map(({ id }) => id);
+      assert.equal(ids.length, 5);
+      const figure = AutoMovieRenderHumanPolygon.createFigure({ bones, humanoid, profile: body });
+      let released = 0;
+      try {
+        const binding = figure.bindBody({ rig });
+        assert.deepEqual(binding.bare, []);
+        assert.deepEqual(readDrawFaults(figure.object), []);
+        const { parts } = figure.drawing;
+        for (const link of body.links) {
+          if (!ids.includes(link.id)) continue;
+          for (const solid of link.solids) {
+            const piece = parts.get(solid.id);
+            assert.ok(piece && solid.kind === "mesh", solid.id);
+            assert.deepEqual(piece.geometry.getAttribute("position").array, Float32Array.from(solid.positions));
+            assert.deepEqual(Array.from(piece.geometry.index!.array), Array.from(solid.indices));
+            piece.geometry.addEventListener("dispose", () => { ++released; });
+          }
+        }
+        const shell = parts.get("branch/port")!;
+        const sheet = parts.get("branch/port/sheet")!;
+        const crest = parts.get("branch/crest")!;
+        assert.ok(crest && sheet && shell);
+        const contacts = readCollisionJointedBody(figure.object)!;
+        assert.ok(contacts.parts.includes(shell) && contacts.parts.includes(sheet) && !contacts.parts.includes(crest));
+        assert.ok(contacts.exclusions.some((pair) => pair.includes(shell) && pair.includes(sheet)));
+        assert.equal(sheet.parent, shell.parent);
+        figure.drawing.setPartColors({ "branch/port": 0x378245, "branch/port/sheet": 0x378245 });
+        assert.ok(sheet.material instanceof MeshStandardMaterial && shell.material instanceof MeshStandardMaterial);
+        assert.equal(sheet.material.side, DoubleSide);
+        assert.equal(shell.material.side, FrontSide);
+        figure.drawing.setPartColors();
+        assert.ok(sheet.material instanceof MeshStandardMaterial);
+        assert.equal(sheet.material.side, DoubleSide);
+        for (const phase of [0, 1, 0]) {
+          const values = Float64Array.from(rig.coordinates, ({ of, rest }) =>
+            phase && of === "branch/port" ? 35 : phase && of === "branch/child" ? -18 : rest);
+          const swept = AutoMovieKinematicsTreeSweep.sweep({
+            rig, want: {}, pose: {
+              body: 0, values, velocity: null, rates: null, root: {
+                position: { x: phase, y: 0.9, z: -phase },
+                rotation: { x: 0, y: phase, z: 0, w: 1 - phase },
+              },
+            },
+          });
+          assert.ok(swept.success);
+          const { frames } = swept.value;
+          binding.write(sample([...frames], [...values]));
+          figure.object.updateMatrixWorld(true);
+          for (const id of ids) {
+            const group = figure.drawing.bones.get(id)!;
+            const offset = 7 * rig.links.findIndex((one) => one.id === id);
+            const position = new Vector3().fromArray(frames, offset);
+            const rotation = new Quaternion().fromArray(frames, offset + 3);
+            assert.equal(parts.get(id)?.parent, group);
+            // Same binary64 metre and unit rotation bounds as the original rigid groups.
+            assert.ok(group.getWorldPosition(new Vector3()).distanceTo(position) <= 1e-12, id);
+            assert.ok(Math.abs(1 - Math.abs(group.getWorldQuaternion(new Quaternion()).dot(rotation))) <= 1e-12, id);
+          }
+        }
+        figure.bindBody({ rig: simpleRig() });
+        assert.ok(readDrawFaults(figure.object).some(
+          ({ code, about }) => code === "carrier-unbound" && about === "branch/child",
+        ));
+        figure.bindBody({ rig });
+        assert.deepEqual(readDrawFaults(figure.object), []);
+      } finally {
+        figure.dispose();
+      }
+      assert.equal(released, 6);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  it.each([0.125, 2])("places a rigid sheet and dial on an unrelated pivot at scale %s", (scale) => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      const bones = compiler.model.product(person, { type: "polygonBind" }).value;
+      const anatomy = compiler.model.product(person, { type: "humanoid" }).value;
+      assert.ok(bones && anatomy);
+      const position = { x: 0, y: 0, z: scale };
+      const origin = { x: 0, y: 0, z: 0 };
+      const identity = { ...origin, w: 1 };
+      const rotation = { ...origin, z: 1, w: 0 };
+      const unit = { x: 1, y: 1, z: 1 };
+      const pivot = "holder.2";
+      const surfaces = ["dial.7", "sheet/fastener"].map((id, i) => ({
+        id, closed: false, positions: [scale, 0, i, 0, scale, i, 0, 0, i], indices: [0, 1, 2],
+      }));
+      const profile = {
+        type: "rig", id: "table",
+        links: [
+          { id: "base", mass: null, solids: [] },
+          { id: pivot, mass: null, solids: surfaces.map(({ id, positions, indices, closed }) => ({
+            id, closed, kind: "mesh" as const, material: "brass", positions: Float64Array.from(positions),
+            indices: Uint32Array.from(indices), transform: { rotation: identity, position: origin },
+          })) },
+        ],
+        materials: [{ id: "brass" }],
+        joints: [{
+          id: pivot, parent: "base", child: pivot, frame: { position, rotation },
+          motion: { type: "axes", axes: [{
+            id: "advance", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0,
+          }] },
+        }],
+      } as const;
+      const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: profile });
+      assert.ok(admitted.success);
+      const figure = AutoMovieRenderHumanPolygon.createFigure({
+        bones, profile,
+        humanoid: {
+          bones: [
+            { bone: "base", parent: null, rest: { translation: origin, rotation: identity, scale: unit } },
+            { bone: pivot, parent: "base", rest: { translation: position, rotation, scale: unit } },
+          ],
+          joints: anatomy.joints.map((joint) => ({ ...joint, carrier: "base" })),
+          attachments: [{ bone: pivot, frame: { position, rotation }, decorative: false, surfaces }],
+        },
+      });
+      try {
+        const binding = figure.bindBody({ rig: admitted.value });
+        assert.deepEqual(binding.bare, []);
+        assert.deepEqual(readDrawFaults(figure.object), []);
+        const held = surfaces.map(({ id }) => figure.drawing.parts.get(id)!);
+        const contacts = readCollisionJointedBody(figure.object)!;
+        assert.ok(contacts.exclusions.some((pair) => held.every((part) => pair.includes(part))));
+        for (const step of [1, 0, 1, 1, 0]) {
+          binding.write(sample([
+            0, 0, 0, 0, 0, 0, 1,
+            0, 0, scale, 0, 0, 1 - step, step,
+          ], [180 * step]));
+          figure.object.updateMatrixWorld(true);
+          for (const [i, mesh] of held.entries()) {
+            const vertex = mesh.getVertexPosition(0, new Vector3()).applyMatrix4(mesh.matrixWorld);
+            // A half turn around +Z reverses the first local X coordinate.
+            assert.ok(vertex.distanceTo(new Vector3(step ? scale : -scale, 0, scale + i)) <= 1e-12);
+            assert.equal(mesh, figure.drawing.parts.get(surfaces[i]!.id));
+          }
+        }
+      } finally {
+        figure.dispose();
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+
   it("places the polygon joints at rig rest before the first write and after a change of root", (): void => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {

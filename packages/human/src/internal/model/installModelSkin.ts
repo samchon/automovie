@@ -21,6 +21,7 @@ import { dressHumanSkin } from "../appearance-model/dressHumanSkin";
 import { bindFigureBranches } from "../figure-rig/bindFigureBranches";
 import { extendFigureRig } from "../figure-rig/extendFigureRig";
 import { figureBranchObstacles } from "../figure-rig/figureBranchObstacles";
+import { placeFigureBranches } from "../figure-rig/placeFigureBranches";
 import { HUMAN_GARMENT_PAIRS } from "../garment-wearer/HUMAN_GARMENT_PAIRS";
 import { garmentWearerOwners } from "../garment-wearer/garmentWearerOwners";
 import { poseGarmentWearer } from "../garment-wearer/poseGarmentWearer";
@@ -266,7 +267,7 @@ export function installModelSkin(
       if (input.branches?.length) {
         const anchors = new Map(rig.skeleton.bones.map(({ bone }) => [bone, frames[bone]!]));
         const extension = extendFigureRig({ type: "rig", id: input.identity, links: [] }, input.branches, undefined, anchors.keys());
-        const pieces = new Map(bindFigureBranches(extension, anchors).map((piece) => [piece.name, piece.positions]));
+        const pieces = new Map(bindFigureBranches(placeFigureBranches(extension, anchors)).map((piece) => [piece.name, piece.positions]));
         obstacles = figureBranchObstacles(extension.rig.links, (part) => pieces.get(part)!);
       }
       const neutral: IRegisteredWearer["neutral"] = {

@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryMeshCrossingQuery as Crossing } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentStretchFit,
   IAutoMovieHumanAppearance,
@@ -45,6 +46,7 @@ import type { IHumanUnderwearMount } from "./IHumanUnderwearMount";
 import { buildHumanDressedMatrix } from "./buildHumanDressedMatrix";
 import { buildHumanUnderwearMatrix } from "./buildHumanUnderwearMatrix";
 import { describeHumanGarmentCoverage } from "./describeHumanGarmentCoverage";
+import { mountHumanDressingFit } from "./mountHumanDressingFit";
 import { prepareHumanUnderwearMount } from "./prepareHumanUnderwearMount";
 
 const CHOICE = { bottom: "boxerBriefs", top: "bra", color: "#124155" } as const;
@@ -146,6 +148,55 @@ function surfaces(instance: IAutoMovieRenderModelInstance): THREE.Mesh[] {
     (child: THREE.Object3D): child is THREE.Mesh =>
       child instanceof THREE.Mesh && child.userData.automovieMorphRegion === true,
   )];
+}
+
+/** Compare failed drawn poses to the measured skin without updating the fit again. */
+function failedPose(
+  skin: IAutoMovieHumanPreparedSkin, instance: IAutoMovieRenderModelInstance, pose: string,
+): string {
+  const rest = skin.bodyMesh.positions;
+  const seen = new Uint8Array(rest.length / 3);
+  const xyz = new THREE.Vector3();
+  let changed = 0;
+  let rounded = 0;
+  let largest = 0;
+  let first: { row: number; axis: number; rest: number; draw: number } | undefined;
+  for (const mesh of surfaces(instance)) {
+    const source: Int32Array | undefined = mesh.geometry.userData.automovieSourceVertices;
+    for (let i = 0; i < mesh.geometry.getAttribute("position").count; ++i) {
+      const row = source?.[i] ?? i;
+      if (seen[row]) continue;
+      seen[row] = 1;
+      mesh.getVertexPosition(i, xyz);
+      for (let axis = 0; axis < 3; ++axis) {
+        const draw = xyz.getComponent(axis);
+        const expected = rest[3 * row + axis]!;
+        if (draw === expected) continue;
+        ++changed;
+        if (Math.fround(draw) !== Math.fround(expected)) ++rounded;
+        first ??= { row, axis, rest: expected, draw };
+        largest = Math.max(largest, Math.abs(draw - expected));
+      }
+    }
+  }
+  return JSON.stringify({ pose, changed, rounded, largest, first });
+}
+
+/** Independent triangle-pair witness on the submitted draw, distinct from edge counts. */
+function drawCrossings(model: THREE.Object3D): string {
+  return JSON.stringify(PIECES.map((name) => {
+    const layer = model.getObjectByName(name);
+    assert.ok(layer instanceof THREE.Mesh);
+    const positions: Float32Array = layer.geometry.getAttribute("position").array;
+    const indices: number[] = Array.from(layer.geometry.index!.array);
+    const { crossings } = Crossing.prepareSelf({ positions, indices, uvs: null, normals: null, skin: null })(positions);
+    const pair = crossings.find(({ coplanar }) => !coplanar);
+    const corners = (triangle: number) => indices.slice(3 * triangle, 3 * triangle + 3)
+      .map((row) => [row, ...positions.subarray(3 * row, 3 * row + 3)]);
+    return { name, pairs: crossings.length, pair,
+      ...(pair && { vertices: [corners(pair.triangle), corners(pair.other)] }),
+    };
+  }));
 }
 
 function colors(mesh: THREE.Object3D | undefined): THREE.BufferAttribute {
@@ -424,7 +475,8 @@ describe("averageWoman sports set", (): void => {
 
     function shown(): void {
       const report: IAutoMovieGarmentStretchFit.IReport = mount.update();
-      assert.ok(report.success, describeHumanGarmentCoverage(report));
+      assert.ok(report.success, report.success ? undefined :
+        describeHumanGarmentCoverage(report) + " " + failedPose(wearer, instance, "rest"));
       assert.ok(top.visible && bottom.visible);
     }
 
@@ -553,7 +605,8 @@ describe("averageWoman sports set", (): void => {
         await matrix.seek(0);
         assert.equal(root.visible, true);
         assert.ok(shells.every(({ visible }) => visible));
-        assert.equal(told.mock.calls.length, 1);
+        assert.equal(told.mock.calls.length, 1, told.mock.calls.length === 1 ? undefined :
+          told.mock.calls.map((call) => call.join(" ")).join("\n") + " " + failedPose(wearer, instance, "neutral"));
         assert.match(told.mock.calls[0]!.join(" "), /lashes.*Stale lash skin generation/u);
         record.stale = undefined;
         record.drop = "underwear.boxerBriefs";
@@ -683,6 +736,8 @@ describe("averageWoman sports set", (): void => {
         const subject: IHumanCaptureFigure = createHumanCaptureTubeFigure(wearer);
         const { root, instance: { model: { object } } }: IHumanCaptureFigure = subject;
         model = object;
+        let latest: IAutoMovieGarmentStretchFit.IReport | undefined;
+        const failures: string[] = [];
         matrix = buildHumanUnderwearMatrix(subject, garmentShots(subject, ["neutral", "seated", "hip-abduction"]), (
           prepared: IAutoMovieHumanPreparedSkin,
           current: IAutoMovieRenderModelInstance,
@@ -694,11 +749,23 @@ describe("averageWoman sports set", (): void => {
             // The mount also draws a pose that it does not cover. No pose here may be one.
             update: (): void => {
               const report: ReturnType<typeof update> = update();
+              latest = report;
               assert.ok(report.success, describeHumanGarmentCoverage(report));
             },
           };
         }, RECOLORED, { mannequin: true });
-        const show = (name: string): Promise<void> => matrix!.seek(timeOf(matrix!, `${name} | body | front`));
+        // A non-required inspection logs a failed placement. Assert it outside the callback too.
+        const show = async (name: string): Promise<void> => {
+          latest = undefined;
+          await matrix!.seek(timeOf(matrix!, `${name} | body | front`));
+          assert.ok(latest, `Missing fit for ${name}`);
+          check(latest, name);
+        };
+        function check(report: IAutoMovieGarmentStretchFit.IReport, name: string): void {
+          if (!report.success)
+            failures.push([describeHumanGarmentCoverage(report), failedPose(wearer, subject.instance, name),
+              drawCrossings(object)].join(" "));
+        }
         await show("neutral");
         const shorts: THREE.Object3D | undefined = model.getObjectByName("underwear.boxerBriefs");
         assert.ok(shorts instanceof THREE.Mesh && shorts.material instanceof THREE.MeshStandardMaterial);
@@ -722,11 +789,12 @@ describe("averageWoman sports set", (): void => {
         for (const name of ["seated", "hip-abduction"]) {
           const previous: Float32Array = new Float32Array(positions.array);
           await show(name);
-          assert.ok(root.visible && shorts.visible);
+          assert.ok(root.visible && shorts.visible, failures.join("\n"));
           assert.ok(previous.some((value: number, i: number): boolean => Math.abs(value - positions.array[i]!) > 0.01));
         }
         await show("neutral");
         assert.deepEqual(positions.array, rest);
+        assert.deepEqual(failures, []);
       } finally {
         matrix?.dispose();
       }
@@ -755,22 +823,29 @@ function refuse(
   }
 }
 
-it("requires each physical attachment before fitting even when the body is present", () => {
-  const skin = AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, {
+function withFin(): IAutoMovieHumanPreparedSkin {
+  return AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, {
     contact: false,
     branches: [{
       id: "fin", anchor: "chest",
+      turns: [{ id: "fold", direction: { x: 0, y: 1, z: 0 }, range: { least: -45, most: 80 } }],
       frame: { position: { x: 0, y: 0, z: -0.12 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       sections: [0, 0.1].map((at) => ({ at, outline: [
         { x: 0.02, y: 0 }, { x: 0, y: 0.02 }, { x: -0.02, y: 0 },
       ] })),
     }],
   }));
+}
+
+it("requires each physical attachment before fitting even when the body is present", () => {
+  const skin = withFin();
   const template = AutoMovieRenderPreparedModel.prepare({
     ...skin.model, parts: skin.model.parts.filter(({ id }) => id !== "branch/fin"),
   });
   const instance = template.instantiate();
   try {
+    assert.throws(() => mountHumanDressingFit(skin, instance,
+      () => assert.fail("Cannot fit before the attachment is present.")), /branch\/fin/u);
     assert.throws(() => prepareHumanUnderwearMount(skin, instance, CHOICE), /branch\/fin/u);
     assert.equal(instance.model.object.getObjectByName("underwear.bra"), undefined);
   } finally {
@@ -778,6 +853,200 @@ it("requires each physical attachment before fitting even when the body is prese
     template.dispose();
   }
 });
+
+it("passes each posed source and obstacle to one fit and reveals only the approved draw buffers", () => {
+  const skin = withFin();
+  const template = AutoMovieRenderPreparedModel.prepare(skin.model);
+  const instance = template.instantiate();
+  const { object, parts } = instance.model;
+  const material = new THREE.MeshBasicMaterial();
+  let shift = 0;
+  class SeamCopy extends THREE.SkinnedMesh {
+    override getVertexPosition(_index: number, point: THREE.Vector3): THREE.Vector3 {
+      assert.ok(this.parent instanceof THREE.SkinnedMesh);
+      this.parent.getVertexPosition(0, point);
+      point.x += shift;
+      return point;
+    }
+  }
+  const copy = new SeamCopy(new THREE.BufferGeometry(), material);
+  let mount: IHumanUnderwearMount | undefined;
+  try {
+    const body = parts.get("body");
+    const fin = parts.get("branch/fin");
+    assert.ok(body instanceof THREE.SkinnedMesh && fin instanceof THREE.SkinnedMesh);
+    const pieces = surfaces(instance);
+    const source = body.geometry.userData.automovieSourceVertices;
+    copy.userData.automovieMorphRegion = true;
+    copy.geometry.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0], 3));
+    copy.geometry.userData.automovieSourceVertices = new Int32Array([source?.[0] ?? 0]);
+    body.add(copy);
+    const layers = [CHOICE.top, CHOICE.bottom].map((name) => ({
+      name, color: { r: 0, g: 0, b: 0, a: 1, hex: null },
+      positions: new Float64Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), indices: [0, 1, 2],
+    }));
+    const covered = {
+      success: true, regions: ["chest", "pelvis"].map((name) => ({
+        name, success: true, required: 1, uncovered: 0, unresolved: 0, reason: null,
+      })),
+    };
+    const failed = {
+      success: false, findings: ["A panel is overstretched."],
+      regions: [covered.regions[0]!, { ...covered.regions[1]!, success: false, uncovered: 0.1 }],
+    };
+    let report: IAutoMovieGarmentStretchFit.IReport = covered;
+    const poses: Float64Array[] = [];
+    const fins: Float64Array[] = [];
+    let requests = 0;
+    const meshes: THREE.Mesh[] = [];
+    mount = mountHumanDressingFit(skin, instance, () => {
+      ++requests;
+      return {
+        layers,
+        update(posed, draws, contacts, obstacles) {
+          assert.equal(contacts, false);
+          assert.deepEqual([...obstacles!.keys()], ["branch/fin"]);
+          const rows = new Float64Array(skin.coordinates.length);
+          const point = new THREE.Vector3();
+          for (const part of pieces) {
+            const mapping = part.geometry.userData.automovieSourceVertices;
+            for (let i = 0; i < part.geometry.getAttribute("position").count; ++i)
+              part.getVertexPosition(i, point).toArray(rows, 3 * (mapping?.[i] ?? i));
+          }
+          poses.push(Float64Array.from(posed));
+          assert.deepEqual(poses.at(-1), rows);
+          const expected = new Float64Array(fin.geometry.getAttribute("position").count * 3);
+          for (let i = 0; i < expected.length; i += 3)
+            fin.getVertexPosition(i / 3, point).toArray(expected, i);
+          fins.push(Float64Array.from(obstacles!.get("branch/fin")!));
+          assert.deepEqual(fins.at(-1), expected);
+          assert.equal(draws.length, meshes.length);
+          for (const [i, mesh] of meshes.entries()) {
+            assert.equal(mesh.visible, false);
+            assert.equal(draws[i], mesh.geometry.getAttribute("position").array);
+            draws[i]![2] = poses.length;
+          }
+          return report;
+        },
+      };
+    }, undefined, true);
+    for (const name of PIECES) {
+      const mesh = object.getObjectByName(name);
+      assert.ok(mesh instanceof THREE.Mesh && !mesh.visible);
+      meshes.push(mesh);
+    }
+    const fold = (value: number): void => {
+      assert.deepEqual(instance.applyPose({ root: null, values: [
+        { coordinate: { of: "branch/fin", axis: "fold" }, value },
+      ] }), []);
+      object.updateMatrixWorld(true);
+    };
+    const shown = (): void => {
+      assert.equal(mount!.update(), covered);
+      for (const mesh of meshes) {
+        assert.ok(mesh.visible);
+        assert.equal(mesh.geometry.getAttribute("position").getZ(0), poses.length);
+      }
+    };
+    const hidden = (): void => assert.ok(meshes.every((mesh) => !mesh.visible));
+    fold(0);
+    shown();
+    shift = 0.001;
+    assert.throws(() => mount!.update(), /Divergent garment skin copies/u);
+    hidden();
+    for (shift of [Number.NaN, Infinity, -Infinity, Number.MAX_VALUE]) {
+      assert.throws(() => mount!.update(), /outside the draw range/u);
+      hidden();
+    }
+    shift = 0;
+    const triangles = meshes[1]!.geometry.index!;
+    triangles.setX(0, 1);
+    assert.throws(() => mount!.update(), /Changed garment triangle/u);
+    hidden();
+    triangles.setX(0, 0);
+    const geometry = meshes[1]!.geometry;
+    const previous = geometry.drawRange.count;
+    for (const count of [triangles.count - 1, Number.NaN]) {
+      geometry.setDrawRange(0, count);
+      assert.throws(() => mount!.update(), /Invalid garment draw binding/u);
+      hidden();
+    }
+    geometry.setDrawRange(0, previous);
+    assert.equal(poses.length, 1);
+    fold(45);
+    report = failed;
+    assert.throws(() => mount!.update(), (error: Error) =>
+      error.cause === failed && error.message.includes("overstretched") && error.message.includes("pelvis"));
+    hidden();
+    assert.deepEqual(poses[0], poses[1]);
+    assert.notDeepEqual(fins[0], fins[1]);
+    fold(0);
+    report = covered;
+    shown();
+    assert.deepEqual(poses[0], poses[2]);
+    assert.deepEqual(fins[0], fins[2]);
+    instance.applyShape({ positions: new Map([["body", skin.bodyMesh.positions]]) });
+    assert.throws(() => mount!.update(), /Changed garment rest shape/u);
+    hidden();
+    assert.equal(poses.length, 3);
+    assert.equal(requests, 1);
+  } finally {
+    mount?.dispose();
+    copy.removeFromParent();
+    copy.geometry.dispose();
+    material.dispose();
+    instance.dispose();
+    template.dispose();
+  }
+});
+
+it.each(["body", "branch/fin"] as const)(
+  "rejects a detached %s even in an identical parent frame and recovers on return",
+  (id) => {
+    const skin = withFin();
+    const template = AutoMovieRenderPreparedModel.prepare(skin.model);
+    const instance = template.instantiate();
+    const other = new THREE.Group();
+    let mount: IHumanUnderwearMount | undefined;
+    let updates = 0;
+    try {
+      const part = instance.model.parts.get(id)!;
+      const parent = part.parent!;
+      mount = mountHumanDressingFit(skin, instance, () => ({
+        layers: [{
+          name: CHOICE.bottom, color: { r: 0, g: 0, b: 0, a: 1, hex: null },
+          positions: new Float64Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), indices: [0, 1, 2],
+        }],
+        update() {
+          ++updates;
+          return { success: true, regions: [] };
+        },
+      }));
+      const mesh = instance.model.object.getObjectByName("underwear.boxerBriefs")!;
+      instance.model.object.updateMatrixWorld(true);
+      mount.update();
+      assert.ok(mesh.visible);
+      other.add(part);
+      try {
+        other.updateMatrixWorld(true);
+        assert.ok(part.matrixWorld.equals(instance.model.object.matrixWorld));
+        assert.throws(() => mount!.update(), /garment (?:obstacle|skin|wearer)/iu);
+        assert.ok(!mesh.visible);
+        assert.equal(updates, 1);
+      } finally {
+        parent.add(part);
+      }
+      instance.model.object.updateMatrixWorld(true);
+      mount.update();
+      assert.ok(mesh.visible);
+      assert.equal(updates, 2);
+    } finally {
+      mount?.dispose();
+      instance.dispose();
+      template.dispose();
+    }
+  },
+);
 
 it("draws nothing on a body whose pelvis is open", (): void => {
   refuse(bindHumanTube(false).skin, CHOICE,

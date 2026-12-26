@@ -9,12 +9,15 @@ import {
 import type {
   IAutoMovieHumanBranch,
   IAutoMovieHumanInput,
+  IAutoMovieHumanProducts,
   IAutoMovieRig,
   IAutoMovieRigSolidMesh,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 
+import { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
+import { AutoMovieHumanModel } from "../../model/AutoMovieHumanModel";
 import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { garmentWearer } from "../garment-wearer/garmentWearer";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
@@ -62,6 +65,363 @@ const fins: readonly IAutoMovieHumanBranch[] = [
   { ...tip, anchor: "finL", id: "lastL", pair: "lastR" },
   { ...tail, anchor: "leftUpperArm", id: "finL", pair: "finR" },
 ];
+
+test("polygon carriers and modules retain their parent frames and every surface after a branch edit", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const base = { type: "human", id: "modules", parameters: HUMAN_TEST_PEOPLE.smallMan.params } as const;
+    const person = { ...base, branches: [tip, wing, { ...horn, decorative: true }, tail] };
+    const rig = rigOf(compiler, person);
+    const prior = compiler.model.product(base, { type: "humanoid" });
+    const bind = compiler.model.product(person, { type: "humanoid" });
+    const drawing = compiler.model.product(person, { type: "polygon" });
+    const modules = compiler.model.product(person, { type: "polygonModules" });
+    assert.ok(prior.success && bind.success && drawing.success && modules.success);
+    assert.deepEqual(bind.value.joints, prior.value.joints);
+    assert.deepEqual(bind.value.bones.slice(0, prior.value.bones.length), prior.value.bones);
+    const added = bind.value.bones.slice(prior.value.bones.length);
+    const joints = rig.joints!.filter(({ child }) => child.startsWith("branch/"));
+    assert.deepEqual(added.map(({ bone }) => bone), joints.map(({ child }) => child));
+    for (const [index, joint] of joints.entries()) {
+      const bone = added[index]!;
+      assert.equal(bone.parent, joint.parent);
+      assert.deepEqual(bone.rest.translation, joint.frame.position);
+      assert.deepEqual(bone.rest.rotation, joint.frame.rotation);
+      assert.deepEqual(bone.rest.scale, { x: 1, y: 1, z: 1 });
+    }
+    const missing = compiler.model.product({ ...person, branches: [tip, wing] }, { type: "humanoid" });
+    assert.ok(missing.success);
+    assert.deepEqual(missing.value.bones.slice(prior.value.bones.length).map(({ bone }) => bone),
+      ["branch/port", "branch/starboard"]);
+    assert.ok(missing.warnings?.some(({ segments }) => segments.includes("anchor")));
+    assert.deepEqual(compiler.model.product(base, { type: "humanoid" }), prior);
+    const pieces = drawing.value.parts.filter(({ id }) => id.startsWith("branch/"));
+    assert.equal(pieces.length, 7);
+    for (const { id, geometry } of pieces) {
+      const part: IAutoMovieHumanProducts.IPolygonModule | undefined = modules.value.find(({ bone }) => bone === id);
+      assert.ok(part && geometry.type === "mesh", id);
+      assert.equal(part.carrier, id.split("/sheet")[0]);
+      assert.deepEqual(part.positions, Array.from(geometry.mesh.positions));
+      assert.deepEqual(part.indices, Array.from(geometry.mesh.indices!));
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("polygon contacts link a membrane to its carrier and adjacent parent alone", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const person = {
+      type: "human", id: "contact", parameters: HUMAN_TEST_PEOPLE.averageMan.params,
+      branches: [{ ...wing, id: "port.1" }],
+    } as const;
+    const rig = rigOf(compiler, person);
+    const ids = ["branch/port.1", "branch/port.1/sheet", "branch/starboard", "chest", "leftHand"];
+    const result = AutoMovieHumanModel.polygonContacts(rig, ids);
+    assert.ok(result.success);
+    const joined = (a: number, b: number) => result.value.exclusions.some(
+      ([first, second]) => first === ids[a] && second === ids[b],
+    );
+    assert.ok(joined(0, 1) && joined(0, 3) && joined(1, 3) && joined(2, 3));
+    assert.ok(!joined(0, 2) && !joined(1, 2) && !joined(1, 4));
+  } finally {
+    compiler.close();
+  }
+});
+
+test.each([0.125, 8])("an intervening mesh keeps the two remote links eligible at scale %s", (scale) => {
+  const joint = (parent: string, child: string) => ({
+    id: child, parent, child, frame: { ...root, position: { x: scale, y: 0, z: 0 } },
+    motion: { type: "axes" as const, axes: [] },
+  });
+  const end = (id: string) => ({
+    id, mass: null,
+    solids: [{ id: `${id}/${id}.0`, kind: "sphere" as const, radius: scale / 16, transform: root, material: "support" }],
+  });
+  const middle: IAutoMovieRigSolidMesh = {
+    id: "panel.4", kind: "mesh", transform: root, material: "sheet", closed: false,
+    positions: Float64Array.of(0, 0, 0, 0, scale, 0, 0, 0, scale), indices: Uint32Array.of(0, 1, 2),
+  };
+  const links = [end("axle"), { id: "hub", mass: null, solids: [middle] }, end("pad")];
+  const joints = [joint("axle", "hub"), joint("hub", "pad")];
+  for (const ids of [["axle", "pad", "panel.4"], ["panel.4", "pad", "axle"]]) {
+    const result = AutoMovieHumanModel.polygonContacts({ links, joints }, ids);
+    assert.ok(result.success);
+    assert.equal(result.value.exclusions.length, 2, JSON.stringify(result.value.exclusions));
+    for (const end of ["axle", "pad"])
+      assert.ok(result.value.exclusions.some((pair) => pair.includes(end) && pair.includes("panel.4")));
+  }
+});
+
+test("attachment positions follow an edit without requiring static modules or a skin", () => {
+  const executions: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe(event) {
+      if (event.type === "execute") executions.push(event.name);
+    },
+  });
+  const input = { type: "human", id: "rigged", parameters: HUMAN_TEST_PEOPLE.averageMan.params } as const;
+  const target = { target: "human", id: input.id } as const;
+  const read = () => {
+    const result = compiler.model.product(target, { type: "humanoid" });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return result.value;
+  };
+  try {
+    assert.ok(compiler.add(input).success);
+    const ordinary = read();
+    const fixed = { ...horn, id: "fixture.8", decorative: true };
+    const added = { ...input, branches: [tip, tail, fixed] };
+    assert.ok(compiler.update(added).success);
+    const first = read();
+    const saved = structuredClone(first);
+    assert.deepEqual(first.attachments?.map(({ bone }) => bone), ["branch/base", "branch/fixture.8", "branch/tip"]);
+    assert.deepEqual(read(), saved);
+    const moved = { ...tail, frame: { ...tail.frame, position: { x: 0.125, y: 0, z: -0.09 } } };
+    assert.ok(compiler.update({ ...added, branches: [moved, tip, fixed] }).success);
+    const second = read();
+    assert.deepEqual(read(), second);
+    assert.deepEqual(second.joints, ordinary.joints);
+    for (const { bone, frame, surfaces } of saved.attachments!) {
+      const changed = second.attachments!.find((part) => part.bone === bone)!;
+      assert.deepEqual(changed.surfaces, surfaces);
+      assert.deepEqual(changed.frame.rotation, frame.rotation);
+      const shift = V.subtract(changed.frame.position, frame.position);
+      // Both generations share the same local drawing and the same metre bound.
+      assert.ok(V.distance(shift, { ...origin, x: bone === "branch/fixture.8" ? 0 : 0.125 }) <= 1e-12);
+    }
+    assert.equal(executions.filter((name) => name === "human.polygonAttachments").length, 2);
+    assert.ok(compiler.update(added).success);
+    assert.deepEqual(read(), saved);
+    assert.deepEqual(first, saved);
+    assert.ok(compiler.update(input).success);
+    assert.deepEqual(read(), ordinary);
+    assert.deepEqual(executions.filter((name) => /skin|loft|attachedModules/iu.test(name)), []);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("polygon attachment reads reuse the drawing across requests and refresh only the changed declaration", () => {
+  const runs: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe(event) {
+      if (event.type === "execute") runs.push(event.name);
+    },
+  });
+  const input = { type: "human", id: "rigged", parameters: HUMAN_TEST_PEOPLE.averageMan.params } as const;
+  const target = { target: "human", id: input.id } as const;
+  try {
+    assert.ok(compiler.add(input).success);
+    const original = compiler.model.product(target, { type: "polygonModules" });
+    assert.ok(original.success);
+    const extension = () => runs.filter((name) => name === "human.polygonAttachments" || name === "human.attachedModules");
+    assert.deepEqual(extension(), []);
+    const modified = { ...input, branches: [tip, tail, { ...horn, id: "fixture.8", decorative: true }] };
+    assert.ok(compiler.update(modified).success);
+    const carriers = compiler.model.product(target, { type: "humanoid" });
+    assert.ok(carriers.success);
+    assert.deepEqual(extension(), ["human.polygonAttachments"]);
+    const copy = structuredClone(carriers.value);
+    const modules = compiler.model.product(target, { type: "polygonModules" });
+    assert.ok(modules.success);
+    assert.ok(compiler.model.product(target, { type: "polygon" }).success);
+    assert.deepEqual(compiler.model.product(target, { type: "polygonModules" }), modules);
+    assert.deepEqual(extension(), ["human.polygonAttachments", "human.attachedModules"]);
+    assert.deepEqual(modules.value.slice(0, original.value.length), original.value);
+    const moved = { ...modified, branches: [
+      { ...tail, frame: { ...tail.frame, position: { x: 0.125, y: 0, z: -0.09 } } }, tip, modified.branches[2]!,
+    ] };
+    assert.ok(compiler.update(moved).success);
+    const edited = compiler.model.product(target, { type: "polygonModules" });
+    assert.ok(edited.success);
+    assert.deepEqual(extension().slice(2), ["human.polygonAttachments", "human.attachedModules"]);
+    for (const { bone, positions } of modules.value) {
+      const changed: IAutoMovieHumanProducts.IPolygonModule = edited.value.find((part) => part.bone === bone)!;
+      if (bone === "branch/base" || bone === "branch/tip") {
+        // A shift in the model's X direction carries every descendant by the same metres.
+        for (const [i, value] of positions.entries())
+          assert.ok(Math.abs(changed.positions[i]! - value - (i % 3 === 0 ? 0.125 : 0)) <= 1e-12);
+      } else assert.deepEqual(changed.positions, positions);
+    }
+    assert.deepEqual(carriers.value, copy);
+    assert.ok(compiler.update(input).success);
+    assert.deepEqual(compiler.model.product(target, { type: "polygonModules" }), original);
+    assert.deepEqual(runs.filter((name) => /skin|loft/iu.test(name)), []);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("polygon contact ownership rejects a parent cycle before placing either link", () => {
+  let reads = 0;
+  const links = ["gear", "rack"].map((id) => ({
+    id, mass: null,
+    solids: [{ id: `${id}/${id}.0`, kind: "sphere" as const, radius: 1, transform: root, material: "steel" }],
+  }));
+  const joints = links.map(({ id }, i) => ({
+    id, child: id, parent: links[1 - i]!.id,
+    motion: { type: "axes" as const, axes: [] },
+    frame: { rotation: Q.identity(), position: {
+      get x(): number {
+        // One full parent path per link suffices even without sharing paths.
+        assert.ok(++reads <= links.length * links.length, "Repeated cyclic contact path");
+        return 1;
+      },
+      y: 0, z: 0,
+    } },
+  }));
+  const result = AutoMovieHumanModel.polygonContacts({ links, joints }, ["gear", "rack"]);
+  assert.ok(!result.success);
+  assert.equal(result.value, null);
+  assert.ok(result.errors.some(({ segments }) => segments.includes("joints")));
+  assert.equal(reads, 0);
+});
+
+test("polygon contact ownership reports both carriers of a dotted mesh without dropping the suffix", () => {
+  const mesh: IAutoMovieRigSolidMesh = {
+    id: "bracket.7", kind: "mesh", transform: root, material: "sheet", closed: false,
+    positions: Float64Array.of(0, 0, 0, 0, 1, 0, 0, 0, 1), indices: Uint32Array.of(0, 1, 2),
+  };
+  const links = ["frame", "slide"].map((id) => ({ id, mass: null, solids: [mesh] }));
+  const joint = { id: "move", parent: "frame", child: "slide", frame: root, motion: { type: "axes" as const, axes: [] } };
+  const result = AutoMovieHumanModel.polygonContacts({ links, joints: [joint] }, [mesh.id, "bracket"]);
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ value }) => value), ["bracket.7"]);
+  assert.match(result.errors[0]!.reason, /frame.*slide/u);
+  const valid = AutoMovieHumanModel.polygonContacts({ links: [links[0]!] }, ["bracket", mesh.id]);
+  assert.ok(valid.success);
+  assert.deepEqual(valid.value.exclusions, []);
+});
+
+test("restored wearer obstacles omit decoration and follow only the active revision of the branch", () => {
+  const shell = { ...wing, id: "rib.2", anchor: "leftToes", pair: "flange" };
+  const drawing = { ...horn, id: "pointer", anchor: shell.id, decorative: true };
+  const input = createHumanTubeConstruction(0.75, { contact: false, branches: [drawing, shell] });
+  const prepared = Skin.prepare(input);
+  const identity = Skin.identity(input);
+  const archive = Skin.encode(prepared, identity, 64 * 1024 * 1024);
+  const restored = Skin.decode(archive, identity, archive.length);
+  const snapshots = [prepared, restored].map((skin) => {
+    const mounted = Wearer.prepare(skin);
+    if (!mounted.success) assert.fail(JSON.stringify(mounted.errors));
+    const wearer = mounted.value;
+    const shellId = "branch/rib.2";
+    const otherId = "branch/flange";
+    const names = [shellId, shellId + "/sheet", otherId, otherId + "/sheet"];
+    assert.deepEqual(wearer.neutral.obstacles?.map(({ id }) => id), names);
+    const instance = skin.instantiate();
+    try {
+      const start = instance.snapshot();
+      const original = instance.partPositions("branch/pointer").slice();
+      const before = wearer.pose(instance, instance.poseRevision);
+      assert.ok(before.success);
+      const first = structuredClone(before.value.obstacles);
+      const revision = instance.poseRevision;
+      const folded = instance.applyPose({ root: null, values: [
+        { coordinate: { of: shellId, axis: "fold" }, value: 40 },
+      ] });
+      assert.ok(folded.success);
+      assert.ok(!wearer.pose(instance, revision).success);
+      const moved = wearer.pose(instance, folded.value.revision);
+      assert.ok(moved.success);
+      assert.deepEqual(moved.value.positions, before.value.positions);
+      assert.notDeepEqual(instance.partPositions("branch/pointer"), original);
+      assert.deepEqual(moved.value.obstacles?.map(({ id }) => id), names);
+      assert.deepEqual(before.value.obstacles, first);
+      for (const [i, obstacle] of moved.value.obstacles!.entries()) {
+        const placed = instance.partPositions(obstacle.id);
+        assert.deepEqual(Array.from(obstacle.mesh.positions), Array.from(placed));
+        if (i < 2) assert.notDeepEqual(obstacle.mesh.positions, first![i]!.mesh.positions);
+        else assert.deepEqual(obstacle.mesh.positions, first![i]!.mesh.positions);
+      }
+      assert.ok(instance.restore(start).success);
+      const again = wearer.pose(instance, instance.poseRevision);
+      assert.ok(again.success);
+      assert.deepEqual(again.value.obstacles, first);
+      return moved.value.obstacles;
+    } finally {
+      instance.dispose();
+    }
+  });
+  assert.deepEqual(snapshots[1], snapshots[0]);
+});
+
+describe("wearer surface ownership", () => {
+  let skin: ReturnType<typeof Skin.prepare>;
+  const id = "branch/brace.3/sheet";
+  beforeAll(() => {
+    skin = Skin.prepare(createHumanTubeConstruction(1.25, {
+      contact: false, branches: [{ ...wing, id: "brace.3", pair: "clamp" }, { ...horn, decorative: true }],
+    }));
+  });
+
+  test.each(["missing", "duplicate", "carrier", "rows", "triangle"] as const)(
+    "reports a %s mismatch on one independent surface before taking measurements", (fault) => {
+      const part = skin.mouthMeshes.find(({ name }) => name === id)!;
+      const other = skin.mouthMeshes.filter(({ name }) => name !== id);
+      const indices = Array.from(part.mesh.indices!);
+      [indices[0], indices[1]] = [indices[1]!, indices[0]!];
+      const pieces = fault === "missing" ? [] : fault === "duplicate" ? [part, part]
+        : fault === "carrier" ? [{ ...part, bone: "branch/clamp" }]
+        : [{ ...part, mesh: { ...part.mesh, ...(fault === "rows"
+            ? { positions: Array.from(part.mesh.positions).slice(3) } : { indices }) } }];
+      const result = Wearer.prepare({ ...skin, mouthMeshes: [...pieces, ...other] });
+      assert.ok(!result.success);
+      assert.equal(result.value, null);
+      assert.ok(result.errors.some(({ path, value, reason }) =>
+        path.includes(id) || value === id || reason.includes(id)));
+    },
+  );
+
+  test("surfaces follow their declared link even in reverse storage order", () => {
+    const original = Wearer.prepare(skin);
+    const reversed = Wearer.prepare({ ...skin, mouthMeshes: [...skin.mouthMeshes].reverse() });
+    assert.ok(original.success && reversed.success);
+    assert.ok(original.value.neutral.obstacles?.some((part) => part.id === id));
+    assert.deepEqual(reversed.value.neutral.obstacles, original.value.neutral.obstacles);
+  });
+});
+
+describe("contact profile ownership", () => {
+  const links = ["base", "pivot", "roller"].map((id) => ({
+    id, mass: null, solids: [
+      { id: id + "/" + id + ".0", kind: "sphere" as const, radius: 0.125, transform: root, material: "steel" },
+    ],
+  }));
+  const ids = links.map(({ id }) => id);
+  const joint = (parent: string, child: string, x: number, angle: number = 0) => ({
+    id: child, child, parent, motion: { type: "axes" as const, axes: [] },
+    frame: { position: { x, y: 0, z: 0 }, rotation: Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(angle) },
+  });
+  const first = joint("base", "pivot", 1);
+  const second = joint("pivot", "roller", 1);
+
+  test.each([
+    ["absent parent", [first, { ...second, parent: "unknown" }]],
+    ["absent child", [first, { ...second, child: "unknown" }]],
+    ["two parents", [first, second, { ...second, id: "another", parent: "base" }]],
+  ] as const)("reports %s against the joint declaration", (_, joints) => {
+    const bad = AutoMovieHumanModel.polygonContacts({ links, joints }, ids);
+    assert.ok(!bad.success);
+    assert.equal(bad.value, null);
+    assert.ok(bad.errors.some(({ segments }) => segments.includes("joints")));
+  });
+
+  test.each([1, -1])("a parent rotation carries the roller by its signed local offset %s", (x) => {
+    const joints = [joint("base", "pivot", 1, 180), joint("pivot", "roller", x)];
+    for (const profile of [{ links, joints }, { links: [...links].reverse(), joints: [...joints].reverse() }]) {
+      const result = AutoMovieHumanModel.polygonContacts(profile, ids);
+      assert.ok(result.success);
+      const isExcluded = (a: string, b: string) =>
+        result.value.exclusions.some((pair) => pair.includes(a) && pair.includes(b));
+      assert.ok(isExcluded("base", "pivot") && isExcluded("pivot", "roller"));
+      // The two outer radii coincide only at x=+1, since the pivot looks back along X.
+      assert.equal(isExcluded("base", "roller"), x === 1);
+    }
+  });
+});
 
 function rigOf(compiler: AutoMovieCompiler, subject: IAutoMovieHumanInput): IAutoMovieRig {
   const result = compiler.model.product(subject, { type: "rig" });

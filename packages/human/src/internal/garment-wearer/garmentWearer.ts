@@ -1,7 +1,9 @@
 import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentWearer,
+  IAutoMovieGeometryError,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSkinInstance,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -43,7 +45,7 @@ export function garmentWearer(
       [bone.bone,{ ...bone.worldPosition }]));
   }
   const { physicalVertices } = skin.bodyMesh;
-  const physical = skin.model.rig?.rig.links.filter((link) => link.solids.length) ?? [];
+  const physical = skin.model.rig?.rig.links.filter(({ solids }) => solids.some(({ kind }) => kind === "mesh")) ?? [];
   const landmarks: IAutoMovieGarmentWearer["joints"] = joints(skin.restBones);
   const { leftUpperLeg: left, rightUpperLeg: right } = landmarks;
   // Tapes go round the trunk, so its joints carry their cuts.
@@ -62,10 +64,37 @@ export function garmentWearer(
     ...(physicalVertices === undefined ? {} : { physicalVertices }),
     accepts: (i: number): boolean => allowed[skin.coordinates[i * 3]!] === true,
   };
+  // The physical topology belongs to the rig. Resolve the matching drawn
+  // piece once so neither storage order nor a repeated name can select it.
+  let obstacles: Pick<IAutoMovieGarmentWearer, "obstacles"> = {};
+  if (physical.length) {
+    const pieces: Map<string, IAutoMovieHumanPreparedSkinMouthPart | null> = new Map();
+    for (const piece of skin.mouthMeshes)
+      pieces.set(piece.name, pieces.has(piece.name) ? null : piece);
+    const used: Set<string> = new Set();
+    const errors: IAutoMovieGeometryError[] = [];
+    for (const link of physical) for (const solid of link.solids) {
+      if (solid.kind !== "mesh") continue;
+      const id: string = solid.id;
+      const piece = pieces.get(id);
+      const triangles = piece?.mesh.indices;
+      if (!piece || used.has(id) || piece.bone !== link.id ||
+          piece.mesh.positions.length !== solid.positions.length ||
+          triangles?.length !== solid.indices.length ||
+          solid.indices.some((row, i) => row !== triangles[i])) {
+        const reason: string = piece === undefined ? "missing drawing"
+          : piece === null || used.has(id) ? "ambiguous drawing"
+          : piece.bone !== link.id ? "different carrier" : "different vertex or triangle binding";
+        errors.push(...refuseGarmentWearer("mouthMeshes", id, `Invalid garment obstacle ${id}: ${reason}.`).errors);
+      }
+      used.add(id);
+    }
+    if (errors.length) return { success: false, value: null, errors };
+    obstacles = figureBranchObstacles(physical, (part) => pieces.get(part)!.mesh.positions);
+  }
   const neutral: IAutoMovieGarmentWearer = {
     ...bare,
-    ...(physical.length && figureBranchObstacles(physical,
-      (part) => skin.mouthMeshes.find(({ name }) => name === part)!.mesh.positions)),
+    ...obstacles,
     rings: stateGarmentRings(bare, () => FRONT),
   };
   return {success: true,value: {

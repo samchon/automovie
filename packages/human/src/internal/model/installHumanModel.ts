@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryGarment,
-  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -21,13 +20,13 @@ import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanInput,
+  IAutoMovieHumanProducts,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieModelProducts,
   IAutoMovieModelPart,
   IAutoMovieModelReader,
   IAutoMovieResult,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -73,6 +72,7 @@ import { humanMeasureInput } from "./humanMeasureInput";
 import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanObservedSkeleton } from "./humanObservedSkeleton";
 import { humanPolygon } from "./humanPolygon";
+import { humanPolygonAttachments } from "./humanPolygonAttachments";
 import { humanPolygonBind } from "./humanPolygonBind";
 import { humanPolygonModules } from "./humanPolygonModules";
 import { humanResult } from "./humanResult";
@@ -199,6 +199,26 @@ export function installHumanModel(
     execute: (_context, key) => ({
       success: true,
       value: humanHumanoid(key.input),
+    }),
+  });
+  const attachments = registry.register<
+    Parameters<typeof humanPolygonAttachments>[0],
+    ReturnType<typeof humanPolygonAttachments>["value"],
+    IAutoMovieModelReader.Finding
+  >({
+    name: "human.polygonAttachments",
+    execute: (_context, key) => humanPolygonAttachments(key.input),
+  });
+  const attachedModules = registry.register<
+    readonly IAutoMovieHumanProducts.IPolygonAttachment[], IAutoMovieModelProducts["polygonModules"],
+    IAutoMovieModelReader.Finding
+  >({
+    name: "human.attachedModules",
+    execute: (_context, key) => ({
+      success: true,
+      value: bindFigureBranches(key.input).map(({ name, joint, positions, indices }) => ({
+        bone: name, carrier: joint, positions, indices,
+      })),
     }),
   });
   const solids = registry.register<
@@ -605,6 +625,16 @@ export function installHumanModel(
               : cached?.success ? cached.value.observations : [];
             return { rig, observations };
           }
+          /** The ordinary body never needs the attached surfaces or their model-space positions. */
+          function extraModules(member: Member, rig: IAutoMovieHumanSharedSkeleton): IProjection<"polygonModules"> {
+            const branches = member.field("branches")?.value;
+            if (!branches?.length) return { success: true, value: [] };
+            const person = humanoid(context, { input: rig });
+            if (!person.success) return person;
+            const extra = hear(attachments(context, { input: { branches, joints: person.value.joints } }));
+            if (!extra.success) return extra;
+            return attachedModules(context, { input: extra.value.attachments });
+          }
           const results: IProjections = {
             tailorMeasurements: () => {
               const member = find(context, source);
@@ -762,10 +792,16 @@ export function installHumanModel(
               const rig = results.skeleton!();
               if (!rig.success) return rig;
               const result = humanoid(context, { input: rig.value });
-              return result.success ? { success: true, value: {
-                bones: result.value.bones.map(({ bone, parent, rest }) => ({ bone, parent, rest })),
-                joints: result.value.joints,
-              } } : result;
+              if (!result.success) return result;
+              const { joints } = result.value;
+              const bones = result.value.bones.map(({ bone, parent, rest }) => ({ bone, parent, rest }));
+              const branches = find(context, source)!.field("branches")?.value;
+              if (!branches?.length) return { success: true, value: { bones, joints } };
+              const extra = hear(attachments(context, { input: { branches, joints } }));
+              if (!extra.success) return extra;
+              return { success: true, value: {
+                bones: [...bones, ...extra.value.bones], joints, attachments: extra.value.attachments,
+              } };
             },
             site: (): IProjection<"site"> => {
               const bone: string | null = demand.type === "site" ? humanSiteBone(demand.site) : null;
@@ -814,7 +850,12 @@ export function installHumanModel(
             polygonModules: (): IProjection<"polygonModules"> => {
               const rig = results.skeleton!();
               if (!rig.success) return rig;
-              return modules(context, { input: drawing(find(context, source)!, rig.value) });
+              const member = find(context, source)!;
+              const base = modules(context, { input: drawing(member, rig.value) });
+              if (!base.success) return base;
+              const extra = extraModules(member, rig.value);
+              if (!extra.success) return extra;
+              return extra.value.length ? { ...base, value: [...base.value, ...extra.value] } : base;
             },
             polygon: (): IProjection<"polygon"> => {
               const rig: IProjection<"skeleton"> = results.skeleton!();
@@ -823,25 +864,17 @@ export function installHumanModel(
               const draw = polygon(context, { input: drawing(member, rig.value) });
               if (!draw.success) return draw;
               const value = { ...draw.value, id: member.id, name: member.id };
-              const branches = member.field("branches")?.value;
-              if (!branches?.length) return { success: true, value };
-              const person = humanoid(context, { input: rig.value });
-              if (!person.success) return person;
-              const anchors: Map<string, IAutoMovieRigidTransform> = new Map();
-              for (const { carrier, position: [x, y, z] } of person.value.joints)
-                if (!anchors.has(carrier)) anchors.set(carrier, { position: { x, y, z }, rotation: Q.identity() });
-              const admitted = admitFigureBranches(branches, new Set(anchors.keys()), "human.polygon");
-              const extension = extendFigureRig({ type: "rig", id: member.id, links: [] }, admitted.value, undefined, anchors.keys());
-              const pieces = bindFigureBranches(extension, anchors);
+              const pieces = extraModules(member, rig.value);
+              if (!pieces.success) return pieces;
+              if (!pieces.value.length) return { success: true, value };
               return {
                 success: true,
-                value: { ...value, parts: [...value.parts, ...pieces.map(({ name, positions, indices }): IAutoMovieModelPart => ({
-                  id: name, name, attachedBone: null, material: null, transform: null,
+                value: { ...value, parts: [...value.parts, ...pieces.value.map(({ bone, positions, indices }): IAutoMovieModelPart => ({
+                  id: bone, name: bone, attachedBone: null, material: null, transform: null,
                   geometry: { type: "mesh", mesh: {
                     positions: Array.from(positions), indices: Array.from(indices), normals: null, uvs: null, skin: null,
                   } },
                 }))] },
-                ...(admitted.warnings.length && { warnings: admitted.warnings }),
               };
             },
             dressed: (): IProjection<"dressed"> => {

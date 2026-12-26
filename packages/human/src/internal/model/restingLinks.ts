@@ -1,38 +1,100 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMoviePhysicalShape, IAutoMovieRigSolid, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryDependency as Dependency,
+  AutoMovieGeometryRigidTransform as R,
+  AutoMovieGeometryRigReadingOperations as Rig,
+} from "@automovie/geometry";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IHumanPolygonContactProfile } from "./IHumanPolygonContactProfile";
+import { humanFinding } from "./humanFinding";
 import type { overlappingParts } from "./overlappingParts";
 
+interface IPart extends overlappingParts.IPart {
+  readonly meshes: readonly string[];
+}
+
 /**
- * The links of the rig of a person that have solids, as they lie in the T-pose, each with the next
- * one above it that has solids.
+ * Place a collision profile once in dependency order.
  *
- * In the T-pose every link has the axes of the figure, so the way from a parent to its child is the
- * place of the joint.
+ * An empty link transmits the rest frame to its children. A mesh owns a
+ * physical link even when there is no convex proxy for the overlap query.
+ * That query takes offsets in model axes, so rotate each proxy about its
+ * own joint before applying sampled turns.
  */
 export function restingLinks(
   { links, joints = [] }: IHumanPolygonContactProfile,
-): readonly overlappingParts.IPart[] {
-  const shapes: ReadonlyMap<string, readonly IAutoMoviePhysicalShape[]> = new Map(
-    links.map(({ id, solids }) => [id, solids.filter(isShape)]),
-  );
-  const above: ReadonlyMap<string, { readonly parent: string; readonly position: IAutoMovieVector3 }> = new Map(
-    joints.map(({ parent, child, frame }) => [child, { parent, position: frame.position }]),
-  );
-  return links.flatMap(({ id }): readonly overlappingParts.IPart[] => {
-    if (!shapes.get(id)!.length) return [];
-    let origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    let parent: string | null = null;
-    for (let joint = above.get(id); joint !== undefined; joint = above.get(joint.parent)) {
-      origin = V.add(origin, joint.position);
-      if (parent === null && shapes.get(joint.parent)?.length) ({ parent } = joint);
+): IAutoMovieResult<readonly IPart[], ReturnType<typeof humanFinding>, null> {
+  const errors: ReturnType<typeof humanFinding>[] = [];
+  const index: Map<string, number> = new Map();
+  const incoming: Map<number, number> = new Map();
+  const parents: number[][] = links.map(() => []);
+  const producer: string = "human.polygonContacts";
+  for (const [i, { id }] of links.entries()) {
+    if (index.has(id))
+      errors.push(humanFinding(producer, "range", ["links", i, "id"],
+        "a unique link", "Repeated contact link.", id));
+    else index.set(id, i);
+  }
+  for (const [i, { parent, child }] of joints.entries()) {
+    const from: number | undefined = index.get(parent);
+    const to: number | undefined = index.get(child);
+    if (from === undefined)
+      errors.push(humanFinding(producer, "reference", ["joints", i, "parent"],
+        "an existing parent link", "Missing contact parent.", parent));
+    if (to === undefined)
+      errors.push(humanFinding(producer, "reference", ["joints", i, "child"],
+        "an existing child link", "Missing contact child.", child));
+    else if (incoming.has(to))
+      errors.push(humanFinding(producer, "range", ["joints", i, "child"],
+        "one incoming joint per child", "Several joints carry the same contact link.", child));
+    else {
+      incoming.set(to, i);
+      if (from !== undefined) parents[to]!.push(from);
     }
-    return [{ bone: id, parent, origin, shapes: shapes.get(id)! }];
-  });
-}
+  }
+  const plan = Dependency.prepare(parents);
+  if (!plan.success) for (const { witness } of plan.errors) {
+    const slot: number = witness[0]!;
+    errors.push(humanFinding(producer, "reference", ["joints", incoming.get(slot)!, "parent"],
+      "an acyclic joint tree", "Cyclic contact path: " + witness.map((i) => links[i]!.id).join(" -> "), links[slot]!.id));
+  }
+  if (!links.length || links.length - incoming.size > 1)
+    errors.push(humanFinding(producer, "reference", ["links"],
+      "one root link", "A contact profile needs one root.", links.length - incoming.size));
+  if (!plan.success || errors.length) return { success: false, value: null, errors };
+  const order = plan.value.select([...links.keys()]);
+  if (!order.success) return {
+    success: false, value: null,
+    errors: order.errors.map(({ reason }) => humanFinding(producer, "reference", ["links"], "an ordered tree", reason)),
+  };
 
-/** The figure of a person is made of these alone. */
-function isShape(solid: IAutoMovieRigSolid): solid is IAutoMoviePhysicalShape {
-  return solid.kind === "hull" || solid.kind === "capsule" || solid.kind === "sphere" || solid.kind === "box";
+  const parts: IPart[] = [];
+  const frames: IAutoMovieRigidTransform[] = [];
+  const owners: (string | null)[] = [];
+  for (const slot of order.value) {
+    const { id, solids } = links[slot]!;
+    const parent: number | undefined = parents[slot]![0];
+    const frame: IAutoMovieRigidTransform = parent === undefined
+      ? Rig.IDENTITY
+      : R.prepareCompose(frames[parent]!)(joints[incoming.get(slot)!]!.frame);
+    frames[slot] = frame;
+    const above: string | null = parent === undefined ? null : owners[parent]!;
+    owners[slot] = solids.length ? id : above;
+    if (!solids.length) continue;
+    const meshes: string[] = [];
+    const shapes: IAutoMoviePhysicalShape[] = [];
+    const { x, y, z } = frame.rotation;
+    const rotate = x === 0 && y === 0 && z === 0
+      ? undefined : R.prepareCompose({ position: Rig.IDENTITY.position, rotation: frame.rotation });
+    for (const shape of solids)
+      if (shape.kind === "mesh") meshes.push(shape.id);
+      else if (shape.kind === "hull" || shape.kind === "capsule" || shape.kind === "sphere" || shape.kind === "box")
+        shapes.push(rotate ? { ...shape, transform: rotate(shape.transform) } : shape);
+    parts.push({ bone: id, parent: above, origin: frame.position, shapes, meshes });
+  }
+  return { success: true, value: parts };
 }

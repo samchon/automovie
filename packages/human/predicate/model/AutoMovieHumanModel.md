@@ -106,25 +106,25 @@ Broken. No tracked test under `packages/` or `test/` calls it by name. Repair: t
 
 ## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
 
-Unproven. I read the public source, but not all of its import closure: 6 of 35 files (1454 lines in the closure) are unread, such as `HUMANOID_SKIN_GIVE.ts`, `humanJointTurns.ts`, `overlappingParts.ts`, 3 more. A branch or stored table for one person cannot be ruled out. Repair: read those files and judge them.
+The contact profile supplies each physical carrier, mesh id and parent. Empty links pass on the nearest physical ancestor. `humanJointTurns` also samples named clinical ranges when two nonadjacent convex parts may overlap. The applicability of those axis ranges to all supported builds remains to be established.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-Unproven. I read the public source, but not all of its import closure: 6 of 35 files (1454 lines in the closure) are unread, such as `HUMANOID_SKIN_GIVE.ts`, `humanJointTurns.ts`, `overlappingParts.ts`, 3 more. The origin, unit and range of its constants are unchecked. Repair: read those files and state each constant's basis.
+The geometry dependency plan checks every parent before composing the rest frames in metres. Each occupied link contributes its proxies and complete mesh ids. The overlap test samples two joints over their clinical limits and excludes a pair when it overlaps for a strict majority of the sampled turns. Establish the basis of the separate 0.01 m allowance in `HUMANOID_SKIN_GIVE.ts` and the sampling coverage between turns.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. The code it imports calls host math that is not exactly rounded at `src/internal/humanoid-rom/measureShoulderBorder.ts:56` (`Math.sin`), `src/internal/humanoid-rom/measureShoulderBorder.ts:57` (`Math.sin`), `src/internal/humanoid-rom/measureShoulderBorder.ts:58` (`Math.cos`) and 11 further places. Repair: take these from `AutoMovieGeometryMath`.
+`measureShoulderBorder.ts` now calls `AutoMovieGeometryMath` for the trigonometric functions. A cyclic parent path has a joint finding before any placement. Verify the entire imported range calculation and reproducible ordering of overlap findings across platforms.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
 
-Unproven. Test code that calls it: `packages/render/src/internal/polygon-body/declareHumanPolygonBody.test.ts`, `test/src/benchmarks/motion/workloads/collisionWorld.ts`. I found none that states unrelated builds, sexes, ages and proportions (or unrelated shapes and sizes) as what it varies for this promise. Repair: add such a test through the export and name what it varies.
+`figureBranches.test.ts` calls the public export on an articulated body with a membrane, on a spindle with a mesh between two solids at 0.125 and 8 scale and on a rotating carrier with opposite offsets. Verify the clinical range exclusions independently on unrelated anatomical builds.
 
 - satisfied: false
 

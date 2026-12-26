@@ -28,6 +28,7 @@ import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
 import { admitFigureBranches } from "../figure-rig/admitFigureBranches";
 import { bindFigureBranches } from "../figure-rig/bindFigureBranches";
 import { extendFigureRig } from "../figure-rig/extendFigureRig";
+import { placeFigureBranches } from "../figure-rig/placeFigureBranches";
 import type { IHumanBodySkin } from "../skin-weights/IHumanBodySkin";
 import type { IHumanBodySkinInput } from "../skin-weights/IHumanBodySkinInput";
 import { bindHumanBodySkin } from "../skin-weights/bindHumanBodySkin";
@@ -477,7 +478,9 @@ export function prepareHumanSkin(
   const mouthMeshes: IAutoMovieHumanPreparedSkinMouthPart[] = [
     ...options.mouthPieces ?? [],
     ...options.pieces ?? [],
-    ...extension && neutral ? bindFigureBranches(extension, new Map(neutral.map((bone) => [bone.bone, R.bone(bone)]))) : [],
+    ...extension && neutral ? bindFigureBranches(placeFigureBranches(
+      extension, new Map(neutral.map((bone) => [bone.bone, R.bone(bone)])),
+    )) : [],
   ].flatMap((piece): IAutoMovieHumanPreparedSkinMouthPart[] => {
     const part: IAutoMovieHumanPreparedSkinMouthPart | undefined = bindHumanSkinPiece(piece, { ...hung, links });
     return part ? [part] : [];

@@ -68,6 +68,7 @@ export function buildHumanPolygon(
     bones.set(bone.bone, bone);
   }
   const required: string[] = [...bones.keys()];
+  for (const { bone } of options.attachments ?? []) required.push(bone);
   // Admit custom non-emitted joints before acquiring drawing materials.
   const placements: ReadonlyMap<string, IAutoMovieRenderFigureBonePlacement> =
     indexHumanPolygonPose(output.posed, required);
@@ -103,8 +104,9 @@ export function buildHumanPolygon(
     color: 0x206b7a,
     depthTest: false,
   });
+  const sheets = new Set<string>();
   const palette: ReturnType<typeof createHumanPolygonPalette> =
-    createHumanPolygonPalette(material, partMeshes);
+    createHumanPolygonPalette(material, partMeshes, sheets);
   let disposed: boolean = false;
   const opaque: Map<THREE.Object3D, readonly never[]> = new Map();
   const detachments: Set<() => void> = new Set();
@@ -270,15 +272,40 @@ export function buildHumanPolygon(
       groups.set(bone.bone, joint);
       bindings.set(bone.bone, [joint]);
     }
+    const physical = options.profile && options.attachments?.length ? new Map(partMeshes) : partMeshes;
+    for (const { bone, decorative, surfaces } of options.attachments ?? []) {
+      const joint = new THREE.Group();
+      joint.name = bone;
+      surface.add(joint);
+      groups.set(bone, joint);
+      bindings.set(bone, [joint]);
+      if (decorative) {
+        bindCollisionIntangible(joint);
+        opaque.set(joint, []);
+      }
+      for (const { id, positions, indices, closed } of surfaces) {
+        const geometry = new THREE.BufferGeometry();
+        geometries.push(geometry);
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setIndex([...indices]);
+        geometry.computeVertexNormals();
+        const part = new THREE.Mesh(geometry, material);
+        part.name = id;
+        joint.add(part);
+        partMeshes.set(id, part);
+        if (!closed) sheets.add(id);
+        if (!decorative && physical !== partMeshes) physical.set(id, part);
+      }
+    }
     setPartColors(options.partColors);
     if (options.profile !== undefined) {
       const contacts: ReturnType<typeof AutoMovieHumanModel.polygonContacts> =
         AutoMovieHumanModel.polygonContacts(options.profile, [
-          ...partMeshes.keys(),
+          ...physical.keys(),
         ]);
       if (!contacts.success)
         throw new Error("Cannot bind polygon contacts", { cause: contacts.errors });
-      declareHumanPolygonBody(object, partMeshes, contacts.value);
+      declareHumanPolygonBody(object, physical, contacts.value);
     }
     applyPose = prepareHumanPolygonPose(
       object,

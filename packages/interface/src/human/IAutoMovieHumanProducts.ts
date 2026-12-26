@@ -85,12 +85,13 @@ export namespace IAutoMovieHumanProducts {
   }
 
   /**
-   * A rigid surface of the body and the link that carries it. The frames of the links lie along the
-   * axes of the model in the T-pose. So a point in the frame of its link is the point less the place
-   * of the joint `carrier`, and the frame of that link places it in any pose.
+   * A rigid surface and the link that carries it. Apply the inverse T-pose
+   * frame of the carrier before its posed frame. An attachment may have a
+   * rotated carrier, and several surfaces may share it.
    */
   export interface IPolygonModule {
-    readonly bone: AutoMovieHumanJointName;
+    /** The emitted part id, including the surface name on a compound link. */
+    readonly bone: string;
     readonly carrier: string;
     /** The xyz triples of the T-pose in metres, +X to the left, +Y up and +Z ahead. */
     readonly positions: readonly number[];
@@ -125,6 +126,25 @@ export namespace IAutoMovieHumanProducts {
     readonly bones: readonly IAutoMovieCompilerModelProvider.IBone[];
     /** Parent-first joints including those without their own canonical bone. */
     readonly joints: readonly IAutoMovieHumanProducts.IAnatomicalJoint[];
+    /** Additional rigid groups at the T-pose, in the order of their carriers. */
+    readonly attachments?: readonly IAutoMovieHumanProducts.IPolygonAttachment[];
+  }
+
+  /** One extra carrier, with its local drawing and its complete rest frame. */
+  export interface IPolygonAttachment {
+    /** Names a bone in `humanoid.bones`. */
+    readonly bone: string;
+    /** Carrier to model in the T-pose, including any parent rotations. */
+    readonly frame: IAutoMovieRigidTransform;
+    /** A drawing without a physical surface. */
+    readonly decorative: boolean;
+    /** Outward triangles in carrier-local metres, with both sides visible on open sheets. */
+    readonly surfaces: readonly {
+      readonly id: string;
+      readonly positions: readonly number[];
+      readonly indices: readonly number[];
+      readonly closed: boolean;
+    }[];
   }
 
   /** One anatomical joint at rest on the bone that carries it. */

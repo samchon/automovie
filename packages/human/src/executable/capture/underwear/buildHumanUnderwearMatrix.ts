@@ -35,7 +35,11 @@ export function buildHumanUnderwearMatrix(
     prepared: IAutoMovieHumanPreparedSkin,
     instance: IAutoMovieRenderModelInstance,
     choice: IAutoMovieHumanUnderwear,
-  ) => { update(): IAutoMovieGarmentStretchFit.IReport | void; dispose(): void },
+  ) => {
+    update(): IAutoMovieGarmentStretchFit.IReport | void;
+    readonly checkWearer?: () => void;
+    dispose(): void;
+  },
   choice: Readonly<IAutoMovieHumanUnderwear>,
   { mannequin, follow, required = false, attachments }: {
     readonly mannequin: boolean;
@@ -108,7 +112,7 @@ export function buildHumanUnderwearMatrix(
       if (choice.top === "none" || choice.bottom === "none")
         throw new Error(`Missing ${choice.top === "none" ? "upper" : "lower"} garment.`);
       garment = mount(prepared, instance, choice);
-      inspection = prepareHumanOutfitInspection(figure, names, attachments);
+      inspection = prepareHumanOutfitInspection(figure, names, attachments, garment.checkWearer);
     } else if (names.length !== 0)
       garment = mountHumanCaptureLayer("the garments", () => mount(prepared, instance, choice));
     const matrix: IHumanCaptureSurveyScene = buildHumanCaptureSurvey(figure, shots, {

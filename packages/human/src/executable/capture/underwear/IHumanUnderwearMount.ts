@@ -10,6 +10,9 @@ export interface IHumanUnderwearMount {
    */
   update(): IAutoMovieGarmentStretchFit.IReport;
 
+  /** Recheck the measured body and its attached surfaces without refitting. */
+  readonly checkWearer?: () => void;
+
   /** Detach and release the layers before disposing the wearer. */
   dispose(): void;
 }

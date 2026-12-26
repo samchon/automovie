@@ -5,37 +5,41 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanSkinPiece } from "../skin-rig/IHumanSkinPiece";
-import type { extendFigureRig } from "./extendFigureRig";
+
+interface ISurface {
+  readonly id: string;
+  readonly positions: ArrayLike<number>;
+  readonly indices: ArrayLike<number>;
+}
+
+interface IPlaced {
+  readonly bone: string;
+  readonly frame: IAutoMovieRigidTransform;
+  readonly surfaces: readonly ISurface[];
+}
 
 /**
- * Place each separate piece in the rest frame of its drawing.
+ * Project carrier-local triangles into the drawing's rest frame in metres.
  *
  * Each link owns a rigid section of the assembly, including both rails of
  * its membrane. All vertices of that section have unit weight on that link.
  * The child origin is shared by the ends of the two adjoining segments.
  */
-export function bindFigureBranches(
-  { rig, surfaces }: ReturnType<typeof extendFigureRig>,
-  anchors: ReadonlyMap<string, IAutoMovieRigidTransform>,
-): IHumanSkinPiece[] {
-  const frames: Map<string, IAutoMovieRigidTransform> = new Map(anchors);
+export function bindFigureBranches(placed: readonly IPlaced[]): IHumanSkinPiece[] {
   const pieces: IHumanSkinPiece[] = [];
-  for (const { child, parent, frame } of rig.joints ?? []) {
-    const shapes = surfaces.get(child);
-    if (!shapes) continue;
-    const placed: IAutoMovieRigidTransform = frames.get(child) ?? R.prepareCompose(frames.get(parent)!)(frame);
-    frames.set(child, placed);
-    const point: ReturnType<typeof R.preparePoint> = R.preparePoint(placed);
-    for (const shape of shapes) {
-      const positions: number[] = [];
-      const raw: Float64Array = shape.positions;
+  for (const { bone, frame, surfaces } of placed) {
+    const point: ReturnType<typeof R.preparePoint> = R.preparePoint(frame);
+    for (const { id, positions: raw, indices } of surfaces) {
+      const positions: number[] = new Array<number>(raw.length);
       for (let i = 0; i < raw.length; i += 3) {
         const p: IAutoMovieVector3 = point({ x: raw[i]!, y: raw[i + 1]!, z: raw[i + 2]! });
-        positions.push(p.x, p.y, p.z);
+        positions[i] = p.x;
+        positions[i + 1] = p.y;
+        positions[i + 2] = p.z;
       }
       pieces.push({
-        joint: child, name: shape.id, material: "human.skin",
-        positions, indices: Array.from(shape.indices),
+        joint: bone, name: id, material: "human.skin",
+        positions, indices: Array.from(indices),
       });
     }
   }
