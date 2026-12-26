@@ -44,7 +44,7 @@ export function dressingCuts(
   const warnings: typeof errors = [];
   const cuts: IDressingCut[] = [];
   for (const [index, layer] of layers.entries()) {
-    const garment: ReturnType<typeof readLayerGarment> = readLayerGarment(
+    let garment: ReturnType<typeof readLayerGarment> = readLayerGarment(
       context,
       layer,
       owners,
@@ -62,6 +62,22 @@ export function dressingCuts(
         ),
       );
       continue;
+    }
+    const { placements } = layer;
+    if (placements) {
+      const missing: Set<string> = new Set(Object.keys(placements));
+      garment = {
+        ...garment,
+        pieces: garment.pieces.map((piece) => {
+          if (!missing.delete(piece.id)) return piece;
+          return { ...piece, placement: placements[piece.id]! };
+        }),
+      };
+      for (const id of [...missing].sort())
+        errors.push(humanFinding(
+          "human.layers", "reference", ["layers", index, "placements", id],
+          "an id of a piece in this garment", "The placement names a missing piece.", id,
+        ));
     }
     const names: Set<string> = new Set();
     function collect(value: IAutoMovieGarmentDeclaration.Formula): void {

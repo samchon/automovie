@@ -70,6 +70,12 @@ export namespace IAutoMovieDressing {
     /** Opaque sRGB colour, such as `#124155`, if the pattern carries a display material. */
     readonly color?: string;
     readonly garment: IAutoMovieCompilerUse<IAutoMovieGarmentDeclaration>;
+    /**
+     * Initial frames by exact piece id for this occurrence of the cut.
+     * Each entry replaces the whole piece placement. Unlisted pieces retain
+     * their placements. An unknown id is reported and the other entries apply.
+     */
+    readonly placements?: Readonly<Record<string, IAutoMovieGarmentDeclaration.IPlacement>>;
     /** Cut to this subject once. Omit to use the dressing's own wearer. */
     readonly cutFor?: IAutoMovieDressing["wearer"];
     /** Origin in wearer metres or a wearer-relative landmark with a local offset. */

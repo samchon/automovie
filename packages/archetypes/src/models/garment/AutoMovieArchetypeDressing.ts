@@ -15,7 +15,6 @@ export namespace AutoMovieArchetypeDressing {
 
   /** Initial panel frames and opening constraints for this use of a cut. */
   export interface IParams extends ILayer {
-    readonly placements?: Readonly<Record<string, D.IPlacement>>;
     readonly holds?: D["holds"];
     readonly passages?: D["passages"];
   }
@@ -25,7 +24,7 @@ export namespace AutoMovieArchetypeDressing {
     readonly layers: readonly (IAutoMovieDressing.ILayer | readonly IAutoMovieDressing.ILayer[])[];
   }
 
-  /** The original cut retains its supports, passages and placements. */
+  /** The original cut retains its supports, passages and placements. The layer names its own frames by piece id. */
   export function layer(params: IParams): ILayer {
     return declareLayer(params);
   }

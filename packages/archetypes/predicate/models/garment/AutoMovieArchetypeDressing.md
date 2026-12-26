@@ -14,7 +14,7 @@ The SDK fits the layers and measures coverage and inter-layer contact.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeDressing.test.ts` exercises this operation through the SDK. Independent placements keep the neck opening on each copy of a sheet. An invalid clearance reports a finding.
+`AutoMovieArchetypeDressing.test.ts` checks both neck openings on independently placed sheets and the finding for an invalid clearance. Inline and referenced patches keep their valid placements and report every unknown piece after a JSON round trip. Correcting the names clears the findings.
 
 - satisfied: true
 

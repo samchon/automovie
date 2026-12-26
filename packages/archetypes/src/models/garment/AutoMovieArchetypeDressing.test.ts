@@ -52,7 +52,8 @@ it("combines a patch and two independently placed sheets with ordered clearance 
     const layers = compiler.model.product(stack, { type: "layers" });
     assert.ok(layers.success, layers.success ? "" : JSON.stringify(layers.errors));
     assert.deepEqual(layers.value.map((l) => l.id), ["base", "inner", "outer"]);
-    assert.ok(layers.value[2]!.cut.topology!.rims[0]!.names.includes("neck"));
+    for (const sheet of layers.value.slice(1))
+      assert.ok(sheet.cut.topology!.rims[0]!.names.includes("neck"));
     const fit = compiler.model.product(stack, { type: "fit" });
     assert.ok(fit.success, fit.success ? "" : JSON.stringify(fit.errors));
     const report = fit.value.update(positions, fit.value.layers.map((l) => new Float32Array(l.positions.length)), true);
@@ -68,6 +69,65 @@ it("combines a patch and two independently placed sheets with ordered clearance 
       { ...outer("outer", 0.45, 0.03), clearance: 0 },
     ] }), { type: "layers" });
     assert.ok(!tight.success && tight.errors.some((e) => e.path.includes("clearance")));
+  } finally {
+    compiler.close();
+  }
+});
+
+it("keeps valid placement overrides and reports each unknown piece on its layer", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const fabric = F.declare({ preset: "interlock", thickness: 0.002 });
+    const frame = (x: number) => ({ translation: { x, y: 0, z: 0 } });
+    const patch = P.draft(undefined, {
+      density: fabric.density, cut: {
+        id: "gauze", grain: { x: 0, y: 1 }, allowance: 0,
+        shape: { type: "strip", width: 0.5, length: 0.9 }, placement: frame(0),
+      },
+    });
+    assert.ok(compiler.add(patch).success);
+    const base = D.layer({
+      id: "base", garment: patch, fabric, color: "#aabbcc",
+      stretch: 0.05, clearance: 0.002, at: { x: 0, y: 0, z: 0.01 },
+    });
+    const wearer = {
+      type: "surface" as const, joints: {},
+      positions: [0,0,0, 1,0,0, 1,1,0, 0,1,0], indices: [0,1,2, 0,2,3],
+    };
+    const reference = { type: "reference", target: "garment", id: patch.id, scope: [] } as const;
+    for (const garment of [patch, reference]) {
+      const outer = (placements: D.IParams["placements"]) => {
+        const layer = D.layer({
+          ...base, id: "outer", at: { x: 0, y: 0, z: 0.03 }, placements,
+        });
+        return garment.type === "reference" ? { ...layer, garment } : layer;
+      };
+      const layer = outer({
+        typo: frame(1), gauze: frame(0.12), "absent.port": frame(2), ["__proto__"]: frame(3),
+      });
+      const stack = D.draft(undefined, {
+        id: "stand", wearer, deviation: -0.001, layers: [base, layer],
+      });
+      const restored: typeof stack = JSON.parse(JSON.stringify(stack));
+      const layers = compiler.model.product(restored, { type: "layers" });
+      assert.ok(!layers.success);
+      const paths = ["__proto__", "absent.port", "typo"].map((name) =>
+        ["reference", "layers", 1, "placements", name]);
+      assert.deepEqual(layers.errors.map((e) => [e.kind, ...e.segments]), paths);
+      assert.deepEqual(layers.warnings?.map((w) => w.segments), [["deviation"]]);
+      assert.deepEqual(layers.value!.map((l) => l.id), ["base", "outer"]);
+      assert.ok(nclose(layers.value![0]!.surface.bounds!.min.x, -0.25, 1e-10));
+      assert.ok(nclose(layers.value![1]!.surface.bounds!.min.x, -0.13, 1e-10));
+      const fit = compiler.model.product(restored, { type: "fit" });
+      assert.ok(!fit.success);
+      assert.deepEqual(fit.errors.map((e) => [e.kind, ...e.segments]), paths);
+      assert.deepEqual(fit.value!.layers.map((l) => l.name), ["base", "outer"]);
+      const corrected = compiler.model.product(D.draft(undefined, {
+        ...stack, layers: [base, outer({ gauze: frame(0.18) })],
+      }), { type: "layers" });
+      assert.ok(corrected.success, corrected.success ? "" : JSON.stringify(corrected.errors));
+      assert.ok(nclose(corrected.value[1]!.surface.bounds!.min.x, -0.07, 1e-10));
+    }
   } finally {
     compiler.close();
   }
