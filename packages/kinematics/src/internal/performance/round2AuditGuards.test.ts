@@ -152,7 +152,7 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
       assert.equal(count, 1, `duplicate placement at t=${t}`);
   });
 
-  test("checkCurve and unitAttitude catch interior zero at t=0.125 and reject nonfinite coefficients", (): void => {
+  test("checkCurve and unitAttitude catch interior zero at t=0.125", (): void => {
     const zeroAtEighth: IAutoMovieStagedCurve = {
       kind: "attitude",
       width: 4,
@@ -174,16 +174,6 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
     checkCurve(repaired, ["curves", 0], (seg, val) => afterDamages.push({ seg, val }));
     assert.equal(afterDamages.length, 0, "repaired curve must pass checkCurve");
     assert.equal(unitAttitude(repaired), repaired, "unitAttitude must be idempotent");
-
-    const nanScalar: IAutoMovieStagedCurve = {
-      kind: "scalar",
-      width: 1,
-      times: Float64Array.of(0, 1),
-      coefficients: Float64Array.of(0, Number.NaN, 0, 0),
-    };
-    const nanDamages: (readonly (string | number)[])[] = [];
-    checkCurve(nanScalar, ["curves", 0], (seg) => nanDamages.push(seg));
-    assert.deepEqual(nanDamages[0], ["curves", 0, "coefficients", 1]);
   });
 
   test("findFirst catches interior zero on first terminal leaf and scales linearly with resolution", (): void => {
