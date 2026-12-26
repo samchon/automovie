@@ -13,6 +13,7 @@ import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
+import { placeJawedReacher } from "../../../internal/test/staging/placeJawedReacher";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -86,17 +87,19 @@ const CARRY: NonNullable<AutoMovieMotionHandling.IPickUp["carry"]> = { end: onPa
 
 /** One bucket goes from the first arm to the second and on to the third, and the first arm withdraws. */
 function playTwoChanges(): ReturnType<typeof playRelay> {
-  const side = (id: string, z: number): IAutoMovieFrameReference => ({ type: "offset", from: onPart(id, "middle"), by: { position: { x: 0, y: 0, z }, rotation: turnedBy("x", z > 0 ? 90 : -90) } });
+  const faceOf = (position: IAutoMovieVector3, rotation: ReturnType<typeof turnedBy>): IAutoMovieFrameReference => ({ type: "offset", from: onPart("bucket", "middle"), by: { position, rotation } });
   const meet1: IAutoMovieVector3 = { x: 0, y: 0.9, z: 0.6 };
   const meet2: IAutoMovieVector3 = { x: 0, y: 0.9, z: 1.6 };
-  const [one, source, cube, finger] = lifters();
+  const jaw = { body: "one", of: "jaw" };
+  const [, source, cube] = lifters();
   return playRelay({
     seconds: 4.5,
     bodies: [
-      one!,
-      placeReacher({ id: "two", length: 0.5, at: { x: 0, y: 0, z: 1.1 }, facing: 180 }),
+      placeJawedReacher({ id: "one", length: 0.5, at: { x: 0, y: 0, z: 0 } }),
+      // It stands beside the line. In the line the second change would lie right behind it, where its turn ends.
+      placeReacher({ id: "two", length: 0.5, at: { x: -0.5, y: 0, z: 1.1 }, facing: 90 }),
       placeReacher({ id: "three", length: 0.5, at: { x: 0, y: 0, z: 2.1 }, facing: 180 }),
-      source!, tableAt("goal", 1.75), cube!, finger!,
+      source!, tableAt("goal", 1.75), cube!,
     ],
     statements: [AutoMovieMotionCollaboration.bucketBrigadePass({
       id: "relay", from: STAGE_START,
@@ -105,6 +108,10 @@ function playTwoChanges(): ReturnType<typeof playRelay> {
       items: [{
         lifts: {
           ...LIFT,
+          closes: {
+            on: { bodies: ["bucket"] }, depth: 0, opens: [{ coordinate: jaw, value: 0.1 }], parts: null,
+            members: [{ solid: { body: "one", part: "jaw" }, by: [jaw], later: 0, spread: 0.001 }],
+          },
           carry: CARRY,
           stays: 0, pose: UNSTATED,
         },
@@ -112,12 +119,13 @@ function playTwoChanges(): ReturnType<typeof playRelay> {
           {
             offers: { end: onPart("bucket", "middle"), target: worldAt(meet1), arrives: 0.4, stance: UNSTATED }, dwell: 0.15, receives: UNSTATED,
             returns: [{ end: tip("one"), target: worldAt(BACK1), arrives: 0.4, stance: UNSTATED }],
-            takes: { grip: { a: tip("two"), b: side("bucket", 0.04), hold: OPEN }, closes: null, opens: null },
+            // Each arm takes the face that looks at it, and the jaw of the first one is on the other side.
+            takes: { grip: { a: tip("two"), b: faceOf({ x: -0.04, y: 0, z: 0 }, turnedBy("z", 90)), hold: OPEN }, closes: null, opens: null },
           },
           {
             offers: { end: onPart("bucket", "middle"), target: worldAt(meet2), arrives: 0.5, stance: UNSTATED }, dwell: 0.15, receives: UNSTATED,
             returns: [],
-            takes: { grip: { a: tip("three"), b: side("bucket", -0.04), hold: OPEN }, closes: null, opens: null },
+            takes: { grip: { a: tip("three"), b: faceOf({ x: 0, y: 0, z: 0.04 }, turnedBy("x", 90)), hold: OPEN }, closes: null, opens: null },
           },
         ],
         stacks: {
