@@ -9,6 +9,7 @@ import * as THREE from "three";
 
 import type { ISystemText } from "./ISystemText";
 import { SYSTEM_TEXT_EM } from "./SYSTEM_TEXT_EM";
+import { fitTextLines } from "./fitTextLines";
 
 /**
  * Set a text by the text engine of the browser in the layer's colour: in the
@@ -90,17 +91,11 @@ export function createSystemText(
     );
 
   // A wider box in the measuring em is a smaller letter on the face.
-  let shrink: number = 1;
-  let laid: ISystemTextLines = layLines(
-    layer.text,
+  const { shrink, lines: laid }: ReturnType<typeof fitTextLines<ISystemTextLines>> = fitTextLines(
+    (width: number): ISystemTextLines => layLines(layer.text, width, lineHeight, measuring),
     boxWidth,
-    lineHeight,
-    measuring,
+    boxHeight,
   );
-  while (laid.widest > boxWidth * shrink || laid.height > boxHeight * shrink) {
-    shrink *= SHRINK_STEP;
-    laid = layLines(layer.text, boxWidth * shrink, lineHeight, measuring);
-  }
   const width: number = boxWidth * shrink;
   const height: number = boxHeight * shrink;
   const { r, g, b }: typeof layer.color = layer.color;
@@ -158,9 +153,6 @@ export function createSystemText(
         value: text,
       };
 }
-
-/** How much smaller the letters get at each try to fit them into their box. */
-const SHRINK_STEP: number = 1.05;
 
 /** Text broken into lines, in pixels of the measuring em. */
 interface ISystemTextLines {
