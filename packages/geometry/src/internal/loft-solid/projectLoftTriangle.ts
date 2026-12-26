@@ -1,5 +1,7 @@
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
-import { projectLoftEdges } from "./projectLoftEdges";
+import type { ILoftSolid } from "./ILoftSolid";
+import { measureLoftTriangle } from "./measureLoftTriangle";
+import { projectLoftTriangleExact } from "./projectLoftTriangleExact";
 
 // Products of two squared lengths then span exponents -1000 to 1000,
 // leaving room for differences and sums before the binary64 limits.
@@ -13,11 +15,13 @@ const MOST_SQUARE: number = powerOfTwo(500);
  * candidate that improves or ties the incumbent.
  */
 export function projectLoftTriangle(
+  solid: ILoftSolid,
   coeffs: Float64Array,
   k: number,
   x: number,
   y: number,
   z: number,
+  limit2: number,
   best: number,
   shared: Float64Array,
 ): number {
@@ -40,7 +44,7 @@ export function projectLoftTriangle(
   const pp: number = px * px + py * py + pz * pz;
   const scale: number = pp + uu + vv;
   if (uu < LEAST_SQUARE || vv < LEAST_SQUARE || scale > MOST_SQUARE)
-    return projectLoftEdges(px, py, pz, ux, uy, uz, vx, vy, vz, shared, best);
+    return measureLoftTriangle(solid, k, x, y, z, shared, limit2);
   const pu: number = px * ux + py * uy + pz * uz;
   const pv: number = px * vx + py * vy + pz * vz;
   const lower: number = pp - Math.max(0, pu, pv, 2 * pu - uu, 2 * pv - vv, pu + pv - uv);
@@ -51,6 +55,15 @@ export function projectLoftTriangle(
   if (lower > best + (128 * Number.EPSILON * scale + 128 * Number.MIN_VALUE)) return Infinity;
 
   const area: number = coeffs[o + 12]!;
+  // Each three-term dot has at most five roundings. Cauchy-Schwarz
+  // bounds the error in both products and their difference by 32 eps
+  // of uu * vv. For a strict radius within 16 eps of the local scale,
+  // rounding a share can move the witness across the entire search ball.
+  // Only the requested reach decides precision. A hint can change best.
+  if (
+    area <= 32 * Number.EPSILON * uu * vv ||
+    (limit2 > 0 && limit2 <= 256 * Number.EPSILON * Number.EPSILON * scale)
+  ) return projectLoftTriangleExact(solid, k, x, y, z, shared, false);
   const sn: number = vv * pu - uv * pv;
   const tn: number = uu * pv - uv * pu;
   let s: number;

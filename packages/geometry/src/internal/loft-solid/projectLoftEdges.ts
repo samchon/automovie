@@ -11,20 +11,21 @@ const HIGH: number = powerOfTwo(250);
  *
  * The face coordinates divide products of two dot products. A common
  * power of two cancels in the ratios and preserves the edge ordering.
+ * An unresolved projection needs the original points on their exact grid.
  */
 export function projectLoftEdges(
   px: number, py: number, pz: number,
   ux: number, uy: number, uz: number,
   vx: number, vy: number, vz: number,
   shared: Float64Array,
-  best: number = Infinity,
+  limit: number,
   byLength: boolean = false,
-): number {
+): number | undefined {
   const u: number = Math.max(Math.abs(ux), Math.abs(uy), Math.abs(uz));
   const v: number = Math.max(Math.abs(vx), Math.abs(vy), Math.abs(vz));
   const largest: number = Math.max(u, v);
   // Detect overflow in a difference of input coordinates.
-  if (largest === Infinity) return Infinity;
+  if (largest === Infinity) return undefined;
   // Normalize by the edges. A distant point can still project inside
   // a tiny face, so its offset cannot determine the scale of the face.
   const factor: number = largest > 0 && (
@@ -39,6 +40,20 @@ export function projectLoftEdges(
   const pu: number = (px * uxn + py * uyn + pz * uzn) * factor;
   const pv: number = (px * vxn + py * vyn + pz * vzn) * factor;
   const area: number = uu * vv - uv * uv;
+  // Apply the same Gram and radius tests as the prepared projection.
+  // The radius is in original units even when the edges are scaled.
+  const scale: number = px * px + py * py + pz * pz +
+    (factor === 1 ? uu : ux * ux + uy * uy + uz * uz) +
+    (factor === 1 ? vv : vx * vx + vy * vy + vz * vz);
+  const radius: number = byLength
+    ? 16 * Number.EPSILON * Math.sqrt(scale)
+    : 256 * Number.EPSILON * Number.EPSILON * scale;
+  // A zero edge already reduces the problem to a segment. No Gram
+  // determinant decides its projection.
+  if (
+    (u > 0 && v > 0 && area <= 32 * Number.EPSILON * uu * vv) ||
+    (limit > 0 && limit < Infinity && limit <= radius)
+  ) return undefined;
   let s: number = area > 0 ? (vv * pu - uv * pv) / area : -1;
   let t: number = area > 0 ? (uu * pv - uv * pu) / area : -1;
   if (s < 0 || t < 0 || s + t > 1) {
@@ -70,7 +85,7 @@ export function projectLoftEdges(
   const qy: number = py - s * uy - t * vy;
   const qz: number = pz - s * uz - t * vz;
   const d: number = byLength ? hypotBinary64(qx, qy, qz) : qx * qx + qy * qy + qz * qz;
-  if (d <= best) {
+  if (d <= limit) {
     shared[1] = s;
     shared[2] = t;
   }

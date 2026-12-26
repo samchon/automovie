@@ -1,8 +1,8 @@
 import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
+import { projectLoftTriangleExact } from "./projectLoftTriangleExact";
 import { windLoftSolid } from "./windLoftSolid";
 
 const retryHitScratch: Float64Array = new Float64Array(3);
@@ -104,14 +104,10 @@ export function finishLoftSolidReading(
   // Half the mean depth under the corners' tangent planes is how far the curved
   // surface rises over the flat triangle.
   const rise: number = (heights - nx * fx - ny * fy - nz * fz) / 2;
-  // A representable length may have an unrepresentable square. Recover
-  // its residual from the winning shares in projection order.
+  // A representable length may have an unrepresentable square. The
+  // rounded witness can be farther from the face than that entire length.
   const away: number = best < MINIMUM_NORMAL_BINARY64 || best === Infinity
-    ? hypotBinary64(
-        x - x0 - s1 * (x1 - x0) - s2 * (x2 - x0),
-        y - y0 - s1 * (y1 - y0) - s2 * (y2 - y0),
-        z - z0 - s1 * (z1 - z0) - s2 * (z2 - z0),
-      )
+    ? projectLoftTriangleExact(solid, nearest, x, y, z, undefined, true)
     : Math.sqrt(best);
   return {
     distance: (turns > 0 ? -away : away) - rise,

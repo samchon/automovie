@@ -41,7 +41,7 @@ export function nearestLoftTriangleByLength(
   }
 
   function project(k: number): void {
-    const d: number = measureLoftTriangle(solid, k, x, y, z, out, true);
+    const d: number = measureLoftTriangle(solid, k, x, y, z, out, reach, true);
     if (d < best || (d === best && k < nearest)) {
       best = d;
       nearest = k;

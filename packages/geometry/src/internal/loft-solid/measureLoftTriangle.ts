@@ -1,16 +1,19 @@
 import type { ILoftSolid } from "./ILoftSolid";
 import { projectLoftEdges } from "./projectLoftEdges";
+import { projectLoftTriangleExact } from "./projectLoftTriangleExact";
 
-/** Project a triangle when the solid has no prepared edge coefficients. */
+/** Project from the vertices when prepared coefficients are absent or out of range. */
 export function measureLoftTriangle(
-  { positions, triangles }: ILoftSolid,
+  solid: ILoftSolid,
   k: number,
   x: number,
   y: number,
   z: number,
   shared: Float64Array,
+  limit: number,
   byLength: boolean = false,
 ): number {
+  const { positions, triangles } = solid;
   const a: number = 3 * triangles[3 * k]!;
   const b: number = 3 * triangles[3 * k + 1]!;
   const c: number = 3 * triangles[3 * k + 2]!;
@@ -26,5 +29,6 @@ export function measureLoftTriangle(
   const px: number = x - ax;
   const py: number = y - ay;
   const pz: number = z - az;
-  return projectLoftEdges(px, py, pz, ux, uy, uz, vx, vy, vz, shared, Infinity, byLength);
+  return projectLoftEdges(px, py, pz, ux, uy, uz, vx, vy, vz, shared, limit, byLength)
+    ?? projectLoftTriangleExact(solid, k, x, y, z, shared, byLength);
 }

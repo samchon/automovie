@@ -77,7 +77,7 @@ export function searchLoftSubtree(
       if (triangleCoeffs !== undefined) {
         for (let k: number = first; k < end; ++k) {
           if (k === evaluatedHint) continue;
-          const d: number = projectLoftTriangle(triangleCoeffs, k, x, y, z, best, shared);
+          const d: number = projectLoftTriangle(solid, triangleCoeffs, k, x, y, z, limit2, best, shared);
           if (d < limit2 && (d < best || (d === best && k < nearest))) {
             best = d;
             nearest = k;
@@ -88,7 +88,7 @@ export function searchLoftSubtree(
       } else {
         for (let k: number = first; k < end; ++k) {
           if (k === evaluatedHint) continue;
-          const d: number = measureLoftTriangle(solid, k, x, y, z, shared);
+          const d: number = measureLoftTriangle(solid, k, x, y, z, shared, limit2);
           if (d < limit2 && (d < best || (d === best && k < nearest))) {
             best = d;
             nearest = k;

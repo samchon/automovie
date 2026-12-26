@@ -242,7 +242,130 @@ function buildClusterSolid(remoteMultiplier: number): {
   };
 }
 
+function planarFaces(
+  bx: number, by: number, cx: number, cy: number, ax: number = 0, ay: number = 0,
+): ILoftComposition.IPart[] {
+  const positions: Float64Array = Float64Array.of(ax, ay, 0, bx, by, 0, cx, cy, 0);
+  const hierarchy: ReturnType<typeof buildTriangleHierarchy> = buildTriangleHierarchy(positions, [0, 1, 2]);
+  const prepared: Float64Array = prepareLoftTriangleCoeffs(positions, hierarchy.triangles);
+  return [prepared, undefined].map((triangleCoeffs): ILoftComposition.IPart => ({
+    type: "part", name: "face", root: 0, frame: null,
+    solid: {
+      ...hierarchy, positions, triangleCoeffs, rise: 0, period: 0, detail: 1,
+      normals: Float64Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1),
+      charts: new Float64Array(6), dipoles: new Float64Array(7),
+    },
+  }));
+}
+
 describe("nearestLoftTrianglePacket", (): void => {
+  test("reuses its own winning hint without changing the projection", (): void => {
+    const solid: ILoftSolid = ball([0, 0, 0], 10, 1.5);
+    const first: Float64Array = new Float64Array(3);
+    const next: Float64Array = new Float64Array(3);
+    const hint: number = nearestLoftTriangle({ solid, root: 0 }, 10, 0, 0, Infinity, first);
+    assert.ok(hint >= 0);
+    assert.equal(nearestLoftTriangle({ solid, root: 0, hint }, 10, 0, 0, Infinity, next), hint);
+    assert.deepEqual(next, first);
+  });
+
+  test("subtracts original coordinates before rounding a translated edge", (): void => {
+    const gap: number = powerOfTwo(-55);
+    for (const part of planarFaces(-1, 1, 1, -1, 1, 0)) {
+      // The nearest edge lies on x + y = 0. The offset from A alone
+      // cannot distinguish this point from the origin.
+      const ids: Int32Array = new Int32Array(2);
+      const best: Float64Array = new Float64Array(2);
+      nearestLoftTrianglePacket(
+        part, [-gap, -gap], [0, 0], [0, 0], [gap / 2, gap], 2, ids, best,
+        new Float64Array(2), new Float64Array(2),
+      );
+      assert.deepEqual(Array.from(ids), [-1, 0]);
+      assert.equal(best[1], gap * gap / 2);
+      assert.equal(nearestLoftTriangle(part, -gap, 0, 0, gap / 2, new Float64Array(3)), -1);
+    }
+  });
+
+  test("finds an interior point despite an overflowing edge difference", (): void => {
+    const edge: number = powerOfTwo(1023);
+    for (const part of planarFaces(edge, 0, -edge, 1, -edge, 0)) {
+      const single: Float64Array = new Float64Array(3);
+      assert.equal(nearestLoftTriangle(part, 0, 0.25, 1, 2, single), 0);
+      assert.equal(single[0], 1);
+      assert.equal(single[1], 0.5);
+      assert.equal(single[2], 0.25);
+    }
+  });
+
+  test("keeps a signed residual smaller than the error in rounded shares", (): void => {
+    const limit: number = powerOfTwo(-540);
+    const single: Float64Array = new Float64Array(3);
+    for (const part of planarFaces(3, 0, 0, 1))
+      for (const x of [0.21, 0.83])
+        for (const z of [0, limit / 4]) {
+          const nearest: number = nearestLoftTriangle(part, x, 0.125, z, limit, single);
+          assert.equal(nearest, 0);
+          const reading: ReturnType<typeof finishLoftSolidReading> = finishLoftSolidReading(
+            part, x, 0.125, z, nearest, single[0]!, single[1]!, single[2]!, 0,
+          );
+          assert.equal(reading?.distance, z);
+        }
+  });
+
+  test("compares a rounded edge against the distance to its supporting line", (): void => {
+    const unit: number = powerOfTwo(64);
+    const single: Float64Array = new Float64Array(3);
+    const ids: Int32Array = new Int32Array(2);
+    const best: Float64Array = new Float64Array(2);
+    const s: Float64Array = new Float64Array(2);
+    const t: Float64Array = new Float64Array(2);
+    for (const [b, x, y] of [
+      [3, 0.9999999999999999, 0.6666666666666669],
+      [1, 0.03124999999999999, 0.9687500000000001],
+      [1, 0.06249999999999998, 0.9375000000000003],
+    ] as const) {
+      // In this quadrant the closest line is x + b y = b. These inputs
+      // lie on the 2^-64 grid, so its signed offset loses no bits.
+      const delta: number = Number(
+        BigInt(x * unit) + BigInt(b) * (BigInt(y * unit) - BigInt(unit)),
+      ) / unit;
+      const squared: number = delta * delta / (1 + b * b);
+      for (const part of planarFaces(b, 0, 0, 1)) {
+        const limits: number[] = [Number.EPSILON / 16, Number.EPSILON];
+        nearestLoftTrianglePacket(part, [x, x], [y, y], [0, 0], limits, 2, ids, best, s, t);
+        assert.deepEqual(Array.from(ids), [-1, 0]);
+        assert.equal(nearestLoftTriangle(part, x, y, 0, limits[0]!, single), -1);
+        assert.equal(nearestLoftTriangle(part, x, y, 0, limits[1]!, single), 0);
+        assert.ok(Math.abs(single[0]! - squared) <= Number.EPSILON * squared);
+        assert.deepEqual(Array.from(single), [best[1], s[1], t[1]]);
+      }
+    }
+  });
+
+  test("recovers exact interior shares between nearly parallel edges", (): void => {
+    const single: Float64Array = new Float64Array(3);
+    const ids: Int32Array = new Int32Array(1);
+    const best: Float64Array = new Float64Array(1);
+    const s: Float64Array = new Float64Array(1);
+    const t: Float64Array = new Float64Array(1);
+    for (const exponent of [20, 24, 25, 26, 30]) {
+      const height: number = powerOfTwo(-exponent);
+      for (const part of planarFaces(1, 1, 1, 1 + height))
+        for (const [u, v] of [[9, 9], [1, 18], [17, 5]] as const) {
+          const x: number = (u + v) / 32;
+          const y: number = x + height * v / 32;
+          const limit: number = height / 32;
+          assert.equal(nearestLoftTriangle(part, x, y, 0, limit, single), 0);
+          assert.equal(single[0], 0);
+          assert.equal(single[1], u / 32);
+          assert.equal(single[2], v / 32);
+          nearestLoftTrianglePacket(part, [x], [y], [0], [limit], 1, ids, best, s, t);
+          assert.equal(ids[0], 0);
+          assert.deepEqual(Array.from(single), [best[0], s[0], t[0]]);
+        }
+    }
+  });
+
   test("preserves strict reach and signed distances across unnormalized squares", () => {
     const positions: Float64Array = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
     const hierarchy = buildTriangleHierarchy(positions, [0, 1, 2]);

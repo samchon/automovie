@@ -132,7 +132,7 @@ export function nearestLoftTrianglePacket(
         const hint: number = hints === undefined ? defaultHint ?? -1 : hints[q]!;
         outNearest[q] = -1;
         if (hint >= 0) {
-          const d: number = projectLoftTriangle(triangleCoeffs, hint, x, y, z, limit2, shared);
+          const d: number = projectLoftTriangle(solid, triangleCoeffs, hint, x, y, z, limit2, limit2, shared);
           if (d < limit2) {
             outNearest[q] = hint;
             outBest[q] = d;
@@ -177,7 +177,9 @@ export function nearestLoftTrianglePacket(
         let nearest: number = outNearest[q]!;
         for (let k: number = first; k < end; ++k) {
           if (k === seeded[i]) continue;
-          const d: number = projectLoftTriangle(triangleCoeffs!, k, px[i]!, py[i]!, pz[i]!, best, shared);
+          const d: number = projectLoftTriangle(
+            solid, triangleCoeffs!, k, px[i]!, py[i]!, pz[i]!, limit2s[i]!, best, shared,
+          );
           if (d < limit2s[i]! && (d < best || (d === best && k < nearest))) {
             best = d;
             nearest = k;

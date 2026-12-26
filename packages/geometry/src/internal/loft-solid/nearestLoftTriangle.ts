@@ -76,8 +76,8 @@ export function nearestLoftTriangle(
     if (evaluatedHint >= 0) {
       const d: number =
         triangleCoeffs !== undefined
-          ? projectLoftTriangle(triangleCoeffs, evaluatedHint, x, y, z, limit2, shared)
-          : measureLoftTriangle(solid, evaluatedHint, x, y, z, shared);
+          ? projectLoftTriangle(solid, triangleCoeffs, evaluatedHint, x, y, z, limit2, limit2, shared)
+          : measureLoftTriangle(solid, evaluatedHint, x, y, z, shared, limit2);
       if (d < limit2) {
         best = d;
         nearest = evaluatedHint;
@@ -113,7 +113,7 @@ export function nearestLoftTriangle(
         if (triangleCoeffs !== undefined) {
           for (let k: number = first; k < end; ++k) {
             if (k === evaluatedHint) continue;
-            const d: number = projectLoftTriangle(triangleCoeffs, k, x, y, z, best, shared);
+            const d: number = projectLoftTriangle(solid, triangleCoeffs, k, x, y, z, limit2, best, shared);
             if (d < limit2 && (d < best || (d === best && k < nearest))) {
               best = d;
               nearest = k;
@@ -124,7 +124,7 @@ export function nearestLoftTriangle(
         } else {
           for (let k: number = first; k < end; ++k) {
             if (k === evaluatedHint) continue;
-            const d: number = measureLoftTriangle(solid, k, x, y, z, shared);
+            const d: number = measureLoftTriangle(solid, k, x, y, z, shared, limit2);
             if (d < limit2 && (d < best || (d === best && k < nearest))) {
               best = d;
               nearest = k;
