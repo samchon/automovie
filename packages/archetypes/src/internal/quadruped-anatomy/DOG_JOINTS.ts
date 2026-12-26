@@ -22,27 +22,25 @@ const hinge = (
   flexion: IQuadrupedJointRanges["flexion"],
 ): IQuadrupedJointRanges => ({ flexion, abduction: LOCKED, twist: LOCKED });
 
-/**
- * A range that a rig states about its own rest, from the bar above, or from
- * straight down where that rig swings the bar against the trunk. A bar is seen
- * from the side, as that rig rests.
- */
+/** A range that a rig states about its own rest, where that rig swings the bar against the trunk. */
 const about = (
   { least, most }: IAutoMovieRigRange,
-  bar: QuadrupedChainOffsets[number],
-  above?: QuadrupedChainOffsets[number],
-): IAutoMovieModelJointLimit => {
-  const lean = ({ ahead, down }: QuadrupedChainOffsets[number]): number =>
-    Math.atan2(ahead, down) * (180 / Math.PI);
-  const rest: number = (above === undefined ? 0 : lean(above)) - lean(bar);
-  return {
-    from: above === undefined ? { x: 0, y: -1, z: 0 } : "above",
-    least: least + rest,
-    most: most + rest,
-  };
-};
+  { ahead, down }: QuadrupedChainOffsets[number],
+): IAutoMovieModelJointLimit => ({ from: { x: 0, y: -down, z: ahead }, least, most });
 
-const { scapula, fore, hind } = DOG_LIMB_SEGMENTS;
+/** A range that a rig states about its own rest, at which a bar stands `rest` degrees from the bar above. */
+const past = (
+  { least, most }: IAutoMovieRigRange,
+  rest: number,
+): IAutoMovieModelJointLimit => ({ from: "above", least: least + rest, most: most + rest });
+
+const { scapula, hind } = DOG_LIMB_SEGMENTS;
+
+/**
+ * Degrees that a bar of the dm_control dog stands behind the bar above it at the zero pose
+ * of `DOG_LIMB_SEGMENTS`, seen from the side.
+ */
+const RESTS = { humerus: 49.01, forePastern: -21.37, hindPastern: -45.38 } as const;
 
 /**
  * What each joint of a dog allows. Another kind of animal borrows the rows that
@@ -117,7 +115,7 @@ export const DOG_JOINTS: QuadrupedJoints = {
   },
   ear: {
     // Read against a head that hangs straight down with its ears straight up.
-    flexion: about(range(-95, 95), { ahead: 0, down: -1 }, { ahead: 0, down: 1 }),
+    flexion: past(range(-95, 95), -180),
     abduction: range(-120, 120),
     twist: range(-90, 90),
   },
@@ -140,13 +138,13 @@ export const DOG_JOINTS: QuadrupedJoints = {
     twist: range(-35, 15),
   },
   shoulder: {
-    flexion: about(range(-40, 60), fore.offsets[0], scapula),
+    flexion: past(range(-40, 60), RESTS.humerus),
     abduction: range(-30, 15),
     twist: LOCKED,
   },
   elbow: hinge(included(CANINE_JOINT_ANGLES.elbow)),
   carpus: hinge(included(CANINE_JOINT_ANGLES.carpus)),
-  foreFetlock: hinge(about(range(-15, 100), fore.offsets[3], fore.offsets[2])),
+  foreFetlock: hinge(past(range(-15, 100), RESTS.forePastern)),
   hip: {
     flexion: about(range(-130, 60), hind.offsets[0]),
     abduction: range(-90, 30),
@@ -158,5 +156,5 @@ export const DOG_JOINTS: QuadrupedJoints = {
     twist: range(0, 13 + 2 * 3.7),
   },
   tarsus: hinge(included(CANINE_JOINT_ANGLES.tarsus)),
-  hindFetlock: hinge(about(range(-15, 70), hind.offsets[3], hind.offsets[2])),
+  hindFetlock: hinge(past(range(-15, 70), RESTS.hindPastern)),
 };
