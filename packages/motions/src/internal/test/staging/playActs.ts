@@ -7,6 +7,7 @@ import { drawActs } from "./drawActs";
 /** Compile acts as {@link compileActs} does and read what is played. Nothing may be wrong with it. */
 export function playActs(props: Parameters<typeof compileActs>[0]): Required<IPlayedActs> {
   const { played, errors } = drawActs(props);
-  assert.deepEqual(errors, []);
+  // One line for each, because the value of a finding at a body is the whole body.
+  assert.deepEqual(errors.map(({ kind, path, reason }) => `${kind} at ${path}: ${reason}`), []);
   return played;
 }
