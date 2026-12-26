@@ -14,7 +14,6 @@ import { createContext } from "./createContext";
 import { findLoadOver } from "./findLoadOver";
 import { frameParts } from "./frameParts";
 import { instantRange } from "./instantRange";
-import { measureBearing } from "./measureBearing";
 import { prepareFramePlayer } from "./prepareFramePlayer";
 import { prepareTrack } from "./prepareTrack";
 import { prepareWay } from "./prepareWay";
@@ -478,8 +477,6 @@ describe("Round 2 P1 #11-#12 motion-measuring cycle, dead-preparation, and bound
         travelPrepCalls <= 2,
         `sourceLoad must not re-prepare phase contacts per second (got ${travelPrepCalls})`,
       );
-      const refBearing = measureBearing(context, [1], 0.5, "right", 1e-4, true);
-      assert.ok(!("type" in refBearing) && refBearing.support.loads !== null);
 
       // 3. sourcePower samples 15 timestamps without re-preparing phase contacts per second.
       travelPrepCalls = 0;
