@@ -8,6 +8,7 @@ import { describe, test, vi } from "vitest";
 
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import { viewPieces } from "./viewPieces";
+import { partedLoad } from "../test/partedLoad";
 import { playStated } from "../test/playStated";
 import { prepareFramePlayer } from "./prepareFramePlayer";
 
@@ -113,4 +114,33 @@ describe("prepareFramePlayer caching and bounded heldCache guards", (): void => 
       spy.mockRestore();
     }
   });
+});
+
+test("a mass frame uses one sweep and follows the connected links on either side of a cut", () => {
+  const context = partedLoad();
+  const frames: readonly IAutoMovieResolvedFrame[] = [{
+    type: "derived", rule: { type: "mass", bodies: ["crate"] }, of: [],
+    bodies: Int32Array.of(1), statements: new Int32Array(), moment: -1,
+  }];
+  let visits = 0;
+  const body = context.motion.bodies[1]!;
+  const rig = {
+    ...body.rig,
+    links: body.rig.links.map((link) => ({
+      ...link, get joint() { ++visits; return link.joint; },
+    })),
+  };
+  const motion = {
+    ...context.motion, bodies: [context.motion.bodies[0]!, { ...body, rig }],
+  };
+  const player = prepareFramePlayer({ ...context, motion }, frames);
+  for (const [second, side, x, joints] of [
+    [1, "left", 0, 1], [0.5, "left", 0.2, 2], [0.5, "right", 0, 1], [0, "right", 0.2, 2],
+  ] as const) {
+    visits = 0;
+    const placed = player.place(frames, second, side);
+    assert.ok(!("type" in placed));
+    assert.ok(Math.abs(placed[0]!.at.position.x - x) <= 1e-12);
+    assert.equal(visits, joints);
+  }
 });

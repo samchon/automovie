@@ -81,16 +81,15 @@ export function prepareReserveReader(
   } | null = null;
 
   let part: IMovementPart = parts[0]!;
+  const prepared = listMassParts(staging, bodies, pieces);
+  if (!prepared.success) return prepared;
+  let weigh = prepared.value(part.start);
   const weighAt = (
     second: number,
   ): IAutoMovieStagingResult<readonly IMassPart[]> =>
-    listMassParts(staging, bodies, (body) =>
+    weigh((body) =>
       readBodyValues(staging, pieces, body, part, second),
     );
-  // Whether something fills or empties. Everything else weighs the same at every second.
-  const fills: boolean = Array.from(bodies).some((body) =>
-    staging.bodies[body]!.rig.rig.links.some(({ contents }) => contents?.length),
-  );
   const listed: IAutoMovieStagingResult<readonly IMassPart[]> = weighAt(
     part.start,
   );
@@ -137,11 +136,10 @@ export function prepareReserveReader(
         else low = mid + 1;
       }
       part = (found ?? parts.at(side === "right" ? -1 : 0))!;
+      weigh = prepared.value(part.start);
       known = [];
     }
-    const now: IAutoMovieStagingResult<readonly IMassPart[]> = fills
-      ? weighAt(second)
-      : listed;
+    const now: IAutoMovieStagingResult<readonly IMassPart[]> = weighAt(second);
     if (!now.success) return now;
     const masses: readonly IMassPart[] = now.value;
     const step: IAutoMovieMotionInterval = stepBeside(part, second);

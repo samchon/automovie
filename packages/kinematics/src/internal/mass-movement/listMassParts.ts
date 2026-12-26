@@ -1,5 +1,7 @@
 import { AutoMovieGeometryPhysicalMassPropertiesOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieRigMass,
   IAutoMovieStagingResult,
@@ -8,68 +10,126 @@ import { AutoMoviePhysicsContentsWeighing } from "@automovie/physics";
 
 import type { IMassPart } from "./IMassPart";
 import { MASS_READING } from "./MASS_READING";
+import { declaredMasses } from "./declaredMasses";
 import { refuseMass } from "./refuseMass";
 
+type Parts = IAutoMovieStagingResult<readonly IMassPart[]>;
+type Values = (body: number) => ArrayLike<number>;
+type Weigh = (valuesOf: Values) => Parts;
+
+interface IVessel {
+  readonly body: number;
+  readonly rig: IAutoMovieResolvedRig;
+  readonly masses: readonly IAutoMovieRigMass[];
+  /** Number of constant parts before this body. */
+  readonly before: number;
+}
+
 /**
- * List the links of bodies that weigh something, each with its principal axes.
+ * Prepare the links that weigh something, each with its principal axes.
  *
- * A tensor of inertia sums the mass times the squared distance from an axis. The sum
- * along an axis is half the trace less the moment about it.
- *
- * @param valuesOf Gives the value of each coordinate of a body at the second that is asked for, by
- *   which its vessels are full.
+ * A vessel can gain or lose a part as it fills. Keep its place among the
+ * constant parts so the order of summation stays the order of the bodies.
  */
 export function listMassParts(
   staging: IAutoMovieResolvedStaging,
   bodies: Int32Array,
-  valuesOf: (body: number) => ArrayLike<number>,
-): IAutoMovieStagingResult<readonly IMassPart[]> {
-  const parts: IMassPart[] = [];
+  pieces: readonly IAutoMovieResolvedPieces[],
+): IAutoMovieStagingResult<(start: number) => Weigh> {
+  const fixed: IMassPart[] = [];
+  const vessels: IVessel[] = [];
   for (const body of bodies) {
     const { id, rig } = staging.bodies[body]!;
-    const rested: IAutoMovieRigMass[] = [];
-    for (const { id: name } of rig.links) {
-      const stated: IAutoMovieRigMass | null = rig.rig.links.find((one) => one.id === name)?.mass ??
-        null;
-      if (!stated)
-        return refuseMass(MASS_READING, "missing", body, `The mass of ${name}`, `The rig of ${id} does not state what ${name} weighs, so nobody can tell whether ${id} stays on its contacts.`, `State the mass of ${name}, 0 kilograms when it has none.`);
-      rested.push(stated);
-    }
-    const values: ArrayLike<number> = valuesOf(body);
-    const masses: readonly IAutoMovieRigMass[] = AutoMoviePhysicsContentsWeighing.weigh(
-      { rig, masses: rested, read: (coordinate) => values[coordinate]! },
-    );
-    for (const [link, { mass, centre, moments: { x, y, z }, products }] of masses.entries()) {
-      if (mass === 0) continue;
-      const rows: number[][] = [
-        [x, products.z, products.y],
-        [products.z, y, products.x],
-        [products.y, products.x, z],
-      ];
-      const turned = x + y + z > 0
-        ? AutoMovieGeometryPhysicalMassPropertiesOperations.physicalPrincipalAxes(
-            rows,
-          )
-        : null;
-      const half: number = (x + y + z) / 2;
-      parts.push({
-        body,
-        link,
-        mass,
-        at: {
-          position: centre,
-          rotation: turned?.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
-        },
-        spread: turned
-          ? {
-              x: half - turned.moments.x,
-              y: half - turned.moments.y,
-              z: half - turned.moments.z,
-            }
-          : { x: 0, y: 0, z: 0 },
-      });
-    }
+    const masses = declaredMasses(rig);
+    if (typeof masses === "string")
+      return refuseMass(MASS_READING, "missing", body, `The mass of ${masses}`, `The rig of ${id} does not state what ${masses} weighs, so nobody can tell whether ${id} stays on its contacts.`, `State the mass of ${masses}, 0 kilograms when it has none.`);
+    if (rig.rig.links.some(({ contents }) => contents?.length))
+      vessels.push({ body, rig, masses, before: fixed.length });
+    else append(fixed, body, masses);
   }
+  // A release persists. Record the earliest cut through each link or an
+  // ancestor once, even when later placements repeat the same release.
+  const until = new Map<number, Float64Array>();
+  for (const { body, interval, parted } of pieces) {
+    if (!parted?.length || !bodies.includes(body)) continue;
+    const { links } = staging.bodies[body]!.rig;
+    let ends = until.get(body);
+    if (!ends) {
+      ends = new Float64Array(links.length).fill(Infinity);
+      until.set(body, ends);
+    }
+    for (const { link, place } of parted)
+      ends[link] = Math.min(ends[link]!, Math.max(interval.start, place.times[0]!));
+  }
+  for (const [body, ends] of until) {
+    const { links } = staging.bodies[body]!.rig;
+    for (let link = 1; link < links.length; ++link)
+      ends[link] = Math.min(ends[link]!, ends[links[link]!.parent]!);
+  }
+  const remaining = (parts: readonly IMassPart[], start: number): Parts =>
+    finish(until.size ? parts.filter(({ body, link }) =>
+      start < (until.get(body)?.[link] ?? Infinity),
+    ) : parts);
+  if (!vessels.length) {
+    // The two endpoints of a step can be reused only with the very same
+    // list of masses. A cut changes that list at a part boundary.
+    const whole: Parts = finish(fixed);
+    return { success: true, value: (start) => {
+      const listed = until.size ? remaining(fixed, start) : whole;
+      return () => listed;
+    } };
+  }
+  const read = (start: number): Weigh => (valuesOf) => {
+    const parts: IMassPart[] = [];
+    let copied = 0;
+    for (const { body, rig, masses, before } of vessels) {
+      while (copied < before) parts.push(fixed[copied++]!);
+      let values: ArrayLike<number> | undefined;
+      append(parts, body, AutoMoviePhysicsContentsWeighing.weigh({
+        rig, masses, read: (coordinate) => (values ??= valuesOf(body))[coordinate]!,
+      }));
+    }
+    while (copied < fixed.length) parts.push(fixed[copied++]!);
+    return remaining(parts, start);
+  };
+  return { success: true, value: read };
+}
+
+/** The sum along an axis is half the trace of the inertia tensor less the moment about it. */
+function append(parts: IMassPart[], body: number, masses: readonly IAutoMovieRigMass[]): void {
+  for (const [link, { mass, centre, moments: { x, y, z }, products }] of masses.entries()) {
+    if (mass === 0) continue;
+    const rows: number[][] = [
+      [x, products.z, products.y],
+      [products.z, y, products.x],
+      [products.y, products.x, z],
+    ];
+    const turned = x + y + z > 0
+      ? AutoMovieGeometryPhysicalMassPropertiesOperations.physicalPrincipalAxes(
+          rows,
+        )
+      : null;
+    const half: number = (x + y + z) / 2;
+    parts.push({
+      body,
+      link,
+      mass,
+      at: {
+        position: centre,
+        rotation: turned?.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
+      },
+      spread: turned
+        ? {
+            x: half - turned.moments.x,
+            y: half - turned.moments.y,
+            z: half - turned.moments.z,
+          }
+        : { x: 0, y: 0, z: 0 },
+    });
+  }
+}
+
+function finish(parts: readonly IMassPart[]): Parts {
   if (!parts.length)
     return refuseMass(MASS_READING, "missing", 0, "Bodies that weigh more than 0 kilograms", "Nothing among the bodies has a mass, and a mass of 0 cannot tip over.", "State the mass of at least one link.");
   return { success: true, value: parts };
