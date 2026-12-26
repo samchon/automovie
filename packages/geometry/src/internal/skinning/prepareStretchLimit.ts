@@ -93,6 +93,8 @@ export function prepareStretchLimit(
     const origin: Float64Array = new Float64Array(previous.length);
     const live: Uint8Array = new Uint8Array(first.length);
     const vertices: Int32Array = new Int32Array(active.length);
+    /** The row of each vertex that is live. */
+    const rowOf: Int32Array = new Int32Array(first.length);
     const queued: Uint8Array = new Uint8Array(area.length);
     const triangles: Int32Array = new Int32Array(area.length);
     const residual: Float64Array = new Float64Array(6);
@@ -212,32 +214,42 @@ export function prepareStretchLimit(
         for (let i: number = 0; i < count; ++i) queued[triangles[i]!] = 0;
         return feasible;
 
-        // The bound is convex along the segment from this restart to
-        // a feasible correction. Keep the first feasible point on this ray.
+        // The bound of each triangle is convex along the segment from this restart
+        // to a feasible correction, so once it holds it holds up to there. Keep the
+        // first point on this ray where all of them hold: only a triangle that is
+        // still too long there moves it on. The last walk proves the point.
         function clip(): void {
           for (let row: number = 0; row < rows; ++row)
             for (let d: number = 0; d < 3; ++d)
               previous[3 * row + d] = shift[3 * vertices[row]! + d]!;
-          interpolate(
-            bracketedBisection(violates, 0, 1, Math.sqrt(Number.EPSILON)),
-          );
+          let share: number = 0;
+          for (let proven: boolean = false; !proven;) {
+            proven = true;
+            for (let i: number = 0; i < count; ++i) {
+              const face: number = triangles[i]!;
+              if (!violates(face, share)) continue;
+              share = bracketedBisection((t) => violates(face, t), share, 1, Math.sqrt(Number.EPSILON));
+              proven = false;
+            }
+          }
+          for (let row: number = 0; row < rows; ++row) place(row, share);
         }
 
-        function violates(share: number): boolean {
-          interpolate(share);
+        /** Whether one triangle is over its bound at a share of the ray. */
+        function violates(face: number, share: number): boolean {
+          for (let k: number = 3 * face; k < 3 * face + 3; ++k)
+            if (live[faces[k]!]) place(rowOf[faces[k]!]!, share);
           violated = false;
-          for (let i: number = 0; i < count && !violated; ++i)
-            project(triangles[i]!, true);
+          project(face, true);
           return violated;
         }
 
-        function interpolate(t: number): void {
-          for (let row: number = 0; row < rows; ++row)
-            for (let d: number = 0; d < 3; ++d) {
-              const k: number = 3 * row + d;
-              shift[3 * vertices[row]! + d] =
-                (1 - t) * origin[k]! + t * previous[k]!;
-            }
+        function place(row: number, t: number): void {
+          for (let d: number = 0; d < 3; ++d) {
+            const k: number = 3 * row + d;
+            shift[3 * vertices[row]! + d] =
+              (1 - t) * origin[k]! + t * previous[k]!;
+          }
         }
 
         // Restarting drops all momentum. Only the blocks supporting the
@@ -288,6 +300,7 @@ export function prepareStretchLimit(
             origin[3 * rows + d] = value;
             previous[3 * rows + d] = value;
           }
+          rowOf[index] = rows;
           vertices[rows++] = index;
         }
 
