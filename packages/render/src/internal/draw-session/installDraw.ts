@@ -150,65 +150,68 @@ export function installDraw<Props = unknown>(
         target.__automovieMotionProgress;
       notify?.({ type: "stage", subject: name, stage: "create" });
       const scene: IAutoMovieRenderDrawScene = await offered[name]!.create();
+      // What the page holds so far, released when a later step fails.
+      const releases: (() => void)[] = [(): void => scene.dispose()];
       try {
         notify?.({ type: "stage", subject: name, stage: "inspection" });
         scene.prepareInspection?.("draw");
         notify?.({ type: "stage", subject: name, stage: "renderer" });
-      } catch (error) {
-        scene.dispose();
-        throw error;
-      }
-      const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
-        antialias: false,
-        // The drawing buffer carries alpha for transparent output.
-        alpha: true,
-        preserveDrawingBuffer: false,
-      });
-      renderer.setPixelRatio(1);
-      // The renderer has made only its empty textures of one texel until here.
-      const allocations: IAutoMovieRenderAllocations | undefined =
-        scene.costLimits === undefined
-          ? undefined
-          : recordGraphicsAllocations(
-              renderer.getContext() as WebGL2RenderingContext,
-            );
-      if (allocations !== undefined)
-        renderer.domElement.addEventListener("webglcontextlost", (): void =>
-          allocations.clear(),
+        const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
+          antialias: false,
+          // The drawing buffer carries alpha for transparent output.
+          alpha: true,
+          preserveDrawingBuffer: false,
+        });
+        releases.push((): void => renderer.dispose());
+        renderer.setPixelRatio(1);
+        // The renderer has made only its empty textures of one texel until here.
+        const allocations: IAutoMovieRenderAllocations | undefined =
+          scene.costLimits === undefined
+            ? undefined
+            : recordGraphicsAllocations(
+                renderer.getContext() as WebGL2RenderingContext,
+              );
+        if (allocations !== undefined)
+          renderer.domElement.addEventListener("webglcontextlost", (): void =>
+            allocations.clear(),
+          );
+        sortTransparentByDepth(renderer);
+        const beauty: IDrawBeauty = createDrawBeauty(renderer);
+        releases.push((): void => disposeDrawBeauty(beauty));
+        // Every reader places through the placement's counting subject, so a
+        // later pass at a standing second and shot can keep that placement.
+        const placement: IDrawPlacement = createDrawPlacement(
+          name,
+          scene,
+          renderer,
+          true,
         );
-      sortTransparentByDepth(renderer);
-      const beauty: IDrawBeauty = createDrawBeauty(renderer);
-      // Every reader places through the placement's counting subject, so a
-      // later pass at a standing second and shot can keep that placement.
-      const placement: IDrawPlacement = createDrawPlacement(
-        name,
-        scene,
-        renderer,
-        true,
-      );
-      return {
-        name,
-        scene: placement.scene,
-        renderer,
-        ...(allocations === undefined ? {} : { allocations }),
-        rasterSize: new THREE.Vector2(),
-        placement,
-        inspection: createDrawInspection(),
-        beauty,
-        port: {
-          sample: (layer) => sampleDrawBeauty(beauty, layer),
-          draw: (props): void => drawBeautyLayer(beauty, props),
-          plate: (props): void => drawBeautyPlate(beauty, props),
-          hold: (slot: number): void => holdBeautyLayer(beauty, slot),
-          composite: (layers, transparent: boolean): void =>
-            compositeBeautyLayers(beauty, layers, transparent),
-        },
-        resolveView: prepareInspectionCameraViewResolver(),
-        resolvePreparedView: prepareInspectionCameraViewResolver(),
-        downsampler: createDrawDownsampler(renderer),
-        packedBuffers: [],
-        queue: Promise.resolve(undefined),
-      };
+        return {
+          name,
+          scene: placement.scene,
+          renderer,
+          ...(allocations === undefined ? {} : { allocations }),
+          rasterSize: new THREE.Vector2(),
+          placement,
+          inspection: createDrawInspection(),
+          beauty,
+          port: {
+            sample: (layer) => sampleDrawBeauty(beauty, layer),
+            draw: (props): void => drawBeautyLayer(beauty, props),
+            plate: (props): void => drawBeautyPlate(beauty, props),
+            hold: (slot: number): void => holdBeautyLayer(beauty, slot),
+            composite: (layers, transparent: boolean): void =>
+              compositeBeautyLayers(beauty, layers, transparent),
+          },
+          resolveView: prepareInspectionCameraViewResolver(),
+          resolvePreparedView: prepareInspectionCameraViewResolver(),
+          downsampler: createDrawDownsampler(renderer),
+          packedBuffers: [],
+          queue: Promise.resolve(undefined),
+        };
+      } catch (error) {
+        return restoreRenderModeState(releases, { error });
+      }
     }));
   }
 

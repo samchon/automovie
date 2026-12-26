@@ -38,6 +38,37 @@ describe("installDraw", (): void => {
     assert.deepEqual(events, ["create", "inspection", "draw", "disposed"]);
   });
 
+  test("releases the scene once when the page cannot make a renderer, and names that cause first", async (): Promise<void> => {
+    // A page of the host process has no document, so no canvas can be made.
+    const retirement: Error = new Error("scene kept a resource");
+    async function describe(dispose: () => void): Promise<unknown> {
+      const page: IAutoMovieRenderDrawGlobal = {};
+      AutoMovieRenderDraw.installAutoMovieDraw(() => ({
+        film: {
+          create: async (): Promise<IAutoMovieRenderDrawScene> => ({
+            scene: new Scene(), camera: new PerspectiveCamera(),
+            width: 4, height: 4, fps: 24, durationSeconds: 1,
+            seek: async (): Promise<void> => {},
+            dispose,
+          }),
+        },
+      }), page);
+      return page.__automovieDraw!.describe().then(
+        (): never => assert.fail("a renderer was made without a document"),
+        (error: unknown): unknown => error,
+      );
+    }
+    let released: number = 0;
+    const alone: unknown = await describe((): void => { ++released; });
+    assert.equal(released, 1);
+    assert.ok(alone instanceof Error && !(alone instanceof AggregateError));
+
+    const both: unknown = await describe((): void => { throw retirement; });
+    assert.ok(both instanceof AggregateError);
+    assert.deepEqual(both.errors.map(String), [String(alone), String(retirement)]);
+    assert.equal(both.errors[1], retirement);
+  });
+
   test("leaves an unused draw page unprepared, even after it is hidden", (): void => {
     let offers: number = 0;
     let hide: (() => void) | undefined;
