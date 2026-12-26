@@ -17,6 +17,12 @@ import { HUMAN_HEAD_ANATOMY_FACE } from "./HUMAN_HEAD_ANATOMY_FACE";
 import { shareHumanHeadMean } from "./shareHumanHeadMean";
 
 /**
+ * Share of a person's difference in the breadth of the face that the jaw follows, women then men: the correlation of the two,
+ * 0.40 and 0.37, times the ratio of their relative spreads (Lewin and Hedegård 1970; the face's own from `HUMAN_MEASURE_TABLE`).
+ */
+const JAW: readonly [women: number, men: number] = [0.56, 0.516];
+
+/**
  * Every head measure of a person, supplied or derived. The body predicts the length, the
  * breadth and the girth of the head. A measure of the face or the ear that was not taken
  * is the mean of the sex, scaled by the part of this person's head along which it lies.
@@ -40,10 +46,11 @@ export function humanHeadAnatomyResolve(
   );
   const length: number = likely.headLength.value;
   const cephalicIndex: number = given.cephalicIndex ?? (100 * likely.headBreadth.value) / length;
-  const { headLength: [meanLength], headBreadth: [meanBreadth] } = HUMAN_MEASURE_TABLE[body.sex];
+  const { headLength: [meanLength], headBreadth: [meanBreadth], faceWidth: [meanFace] } = HUMAN_MEASURE_TABLE[body.sex];
   const { menton: [, meanHeight] }: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[k];
   const height: number = given.height ?? length * meanHeight / meanLength!;
-  const sizes: Record<"length" | "breadth" | "height" | "face", number> = {
+  const sizes: Record<"length" | "breadth" | "height" | "face" | "jaw", number> = {
+    jaw: 1 + JAW[k] * (likely.faceWidth.value / meanFace! - 1),
     length: length / meanLength!,
     breadth: length * cephalicIndex / 100 / meanBreadth!,
     height: height / meanHeight,

@@ -4,7 +4,7 @@
  * that was not taken. A proportion is one of these means over another of the same survey
  * (`shareHumanHeadMean`), so none is typed.
  *
- * ESTIMATE: the surveys publish no correlation of these measures with the head, so a
+ * ESTIMATE: for all but the jaw the surveys publish no correlation with the head, so a
  * measure grows as the part of the head along which it lies.
  */
 export const HUMAN_HEAD_ANATOMY_FACE = {
@@ -22,8 +22,11 @@ export const HUMAN_HEAD_ANATOMY_FACE = {
   /** Morphological face height n-gn; Weinberg 2016: 118.6 (6.1) and 127.2 (6.6). */
   faceHeight: { mean: [118.6, 127.2], along: "height" },
 
-  /** Mandibular width go-go; Weinberg 2016: 97.0 (7.0) and 104.5 (7.5). */
-  mandibularWidth: { mean: [97.0, 104.5], along: "breadth" },
+  /**
+   * Mandibular width go-go; Lewin and Hedegård 1970: 106.0 (5.7) and 111.5 (6.2). Later surveys of the skin read 107.6 and 113.5
+   * (PMC6714104), and 116.5 and 124.3 (PMC7224454). The breadth of the face foretells 16 and 14 percent of its spread.
+   */
+  mandibularWidth: { mean: [106.0, 111.5], along: "jaw" },
 
   /** Minimum frontal width ft-ft; Weinberg 2016: 105.5 (8.0) and 111.4 (9.1). */
   minimumFrontalWidth: { mean: [105.5, 111.4], along: "breadth" },
@@ -73,11 +76,11 @@ export const HUMAN_HEAD_ANATOMY_FACE = {
   /** Lower vermilion height sto-li; Weinberg 2016: 8.5 (1.9) and 8.7 (2.3). */
   lowerVermilionHeight: { mean: [8.5, 8.7], along: "face" },
 
-  /** Border of the upper lip ahead of the line from subnasale to pogonion; Legan and Burstone 1980. */
-  upperLipProtrusion: { mean: [3, 3], along: "face" },
+  /** Border of the upper lip ahead of the line from subnasale to pogonion, from the depths of all three behind one vertical in Arnett et al. 1999. */
+  upperLipProtrusion: { mean: [4.5, 4.5], along: "face" },
 
-  /** Border of the lower lip ahead of that line; Legan and Burstone 1980. */
-  lowerLipProtrusion: { mean: [2, 2], along: "face" },
+  /** Border of the lower lip ahead of that line, from the same depths. */
+  lowerLipProtrusion: { mean: [3.5, 3.5], along: "face" },
 
   /** Ear length; Cho et al. 2025, both sides averaged, as the next two. */
   earLength: { mean: [64.5, 67.0], along: "face" },
@@ -89,5 +92,5 @@ export const HUMAN_HEAD_ANATOMY_FACE = {
   earProtrusion: { mean: [17.3, 19.5], along: "breadth" },
 } as const satisfies Readonly<Record<string, {
   readonly mean: readonly [women: number, men: number];
-  readonly along: "length" | "breadth" | "height" | "face";
+  readonly along: "length" | "breadth" | "height" | "face" | "jaw";
 }>>;
