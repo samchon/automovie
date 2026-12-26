@@ -106,7 +106,7 @@ Fewer than two test blocks exercise this member through a public export on unrel
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-A draw path for leaves alone (`src/internal/wind-bend/prepareWindBend.ts`, `AutoMoviePhysicsWind.leaves`), while the render rules say a leaf needs no path of its own. Repair: express the turning as a declared per-part motion that the one deformation path applies.
+A draw path for leaves alone (`src/internal/wind-bend/prepareWindBend.ts`, `AutoMoviePhysicsWind.plates`), while the render rules say a leaf needs no path of its own. Repair: express the turning as a declared per-part motion that the one deformation path applies.
 
 - satisfied: false
 

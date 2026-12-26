@@ -13,9 +13,10 @@ import type { IGustWave } from "./IGustWave";
  * Uses logarithmic spectral synthesis (Shinozuka & Deodatis, 1991) over 16
  * dimensionless log-spaced bands spanning `f_L = L / λ ∈ [1/64, 64]` (6 octaves
  * on each side of the integral length scale `L`, i.e., `4/3` bands per octave).
- * Integrating the Kaimal spectrum `4 f_L / (1 + 6 f_L)^(5/3)` over `[1/64, 64]`
- * captures `> 96%` of the analytical variance while keeping band ratios
- * dimensionless so all wavenumbers rescale as `1 / L` under length-unit changes.
+ * The band holds `(1 + 6/64)^(-2/3) - (1 + 6·64)^(-2/3)`, 92% of the variance of the
+ * Kaimal spectrum `4 / (1 + 6 f_L)^(5/3)`, most of the rest in gusts longer than `64 L`.
+ * All amplitudes are then scaled alike, so that the band alone has the stated intensity.
+ * Its ratios have no unit, so all wavenumbers rescale as `1 / L` under length-unit changes.
  *
  * @reference TurbSim v2, equation 23: the spectrum of Kaimal.
  * @reference Shinozuka and Deodatis, Simulation of Stochastic Processes by Spectral
