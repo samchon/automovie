@@ -17,11 +17,19 @@ import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 export function fadeHumanSclera(
   tint: Float32Array, size: number, scale: number, equator: number, wall: readonly number[],
 ): Float32Array {
-  return tint.map((value: number, i: number): number => {
-    const pixel: number = Math.floor(i / 3);
-    const r: number = scale * Math.hypot(pixel % size + 0.5 - size / 2, Math.floor(pixel / size) + 0.5 - size / 2);
-    return value + (wall[i % 3]! - value) * U.smoothstepBetween(FROM * equator, equator, r);
-  });
+  const out: Float32Array = Float32Array.from(tint);
+  const from: number = FROM * equator;
+  for (let y: number = 0, i: number = 0; y < size; ++y) {
+    const up: number = y + 0.5 - size / 2;
+    for (let x: number = 0; x < size; ++x, i += 3) {
+      const aside: number = x + 0.5 - size / 2;
+      const r: number = scale * Math.sqrt(aside * aside + up * up);
+      if (r <= from) continue;
+      const share: number = U.smoothstepBetween(from, equator, r);
+      for (let c: number = 0; c < 3; ++c) out[i + c] = tint[i + c]! + (wall[c]! - tint[i + c]!) * share;
+    }
+  }
+  return out;
 }
 
 /** ESTIMATE: share of the globe's radius at which the vessels begin to fade, 60 degrees from the gaze. */

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 /**
  * Grow the vessels of the white of an eye over an image centred on its iris.
@@ -62,9 +62,9 @@ export function growHumanVessels(
       turn = 0.72 * turn + 0.28 * (random() - 0.5);
       bearing +=
         turn + 0.063 * (angle -
-        bearing) + 0.048 * Math.sin(9 * d + phase);
-      x += STEP * Math.cos(bearing);
-      y += STEP * Math.sin(bearing);
+        bearing) + 0.048 * AutoMovieGeometryMath.sin(9 * d + phase);
+      x += STEP * AutoMovieGeometryMath.cos(bearing);
+      y += STEP * AutoMovieGeometryMath.sin(bearing);
       if (level > 0 && d > next && length - d > 1) {
         const side: number = (random() < 0.5 ? 1 : -1) * (0.4 + 0.9 * random());
         grow(
@@ -83,8 +83,8 @@ export function growHumanVessels(
     const a: number = 2 * Math.PI * (i + random()) / trunks;
     const r: number = 10.1 + 4 * random();
     grow(
-      r * Math.cos(a),
-      r * Math.sin(a),
+      r * AutoMovieGeometryMath.cos(a),
+      r * AutoMovieGeometryMath.sin(a),
       a + Math.PI + 0.75 * (random() - 0.5),
       0.013 + 0.042 * random(),
       5.4 + 4.5 * random(),

@@ -169,7 +169,7 @@ export function bakeHumanSkinRelief(
       const nxRaw: number = m0 * n0x + m1 * n1x + m2 * n2x;
       const nyRaw: number = m0 * n0y + m1 * n1y + m2 * n2y;
       const nzRaw: number = m0 * n0z + m1 * n1z + m2 * n2z;
-      const nLen: number = Math.hypot(nxRaw, nyRaw, nzRaw);
+      const nLen: number = Math.sqrt(nxRaw * nxRaw + nyRaw * nyRaw + nzRaw * nzRaw);
       const nx: number = nxRaw / nLen;
       const ny: number = nyRaw / nLen;
       const nz: number = nzRaw / nLen;

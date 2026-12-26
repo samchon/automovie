@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairShade } from "./IHumanHairShade";
@@ -125,7 +125,7 @@ export function shadeHumanHair(
       const reach: number = CONE[ring + 1]!;
       depth += CONE[ring]! * sample(x + reach * dx, y + reach * dy, z + reach * dz);
     }
-    return Math.exp(-1.9 * STRENGTH * depth);
+    return AutoMovieGeometryMath.exp(-1.9 * STRENGTH * depth);
   }
 
   /** `strandVisibility` of the source, its light from the sky alone. */
@@ -152,9 +152,9 @@ export function shadeHumanHair(
     const [ax, ay, az]: AutoMovieVector3Tuple = nx * nx < 0.5 ? [0, nz, -ny] : [-nz, 0, nx];
     const flat: number = Math.hypot(ax, ay, az);
     let least: number = Infinity;
-    for (let turn: number = 0; turn < 8; ++turn) {
-      const c: number = Math.cos(turn * Math.PI / 4) / flat;
-      const s: number = Math.sin(turn * Math.PI / 4) / flat;
+    for (let turn: number = 0; turn < ROUND.length; turn += 2) {
+      const c: number = ROUND[turn]! / flat;
+      const s: number = ROUND[turn + 1]! / flat;
       const dx: number = 0.5 * nx + 0.866 * (c * ax + s * (ny * az - nz * ay));
       const dy: number = 0.5 * ny + 0.866 * (c * ay + s * (nz * ax - nx * az));
       const dz: number = 0.5 * nz + 0.866 * (c * az + s * (nx * ay - ny * ax));
@@ -165,7 +165,7 @@ export function shadeHumanHair(
       }
       least = Math.min(least, side);
     }
-    return 0.4 * Math.exp(-2.9 * step * least) + 0.6 * Math.exp(-2.9 * step * depth);
+    return 0.4 * AutoMovieGeometryMath.exp(-2.9 * step * least) + 0.6 * AutoMovieGeometryMath.exp(-2.9 * step * depth);
   }
 
   return { sky, tilts, open, reach };
@@ -173,6 +173,12 @@ export function shadeHumanHair(
 
 /** Weight and distance in steps of each sample over the skin, straight out of it. */
 const SKIN: readonly number[] = [1.46, 0.8, 2.4, 2.55, 2.75, 5.3];
+
+/** Eight even directions round the normal, cosine and sine of each. */
+const ROUND: readonly number[] = [
+  1, 0, Math.SQRT1_2, Math.SQRT1_2, 0, 1, -Math.SQRT1_2, Math.SQRT1_2,
+  -1, 0, -Math.SQRT1_2, -Math.SQRT1_2, 0, -1, Math.SQRT1_2, -Math.SQRT1_2,
+];
 
 /** Greatest depth of a cell that the source's texture of eight bits holds. */
 const FULL: number = 2;

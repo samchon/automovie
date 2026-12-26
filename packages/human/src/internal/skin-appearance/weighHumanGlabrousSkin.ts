@@ -88,7 +88,7 @@ export function weighHumanGlabrousSkin(
     const nx: number = normals[v3]!;
     const ny: number = normals[v3 + 1]!;
     const nz: number = normals[v3 + 2]!;
-    const length: number = Math.hypot(nx, ny, nz);
+    const length: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
     if (length <= 0) continue;
     let facing: number;
     if (group >= 3) facing = -ny / length;

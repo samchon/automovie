@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 import type { IHumanLipRelief } from "./IHumanLipRelief";
 import { noiseHumanIris } from "./noiseHumanIris";
@@ -31,14 +31,17 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
     for (let y: number = Math.ceil(begin); y < end; ++y) {
       const t: number = (y - begin) / (end - begin);
       const envelope: number = U.smoothstepBetween(0, 0.24, t) * (1 - U.smoothstepBetween(0.58, 1, t));
-      const drift: number = Math.sin(phase + t * rate);
-      const centre: number = x + bend * t + 0.85 * drift + 0.22 * Math.sin(phase + 15 * t);
+      const drift: number = AutoMovieGeometryMath.sin(phase + t * rate);
+      const centre: number = x + bend * t + 0.85 * drift + 0.22 * AutoMovieGeometryMath.sin(phase + 15 * t);
       const radius: number = span * (0.71 + 0.29 * envelope + 0.11 * drift);
-      const strength: number = envelope * depth * (1 + 0.17 * Math.cos(phase + 19 * t));
+      const strength: number = envelope * depth * (1 + 0.17 * AutoMovieGeometryMath.cos(phase + 19 * t));
       const row: number = WIDTH * (upper ? HALF - 1 - y : HALF + y);
       for (let i: number = Math.max(0, Math.ceil(centre - 5 * radius)); i < WIDTH && i <= centre + 5 * radius; ++i) {
-        const away: number = ((i - centre) / radius) ** 2;
-        field[row + i]! += (strength / 127) * (0.5 * Math.exp(-away / 4) - Math.exp(-away));
+        const away: number = (i - centre) / radius;
+        // The shoulders are twice as wide as the furrow, so its bell is the fourth power of theirs.
+        const shoulder: number = AutoMovieGeometryMath.exp(-away * away / 4);
+        const square: number = shoulder * shoulder;
+        field[row + i]! += (strength / 127) * (0.5 * shoulder - square * square);
       }
     }
   };

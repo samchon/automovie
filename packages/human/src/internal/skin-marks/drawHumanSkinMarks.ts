@@ -252,7 +252,7 @@ export function drawHumanSkinMarks(
  */
 function countPoisson(mean: number, u: number): number {
   let k: number = 0;
-  let p: number = Math.exp(-mean);
+  let p: number = AutoMovieGeometryMath.exp(-mean);
   let cdf: number = p;
   // The probability underflows long before rounding could stall the sum.
   while (u > cdf && p > 0) {
@@ -268,12 +268,12 @@ function countPoisson(mean: number, u: number): number {
  * `u`: the root of `P(count <= n) = u`, which falls as the share grows.
  */
 function arrivePoisson(mean: number, n: number, u: number): number {
-  if (n === 0) return -Math.log(u) / mean;
+  if (n === 0) return -AutoMovieGeometryMath.log(u) / mean;
   let low: number = 0;
   let high: number = 1;
   for (let step: number = 0; step < BISECTIONS; ++step) {
     const middle: number = 0.5 * (low + high);
-    let p: number = Math.exp(-middle * mean);
+    let p: number = AutoMovieGeometryMath.exp(-middle * mean);
     let cdf: number = p;
     for (let k: number = 1; k <= n; ++k) {
       p *= (middle * mean) / k;
@@ -303,7 +303,7 @@ function place(
   // The Beta(2, 2) quantile solves 3x^2 - 2x^3 = u; with x = 1/2 + cos(phi),
   // 4cos^3(phi) - 3cos(phi) = cos(3 phi) = 1 - 2u, whose root in [0, 1] takes
   // phi = (acos(1 - 2u) + 4 pi) / 3.
-  const raw: number = 0.5 + Math.cos((Math.acos(1 - 2 * u1) + 4 * Math.PI) / 3);
+  const raw: number = 0.5 + AutoMovieGeometryMath.cos((AutoMovieGeometryMath.acos(1 - 2 * u1) + 4 * Math.PI) / 3);
   const x: number = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
   const first: number = (1 - x) * u2;
   const second: number = 1 - x - first;

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
 
 /**
@@ -12,5 +14,5 @@ export function unwrapHumanFacePoint(
   x: number,
   z: number,
 ): number {
-  return 1000 * face.radius * Math.atan2(z, x - face.axis);
+  return 1000 * face.radius * AutoMovieGeometryMath.atan2(z, x - face.axis);
 }

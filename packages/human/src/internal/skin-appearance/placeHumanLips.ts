@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -44,7 +45,8 @@ export function placeHumanLips(
     let sum: number = 0;
     let weight: number = 0;
     for (const [up, at] of edge) {
-      const near: number = Math.exp(-(((right - at) / SMOOTH) ** 2));
+      const away: number = (right - at) / SMOOTH;
+      const near: number = AutoMovieGeometryMath.exp(-away * away);
       sum += near * up;
       weight += near;
     }

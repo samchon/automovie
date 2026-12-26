@@ -16,8 +16,8 @@ export function measureHumanConjunctiva(
   let count: number = 0;
   for (let y: number = 0; y < size; ++y)
     for (let x: number = 0; x < size; ++x) {
-      const r: number = scale *
-        Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2);
+      const [aside, up]: [number, number] = [x + 0.5 - size / 2, y + 0.5 - size / 2];
+      const r: number = scale * Math.sqrt(aside * aside + up * up);
       if (r < 0.9 * equator || r > equator) continue;
       ++count;
       for (let c: number = 0; c < 3; ++c)

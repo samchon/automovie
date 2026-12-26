@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /**
  * Share of a filter disc that one mark disc covers.
  *
@@ -29,10 +31,10 @@ export function coverHumanSkinMark(
   const d2: number = distance * distance;
   const r2: number = radius * radius;
   const k2: number = kernel * kernel;
-  const alpha: number = Math.acos(
+  const alpha: number = AutoMovieGeometryMath.acos(
     clamp((d2 + r2 - k2) / (2 * distance * radius)),
   );
-  const beta: number = Math.acos(
+  const beta: number = AutoMovieGeometryMath.acos(
     clamp((d2 + k2 - r2) / (2 * distance * kernel)),
   );
   const product: number =

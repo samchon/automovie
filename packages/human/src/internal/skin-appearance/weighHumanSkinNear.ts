@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedBone } from "@automovie/interface";
 
 import type { IHumanSkinSurface } from "./IHumanSkinSurface";
@@ -27,7 +28,7 @@ export function weighHumanSkinNear(
           (positions[3 * v + 1]! - worldPosition.y) ** 2 +
           (positions[3 * v + 2]! - worldPosition.z) ** 2,
       );
-    out[v] = Math.exp(-square / (reach * reach));
+    out[v] = AutoMovieGeometryMath.exp(-square / (reach * reach));
   }
   return out;
 }

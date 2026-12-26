@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 import type { IHumanCanalLight } from "./IHumanCanalLight";
 
@@ -35,7 +35,7 @@ export function shadeHumanCanals(
       else rim.add(v);
   }
   const apart = (v: number, x: number, y: number, z: number): number =>
-    Math.hypot(positions[3 * v]! - x, positions[3 * v + 1]! - y, positions[3 * v + 2]! - z);
+    AutoMovieGeometryMath.hypot(positions[3 * v]! - x, positions[3 * v + 1]! - y, positions[3 * v + 2]! - z);
   const radii: Map<number, number> = new Map(Array.from(rims, ([canal, rim]: [number, Set<number>]): [number, number] => {
     const mean = (k: number): number =>
       Array.from(rim).reduce((sum: number, v: number): number => sum + positions[3 * v + k]!, 0) / rim.size;

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { unwrapHumanFacePoint } from "../skin-relief/unwrapHumanFacePoint";
@@ -53,7 +53,7 @@ export function weighHumanFaceGloss(
     U.smoothstepBetween(
       1.4,
       0.8,
-      Math.hypot(
+      AutoMovieGeometryMath.hypot(
         (u - face.eye[0]) / (1.2 * half),
         (v - face.eye[1]) / (0.7 * half),
       ),

@@ -52,7 +52,9 @@ export function findHumanConjunctiva(
       // Both eyes lie on one line across the head, and a wall faces the one on its own side.
       if (z * az < 0) continue;
       const [dx, dy, dz]: [number, number, number] = [x - ax, y - ay, z - az];
-      if (nx * dx + ny * dy + nz * dz > Math.SQRT1_2 * Math.hypot(nx, ny, nz) * Math.hypot(dx, dy, dz)) wall[t] = 1;
+      const facing: number = nx * dx + ny * dy + nz * dz;
+      // Within 45 degrees the square of the cosine is over a half.
+      if (facing > 0 && 2 * facing * facing > (nx * nx + ny * ny + nz * nz) * (dx * dx + dy * dy + dz * dz)) wall[t] = 1;
     }
   }
   return wall;

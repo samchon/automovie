@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { unwrapHumanFacePoint } from "../skin-relief/unwrapHumanFacePoint";
@@ -68,11 +68,11 @@ export function weighHumanFaceTone(
     height);
   out[1] =
     bare * SHADE * (1 -
-    U.smoothstepBetween(0.5, 1.5, Math.abs(lid))) * Math.exp(-under * under);
+    U.smoothstepBetween(0.5, 1.5, Math.abs(lid))) * AutoMovieGeometryMath.exp(-under * under);
 }
 
 function bell(a: number, b: number): number {
-  return Math.exp(-a * a - b * b);
+  return AutoMovieGeometryMath.exp(-a * a - b * b);
 }
 
 /** ESTIMATE: share of the full flush that covers the whole face. */
