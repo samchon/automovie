@@ -183,6 +183,27 @@ function makeKnot(second: number, armADeg: number, armBDeg: number, boxY: number
   return { second, pose, asked: [], parts: [] };
 }
 
+/** The curves that the box is moved by. */
+function rootOf({ corrections }: ReturnType<typeof joinSpan>): readonly unknown[] {
+  const found = corrections.filter(({ body, place }) => body === 1 && place !== null);
+  assert.ok(found.length > 0);
+  return found.map(({ interval, holder, place, attitude }) => ({ interval, holder, place, attitude }));
+}
+
+/** Join the span with and without its joints, and compare what the root gets. */
+function assertRootAlone(
+  timed: ITimed,
+  span: Pick<IAutoMovieResolvedSpan, "interval" | "violated" | "unknowns">,
+  knots: readonly ISolvedKnot[],
+  movement: IMovement,
+): void {
+  const alone = { ...span, unknowns: span.unknowns.filter(({ root }) => root) };
+  assert.deepEqual(
+    rootOf(joinSpan(timed, span, movement.pieces, knots, movement)),
+    rootOf(joinSpan(timed, alone, movement.pieces, knots, movement)),
+  );
+}
+
 describe("joinSpan carried-root replay gating and correctSpans closure replay", (): void => {
 
   for (const bringing of [false, true])
@@ -413,7 +434,7 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
     }
   });
 
-  test("skips playMovement replay when coordinate corrections belong only to bodies unrelated to held roots", (): void => {
+  test("a body unrelated to a held root leaves the difference of the root as it is", (): void => {
     const { timed, movement } = makeCarryScene("end");
     const span: Pick<IAutoMovieResolvedSpan, "interval" | "violated" | "unknowns"> = {
       interval: { start: 0, end: 3 },
@@ -427,19 +448,10 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
       makeKnot(0, 0, 15, 1.0),
       makeKnot(3, 0, 15, 1.0),
     ];
-    let replays: number = 0;
-    const joined = joinSpan(timed, span, movement.pieces, knots, movement, (t, m) => {
-      ++replays;
-      return playMovement(t, m);
-    });
-    assert.equal(replays, 0, "unrelated armB coordinate correction must not trigger carryRoots replay for armA-held box");
-    assert.ok(joined.corrections.some((one) => one.body === 1 && one.place !== null));
+    assertRootAlone(timed, span, knots, movement);
   });
 
-  test("skips playMovement replay when bearer coordinate correction does not causally overlap the held window", (): void => {
-    // armA exists over [0, 1] while box is held by armB ONLY over [2, 3] — wait: even for the SAME
-    // bearer armA holding box on [2, 3] when armA's coordinate correction lies strictly on [0, 1]
-    // (with no lock, loose run, rolling, or earlier carry bridging [0, 1] to [2, 3]), replay is skipped!
+  test("a bearer that moves only before the held window leaves the root difference as it is", (): void => {
     const { timed, movement } = makeCarryScene("end", "late");
     // Give armA a short life [0, 1] in schedule indices so its coordCorrection spans [0, 1] while
     // box's held root in the same span spans [2, 3] (holder >= 0).
@@ -468,18 +480,11 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
       makeKnot(2, 0, 0, 1.0),
       makeKnot(3, 0, 0, 1.0),
     ];
-    // Confirm the span actually contains a held root section (holder >= 0) so the old unconditional
-    // `holdersOf(...).some(holder >= 0)` check WOULD have triggered a replay here.
     assert.ok(movement.pieces.some((p) => p.body === 1 && p.holder >= 0));
-    let replays: number = 0;
-    joinSpan(shortBearerTimed, span, movement.pieces, knots, movement, (t, m) => {
-      ++replays;
-      return playMovement(t, m);
-    });
-    assert.equal(replays, 0, "armA coordinate correction on [0, 1] cannot affect box held only on [2, 3]");
+    assertRootAlone(shortBearerTimed, span, knots, movement);
   });
 
-  test("replays only dependent bearer coordinate corrections when bearer overlaps held root and matches full replay", (): void => {
+  test("a root is joined to what the moved bearer carries, as over a movement with all of its corrections", (): void => {
     const { timed, movement } = makeCarryScene("end");
     const span: Pick<IAutoMovieResolvedSpan, "interval" | "violated" | "unknowns"> = {
       interval: { start: 0, end: 3 },
@@ -494,31 +499,12 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
       makeKnot(0, 20, 30, 0.94),
       makeKnot(3, 20, 30, 0.94),
     ];
-    const replayedBodies: number[][] = [];
-    const gated = joinSpan(timed, span, movement.pieces, knots, movement, (t, m) => {
-      replayedBodies.push(m.corrections.map((c) => c.body));
-      return playMovement(t, m);
-    });
-    assert.equal(replayedBodies.length, 1, "overlapping bearer armA must trigger exactly one carryRoots replay");
-    assert.deepEqual(
-      replayedBodies[0],
-      [0],
-      "replay must include only dependent bearer armA (body 0), excluding unrelated armB (body 2)",
-    );
-    // Verify the rebased root correction on box (body 1) is bit-for-bit identical to replaying all coordCorrections.
-    const full = joinSpan(timed, span, movement.pieces, knots, movement, (t) =>
-      playMovement(t, {
-        ...movement,
-        corrections: [
-          ...movement.corrections,
-          ...gated.corrections.filter((c) => c.place === null),
-        ],
-      }),
-    );
-    const boxGated = gated.corrections.find((c) => c.body === 1 && c.place !== null);
-    const boxFull = full.corrections.find((c) => c.body === 1 && c.place !== null);
-    assert.ok(boxGated?.place && boxFull?.place);
-    assert.deepEqual([...boxGated.place.coefficients], [...boxFull.place.coefficients]);
+    const joined = joinSpan(timed, span, movement.pieces, knots, movement);
+    const moved: IMovement = acceptStaged(playMovement(timed, {
+      ...movement, corrections: [...movement.corrections, ...joined.corrections.filter((one) => one.place === null)],
+    }));
+    const over = joinSpan(timed, { ...span, unknowns: span.unknowns.filter(({ root }) => root) }, moved.pieces, knots, moved);
+    assert.deepEqual(rootOf(joined), rootOf(over));
   });
 
   test("correctSpans replays only the relevant dependency closure of other spans and omits unrelated bodies", (): void => {

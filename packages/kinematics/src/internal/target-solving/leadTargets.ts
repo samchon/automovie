@@ -157,7 +157,6 @@ export function leadTargets(
       targets,
       plans,
       passed,
-      undefined,
       movedPieces === null
         ? undefined
         : { changed: movedChanged, pieces: movedPieces },

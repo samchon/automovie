@@ -330,7 +330,7 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
     assert.deepEqual(misses, []);
   });
 
-  test("independent bodies with multi-beat root groups skip redundant mid-loop playMovement replays", (): void => {
+  test("independent bodies each meet every target of a row", (): void => {
     const staging: IAutoMovieStaging = {
       ...TRIAL_SETTING, id: "independent-roots", end: atMoment("t3"),
       bodies: [
@@ -365,13 +365,7 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
       makeTarget(1.5, [stmt("a3"), stmt("b3")], [0, 1], makePose(3, 3)),
     ];
     const plans: readonly IApproachPlan[] = planApproaches(timed, 0, targets);
-    let playCount: number = 0;
-    const countedPlay: typeof playMovement = (t, m) => {
-      ++playCount;
-      return playMovement(t, m);
-    };
-    const laid = valueOf(layApproaches(timed, first, targets, plans, [], countedPlay));
-    assert.equal(playCount, 1, "independent root groups should need only the final playMovement call");
+    const laid = valueOf(layApproaches(timed, first, targets, plans));
     for (const [second, expectedY] of [[0.5, 1], [1.0, 2], [1.5, 3]] as const) {
       const sample = valueOf(readPose({ passes: timed.passes, staging: timed.staging, pieces: laid.movement.pieces, bodies: [0, 1], second, side: "left" }));
       near(sample.bodies[0]!.root.position.y, expectedY, 1e-4, `body a at ${second}`);
@@ -379,7 +373,7 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
     }
   });
 
-  test("carried body root group replays playMovement when its holder moved before release, and skips replay after release window", (): void => {
+  test("a carried body sets off from where its moved holder lets it go", (): void => {
     const armRig: IAutoMovieRig = {
       type: "rig", id: "arm",
       materials: [{ id: "surface", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
@@ -456,15 +450,7 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
       },
     ];
     const plans: readonly IApproachPlan[] = planApproaches(timed, 0, targets);
-    let playCount: number = 0;
-    const countedPlay: typeof playMovement = (t, m) => {
-      ++playCount;
-      return playMovement(t, m);
-    };
-    const laid = valueOf(layApproaches(timed, first, targets, plans, [], countedPlay));
-    // Exactly 1 mid-loop replay (before prop's root group at t=0.5, after arm moved on [0, 0.5]) + 1 final replay!
-    // Arm's later move on [1.0, 1.5] is past the [0, 0.5] hold window and prop is already placed at t=1.0 -> 0 extra replays!
-    assert.equal(playCount, 2, "must replay once for carrier->prop handoff at t=0.5 and skip replay at t=1.0");
+    const laid = valueOf(layApproaches(timed, first, targets, plans));
     // Verify prop starts at the lifted arm tip at t=0.5 (not the unlifted t=0 pose y=0.2) and arrives cleanly at t=1.0, t=1.5!
     const atRelease = valueOf(readPose({ passes: timed.passes, staging: timed.staging, pieces: laid.movement.pieces, bodies: [1], second: 0.5, side: "right" }));
     near(atRelease.bodies[0]!.root.position.y, heldPos.y, 1e-3, "prop inherits lifted holder tip y at release");

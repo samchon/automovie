@@ -79,7 +79,6 @@ export function layApproaches(
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
   passed: readonly IPassedPose[] = [],
-  play: typeof playMovement = playMovement,
   preview?: {
     readonly changed: ReadonlyMap<number, readonly number[]>;
     readonly pieces: readonly IAutoMovieResolvedPieces[];
@@ -99,7 +98,6 @@ export function layApproaches(
       plans,
       drawn,
       laying === 0 ? "" : `/${laying}`,
-      play,
       preview,
     );
     if (!laid.success) return laid;
@@ -185,7 +183,6 @@ function layOnce(
   plans: readonly IApproachPlan[],
   passed: readonly IPassedPose[],
   part: string,
-  play: typeof playMovement,
   preview?: {
     readonly changed: ReadonlyMap<number, readonly number[]>;
     readonly pieces: readonly IAutoMovieResolvedPieces[];
@@ -615,7 +612,7 @@ function layOnce(
           }
         }
         if (mustReplay) {
-          const mid: IAutoMovieStagingResult<IMovement> = play(timed, {
+          const mid: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
             ...start,
             stated,
             led,
@@ -639,7 +636,7 @@ function layOnce(
       earliestDirtyRoot[body] = begin;
   }
 
-  const played: IAutoMovieStagingResult<IMovement> = play(timed, {
+  const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
     ...start,
     stated,
     led,

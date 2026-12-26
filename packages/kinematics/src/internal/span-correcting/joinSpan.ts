@@ -49,7 +49,6 @@ export function joinSpan(
   below: readonly IAutoMovieResolvedPieces[],
   solved: readonly ISolvedKnot[],
   movement?: IMovement,
-  replay: typeof playMovement = playMovement,
 ): IJoined {
   const { passes, staging, schedule } = timed;
   const corrections: IAutoMovieResolvedPieces[] = [];
@@ -191,7 +190,7 @@ export function joinSpan(
       rootEntries,
     );
     if (dependent.length > 0) {
-      const replayed = replay(timed, {
+      const replayed = playMovement(timed, {
         ...movement,
         corrections: [...movement.corrections, ...dependent],
       });
