@@ -53,7 +53,7 @@ export function tellWorn(
       value: id,
       expected: "A dressing that goes along with its wearer",
       reason: `"${id}" stands as a body of its own and keeps the shape of its asset, while "${wearer[0]}", who wears it, moves.`,
-      fix: `Draw "${wearer[0]}" with the dressing as its model, where the cloth follows the skin by weights, and leave this body out. Or name ${names} in \`simulates\` of this body where the cloth itself is seen to move.`,
+      fix: `Draw "${wearer[0]}" with the dressing as its model, where the cloth lies on the skin in every pose, and leave this body out. Or name ${names} in \`simulates\` of this body where the cloth itself is seen to move.`,
     })];
   });
 }
