@@ -252,7 +252,10 @@ export function radialForms(
       }
       if (shape.type === "ellipsoid") {
         if (!shape.arc || full || shape.arc.to - shape.arc.from <= 180)
-          return [convexForm(rowsOfPoints.flat())];
+          // Each pole is one point, whichever direction it is written in.
+          return [convexForm(rowsOfPoints.flatMap((
+            row: IAutoMovieVector3[], j: number,
+          ): IAutoMovieVector3[] => j % rows ? row : [row[0]!]))];
         const axisPoints: IAutoMovieVector3[] = rowsOfPoints.map(
           (row: readonly IAutoMovieVector3[]): IAutoMovieVector3 => ({
             x: 0,

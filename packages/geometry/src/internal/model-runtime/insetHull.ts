@@ -15,8 +15,8 @@ const ROUNDING: number = 1e-12;
  *
  * Each moved plane keeps the part of itself that lies behind all the others, so a
  * face that vanishes needs no case of its own. The faces that share a corner come
- * first. They leave a small polygon, and a ball about it tells at once that a plane
- * farther away does not reach it.
+ * first. They leave a small polygon, and a ball about it or its corners tell that a
+ * plane farther away does not reach it.
  */
 export function insetHull(
   { centre, faces, radius }: Pick<IAutoMoviePhysicalHullFaces.IHull, "centre" | "faces" | "radius">, wall: number,
@@ -71,10 +71,11 @@ export function insetHull(
     const cut = (k: number): void => {
       tried[k] = i;
       const o: number = 4 * k;
-      if (planes[o]! * x + planes[o + 1]! * y + planes[o + 2]! * z - planes[o + 3]! + reach <= 0) return;
-      const left: IAutoMovieVector3[] = cutLoopBehind(loop, faces[k]!.normal, planes[o + 3]!);
-      if (left === loop) return;
-      loop = left;
+      const height = (point: IAutoMovieVector3): number =>
+        planes[o]! * point.x + planes[o + 1]! * point.y + planes[o + 2]! * point.z - planes[o + 3]!;
+      if (planes[o]! * x + planes[o + 1]! * y + planes[o + 2]! * z - planes[o + 3]! + reach <= 0 ||
+        !loop.some((corner) => height(corner) > 0)) return;
+      loop = cutLoopBehind(loop, height);
       if (loop.length >= 3) bound();
     };
     bound();
