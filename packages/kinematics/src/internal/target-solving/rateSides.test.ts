@@ -78,6 +78,12 @@ describe("The rates on both sides of a second", (): void => {
   const speed: number = 180 / Math.PI / HEIGHT;
   const exact: number = 1e-3 * speed;
 
+  test("two pieces that differ by rounding have one rate, and a jump has two", (): void => {
+    const through: IAutoMovieStagingStatement = holds("through", "begin", "end", OPEN);
+    assert.equal(solve([through], [1e-12, 0]).before, undefined);
+    assert.notEqual(solve([through], [1, 0]).before, undefined);
+  });
+
   test.each([1, -1])("a translating holder releases an aligned load at %d m/s with or without free turns", (speed) => {
     const half = { x: 0.1, y: 0.2, z: 0.3 };
     const load = createBlockRig({ id: "load", half, mass: 2, sites: [] });

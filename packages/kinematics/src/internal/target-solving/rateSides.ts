@@ -269,10 +269,11 @@ export function rateSides(
    * side is asked once more. What the correction then adds there goes on behind a hold that ends.
    */
   function jumpUnderHolds(): IAutoMovieStagingResult<ISolvedKnot> {
-    if (before === knot.pose) return { success: true, value: knot };
+    // Two pieces that go on into each other differ by rounding. That is no jump, and one rate serves both sides.
+    if (before === knot.pose || !knot.pose.bodies.some(({ body }) => isMovedAnew(staging, knot.pose, before, body)))
+      return { success: true, value: knot };
     const asks = (numbers: readonly number[]): boolean => numbers.some((one) => staging.statements[one]!.rank !== null);
-    if (!asks(left!) || !knot.pose.bodies.some(({ body }) => isMovedAnew(staging, knot.pose, before, body)))
-      return { success: true, value: { ...knot, before } };
+    if (!asks(left!)) return { success: true, value: { ...knot, before } };
     const all: ReadonlySet<number> = new Set(knot.pose.bodies.map(({ body }) => body));
     const comes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(before, "left", all);
     if (!comes.success) return comes;
