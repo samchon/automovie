@@ -9,6 +9,7 @@ import type {
   IAutoMovieConstructionSplitCompose,
 } from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 
 /*
  * Two cylinders of radius 9 mm cross the end plane z = -30 mm about x = +-7.5
@@ -19,7 +20,8 @@ import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSoli
 const B: number = 0.3;
 const TURN: number = 2 * Math.PI;
 const RAIL: number = 6;
-const FORK_Y: number = Math.sqrt(81 - (7.5 * Math.cos(B)) ** 2);
+const FORK_X: number = 7.5 * AutoMovieGeometryMath.cos(B);
+const FORK_Y: number = Math.sqrt(81 - FORK_X * FORK_X);
 const STATIONS: number[] = Array.from({ length: 10 }, (_: unknown, k: number): number => -12 + 8 * k);
 const COMPOSE: IAutoMovieConstructionSplit.ICompose = { frame: "tree", plane: { point: [0, 0, -0.03], normal: [0, 0, -1] } };
 
@@ -28,8 +30,8 @@ const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]
 
 /* A cylinder of radius 9 about (x, 0, -30) whose stations run along its leaning axis away from the host. */
 function finger(name: string, x: number, lean: number): IAutoMovieConstructionSplitCompose.IChild {
-  const axis: AutoMovieVector3Tuple = [Math.sin(lean), 0, -Math.cos(lean)];
-  const u: AutoMovieVector3Tuple = [Math.cos(lean), 0, Math.sin(lean)];
+  const axis: AutoMovieVector3Tuple = [AutoMovieGeometryMath.sin(lean), 0, -AutoMovieGeometryMath.cos(lean)];
+  const u: AutoMovieVector3Tuple = [AutoMovieGeometryMath.cos(lean), 0, AutoMovieGeometryMath.sin(lean)];
   const v: AutoMovieVector3Tuple = [0, 1, 0];
   const surface: IAutoMovieSolidSurface = {
     name,
@@ -37,8 +39,8 @@ function finger(name: string, x: number, lean: number): IAutoMovieConstructionSp
     period: TURN,
     domain: [STATIONS[0]!, STATIONS[STATIONS.length - 1]!],
     jet: (station: number, phase: number) => {
-      const radial: AutoMovieVector3Tuple = add(add([0, 0, 0], u, 9 * Math.cos(phase)), v, 9 * Math.sin(phase));
-      const tangent: AutoMovieVector3Tuple = add(add([0, 0, 0], u, -9 * Math.sin(phase)), v, 9 * Math.cos(phase));
+      const radial: AutoMovieVector3Tuple = add(add([0, 0, 0], u, 9 * AutoMovieGeometryMath.cos(phase)), v, 9 * AutoMovieGeometryMath.sin(phase));
+      const tangent: AutoMovieVector3Tuple = add(add([0, 0, 0], u, -9 * AutoMovieGeometryMath.sin(phase)), v, 9 * AutoMovieGeometryMath.cos(phase));
       return {
         success: true,
         value: {
@@ -57,7 +59,7 @@ function finger(name: string, x: number, lean: number): IAutoMovieConstructionSp
 
 /* An elliptic ring of half extents rx and ry at station 30, that is z = -30. */
 function host(rx: number, ry: number): IAutoMovieConstructionSplitCompose.IHostRing {
-  const ring = (station: number, phase: number): AutoMovieVector3Tuple => [rx * Math.cos(phase), ry * Math.sin(phase), -station];
+  const ring = (station: number, phase: number): AutoMovieVector3Tuple => [rx * AutoMovieGeometryMath.cos(phase), ry * AutoMovieGeometryMath.sin(phase), -station];
   return {
     station: 30,
     basis: { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] },
@@ -70,10 +72,10 @@ function host(rx: number, ry: number): IAutoMovieConstructionSplitCompose.IHostR
         value: {
           p: ring(station, phase),
           u: [0, 0, -1],
-          v: [-rx * Math.sin(phase), ry * Math.cos(phase), 0],
+          v: [-rx * AutoMovieGeometryMath.sin(phase), ry * AutoMovieGeometryMath.cos(phase), 0],
           uu: [0, 0, 0],
           uv: [0, 0, 0],
-          vv: [-rx * Math.cos(phase), -ry * Math.sin(phase), 0],
+          vv: [-rx * AutoMovieGeometryMath.cos(phase), -ry * AutoMovieGeometryMath.sin(phase), 0],
         },
       }),
     },
@@ -105,7 +107,7 @@ describe("deriveConstructionSplitCompose", (): void => {
     // (d sin b + 7.5 cos b) = 9, d mm below the end plane.
     const middle = derived.valleys[0]!.find(([along]: [number, number]): boolean => Math.abs(along - FORK_Y) <= 1e-9);
     assert.ok(middle !== undefined, JSON.stringify(derived.valleys));
-    const deep: number = (9 - 7.5 * Math.cos(B)) / Math.sin(B);
+    const deep: number = (9 - 7.5 * AutoMovieGeometryMath.cos(B)) / AutoMovieGeometryMath.sin(B);
     assert.ok(Math.abs(middle[1] - deep) <= 1e-6, `depth ${middle[1]} vs ${deep}`);
     assert.ok(derived.valleys[0]!.every(([along]: [number, number]): boolean => along > 0 && along < 2 * FORK_Y));
   });
@@ -147,6 +149,6 @@ describe("deriveConstructionSplitCompose", (): void => {
     assert.match(refusal, /from the composed outline in the end plane, more than the band's length 6 mm/);
     // A leaning cylinder's section reaches 9 / cos b from its middle, so the ring's end at x = 34 is the farthest place.
     const far: number = Number(/up to ([\d.]+) mm/.exec(refusal)![1]);
-    assert.ok(Math.abs(far - (34 - 7.5 - 9 / Math.cos(B))) <= 1e-9, `${far}`);
+    assert.ok(Math.abs(far - (34 - 7.5 - 9 / AutoMovieGeometryMath.cos(B))) <= 1e-9, `${far}`);
   });
 });

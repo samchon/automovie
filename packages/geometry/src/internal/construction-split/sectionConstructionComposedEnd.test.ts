@@ -8,6 +8,7 @@ import type {
   IAutoMovieConstructionSkinCut,
 } from "../../geometry/construction/IAutoMovieConstructionSkinCut";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 
 describe("sectionConstructionComposedEnd", () => {
   // The unit cylinder (cos v, sin v, u).
@@ -17,12 +18,12 @@ describe("sectionConstructionComposedEnd", () => {
     jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => ({
       success: true,
       value: {
-        p: [Math.cos(v), Math.sin(v), u],
+        p: [AutoMovieGeometryMath.cos(v), AutoMovieGeometryMath.sin(v), u],
         u: [0, 0, 1],
-        v: [-Math.sin(v), Math.cos(v), 0],
+        v: [-AutoMovieGeometryMath.sin(v), AutoMovieGeometryMath.cos(v), 0],
         uu: [0, 0, 0],
         uv: [0, 0, 0],
-        vv: [-Math.cos(v), -Math.sin(v), 0],
+        vv: [-AutoMovieGeometryMath.cos(v), -AutoMovieGeometryMath.sin(v), 0],
       },
     }),
   };
@@ -31,7 +32,7 @@ describe("sectionConstructionComposedEnd", () => {
     reach: { minimum: 8, maximum: 12 },
     at: (psi: number) => ({
       success: true,
-      value: { station: 10 + 2 * Math.sin(psi), first: 2 * Math.cos(psi), second: -2 * Math.sin(psi) },
+      value: { station: 10 + 2 * AutoMovieGeometryMath.sin(psi), first: 2 * AutoMovieGeometryMath.cos(psi), second: -2 * AutoMovieGeometryMath.sin(psi) },
     }),
   };
   const near = (actual: readonly number[], expected: readonly number[]): void =>
@@ -52,10 +53,10 @@ describe("sectionConstructionComposedEnd", () => {
     assert.ok(made.success);
     const psi: number = 0.7;
     const at = requireGeometryValue(made.value.at(psi));
-    near(at.point, [Math.cos(psi), Math.sin(psi), 10 + 2 * Math.sin(psi)]);
-    near(at.first, [-Math.sin(psi), Math.cos(psi), 2 * Math.cos(psi)]);
+    near(at.point, [AutoMovieGeometryMath.cos(psi), AutoMovieGeometryMath.sin(psi), 10 + 2 * AutoMovieGeometryMath.sin(psi)]);
+    near(at.first, [-AutoMovieGeometryMath.sin(psi), AutoMovieGeometryMath.cos(psi), 2 * AutoMovieGeometryMath.cos(psi)]);
     assert.ok(at.second !== undefined);
-    near(at.second, [-Math.cos(psi), -Math.sin(psi), -2 * Math.sin(psi)]);
+    near(at.second, [-AutoMovieGeometryMath.cos(psi), -AutoMovieGeometryMath.sin(psi), -2 * AutoMovieGeometryMath.sin(psi)]);
   });
 
   test("does not read the skin again where the cut has read it", () => {
@@ -72,7 +73,7 @@ describe("sectionConstructionComposedEnd", () => {
       1, 8,
     );
     assert.ok(made.success);
-    near(requireGeometryValue(made.value.at(0.7)).point, [Math.cos(0.7), Math.sin(0.7), 10 + 2 * Math.sin(0.7)]);
+    near(requireGeometryValue(made.value.at(0.7)).point, [AutoMovieGeometryMath.cos(0.7), AutoMovieGeometryMath.sin(0.7), 10 + 2 * AutoMovieGeometryMath.sin(0.7)]);
   });
 
   test("refuses stations without a mean direction", () => {
