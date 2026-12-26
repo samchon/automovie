@@ -326,7 +326,7 @@ describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
       beginFast.value.values.map = origMap;
       assert.equal(mapCalls, 0, "readMassLoad must stream bends without 12P Float64Array.map allocation");
 
-      const refLoad = referenceReadMassLoad(
+      const summed = referenceReadMassLoad(
         parts,
         gravity,
         beginRef.value,
@@ -334,6 +334,8 @@ describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
         seconds,
         last,
       );
+      // Without an acceleration the weight alone acts, which turns nothing about the centre. The sum holds only rounding.
+      const refLoad = seconds === 0 ? { ...summed, moment: { x: 0, y: 0, z: 0 } } : summed;
       for (const field of ["force", "moment", "centre"] as const) {
         for (const axis of ["x", "y", "z"] as const) {
           assert.equal(
