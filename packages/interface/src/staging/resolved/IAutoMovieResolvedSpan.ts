@@ -33,8 +33,28 @@ export interface IAutoMovieResolvedSpan {
   readonly seconds: Float64Array;
 
   /**
+   * Seconds inside the interval at which something that is read in it bends more than one
+   * cubic can follow, rising. A time that is still missed is divided there. Absent, there
+   * are none.
+   */
+  readonly bends?: readonly IAutoMovieResolvedSpan.IBend[];
+
+  /**
    * The roots and coordinates that may leave the base. They follow from what is declared
    * and from no solve, so a small edit of a target leaves them as they are.
    */
   readonly unknowns: readonly IAutoMovieResolvedPart.IUnknown[];
+}
+export namespace IAutoMovieResolvedSpan {
+  /** A second at which a curve bends, with the greatest jumps of all curves that do. */
+  export interface IBend {
+    /** When. */
+    readonly second: number;
+
+    /** Jump of the rate, in tolerances of what bends for each second. */
+    readonly rate: number;
+
+    /** Jump of the acceleration, in the same tolerances for each second squared. */
+    readonly acceleration: number;
+  }
 }

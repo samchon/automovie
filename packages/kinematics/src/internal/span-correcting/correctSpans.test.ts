@@ -9,14 +9,19 @@ import { playSteps } from "../leg-solving/playSteps";
 import { settleStep } from "../leg-solving/settleStep";
 import { layBase } from "../root-carrying/layBase";
 import { acceptStaged } from "../test/acceptStaged";
+import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
 import { createReachRig } from "../test/trial/createReachRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
+import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 
 test("work across support corrections leaves independent frame answers alone", () => {
@@ -83,6 +88,73 @@ test("work across support corrections leaves independent frame answers alone", (
       assert.notEqual(next, previous);
     }
   }
+});
+
+test("a carriage that sets off inside a corrected time is met at that second and leaves nothing to tell", () => {
+  /** Drive an arm whose tip stays in the world, and count its solves with or without the bends of its way. */
+  const drive = (keys: readonly (readonly [string, number])[], isBent: boolean) => {
+    const during = spanOf(atMoment("start"), atMoment("end"));
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "carriage", end: atMoment("end"), tolerance: { ...TRIAL_SETTING.tolerance, distance: 0.0005 },
+      // Both links of 0.5 m reach a tip 0.7 m ahead with a bend of 45.573 degrees to each side. The arm
+      // rests with its second hinge bent to the same side, so only one of both ways to the tip is near.
+      bodies: [placeBody("carriage", createReachRig("carriage", ["y", "y"], 0.5, 45), {
+        place: TRIAL_ORIGIN,
+        values: [{ of: "h0", axis: "turn", value: -45.573 }, { of: "h1", axis: "turn", value: 91.146 }],
+      })],
+      statements: [
+        momentAt("start", 0), momentAt("off", 1.25), momentAt("end", 2),
+        baseOf("drives", "carriage", during, [], {
+          root: { in: TRIAL_WORLD, keys: keys.map(([at, x]) => ({ at: atMoment(at), place: { ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } } })) },
+        }),
+        {
+          type: "goal", id: "stays", when: during,
+          aim: {
+            type: "frame", in: offsetFrom(TRIAL_WORLD, { x: 0, y: 0, z: 0.7 }), frame: onBody("carriage", "tip"),
+            hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          },
+        },
+      ],
+    });
+    const solved: number[] = [];
+    const bends: Set<number> = new Set();
+    const played = playSteps({
+      ...timed, passes: {
+        ...timed.passes,
+        solvePose: (unit, asked) => {
+          solved.push(asked.second);
+          return timed.passes.solvePose(unit, asked);
+        },
+        checkBase: (unit, props) => {
+          const looked = timed.passes.checkBase(unit, props);
+          if (!looked.success) return looked;
+          return {
+            ...looked, value: {
+              ...looked.value, spans: looked.value.spans.map(({ bends: own, ...span }) => {
+                own?.forEach(({ second }) => bends.add(second));
+                return isBent && own !== undefined ? { ...span, bends: own } : span;
+              }),
+            },
+          };
+        },
+      },
+    }, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
+    assert.ok(played.type === "played");
+    return { bends: [...bends], solved, pieces: played.movement.pieces, missed: played.checked.violations.map(({ of, interval, worst, remains }) => [of, interval, worst, remains.value]) };
+  };
+  const late = [["start", 0], ["off", 0], ["end", 0.3]] as const;
+  const bent = drive(late, true);
+  const plain = drive(late, false);
+  const detail: string = JSON.stringify([bent, plain].map(({ bends, solved, missed, pieces }) => ({
+    bends, solves: solved.length, missed, knots: pieces.map(({ coordinates }) => coordinates.map((one) => one && [...one.times].map((second) => [second, evaluateStagedCurve(one, second)[0]]))),
+  })));
+  assert.ok(bent.bends.includes(1.25), detail);
+  assert.deepEqual(bent.missed, [], detail);
+  assert.ok(plain.missed.length > 0, detail);
+  // Only the time with the bend is divided once more.
+  assert.ok(bent.solved.length <= plain.solved.length + 1, detail);
+  // One cubic from the first to the last second has no bend, and nothing changes there.
+  assert.deepEqual(drive([["start", 0], ["end", 0.3]], true), drive([["start", 0], ["end", 0.3]], false));
 });
 
 test("work across support corrections starts fresh after a clock, load or detached link changes", () => {

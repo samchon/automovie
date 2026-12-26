@@ -1,10 +1,12 @@
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedSpan,
   IAutoMovieStagingReportRound,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { isEdge } from "../frame-moving/isEdge";
+import { straysAcross } from "../least-work/straysAcross";
 import { isRateLimit } from "../schedule-setting/isRateLimit";
 import { needsTime } from "../schedule-setting/needsTime";
 import type { ISpanWork } from "./ISpanWork";
@@ -26,6 +28,10 @@ const ROOM: number = 1 / 4;
  * fourth power of its time, so three divisions leave little of what it strays. They give at
  * most nine solved moments between two first seconds, both of these included. What is missed
  * after them is told.
+ *
+ * That holds for a time in which nothing that is read bends. Where something bends more than one cubic can
+ * follow, the time is divided at the bend, and this counts as none of the three. The solved
+ * seconds have to leave it the same room. It ends, because each bend is taken once.
  *
  * Each time gets one second at a check, whatever is missed in it. Another miss there is seen by the
  * next check, if that second has not taken it away.
@@ -55,6 +61,7 @@ export function halveSpan(
       readonly gap: IAutoMovieMotionInterval;
       readonly second: number;
       readonly beside: boolean;
+      readonly isBend: boolean;
     }
   > = new Map();
   const ended: IAutoMovieStagingReportRound[] = [];
@@ -73,8 +80,9 @@ export function halveSpan(
     ).length;
     // A jump can keep its height while the interval containing it shrinks.
     const room: number = ROOM * (end - start);
-    const second: number = Math.min(end - room, Math.max(start + room, violation.worst));
-    if (divided >= HALVINGS || second <= start || second >= end) {
+    const bend: number | null = nearestBend(work.span, { start: start + room, end: end - room }, end - start, violation.worst);
+    const second: number = bend ?? Math.min(end - room, Math.max(start + room, violation.worst));
+    if ((bend === null && divided >= HALVINGS) || second <= start || second >= end) {
       ended.push({
         work: "refinement",
         bodies: Array.from(violation.bodies, (body) => ids[body]!),
@@ -94,11 +102,10 @@ export function halveSpan(
     const beside: boolean = around === null;
     const existing = chosen.get(start);
     if (existing !== undefined && (!existing.beside || beside)) continue;
-    chosen.set(start, { gap, second, beside });
+    chosen.set(start, { gap, second, beside, isBend: bend !== null });
   }
-  const halved: readonly IAutoMovieMotionInterval[] = Array.from(
-    chosen.values(),
-    ({ gap }) => gap,
+  const halved: readonly IAutoMovieMotionInterval[] = [...chosen.values()].flatMap(
+    ({ gap, isBend }) => (isBend ? [] : [gap]),
   );
   const seconds: readonly number[] = Array.from(
     chosen.values(),
@@ -124,6 +131,27 @@ interface IHalving {
 
   /** Misses that stay, because their time was divided as often as it may be. */
   readonly ended: readonly IAutoMovieStagingReportRound[];
+}
+
+/**
+ * The bend nearest to a second that one cubic over a time cannot follow, or `null` when none lies in the room.
+ *
+ * @param length Seconds of the time.
+ */
+function nearestBend(
+  { bends = [] }: IAutoMovieResolvedSpan,
+  room: IAutoMovieMotionInterval,
+  length: number,
+  second: number,
+): number | null {
+  let nearest: number | null = null;
+  for (const bend of bends)
+    if (
+      bend.second >= room.start && bend.second <= room.end && straysAcross(bend, length) &&
+      (nearest === null || Math.abs(bend.second - second) < Math.abs(nearest - second))
+    )
+      nearest = bend.second;
+  return nearest;
 }
 
 /** The time between two seconds in which another one lies, or `null` where it is one of them or lies outside. */

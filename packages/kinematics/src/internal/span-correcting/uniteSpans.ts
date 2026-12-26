@@ -55,7 +55,12 @@ function unite(
   const bodies: readonly number[] = Array.from(
     new Set([...a.unknowns, ...b.unknowns].map((unknown) => unknown.body)),
   ).sort((one, other) => one - other);
+  // Where both have one at a second, the first span was found later and has read the curves anew.
+  const bends: readonly IAutoMovieResolvedSpan.IBend[] = Array.from(
+    new Map([...(b.bends ?? []), ...(a.bends ?? [])].map((bend) => [bend.second, bend] as const)).values(),
+  ).sort((one, other) => one.second - other.second);
   return {
+    ...(bends.length === 0 ? {} : { bends }),
     interval: wider(a.interval, b.interval),
     violated: wider(a.violated, b.violated),
     violations: joinNumbers(a.violations, b.violations),

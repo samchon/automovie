@@ -15,6 +15,7 @@ import type { IPlacedUnknown } from "./IPlacedUnknown";
 import type { ISpanDraft } from "./ISpanDraft";
 import { correctionTime } from "./correctionTime";
 import { growOpenSet } from "./growOpenSet";
+import { listBends } from "./listBends";
 import { meetsTime } from "./meetsTime";
 import { placedUnknowns } from "./placedUnknowns";
 import { statementInterval } from "./statementInterval";
@@ -91,8 +92,8 @@ export function chooseSpans(
     // Include target moments of goals, keys, and point paths acting on coordinates or attachment
     // chains read by this span (including transitive holders, rig couplings, and mass/carried
     // dependencies of its open statements), without admitting unrelated limbs of the same body.
+    const affectedUnknowns: Set<number> = new Set(open.unknowns);
     if (statements.length > 0) {
-      const affectedUnknowns: Set<number> = new Set(open.unknowns);
       const affectedQueue: number[] = [...affectedUnknowns];
       const visitedTies: Set<number> = new Set();
       const visitedHeld: Set<number> = new Set();
@@ -229,6 +230,7 @@ export function chooseSpans(
           pushIn(aStart + k * half);
       }
     }
+    const bends: ReturnType<typeof listBends> = listBends(props, roots, affectedUnknowns, interval);
     spans.push({
       interval,
       violated,
@@ -238,6 +240,7 @@ export function chooseSpans(
       seconds: Float64Array.from(targets.length === 0 ? [worst] : new Set(targets)).sort(
         rising,
       ),
+      ...(bends.length === 0 ? {} : { bends }),
       unknowns,
     });
   }

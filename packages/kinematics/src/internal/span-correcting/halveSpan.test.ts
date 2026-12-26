@@ -72,6 +72,36 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual([narrow(0.01).solves, narrow(0.01).ended.length], [3, 1]);
   });
 
+  test("a time in which something bends is divided at the bend, and that is none of the three halvings", (): void => {
+    const bends = [{ second: 0.3, rate: 0, acceleration: 1000 }, { second: 0.45, rate: 1000, acceleration: 0 }];
+    // A cubic follows each side of a bend, and none follows across it.
+    const missed = (start: number, end: number): number =>
+      bends.some(({ second }) => start < second && second < end) ? 1 : cubicMiss(start, end);
+    const plain: ISpanWork = spanOf([0, 1]);
+    const bent: ISpanWork = { ...plain, span: { ...plain.span, bends } };
+    const met = refine(bent, missed);
+    assert.deepEqual(met.ended, []);
+    assert.ok(bends.every(({ second }) => met.seconds.includes(second)));
+    // Without them both bends stay between solved seconds and are told.
+    assert.equal(refine(plain, missed).ended.length, 2);
+    // Nothing ends sooner or later where no solve helps: three halvings in each of three times.
+    assert.equal(refine(bent, () => 1).solves, 2 + 3 * (1 + 2 + 4));
+  });
+
+  test("a bend that a cubic can follow, that is solved or that lies beside a solved second divides nothing", (): void => {
+    const plain: ISpanWork = spanOf([0, 1]);
+    const chosen = (second: number, acceleration: number): readonly number[] =>
+      halveSpan({ ...plain, span: { ...plain.span, bends: [{ second, rate: 0, acceleration }] } }, [missOf(0, 1, 1)], IDS).work.between;
+    assert.deepEqual(chosen(0.3, 63), [0.3]);
+    assert.deepEqual(chosen(0.3, 61), [0.5]);
+    for (const second of [0, 0.01, 0.99, 1, 2]) assert.deepEqual(chosen(second, 1000), [0.5]);
+    // Once the time beside it is short enough, it has its room.
+    assert.deepEqual(halveSpan({
+      ...plain, knots: [0, 0.04, 1].map((second) => knotAt(second)),
+      span: { ...plain.span, bends: [{ second: 0.01, rate: 1000, acceleration: 0 }] },
+    }, [missOf(0, 0.04, 1)], IDS).work.between, [0.01]);
+  });
+
   test("several misses in one time get one second at a check", (): void => {
     const other: IAutoMovieResolvedViolation = { ...missOf(0, 1, 1), statement: 4, worst: 0.7 };
     assert.deepEqual(halveSpan(spanOf([0, 1]), [missOf(0, 1, 1), other], IDS).work.between, [0.5]);
@@ -151,7 +181,7 @@ function refine(
   start: ISpanWork,
   missed: (start: number, end: number) => number,
   worst: (start: number, end: number) => number = (start, end) => (start + end) / 2,
-): { readonly solves: number; readonly ended: ReturnType<typeof halveSpan>["ended"] } {
+): { readonly solves: number; readonly seconds: readonly number[]; readonly ended: ReturnType<typeof halveSpan>["ended"] } {
   let work: ISpanWork = start;
   for (;;) {
     const { knots } = work;
@@ -161,7 +191,7 @@ function refine(
       return amount > 0.001 ? [{ ...missOf(from, second, amount), worst: worst(from, second) }] : [];
     });
     const next: ReturnType<typeof halveSpan> = halveSpan(work, violations, IDS);
-    if (next.work === work) return { solves: work.between.length, ended: next.ended };
+    if (next.work === work) return { solves: work.between.length, seconds: work.between, ended: next.ended };
     work = {
       ...next.work,
       knots: [...work.span.seconds, ...next.work.between].sort((a, b) => a - b).map((second) => knotAt(second)),
