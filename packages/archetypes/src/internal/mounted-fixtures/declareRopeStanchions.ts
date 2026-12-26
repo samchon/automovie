@@ -108,7 +108,7 @@ export function declareRopeStanchions(
                 const step = 2 * index - PIECES;
                 return {
                   x: scaled(step / (2 * PIECES), run),
-                  y: scaled((step ** 2 - 1) / (PIECES ** 2 - 1), sag),
+                  y: scaled((step * step - 1) / (PIECES * PIECES - 1), sag),
                   z: 0,
                 };
               }),

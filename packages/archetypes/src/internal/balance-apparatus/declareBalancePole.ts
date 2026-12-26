@@ -44,7 +44,7 @@ export function declareBalancePole(
       const share = index / PIECES;
       return {
         x: scaled(side, sum(scaled(0.5, grip), scaled(share, beyond))),
-        y: scaled(-(share ** 2), quantity<Dimension>("drop")),
+        y: scaled(-share * share, quantity<Dimension>("drop")),
         z: 0,
       };
     });

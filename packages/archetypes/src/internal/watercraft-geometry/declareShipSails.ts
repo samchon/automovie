@@ -68,7 +68,11 @@ export function declareShipSails({
       difference<Dimension>(scaled<Dimension>(top, height), own("sailFoot")),
     );
     return Array.from({ length: yards }, (_, tier) => {
-      const wide: Expr = scaled<Dimension>((1 - taper) ** tier, own("yardLength"));
+      // Each yard is shorter than the one below it by the taper.
+      const wide: Expr = scaled<Dimension>(
+        Array.from({ length: tier }, () => 1 - taper).reduce((share, next) => share * next, 1),
+        own("yardLength"),
+      );
       return {
         id: `${mast}-${tier}` as const,
         // Against the mast's fore side.

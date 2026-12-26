@@ -85,7 +85,7 @@ export function createShovelArchetype(
           outer: [1, 0.75, 0.5, 0.25, 0, -0.25, -0.5, -0.75, -1].map(
             (side): Point => ({
               x: scaled(0.5 * side, width),
-              y: scaled(-(side ** 2), dish),
+              y: scaled(-side * side, dish),
             }),
           ),
           wall: { thickness: sheet, open: true },

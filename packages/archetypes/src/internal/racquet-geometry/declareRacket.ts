@@ -256,7 +256,7 @@ export function declareRacket(
       const holes: Outline[] = [];
       for (let across: number = -holeRings; across <= holeRings; ++across)
         for (let along: number = -holeRings; along <= holeRings; ++along)
-          if (across ** 2 + along ** 2 <= holeRings ** 2)
+          if (across * across + along * along <= holeRings * holeRings)
             holes.push([
               {
                 center: { x: scaled(across, pitch), y: scaled(along, pitch) },

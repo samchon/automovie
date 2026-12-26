@@ -229,7 +229,7 @@ function pickHead(color: string): IAutoMovieModelDeclaration.INode<
           ? toward("headWidth", "tipWidth", out)
           : quantity<Dimension>("headWidth"),
       depth: toward("headHeight", "tipHeight", out),
-      z: scaled(out ** 2, quantity("droop")),
+      z: scaled(out * out,quantity("droop")),
     })),
     color,
   );
