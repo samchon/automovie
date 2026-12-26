@@ -15,6 +15,8 @@ import { bindPasses } from "../bindPasses";
 export function playRounds(staging: IAutoMovieStaging): {
   readonly timed: ITimed;
   readonly movement: IPlayed["movement"];
+  /** What the played movement does not hold. */
+  readonly violations: IPlayed["checked"]["violations"];
   /** What was told and missed, and what each round was given, for the message of a failure. */
   readonly detail: string;
 } {
@@ -38,7 +40,7 @@ export function playRounds(staging: IAutoMovieStaging): {
       const curves = movement.pieces.map(({ interval, coordinates }) =>
         [interval, coordinates.map((one) => one === null ? null : [[...one.times], [...one.coefficients]])]);
       const misses = violations.map(({ of, interval, remains, certain }) => [of, interval, remains, certain]);
-      return { timed, movement, detail: JSON.stringify({ told, misses, rounds, curves }) };
+      return { timed, movement, violations, detail: JSON.stringify({ told, misses, rounds, curves }) };
     }
     ({ timed, state } = answer);
   }
