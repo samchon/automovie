@@ -76,7 +76,7 @@ export const HUMAN_CAPTURE_STANCES = {
     leftRingProximal: [0.94], leftRingIntermediate: [0.83], leftRingDistal: [0.72],
     leftLittleProximal: [0.94], leftLittleIntermediate: [0.83], leftLittleDistal: [0.72],
     rightThumbMetacarpal: [0.24, 0.94, -0.53], rightIndexProximal: [-0.22, 0.73], rightMiddleProximal: [-0.18, 0.13],
-    rightRingProximal: [-0.22, -0.53], rightLittleProximal: [-0.27, -0.87],
+    rightRingProximal: [-0.22, 0.53], rightLittleProximal: [-0.27, 0.87],
   },
   "head-turned-jaw-open": {
     neck: [-0.08, 0, 0.25], head: [-0.08, 0, 0.26], jaw: [0.5, null, 0], leftEye: [-0.33, null, 0.55], rightEye: [-0.33, null, 0.55],
@@ -107,7 +107,7 @@ export const HUMAN_CAPTURE_STANCES = {
   fist: { ...HELD, ...INDEX, ...MIDDLE, ...RING, ...LITTLE, ...FIST_THUMB },
   "hand-spread": {
     ...HELD, rightThumbMetacarpal: [-0.4, 1, -0.35], rightIndexProximal: [-0.33, 0.67],
-    rightMiddleProximal: [-0.33, 0.1], rightRingProximal: [-0.33, -0.5], rightLittleProximal: [-0.33, -0.83],
+    rightMiddleProximal: [-0.33, 0.1], rightRingProximal: [-0.33, 0.5], rightLittleProximal: [-0.33, 0.83],
   },
   "finger-curl-index": { ...HELD, ...INDEX },
   "finger-curl-middle": { ...HELD, ...MIDDLE },
