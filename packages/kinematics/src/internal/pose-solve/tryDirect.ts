@@ -190,7 +190,7 @@ export function tryDirect(
     if (far) {
       if (stands) return { state: start, rounds: round };
       linear ??= hasLinearShifts(problem);
-      if (!linear || !step.every((change, index) => change === 0 || freedoms[index]!.kind === "shift"))
+      if (!linear || step.some((change, index) => freedoms[index]!.kind !== "shift" && Math.abs(change) > TURN))
         return { state: null, rounds: round };
     }
 
@@ -257,10 +257,14 @@ function unmetOf({ misses }: IPoseState): number {
 }
 
 /**
- * A root origin has no lever arm. In axes independent of the unknowns its
- * coordinates and their projections are affine in the world shifts, however
- * far the sites of the rig lie from the root. Check the original asks, since
- * a slack contact can be absent from the rows of this pose.
+ * Whether every wish is affine in the world shifts, so that a shift is as true far away as near.
+ *
+ * A site of a body whose joints stand still lies at `x + R r`. In axes independent of the unknowns
+ * its coordinates and their projections are affine in the shift `x`, whatever the lever arm `r` is,
+ * and its directions do not read `x`. Only the turn `R` is curved, and it keeps its own bound.
+ * Check the original asks, since a slack contact can be absent from the rows of this pose.
+ *
+ * @reference [Ceres Solver](https://github.com/ceres-solver/ceres-solver/blob/master/internal/ceres/levenberg_marquardt_strategy.cc): the radius grows while the linear model foretells the real change, so nothing bounds an affine one.
  */
 function hasLinearShifts({ props, ground, bodies, freedoms }: IPoseProblem): boolean {
   if (
@@ -272,21 +276,14 @@ function hasLinearShifts({ props, ground, bodies, freedoms }: IPoseProblem): boo
       ? !bodies.some(({ body }) => body === frame.body)
       : frame.type === "derived" &&
         (frame.rule.type === "base" || frame.rule.type === "held" || frame.rule.type === "delayed");
-  const origin = (frame: IAutoMovieResolvedFrame): boolean => {
-    if (frame.type !== "fixed" || frame.link !== 0) return false;
-    const { x, y, z } = frame.transform.position;
-    return x === 0 && y === 0 && z === 0;
-  };
   for (const [number, asks] of ground.asks) {
     // Masses, joints, bends and speeds have their own negative numbers.
-    if (number < 0 || asks.length === 0 || props.staging.statements[number]!.statement.type !== "goal")
-      return false;
+    if (number < 0 || asks.length === 0) return false;
     for (const ask of asks) {
       if (ask.type === "hold") {
-        if (ask.surfaces !== null || !fixed(ask.a) || !origin(ask.b) ||
-          ask.directions.some((direction, axis) => axis >= 3 && direction !== null)) return false;
+        if (ask.surfaces !== null || !fixed(ask.a) || ask.b.type !== "fixed") return false;
       } else if (ask.type !== "measure" || ask.reader.type !== "distance" ||
-        ask.reader.along === null || !fixed(ask.reader.from) || !origin(ask.reader.to)) return false;
+        ask.reader.along === null || !fixed(ask.reader.from) || ask.reader.to.type !== "fixed") return false;
     }
   }
   return true;
