@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHairDesign,
@@ -88,7 +89,7 @@ function sample(
     const a: AutoMovieVector3Tuple = points[i - 1]!.at;
     const b: AutoMovieVector3Tuple = points[i]!.at;
     arcs.push(
-      arcs[i - 1]! + Math.max(1e-6, 2 * Math.asin(Math.min(1, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2))),
+      arcs[i - 1]! + Math.max(1e-6, 2 * AutoMovieGeometryMath.asin(Math.min(1, AutoMovieGeometryMath.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2))),
     );
   }
   const ways: Float64Array = new Float64Array(4 * WAYS);
@@ -121,7 +122,7 @@ function sample(
         b!) + q! -
         p!)));
     }
-    const size: number = Math.hypot(ways[4 * k]!, ways[4 * k + 1]!, ways[4 * k + 2]!) ||
+    const size: number = AutoMovieGeometryMath.hypot(ways[4 * k]!, ways[4 * k + 1]!, ways[4 * k + 2]!) ||
       1;
     for (let axis: number = 0; axis < 3; ++axis) ways[4 * k + axis]! /= size;
     ways[4 * k + 3] = Math.max(0, ways[4 * k + 3]!);

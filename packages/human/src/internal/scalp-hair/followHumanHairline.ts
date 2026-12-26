@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanScalpPoint,
@@ -66,9 +66,9 @@ export function followHumanHairline(
     const x: number = point[0] - centre[0];
     const y: number = point[1] - centre[1];
     const z: number = point[2] - centre[2];
-    const level: number = Math.hypot(x, z);
-    const bearing: number = Math.atan2(z, x);
-    return Math.hypot(level, y) * (Math.atan2(y, level) - read(bearing < 0 ? bearing + 2 * Math.PI : bearing)) -
-      raised * Math.max(0, Math.cos(bearing));
+    const level: number = Math.sqrt(x * x + z * z);
+    const bearing: number = AutoMovieGeometryMath.atan2(z, x);
+    return Math.sqrt(x * x + y * y + z * z) * (AutoMovieGeometryMath.atan2(y, level) - read(bearing < 0 ? bearing + 2 * Math.PI : bearing)) -
+      raised * (level === 0 ? 1 : Math.max(0, x / level));
   };
 }

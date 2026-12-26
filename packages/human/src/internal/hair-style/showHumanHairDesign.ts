@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanHairDesign, IAutoMovieHumanScalpPoint } from "@automovie/interface";
 
 import type { IHumanHairRoots } from "../scalp-hair/IHumanHairRoots";
@@ -28,10 +29,10 @@ export function showHumanHairDesign(
     points.map((point: IAutoMovieHumanScalpPoint): AutoMovieVector3Tuple => aimHumanScalpPoint(point, 1)));
   return (root: number): number => {
     const [x, y, z]: number[] = [0, 1, 2].map((axis: number): number => roots.positions[3 * root + axis]! - centre[axis]!);
-    const size: number = Math.hypot(x!, y!, z!);
+    const size: number = AutoMovieGeometryMath.hypot(x!, y!, z!);
     let near: number = design.ties.length > 0 || x! > 0 ? Math.max(0, roots.edges[root]!) : Infinity;
     for (const line of parts) near = Math.min(near, size * measureHumanHairPart(line, [x! / size, y! / size, z! / size]));
-    return Math.max(design.ties.length > 0 ? SPREAD : 0, Math.exp(-near / FADE));
+    return Math.max(design.ties.length > 0 ? SPREAD : 0, AutoMovieGeometryMath.exp(-near / FADE));
   };
 }
 

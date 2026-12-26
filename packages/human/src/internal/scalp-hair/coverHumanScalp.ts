@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairStrands } from "./IHumanHairStrands";
@@ -78,20 +79,13 @@ export function coverHumanScalp(
       );
       if (cell === undefined) continue;
       for (let at: number = 0; at < cell.length; at += 4) {
-        const share: number = ((cell[at]! -
-          x) ** 2 +
-          (cell[at +
-          1]! -
-          y) ** 2 +
-          (cell[at +
-          2]! -
-          z) ** 2) /
-          NEAR ** 2;
-        if (share < 1) sum += cell[at + 3]! * (1 - share) ** 2;
+        const [dx, dy, dz]: [number, number, number] = [cell[at]! - x, cell[at + 1]! - y, cell[at + 2]! - z];
+        const left: number = 1 - (dx * dx + dy * dy + dz * dz) / (NEAR * NEAR);
+        if (left > 0) sum += cell[at + 3]! * left * left;
       }
     }
     // The falling weight holds a third of a flat disc.
-    return 1 - Math.exp(-3 * sum / (Math.PI * NEAR ** 2));
+    return 1 - AutoMovieGeometryMath.exp(-3 * sum / (Math.PI * NEAR * NEAR));
   };
 
   function away(point: number): number {

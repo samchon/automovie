@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /**
  * Read a grid of hair density over a patch as wide as asked.
  *
@@ -24,7 +26,7 @@ export function coarsenHumanHairGrid(
       Math.min(x, y, z, size[0] - 1 - x, size[1] - 1 - y, size[2] - 1 - z);
     if (margin <= 0) return 0;
     if (width <= 1) return read(levels[0]!, x, y, z, 1);
-    const level: number = Math.min(levels.length - 1, Math.log2(width));
+    const level: number = Math.min(levels.length - 1, AutoMovieGeometryMath.log(width) / Math.LN2);
     const low: number = Math.min(levels.length - 2, Math.floor(level));
     const near: number = read(levels[low]!, x, y, z, 1 << low);
     const far: number = read(levels[low + 1]!, x, y, z, 2 << low);

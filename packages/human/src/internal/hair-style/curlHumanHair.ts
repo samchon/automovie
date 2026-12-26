@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 import type { IHumanHairHelix } from "../scalp-hair/IHumanHairHelix";
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
@@ -53,9 +53,9 @@ export function curlHumanHair(
     const room: number = y! > shell.base
       ? Math.max(0, Math.hypot(x!, y!, z!) - shell.radius(x!, y!, z!) - 0.001)
       : wide;
-    const a: number = wide * Math.cos(turn);
+    const a: number = wide * AutoMovieGeometryMath.cos(turn);
     const b: number = Math.min(helix.pitch > HUMAN_HAIR_WAVE ? 0.4 * wide : wide, room) *
-      Math.sin(turn);
+      AutoMovieGeometryMath.sin(turn);
     for (let axis: number = 0; axis < 3; ++axis)
       path[3 * (from +
         k) +

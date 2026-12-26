@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHairTie,
@@ -69,9 +70,9 @@ export function layHumanHairTail(
       Math.max(0.12, Math.min(1, 6 * coil) * (1 - 0.42 * Math.max(0, coil - 0.8)));
     turn += step / Math.max(radius, 0.35 * wide);
     const height: number = thick * (0.5 + 0.85 * Math.min(2.4, coil));
+    const [ahead, aside]: [number, number] = [radius * AutoMovieGeometryMath.cos(turn), radius * AutoMovieGeometryMath.sin(turn)];
     for (let axis: number = 0; axis < 3; ++axis)
-      path[3 * k + axis] = path[axis]! + height * aim[axis]! +
-        radius * (Math.cos(turn) * across[axis]! + Math.sin(turn) * up[axis]!);
+      path[3 * k + axis] = path[axis]! + height * aim[axis]! + ahead * across[axis]! + aside * up[axis]!;
   }
   return path;
 }

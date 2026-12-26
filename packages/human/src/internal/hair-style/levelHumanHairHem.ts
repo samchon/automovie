@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { IAutoMovieHumanHairHem } from "@automovie/interface";
 
 /**
@@ -13,6 +13,6 @@ import type { IAutoMovieHumanHairHem } from "@automovie/interface";
 export function levelHumanHairHem(
   hem: IAutoMovieHumanHairHem, height: number, length: number, ahead: number, aside: number,
 ): number {
-  const behind: number = U.smoothstepBetween(0.9, 2.7, Math.abs(Math.atan2(aside, ahead)));
+  const behind: number = U.smoothstepBetween(0.9, 2.7, Math.abs(AutoMovieGeometryMath.atan2(aside, ahead)));
   return height - length * ((1 - behind) * hem.front + behind * hem.back);
 }

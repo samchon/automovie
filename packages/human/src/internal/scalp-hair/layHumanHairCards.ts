@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairGroup } from "./IHumanHairGroup";
@@ -135,7 +136,7 @@ function frame(
 
   const arc: Float64Array = new Float64Array(n);
   for (let j: number = 1; j < n; ++j)
-    arc[j] = arc[j - 1]! + Math.max(1e-7, Math.hypot(
+    arc[j] = arc[j - 1]! + Math.max(1e-7, AutoMovieGeometryMath.hypot(
       middle[3 * j]! - middle[3 * j - 3]!, middle[3 * j + 1]! - middle[3 * j - 2]!, middle[3 * j + 2]! - middle[3 * j - 1]!,
     ));
   const paths: Float64Array = new Float64Array(3 * n * members.length);
@@ -250,7 +251,8 @@ function frame(
       cosines[j] = (xx - yy) * scale + 0.32 * (x * x - y * y);
       sines[j] = 2 * (xy * scale + 0.32 * x * y);
     }
-    const rolls: Float64Array = new Float64Array(n);
+    /** Cosine and sine of the roll at each station. */
+    const rolls: Float64Array = new Float64Array(2 * n);
     let roll: number = 0;
     let side: number = 0;
     for (let j: number = 0; j < n; ++j) {
@@ -259,17 +261,19 @@ function frame(
       const x: number = cosines[before]! + 2 * cosines[j]! + cosines[after]!;
       const y: number = sines[before]! + 2 * sines[j]! + sines[after]!;
       if (x * x + y * y > 1e-6) {
-        const wanted: number = Math.atan2(y, x) / 2;
+        const wanted: number = AutoMovieGeometryMath.atan2(y, x) / 2;
         const step: number = wanted + Math.round((roll - wanted) / Math.PI) * Math.PI - roll;
         roll += j === 0 ? step : clamp(step, 0.32);
       }
-      rolls[j] = roll;
-      side += facing(axes.out, j) * Math.cos(roll) - facing(axes.across, j) * Math.sin(roll);
+      rolls[2 * j] = AutoMovieGeometryMath.cos(roll);
+      rolls[2 * j + 1] = AutoMovieGeometryMath.sin(roll);
+      side += facing(axes.out, j) * rolls[2 * j]! - facing(axes.across, j) * rolls[2 * j + 1]!;
     }
+    // Half a turn more where the strip would face into the head.
+    const way: number = side < 0 ? -1 : 1;
     for (let j: number = 0; j < n; ++j) {
-      const angle: number = rolls[j]! + (side < 0 ? Math.PI : 0);
-      const c: number = Math.cos(angle);
-      const s: number = Math.sin(angle);
+      const c: number = way * rolls[2 * j]!;
+      const s: number = way * rolls[2 * j + 1]!;
       for (let at: number = 3 * j; at < 3 * j + 3; ++at) {
         const x: number = axes.across[at]!;
         const y: number = axes.out[at]!;
@@ -306,7 +310,7 @@ function isCurled(down: Float64Array, middle: Float64Array, length: number): boo
     const cross: AutoMovieVector3Tuple = [
       before[1] * now[2] - before[2] * now[1], before[2] * now[0] - before[0] * now[2], before[0] * now[1] - before[1] * now[0],
     ];
-    turned += Math.atan2(Math.hypot(...cross), before[0] * now[0] + before[1] * now[1] + before[2] * now[2]);
+    turned += AutoMovieGeometryMath.atan2(AutoMovieGeometryMath.hypot(...cross), before[0] * now[0] + before[1] * now[1] + before[2] * now[2]);
     spin += cross[0] * axis[0] + cross[1] * axis[1] + cross[2] * axis[2];
     before = now;
   }
@@ -334,9 +338,9 @@ function shape(
     if (width > 0.024 && !curled && Math.hypot(
       middle[3 * j]! - centre[0], middle[3 * j + 1]! - centre[1], middle[3 * j + 2]! - centre[2],
     ) < 0.125) return [{ deep, columns: 3 }];
-    for (const angle of [0, Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4]) {
-      const dx: number = width * Math.cos(angle);
-      const dy: number = depth * Math.sin(angle);
+    for (const [aside, ahead] of SIDES) {
+      const dx: number = width * aside;
+      const dy: number = depth * ahead;
       let low: number = Infinity;
       let high: number = -Infinity;
       for (let m: number = 0; m < members.length; ++m) {
@@ -498,13 +502,16 @@ function outward(points: Float64Array, at: number, centre: AutoMovieVector3Tuple
 }
 
 function unit(x: number, y: number, z: number): AutoMovieVector3Tuple | null {
-  const norm: number = Math.hypot(x, y, z);
+  const norm: number = Math.sqrt(x * x + y * y + z * z);
   return norm < 1e-9 ? null : [x / norm, y / norm, z / norm];
 }
 
 function clamp(value: number, limit: number): number {
   return Math.max(-limit, Math.min(limit, value));
 }
+
+/** Four sides from which the outline of a lock is seen, 45 degrees apart: cosine and sine of each. */
+const SIDES: readonly (readonly [number, number])[] = [[1, 0], [Math.SQRT1_2, Math.SQRT1_2], [0, 1], [-Math.SQRT1_2, Math.SQRT1_2]];
 
 /** Fewest rows of a strip, so that it bends over the skull. */
 const ROWS: number = 11;

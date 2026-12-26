@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieColor } from "@automovie/interface";
 
 import { humanHairTint } from "./humanHairTint";
@@ -20,7 +21,7 @@ export function absorbHumanHair(
 ): IAutoMovieColor {
   const { r, g, b }: IAutoMovieColor = humanHairTint("white");
   const pass = (dark: number, red: number): number =>
-    Math.exp(-DEPTH * Math.sqrt(eumelanin * dark + pheomelanin * red));
+    AutoMovieGeometryMath.exp(-DEPTH * Math.sqrt(eumelanin * dark + pheomelanin * red));
   return { r: r * pass(0.419, 0.187), g: g * pass(0.697, 0.4), b: b * pass(1.37, 1.05), a: 1, hex: null };
 }
 

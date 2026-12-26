@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanHairRandom } from "./IHumanHairRandom";
@@ -45,8 +46,8 @@ export function emitHumanHairRibbons(
     const i: number = hairs[row]!;
     const random: IHumanHairRandom = createHumanHairRandom(keys[i]! ^ SHADES);
     const roll: number = ROLL * random.signed();
-    const cosine: number = Math.cos(roll);
-    const sine: number = Math.sin(roll);
+    const cosine: number = AutoMovieGeometryMath.cos(roll);
+    const sine: number = AutoMovieGeometryMath.sin(roll);
     for (let k: number = 0; k < points; ++k) {
       const point: number = points * i + k;
       const at: number = 3 * point;
@@ -58,7 +59,7 @@ export function emitHumanHairRibbons(
       let tx: number = way[after]! - way[before]!;
       let ty: number = way[after + 1]! - way[before + 1]!;
       let tz: number = way[after + 2]! - way[before + 2]!;
-      let norm: number = Math.hypot(tx, ty, tz) || 1;
+      let norm: number = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1;
       tx /= norm;
       ty /= norm;
       tz /= norm;
@@ -74,14 +75,14 @@ export function emitHumanHairRibbons(
       nx -= lean * tx;
       ny -= lean * ty;
       nz -= lean * tz;
-      norm = Math.hypot(nx, ny, nz);
+      norm = Math.sqrt(nx * nx + ny * ny + nz * nz);
       if (norm < 1e-3) {
         // A hair straight out of the head shows a side of it.
         [nx, ny, nz] = Math.abs(ty) < 0.9 ? [ty * tx, ty * ty - 1, ty * tz] : [tx * tx - 1, tx * ty, tx * tz];
         nx = -nx;
         ny = -ny;
         nz = -nz;
-        norm = Math.hypot(nx, ny, nz);
+        norm = Math.sqrt(nx * nx + ny * ny + nz * nz);
       }
       nx /= norm;
       ny /= norm;
@@ -123,5 +124,5 @@ const SHADES: number = 0x51ed270b;
 const ROLL: number = 0.9;
 
 /** A normal 40 degrees to its side at each edge. */
-const ROUND: number = Math.cos((40 * Math.PI) / 180);
-const SIDE: number = Math.sin((40 * Math.PI) / 180);
+const ROUND: number = AutoMovieGeometryMath.cos((40 * Math.PI) / 180);
+const SIDE: number = AutoMovieGeometryMath.sin((40 * Math.PI) / 180);

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshRayQueryOperations as Ray } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshRayQueryOperations as Ray } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieDetailedMeshRayCaster,
@@ -121,7 +121,7 @@ export function prepareHumanHairCranium(
     },
     girth(height: number, azimuth: number): number | null {
       return caster.nearestDetailed(
-        [centre[0], centre[1] + height, centre[2]], [Math.cos(azimuth), 0, Math.sin(azimuth)], Infinity,
+        [centre[0], centre[1] + height, centre[2]], [AutoMovieGeometryMath.cos(azimuth), 0, AutoMovieGeometryMath.sin(azimuth)], Infinity,
       )?.distance ?? null;
     },
   };
