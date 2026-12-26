@@ -12,7 +12,7 @@ Never replace or wrap a global, a prototype or another module's method at run ti
 
 ## Determinism
 
-Compute transcendentals and non-square powers through `AutoMovieGeometryMath` (or `binary64Operations` inside `@automovie/geometry`), never host `Math.sin`, `Math.cos`, `Math.atan2`, `Math.hypot`, `Math.pow` or non-square `**`, because host implementations differ across platforms. `Math.sqrt` is IEEE-754 exact and allowed.
+Square a value by multiplying it by itself. Never use `**`. Compute other powers and transcendentals through `AutoMovieGeometryMath` (or `binary64Operations` inside `@automovie/geometry`). Never use host implementations such as `Math.sin`, `Math.cos`, `Math.atan2`, `Math.hypot` and `Math.pow`, which can differ across platforms. `Math.sqrt` is IEEE-754 exact and allowed.
 
 ## Inputs
 

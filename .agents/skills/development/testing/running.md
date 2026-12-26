@@ -4,13 +4,15 @@
 
 For local package and test type checks, reuse this checkout's one test ttsc watch, or start `pnpm test:types:watch` at the root if none is running. Leave one-shot compiler checks and builds to CI, except for `website/`, which the watch excludes.
 
-Read `type.watch.log` for a completed pass that began after the last relevant edit. The watch checks the working tree, so its pass covers a commit only when no other uncommitted change reaches the committed files. Take type evidence for a pushed head from CI.
+Read the active watch's output for a completed pass that began after the last relevant edit. Verify the checkout and output path before relying on a log. The watch checks the working tree, so its pass covers a commit only when no other uncommitted change reaches the committed files. Take type evidence for a pushed head from CI.
 
 Check separately what the [test program](../../../../test/tsconfig.json) does not reach, such as CLI binaries, checkout tools and Markdown examples, and report what stays unchecked.
 
 ## Local runs
 
-Run only the affected tests, always with a path or a `-t` filter. Reserve every unfiltered run for CI. Pass `--maxWorkers=1` to Vitest. Run at most one Vitest process per package across all agents in the checkout, and check for a running one before starting.
+Select the affected Vitest cases by file path and `-t` together. Pass `--maxWorkers=1` and stop the local run within 45 seconds. Leave long cases and full suites to CI.
+
+Allow at most two simultaneous Vitest runs on the host, each in a different package. Check live processes before each start. On a team, the coordinator alone grants a run. Return the grant immediately when the process exits, including on timeout.
 
 Record the selected cases, the behavior they exercise and the results in the change's pull request or commit message, never as checklists or proof notes in code, tests or documentation. Claim preserved behavior only for those cases.
 

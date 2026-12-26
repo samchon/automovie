@@ -14,7 +14,7 @@ Record later fixes and each [self-review](../review/SKILL.md) round in a `COMMEN
 
 While the current head's workflows run, prepare and commit the next batch locally. Push a range only when:
 
-- every workflow run on the remote head except `website.yml` has finished and its full log is available;
+- every workflow run on the remote head except `website.yml` has finished and its full log is available, unless the user directs immediate pushes of verified batches during earlier CI runs;
 - the latest completed pass of the test ttsc watch shows no error in code the range covers;
 - every commit in the range [resolves at HEAD](commits.md#check-before-committing).
 
