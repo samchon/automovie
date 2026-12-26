@@ -82,12 +82,16 @@ const ALL: readonly IAutoMovieStaging[] = [
   ...PEOPLE.flatMap(({ stature, mass }) => FOOTHOLDS.map((forward) => createPersonStrike(stature, mass, forward))),
 ];
 
-const opened: Map<IAutoMovieStaging, ITrialReader> = new Map();
+/** The reader of each of all by its declaration, or `null` before its first use. */
+const opened: Map<string, ITrialReader | null> = new Map(ALL.map((staging) => [JSON.stringify(staging), null]));
 
-/** The reader of one of all, compiled once. */
+/** The reader of one of all, compiled once for every test that reads it. */
 function open(staging: IAutoMovieStaging): ITrialReader {
-  const reader: ITrialReader = opened.get(staging) ?? createTrialReader(staging);
-  opened.set(staging, reader);
+  const key: string = JSON.stringify(staging);
+  const known: ITrialReader | null | undefined = opened.get(key);
+  assert.ok(known !== undefined, `${staging.id} is not one of all`);
+  const reader: ITrialReader = known ?? createTrialReader(staging);
+  opened.set(key, reader);
   return reader;
 }
 
@@ -169,9 +173,11 @@ describe("Trial of the core", (): void => {
     }
   });
 
-  test("every contact, way and demand is met, and no field stays unread", (): void => {
-    for (const [index, staging] of ALL.entries()) {
-      const label: string = `${staging.id} [${index + 1}/${ALL.length}]`;
+  // One test for each staging, so that a failure hides no other one and each has the time limit to itself.
+  for (const [index, staging] of ALL.entries()) {
+    const label: string = `${staging.id} [${index + 1}/${ALL.length}]`;
+
+    test(`every contact, way and demand is met, and no field stays unread, ${label}`, (): void => {
       const reader = open(staging);
       assert.deepEqual(reader.findings, [], label);
       for (const [id, statement] of reader.statements)
@@ -181,19 +187,18 @@ describe("Trial of the core", (): void => {
         }
       for (const { statement, unread } of reader.compiled.report.statements)
         assert.deepEqual(unread, [], `${statement.path.join("/")} of ${label}`);
-    }
-  });
+    });
 
-  test("no coordinate leaves its range on the way", (): void => {
-    for (const [index, staging] of ALL.entries())
-      checkCoordinateRanges(open(staging), `${staging.id} [${index + 1}/${ALL.length}]`);
-  });
+    test(`no coordinate leaves its range on the way, ${label}`, (): void => {
+      checkCoordinateRanges(open(staging), label);
+    });
+  }
 });
 
 describe("Trial of the core: the machine", (): void => {
   for (const scale of MACHINES) {
     test(`holds its teeth on a level line by the law of cosines, scale ${scale}`, (): void => {
-      const readers = VARIANTS.map((variant) => createTrialReader(createExcavatorHold(scale, variant)));
+      const readers = VARIANTS.map((variant) => open(createExcavatorHold(scale, variant)));
       for (const reader of readers) {
         near(reader.end, 8, 1e-9, "end");
         for (const second of within(0, 8, 200)) {
@@ -220,7 +225,7 @@ describe("Trial of the core: the machine", (): void => {
     test(`grades three equal lines at the limits of its hinges, scale ${scale}`, (): void => {
       const limits = [["swing", 59.4], ["boom", 16], ["stick", 23], ["bucket", 23]] as const;
       for (const variant of VARIANTS) {
-        const reader = createTrialReader(createExcavatorGrade(scale, variant));
+        const reader = open(createExcavatorGrade(scale, variant));
         const cuts = reader.spans("cut");
         assert.equal(cuts.length, 3);
         const begins: readonly number[] = [...cuts.map(({ start }) => start), reader.end];
@@ -263,7 +268,7 @@ describe("Trial of the core: the machine", (): void => {
     test(`carries a pipe a quarter turn around, scale ${scale}`, (): void => {
       const holders: readonly string[] = ["onA", "hangs", "onB"];
       for (const variant of VARIANTS) {
-        const reader = createTrialReader(createExcavatorPipe(scale, variant));
+        const reader = open(createExcavatorPipe(scale, variant));
         const [grip, up, over, lay] = ["grip", "up", "over", "lay"].map((id) => reader.moment(id));
         assert.ok(grip !== undefined && up !== undefined && over !== undefined && lay !== undefined);
         for (const [second, height] of [[grip, 1], [up, 2], [over, 2], [lay, 1]] as const) {
@@ -298,7 +303,7 @@ describe("Trial of the core: the person", (): void => {
   for (const { stature, mass, speed, step, period } of PEOPLE) {
     test(`lifts a box between both palms, stature ${stature}`, (): void => {
       for (const variant of VARIANTS) {
-        const reader = createTrialReader(createPersonHold(stature, mass, variant));
+        const reader = open(createPersonHold(stature, mass, variant));
         near(reader.frame("box", null, 0.5).position.y, 0.55 * stature, NEAR, "the box before the lift");
         near(reader.frame("box", null, 1.5).position.y, 0.55 * stature + 0.25, NEAR, "the box half way");
         near(reader.frame("box", null, 2.5).position.y, 0.55 * stature + 0.5, NEAR, "the box after the lift");
@@ -317,7 +322,7 @@ describe("Trial of the core: the person", (): void => {
 
     test(`walks with equal steps, stature ${stature}`, (): void => {
       for (const variant of VARIANTS) {
-        const reader = createTrialReader(createPersonWalk(stature, mass, variant));
+        const reader = open(createPersonWalk(stature, mass, variant));
         near(reader.end, 2.5 * period, 0.003, "end");
         const heels = TRIAL_SIDES.flatMap(({ side }) => [`${side}Heel`, ...(side === "left" ? ["leftHeelAfter"] : [])].flatMap((relation) => {
           const places = restsOnGround(reader, relation, "person", `${side}Heel`);
@@ -347,7 +352,7 @@ describe("Trial of the core: the person", (): void => {
     test(`hands a glass from hand to hand, stature ${stature}`, (): void => {
       const holders: readonly string[] = ["tableA", "rightHolds", "leftHolds", "tableB"];
       for (const variant of VARIANTS) {
-        const reader = createTrialReader(createPersonGlass(stature, mass, variant));
+        const reader = open(createPersonGlass(stature, mass, variant));
         for (const [second, expected] of [
           [0.6, ["tableA"]], [1.235, ["tableA", "rightHolds"]], [1.8, ["rightHolds"]], [2.5, ["rightHolds", "leftHolds"]],
           [3.5, ["leftHolds"]], [4.405, ["leftHolds", "tableB"]], [5, ["tableB"]],
@@ -389,7 +394,7 @@ describe("Trial of the core: the person", (): void => {
     test(`strikes the same place from another foothold, stature ${stature}`, (): void => {
       const target: IAutoMovieVector3 = { x: -0.129 * stature, y: 0.7 * stature, z: 0.32 * stature };
       for (const forward of FOOTHOLDS) {
-        const reader = createTrialReader(createPersonStrike(stature, mass, forward));
+        const reader = open(createPersonStrike(stature, mass, forward));
         const contact: number = reader.moment("contact");
         const [front] = restsOnGround(reader, "frontStands", "person", "leftToes");
         const [rear] = restsOnGround(reader, "rearStands", "person", "rightToes");
@@ -411,7 +416,7 @@ describe("Trial of the core: the horse", (): void => {
   for (const { withers, speed, period, stride } of HORSES) {
     test(`lifts a stick in its mouth, withers ${withers}`, (): void => {
       for (const variant of VARIANTS) {
-        const reader = createTrialReader(createHorseHold(withers, variant));
+        const reader = open(createHorseHold(withers, variant));
         const height = (second: number): number => reader.frame("stick", null, second).position.y;
         near(height(0.5), 0.55 * withers, NEAR, "the stick before the lift");
         near(height(2.5) - height(0.5), 0.4, NEAR, "rise of the stick");
@@ -426,7 +431,7 @@ describe("Trial of the core: the horse", (): void => {
     test(`walks with two or three hooves on the ground, withers ${withers}`, (): void => {
       const order = [["left", "Fore"], ["right", "Hind"], ["right", "Fore"], ["left", "Hind"]] as const;
       for (const variant of VARIANTS) {
-        const reader = createTrialReader(createHorseWalk(withers, variant));
+        const reader = open(createHorseWalk(withers, variant));
         order.forEach(([side, place], index) => near(onlySpan(reader, `${side}${place}Stands`).start, (index * period) / 4, 0.002, `landing of ${side}${place}`));
         const standing: readonly number[] = within(0, period, 1000).map((second) => reader.relations(second).length);
         assert.ok(standing.every((count) => count === 2 || count === 3), "two or three hooves");
@@ -447,7 +452,7 @@ describe("Trial of the core: the horse", (): void => {
       const holders: readonly string[] = ["onA", "bites", "onB"];
       for (const variant of VARIANTS) {
         const readers: Readonly<Record<TrialSide, ITrialReader>> = {
-          left: createTrialReader(createHorseStick(withers, variant, "left")), right: createTrialReader(createHorseStick(withers, variant, "right")),
+          left: open(createHorseStick(withers, variant, "left")), right: open(createHorseStick(withers, variant, "right")),
         };
         for (const { side, sign } of TRIAL_SIDES) {
           const reader = readers[side];
@@ -465,7 +470,7 @@ describe("Trial of the core: the horse", (): void => {
     });
 
     test(`is never called balanced while its masses are unknown, withers ${withers}`, (): void => {
-      const reader = createTrialReader(createHorseWalk(withers, "base"));
+      const reader = open(createHorseWalk(withers, "base"));
       assert.ok(answersOf(reader, "balanced").every((outcome) => outcome === "untested"));
     });
   }
