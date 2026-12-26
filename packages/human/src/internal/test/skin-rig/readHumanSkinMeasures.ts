@@ -126,9 +126,11 @@ export function readHumanSkinMeasures(input: {
     const length: number = median.reduce((sum, [a, b, face]) => {
       const middle: IAutoMovieVector3 = mix(a, b, 0.5);
       const inside: number = mix(hips!, neck!, (middle.y - hips!.y) / (neck!.y - hips!.y)).z;
-      if (!(middle.y > low && middle.y < high && middle.z < inside)) return sum;
-      if (input.trace) faces.push(face);
-      return sum + V.length(V.subtract(b, a));
+      if (middle.y > low && middle.y < high && middle.z < inside) {
+        if (input.trace) faces.push(face);
+        return sum + V.length(V.subtract(b, a));
+      }
+      return sum;
     }, 0);
     record("backNeckToWaist", low, faces);
     return length;

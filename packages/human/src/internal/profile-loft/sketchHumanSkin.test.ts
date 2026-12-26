@@ -34,8 +34,11 @@ test("a back tape shorter than the vertical between its landmarks reports the ac
     ...back.filter(([, y]) => y > body.waistHeight && y < body.cervicaleHeight),
     endpoint(body.cervicaleHeight),
   ];
-  const length = points.slice(1).reduce((sum, [, y, z], i) =>
-    sum + Math.hypot(y - points[i]![1], z - points[i]![2]), 0);
+  const length: number = points.slice(1).reduce((sum, [, y, z], i) => {
+    const dy: number = y - points[i]![1];
+    const dz: number = z - points[i]![2];
+    return sum + Math.sqrt(dy * dy + dz * dz);
+  }, 0);
   assert.ok(length > drop);
   const reported = notes.filter(({ node, detail }) => node === "trunk" && detail.includes("backNeckToWaist"));
   assert.equal(reported.length, 1, JSON.stringify({ length, drop, usual: known.backNeckToWaist, reported }));
