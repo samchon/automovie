@@ -95,8 +95,8 @@ import { valueOrBefore } from "./valueOrBefore";
  * go on needs no work, and neither does one that begins where the leg ends.
  *
  * Behind the bodies of a step run the loose things that wait for them. Where these push a body by more
- * than its balance may miss and its step did not know of it, all steps are played once more with these
- * loads. The better one of both movements stays, and what its bodies did not count is told.
+ * than its balance may miss and its step did not know of it, this step and all behind it are played once more
+ * with these loads. The better one of both movements stays, and what its bodies did not count is told.
  *
  * A step that asks for other times ends the work at once. The later steps would stand on seconds
  * that no longer hold. The ways between its poses ask first, before its masses, and what its
@@ -180,21 +180,41 @@ export function playSteps(
     prepareSolids(timed).findings.forEach((finding) =>
       timed.passes.tell(finding),
     );
-  const begin: IBegin = {
+  /** What stood before each step that moved bodies, where something loose may push them. */
+  const marks: Map<number, IProgress> = new Map();
+  const first: IPassed | IRetimed = playFrom({
+    step: 0,
     timed,
     begun,
     movement: {
       ...movement,
       outside: { ...movement.outside, loads: loadRuns(timed, movement, movement.runs).loads },
     },
-  };
-  const first: IPassed | IRetimed = playAll(begin, before);
+    look: null,
+    done: timed.steps.flatMap(({ stretches, runs }, step) =>
+      (leg !== null && ![...stretches.map(({ body }) => body), ...runs.flatMap((
+        { request },
+      ) => Array.from(bodiesOfRequest(timed.requests[request]!)))].some((
+        body,
+      ) => leg.bodies.has(body)))
+        ? [step]
+        : [],
+    ),
+    known: [],
+    told: [],
+    knots: [],
+    held: [],
+    rounds: [],
+    assumed: [],
+  }, before);
   if (first.type === "again") return first;
   if (first.loaded === null) return first.close();
+  // The steps before the first one that did not know its loads would come out as they are.
+  const mark: IProgress = marks.get(first.loaded.step)!;
   const { loads } = first.played.movement.outside;
-  const second: IPassed | IRetimed = playAll({
-    ...begin,
-    movement: { ...begin.movement, outside: { ...begin.movement.outside, loads } },
+  const second: IPassed | IRetimed = playFrom({
+    ...mark,
+    movement: { ...mark.movement, outside: { ...mark.movement.outside, loads } },
   }, first.played.looked);
   if (second.type === "again") return second;
   const [one, other] = [first, second].map(({ played }) =>
@@ -202,10 +222,9 @@ export function playSteps(
   );
   return (compareScores(one!, other!) < 0 ? first : second).close();
 
-  /** Play all steps from their begin. What an earlier play has seen helps the first of them. */
-  function playAll(from: IBegin, seen: ILooked | null): IPassed | IRetimed {
-    let { timed, begun, movement } = from;
-    let look: ILook | null = null;
+  /** Play all steps from one of them on. What an earlier play has seen helps the first of them. */
+  function playFrom(from: IProgress, seen: ILooked | null): IPassed | IRetimed {
+    let { timed, begun, movement, look } = from;
     let looked: ILooked | null = seen;
     /** Give a play up for other times, with what it has seen. */
     const again = ({ look: last, ...next }: IRetimed): IRetimed => {
@@ -213,24 +232,14 @@ export function playSteps(
       return seenLast === null ? next : { ...next, looked: seenLast };
     };
     // What was found is told only of the movement that stays.
-    const told: Parameters<IPasses["tell"]>[] = [];
+    const told: Parameters<IPasses["tell"]>[] = [...from.told];
     timed =
       { ...timed, passes: { ...timed.passes, tell: (...one) => told.push(one) } };
-    const knots: ISolvedKnot[] = [];
-    const held: IAutoMovieStagingHeld[] = [];
-    const rounds: IAutoMovieStagingReportRound[] = [];
-    const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
-    const done: Set<number> = new Set(
-      timed.steps.flatMap(({ stretches, runs }, step) =>
-        (leg !== null && ![...stretches.map(({ body }) => body), ...runs.flatMap((
-          { request },
-        ) => Array.from(bodiesOfRequest(timed.requests[request]!)))].some((
-          body,
-        ) => leg.bodies.has(body)))
-          ? [step]
-          : [],
-      ),
-    );
+    const knots: ISolvedKnot[] = [...from.knots];
+    const held: IAutoMovieStagingHeld[] = [...from.held];
+    const rounds: IAutoMovieStagingReportRound[] = [...from.rounds];
+    const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [...from.assumed];
+    const done: Set<number> = new Set(from.done);
     /** The second from which on no work is needed. */
     function endOf(): number {
       return asked?.ends({
@@ -259,7 +268,7 @@ export function playSteps(
       return neededCache;
     };
     /** What pushed the bodies when each step settled them. */
-    const known: (IMovement["outside"] | undefined)[] = [];
+    const known: (IMovement["outside"] | undefined)[] = [...from.known];
     /** Run what waits for a step. */
     const finish = (step: number): void => {
       known[step] = movement.outside;
@@ -279,12 +288,17 @@ export function playSteps(
         answer,
         before,
       );
-    for (let step: number = 0; step < timed.steps.length; ++step) {
+    for (let { step } = from; step < timed.steps.length; ++step) {
       if (done.has(step) || !readNeeded().has(step)) continue;
       if (timed.steps[step]!.stretches.length === 0) {
         finish(step);
         continue;
       }
+      if (timed.requests.length > 0)
+        marks.set(step, {
+          step, timed, begun, movement, look, done: [...done], known: [...known],
+          told: [...told], knots: [...knots], held: [...held], rounds: [...rounds], assumed: [...assumed],
+        });
       const changed = madeOr(step, beginChanged(timed, movement, step, leg), {
         timed,
         movement,
@@ -314,6 +328,7 @@ export function playSteps(
         timed,
         movement,
         step,
+        knots,
       );
       const { targets, plans } = led;
       ({ timed } = led);
@@ -483,15 +498,33 @@ export function playSteps(
   }
 }
 
-/** From where all steps are played. */
-interface IBegin {
+/** From where steps are played, with what those before have made. */
+interface IProgress {
+  /** Number of the next step. */
+  readonly step: number;
   readonly timed: ITimed;
 
   /** The staging at its seconds, before any contact has got its place. */
   readonly begun: ITimed;
 
-  /** The movement before the first step, with what is known to push its bodies. */
+  /** The movement before that step, with what is known to push its bodies. */
   readonly movement: IMovement;
+
+  /** The last look of a step at the movement, or `null` when none has looked. */
+  readonly look: ILook | null;
+
+  /** Numbers of the steps that need no more work. */
+  readonly done: readonly number[];
+
+  /** What pushed the bodies when each step settled them. */
+  readonly known: readonly (IMovement["outside"] | undefined)[];
+
+  /** What was found of the movement. */
+  readonly told: readonly Parameters<IPasses["tell"]>[];
+  readonly knots: readonly ISolvedKnot[];
+  readonly held: readonly IAutoMovieStagingHeld[];
+  readonly rounds: readonly IAutoMovieStagingReportRound[];
+  readonly assumed: readonly AutoMovieKinematicsStagingReporting.IAssumed[];
 }
 
 /** All steps as they were played once. */

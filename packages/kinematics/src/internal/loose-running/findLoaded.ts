@@ -88,8 +88,9 @@ export function findLoaded(
         const off: number = Math.max(force, moment) / weight;
         if (off <= distance) continue;
         found = found === null
-          ? { bodies: [body], interval: { start, end }, off }
+          ? { step, bodies: [body], interval: { start, end }, off }
           : {
+              step: found.step,
               bodies: found.bodies.includes(body) ? found.bodies : [...found.bodies, body],
               interval: { start: Math.min(found.interval.start, start), end: Math.max(found.interval.end, end) },
               off: Math.max(found.off, off),
@@ -107,6 +108,9 @@ type IActing = (second: number) => readonly IForce[];
 
 /** Bodies that were settled with other loads than those that they get. */
 interface ILoaded {
+  /** Number of the first step that settled one of them. All steps before it stand. */
+  readonly step: number;
+
   /** Numbers of the bodies. */
   readonly bodies: readonly number[];
 

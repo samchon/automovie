@@ -38,7 +38,8 @@ describe("Loads that a step has not counted", (): void => {
 
   test("a body that is pulled answers, with the time of the pull", (): void => {
     const found = findLoaded(timed, known, pulls(MASS * G))!;
-    assert.deepEqual([found.bodies, found.interval], [[1], { start: 1, end: 2 }]);
+    // The first step settled the other body, so it stands.
+    assert.deepEqual([found.step, found.bodies, found.interval], [1, [1], { start: 1, end: 2 }]);
     // A pull as great as the weight tips the body by its whole reach.
     assert.ok(found.off >= HALF, `${found.off} m`);
   });
