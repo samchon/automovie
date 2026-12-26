@@ -60,6 +60,15 @@ describe("What the played motion does not reach", (): void => {
     }
   });
 
+  test("what a statement only prefers is a warning, also beside a smaller miss of what it states", (): void => {
+    const preferred: IAutoMovieStagingAnswer = { ...nearest(0.8, 0, 4, 4, "s"), part: "prefers", wish: true };
+    const found = tell({ statements: { [HOLD]: [preferred, nearest(0.1, 4, 4, 4, "s")] } });
+    assert.deepEqual(found.map(({ severity, segments, value }) => [severity, segments, value]), [
+      ["warning", ["statements", HOLD], 0.8],
+      ["error", ["statements", HOLD], 0.1],
+    ]);
+  });
+
   test("many misses of one place are told once for each unit, where each is greatest", (): void => {
     const again: IAutoMovieResolvedStaging = { ...resolved, statements: [...resolved.statements, resolved.statements[WISH]!] };
     const found = tell({

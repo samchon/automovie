@@ -18,9 +18,9 @@ import { roundIdentity } from "../diagnostics/roundIdentity";
  *
  * It reads the report and no solve, because only the finished motion says what was reached.
  * Each statement, limit of a rig and pair of bodies is told once for each kind and unit of
- * its misses, where it is missed most, also when it holds in many passes or parts. A miss is
- * an error by {@link judgeAnswer}, also where something stronger held it back, and a warning
- * for a wish alone.
+ * its misses, where it is missed most, also when it holds in many passes or parts. What a
+ * statement only prefers is told apart from what it states. A miss is an error by
+ * {@link judgeAnswer}, also where something stronger held it back, and a warning for a wish alone.
  *
  * What nobody decided is a warning, and what nobody could test is told by whoever left it out.
  * Only a demand is an error for either, because one that nothing decided is no success.
@@ -124,7 +124,7 @@ function tellPlace(
 ): readonly IFinding[] {
   const worst: Map<string, IAutoMovieStagingAnswer> = new Map();
   for (const answer of answers) {
-    const name: string = `${kindOf(answer.outcome)}/${"remains" in answer.outcome ? answer.outcome.remains.unit : ""}`;
+    const name: string = `${kindOf(answer.outcome)}/${"remains" in answer.outcome ? answer.outcome.remains.unit : ""}/${answer.wish === true}`;
     const before: IAutoMovieStagingAnswer | undefined = worst.get(name);
     if (before === undefined || missOf(answer.outcome) > missOf(before.outcome))
       worst.set(name, answer);
@@ -136,7 +136,7 @@ function tellPlace(
       severity: isDemand || judgeAnswer(answer, isWish) === "failed" ? "error" : "warning",
       segments,
       value: "remains" in outcome && !isEndless(outcome.remains) ? outcome.remains.value : null,
-      expected: isWish ? "A wish that the played motion reaches" : "What has to hold in the played motion",
+      expected: isWish || answer.wish === true ? "A wish that the played motion reaches" : "What has to hold in the played motion",
       reason: [
         `${subject} ${reasonOf(outcome)}`,
         `This concerns ${part ?? "the whole"} from ${interval.start} s to ${interval.end} s${second === null ? "" : `, most at ${second} s`}.`,
@@ -199,5 +199,7 @@ function againstOf(outcome: IAutoMovieStagingOutcome): readonly string[] {
 function nameOf(opponent: IAutoMovieStagingOpponent): string {
   return opponent.type === "statement"
     ? `the statement ${opponent.statement.path.join("/")}`
-    : `the limit \`${opponent.field}\` of ${opponent.part} of ${opponent.body}`;
+    : `the limit \`${opponent.field}\` of ${opponent.part} of ${opponent.body}${opponent.asked === undefined
+      ? ""
+      : `, ${opponent.limit.value} ${opponent.limit.unit} where at least ${opponent.asked.value} ${opponent.asked.unit} is asked`}`;
 }
