@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryIllinois,
   AutoMovieGeometryMath,
   AutoMovieGeometrySolidVector as V,
   AutoMovieGeometryUnitStepOperations as U,
@@ -13,7 +14,10 @@ import type { IHumanNail } from "./IHumanNail";
 
 /** From this share of its length on the plate leaves the banks, which are gone after the second share. */
 const FREE = { from: 0.62, over: 0.22 } as const;
-/** Halvings that bring a quarter of a turn to 0.02 degree, and the end of the plate still closer. */
+/** The chord of the plate meets its breadth to this many millimetres. The search closes in ever faster, so its last digits cost a step or two. */
+const CHORD: number = 1e-9;
+const SEARCHES: number = 40;
+/** Halvings that bring the end of the plate to a few micrometres. */
 const ROUNDS: number = 12;
 /**
  * The plate ends at the latest where the skin of the tip has turned away from it
@@ -37,12 +41,9 @@ export function layHumanNail({ nail: { from, to, breadth }, joints, skin: { stat
     return V.dot(V.sub(tube.at(seat, turn), back), side);
   }
   const wide: number = breadth * (aside(0) - aside(180)) / 2;
-  let [low, high]: [number, number] = [0, 90];
-  for (let round: number = 0; round < ROUNDS; ++round) {
-    const half: number = (low + high) / 2;
-    if ((aside(90 - half) - aside(90 + half)) / 2 < wide) low = half;
-    else high = half;
-  }
+  // Without a span there is no chord. A plate as broad as the digit reaches a quarter of a turn to either side.
+  const chord = (half: number): number => (half === 0 ? 0 : (aside(90 - half) - aside(90 + half)) / 2);
+  const span: number = AutoMovieGeometryIllinois.root((half) => chord(half) - wide, 0, 90, CHORD, SEARCHES) ?? 90;
   const out: IHumanNail["out"] = (place, direction) => {
     const end: number = Math.min(tube.reach.to, place + STEP.place);
     const along: AutoMovieVector3Tuple = V.sub(tube.at(end, direction), tube.at(end - 2 * STEP.place, direction));
@@ -56,7 +57,7 @@ export function layHumanNail({ nail: { from, to, breadth }, joints, skin: { stat
   const far = (share: number): number =>
     (share > 1 ? 1 + V.norm(V.sub(tube.at(Math.min(tube.reach.to, placeAt(share)), 90), edge)) / wide : Math.abs(2 * share - 1));
   return {
-    wide, span: (low + high) / 2, far, placeAt,
+    wide, span, far, placeAt,
     distance: (share, x) => {
       const power: number = share < 0.5 ? HUMAN_NAIL_BLUNT.root : HUMAN_NAIL_BLUNT.edge;
       return AutoMovieGeometryMath.pow(AutoMovieGeometryMath.pow(far(share), power) + AutoMovieGeometryMath.pow(Math.abs(x), power), 1 / power);
