@@ -21,17 +21,6 @@ export function declareStagePrimingWire(
   const ring = quantity<HandToolDrawDimension>("ring");
   const length = quantity<HandToolDrawDimension>("length");
   const stem = difference<HandToolDrawDimension>(length, ring);
-  const round = (
-    y: 0 | IAutoMovieModelDeclaration.IArithmetic<HandToolDrawDimension>,
-  ) =>
-    Array.from({ length: SIDES }, (_, side) => {
-      const turn: number = (2 * Math.PI * side) / SIDES;
-      return {
-        x: scaled(0.5 * Math.cos(turn), wire),
-        y,
-        z: scaled(0.5 * Math.sin(turn), wire),
-      };
-    });
   return {
     id: params.id ?? "tool",
     location: params.location,
@@ -55,12 +44,13 @@ export function declareStagePrimingWire(
         color: colors.wire,
         surface: "steel",
         shape: {
-          type: "convex",
-          points: [
-            ...round(0),
-            ...round(difference(stem, quantity("pointLength"))),
-            { x: 0, y: stem, z: 0 },
+          type: "tube",
+          stations: [
+            { y: 0, outer: scaled(0.5, wire) },
+            { y: difference(stem, quantity("pointLength")), outer: scaled(0.5, wire) },
+            { y: stem, outer: 0 },
           ],
+          segments: SIDES,
         },
       },
     ],
