@@ -85,8 +85,12 @@ describe("What a solve hears of a common mass", (): void => {
   test("where contacts only come or only go, those on the side that has them all give the borders", (): void => {
     onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
       const { movement } = valueOf(moveMasses(timed, first, first.pieces, step, [], [], ""));
-      const [before, behind] = [massDuring(movement.masses, POST)(0.5, "left")!, massDuring(movement.masses, POST)(0.5, "right")!];
-      assert.ok(before.load !== null && behind.load !== null);
+      const recordOf = (ends: (one: IMovement.IMass) => number): Extract<IMovement.IMass, { readonly bearing: Int32Array }> => {
+        const record: IMovement.IMass = movement.masses.find((one) => one.bodies.includes(POST) && ends(one) === 0.5)!;
+        assert.ok("bearing" in record);
+        return record;
+      };
+      const [before, behind] = [recordOf(({ interval }) => interval.end), recordOf(({ interval }) => interval.start)];
       const both: Int32Array = Int32Array.of(...before.bearing, ...behind.bearing);
       const bordersOf = (one: IMovement.IMass, other: IMovement.IMass): number =>
         valueOf(placeMasses(timed, { ...movement, masses: [one, other] }, 0.5)).filter(({ edges }) => edges.length > 0).length;
