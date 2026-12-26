@@ -217,17 +217,10 @@ export function listStatements(
   function checkId(entry: IReadingEntry): void {
     const { node: { id }, segments, scope, address } = entry;
     checkSlash(id, [...segments, "id"]);
-    let first: IReadingEntry | undefined = scope.entries.get(id);
-    // Inside a cycle or a choice nobody could see which one of two equal ids is meant.
-    if (scope.cycle !== null || scope.holder?.node.type === "choice")
-      for (
-        let outer: IReadingScope | null = scope.parent;
-        first === undefined && outer !== null;
-        outer = outer.parent
-      )
-        first = outer.entries.get(id);
+    // Each pass and each chosen group has its own scope. A leading ../ names the outer one.
+    const first: IReadingEntry | undefined = scope.entries.get(id);
     if (first === undefined) scope.entries.set(id, entry);
-    else duplicate(id, [...segments, "id"], "An id that no other statement in reach has", `"${address.path.join("/")}" has the id of the statement at ${first.segments.join(".")}.`);
+    else duplicate(id, [...segments, "id"], "An id that no other statement in this scope has", `"${address.path.join("/")}" has the id of the statement at ${first.segments.join(".")}.`);
   }
 
   function checkSlash(id: string, segments: Reading.ReadingPath): void {

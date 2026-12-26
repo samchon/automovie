@@ -59,14 +59,19 @@ export function shiftPasses(
             readShift(reading, entry, [...segments, "shift"], shift.shift),
           ),
         };
+    if (moved.length === 0) continue;
     const { root, offset } = splitFrame(held);
-    const step: IAutoMovieRigidTransform = Rigid.prepareCompose(Rigid.prepareCompose(offset)(powerTransform(by, at.pass)))(
-      Rigid.inverse(offset),
-    );
+    const pass: number = at.pass;
+    let apply: ReturnType<typeof Rigid.prepareCompose> | undefined;
     const move = (frame: IAutoMovieResolvedFrame): IAutoMovieResolvedFrame => {
       const own: splitFrame.ISplit = splitFrame(frame);
-      if (sameContent(own.root, root))
-        return replaceOffset(frame, Rigid.prepareCompose(step)(own.offset));
+      if (sameAxes(own.root, root)) {
+        if (apply === undefined) {
+          const step: IAutoMovieRigidTransform = Rigid.prepareCompose(offset)(powerTransform(by, pass));
+          apply = Rigid.prepareCompose(Rigid.prepareCompose(step)(Rigid.inverse(offset)));
+        }
+        return replaceOffset(frame, apply(own.offset));
+      }
       return frame.type === "derived"
         ? { ...frame, of: frame.of.map(move) }
         : frame;
@@ -74,4 +79,12 @@ export function shiftPasses(
     moved = moved.map(move);
   }
   return moved;
+}
+
+/** A held frame reads a resolved moment. Different scopes can spell that moment differently. */
+function sameAxes(a: IAutoMovieResolvedFrame, b: IAutoMovieResolvedFrame): boolean {
+  if (a.type !== b.type) return false;
+  if (a.type === "derived" && b.type === "derived" && a.rule.type === "held" && b.rule.type === "held")
+    return a.moment === b.moment && sameContent(a.of, b.of);
+  return sameContent(a, b);
 }
