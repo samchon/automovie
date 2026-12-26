@@ -6,10 +6,12 @@ import type {
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
-import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { collisionIndex } from "./collisionIndex";
+import { planBounds } from "./planBounds";
+import { shareGroundRules } from "./shareGroundRules";
 
 // RecastNavigation 9f4ce64458dfae86e1239c525ddc219c4e9e06f1
 // Detour/Source/DetourNavMesh.cpp:304-356,391-426 and Recast/Source/RecastMesh.cpp:522-539.
@@ -31,6 +33,7 @@ export function walkableGroups(
   const eps = placeWeldDistance(
     patches.flatMap(({ support }) => support.boundary),
   );
+  const groundOf = shareGroundRules();
   const floors = patches.filter((p) => !p.finish).map((patch, index) => {
     const { support } = patch;
     const boundary = [...support.boundary];
@@ -44,7 +47,7 @@ export function walkableGroups(
     });
     const contains = prepareSurfaceContainsPoint(boundary);
     const holes = support.holes.map((h) => prepareSurfaceContainsPoint(h, false));
-    const ground = prepareGroundRule(patch.rule);
+    const ground = groundOf(patch.rule);
     const seams: Seam[] = [];
     const adjacent = new Set<number>();
     const overlays = patches.filter((p) => p.finish && p.support.entryId === support.entryId);
@@ -52,16 +55,14 @@ export function walkableGroups(
       const ring = row.support.boundary;
       seams.push({ surfaces: [support.surfaceId, row.support.surfaceId], points: [...ring, ring[0]!] });
     }
-    return { index, patch, edges, seams, adjacent, overlays, ground, contains, holes };
+    return { index, patch, edges, seams, adjacent, overlays, ground, contains, holes, bounds: planBounds(boundary, eps) };
   });
   type Edge = typeof floors[number]["edges"][number];
-  for (const [i, a] of floors.entries()) for (
-    let j = i +
-    1;
-    j < floors.length;
-    ++j
-  ) {
-    const b = floors[j]!;
+  const beside = collisionIndex(floors);
+  // Floors that have a stretch of an edge in common meet in the plan.
+  for (const [i, a] of floors.entries()) for (const b of beside(a.bounds)) {
+    const j = b.index;
+    if (j <= i) continue;
     for (const first of a.edges) for (const second of b.edges) {
       const { p, dx, dz, length } = first;
       const across = (r: V) => (r.z - p.z) * dx - (r.x - p.x) * dz;

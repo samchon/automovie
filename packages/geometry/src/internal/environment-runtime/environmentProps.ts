@@ -15,16 +15,17 @@ import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { of } from "../rigid-transforms/transform/of";
 import { rotateVector } from "../rotation/quaternion";
-import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { distance, dot } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IBorneThing } from "./IBorneThing";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { affordanceContact } from "./affordanceContact";
+import { collisionIndex } from "./collisionIndex";
 import { contactMisfit } from "./contactMisfit";
 import { lineProbes } from "./lineProbes";
+import { prepareSupportProbes } from "./prepareSupportProbes";
+import { shareGroundRules } from "./shareGroundRules";
 import { supportLoads } from "./supportLoads";
-import { supportProbes } from "./supportProbes";
 
 /** Measure how staged props bear, weigh, hang and keep clear. Each stands as staged either way. */
 export function environmentProps(
@@ -42,6 +43,13 @@ export function environmentProps(
   const eps = placeWeldDistance(
     [...staged.values()].flatMap(({ box }) => [box.min, box.max]),
   );
+  const near = collisionIndex([...staged].map(([node, { box }]) => ({ node, bounds: box })));
+  /** What a surface that something is declared to stand on holds up, and where. */
+  const grounds = new Map<IEnvironmentState.IPatch, {
+    readonly probes: ReturnType<typeof prepareSupportProbes>;
+    readonly height: (p: V) => number;
+  }>();
+  const groundOf = shareGroundRules();
   for (const [id, row] of staged) {
     const { prop, path, box, transform } = row;
     const placement = prop.placement;
@@ -59,10 +67,7 @@ export function environmentProps(
         continue;
       }
       const keep = placedExtent(c, transform);
-      for (const [node, other] of staged) if (
-        node !== id &&
-        overlap(keep, other.box)
-      )
+      for (const { node, bounds } of near(keep)) if (node !== id && overlap(keep, bounds))
         errors.push(new EnvironmentFault(at, 'clearance "' + c.id + '" intersects staged prop "' + node + '"'));
     }
     const seen: IPathTree<string, true> = { next: new Map() };
@@ -161,7 +166,7 @@ export function environmentProps(
         const h = dot(normal, placed[0]!);
         bearing(
           at,
-          supportProbes(box, face, []),
+          prepareSupportProbes(face, [])(box),
           (p) => (h - normal.x * p.x - normal.z * p.z) / normal.y,
         );
         continue;
@@ -199,10 +204,13 @@ export function environmentProps(
         if (patch) {
           const { boundary, holes, surfaceId, load, pressure } = patch.support;
           bearers.push({ id: surfaceId, host: null, at, most: load, pressure });
-          const ground = prepareGroundRule(patch.rule);
-          bearing(at, supportProbes(box, boundary, holes), (p) =>
-            ground.height(p.x, p.z),
-          );
+          let ground = grounds.get(patch);
+          if (!ground) {
+            const { height } = groundOf(patch.rule);
+            ground = { probes: prepareSupportProbes(boundary, holes), height: (p) => height(p.x, p.z) };
+            grounds.set(patch, ground);
+          }
+          bearing(at, ground.probes(box), ground.height);
           continue;
         }
       }
@@ -252,18 +260,15 @@ export function environmentProps(
   const pending = new Set<string>();
   const visited = new Set<string>();
   for (const id of contacts.keys()) visit(id);
-  for (const [id, a] of staged) if (a.prop.placement) for (
-    const [other, b] of
-    staged
-  ) {
+  for (const [id, a] of staged) if (a.prop.placement) for (const { node: other, bounds } of near(a.box)) {
     if (
       id === other ||
-      b.prop.placement && id > other ||
+      staged.get(other)!.prop.placement && id > other ||
       contacts.get(id)?.has(other) ||
       contacts.get(other)?.has(id)
     )
       continue;
-    if (overlap(a.box, b.box))
+    if (overlap(a.box, bounds))
       errors.push(new EnvironmentFault(a.path, "Occupancy intersects staged prop " + other));
   }
   for (const fault of errors) report(fault);

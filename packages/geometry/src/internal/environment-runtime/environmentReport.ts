@@ -8,13 +8,14 @@ import type {
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPlan";
 import { preparePoint } from "../rigid-transforms/rigidTransform";
-import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { cross, dot, subtract } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
+import { planBounds } from "./planBounds";
+import { prepareSupportProbes } from "./prepareSupportProbes";
 import { sceneTriangles } from "./sceneTriangles";
-import { supportProbes } from "./supportProbes";
+import { shareGroundRules } from "./shareGroundRules";
 
 /**
  * Report what bears each placed thing.
@@ -40,10 +41,11 @@ export function environmentReport(state: Pick<IEnvironmentState, "patches" | "la
   );
   const terrain = new Set(state.terrain.map((t) => t.placement));
   const mounts = new Map(state.mounts.map((m) => [m.node, m]));
-  const surfaces = state.patches.filter((p) => p.walkable).map((
-    { support, rule },
-  ) =>
-    ({ support, ground: prepareGroundRule(rule) }));
+  const groundOf = shareGroundRules();
+  const under = collisionIndex(state.patches.filter((p) => p.walkable).map(({ support, rule }) => ({
+    support, ground: groundOf(rule), bounds: planBounds(support.boundary, eps),
+    probes: prepareSupportProbes(support.boundary, support.holes),
+  })));
   const scenes = new Map(
     state.drawings.map((row) => [row.placement, row.model]),
   );
@@ -72,15 +74,15 @@ export function environmentReport(state: Pick<IEnvironmentState, "patches" | "la
     const clip = prepareClipConvexPlan([min, { ...min, x: max.x }, max, { ...max, x: min.x }]);
     const bearing: { gap: number | null; support: string | null } = { gap: null, support: null };
     let ceiling: IAutoMovieSetPieceSupport | undefined;
-    for (const { support, ground } of surfaces) {
+    const column: IAutoMovieWorldBounds = { min: { ...min, y: -Number.MAX_VALUE }, max: { ...max, y: Number.MAX_VALUE } };
+    for (const { support, ground, probes } of under(column)) {
       if (support.entryId === id) continue;
-      const probes = supportProbes(bounds, support.boundary, support.holes);
-      if (probes.length) {
-        const y = probes.reduce((y, p) => Math.max(y, ground.height(p.x, p.z)), -Infinity);
+      const places = probes(bounds);
+      if (places.length) {
+        const y = places.reduce((y, p) => Math.max(y, ground.height(p.x, p.z)), -Infinity);
         if (y <= max.y + eps) consider(support.surfaceId, min.y - y);
       }
     }
-    const column: IAutoMovieWorldBounds = { min: { ...min, y: -Number.MAX_VALUE }, max: { ...max, y: Number.MAX_VALUE } };
     for (const other of nearby(column)) {
       if (other.id === id) continue;
       for (const face of other.read()) {
