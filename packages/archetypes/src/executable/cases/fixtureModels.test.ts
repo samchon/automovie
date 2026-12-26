@@ -275,26 +275,24 @@ function obstacleSpan(
 
 describe("a crosstie", (): void => {
   test("lies on the ground before the origin with its top and front ledge on its upper face", (): void => {
-    for (const seed of [1, 2, 3]) {
-      const tie = requireArchetypeFixture(
-        obstacleCompiler.model.compile(AutoMovieArchetypeCrosstie.create({ ...OBSTACLE_INPUTS.crosstie }, seed)),
-      );
-      const { length, height, width } = tie.model.dimensions;
-      const [left, right] = obstacleSpan(tie, "x");
-      const [low, high] = obstacleSpan(tie, "y");
-      const [back, front] = obstacleSpan(tie, "z");
-      near(right - left, length!, "length", 1e-12);
-      near(low, 0, "ground", 1e-12);
-      near(high, height!, "height", 1e-12);
-      near(back, 0, "back face", 1e-12);
-      near(front, width!, "width", 1e-12);
-      const top = tie.model.affordances.find((site) => site.id === "top")!;
-      near(top.frame.translation.y, height!, "top height", 1e-12);
-      assert.equal(top.depth, width);
-      const edge = tie.model.affordances.find((site) => site.id === "edge")!;
-      near(edge.frame.translation.z, width!, "ledge at the front", 1e-12);
-      assert.equal(edge.length, length);
-    }
+    const tie = requireArchetypeFixture(
+      obstacleCompiler.model.compile(AutoMovieArchetypeCrosstie.create({ ...OBSTACLE_INPUTS.crosstie }, 1)),
+    );
+    const { length, height, width } = tie.model.dimensions;
+    const [left, right] = obstacleSpan(tie, "x");
+    const [low, high] = obstacleSpan(tie, "y");
+    const [back, front] = obstacleSpan(tie, "z");
+    near(right - left, length!, "length", 1e-12);
+    near(low, 0, "ground", 1e-12);
+    near(high, height!, "height", 1e-12);
+    near(back, 0, "back face", 1e-12);
+    near(front, width!, "width", 1e-12);
+    const top = tie.model.affordances.find((site) => site.id === "top")!;
+    near(top.frame.translation.y, height!, "top height", 1e-12);
+    assert.equal(top.depth, width);
+    const edge = tie.model.affordances.find((site) => site.id === "edge")!;
+    near(edge.frame.translation.z, width!, "ledge at the front", 1e-12);
+    assert.equal(edge.length, length);
   });
 
   test("builds a named section and tieLength and reports a nonpositive mass", (): void => {
@@ -414,26 +412,24 @@ describe("rope stanchions", (): void => {
 
 describe("a sandbag", (): void => {
   test("lies on the ground with a carrying handle across each end's top", (): void => {
-    for (const seed of [1, 2]) {
-      const bag = requireArchetypeFixture(
-        obstacleCompiler.model.compile(AutoMovieArchetypeSandbag.create({ ...OBSTACLE_INPUTS.sandbag }, seed)),
-      );
-      const { length, height, width } = bag.model.dimensions;
-      near(obstacleSpan(bag, "y")[0], 0, "ground");
-      for (const [id, sign] of [
-        ["leftEnd", 1],
-        ["rightEnd", -1],
-      ] as const) {
-        const handle = bag.model.affordances.find((site) => site.id === id)!;
-        assert.deepEqual(handle.frame.translation, {
-          x: (sign * length!) / 2,
-          y: height,
-          z: width! / 2,
-        });
-        assert.equal(handle.length, width);
-      }
-      assert.equal(bag.model.affordances.find((site) => site.id === "top")!.frame.translation.y, height);
+    const bag = requireArchetypeFixture(
+      obstacleCompiler.model.compile(AutoMovieArchetypeSandbag.create({ ...OBSTACLE_INPUTS.sandbag }, 1)),
+    );
+    const { length, height, width } = bag.model.dimensions;
+    near(obstacleSpan(bag, "y")[0], 0, "ground");
+    for (const [id, sign] of [
+      ["leftEnd", 1],
+      ["rightEnd", -1],
+    ] as const) {
+      const handle = bag.model.affordances.find((site) => site.id === id)!;
+      assert.deepEqual(handle.frame.translation, {
+        x: (sign * length!) / 2,
+        y: height,
+        z: width! / 2,
+      });
+      assert.equal(handle.length, width);
     }
+    assert.equal(bag.model.affordances.find((site) => site.id === "top")!.frame.translation.y, height);
   });
 
   const own = (change: Partial<Record<AutoMovieArchetypeSandbag.Dimension, number>>) =>

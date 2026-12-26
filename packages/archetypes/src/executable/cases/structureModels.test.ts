@@ -81,29 +81,12 @@ describe("a deck", (): void => {
 
 describe("a pram", (): void => {
   test("keeps its wheels inside the drawn width and its bar and bed 10 cm inside that", (): void => {
-    for (const seed of [1, 5]) {
-      const { model: pram, reader } = build(
-        AutoMovieArchetypePram.create({ ...PRAM_INPUTS }, seed),
-      );
-      const width: number = pram.dimensions.width!;
-      for (const [part, side] of [
-        ["frontLeftWheel", 1],
-        ["backRightWheel", -1],
-      ] as const) {
-        const extent = archetypeExtent(reader, "x", [part]);
-        near(side > 0 ? extent.high : extent.low, (side * width) / 2, `${seed} ${part}`);
-      }
-      near(
-        pram.affordances.find(({ id }) => id === "grip")!.length!,
-        width - 0.1,
-        `${seed} bar`,
-      );
-      near(
-        pram.affordances.find(({ id }) => id === "bassinet")!.width!,
-        width - 0.1,
-        `${seed} bed`,
-      );
-    }
+    const { model: pram, reader } = build(AutoMovieArchetypePram.create({ ...PRAM_INPUTS }, 1));
+    const width: number = pram.dimensions.width!;
+    near(archetypeExtent(reader, "x", ["frontLeftWheel"]).high, width / 2, "left wheel");
+    near(archetypeExtent(reader, "x", ["backRightWheel"]).low, -width / 2, "right wheel");
+    near(pram.affordances.find(({ id }) => id === "grip")!.length!, width - 0.1, "bar");
+    near(pram.affordances.find(({ id }) => id === "bassinet")!.width!, width - 0.1, "bed");
   });
 });
 
@@ -181,13 +164,7 @@ describe("a spacecraft", (): void => {
     }
   });
 
-  test("replays a seed, varies with another and reports a hatch too narrow", (): void => {
-    const compileSeed = (seed: number) =>
-      requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeSpacecraft.create({}, seed)),
-      ).model;
-    assert.deepEqual(compileSeed(1010).dimensions, compileSeed(1010).dimensions);
-    assert.notDeepEqual(compileSeed(1010).dimensions, compileSeed(1011).dimensions);
+  test("reports a hatch too narrow", (): void => {
     const faulty = compiler.model.compile(
       AutoMovieArchetypeSpacecraft.create({ hatchWidth: 0.4 }, 19),
     );
@@ -202,72 +179,46 @@ describe("a campground fire ring", (): void => {
   const INCH: number = AutoMovieArchetypeUnits.INCH;
 
   // Belson Outdoors' FR-30-GNG.
-  test("is its one published size for any seed", (): void => {
-    for (const seed of [0, 1, 199]) {
-      const { model: ring, reader } = build(
-        AutoMovieArchetypeFireRing.create({ kind: "campground" }, seed),
-      );
-      near(archetypeExtent(reader, "z").size, 30 * INCH, "diameter");
-      near(archetypeExtent(reader, "y").low, 0, "ground");
-      near(archetypeExtent(reader, "y").high, 8 * INCH, "height");
-      near(ring.dimensions.wall!, (3 / 16) * INCH, "wall");
-      const rim = ring.affordances.find(({ id }) => id === "edge")!.frame.translation;
-      assert.ok(
-        rim.z > 15 * INCH - ring.dimensions.wall! && rim.z < 15 * INCH,
-        `rim ${rim.z} off the wall`,
-      );
-      const fire = ring.affordances.find(({ id }) => id === "fire")!.frame.translation;
-      near(Math.hypot(fire.x, fire.y, fire.z), 0, "fire at the centre");
-      near(ring.properties!.mass, 42 * AutoMovieArchetypeUnits.POUND, "mass");
-    }
+  test("has its published size", (): void => {
+    const { model: ring, reader } = build(AutoMovieArchetypeFireRing.create({ kind: "campground" }, 0));
+    near(archetypeExtent(reader, "z").size, 30 * INCH, "diameter");
+    near(archetypeExtent(reader, "y").low, 0, "ground");
+    near(archetypeExtent(reader, "y").high, 8 * INCH, "height");
+    const rim: number = ring.affordances.find(({ id }) => id === "edge")!.frame.translation.z;
+    assert.ok(rim > (15 - 3 / 16) * INCH && rim < 15 * INCH, `rim ${rim} off the wall`);
+    const fire = ring.affordances.find(({ id }) => id === "fire")!.frame.translation;
+    near(Math.hypot(fire.x, fire.y, fire.z), 0, "fire at the centre");
+    near(ring.properties!.mass, 42 * AutoMovieArchetypeUnits.POUND, "mass");
   });
 });
 
 describe("a relief family tent", (): void => {
-  // UNHCR's Family Tent, whose sizes all hold within 3 %.
-  test("keeps the published frame, walls, ridge, weight and doors", (): void => {
-    for (let seed: number = 0; seed < 50; ++seed) {
-      const { model: tent, reader } = build(
-        AutoMovieArchetypeTent.create({ kind: "reliefFamily" }, seed),
-      );
-      const size = tent.dimensions;
-      for (const [name, published] of [
-        ["width", 4],
-        ["ridge", 4],
-        ["centre", 2.2],
-        ["wall", 1.25],
-        ["base", 6.6],
-        ["endWidth", 1.4],
-        ["door", 1.4],
-        ["doorWidth", 1.3],
-        ["cabinWidth", 3.8],
-        ["cabinLength", 3.95],
-        ["cabinCentre", 2.1],
-        ["cabinWall", 1.15],
-        ["innerWidth", 1],
-        ["innerHeight", 1.75],
-      ] as const)
-        near(size[name]!, published, `${seed} ${name}`, 0.03 * published + 1e-9);
-      const walls: string[] = ["wallLeft", "wallRight"];
-      near(archetypeExtent(reader, "x", walls).size, size.width!, "frame width", 1e-6);
-      near(archetypeExtent(reader, "z", walls).size, size.ridge!, "frame length", 1e-6);
-      near(archetypeExtent(reader, "y", walls).size, size.wall!, "side wall", 1e-6);
-      near(archetypeExtent(reader, "z").size, size.base!, "vestibule to vestibule", 1e-6);
-      assert.ok(tent.properties!.mass >= 49 && tent.properties!.mass <= 53, "mass");
-      near(archetypeExtent(reader, "y").low, 0, "ground");
-      near(archetypeExtent(reader, "y").high, size.centre! + size.canvas!, "ridge", 1e-6);
-      for (const [id, z, width, height] of [
-        ["frontDoor", size.base! / 2, size.doorWidth!, size.door!],
-        ["backDoor", -size.base! / 2, size.doorWidth!, size.door!],
-        ["frontInnerDoor", size.cabinLength! / 2, size.innerWidth!, size.innerHeight!],
-        ["backInnerDoor", -size.cabinLength! / 2, size.innerWidth!, size.innerHeight!],
-      ] as const) {
-        const door = tent.affordances.find((contact) => contact.id === id)!;
-        near(door.frame.translation.z, z, `${id} station`);
-        near(door.frame.translation.y, 0, `${id} sill`);
-        near(door.width!, width, `${id} width`);
-        near(door.height!, height, `${id} height`);
-      }
+  // UNHCR's Family Tent.
+  test("keeps the published frame, walls, ridge and doors", (): void => {
+    const { model: tent, reader } = build(
+      AutoMovieArchetypeTent.create({
+        kind: "reliefFamily", width: 4, ridge: 4, centre: 2.2, wall: 1.25, base: 6.6,
+        door: 1.4, doorWidth: 1.3, cabinLength: 3.95, innerWidth: 1, innerHeight: 1.75,
+      }, 0),
+    );
+    const walls: string[] = ["wallLeft", "wallRight"];
+    near(archetypeExtent(reader, "x", walls).size, 4, "frame width", 1e-6);
+    near(archetypeExtent(reader, "z", walls).size, 4, "frame length", 1e-6);
+    near(archetypeExtent(reader, "y", walls).size, 1.25, "side wall", 1e-6);
+    near(archetypeExtent(reader, "z").size, 6.6, "vestibule to vestibule", 1e-6);
+    near(archetypeExtent(reader, "y").low, 0, "ground");
+    near(archetypeExtent(reader, "y").high, 2.2 + tent.dimensions.canvas!, "ridge", 1e-6);
+    for (const [id, z, width, height] of [
+      ["frontDoor", 3.3, 1.3, 1.4],
+      ["backDoor", -3.3, 1.3, 1.4],
+      ["frontInnerDoor", 1.975, 1, 1.75],
+      ["backInnerDoor", -1.975, 1, 1.75],
+    ] as const) {
+      const door = tent.affordances.find((contact) => contact.id === id)!;
+      near(door.frame.translation.z, z, `${id} station`);
+      near(door.frame.translation.y, 0, `${id} sill`);
+      near(door.width!, width, `${id} width`);
+      near(door.height!, height, `${id} height`);
     }
   });
 

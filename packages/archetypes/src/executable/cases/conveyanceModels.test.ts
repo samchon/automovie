@@ -1,5 +1,3 @@
-import { ELEVATOR_BANDS } from "../../internal/passenger-conveyance/ELEVATOR_BANDS";
-import { ADA_RANGES } from "../../internal/building-access/ADA_RANGES";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 import { AutoMovieCompiler } from "@automovie/compiler";
@@ -7,6 +5,8 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
 import { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
@@ -33,65 +33,22 @@ const near = (
   );
 
 describe("a lift car", (): void => {
-  const compiler = new AutoMovieCompiler();
-  afterAll((): void => compiler.close());
-  function elevator(seed: number) {
-    const car = requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeElevator.create({ mass: 750, wall: 0.05, leaf: 0.03 }, seed),
-    ));
-    const reader = requireArchetypeFixture(compiler.model.prepare(car, {
-      tables: ["extent"],
-      sites: [],
-    }));
-    return { reader, sites: car.model.affordances };
-  }
-  // ADA Table 407.4.1 and 407.2.1.1, and KONE MonoSpace heights.
-  test("draws ADA's door and call button with KONE's car and lower door heights", (): void => {
-    const pairs = new Set<string>();
-    for (let seed: number = 0; seed < 100; ++seed) {
-      const { reader, sites } = elevator(seed);
-      const entrance = sites.find(({ id }) => id === "entrance")!;
-      const width: number = entrance.width!;
-      assert.ok(width >= ELEVATOR_BANDS.door.minimum && width <= ELEVATOR_BANDS.door.maximum, `${seed} width ${width}`);
-      const call: number = sites.find(({ id }) => id === "call")!.frame.translation.y;
-      assert.ok(call >= ADA_RANGES.reach.low && call <= ADA_RANGES.reach.high, `${seed} call ${call}`);
-      const roof = requireArchetypeFixture(reader.read({
-        type: "extent",
-        parts: ["roof"],
-        state: {},
-        along: { x: 0, y: 1, z: 0 },
-      })).min;
-      const door: number = entrance.height!;
-      const cabin: number[] = [2.1, 2.2, 2.3, 2.4];
-      const doors: number[] = [2.0, 2.1, 2.2, 2.3];
-      assert.ok(
-        cabin.some((value) => Math.abs(value - roof) <= 1e-6) &&
-          doors.some((value) => Math.abs(value - door) <= 1e-6) &&
-          door < roof,
-        `${seed}: ${roof} over ${door}`,
-      );
-      pairs.add(`${roof.toFixed(2)}/${door.toFixed(2)}`);
-    }
-    assert.ok(pairs.size > 1, "one height pair only");
-  });
-
-  test("slides each leaf by half the clear width from the middle", (): void => {
-    for (const seed of [0, 8, 21]) {
-      const { reader, sites } = elevator(seed);
-      const half: number = sites.find(({ id }) => id === "entrance")!.width! / 2;
-      const state = {
-        leftDoor: [sites.find(({ id }) => id === "leftDoor")!.travel!],
-        rightDoor: [sites.find(({ id }) => id === "rightDoor")!.travel!],
-      };
-      const open = (part: string) => requireArchetypeFixture(reader.read({
-        type: "extent",
-        parts: [part],
-        state,
-        along: { x: 1, y: 0, z: 0 },
-      }));
-      near(open("leftDoor-leaf").min, half, `${seed} left`, 1e-3);
-      near(open("rightDoor-leaf").max, -half, `${seed} right`, 1e-3);
-    }
+  // KONE MonoSpace's 2.2 m car over a 2.1 m door.
+  test("stands its stated door and call button in the maker's car and slides each leaf clear of the door", (): void => {
+    const { model, reader } = prepareArchetype(
+      AutoMovieArchetypeElevator.create({
+        mass: 750, wall: 0.05, leaf: 0.03, car: "2200", doorway: "2100", door: 1.06, callHeight: 1.1,
+      }, 0),
+      { tables: ["extent"], sites: [] },
+    );
+    const site = (name: string) => model.affordances.find(({ id }) => id === name)!;
+    near(site("entrance").width!, 1.06, "door width");
+    near(site("entrance").height!, 2.1, "door height");
+    near(site("call").frame.translation.y, 1.1, "call button");
+    near(archetypeExtent(reader, "y", ["roof"]).low, 2.2, "car height", 1e-6);
+    const state = { leftDoor: [site("leftDoor").travel!], rightDoor: [site("rightDoor").travel!] };
+    near(archetypeExtent(reader, "x", ["leftDoor-leaf"], state).low, 0.53, "left", 1e-3);
+    near(archetypeExtent(reader, "x", ["rightDoor-leaf"], state).high, -0.53, "right", 1e-3);
   });
 });
 

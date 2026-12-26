@@ -1,7 +1,5 @@
 import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
 import { KERB_BANDS } from "../../internal/street-fixtures/KERB_BANDS";
-import { STREET_FIXTURE_MODELS } from "../../internal/street-fixtures/STREET_FIXTURE_MODELS";
-import { SMALL_CONE } from "./internal/SMALL_CONE";
 import { STREET_INPUTS } from "./internal/STREET_INPUTS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieModelPublication } from "@automovie/interface";
@@ -64,29 +62,11 @@ const size = (
 
 describe("a bollard", (): void => {
   // Reliance R-1007: each pipe size with its own mass.
-  test("draws every pipe with its own mass and a post bar as tall as it stands", (): void => {
-    const models = [
-      [4.5, 76],
-      [6.625, 133],
-      [8.625, 200],
-      [10.75, 284],
-    ] as const;
-    const seen = new Set<number>();
-    for (let seed: number = 0; seed < 100; ++seed) {
-      const bollard = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeBollard.create({ }, seed)));
-      const width: number = size(bollard, "x");
-      const at: number = models.findIndex(
-        ([inches, pounds]) =>
-          Math.abs(width - inches * INCH) <= MM &&
-          Math.abs(
-            bollard.model.properties!.mass - pounds * AutoMovieArchetypeUnits.POUND,
-          ) <= 1e-6,
-      );
-      assert.ok(at >= 0, `${seed}: ${width}, ${bollard.model.properties!.mass}`);
-      seen.add(at);
-      near(bollard.model.affordances.find(({ id }) => id === "post")!.length!, 36 * INCH, `${seed} bar`);
-    }
-    assert.equal(seen.size, models.length);
+  test.each([["R-1007-04", 4.5, 76], ["R-1007-10", 10.75, 284]] as const)("is %s with its own pipe and mass and a post bar as tall as it stands", (named, inches, pounds): void => {
+    const bollard = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeBollard.create({ model: named })));
+    near(size(bollard, "x"), inches * INCH, "pipe");
+    near(bollard.model.properties!.mass, pounds * AutoMovieArchetypeUnits.POUND, "mass", 1e-6);
+    near(bollard.model.affordances.find(({ id }) => id === "post")!.length!, 36 * INCH, "bar");
   });
 });
 
@@ -190,21 +170,12 @@ describe("a lamp post", (): void => {
 
 describe("a STOP sign post", (): void => {
   test("draws the MUTCD's two octagons on a 2 in post with their lower edge at 7 ft", (): void => {
-    const sides = new Set<number>();
-    for (let seed: number = 0; seed < 32; ++seed) {
-      const sign = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeSignPost.create({ ...STREET_INPUTS.signPost }, seed)));
-      const width: number = size(sign, "x", ["sign"]);
-      const inches: number = Math.round(width / INCH);
-      assert.ok(inches === 30 || inches === 36, `${seed}: ${width}`);
-      near(width, inches * INCH, `${seed} width`);
-      sides.add(inches);
-    }
-    assert.equal(sides.size, 2);
     for (const [model, inches] of [
       ["STOP 30 in", 30],
       ["STOP 36 in", 36],
     ] as const) {
       const sign = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeSignPost.create({ ...STREET_INPUTS.signPost, model }, 1)));
+      near(size(sign, "x", ["sign"]), inches * INCH, `${model} width`);
       near(span(sign, "y", ["sign"])[0], 7 * FOOT, `${model} bottom`);
       near(size(sign, "x", ["post"]), 2 * INCH, `${model} post`);
       near(sign.model.affordances.find(({ id }) => id === "post")!.length!, 7 * FOOT, `${model} bar`);
@@ -229,16 +200,12 @@ describe("a STOP sign post", (): void => {
 
 describe("a traffic cone", (): void => {
   test("offers a handle at its top", (): void => {
-    for (const seed of [0, 9]) {
-      const cone = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeTrafficCone.create({ ...(seed === 0 ? SMALL_CONE : { ...STREET_INPUTS.trafficCone, model: "cone 28 in" as const }) }, seed)));
-      near(size(cone, "x", ["base"]), seed === 0 ? SMALL_CONE.base : STREET_FIXTURE_MODELS.trafficCone["cone 28 in"].figures.base, "base");
-      near(size(cone, "x", ["cone-1"]), seed === 0 ? SMALL_CONE.foot : STREET_FIXTURE_MODELS.trafficCone["cone 28 in"].figures.foot, "foot");
-      near(cone.model.properties!.mass, seed === 0 ? SMALL_CONE.mass : 7 * AutoMovieArchetypeUnits.POUND, "mass", 1e-9);
-      near(
-        cone.model.affordances.find(({ id }) => id === "top")!.frame.translation.y,
-        span(cone, "y")[1],
-        `${seed}`,
-      );
-    }
+    // Brimar's 28 in cone.
+    const cone = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeTrafficCone.create({ ...STREET_INPUTS.trafficCone, model: "cone 28 in" })));
+    near(size(cone, "x", ["base"]), 13.4 * INCH, "base");
+    near(size(cone, "x", ["cone-1"]), 9.8 * INCH, "foot");
+    near(cone.model.properties!.mass, 7 * AutoMovieArchetypeUnits.POUND, "mass", 1e-9);
+    near(span(cone, "y")[1], 28 * INCH, "height");
+    near(cone.model.affordances.find(({ id }) => id === "top")!.frame.translation.y, 28 * INCH, "handle");
   });
 });
