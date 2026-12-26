@@ -13,7 +13,6 @@ import type {
   IAutoMovieDressing,
   IAutoMovieDressingSurface,
   IAutoMovieGarmentSolver,
-  IAutoMovieGarmentStretchFit,
   IAutoMovieHumanEyeTurn,
   IAutoMovieHumanJointRange,
   IAutoMovieHumanBodyAnatomy,
@@ -55,8 +54,8 @@ import type { IHumanSegments } from "./IHumanSegments";
 import type { HumanMeasureOf } from "./HumanMeasureOf";
 import { askDressingWearer } from "./askDressingWearer";
 import { bindDressingFit } from "./bindDressingFit";
-import { bounds } from "./bounds";
 import { carryHuman } from "./carryHuman";
+import { coverDressing } from "./coverDressing";
 import { dressingCuts } from "./dressingCuts";
 import { dressingScene } from "./dressingScene";
 import { humanAnthropometry } from "./humanAnthropometry";
@@ -444,6 +443,17 @@ export function installHumanModel(
           kept?.bear,
         );
       },
+    },
+  );
+  const covering = registry.register<
+    coverDressing.IInput, coverDressing.IOutput, IAutoMovieModelReader.Finding, coverDressing.IOutput
+  >(
+    {
+      name: "human.covered",
+      execute: (
+        _context: IAutoMovieCompilerQueryContext,
+        key: IAutoMovieCompilerContentKey<coverDressing.IInput>,
+      ): ReturnType<typeof coverDressing> => coverDressing(key.input, solver),
     },
   );
   return (
@@ -907,67 +917,19 @@ export function installHumanModel(
               const neutral: IProjection<"wearer"> = results.wearer!();
               if (!neutral.success) return neutral;
               if (!placed.value) return passHumanFindings<IAutoMovieModelProducts["dressed"]>(placed, null);
-              const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
               const { positions, indices, physicalVertices }: IAutoMovieModelProducts["wearer"] = neutral.value;
               const member: ReturnType<typeof dressing> = dressing()!;
               const coverage: IAutoMovieDressing["coverage"] = member.field("coverage")?.value;
-              let report: IAutoMovieGarmentStretchFit.IReport | null = null;
-              const contributors: Map<number, Set<string>> = new Map();
-              let layers: IAutoMovieModelProducts["layers"] = placed.value;
-              if (coverage) {
-                const binding: IProjection<"fit"> = bindDressingFit(neutral.value,
-                  member.field("layers")!.value, placed.value, coverage, vertices, (
-                    triangle: number,
-                    layer: string,
-                  ): void => {
-                    const names: Set<string> = contributors.get(triangle) ?? new Set<string>();
-                    names.add(layer);
-                    contributors.set(triangle, names);
-                  }, solver);
-                const buffers: Float32Array[] = (binding.value?.layers ?? []).map(
-                  (layer: IAutoMovieGarmentStretchFit.ILayer): Float32Array => new Float32Array(layer.positions.length),
-                );
-                const drawn: ReadonlyMap<string, Float32Array> = new Map(
-                  binding.value?.layers.map(({ name }, i) => [name, buffers[i]!]),
-                );
-                if (!binding.success) errors.push(...binding.errors);
-                const obstacles = neutral.value.obstacles;
-                report = binding.value?.update(positions, buffers, false, obstacles?.length
-                  ? new Map(obstacles.map(({ id, mesh }) => [id, mesh.positions])) : undefined) ?? null;
-                if (report && !report.success)
-                  errors.push(humanFinding("human.dressed", "uncertain", ["coverage"], "fully covered skin regions",
-                    [...report.findings ?? [], ...report.regions.filter((
-                      region: IAutoMovieGarmentStretchFit.IRegion,
-                    ): boolean => !region.success)
-                      .map((
-                        region: IAutoMovieGarmentStretchFit.IRegion,
-                      ): string =>
-                        region.reason ?? `${region.name}: uncovered ${region.uncovered}, unresolved ${region.unresolved} square metres.`)]
-                      .join(" ") || "The draw buffers do not preserve the admitted fit."));
-                // Without an admitted fit the layers are drawn where they were placed.
-                if (report?.success) layers = placed.value.map((
-                  layer: IAutoMovieModelProducts.ILayer,
-                ): IAutoMovieModelProducts.ILayer => {
-                  const draw: Float32Array | undefined = drawn.get(layer.id);
-                  return draw ? {
-                    ...layer, surface: {
-                      ...layer.surface, bounds: bounds(draw),
-                      mesh: { ...layer.surface.mesh, positions: Array.from(draw), normals: null },
-                    },
-                  } : layer;
-                });
-              }
-              const value: IAutoMovieModelProducts["dressed"] = {
+              const covered: ReturnType<typeof coverDressing> = coverage ? covering(context, { input: {
+                neutral: neutral.value, declared: member.field("layers")!.value, placed: placed.value, coverage, vertices,
+              } }) : { success: true, value: { layers: placed.value, report: null, coverage: [] } };
+              return passHumanFindings(placed, {
                 body: [{
                   positions: Array.from(positions), indices: Array.from(indices), normals: null, uvs: null, skin: null,
                   ...(physicalVertices ? { physicalVertices } : {}),
                 }],
-                layers, report, coverage: Array.from(contributors, (
-                  [triangle, names],
-                ): IAutoMovieModelProducts.ICoverage =>
-                  ({ mesh: "body.0", triangle, layers: [...names] })),
-              };
-              return passHumanFindings(placed, value, errors.length ? { success: false, value, errors } : { success: true, value });
+                ...covered.value,
+              }, covered);
             },
             anthropometry: (): IProjection<"anthropometry"> => {
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = find(context, source);
