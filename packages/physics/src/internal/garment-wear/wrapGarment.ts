@@ -90,8 +90,14 @@ export function wrapGarment(props: {
     const step: number = (high - low) / count;
     const strips: IGarmentStrip[] = read.map(({ faces, ...strip }) => ({
       ...strip,
-      ...spanGarmentStrip(strip, faces, (level) => step > 0 ? Math.max(0, Math.min(count, (level - low) / step)) : 0, count + 1),
+      ...spanGarmentStrip(strip, faces, rowOf, count + 1),
     }));
+    /** The section at a level, with its share of the way to the next. */
+    function rowOf(level: number): number {
+      const row: number = step > 0 ? Math.max(0, Math.min(count, (level - low) / step)) : 0;
+      // A row of the cloth that lies in a section lies there as a whole, though each of its points is rounded.
+      return Math.abs(row - Math.round(row)) < ROUNDING ? Math.round(row) : row;
+    }
     const kept: number[] = read.flatMap(({ levels }) => [...levels].flatMap(([draw, level]) => held.has(draw) ? [level] : []));
     const laid = layGarmentRing({
       ring,
@@ -126,6 +132,9 @@ export function wrapGarment(props: {
 
 /** Least number of sections along a part for as far as it is thick. The source cuts a trunk so finely. */
 const SECTIONS: number = 8;
+
+/** Share of the way between two sections that is no more than rounding. Far above that of a place and far below any thread. */
+const ROUNDING: number = 1e-9;
 
 /** Halvings in which a place is brought to the border between two parts, to single precision. */
 const HALVINGS: number = 24;

@@ -163,7 +163,8 @@ describe("wrapGarment", () => {
         back: { xs, ys, placement: { translation: { x: 0, y: 0, z: -0.1 }, turn: BACK, around: "limb", within: true } },
       }, { ...limb, rings: { limb: limb.ring } }, [["front", -1, "back", 0], ["front", 0, "back", -1]]);
       for (const [row, level] of ys.entries()) {
-        assert.ok(apart(at("front", row, -1), at("back", row, 0)) < CHORD);
+        const seam: number = apart(at("front", row, -1), at("back", row, 0));
+        assert.ok(seam < CHORD, `${seam} at ${level}`);
         for (const column of xs.keys()) {
           const off: number[] = at("front", row, column).map((value, k) => value - from[k]!);
           const dot = (axis: Point): number => off[0]! * axis[0] + off[1]! * axis[1] + off[2]! * axis[2];
