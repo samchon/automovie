@@ -232,6 +232,8 @@ export function prepareBearingReader(
     readonly twist: number;
     readonly height: number;
     readonly near: number;
+    readonly exact: boolean;
+    readonly fromFlat: boolean;
     readonly frame: ILevelFrame;
     readonly region: ILoadRegion;
   } | null = null;
@@ -263,6 +265,7 @@ export function prepareBearingReader(
         );
       if (
         cachedAsk !== null &&
+        (cachedAsk.fromFlat || cachedAsk.exact === exact) &&
         Object.is(cachedAsk.fx, force.x) &&
         Object.is(cachedAsk.fy, force.y) &&
         Object.is(cachedAsk.fz, force.z) &&
@@ -302,6 +305,8 @@ export function prepareBearingReader(
           twist,
           height: line.y,
           near: askNear,
+          exact,
+          fromFlat: true,
           frame,
           region: flat,
         };
@@ -351,6 +356,8 @@ export function prepareBearingReader(
           twist,
           height: line.y,
           near: askNear,
+          exact,
+          fromFlat: false,
           frame,
           region: computed,
         };

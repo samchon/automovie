@@ -6,6 +6,7 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
+import { FRICTION_EDGES } from "./FRICTION_EDGES";
 import type { IActiveProjectionState } from "./IActiveProjectionState";
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedProjection } from "./IBoundedProjection";
@@ -16,10 +17,16 @@ import type { ILevelPoint } from "./ILevelPoint";
 import type { IMassCscPlan } from "./IMassCscPlan";
 import type { IMassSolution } from "./IMassSolution";
 import { buildBoundedSystem } from "./buildBoundedSystem";
+import { certifyTwoPointSupport } from "./certifyTwoPointSupport";
 import { extractActiveProjection } from "./extractActiveProjection";
 import { isLimitedContact } from "./isLimitedContact";
 import { prepareMassCsc } from "./prepareMassCsc";
 import { solveActiveProjection } from "./solveActiveProjection";
+
+/** Inscribed circle factor of the regular friction pyramid (`cos(pi / FRICTION_EDGES)`). */
+const PYRAMID_INRADIUS: number = AutoMovieGeometryMath.cos(
+  Math.PI / FRICTION_EDGES,
+);
 
 /**
  * Prepare a closure-owned bounded-support solver with reusable CSC scatter plans and
@@ -50,6 +57,9 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     const about: Vector = { x: line.x, y: height, z: line.z };
     const length: number =
       Math.max(...allCorners.map((corner) => V.distance(corner, about))) || 1;
+    // Exact 0-LP closed-form witness for 2 distinct unrestricted point contacts.
+    if (allCorners.length === 2 && certifyTwoPointSupport(question, about, length))
+      return true;
     if (feasibilitySlot.prevFeasible !== null) {
       const warm: Float64Array | null = tryWarmFeasible(
         question,
@@ -795,7 +805,13 @@ function projectWarmFeasible(
             const ty: number = fy - fn * normal.y;
             const tz: number = fz - fn * normal.z;
             const ft: number = Math.sqrt(tx * tx + ty * ty + tz * tz);
-            if (friction === 0 ? ft !== 0 : !(ft <= friction * capN))
+            // Enforce inscribed 16-gon pyramid incircle so warm feasibility never accepts a point
+            // outside the polygon tested by cold Clarabel (guarantees order-independence).
+            if (
+              friction === 0
+                ? ft !== 0
+                : !(ft <= friction * PYRAMID_INRADIUS * capN)
+            )
               return null;
           }
         }

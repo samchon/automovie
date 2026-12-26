@@ -1714,4 +1714,194 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
       spy.mockRestore();
     }
   });
+
+  test("Astra cache/order-independence and 2-point closed-form witness: exact vs approx isolation, warm/reversed/shuffled parity, and 0-LP 2-point certification", (): void => {
+    const gravity = { x: 0, y: -9.81, z: 0 };
+    const zero = { x: 0, y: 0, z: 0 };
+
+    // 1. Order-independence of cachedAsk between exact=true and exact=false on a non-flat limited contact.
+    const cappedFloor: AutoMovieKinematicsMassSupport.IContact = {
+      relation: 0,
+      corners: [
+        { x: -0.5, y: 0, z: -0.5 },
+        { x: 0.5, y: 0, z: -0.5 },
+        { x: 0.5, y: 0, z: 0.5 },
+        { x: -0.5, y: 0, z: 0.5 },
+      ],
+      habit: null,
+      normal: { x: 0, y: 1, z: 0 },
+      friction: 0.6,
+      most: 500,
+      pull: 0,
+      share: null,
+      force: null,
+      passes: { along: { x: 0, y: 1, z: 0 }, least: 0, most: 500 },
+    };
+    const load200 = { force: { x: 0, y: 200, z: 0 }, moment: zero };
+    const aboutCenter = { x: 0, y: 0.8, z: 0 };
+    const freshApprox = prepareBearingReader(
+      [cappedFloor],
+      gravity,
+      1e-4,
+      prepareBoundedSupportSolver(),
+    ).read(load200, aboutCenter, false);
+    const sharedReader = prepareBearingReader(
+      [cappedFloor],
+      gravity,
+      1e-4,
+      prepareBoundedSupportSolver(),
+    );
+    const exactFirst = sharedReader.read(load200, aboutCenter, true);
+    const approxSecond = sharedReader.read(load200, aboutCenter, false);
+    assert.equal(exactFirst.success, true);
+    assert.equal(freshApprox.success, true);
+    assert.equal(approxSecond.success, true);
+    assert.ok(exactFirst.value > 0.4, `expected exact positive margin, got ${exactFirst.value}`);
+    assert.equal(
+      approxSecond.value,
+      freshApprox.value,
+      "exact=true query must never pollute a subsequent exact=false query",
+    );
+
+    // 2. Order-independence of tryWarmFeasible across forward, reversed, and shuffled orders
+    // including a point in the sliver between the 16-gon incircle and the round friction cone.
+    const multiTilted: readonly AutoMovieKinematicsMassSupport.IContact[] = [
+      {
+        relation: 0,
+        corners: [
+          { x: -0.3, y: 0, z: -0.2 },
+          { x: 0.1, y: 0, z: -0.2 },
+          { x: 0.1, y: 0, z: 0.2 },
+          { x: -0.3, y: 0, z: 0.2 },
+        ],
+        habit: null,
+        normal: V.normalize({ x: 0.1, y: 0.99, z: 0 }),
+        friction: 0.5,
+        most: null,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+      {
+        relation: 1,
+        corners: [
+          { x: 0.2, y: 0.35, z: -0.2 },
+          { x: 0.5, y: 0.35, z: -0.2 },
+          { x: 0.5, y: 0.35, z: 0.2 },
+          { x: 0.2, y: 0.35, z: 0.2 },
+        ],
+        habit: null,
+        normal: V.normalize({ x: -0.1, y: 0.99, z: 0 }),
+        friction: 0.5,
+        most: null,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+    ];
+    const queries = [
+      { load: { force: { x: 0, y: 300, z: 0 }, moment: zero }, about: { x: 0.1, y: 0.6, z: 0 } },
+      { load: { force: { x: 40, y: 300, z: 20 }, moment: { x: 0, y: 10, z: 0 } }, about: { x: 0.15, y: 0.6, z: 0.02 } },
+      { load: { force: { x: -30, y: 300, z: -25 }, moment: { x: 0, y: -8, z: 0 } }, about: { x: 0.05, y: 0.6, z: -0.02 } },
+      { load: { force: { x: 250, y: 300, z: 0 }, moment: zero }, about: { x: 0.1, y: 0.6, z: 0 } },
+    ] as const;
+    const coldValues: number[] = queries.map((q) => {
+      const r = prepareBearingReader(
+        multiTilted,
+        gravity,
+        1e-3,
+        prepareBoundedSupportSolver(),
+      ).read(q.load, q.about, false);
+      assert.equal(r.success, true);
+      return r.value;
+    });
+    for (const order of [
+      [0, 1, 2, 3],
+      [3, 2, 1, 0],
+      [2, 0, 3, 1],
+    ] as const) {
+      const reader = prepareBearingReader(
+        multiTilted,
+        gravity,
+        1e-3,
+        prepareBoundedSupportSolver(),
+      );
+      for (const idx of order) {
+        const q = queries[idx]!;
+        const res = reader.read(q.load, q.about, false);
+        assert.equal(res.success, true);
+        assert.equal(
+          res.value,
+          coldValues[idx],
+          `order [${order.join(",")}] index ${idx}: got ${res.value} vs cold ${coldValues[idx]}`,
+        );
+      }
+    }
+
+    // 3. Analytical 2-point closed-form witness (Astra A3): 0 LPs on feasible 2-point tilted contacts,
+    // exact rejection on infeasible 2-point wrench (non-zero moment along contact line d).
+    const twoPointContacts: readonly AutoMovieKinematicsMassSupport.IContact[] = [
+      {
+        relation: 0,
+        corners: [{ x: -0.4, y: 0, z: 0 }],
+        habit: null,
+        normal: V.normalize({ x: 0.25, y: 0.96, z: 0 }),
+        friction: 0.6,
+        most: null,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+      {
+        relation: 1,
+        corners: [{ x: 0.4, y: 0.3, z: 0 }],
+        habit: null,
+        normal: V.normalize({ x: -0.25, y: 0.96, z: 0 }),
+        friction: 0.6,
+        most: null,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+    ];
+    let twoPtLps: number = 0;
+    const origPrepare = Quadratic.prepare.bind(Quadratic);
+    const spy = vi.spyOn(Quadratic, "prepare").mockImplementation((args) => {
+      const prepared = origPrepare(args);
+      return {
+        solve: (req) => {
+          ++twoPtLps;
+          return prepared.solve(req);
+        },
+      };
+    });
+    try {
+      const reader = prepareBearingReader(
+        twoPointContacts,
+        gravity,
+        1e-3,
+        prepareBoundedSupportSolver(),
+      );
+      // Coplanar feasible load through the midpoint between the two tilted points -> 0 Clarabel LPs!
+      const ok = reader.read(
+        { force: { x: 10, y: 200, z: 0 }, moment: zero },
+        { x: 0, y: 0.15, z: 0 },
+        false,
+      );
+      assert.equal(ok.success, true);
+      assert.equal(ok.value, 0);
+      assert.equal(twoPtLps, 0, `2-point feasible load must execute 0 Clarabel LPs, got ${twoPtLps}`);
+
+      // Out-of-plane moment along d = (0.8, 0.3, 0): M · d != 0 is impossible for 2 point forces -> < 0!
+      const bad = reader.read(
+        { force: { x: 0, y: 200, z: 0 }, moment: { x: 50, y: 0, z: 0 } },
+        { x: 0, y: 0.15, z: 0 },
+        false,
+      );
+      assert.equal(bad.success, true);
+      assert.ok(bad.value < 0, `infeasible 2-point moment must return < 0, got ${bad.value}`);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

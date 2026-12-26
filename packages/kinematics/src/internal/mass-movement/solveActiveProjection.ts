@@ -656,10 +656,89 @@ function tryExterior(
   if (candRows.length === 0) return null;
 
   const denseCand: Float64Array[] = extractDenseRows(matrix, candRows);
-  const indep = selectIndependentRows(denseCand, n, MAX_ACTIVE_BASIS);
+  // Contact-local block deduplication (Astra A1): an unloaded frictional corner has up to 17
+  // tight pyramid rows touching only its 3 local Cartesian columns. Filtering single-corner
+  // inequality rows via tiny local <=3x3 MGS before global MGS removes redundant facets in
+  // O(corners) flops while preserving the exact row span in declared order.
+  const cornerCount: number = system.corners.length;
+  const colCorner: Int32Array = new Int32Array(n).fill(-1);
+  for (let ci: number = 0; ci < cornerCount; ++ci) {
+    const meta = system.corners[ci]!;
+    const dim: number = meta.normal !== null ? 1 : 3;
+    for (let d: number = 0; d < dim; ++d) colCorner[meta.first + d] = ci;
+  }
+  const localOrtho: (Float64Array[] | undefined)[] = new Array(cornerCount);
+  const filteredIdx: number[] = [];
+  for (let i: number = 0; i < denseCand.length; ++i) {
+    if (candSides[i] === 0) {
+      filteredIdx.push(i);
+      continue;
+    }
+    const row: Float64Array = denseCand[i]!;
+    let owner: number = -2;
+    for (let col: number = 0; col < n; ++col) {
+      if (row[col] === 0) continue;
+      const ci: number = colCorner[col]!;
+      if (ci < 0 || (owner !== -2 && owner !== ci)) {
+        owner = -1;
+        break;
+      }
+      owner = ci;
+    }
+    if (owner < 0) {
+      filteredIdx.push(i);
+      continue;
+    }
+    const meta = system.corners[owner]!;
+    const dim: number = meta.normal !== null ? 1 : 3;
+    let basis: Float64Array[] | undefined = localOrtho[owner];
+    if (basis === undefined) {
+      basis = [];
+      localOrtho[owner] = basis;
+    }
+    if (basis.length >= dim) continue;
+    const loc: Float64Array = new Float64Array(dim);
+    let maxA: number = 0;
+    for (let d: number = 0; d < dim; ++d) {
+      const v: number = row[meta.first + d]!;
+      loc[d] = v;
+      const av: number = Math.abs(v);
+      if (av > maxA) maxA = av;
+    }
+    if (!(maxA > 0)) continue;
+    let nSq: number = 0;
+    for (let d: number = 0; d < dim; ++d) {
+      loc[d] = loc[d]! / maxA;
+      nSq += loc[d]! * loc[d]!;
+    }
+    const invN: number = 1 / Math.sqrt(nSq);
+    for (let d: number = 0; d < dim; ++d) loc[d] = loc[d]! * invN;
+    for (let pass: number = 0; pass < 2; ++pass) {
+      for (let b: number = 0; b < basis.length; ++b) {
+        const q: Float64Array = basis[b]!;
+        let dot: number = 0;
+        for (let d: number = 0; d < dim; ++d) dot += loc[d]! * q[d]!;
+        for (let d: number = 0; d < dim; ++d) loc[d] = loc[d]! - dot * q[d]!;
+      }
+    }
+    let rSq: number = 0;
+    for (let d: number = 0; d < dim; ++d) rSq += loc[d]! * loc[d]!;
+    const rNorm: number = Math.sqrt(rSq);
+    if (rNorm > 1e-9) {
+      const invR: number = 1 / rNorm;
+      for (let d: number = 0; d < dim; ++d) loc[d] = loc[d]! * invR;
+      basis.push(loc);
+      filteredIdx.push(i);
+    }
+  }
+  const filteredDense: Float64Array[] = new Array<Float64Array>(filteredIdx.length);
+  for (let i: number = 0; i < filteredIdx.length; ++i)
+    filteredDense[i] = denseCand[filteredIdx[i]!]!;
+
+  const indep = selectIndependentRows(filteredDense, n, MAX_ACTIVE_BASIS);
   if (indep === null) return null;
-  const { kept, ortho } = indep;
-  const k: number = kept.length;
+  const { kept: keptFiltered, ortho } = indep;
+  const k: number = keptFiltered.length;
   if (k === 0) return null;
 
   const basisRows: number[] = new Array<number>(k);
@@ -667,7 +746,7 @@ function tryExterior(
   const basisBounds: number[] = new Array<number>(k);
   const basisDense: Float64Array[] = new Array<Float64Array>(k);
   for (let i: number = 0; i < k; ++i) {
-    const idx: number = kept[i]!;
+    const idx: number = filteredIdx[keptFiltered[i]!]!;
     basisRows[i] = candRows[idx]!;
     basisSides[i] = candSides[idx]!;
     basisBounds[i] = candBounds[idx]!;
