@@ -5,8 +5,8 @@ import {
 
 import { hashText } from "../file/hashText";
 import type { IMotionArchive } from "./IMotionArchive";
+import type { IMotionCompiler } from "./IMotionCompiler";
 import type { IMotionModule } from "./IMotionModule";
-import type { IMotionSession } from "./IMotionSession";
 import type { IPreparedValue } from "./IPreparedValue";
 import { loadStagingArchive } from "./loadStagingArchive";
 import { readMotionModule } from "./readMotionModule";
@@ -26,8 +26,9 @@ import { writePreparedValue } from "./writePreparedValue";
  * A storage that fails or holds damaged bytes gives a line and costs the work once
  * more. It never costs the result.
  */
-export async function loadMotionArchive({ compiler, program, storage, entry, bundle, held, write = console.error }: {
-  readonly compiler: { open(entry: string): IMotionSession };
+export async function loadMotionArchive({ load, program, storage, entry, bundle, held, write = console.error }: {
+  /** Loads the compiler, which only a staging needs. */
+  readonly load: IMotionCompiler["load"];
 
   /** Identity of the compiler, the runtime and the machine. */
   readonly program: string;
@@ -81,8 +82,12 @@ export async function loadMotionArchive({ compiler, program, storage, entry, bun
   const source: IMotionModule = readMotionModule(
     await runMotionBundle(entry, bundle, report),
   );
-  if (source.type === "staging")
-    return loadStagingArchive({ session: compiler.open(entry), program, storage, source, held, write });
+  if (source.type === "staging") {
+    const compiler: Awaited<ReturnType<typeof load>> = await load();
+    return loadStagingArchive({
+      session: compiler.open(entry), program: compiler.program, storage, source, held, write,
+    });
+  }
   const payload: Uint8Array = AutoMovieCompiler.encode(source.value);
   const form: Uint8Array = writePreparedValue({ address, lines, payload });
   // Without the generation that was read nobody knows what a write would replace.

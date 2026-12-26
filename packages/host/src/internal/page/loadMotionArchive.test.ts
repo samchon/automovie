@@ -40,9 +40,8 @@ test("only one host publishes against a given object generation", async (): Prom
 });
 
 /** No module here may ask for a compile. */
-const NO_COMPILER: Parameters<typeof loadMotionArchive>[0]["compiler"] = {
-  open: (): never => assert.fail("A plain value needs no compiler."),
-};
+const NO_COMPILER: Parameters<typeof loadMotionArchive>[0]["load"] = (): never =>
+  assert.fail("A plain value needs no compiler.");
 
 test("only the bytes of the same text and program come back", async (): Promise<void> => {
   const files: Map<string, IAutoMovieCompilerStorage.IStored> = new Map();
@@ -59,7 +58,7 @@ test("only the bytes of the same text and program come back", async (): Promise<
   const lines: string[] = [];
   function load(seconds: number, sdk: string = "one"): Promise<IMotionArchive> {
     return loadMotionArchive({
-      compiler: NO_COMPILER, program: sdk, storage, entry: path.resolve("input.ts"),
+      load: NO_COMPILER, program: sdk, storage, entry: path.resolve("input.ts"),
       bundle: `exports.default = { seconds: [${seconds}] }`,
       write: (line) => { lines.push(line); },
     });
@@ -101,7 +100,7 @@ test("a hit prints the findings of the first preparation again and runs nothing"
     for (const cache of ["miss", "hit"]) {
       const lines: string[] = [];
       const result: IMotionArchive = await loadMotionArchive({
-        compiler: NO_COMPILER, program: "one", storage, entry: path.join(root, "source.ts"),
+        load: NO_COMPILER, program: "one", storage, entry: path.join(root, "source.ts"),
         bundle: `require("node:fs").appendFileSync(${JSON.stringify(runs)}, "x");
           globalThis.__automovieMotionProgress({ type: "findings", errors: [{
             kind: "parameter", severity: "error",
@@ -127,7 +126,7 @@ test("any plain value is prepared once and comes back equal, and a value that is
   const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
   function load(value: string): Promise<IMotionArchive> {
     return loadMotionArchive({
-      compiler: NO_COMPILER, program: "one", storage, entry: path.join(root, "table.ts"),
+      load: NO_COMPILER, program: "one", storage, entry: path.join(root, "table.ts"),
       bundle: `require("node:fs").appendFileSync(${JSON.stringify(runs)}, "x"); exports.default = ${value};`,
       write: (line: string): never => assert.fail(line),
     });
@@ -154,7 +153,7 @@ test("a storage that fails costs a line and never the result", async (): Promise
   async function load(storage: IAutoMovieCompilerStorage): Promise<readonly [IMotionArchive, string[]]> {
     const lines: string[] = [];
     return [await loadMotionArchive({
-      compiler: NO_COMPILER, program: "one", storage, entry: path.resolve("table.ts"), bundle: "exports.default = [1, 2]",
+      load: NO_COMPILER, program: "one", storage, entry: path.resolve("table.ts"), bundle: "exports.default = [1, 2]",
       write: (line: string): void => { lines.push(line); },
     }), lines];
   }
@@ -214,7 +213,8 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
         compilerDigest: "one", productionDigest: comment, runtime: "runtime", platform: "platform", architecture: "architecture",
       }),
     });
-    const source: Parameters<typeof loadMotionArchive>[0]["compiler"] = {
+    const source: Awaited<ReturnType<Parameters<typeof loadMotionArchive>[0]["load"]>> = {
+      program: "one",
       open(id: string) {
         const session: AutoMovieCompiler = compiler.open(id);
         return {
@@ -232,7 +232,7 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
     };
     try {
       return await loadMotionArchive({
-        compiler: source, program: "one", storage, held, entry: path.join(root, "ball.ts"),
+        load: async () => source, program: "one", storage, held, entry: path.join(root, "ball.ts"),
         write: (line: string): void => { lines.push(line); },
         bundle: `${comment}exports.default = ${JSON.stringify({ declarations: [fly(end)], staging: "flight" })}`,
       });
