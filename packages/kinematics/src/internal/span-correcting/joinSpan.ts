@@ -68,13 +68,15 @@ export function joinSpan(
     out: IMovement.ICorrection[],
     kept?: IMadeMovement.IKept,
   ): void => {
-    // A border between two holders keeps its whole difference when it is a solved second.
+    // A border between two holders keeps its whole difference when it is a solved second. So does the begin or the
+    // end of a life, because no movement goes on beyond it into which the difference would have to pass.
+    const isSolved = (at: number): boolean => knots.some(({ second }) => second === at);
     const grows: boolean = time.start === within.start &&
       (time.start !== life.start ||
-      violated.start > time.start);
+      (violated.start > time.start && !isSolved(time.start)));
     const fades: boolean = time.end === within.end &&
       (time.end !== life.end ||
-      violated.end < time.end);
+      (violated.end < time.end && !isSolved(time.end)));
     const own: readonly ISolvedKnot[] = knots.filter(
       ({ second }) => (grows ? second > time.start : second >= time.start) && (fades ? second < time.end : second <= time.end),
     );

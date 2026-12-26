@@ -312,6 +312,31 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
     }
   });
 
+  test("a correction keeps what is solved at the begin and the end of a life beside a shorter miss", (): void => {
+    const { timed, movement } = makeCarryScene("mid");
+    const turn: number = 0.0568;
+    const knot = (second: number, value: number, rate: number): ISolvedKnot => {
+      const one = makeKnot(second, value, 0, 1);
+      return { ...one, pose: { bodies: one.pose.bodies.map((body) => (body.body === 0 ? { ...body, rates: Float64Array.of(rate, 0) } : body)) } };
+    };
+    const read = (violated: { readonly start: number; readonly end: number }, knots: readonly ISolvedKnot[], second: number) => {
+      const { corrections } = joinSpan(timed, {
+        interval: { start: 0, end: 3 }, violated, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+      }, movement.pieces, knots, movement);
+      const { pieces } = acceptStaged(playMovement(timed, { ...movement, corrections }));
+      return acceptStaged(readPose({ passes: timed.passes, staging: timed.staging, pieces, bodies: [0], second, side: second === 3 ? "left" : "right" })).bodies[0]!;
+    };
+    // The miss ends 3 ms before the life, and the solved turn goes on to its end.
+    const ending = [knot(0.6, turn, 0), knot(2.997, turn, 0), knot(3, turn, 0)];
+    for (const second of [2.997, 2.9985, 3]) {
+      const { rates, values } = read({ start: 0.6, end: 2.997 }, ending, second);
+      near(values[0]!, turn, 1e-9, `turn at ${second} s`);
+      near(rates![0]!, 0, 1e-6, `rate at ${second} s`);
+    }
+    // A joint that is solved in motion at the begin of its life goes on from that rate.
+    near(read({ start: 1, end: 2 }, [knot(0, 0, 24), knot(1, 24, 24), knot(2, 48, 24)], 0).rates![0]!, 24, 1e-9, "rate at the begin");
+  });
+
   test("a free base key between two holds keeps its value and rate without moving another axis", (): void => {
     const observed = [];
     for (const mode of ["free", "held", "fade", "within"] as const) {
