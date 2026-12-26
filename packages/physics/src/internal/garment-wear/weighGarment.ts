@@ -9,9 +9,11 @@ import type { IAutoMovieRigLooseSheet } from "@automovie/interface";
  * its mass in one step, `T dt² / (m h)` with the tension `T` per width, the mass `m` per area and the edge `h`. That way
  * is asked to be the tolerance.
  *
- * But a pull goes through a heavier cloth more slowly, by the root of the stiffness over the mass. So it gets no more mass
- * than lets each pull pass from one of its ends to the other and back in the time that it has. Then its places are known
- * less well than asked, and the solve tells what is left.
+ * But a heavier cloth of the same weight falls more slowly, and a pull goes through it more slowly, by the root of the
+ * stiffness over the mass. So it first falls with its true mass, for which it needs the time of a free fall by its own
+ * size, and then needs the time in which a pull passes from one of its ends to the other and back. Where both do not fit
+ * into the time that it has, each gets the same share of what it needs. Then its mass is no more than lets the pull pass,
+ * its places are known less well than asked, and the solve tells what is left.
  *
  * Cloth that cannot give has no greatest tension, so only what gives counts.
  *
@@ -19,7 +21,8 @@ import type { IAutoMovieRigLooseSheet } from "@automovie/interface";
  * @param step Seconds of a small step.
  * @param seconds How long it moves.
  * @param near Metres within which its places are asked.
- * @returns A factor of at least 1 for all of its mass.
+ * @param weight How fast a fall gets faster, in metres per second squared. Without it nothing falls.
+ * @returns The seconds with the true mass, and the factor of at least 1 for all of the mass in those that are left.
  * @reference Barnes, Form finding and analysis of tension structures by dynamic relaxation,
  *   Int. J. Space Structures 14, 1999: a fictitious mass from the stiffness and the step in place of the true one
  */
@@ -29,7 +32,8 @@ export function weighGarment(
   step: number,
   seconds: number,
   near: number,
-): number {
+  weight: number,
+): { readonly falls: number; readonly times: number } {
   let area: number = 0;
   for (let at: number = 0; at < flat.length; at += 6)
     area += Math.abs((flat[at + 2]! - flat[at]!) * (flat[at + 5]! - flat[at + 1]!) -
@@ -41,15 +45,22 @@ export function weighGarment(
   const fastest: number = [own, ...panels.map((panel) => ({ ...own, ...panel }))].reduce(
     (most, one) => Math.max(most, Math.max(one.stretch ?? 0, one.across ?? 0, one.shear ?? 0) / one.density), 0,
   );
+  const asked: number = (fastest * extension * step * step) / (edge * near);
+  if (asked <= 1) return { falls: 0, times: 1 };
   /** Square of the way from one of its ends to the other. */
-  let size: number = 0;
+  let square: number = 0;
   for (let axis: number = 0; axis < 3; ++axis) {
     let [least, most]: [number, number] = [Infinity, -Infinity];
     for (let at: number = axis; at < rest.length; at += 3) {
       least = Math.min(least, rest[at]!);
       most = Math.max(most, rest[at]!);
     }
-    size += (most - least) * (most - least);
+    square += (most - least) * (most - least);
   }
-  return Math.max(1, fastest * Math.min((extension * step * step) / (edge * near), (seconds * seconds) / (4 * size)));
+  const size: number = Math.sqrt(square);
+  const fall: number = weight > 0 ? Math.sqrt((2 * size) / weight) : 0;
+  const pass: number = 2 * size * Math.sqrt(asked / fastest);
+  const falls: number = fall * Math.min(1, seconds / (fall + pass));
+  const share: number = Math.min(1, (seconds - falls) / pass);
+  return { falls, times: Math.max(1, asked * share * share) };
 }

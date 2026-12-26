@@ -56,11 +56,12 @@ export function settleGarment(
     [],
     measured,
   );
-  // Without a weight nothing falls.
-  const falls: number = gravity.x !== 0 || gravity.y !== 0 || gravity.z !== 0 ? FALLS * seconds : 0;
-  const heavier: number = weighGarment(sheet, extension, GARMENT_STEP, seconds - falls, readGarmentNear(fabric.thickness));
+  const { falls, times } = weighGarment(
+    sheet, extension, GARMENT_STEP, seconds, readGarmentNear(fabric.thickness),
+    Math.sqrt(gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z),
+  );
   const fallen: Float64Array = falls > 0 ? move(sheet.rest, 1, falls).value : sheet.rest;
-  const answer = move(fallen.length > 0 ? fallen : sheet.rest, heavier, seconds - falls);
+  const answer = move(fallen.length > 0 ? fallen : sheet.rest, times, seconds - falls);
   const places: Float64Array = answer.value.length > 0 ? answer.value : start;
   return { ...answer, value: places };
 
@@ -78,6 +79,3 @@ export function settleGarment(
     );
   }
 }
-
-/** Share of the time in which a cloth falls with its true mass, before it finds its rest with that which fits the solve. A guess. */
-const FALLS: number = 1 / 2;
