@@ -34,6 +34,9 @@ const hull: (points: readonly Vector[]) => Vector[] = AutoMovieGeometryMath.prep
  * hollow is cut into triangles before. The hull of all shares is the area, because the whole
  * force can lie anywhere between two places that press.
  *
+ * A frame without a site states no border. A flat side that such a frame bears beside its own
+ * origin, as one frame bears both feet, presses at the place of that side.
+ *
  * @param tolerance Metres up to which two heights count as one.
  */
 export function outlineContactArea(
@@ -77,6 +80,12 @@ export function outlineContactArea(
   const cut: readonly Vector[] = parts.flatMap((part) =>
     shapes.flatMap((shape) => cutShape(shape, part)),
   );
+  if (!cut.length && !bearer.site)
+    return {
+      corners: [borne.at.position],
+      habit: null,
+      normal: V.scale(Rigid.prepareDirection(flat.at)(UP), -1),
+    };
   if (!cut.length)
     return `${other.site?.id ?? "The other frame"} does not lie on ${flat.site!.id}, so no place of it can press there.`;
   const lowest: number = cut.reduce(
