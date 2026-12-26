@@ -110,13 +110,15 @@ export function drawWithRepeats(
 
 /** The groups of enough meshes that differ by nothing but their places. */
 function collect(shown: readonly THREE.Object3D[]): IRepeated[][] {
-  const shapes: IRepeated[] = [];
-  for (const object of shown) if (isRepeatable(object)) shapes.push(object);
-  // Few scenes repeat much, so the cheapest difference is asked first.
-  return split(shapes, ({ geometry }): THREE.BufferGeometry => geometry).flatMap(
-    (meshes): IRepeated[][] =>
+  const meshes: THREE.Mesh[] = shown.filter(
+    (object): object is THREE.Mesh => object.constructor === THREE.Mesh,
+  );
+  // Few scenes repeat much, so the cheapest difference is asked first and the
+  // whole question only of meshes that share their geometry.
+  return split(meshes, ({ geometry }): THREE.BufferGeometry => geometry).flatMap(
+    (alike): IRepeated[][] =>
       split(
-        meshes,
+        alike.filter(isRepeatable),
         ({ material, layers, castShadow, receiveShadow }): string =>
           `${material.id} ${layers.mask} ${castShadow} ${receiveShadow}`,
       ),
@@ -124,14 +126,14 @@ function collect(shown: readonly THREE.Object3D[]): IRepeated[][] {
 }
 
 /** Split meshes by a value, in their order, and keep the groups of enough. */
-function split(
-  meshes: readonly IRepeated[],
-  by: (mesh: IRepeated) => unknown,
-): IRepeated[][] {
-  const groups: Map<unknown, IRepeated[]> = new Map();
+function split<T extends THREE.Mesh>(
+  meshes: readonly T[],
+  by: (mesh: T) => unknown,
+): T[][] {
+  const groups: Map<unknown, T[]> = new Map();
   for (const mesh of meshes) {
     const value: unknown = by(mesh);
-    const group: IRepeated[] | undefined = groups.get(value);
+    const group: T[] | undefined = groups.get(value);
     if (group === undefined) groups.set(value, [mesh]);
     else group.push(mesh);
   }
