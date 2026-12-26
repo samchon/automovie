@@ -26,6 +26,7 @@ import { approachOf } from "./approachOf";
 import { isGoalMet } from "./isGoalMet";
 import { nearTarget } from "./nearTarget";
 import { overTarget } from "./overTarget";
+import { partLeaders } from "./partLeaders";
 import { prepareMovement } from "./prepareMovement";
 import { repeatAnswer } from "./repeatAnswer";
 import { solveSecond } from "./solveSecond";
@@ -280,9 +281,12 @@ export function poseTarget(
       };
     });
   });
-  const laid: readonly IAutoMovieResolvedPart.IUnknown[] = last.knot.asked
-    .filter((part) => part.statements.some((statement) => statements.includes(statement)))
-    .flatMap((part) => part.unknowns)
+  const { asked: solvedParts, carried: placed = [] } = last.knot;
+  const leaders: ReturnType<typeof partLeaders> = partLeaders(staging, solvedParts, placed, statements);
+  const laid: readonly IAutoMovieResolvedPart.IUnknown[] = [
+    ...solvedParts.flatMap(({ unknowns }, index) => (leaders[index]!.length > 0 ? unknowns : [])),
+    ...placed.flatMap(({ body, statement }) => (statements.includes(statement) ? [{ body, root: true, coordinates: new Int32Array(0) }] : [])),
+  ]
     .map(({ body, root, coordinates }) => ({
       body,
       root: root && target.roots.includes(body),

@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
+import { placesRootAlone } from "../contact-resting/placesRootAlone";
 import { rollingEnds } from "../contact-resting/rollingEnds";
 import type { IKeyedRun } from "../joint-keeping/IKeyedRun";
 import type { IStated } from "../joint-keeping/IStated";
@@ -18,6 +19,7 @@ import type { IApproachPlan } from "./IApproachPlan";
 import type { IPosedTarget } from "./IPosedTarget";
 import { PLAIN_APPROACH } from "./PLAIN_APPROACH";
 import { approachOf } from "./approachOf";
+import { partLeaders } from "./partLeaders";
 
 /**
  * Tell for each freedom when it sets off for each of its targets.
@@ -62,6 +64,8 @@ export function planApproaches(
     }
     list.push(t);
   }
+  /** What leads each part of a target. Each freedom asks for it again. */
+  const leaders: Map<IPosedTarget, ReturnType<typeof partLeaders>> = new Map();
   const plans: IApproachPlan[] = [];
   for (const [body, freedom] of freedomsOf(targets)) {
     const life: IAutoMovieMotionInterval = {
@@ -190,33 +194,35 @@ export function planApproaches(
   return plans;
 
   /**
-   * Whether a wish decides the root where two open sections meet.
+   * Whether a statement brings the root to its place where two open sections meet.
    *
-   * It wants its pose at that second, so the way to it is in the section before. In the next one it
-   * would have no time. A new contact on its own still starts with the following section.
+   * A wish wants its pose at that second, and so does a contact that places the root alone and says
+   * how it is led there. The way to it is in the section before. In the next one it would have no
+   * time. Any other new contact starts with the following section.
    */
   function arrivesFromBefore(target: IPosedTarget, body: number): boolean {
-    return decidersOf(target, body, "root").some((number) =>
-      staging.statements[number]!.statement.type === "goal" &&
-      timed.reads.statements[number]!.may.some((one) => one.body === body && one.root));
+    return decidersOf(target, body, "root").some((number) => {
+      const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
+      if (resolved.statement.type === "goal")
+        return timed.reads.statements[number]!.may.some((one) => one.body === body && one.root);
+      return placesRootAlone(timed, body, number) && approachOf(resolved) !== null &&
+        statementInterval(staging, seconds, number).start === target.second;
+    });
   }
 
-  /** Statements of a target that decide a freedom there, by their part of the pose. */
+  /** Statements of a target that decide a freedom there, by their part of the pose or by what this part follows. */
   function decidersOf(
-    { knot, statements }: IPosedTarget,
+    target: IPosedTarget,
     body: number,
     freedom: "root" | number,
   ): readonly number[] {
-    const out: number[] = [];
-    for (let i: number = 0; i < knot.asked.length; ++i) {
-      const part = knot.asked[i]!;
-      if (!part.unknowns.some((one) => holds(one, body, freedom))) continue;
-      for (let j: number = 0; j < part.statements.length; ++j) {
-        const st: number = part.statements[j]!;
-        if (statements.includes(st)) out.push(st);
-      }
-    }
-    return out;
+    const { knot: { asked, carried = [] }, statements } = target;
+    let own: ReturnType<typeof partLeaders> | undefined = leaders.get(target);
+    if (own === undefined) leaders.set(target, (own = partLeaders(staging, asked, carried, statements)));
+    return [
+      ...own.flatMap((deciders, index) => (asked[index]!.unknowns.some((one) => holds(one, body, freedom)) ? deciders : [])),
+      ...(freedom === "root" ? carried.flatMap((one) => (one.body === body && statements.includes(one.statement) ? [one.statement] : [])) : []),
+    ];
   }
 
   function lastsAt(

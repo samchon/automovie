@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResolvedOrder,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPose,
 } from "@automovie/interface";
@@ -27,4 +28,7 @@ export interface ISolvedKnot {
 
   /** What each part that was solved there answered. */
   readonly parts: readonly AutoMovieKinematicsPoseSolve.ISolved[];
+
+  /** Bodies that a relation placed whole there, so that no part of `asked` has them. Absent for none. */
+  readonly carried?: IAutoMovieResolvedOrder["carried"];
 }

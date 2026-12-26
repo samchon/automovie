@@ -183,7 +183,7 @@ export function solveMoment(
   if (!last.success) return last;
   return {
     success: true,
-    value: { pose: last.value, asked: order.parts, parts },
+    value: { pose: last.value, asked: order.parts, parts, ...(order.carried.length === 0 ? {} : { carried: order.carried }) },
   };
 }
 
