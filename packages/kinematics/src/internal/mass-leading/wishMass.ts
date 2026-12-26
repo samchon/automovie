@@ -13,9 +13,11 @@ import { holdsPlace } from "../contact-resting/holdsPlace";
 import { meetByRoot } from "../contact-resting/meetByRoot";
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
+import { readJointValues } from "../frame-moving/readJointValues";
 import { readPose } from "../frame-moving/readPose";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
+import { findPieces } from "../piece-joining/findPieces";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import { approachOf } from "../target-solving/approachOf";
@@ -135,12 +137,12 @@ export function wishMass(
       corrections.some((one) => one.body === body && one.interval.start <= second && second <= one.interval.end) &&
       statements.some((number) => holdsPlace(staging, body, number))
     ) {
-      const played = readPose({ passes, staging, pieces, bodies: [body], second, side: sideAt(second) });
-      if (!played.success) return played;
-      const current = played.value.bodies[0];
-      if (current) pose = {
-        bodies: pose.bodies.map((one) => one.body === body ? { ...one, values: current.values } : one),
-      };
+      const side = sideAt(second);
+      const current = findPieces(pieces, body, second, side);
+      if (current?.place && current.attitude) {
+        const values = readJointValues(current, second, side);
+        pose = { bodies: pose.bodies.map((one) => one.body === body ? { ...one, values } : one) };
+      }
     }
     const mass: IAutoMovieStagingResult<IMassState> = massAt(
       passes,

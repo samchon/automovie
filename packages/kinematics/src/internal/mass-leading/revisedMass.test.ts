@@ -7,7 +7,9 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
+import type { ITimed } from "../leg-solving/ITimed";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -49,9 +51,27 @@ describe("A corrected joint beside a supported root", (): void => {
     for (const scenario of ["later", "other", "open", "tip"] as const)
       assert.deepEqual(centre(false, 0, scenario), original);
   });
+
+  test("reads the repaired bend without sweeping the holder of the previous root", (): void => {
+    for (const reverse of [false, true]) {
+      const world: string[] = [];
+      const held: string[] = [];
+      const placed = centre(reverse, 90, "curve", world);
+      const carried = centre(reverse, 90, "carried", held);
+      assert.deepEqual(carried, placed);
+      near(carried[1]!, 0.5, 1e-12, "height at release");
+      assert.deepEqual(world, ["mass"]);
+      assert.deepEqual(held, world);
+    }
+  });
 });
 
-function centre(reverse: boolean, yaw: number, scenario: "none" | "joint" | "rigid" | "later" | "other" | "open" | "tip"): readonly number[] {
+function centre(
+  reverse: boolean,
+  yaw: number,
+  scenario: "none" | "joint" | "rigid" | "later" | "other" | "open" | "tip" | "curve" | "carried",
+  calls?: string[],
+): readonly number[] {
   const rig = createReachRig("arm", ["x"], 1, 0);
   const rigid: boolean = scenario === "rigid";
   const arm: IAutoMovieRig = {
@@ -100,15 +120,32 @@ function centre(reverse: boolean, yaw: number, scenario: "none" | "joint" | "rig
       knot: { second: 0.5, pose, asked: [], parts: [] }, near: pose, stated: () => false,
     };
     // Only the joint comes from the preceding round. Its displaced root must not become a new target.
+    const curved = scenario === "curve" || scenario === "carried";
     const piece: IAutoMovieResolvedPieces = {
-      body, interval, holder: -1, coordinates: [null], still: Float64Array.of(-90),
+      body, interval, holder: scenario === "carried" ? relation : -1,
+      coordinates: [curved ? lineCurve("scalar", 0, 0.5, [0], [-90]) : null],
+      still: Float64Array.of(curved ? 0 : -90),
       place: standCurve("place", [1, 2, 3], interval), attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+    };
+    const base: IAutoMovieResolvedPieces = {
+      ...piece, body: 0, holder: -1, coordinates: [], still: new Float64Array(0),
+      place: standCurve("place", [0, -0.5, 0], interval),
     };
     const corrections = scenario === "none" ? [] : [{
       ...piece, body: scenario === "other" ? 0 : body, place: null, attitude: null,
       interval: scenario === "later" ? { start: 0.6, end: 1 } : interval,
     }];
-    const wishes = acceptStaged(wishMass(timed, [piece], group, [target], undefined, corrections));
+    const counted: ITimed = {
+      ...timed,
+      passes: {
+        ...timed.passes,
+        sweepTree: (input) => {
+          calls?.push(input.want.mass ? "mass" : "holder");
+          return timed.passes.sweepTree(input);
+        },
+      },
+    };
+    const wishes = acceptStaged(wishMass(counted, [base, piece], group, [target], undefined, corrections));
     assert.equal(wishes.length, 1);
     assert.equal(wishes[0]!.second, interval.end);
     assert.equal(wishes[0]!.statement, relation);
