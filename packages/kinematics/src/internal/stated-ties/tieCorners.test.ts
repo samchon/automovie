@@ -46,6 +46,12 @@ test("what follows a table goes around its corner where the leader passes it", (
   }, [0, 40]), around);
 });
 
+test("what stands at a corner at an end of the time with the rate of its other side turns into its own beside it", (): void => {
+  // The follower stands still at 0 s, where the table asks for 40 degrees per second. A cubic over 27 / 8 / 400 s misses half of 0.1 degrees.
+  assertSeconds(cornersOf(table(40), [40, 40]), [27 / 3200]);
+  assertSeconds(cornersOf(table(40), [120, -40]), [2 - 27 / 3200]);
+});
+
 test("a corner that is not passed, that a cubic can follow or that no table has asks for nothing", (): void => {
   assertSeconds(cornersOf(table(90), [0, 40]), []);
   // It comes to 80 degrees at the end of the time and does not pass them.

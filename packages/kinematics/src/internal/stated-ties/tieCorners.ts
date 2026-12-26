@@ -20,6 +20,8 @@ import { tieTolerance } from "./tieTolerance";
  * passes a row at which the slope changes. No cubic does that. It goes around the corner between a second
  * before the row and one after it. A cubic over `t` seconds misses a jump `j` of the rate in
  * its middle by `j t / 8`, so the time around the corner is chosen to miss half of the tolerance.
+ * At a row that lies at an end of the time one rate stands for both sides. A cubic that sets off with
+ * a rate that is wrong by `j` misses `4 j t / 27`, so there one second beside the end is enough.
  *
  * The leader is read at both ends and at the worst second. A corner that it passes and comes back to
  * between two of these is not seen. One that a cubic over all of the time could follow is left out,
@@ -68,7 +70,7 @@ export function tieCorners(
         const passed = pass(first, last, leader, level);
         if (passed === null) continue;
         const { second, values, rate } = passed;
-        // A row passed at an end of the time has its two rates in that end.
+        // One at an end of the time is judged there.
         if (Math.min(second - start, end - second) <= staging.staging.tolerance.time) continue;
         const slope = Room.slackOf(tie.rig, law, values).slopes.find((one) => one.leader === leader);
         const jump: number = slope === undefined ? 0 : Math.abs((slope.growing - slope.falling) * rate) / allowed;
@@ -76,6 +78,23 @@ export function tieCorners(
         for (const one of [second - 2 / jump, second + 2 / jump]) if (start < one && one < end) found.add(one);
       }
   }
+  // What stands at a row at an end of the time may have the rate of the other side of it there.
+  const { time } = staging.staging.tolerance;
+  if (end - start > time)
+    for (const [second, into] of [[start, 1], [end, -1]] as const) {
+      const own: IInstant | null = instants.find((one) => one?.second === second) ?? null;
+      const beside: IInstant | null = own && readAt(second + into * time);
+      if (own === null || beside === null) continue;
+      const isAtRow: boolean = tables.some(({ leader, ...rows }) => {
+        const value: number = own.values[leader]!;
+        const way: number = Math.abs(beside.values[leader]! - value);
+        return levelsBetween(rows, value - way, value + way).size > 0;
+      });
+      if (!isAtRow) continue;
+      const slack = ({ values }: IInstant): number => Room.slackOf(tie.rig, law, values).value;
+      const jump: number = Math.abs(slack(beside) - slack(own)) / time / allowed;
+      if (straysAcross({ rate: jump, acceleration: 0 }, end - start, 0)) found.add(second + (into * 27) / (8 * jump));
+    }
   return [...found].sort((a, b) => a - b);
 
   /** Where a leader passes a value between two instants, with all values there and its rate. */
