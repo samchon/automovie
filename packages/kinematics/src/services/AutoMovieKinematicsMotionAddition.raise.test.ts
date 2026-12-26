@@ -103,6 +103,12 @@ describe("Additions on frames over a finished movement", (): void => {
   const isNear = (shift: IAutoMovieVector3, height: number, error: number): void =>
     assert.ok(Math.hypot(shift.x, shift.y - height, shift.z) <= error, `${JSON.stringify(shift)} in place of ${height}`);
 
+  /** A height that rises from 1 s to 2 s and falls until 3 s, and its speed. No cubic follows it from one end to the other. */
+  const pulseOf = (top: number): readonly [height: (second: number) => number, speed: (second: number) => number] => {
+    const restOf = (second: number): number => Math.max(0, 1 - (second - 2) * (second - 2));
+    return [(second) => top * restOf(second) * restOf(second), (second) => -4 * top * restOf(second) * (second - 2)];
+  };
+
   test("a frame is where the addition wants it, at the keys and between them", (): void => {
     const stated = build(true);
     const raised = raise(stated, []);
@@ -118,13 +124,40 @@ describe("Additions on frames over a finished movement", (): void => {
     assert.deepEqual(secondsOf(even), [0, 1, 3, END]);
     for (const second of looks) isNear(shiftOf(stated, even, second, "tip"), LIFT, 1e-3);
     // The poses at both bends ask for nothing, so nothing but a look can tell what is wanted between them.
-    const pulse = raise(stated, [], keys, looks, (second) => (second > 1 && second < 3 ? LIFT : 0));
-    assert.deepEqual(secondsOf(pulse), [0, 1, 2, 3, END]);
+    const pulse = raise(stated, [], keys, looks, ...pulseOf(LIFT));
+    assert.ok(secondsOf(pulse).includes(2) && !secondsOf(pulse).includes(3.5), JSON.stringify(secondsOf(pulse)));
     isNear(shiftOf(stated, pulse, 2, "tip"), LIFT, 1e-3);
     // An addition may miss a tenth of the tolerance, whichever way its poses are found.
     const { distance } = stated.staging.staging.tolerance;
     for (const [share, times] of [[0.05, [0, 1, 3, END]], [0.3, [0, 1, 2, 3, END]]] as const)
-      assert.deepEqual(secondsOf(raise(stated, [], keys, looks, (second) => (second > 1 && second < 3 ? share * distance : 0))), times);
+      assert.deepEqual(secondsOf(raise(stated, [], keys, looks, ...pulseOf(share * distance))), times);
+  });
+
+  test("a long way is halved until each second of it holds, and no further where nothing can bring it nearer", (): void => {
+    // Down, since 0.2 m further up the tip would be 1.24 m from the first joint of a chain of 1.2 m.
+    const LONG: number = -0.2;
+    const held: AutoMovieKinematicsMotionAddition.IRaising["held"] = [{ body: 0, link: 1, interval: { start: 0, end: END } }];
+    for (const [fixed, bend] of [[true, 0], [false, 0], [true, 0.8]] as const) {
+      const stated = build(fixed);
+      const { distance } = stated.staging.staging.tolerance;
+      // A bend that is left out uses up its allowance at the same time as the cubics use theirs.
+      const jump: number = (bend * 0.1 * distance * 27) / 4;
+      const [height, speed] = pulseOf(LONG);
+      const tip = (second: number): number => height(second) + (jump / 2) * Math.max(0, 1 - Math.abs(second - 2));
+      const raised = raise(stated, fixed ? [] : held, [1, 2, 3], [], tip, (second, side) =>
+        speed(second) + (jump / 2) * ((side === "left" ? second > 1 && second <= 2 : second >= 1 && second < 2) ? 1 : (side === "left" ? second > 2 && second <= 3 : second >= 2 && second < 3) ? -1 : 0));
+      assert.deepEqual(raised.warnings ?? [], []);
+      for (let second: number = 1; second <= 3; second += 1 / 32) {
+        isNear(shiftOf(stated, raised, second, "tip"), tip(second), distance / 8);
+        if (!fixed) isNear(shiftOf(stated, raised, second, "link-1"), 0, distance / 8);
+      }
+      assert.ok(raised.value[0]!.coordinates[0]!.times.length <= 40, `${raised.value[0]!.coordinates[0]!.times.length} seconds are solved`);
+    }
+    // The chain is 1.2 m long, so it follows only until it is straight.
+    const stated = build(true);
+    const beyond = raise(stated, [], [1, 2, 3], [], ...pulseOf(3));
+    assert.ok((beyond.warnings ?? []).some(({ kind }) => kind === "conflict"));
+    assert.ok(beyond.value[0]!.coordinates[0]!.times.length <= 160, `${beyond.value[0]!.coordinates[0]!.times.length} seconds are solved`);
   });
 
   test("a bend counts by the way that it changes over the time beside it", (): void => {
