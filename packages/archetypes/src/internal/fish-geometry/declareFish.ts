@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMo
 import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { FISH_BANDS } from "./FISH_BANDS";
 import { FISH_BUILD } from "./FISH_BUILD";
@@ -48,6 +49,8 @@ export function declareFish(
     parts.push({
       id: `segment-${i}`,
       color: i === 0 ? colors.head : colors.flanks,
+      // The flanks' skin is what shows of the links behind the head.
+      ...(i === 0 ? {} : { opacity: 0 }),
       shape: {
         type: "loft",
         outer: [
@@ -70,26 +73,6 @@ export function declareFish(
     }
     const ahead = { part: `segment-${i - 1}`, align: { y: "max" } } as const;
     connections.push({ parent: ahead, child: { part: `segment-${i}` } });
-    // The flat end faces separate on the outside of a turn. Draw the skin
-    // around the pivot, leaving mass and contact on the two original links.
-    // Limit the round section along local +Y to one link so that short
-    // links never push the skin past the snout or peduncle at rest.
-    const width = widths[i]!;
-    const skin = `flank-${i}`;
-    parts.push({
-      id: skin,
-      drawn: true,
-      color: colors.flanks,
-      shape: {
-        type: "ellipsoid",
-        radii: {
-          x: width,
-          y: { operator: "min", left: width, right: step },
-          z: depths[i]!,
-        },
-      },
-    });
-    connections.push({ parent: ahead, child: { part: skin } });
     joints.push({
       id: `segment${i}`,
       kind: "hinge",
@@ -102,12 +85,58 @@ export function declareFish(
       reverse: build.bend,
       carries: [
         `segment-${i}`,
-        ...(i + 1 < links ? [`flank-${i + 1}`] : []),
         ...(i === dorsal ? ["dorsal-fin"] : []),
         ...(i === links - 1 ? ["caudal-fin"] : []),
       ],
     });
   }
+
+  // One skin over the links behind the head. It leaves the head at its rim and
+  // turns with both links by half at each hinge.
+  parts.push({
+    id: "flanks",
+    color: colors.flanks,
+    shape: {
+      type: "skin",
+      tubes: [
+        {
+          type: "sections",
+          sections: [
+            {
+              at: { part: "segment-0", align: { y: "max" } },
+              across: widths[1]!,
+              along: depths[1]!,
+              influences: [{ part: "segment-0", weight: 1 }],
+            },
+            {
+              at: { part: "segment-1", align: { y: { share: COLLAR } } },
+              across: widths[1]! + COLLAR * (widths[2]! - widths[1]!),
+              along: depths[1]! + COLLAR * (depths[2]! - depths[1]!),
+              influences: [
+                { part: "segment-0", weight: 0.5 },
+                { part: "segment-1", weight: 0.5 },
+              ],
+            },
+            ...Array.from({ length: links - 2 }, (_, i) => ({
+              at: { part: `segment-${i + 2}`, align: { y: "min" } } as const,
+              across: widths[i + 2]!,
+              along: depths[i + 2]!,
+              influences: [
+                { part: `segment-${i + 1}`, weight: 0.5 },
+                { part: `segment-${i + 2}`, weight: 0.5 },
+              ],
+            })),
+            {
+              at: { part: `segment-${links - 1}`, align: { y: "max" } },
+              across: widths[links]!,
+              along: depths[links]!,
+              influences: [{ part: `segment-${links - 1}`, weight: 1 }],
+            },
+          ],
+        },
+      ],
+    },
+  });
 
   // The median fins' outlines run back from their roots and up.
   const peduncle: number = depths[links]!;
@@ -288,31 +317,65 @@ export function declareFish(
     physics: { mass: { dimension: "mass" }, material: "skin", acoustic: "soft" },
   };
   if (params.detail !== "high") return model;
-  // Neighbours share the outline at their hinge. Symmetric shoulder knots
+  // The head's local +Z points towards the dorsal fin. Symmetric shoulder knots
   // keep the tangents at the four measured extremes parallel to the axes.
-  // Local +Z points towards the dorsal fin.
-  const profiles = widths.map((x, i): Sketch.ISection<Dimension>["outline"] => {
-    const z: number = depths[i]!;
-    // Estimated fullness between the flanks and the dorsal and ventral ridges.
-    const flank: number = 0.69 * x;
-    const ridge: number = 0.73 * z;
-    return [
-      { point: [x, 0] }, { point: [flank, ridge] },
-      { point: [0, z] }, { point: [-flank, ridge] },
-      { point: [-x, 0] }, { point: [-flank, -ridge] },
-      { point: [0, -z] }, { point: [flank, -ridge] },
-    ];
+  const head = HEAD_RUN.map(({ at, across, up }) => {
+    const x: number = widths[0]! + across * (widths[1]! - widths[0]!);
+    const z: number = depths[0]! + up * (depths[1]! - depths[0]!);
+    return Sketch.section<Dimension>(scaled(at, step), HEAD_SECTION.map(([i, j]) => ({
+      point: [i * x, j * z] as const,
+    })));
   });
+  // Across the tail fin, from its leading edge at the root to the fork.
+  const blade = (y: number, share: number): Sketch.ISection<Dimension> => Sketch.section<Dimension>(y, [
+    { point: [scaled(share, tail), 0], corner: true },
+    { point: [scaled(0.4 * share, tail), thickness / 2] },
+    { point: [0, 0], corner: true },
+    { point: [scaled(0.4 * share, tail), -thickness / 2] },
+  ]);
+  const tip = (y: number): Sketch.ISection<Dimension> => Sketch.section<Dimension>(y, [{ point: [tail, 0] }]);
+  const upper: number = params.caudalSpread - lower;
   return AutoMovieArchetypeDetail.apply(model, {
     detail: params.detail,
-    drawings: profiles.slice(1).map((end, i) => ({
-      part: `segment-${i}`,
-      form: Sketch.loft([Sketch.section(0, profiles[i]!), Sketch.section(step, end)]),
-    })),
+    drawings: [
+      { part: "segment-0", form: Sketch.loft<Dimension>(head) },
+      // A tail that does not spread beyond its root has no lobes to draw.
+      ...(Math.min(lower, upper) > peduncle
+        ? [{
+            part: "caudal-fin",
+            form: Sketch.loft<Dimension>([
+              tip(-lower), blade(-peduncle, 0.74), blade(0, 0.6), blade(peduncle, 0.74), tip(upper),
+            ]),
+          }]
+        : []),
+    ],
   });
 }
 
 type Dimension = AutoMovieArchetypeFish.Dimension;
+
+/**
+ * Across the head, in shares of its half width and half depth, with an
+ * estimated fullness between the flanks and the dorsal and ventral ridges.
+ */
+const HEAD_SECTION: readonly (readonly [number, number])[] = [
+  [1, 0], [0.69, 0.73], [0, 1], [-0.69, 0.73],
+  [-1, 0], [-0.69, -0.73], [0, -1], [0.69, -0.73],
+];
+
+/**
+ * From the snout to the gill, the share of the growth in width and depth that
+ * each station has reached. The cheeks fill before the brow. A design choice.
+ */
+const HEAD_RUN: readonly { readonly at: number; readonly across: number; readonly up: number }[] = [
+  { at: 0, across: 0, up: 0 },
+  { at: 0.4, across: 0.62, up: 0.5 },
+  { at: 0.75, across: 0.92, up: 0.84 },
+  { at: 1, across: 1, up: 1 },
+];
+
+/** Share of the second link over which the flanks' skin leaves the head. A design choice. */
+const COLLAR = 0.05;
 
 /** The two sides, left at +X. */
 const SIDES = [
