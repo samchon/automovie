@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IServiceRing } from "./IServiceRing";
-import { serviceRings } from "./serviceRings";
+import type { IMitredRing } from "../sweep-form/IMitredRing";
+import { mitreRings } from "../sweep-form/mitreRings";
 
 /**
  * Enclose each stretch of a run in route order: a round one with a box padded by its radius,
@@ -17,7 +17,7 @@ export function serviceSegmentSpanBounds(
   const spans: IAutoMoviePropBox[] = [];
   if (!("radius" in segment)) {
     const { route, profile } = segment;
-    const rings: IServiceRing[] = serviceRings(
+    const rings: IMitredRing[] = mitreRings(
       route,
       profile.outline,
       profile.up,

@@ -1,150 +1,47 @@
-import {
+import type {
+  IAutoMovieFitSubdivisionLimit,
+  IAutoMovieGeometryError,
+  IAutoMovieInterpolateMonotone,
   IAutoMovieMesh,
-  type IAutoMovieBoneBuffer,
-  type IAutoMovieFitSubdivisionLimit,
-  type IAutoMovieGeometryError,
-  type IAutoMovieInterpolateMonotone,
-  type IAutoMovieLocateSurfaceCoordinate,
-  type IAutoMovieLocateSurfaceVertices,
-  type IAutoMovieLocateSweepPoint,
-  type IAutoMovieMapSurfaceTier,
-  type IAutoMovieMeshSweep,
-  type IAutoMovieParameterizeSweepSection,
-  type IAutoMoviePoseSurfaceNetwork,
-  type IAutoMoviePoseSweep,
-  type IAutoMovieResolvedBone,
-  type IAutoMovieResult,
-  type IAutoMovieRigSurfaceNetwork,
-  type IAutoMovieRigSweep,
-  type IAutoMovieSampleSurfaceNetwork,
-  type IAutoMovieSampleSweepSection,
-  type IAutoMovieSubdivisionParameter,
-  type IAutoMovieSubdivisionStencil,
-  type IAutoMovieSurfaceCage,
-  type IAutoMovieSurfaceConstruction,
-  type IAutoMovieSurfaceCoordinate,
-  type IAutoMovieSurfaceCurveRig,
-  type IAutoMovieSurfaceLocation,
-  type IAutoMovieSurfaceNetwork,
-  type IAutoMovieSurfaceRig,
-  type IAutoMovieSweep,
-  type IAutoMovieSweepPath,
-  type IAutoMovieSweepSection,
-  type IAutoMovieSweepSectionRadial,
-  type IAutoMovieSweepSectionSketch,
-  type IAutoMovieSweepSpine,
-  type IAutoMovieSweepSurface,
-  type IAutoMovieSweepVolume,
+  IAutoMovieMeshSweep,
+  IAutoMovieParameterizeSweepSection,
+  IAutoMovieResult,
+  IAutoMovieSubdivisionStencil,
+  IAutoMovieSweep,
+  IAutoMovieSweepPath,
+  IAutoMovieSweepSection,
+  IAutoMovieSweepSectionSketch,
+  IAutoMovieSweepSpine,
 } from "@automovie/interface";
 
-import { bufferBones as bufferBonesImplementation } from "../../internal/mesh-sweep/bufferBones";
-import { checkSweepFeature as checkSweepFeatureImplementation } from "../../internal/mesh-sweep/checkSweepFeature";
-import { compileSweep as compileSweepImplementation } from "../../internal/mesh-sweep/compileSweep";
-import { compileSweepFeature as compileSweepFeatureImplementation } from "../../internal/mesh-sweep/compileSweepFeature";
-import { compileSweepGuide as compileSweepGuideImplementation } from "../../internal/mesh-sweep/compileSweepGuide";
-import { compileSweepProfile as compileSweepProfileImplementation } from "../../internal/mesh-sweep/compileSweepProfile";
-import { frameSweepSpine as frameSweepSpineImplementation } from "../../internal/mesh-sweep/frameSweepSpine";
-import { interpolateMonotone as interpolateMonotoneImplementation } from "../../internal/mesh-sweep/interpolateMonotone";
-import { loadSweepSpine as loadSweepSpineImplementation } from "../../internal/mesh-sweep/loadSweepSpine";
-import { locateSweepPoint as locateSweepPointImplementation } from "../../internal/mesh-sweep/locateSweepPoint";
-import { meshSweep as meshSweepImplementation } from "../../internal/mesh-sweep/meshSweep";
-import { orientSweep as orientSweepImplementation } from "../../internal/mesh-sweep/orientSweep";
-import { parameterizeSweepSection as parameterizeSweepSectionImplementation } from "../../internal/mesh-sweep/parameterizeSweepSection";
-import { pathSweepTransport as pathSweepTransportImplementation } from "../../internal/mesh-sweep/pathSweepTransport";
-import { poseSweep as poseSweepImplementation } from "../../internal/mesh-sweep/poseSweep";
-import { rigSweep as rigSweepImplementation } from "../../internal/mesh-sweep/rigSweep";
-import { sampleParameterSweep as sampleParameterSweepImplementation } from "../../internal/mesh-sweep/sampleParameterSweep";
-import { sampleSketchSection as sampleSketchSectionImplementation } from "../../internal/mesh-sweep/sampleSketchSection";
-import { sampleSweepSection as sampleSweepSectionImplementation } from "../../internal/mesh-sweep/sampleSweepSection";
-import { transportSweepSpine as transportSweepSpineImplementation } from "../../internal/mesh-sweep/transportSweepSpine";
+import { interpolateMonotone as interpolateMonotoneImplementation } from "../../internal/monotone-cubic/interpolateMonotone";
 import { fitSubdivisionLimit as fitSubdivisionLimitImplementation } from "../../internal/subdivision-limit/fitSubdivisionLimit";
 import { solveSubdivisionLimit as solveSubdivisionLimitImplementation } from "../../internal/subdivision-limit/solveSubdivisionLimit";
 import { stencilSubdivisionLimit as stencilSubdivisionLimitImplementation } from "../../internal/subdivision-limit/stencilSubdivisionLimit";
-import { holdSurfaceGirths as holdSurfaceGirthsImplementation } from "../../internal/surface-rig/holdSurfaceGirths";
-import { layoutSurfacePatches as layoutSurfacePatchesImplementation } from "../../internal/surface-rig/layoutSurfacePatches";
-import { layoutSurfaceTransition as layoutSurfaceTransitionImplementation } from "../../internal/surface-rig/layoutSurfaceTransition";
-import { locateSurfaceCoordinate as locateSurfaceCoordinateImplementation } from "../../internal/surface-rig/locateSurfaceCoordinate";
-import { locateSurfaceVertices as locateSurfaceVerticesImplementation } from "../../internal/surface-rig/locateSurfaceVertices";
-import { mapSurfaceTier as mapSurfaceTierImplementation } from "../../internal/surface-rig/mapSurfaceTier";
-import { planSurfaceRigPatches as planSurfaceRigPatchesImplementation } from "../../internal/surface-rig/planSurfaceRigPatches";
-import { poseSurfaceNetwork as poseSurfaceNetworkImplementation } from "../../internal/surface-rig/poseSurfaceNetwork";
-import { prepareSurfaceConstruction as prepareSurfaceConstructionImplementation } from "../../internal/surface-rig/prepareSurfaceConstruction";
-import { reachSurfaceCell as reachSurfaceCellImplementation } from "../../internal/surface-rig/reachSurfaceCell";
-import { registerSurfaceVertices as registerSurfaceVerticesImplementation } from "../../internal/surface-rig/registerSurfaceVertices";
-import { rigSurfaceBridge as rigSurfaceBridgeImplementation } from "../../internal/surface-rig/rigSurfaceBridge";
-import { rigSurfaceCoons as rigSurfaceCoonsImplementation } from "../../internal/surface-rig/rigSurfaceCoons";
-import { rigSurfaceCurve as rigSurfaceCurveImplementation } from "../../internal/surface-rig/rigSurfaceCurve";
-import { rigSurfaceNetwork as rigSurfaceNetworkImplementation } from "../../internal/surface-rig/rigSurfaceNetwork";
-import { sampleSurfaceNetwork as sampleSurfaceNetworkImplementation } from "../../internal/surface-rig/sampleSurfaceNetwork";
-import { integrateSweepVolume as integrateSweepVolumeImplementation } from "../../internal/sweep-volume/integrateSweepVolume";
-import { measureSweepVolume as measureSweepVolumeImplementation } from "../../internal/sweep-volume/measureSweepVolume";
-import { momentSweepSections as momentSweepSectionsImplementation } from "../../internal/sweep-volume/momentSweepSections";
-import { preserveSweepVolume as preserveSweepVolumeImplementation } from "../../internal/sweep-volume/preserveSweepVolume";
-import { settleSweepVolume as settleSweepVolumeImplementation } from "../../internal/sweep-volume/settleSweepVolume";
-import type { IAutoMovieHoldSurfaceGirths } from "../surface/IAutoMovieHoldSurfaceGirths";
-import type { IAutoMoviePlanSurfaceRigPatches } from "../surface/IAutoMoviePlanSurfaceRigPatches";
-import type { IAutoMoviePlanSurfaceRigPatchesOutput } from "../surface/IAutoMoviePlanSurfaceRigPatchesOutput";
-import type { IAutoMoviePrepareSurfaceConstruction } from "../surface/IAutoMoviePrepareSurfaceConstruction";
-import type { IAutoMovieRigSurfaceBridge } from "../surface/IAutoMovieRigSurfaceBridge";
-import type { IAutoMovieSurfaceLayout } from "../surface/IAutoMovieSurfaceLayout";
-import type { IAutoMovieSurfaceRegistry } from "../surface/IAutoMovieSurfaceRegistry";
-import type { IAutoMovieCompileSweepFeature } from "./IAutoMovieCompileSweepFeature";
-import type { IAutoMovieCompileSweepFeatureOutput } from "./IAutoMovieCompileSweepFeatureOutput";
-import type { IAutoMovieCompileSweepGuideOutput } from "./IAutoMovieCompileSweepGuideOutput";
+import { compileSweepProfile as compileSweepProfileImplementation } from "../../internal/sweep-form/compileSweepProfile";
+import { frameSweepSpine as frameSweepSpineImplementation } from "../../internal/sweep-form/frameSweepSpine";
+import { loadSweepSpine as loadSweepSpineImplementation } from "../../internal/sweep-form/loadSweepSpine";
+import { meshSweep as meshSweepImplementation } from "../../internal/sweep-form/meshSweep";
+import { orientSweep as orientSweepImplementation } from "../../internal/sweep-form/orientSweep";
+import { parameterizeSweepSection as parameterizeSweepSectionImplementation } from "../../internal/sweep-form/parameterizeSweepSection";
+import { pathSweepTransport as pathSweepTransportImplementation } from "../../internal/sweep-form/pathSweepTransport";
+import { sampleSketchSection as sampleSketchSectionImplementation } from "../../internal/sweep-form/sampleSketchSection";
+import { transportSweepSpine as transportSweepSpineImplementation } from "../../internal/sweep-form/transportSweepSpine";
 import type { IAutoMovieOrientSweep } from "./IAutoMovieOrientSweep";
-import type { IAutoMoviePreserveSweepVolume } from "./IAutoMoviePreserveSweepVolume";
-import type { IAutoMovieRigSurfaceCurve } from "./IAutoMovieRigSurfaceCurve";
-import type { IAutoMovieSampleParameterSweep } from "./IAutoMovieSampleParameterSweep";
 import type { IAutoMovieSolveSubdivisionLimit } from "./IAutoMovieSolveSubdivisionLimit";
 import type { IAutoMovieSweepOrientation } from "./IAutoMovieSweepOrientation";
-import type { IAutoMovieSweepRig } from "./IAutoMovieSweepRig";
 import type { IAutoMovieSweepTransport } from "./IAutoMovieSweepTransport";
 
-/** Public operations for Auto Movie Engine Sweep. */
+/** Sections carried along a path, and the limit surface of quad cages. */
 export namespace AutoMovieGeometrySweep {
   /**
-   * Admit a finite sweep displacement feature.
-   *
-   * Require positive width, at least two points, in-domain points and one
-   * value mode. Refusal names the indexed feature.
-   *
-   * @param f The feature, only read
-   * @param index Its index for diagnostics
-   * @throws Error for a non-positive width or radius, fewer than two points or
-   *   out-of-domain points
-   */
-  export function checkSweepFeature(
-    f: IAutoMovieSweep.IFeature,
-    index: number,
-  ): void {
-    return checkSweepFeatureImplementation(f, index);
-  }
-
-  /**
-   * Compile a guide's wrapped angle and positive radius profile.
-   *
-   * An invalid profile or radius query throws.
-   *
-   * @param guide Authored guide, read without mutation
-   * @param index Its index for refusal diagnostics
-   * @returns A wrapped angle and compiled positive radius query
-   * @throws Error for an invalid profile or profile query
-   */
-  export function compileSweepGuide(
-    guide: IAutoMovieSweep.IGuide,
-    index: number,
-  ): IAutoMovieCompileSweepGuideOutput {
-    return compileSweepGuideImplementation(guide, index);
-  }
-
-  /**
-   * Compile a positive radius or scale over the full spine.
+   * Compile a positive scale over the full spine.
    *
    * Require positive values on increasing knots spanning `0` to `1`. Between two
    * knots the curve stays between their values.
    *
    * @param entries Positive values on increasing knots from u 0 to 1
-   * @param what The owning guide or scale's diagnostic name
+   * @param what The scale's diagnostic name
    * @returns The compiled profile
    * @throws Error for a profile that does not span the spine or invalid
    *   knot/value data
@@ -154,233 +51,6 @@ export namespace AutoMovieGeometrySweep {
     what: string,
   ): (u: number) => number {
     return compileSweepProfileImplementation(entries, what);
-  }
-
-  /**
-   * Lay out the sweep rig's sweep, transition, Coons and bridge blocks.
-   *
-   * Preserve vertex registration order and cell reaches. Bind bridge probes
-   * after cell resolution and before sealing. Invalid or overlapping patches,
-   * duplicate names and incompatible sides or loops throw.
-   *
-   * @param props Network, registry and the rig's shared edge/sweep evaluators
-   * @returns The checked patch layout and the blend-control vertex indices
-   * @throws Error for duplicate names, invalid patch ranges or counts,
-   *   incompatible sides or loops, or overlapping patches
-   */
-  export function planSurfaceRigPatches(
-    props: IAutoMoviePlanSurfaceRigPatches.IProps,
-  ): IAutoMoviePlanSurfaceRigPatchesOutput {
-    return planSurfaceRigPatchesImplementation(props);
-  }
-
-  /**
-   * Register observation writers and read them after the final rest solve.
-   *
-   * Observations preserve cage topology and sampling cells. Curves use the
-   * patch-boundary rig, and features use the compiled domain path. The reader
-   * yields owned polylines once. Invalid segment counts and refused sweeps or
-   * curves throw.
-   *
-   * @param props Network, shared rig lookups and optional segment counts
-   * @returns A one-use reader producing caller-owned rest polylines; subsequent
-   *   reads and requests without counts return an empty array
-   * @throws Error for missing, invalid or unknown counts or any sweep/curve
-   *   refusal
-   */
-  export function prepareSurfaceConstruction(
-    props: IAutoMoviePrepareSurfaceConstruction.IProps,
-  ): () => IAutoMovieSurfaceConstruction[] {
-    return prepareSurfaceConstructionImplementation(props);
-  }
-
-  /**
-   * Bind an in-place scale writer to a sealed sweep rig.
-   *
-   * Update shared orientation before writing scales. Settle to the authored
-   * rest volume using prepared section moments. Apply the network's girth
-   * corrections afterward.
-   *
-   * @param props.surface The immutable compiled authored sweep, metre units
-   * @param props.orientation Current shared pose frames, updated before this
-   *   writer
-   * @param props.joints Which authored station indices are joints
-   * @param props.scaleU Sealed registered scale parameters along u
-   * @param props.girth Shared radial correction factors, refreshed in place by
-   *   the owning rig
-   * @param props.scales Receives the final scale per registered slot
-   * @param props.deviation Largest share of the rest volume by which the settled
-   *   one may differ from it
-   * @returns A pose writer that updates the supplied scale buffer in place and
-   *   returns the volume reached over the volume at rest: exactly 1 where it is
-   *   kept, else that of the nearest scale
-   */
-  export function preserveSweepVolume(
-    props: IAutoMoviePreserveSweepVolume.IProps,
-  ): () => number {
-    return preserveSweepVolumeImplementation(props);
-  }
-
-  /**
-   * Read a sample's neighbouring cell reaches on one axis.
-   *
-   * An absent reach is infinite. Negative steps reverse below and above.
-   *
-   * @param step Signed spacing between adjacent samples
-   * @param first Whether this is the first sample
-   * @param last Whether this is the last sample
-   * @returns Below and above spacing; negative steps reverse the end roles
-   */
-  export function reachSurfaceCell(
-    step: number,
-    first: boolean,
-    last: boolean,
-  ): [number, number] {
-    return reachSurfaceCellImplementation(step, first, last);
-  }
-
-  /**
-   * Bind a fixed-cell writer for parameter-corresponding sweep sections.
-   *
-   * Average signed coordinates before world placement, applying the scale
-   * inside the axial average. Coordinates are in model metres. Rejection of
-   * invalid or unrepresentable reaches, weights or coordinates leaves the
-   * output untouched.
-   *
-   * @param props The compiled unscaled surface, fixed footprint and live rig
-   *   views
-   * @returns The allocation-free writer in model metres
-   * @throws Error for invalid or unrepresentable cell reaches/weights, scale
-   *   products, signed means or world coordinates; write failures preserve the
-   *   output buffer.
-   */
-  export function sampleParameterSweep(
-    props: IAutoMovieSampleParameterSweep.IProps,
-  ): (out: Float64Array, offset: number) => void {
-    return sampleParameterSweepImplementation(props);
-  }
-
-  /**
-   * Sample a surface network's rest control cage at one tier.
-   *
-   * Limit fitting defaults to enabled. Apply {@link rigSurfaceNetwork}'s
-   * topology and refusals. For repeated posing, prepare the rig once.
-   *
-   * @param props.network The network, only read.
-   * @param props.tier The tier to sample.
-   * @param props.deviation Largest distance of the cage's faces from the
-   *   surface in metres; omitted, the tier's own counts decide.
-   * @param props.fit Whether to fit controls to the limit surface; omitted,
-   *   true.
-   * @returns The cage, its targets, coordinates, patch grids and rings.
-   * @throws Error as `rigSurfaceNetwork` documents.
-   */
-  export function sampleSurfaceNetwork(
-    props: IAutoMovieSampleSurfaceNetwork.IProps,
-  ): IAutoMovieSurfaceCage {
-    return sampleSurfaceNetworkImplementation(props);
-  }
-
-  /**
-   * Sample positive radii in metres at evenly spaced polar angles.
-   *
-   * Start at section +X and advance counterclockwise. Require at least three
-   * samples, and a section that winds counterclockwise around its origin. The
-   * finite star-shape check can miss changes between probes.
-   *
-   * @param props.section The section, only read.
-   * @param props.count Number of angles, an integer of at least 3.
-   * @returns Radii in metres, one per angle, all positive.
-   * @throws Error when the count is not an integer of at least 3, the section's
-   *   numbers are out of range, or the curve passes through its origin, winds
-   *   clockwise or is not star-shaped about it.
-   */
-  export function sampleSweepSection(
-    props: IAutoMovieSampleSweepSection.IProps,
-  ): number[] {
-    return sampleSweepSectionImplementation(props);
-  }
-
-  /**
-   * Sample one mixed-degree sketch section at a loop parameter.
-   *
-   * Parameters wrap modulo one turn. The result holds the section point,
-   * exact derivative with respect to the loop parameter, and the start-knot
-   * sharpness of the containing segment. Positions and derivatives are metres
-   * and metres per turn.
-   *
-   * @param section Sketch section, only read.
-   * @param at Loop parameter in turns; finite and wrapped modulo one.
-   * @returns Point, derivative and sharpness.
-   * @throws Error when the loop is not closed, a weight is not positive, a
-   *   segment is degenerate or the parameter is not finite.
-   */
-  export function sampleSketchSection(
-    section: IAutoMovieSweepSectionSketch,
-    at: number,
-  ): IAutoMovieSweepSectionSketch.ISample {
-    return sampleSketchSectionImplementation(section, at);
-  }
-
-  /**
-   * Prepare rest-to-pose motion buffers.
-   *
-   * Before the first update and after reset, copy points and directions
-   * without changing their bits.
-   *
-   * @param rest Bones at rest, from `resolvePose` of an empty pose; only read.
-   * @returns The buffer, every motion the identity until updated.
-   */
-  export function bufferBones(
-    rest: readonly IAutoMovieResolvedBone[],
-  ): IAutoMovieBoneBuffer {
-    return bufferBonesImplementation(rest);
-  }
-
-  /**
-   * Compile an evaluable sweep in metres.
-   *
-   * Direction correspondence is the default. Guides use Gordon's 1969
-   * interpolation and override stations where they disagree. Features apply
-   * before the scale profile. Parameter correspondence preserves loops.
-   *
-   * The spine supplies the section frame, with station rotations interpolated
-   * and held beyond their knots. The surface retains the authored sweep.
-   * Rejected features, profiles, station data and nonpositive or nonfinite
-   * queries throw.
-   *
-   * @param sweep The sweep, only read and retained by the returned surface.
-   * @returns The compiled surface.
-   * @throws Error when the spine is refused by `frameSweepSpine`, a section by
-   *   `sampleSweepSection`, a station, guide or feature is out of range or
-   *   unordered, or two guides share a direction; and, when a row is first
-   *   evaluated, when a profile, guide, feature or scale query is non-positive
-   *   or not finite.
-   */
-  export function compileSweep(sweep: IAutoMovieSweep): IAutoMovieSweepSurface {
-    return compileSweepImplementation(sweep);
-  }
-
-  /**
-   * Compile a sweep feature's smooth path and radial displacement.
-   *
-   * Use the centripetal Catmull-Rom curve of Yuksel, Schaefer and Keyser
-   * (2011). The domain distance uses spine length and pre-feature radius in
-   * metres. The local search can miss the nearest point. The band vanishes
-   * with continuous curvature at its width.
-   *
-   * @param feature The feature, validated, only read.
-   * @param scale The spine's length and the sweep's mean radius, metres, which
-   *   set the knot spacing.
-   * @returns The shared path in domain coordinates and the displacement at
-   *   `u` and `angle`, given the local radius, spine length and pre-feature
-   *   radius.
-   */
-  export function compileSweepFeature(
-    feature: IAutoMovieSweep.IFeature,
-    scale: IAutoMovieCompileSweepFeature.IScale,
-  ): IAutoMovieCompileSweepFeatureOutput {
-    return compileSweepFeatureImplementation(feature, scale);
   }
 
   /**
@@ -430,57 +100,6 @@ export namespace AutoMovieGeometrySweep {
   }
 
   /**
-   * Solve radial factors for declared Catmull-Clark limit perimeters.
-   *
-   * Require each girth ring to run once around one sweep at a unique station,
-   * with regular incident rows and a positive finite perimeter. Use Broyden's
-   * joint solve with a `1e-9` tolerance. A ring that cannot hold a perimeter keeps
-   * that of its sweep, and a solve that does not converge keeps its nearest
-   * factors; both are named.
-   *
-   * @param props.network The network, only read.
-   * @param props.rings Each ring's vertices in loop order, from the sampler.
-   * @param props.faces The cage's quads, only read.
-   * @param props.vertices Number of cage vertices.
-   * @param props.sweepRig The rig of a sweep by name, sealed.
-   * @param props.rest Evaluates the network at rest and writes the fitted
-   *   control positions into `positions`.
-   * @param props.positions Receives the rest control positions, `3 * vertices`
-   *   numbers.
-   * @returns One finding for each ring without its declared perimeter: a
-   *   perimeter that is not positive, a ring that does not run once round one
-   *   sweep at one `u`, a vertex on or beside it that is not a regular interior
-   *   vertex, a second perimeter at one `u` of a sweep, or a solve that ended
-   *   before it was reached.
-   */
-  export function holdSurfaceGirths(
-    props: IAutoMovieHoldSurfaceGirths.IProps,
-  ): IAutoMovieGeometryError[] {
-    return holdSurfaceGirthsImplementation(props);
-  }
-
-  /**
-   * Integrate cubic metres from section moments, scales and frames.
-   *
-   * Use three moments and one midpoint scale per step, and twelve frame
-   * components per half step including both endpoints. Self-intersections
-   * count overlapping volume more than once.
-   *
-   * @param moments Area, `M_x`, `M_y` per step, `3 n` numbers; only read.
-   * @param scales Scale at each step's midpoint, `n` numbers; only read.
-   * @param frames Frames at `u = j / (2 n)` for `j` from 0 to `2 n`, twelve
-   *   numbers each as `IAutoMovieSweepTransport.frame` writes them; only read.
-   * @returns Cubic metres.
-   */
-  export function integrateSweepVolume(
-    moments: Float64Array,
-    scales: Float64Array,
-    frames: Float64Array,
-  ): number {
-    return integrateSweepVolumeImplementation(moments, scales, frames);
-  }
-
-  /**
    * Build a shape-preserving cubic interpolant using Fritsch and Carlson
    * (1980).
    *
@@ -504,49 +123,6 @@ export namespace AutoMovieGeometrySweep {
   }
 
   /**
-   * Write regular or explicit quad cage patches.
-   *
-   * Preserve order, weld wrapped geometry and keep separate seam UV slots.
-   * Validate the entire patch and directed UV endpoints before appending
-   * buffers.
-   */
-  export function layoutSurfacePatches(
-    network: IAutoMovieSurfaceNetwork,
-  ): IAutoMovieSurfaceLayout {
-    return layoutSurfacePatchesImplementation(network);
-  }
-
-  /**
-   * Lay out a quad band between two sweep resolutions.
-   *
-   * Use positive integer dimensions and at most a two-to-one column ratio.
-   * Unequal counts must differ by an even number. Quads use counterclockwise
-   * patch coordinates from the `t = 0` ring to `t = 1`.
-   *
-   * @param start Columns at `t` 0, a positive integer.
-   * @param end Columns at `t` 1, a positive integer.
-   * @param rows Rows across the band, a positive integer.
-   * @returns Quads as four corners in patch coordinates, counterclockwise with
-   *   `s` right and `t` up.
-   * @throws Error when a count is not a positive integer, the column counts
-   *   differ by an odd number, or the finer is more than twice the coarser.
-   */
-  export function layoutSurfaceTransition(
-    start: number,
-    end: number,
-    rows: number,
-  ): Array<
-    [
-      Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
-      Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
-      Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
-      Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
-    ]
-  > {
-    return layoutSurfaceTransitionImplementation(start, end, rows);
-  }
-
-  /**
    * Prepare a spine transport from the authored path.
    *
    * The frame table is optional. Findings locate their cause on the authored spine, as
@@ -564,140 +140,34 @@ export namespace AutoMovieGeometrySweep {
   }
 
   /**
-   * Resolve a normalized patch coordinate to its cage face.
-   *
-   * Regular grids select a row-major slot. A transition uses the first
-   * admissible bilinear inverse in patch order. Singular or folded faces do
-   * not supply an address.
-   */
-  export function locateSurfaceCoordinate(
-    props: IAutoMovieLocateSurfaceCoordinate.IProps,
-  ): IAutoMovieSubdivisionParameter {
-    return locateSurfaceCoordinateImplementation(props);
-  }
-
-  /**
-   * Resolve incident-face addresses to stable network coordinates.
-   *
-   * The network and cage must list the same patches in order. Require finite
-   * corners from one patch per quad. Keep vertex order, with an empty result
-   * for empty input.
-   */
-  export function locateSurfaceVertices(
-    props: IAutoMovieLocateSurfaceVertices.IProps,
-  ): IAutoMovieSurfaceLocation[] {
-    return locateSurfaceVerticesImplementation(props);
-  }
-
-  /**
-   * Locate a point relative to a direction-correspondence sweep.
-   *
-   * Return the spine parameter, polar turn and signed radial offset in metres.
-   * Every section plane through the point that is at least `separation` from the
-   * next along the spine is found, and the one nearest the surface answers. The
-   * nearer end plane answers for a point no plane holds. Parameter
-   * correspondence throws.
-   *
-   * @param props.surface The compiled sweep, only read.
-   * @param props.separation Distance along the spine that tells two section
-   *   planes apart, metres.
-   * @param props.point The point, metres.
-   * @returns `u`, the spine parameter of the section plane holding the point, 0
-   *   to 1; `v`, the point's polar direction in that plane, a turn from 0 to 1;
-   *   and `offset`, its distance outside the surface along that direction in
-   *   metres, negative inside.
-   * @throws Error when correspondence is parameter.
-   */
-  export function locateSweepPoint(
-    props: IAutoMovieLocateSweepPoint.IProps,
-  ): IAutoMovieLocateSweepPoint.IResult {
-    return locateSweepPointImplementation(props);
-  }
-
-  /**
-   * Transfer a quad-local address between tiers of one network.
-   *
-   * Use the shared patch list and bilinear patch coordinates. Reject
-   * out-of-range faces, coordinates outside `[0, 1]`, or incompatible tiers.
-   *
-   * @param props.from The tier the point is bound to, only read.
-   * @param props.to The tier to carry it to, only read.
-   * @param props.at The point on `from`: a face index and quad-local
-   *   coordinates in 0 to 1.
-   * @returns The point on `to`, and its surface coordinate.
-   * @throws Error when the face is out of range, the local coordinates leave 0
-   *   to 1, or the two cages have different patch lists.
-   */
-  export function mapSurfaceTier(
-    props: IAutoMovieMapSurfaceTier.IProps,
-  ): IAutoMovieMapSurfaceTier.IResult {
-    return mapSurfaceTierImplementation(props);
-  }
-
-  /**
-   * Measure sweep volume in cubic metres between end sections.
-   *
-   * Extend Hyun et al. (2005), Section 3.1, with section first moments for
-   * off-centre profiles. Self-intersections count overlapping volume more than
-   * once. The grid is doubled until that moves the volume by no more than the
-   * permitted share of it.
-   *
-   * @param surface A compiled sweep, only read.
-   * @param deviation Permitted share of the volume, above 0.
-   * @returns Cubic metres, and how far a grid half as fine is from them.
-   * @throws RangeError when the deviation is not above 0.
-   */
-  export function measureSweepVolume(
-    surface: IAutoMovieSweepSurface,
-    deviation: number,
-  ): IAutoMovieSweepVolume {
-    return measureSweepVolumeImplementation(surface, deviation);
-  }
-
-  /**
    * Triangulate a sweep with normals and metric UVs.
    *
-   * Rows default to spine-point chord shares. Parameter-corresponding polygons
-   * retain their corners, and every other loop takes `columns`. Caps and flat
-   * shading are enabled by default.
+   * Each loop is carried from station to station point by point, holes included. The
+   * rows and the points of a curved loop are the fewest that keep the drawn walls within
+   * the deviation, unless they are stated. A polygon keeps its corners.
    *
-   * The author controls self-intersection.
+   * A bend tighter than the section on its inner side folds the walls. The mesh is then
+   * the value of a failure that names the place and the largest share of the section
+   * that fits there.
    *
    * @param props.sweep The sweep, only read.
+   * @param props.deviation Largest distance of the drawn walls from the form in metres;
+   *   omitted, the one that a picture shows nothing of.
    * @param props.rows Spine parameters of the rings, at least two, strictly
-   *   increasing from 0 to 1; omitted, the spine points' chord-length shares.
-   * @param props.columns Points per loop for a section that is not a polygon
-   *   under parameter correspondence, at least 3; such a section is refused
-   *   without it.
+   *   increasing from 0 to 1; omitted, as the deviation asks.
+   * @param props.columns Points per loop for a section that is not a polygon, at least
+   *   3; omitted, as the deviation asks.
    * @param props.caps Whether to close both ends; omitted, true.
    * @param props.shading `flat` or `smooth`; omitted, `flat`.
-   * @returns A new mesh with normals and metric UVs, or what the spine, a station, a
-   *   guide, the scale, a feature or a row lacks.
+   * @param props.joints Weights of the joints along the spine, which give the mesh its
+   *   skin; omitted, it has none.
+   * @returns A new mesh with normals and metric UVs, or what the spine, a station, the
+   *   scale or a row lacks.
    */
   export function meshSweep(
     props: IAutoMovieMeshSweep.IProps,
-  ): IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, null> {
+  ): IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, IAutoMovieMesh | null> {
     return meshSweepImplementation(props);
-  }
-
-  /**
-   * Prepare unscaled section areas and first moments.
-   *
-   * Read the midpoint of each axial step. Each row gives area in square metres
-   * and moments in cubic metres. A sweep by parameter is less its holes.
-   *
-   * @param surface A compiled sweep, only read.
-   * @param steps Sections along the sweep.
-   * @param directions Readings round each section.
-   * @returns Area, `M_x` and `M_y` per step, `3 * steps` numbers in square and
-   *   cubic metres.
-   */
-  export function momentSweepSections(
-    surface: IAutoMovieSweepSurface,
-    steps: number,
-    directions: number,
-  ): Float64Array {
-    return momentSweepSectionsImplementation(surface, steps, directions);
   }
 
   /**
@@ -706,7 +176,7 @@ export namespace AutoMovieGeometrySweep {
    * Use the transported frame or the fixed start basis. Added turns
    * interpolate as in Hyun et al. (2005) and hold beyond the end stations.
    *
-   * @param props.transport The spine's transport, with frames; only read.
+   * @param props.transport What gives the spine's frames; only read.
    * @param props.knots The stations' `at`, strictly increasing; only read.
    * @param props.fixed Whether the carried frame keeps the first frame's axes.
    * @returns The orientation, every station without a rotation until written.
@@ -721,8 +191,8 @@ export namespace AutoMovieGeometrySweep {
    * Parameterize a retained section curve on the wrapped interval `[0, 1)`.
    *
    * Each segment occupies an equal parameter span. Use the uniform cubic basis
-   * of Piegl and Tiller (1997) for B-splines. Reject radial sections, invalid
-   * half-axes or exponents, and invalid point counts.
+   * of Piegl and Tiller (1997) for B-splines. Reject invalid half-axes or
+   * exponents, and invalid point counts.
    *
    * @param section The section, only read and retained by the returned closure.
    * @returns The point at a parameter, and the number of segments.
@@ -732,7 +202,7 @@ export namespace AutoMovieGeometrySweep {
    *   three.
    */
   export function parameterizeSweepSection(
-    section: Exclude<IAutoMovieSweepSection, IAutoMovieSweepSectionRadial>,
+    section: IAutoMovieSweepSection,
   ): IAutoMovieParameterizeSweepSection.IResult {
     return parameterizeSweepSectionImplementation(section);
   }
@@ -753,235 +223,24 @@ export namespace AutoMovieGeometrySweep {
   }
 
   /**
-   * Pose bound sweeps and move free geometry with its assigned bones.
+   * Sample one mixed-degree sketch section at a loop parameter.
    *
-   * Keep topology, names and tier counts. Unbound geometry stays at rest.
-   * The volume is kept where a deviation is stated. A sweep whose joints cannot keep its
-   * volume takes the nearest one and is an error beside the network. Unknown
-   * bindings or rejected sweeps throw.
+   * Parameters wrap modulo one turn. The result holds the section point,
+   * exact derivative with respect to the loop parameter, and the start-knot
+   * sharpness of the containing segment. Positions and derivatives are metres
+   * and metres per turn.
    *
-   * @param props.network The rest network, only read.
-   * @param props.bindings Bones by name for its sweeps, free nodes, curves and
-   *   rings; omitted entries stay at rest.
-   * @param props.rest Bones at rest.
-   * @param props.posed The same bones posed.
-   * @param props.volumeDeviation Passed to every sweep's posing; omitted, the
-   *   volume is free.
-   * @returns The posed network, a new record, a failure when a volume is missed.
-   * @throws Error when a binding names an unknown sweep, node, curve or ring,
-   *   or a sweep's posing refuses.
+   * @param section Sketch section, only read.
+   * @param at Loop parameter in turns; finite and wrapped modulo one.
+   * @returns Point, derivative and sharpness.
+   * @throws Error when the loop is not closed, a weight is not positive, a
+   *   segment is degenerate or the parameter is not finite.
    */
-  export function poseSurfaceNetwork(
-    props: IAutoMoviePoseSurfaceNetwork.IProps,
-  ): IAutoMovieResult<IAutoMovieSurfaceNetwork, IAutoMovieGeometryError> {
-    return poseSurfaceNetworkImplementation(props);
-  }
-
-  /**
-   * Pose a sweep's spine and section frames with their assigned bones.
-   *
-   * Use the sweep deformation of Hyun et al. (2005). A station of several
-   * joints takes the rotation that their shares weigh. Optional volume preservation adjusts joint scales
-   * after features. Where no scale keeps the volume, the sweep has the nearest one
-   * and the miss is an error beside it. Source sections are shared.
-   *
-   * Missing bones throw. Mismatched bindings and uncompilable sweeps are
-   * returned as errors beside the posed sweep, with unbound stations keeping
-   * the rotation of the last station that has a frame.
-   *
-   * @param props.sweep The rest sweep, only read.
-   * @param props.binding Bones of its spine points and stations.
-   * @param props.rest Bones at rest.
-   * @param props.posed The same bones posed.
-   * @param props.volumeDeviation Largest share of the rest volume by which the
-   *   posed one may differ after joint sections are rescaled; omitted, the volume
-   *   is free.
-   * @returns The posed sweep, a new record sharing the rest sweep's sections, a
-   *   failure when a binding, sweep compilation or volume fails.
-   * @throws Error when a bone is missing.
-   */
-  export function poseSweep(
-    props: IAutoMoviePoseSweep.IProps,
-  ): IAutoMovieResult<IAutoMovieSweep, IAutoMovieGeometryError> {
-    return poseSweepImplementation(props);
-  }
-
-  /**
-   * Register one writer slot per surface identity.
-   *
-   * Keep the finest reach on each sampled side and bind dependent writers at
-   * finalization. Preserve registration order. Registration or binding after
-   * finalization and repeat finalization throw.
-   *
-   * @param sweepRig The rig of a sweep by name.
-   * @returns The empty registry.
-   */
-  export function registerSurfaceVertices(
-    sweepRig: (name: string) => IAutoMovieSweepRig,
-  ): IAutoMovieSurfaceRegistry {
-    return registerSurfaceVerticesImplementation(sweepRig);
-  }
-
-  /**
-   * Bind an in-place cubic-Hermite bridge interior writer.
-   *
-   * Join corresponding loop points and scale tangent length by tension times
-   * chord. Read loop vertices from the same buffer the writer fills.
-   *
-   * @param props.from The first loop's points, in order; their `sweep` and
-   *   `curve` decide directions.
-   * @param props.to The second loop's points, the same count.
-   * @param props.fromIndex Vertex index of each first-loop point.
-   * @param props.toIndex Vertex index of each second-loop point.
-   * @param props.fromRule The first loop's tangent rule.
-   * @param props.toRule The second loop's tangent rule.
-   * @param props.probes Probe slot of each sweep point of both loops, first
-   *   loop then second, -1 for a curve point.
-   * @param props.rows Faces along each column.
-   * @param props.tension Tangent length over chord length.
-   * @param props.interior Vertex index of row `j` of column `k` at
-   *   `k * (rows - 1) + j - 1`.
-   * @returns The writer, which reads the loops' vertices and writes the
-   *   interior into the same buffer.
-   */
-  export function rigSurfaceBridge(
-    props: IAutoMovieRigSurfaceBridge.IProps,
-  ): (targets: Float64Array) => void {
-    return rigSurfaceBridgeImplementation(props);
-  }
-
-  /**
-   * Bind an in-place Coons interior writer from four patch sides.
-   *
-   * Use row-major grid addresses and the blend of Coons (1967). Read
-   * boundaries from the same buffer the writer fills.
-   *
-   * @param grid Vertex indices by row `j` from 0 to `rows` and column `i` from
-   *   0 to `columns`, boundary and interior; only read.
-   * @returns The writer, which reads the boundary vertices and writes the
-   *   interior into the same buffer.
-   */
-  export function rigSurfaceCoons(
-    grid: number[][],
-  ): (targets: Float64Array) => void {
-    return rigSurfaceCoonsImplementation(grid);
-  }
-
-  /**
-   * Compile a network curve for per-pose evaluation.
-   *
-   * At sweep endpoints use the local tangent plane. Bound through points and
-   * direction references follow their bone. Refuse a normal approach or
-   * spine whose points all lie in one place during update.
-   *
-   * @param props.name The curve's name, for diagnostics.
-   * @param props.curve The curve, only read.
-   * @param props.from The start node.
-   * @param props.to The end node.
-   * @param props.bone Bone index of the through points, normal and direction,
-   *   or -1 for none.
-   * @param props.bones The rig's bone motions, or null for a rig without bones.
-   * @returns The curve's rig.
-   * @throws Error from `update` when the curve meets a sweep along its normal
-   *   or the spline is refused by `transportSweepSpine`.
-   */
-  export function rigSurfaceCurve(
-    props: IAutoMovieRigSurfaceCurve.IProps,
-  ): IAutoMovieSurfaceCurveRig {
-    return rigSurfaceCurveImplementation(props);
-  }
-
-  /**
-   * Compile a tier's rest cage and fixed topology for repeated posing.
-   *
-   * Weld by stable identity and use each corner's finest incident cell reach.
-   * Fit limit targets by default while retaining pins and blend controls.
-   * Bindings require rest bones. Observation-only samples leave the cage
-   * unchanged.
-   *
-   * A fit, a girth, a deviation or a posed volume that is not reached is named in
-   * the findings of the cage or of the rig beside the nearest one. Reject unknown
-   * or repeated names, invalid counts, incompatible or overlapping patches and
-   * unresolved bindings.
-   *
-   * @param props.network The network, only read; its sweeps are retained
-   *   through their rigs.
-   * @param props.tier The tier to sample.
-   * @param props.deviation Largest distance of the cage's faces from the
-   *   surface in metres; omitted, the tier's own counts decide.
-   * @param props.fit Whether to fit controls to the limit surface; omitted,
-   *   true.
-   * @param props.bindings Bones by name for sweeps, free nodes, curves and
-   *   rings; omitted, none.
-   * @param props.rest Bones at rest, required with bindings.
-   * @param props.construction Optional rest construction sample counts;
-   *   inspection uses raw sweep observation writers and the actual regenerated
-   *   network curves after the girth solve; these are separate evaluation
-   *   stages.
-   * @param props.volumeDeviation Largest share of the rest volume by which bound
-   *   sweeps may differ from it when joint stations are rescaled; omitted, the
-   *   volume is free.
-   * @returns The rig.
-   * @throws Error when a name is unknown or repeated, a binding names nothing
-   *   in the network or comes without rest bones, a count is not a positive
-   *   integer, a curve meets a sweep along its normal, a patch's opposite sides
-   *   differ in count or its sides do not close, a bridge's loops differ in
-   *   count or name points no patch made, a ring's positions do not match its
-   *   loop, or patches overlap.
-   */
-  export function rigSurfaceNetwork(
-    props: IAutoMovieRigSurfaceNetwork.IProps,
-  ): IAutoMovieSurfaceRig {
-    return rigSurfaceNetworkImplementation(props);
-  }
-
-  /**
-   * Prepare a sweep rig open for sample registration.
-   *
-   * Bind shapes before sealing and update posed frames in place. Cartesian
-   * cells average signed coordinates. Apply girth after optional volume
-   * settlement. Unrepresentable updates or samples throw without publishing
-   * invalid values.
-   *
-   * Invalid sweeps or bindings, negative probe reaches and registration after
-   * sealing throw.
-   *
-   * @param props.sweep The sweep, only read and retained through its compiled
-   *   surface.
-   * @param props.binding Bone indices of its spine points and stations, as
-   *   `IAutoMovieSweepBinding` names them; omitted, the sweep stays at rest.
-   * @param props.volumeDeviation Largest share of the rest volume by which a
-   *   posed one may differ after joint stations are rescaled; omitted, the volume
-   *   is free.
-   * @returns The rig, open for registration.
-   * @throws Error when `compileSweep` refuses the sweep, the binding does not
-   *   align with it, a slot is registered after `seal`, or a probe cell is
-   *   negative; and from `pose` whatever the spine transport refuses.
-   */
-  export function rigSweep(
-    props: IAutoMovieRigSweep.IProps,
-  ): IAutoMovieSweepRig {
-    return rigSweepImplementation(props);
-  }
-
-  /**
-   * Estimate the scale that brings a posed sweep to its rest volume.
-   *
-   * Use the secant adjustment of Hyun et al. (2005), Section 4.4, while each step
-   * halves the miss, then a bracketed search. Where no factor reaches the volume,
-   * the nearest is an error's value.
-   *
-   * @param target The rest volume, cubic metres.
-   * @param volume The posed volume at a joint factor.
-   * @param deviation Permitted share of the rest volume.
-   * @returns The last factor tried.
-   */
-  export function settleSweepVolume(
-    target: number,
-    volume: (factor: number) => number,
-    deviation: number,
-  ): IAutoMovieResult<number, IAutoMovieGeometryError> {
-    return settleSweepVolumeImplementation(target, volume, deviation);
+  export function sampleSketchSection(
+    section: IAutoMovieSweepSectionSketch,
+    at: number,
+  ): IAutoMovieSweepSectionSketch.ISample {
+    return sampleSketchSectionImplementation(section, at);
   }
 
   /**

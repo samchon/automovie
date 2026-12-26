@@ -29,6 +29,78 @@ test("closes the two ends around an open through hole in a rotated section plane
   assert.ok(Math.abs(Math.min(...xs) - 1) <= 1e-12 && Math.abs(Math.max(...xs) - 3) <= 1e-12);
 });
 
+test("a meridian that returns to its start is a ring open round the axis", () => {
+  const corners = [[1, 0], [2, 0], [2, 3], [1, 3]].map(([x, y]) => ({ x: x!, y: y! }));
+  const ring = modelDrawingMesh({ type: "revolve", profile: [...corners, corners[0]!] });
+  const topology = inspectMeshTopology(ring);
+  assert.ok(topology.watertight && !topology.degenerate && !topology.nonManifoldEdges);
+  assert.ok(topology.volume < 9 * Math.PI && topology.volume > 8.9 * Math.PI, `${topology.volume}`);
+  const { positions: p } = ring;
+  const radii = Array.from({ length: p.length / 3 }, (_, i) => Math.hypot(p[3 * i]!, p[3 * i + 2]!));
+  assert.ok(radii.every((radius) => radius >= 1 - 1e-12 && radius <= 2 + 1e-12));
+  // Without the return its ends close in discs that meet the axis.
+  const solid = inspectMeshTopology(modelDrawingMesh({ type: "revolve", profile: corners.slice(1, 3) }));
+  assert.ok(Math.abs(3 * solid.volume - 4 * topology.volume) <= 0.02 * solid.volume);
+});
+
+test("a turned solid that covers a part of the circle ends in a flat face at each side", () => {
+  const corners = [[1, 0], [2, 0], [2, 3], [1, 3]].map(([x, y]) => ({ x: x!, y: y! }));
+  for (const [profile, whole] of [
+    [[...corners, corners[0]!], 9 * Math.PI], [corners.slice(1, 3), 12 * Math.PI],
+  ] as const) {
+    const { positions: p, ...mesh } = modelDrawingMesh({ type: "revolve", profile, arc: { from: 0, to: 90 } });
+    const topology = inspectMeshTopology({ positions: p, ...mesh });
+    assert.ok(topology.watertight && !topology.degenerate && !topology.nonManifoldEdges);
+    assert.ok(4 * topology.volume < whole && 4 * topology.volume > 0.98 * whole, `${topology.volume}`);
+    // A quarter from +X toward +Z leaves the other three empty.
+    for (const axis of [0, 2]) {
+      const values = Array.from(p).filter((_, i) => i % 3 === axis);
+      assert.ok(Math.min(...values) >= -1e-12 && Math.abs(Math.max(...values) - 2) <= 1e-12);
+    }
+  }
+});
+
+test("a loop that starts inside the body is a pocket with a floor and one that stands on that floor is its field", () => {
+  // A slab from -1 to 1 with a pocket from 0.5 up, in whose floor stands a field of 0.25.
+  const [slab, pocket, field] = [[1, -1, 1], [0.75, 0.5, 1], [0.5, 0.5, 0.75]].map(([size, from, to], i) => {
+    const { sections, ...rest } = loop(`loop${i}`, size!);
+    return { ...rest, sections: sections.map((section, k) => ({ ...section, station: [from!, to!][k]! })) };
+  });
+  const topology = inspectMeshTopology(modelDrawingMesh({
+    type: "loft", name: "leaf", axis: { type: "level", origin: null },
+    loops: [slab!, { ...pocket!, hole: true }, field!],
+  }));
+  assert.ok(topology.watertight && !topology.degenerate && !topology.nonManifoldEdges);
+  assert.ok(Math.abs(topology.volume - (8 - 1.5 * 1.5 * 0.5 + 0.25)) <= 1e-12, `${topology.volume}`);
+});
+
+test("a group places each body as an anchor does and lets bodies share a face", () => {
+  const post = { type: "bevel", width: 1, height: 2, depth: 1, inset: 0.25 } as const;
+  const single = inspectMeshTopology(modelDrawingMesh(post));
+  const mesh = modelDrawingMesh({ type: "group", bodies: [
+    { form: post },
+    // Turned a quarter about Z, its reach along X points up and its length along -X.
+    { form: post, offset: { x: 3 }, turn: { z: 90 }, reach: { x: 5, y: 1 } },
+    { form: { type: "group", bodies: [{ form: post, offset: { x: 1 } }] } },
+  ] });
+  const bounds = (from: number, to: number): number[] => {
+    const points = Array.from(mesh.positions).slice(from * mesh.positions.length, to * mesh.positions.length);
+    return [0, 1, 2].flatMap((axis) => {
+      const values = points.filter((_, i) => i % 3 === axis);
+      return [Math.min(...values), Math.max(...values)];
+    });
+  };
+  for (const [at, expected] of [
+    [0, [-0.5, 0.5, -1, 1, -0.5, 0.5]], [1, [1, 3, 4.5, 5.5, -0.5, 0.5]], [2, [0.5, 1.5, -1, 1, -0.5, 0.5]],
+  ] as const)
+    for (const [i, value] of bounds(at / 3, (at + 1) / 3).entries())
+      assert.ok(Math.abs(value - expected[i]!) <= 1e-12, `body ${at}: ${value} for ${expected[i]}`);
+  const { degenerate, volume } = inspectMeshTopology(mesh);
+  assert.ok(!degenerate && Math.abs(volume - 3 * single.volume) <= 1e-12);
+  assert.throws(() => modelDrawingMesh({ type: "group", bodies: [] }), /body/);
+  assert.throws(() => modelDrawingMesh({ type: "group", bodies: [{ form: post }, { form: { ...post, inset: 1 } }] }), /inset/);
+});
+
 test("rejects excessive work before reading outlines or allocating rings", () => {
   let reads: number = 0;
   const view: IAutoMovieConstructionView = {

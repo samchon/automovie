@@ -18,7 +18,7 @@ export function meshPlanting(
   const wood = meshPlantingWood(limbs, plan.parts[0]!);
   if (!wood.success) return wood;
   return {
-    success: true,
+    ...wood,
     value: { plan, meshes: [wood.value, ...kept.map(meshPlantingOrgan)] },
   };
 }

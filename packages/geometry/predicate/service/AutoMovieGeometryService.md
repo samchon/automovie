@@ -362,13 +362,13 @@ Unproven. 1 test file(s) name `serviceNetworkSchematic` (src/service/AutoMovieGe
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `serviceSegmentBounds` holds 66 declarations (785 lines) and was not read in full. The call path reaches `serviceSegmentBounds` (src/service/AutoMovieGeometryService.ts:343), which knows building services: ports, drains, sleeves and wet zones. 5 more declarations on the path carry such knowledge, among them `serviceSegmentBounds`, `serviceSegmentSpanBounds`, `serviceRings`. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Broken. The call closure of `serviceSegmentBounds` holds 66 declarations (785 lines) and was not read in full. The call path reaches `serviceSegmentBounds` (src/service/AutoMovieGeometryService.ts:343), which knows building services: ports, drains, sleeves and wet zones. 5 more declarations on the path carry such knowledge, among them `serviceSegmentBounds`, `serviceSegmentSpanBounds`. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `serviceSegmentBounds` holds 66 declarations (785 lines) and was not read in full. 4 of 66 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.9` (src/internal/service-geometry/serviceRings.ts:83), `1e-12` (src/internal/mesh-topology/weldDistance.ts:15), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5) (65 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+Unproven. The call closure of `serviceSegmentBounds` holds 66 declarations (785 lines) and was not read in full. 4 of 66 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.9` (src/internal/sweep-form/mitreRings.ts:84), `1e-12` (src/internal/mesh-topology/weldDistance.ts:15), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5) (65 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
 
 - satisfied: false
 
@@ -402,13 +402,13 @@ Unproven. 1 test file(s) name `serviceSegmentClashes` (src/service/AutoMovieGeom
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `serviceSegmentSpanBounds` holds 65 declarations (711 lines) and was not read in full. The call path reaches `serviceSegmentSpanBounds` (src/service/AutoMovieGeometryService.ts:367), which knows building services: ports, drains, sleeves and wet zones. 4 more declarations on the path carry such knowledge, among them `serviceSegmentSpanBounds`, `serviceRings`, `enclose`. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+Broken. The call closure of `serviceSegmentSpanBounds` holds 65 declarations (711 lines) and was not read in full. The call path reaches `serviceSegmentSpanBounds` (src/service/AutoMovieGeometryService.ts:367), which knows building services: ports, drains, sleeves and wet zones. 4 more declarations on the path carry such knowledge, among them `serviceSegmentSpanBounds`, `enclose`. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `serviceSegmentSpanBounds` holds 65 declarations (711 lines) and was not read in full. 4 of 65 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.9` (src/internal/service-geometry/serviceRings.ts:83), `1e-12` (src/internal/mesh-topology/weldDistance.ts:15), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5) (65 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+Unproven. The call closure of `serviceSegmentSpanBounds` holds 65 declarations (711 lines) and was not read in full. 4 of 65 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.9` (src/internal/sweep-form/mitreRings.ts:84), `1e-12` (src/internal/mesh-topology/weldDistance.ts:15), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5) (65 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
 
 - satisfied: false
 

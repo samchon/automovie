@@ -6,6 +6,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieModelDrawing,
   IAutoMoviePhysicalHullFaces,
+  IAutoMovieQuaternion,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,16 +16,20 @@ import { CREATE_CONSTRUCTION_PROFILE_GRID_CELLS } from "../construction-profile/
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { revolveProfile } from "../form-geometry/revolveProfile";
 import { buildConvexHull } from "../mesh-building/buildConvexHull";
+import { creaseMesh } from "../mesh-building/creaseMesh";
+import { mergeMeshes } from "../mesh-building/mergeMeshes";
 import { meshOf } from "../mesh-building/meshOf";
 import { normalsOf } from "../mesh-building/normalsOf";
+import { transformMesh } from "../mesh-building/transformMesh";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
-import { SWEEP_GUIDE_DIRECTIONS } from "../mesh-sweep/SWEEP_GUIDE_DIRECTIONS";
-import { chordShares } from "../mesh-sweep/chordShares";
-import { meshSweep } from "../mesh-sweep/meshSweep";
 import { triangulatePlanarGraph } from "../planar-triangulation/triangulatePlanarGraph";
+import { rotateVector, turnXYZ } from "../rotation/quaternion";
 import { validateMesh } from "../shape-validation/validateMesh";
 import { realizeConstruction } from "../solid-construction/realizeConstruction";
+import { meshSweep } from "../sweep-form/meshSweep";
+import { add } from "../vectors/vector3";
 import { FormFailure } from "./FormFailure";
+import { revolveArc } from "./revolveArc";
 import { roundSegments } from "./roundSegments";
 import { truncateHull } from "./truncateHull";
 
@@ -41,6 +46,7 @@ export function modelDrawingMesh(
   form: IAutoMovieModelDrawing.IForm,
   hull?: IAutoMoviePhysicalHullFaces.IHull,
 ): IAutoMovieMesh {
+  if (form.type === "group") return groupedMesh(form);
   try {
     const mesh: IAutoMovieMesh = draw(form, hull);
     const topology = inspectMeshTopology(mesh);
@@ -48,7 +54,8 @@ export function modelDrawingMesh(
       throw new RangeError("A drawing needs nondegenerate manifold triangles.");
     if (topology.watertight ? topology.volume <= 0 : form.type !== "mesh")
       throw new RangeError("A solid drawing needs a closed surface facing outwards.");
-    return mesh;
+    // A stated mesh keeps its normals, and a convex hull has flat faces already.
+    return form.type === "mesh" || form.type === "bevel" || form.type === "truncate" ? mesh : creaseMesh(mesh);
   } catch (error) {
     if (error instanceof RangeError) throw error;
     // Construction admission and mesh readers report structural failures as errors.
@@ -57,8 +64,26 @@ export function modelDrawingMesh(
   }
 }
 
+/** Each body is closed by itself, so bodies that touch or overlap need no common surface. */
+function groupedMesh({ bodies }: IAutoMovieModelDrawing.IGroup): IAutoMovieMesh {
+  if (!bodies.length) throw new RangeError("A group needs a body.");
+  const drawn: Map<IAutoMovieModelDrawing.IForm, IAutoMovieMesh> = new Map();
+  let vertices: number = 0;
+  let indices: number = 0;
+  return mergeMeshes(bodies.map(({ form, offset, turn, reach }: IAutoMovieModelDrawing.IBody): IAutoMovieMesh => {
+    let mesh: IAutoMovieMesh | undefined = drawn.get(form);
+    if (!mesh) drawn.set(form, (mesh = modelDrawingMesh(form)));
+    budget(vertices += mesh.positions.length / 3);
+    budget((indices += mesh.indices?.length ?? 0) / 6);
+    if (!offset && !turn && !reach) return mesh;
+    const rotation: IAutoMovieQuaternion = turnXYZ(turn ?? {});
+    const out: IAutoMovieVector3 = rotateVector(rotation, { x: 0, y: 0, z: 0, ...reach });
+    return transformMesh(mesh, { rotation, translation: add({ x: 0, y: 0, z: 0, ...offset }, out) });
+  }));
+}
+
 function draw(
-  form: IAutoMovieModelDrawing.IForm,
+  form: Exclude<IAutoMovieModelDrawing.IForm, IAutoMovieModelDrawing.IGroup>,
   hull?: IAutoMoviePhysicalHullFaces.IHull,
 ): IAutoMovieMesh {
   switch (form.type) {
@@ -114,46 +139,38 @@ function draw(
       if (form.profile.length < 2) throw new RangeError("A meridian needs two points.");
       let radius: number = 0;
       for (const point of form.profile) radius = Math.max(radius, point.x);
-      const segments: number = roundSegments(radius, 360);
+      const { arc } = form;
+      const segments: number = roundSegments(radius, arc ? arc.to - arc.from : 360);
       budget((form.profile.length + 2) * (segments + 1));
       const profile: IAutoMovieVector2[] = [...form.profile];
       const first = profile[0]!;
       const last = profile.at(-1)!;
-      if (first.x !== 0) profile.unshift({ x: 0, y: first.y });
-      if (last.x !== 0) profile.push({ x: 0, y: last.y });
+      // A meridian that returns to its start bounds a ring, which is open round the axis.
+      const ring: boolean = first.x === last.x && first.y === last.y;
+      if (!ring) {
+        if (first.x !== 0) profile.unshift({ x: 0, y: first.y });
+        if (last.x !== 0) profile.push({ x: 0, y: last.y });
+      }
+      if (arc && arc.to - arc.from < 360)
+        return revolveArc(ring ? profile.slice(1) : profile, { ...arc, segments });
       const result = revolveProfile({ profile, segments }, { vertices: CELLS, indices: 6 * CELLS });
       if (!result.success) throw new FormFailure("model.drawing", result.errors);
       return result.value;
     }
     case "sweep": {
       const { sweep } = form;
-      const first = sweep.stations[0];
-      if (!first) throw new RangeError("A sweep needs at least one station.");
-      // A ring uses the engine's angular grid, with one sample per eight directions.
-      const columns: number = SWEEP_GUIDE_DIRECTIONS / 8;
       const rows: number = sweep.spine.points.length + sweep.stations.length + (sweep.scale?.length ?? 0);
-      budget(rows * columns);
       let width: number = 0;
-      const holes: number = first.holes?.length ?? 0;
-      budget((holes + 1) * sweep.stations.length);
-      let samples: number = 0;
-      for (let i: number = 0; i <= holes; ++i) {
-        const loop = i === 0 ? first.section : first.holes![i - 1]!;
-        if (sweep.correspondence === "parameter" && loop.type === "polygon") {
-          width += loop.points.length;
-          samples += loop.points.length;
-        } else {
-          width += columns;
-          samples += SWEEP_GUIDE_DIRECTIONS;
-        }
+      for (const { section, holes = [] } of sweep.stations) {
+        let own: number = 0;
+        for (const loop of [section, ...holes]) own += loop.type === "polygon" ? loop.points.length : 1;
+        width = Math.max(width, own);
       }
-      budget((rows + 2) * width);
-      budget(samples * sweep.stations.length);
-      const stations: Set<number> = new Set(chordShares(sweep.spine.points));
-      for (const station of sweep.stations) stations.add(station.at);
-      for (const knot of sweep.scale ?? []) stations.add(knot.at);
-      const result = meshSweep({ sweep, columns, rows: [...stations].sort((a, b) => a - b), shading: "smooth" });
+      // The stated rows and corners alone, before any of them is divided.
+      budget(rows * width);
+      const result = meshSweep({ sweep, shading: "smooth" });
       if (!result.success) throw new FormFailure("model.drawing", result.errors);
+      budget(result.value.positions.length / 3);
       return result.value;
     }
     case "mesh": {

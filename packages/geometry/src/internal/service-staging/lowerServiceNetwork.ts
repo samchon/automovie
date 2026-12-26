@@ -10,15 +10,15 @@ import type {
 } from "@automovie/interface";
 
 import { missGeometry } from "../geometry-result/missGeometry";
-import type { ISweepMeshRing } from "../mesh-sweep/ISweepMeshRing";
-import { emitSweepMesh } from "../mesh-sweep/emitSweepMesh";
 import { roundSegments } from "../model-form/roundSegments";
 import { canonicalRegion } from "../planar-region/canonicalRegion";
 import { trianglesOf } from "../planar-region/trianglesOf";
 import { validateWetZones } from "../service-drainage/validateWetZones";
-import type { IServiceRing } from "../service-geometry/IServiceRing";
-import { serviceRings } from "../service-geometry/serviceRings";
 import { validateServiceNetwork } from "../service-network/validateServiceNetwork";
+import type { IMitredRing } from "../sweep-form/IMitredRing";
+import type { ISweepMeshRing } from "../sweep-form/ISweepMeshRing";
+import { emitSweepMesh } from "../sweep-form/emitSweepMesh";
+import { mitreRings } from "../sweep-form/mitreRings";
 import { section } from "./section";
 
 /** Draw the runs of a service network, with what is wrong in it beside them. */
@@ -112,7 +112,7 @@ export function lowerServiceNetwork(
     const region = canonicalRegion(outline, [], "service profile");
     if (!region.success) return null;
     const plan = region.value;
-    const rings: IServiceRing[] = serviceRings(segment.route, plan.points, "radius" in segment ? undefined : segment.profile.up, (
+    const rings: IMitredRing[] = mitreRings(segment.route, plan.points, "radius" in segment ? undefined : segment.profile.up, (
       at,
     ) => {
       const { x, y, z } = segment.route[at]!;

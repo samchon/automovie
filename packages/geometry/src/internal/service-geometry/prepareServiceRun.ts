@@ -11,9 +11,9 @@ import { trianglesOf } from "../planar-region/trianglesOf";
 import { joinConvexPieces } from "../planar-triangulation/joinConvexPieces";
 import type { ISurfaceGapBody } from "../surface-gap/ISurfaceGapBody";
 import { prepareSurfaceGap } from "../surface-gap/prepareSurfaceGap";
-import type { IServiceRing } from "./IServiceRing";
+import type { IMitredRing } from "../sweep-form/IMitredRing";
+import { mitreRings } from "../sweep-form/mitreRings";
 import type { IServiceRun } from "./IServiceRun";
-import { serviceRings } from "./serviceRings";
 
 /** Prepare the solids of a run once for every other thing it is compared with. */
 export function prepareServiceRun(
@@ -29,7 +29,7 @@ export function prepareServiceRun(
     joints = route.map((point) => solid([[point]], segment.radius));
   } else {
     const { outline, up } = segment.profile;
-    const rings: IServiceRing[] = serviceRings(route, outline, up);
+    const rings: IMitredRing[] = mitreRings(route, outline, up);
     const parts: readonly (readonly number[])[] = convexParts(outline);
     for (let i: number = 0; i + 1 < rings.length; ++i)
       spans.push(solid(parts.map((part) => [...pick(rings[i]!, part), ...pick(rings[i + 1]!, part)]), 0));
@@ -59,7 +59,7 @@ export function prepareServiceRun(
   }
 
   function pick(
-    { points }: IServiceRing,
+    { points }: IMitredRing,
     part: readonly number[],
   ): IAutoMovieVector3[] {
     return part.map((index) => points[index]!);

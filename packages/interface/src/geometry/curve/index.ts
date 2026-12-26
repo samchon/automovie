@@ -44,5 +44,3 @@ export type * from "./IAutoMovieRegisteredConicArc";
 export type * from "./IAutoMovieRegisteredPlanarCurvePiece";
 export type * from "./IAutoMovieRegisteredPlanarCurvePieceConic";
 export type * from "./IAutoMovieRegisteredPlanarCurvePiecePolynomial";
-export type * from "./IAutoMovieSurfaceCurveRig";
-export type * from "./IAutoMovieSurfaceNetworkCurveEdge";

@@ -1,0 +1,68 @@
+import type {
+  IAutoMovieParameterizeSweepSection,
+  IAutoMovieSweepSection,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { subtract } from "../vectors/vector3";
+import { angleBetween } from "../vectors/vector3/angleBetween";
+import { measureChordMiss } from "./measureChordMiss";
+
+/** Fewest columns of a curved loop, which turn a circle by 18 degrees. */
+const FEWEST: number = 20;
+
+/** Most columns that a turn alone may ask for, since a true corner never becomes gentle. */
+const TURNING: number = 64;
+
+/** Most columns of a loop. */
+const MOST: number = 512;
+
+/** Most radians between two sides, below the angle from which a drawn edge is sharp. */
+const TURN: number = Math.PI / 9;
+
+/**
+ * Count the points round curved loops that are joined point by point, so that the sides
+ * lie within the deviation of every one of them.
+ *
+ * The count is a multiple of the curves' own spans and of four, which keeps their
+ * joints and their width and height. A side misses its curve by the square of its
+ * length, which leads from one count to the next.
+ */
+export function countSweepColumns(
+  curves: readonly IAutoMovieParameterizeSweepSection.IResult[],
+  deviation: number,
+): number {
+  const spans: number = curves[0]!.segments;
+  const step: number = spans % 4 === 0 ? spans : 4 * spans;
+  const round = (count: number): number => step * Math.ceil(count / step);
+  let count: number = round(FEWEST);
+  while (count < MOST) {
+    const { miss, turn } = readSides(curves, count);
+    const asked: number = miss > deviation ? count * Math.sqrt(miss / deviation)
+      : turn > TURN && count < TURNING ? count + 1 : count;
+    if (asked <= count) break;
+    count = Math.max(count + step, round(Math.min(MOST, asked)));
+  }
+  return count;
+}
+
+function readSides(
+  curves: readonly IAutoMovieParameterizeSweepSection.IResult[],
+  count: number,
+): { readonly miss: number; readonly turn: number } {
+  let miss: number = 0;
+  let turn: number = 0;
+  for (const { point } of curves) {
+    const at = (k: number): IAutoMovieVector3 => {
+      const { x, y }: IAutoMovieSweepSection.IPoint = point(k / count);
+      return { x, y, z: 0 };
+    };
+    const corners: IAutoMovieVector3[] = Array.from({ length: count + 2 }, (_, k) => at(k % count));
+    for (let k: number = 0; k < count; ++k) {
+      const [from, to, beyond] = [corners[k]!, corners[k + 1]!, corners[k + 2]!];
+      miss = Math.max(miss, measureChordMiss(at(k + 0.5), from, to));
+      turn = Math.max(turn, angleBetween(subtract(to, from), subtract(beyond, to)));
+    }
+  }
+  return { miss, turn };
+}

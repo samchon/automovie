@@ -58,6 +58,7 @@ export function meshPlantingWood(
   const uvs: number[] = new Array<number>(2 * count.vertices);
   const indices: number[] = new Array<number>(3 * count.triangles);
   const circles: Map<number, IAutoMovieVector2[]> = new Map();
+  const warnings: IAutoMovieGeometryError[] = [];
   let vertex: number = 0;
   let slot: number = 0;
   for (const limb of limbs) {
@@ -81,17 +82,14 @@ export function meshPlantingWood(
       rows,
       shading: "smooth",
     });
-    if (!swept.success)
-      return {
-        ...swept,
-        errors: swept.errors.map((
-          error: IAutoMovieGeometryError,
-        ): IAutoMovieGeometryError => ({
-          ...error,
-          reason: `limb "${limb.branches[0]!.id}": ${error.reason}`,
-          path: "$input.plant.branches",
-        })),
-      };
+    const findings: IAutoMovieGeometryError[] = (swept.success ? [] : swept.errors).map((error) => ({
+      ...error,
+      reason: `limb "${limb.branches[0]!.id}": ${error.reason}`,
+      path: "$input.plant.branches",
+    }));
+    if (swept.value === null) return { success: false, value: null, errors: findings };
+    // A sharply bent limb is drawn as it grew.
+    for (const finding of findings) warnings.push({ ...finding, severity: "warning" });
     const mesh: IAutoMovieMesh = swept.value;
     // The sweep writes its walls, then the cap at its start, then the other.
     const wall: number = points.length * (sides + 1);
@@ -120,6 +118,7 @@ export function meshPlantingWood(
   return {
     success: true,
     value: { positions, normals, uvs, indices, skin: null },
+    ...(warnings.length && { warnings }),
   };
 }
 

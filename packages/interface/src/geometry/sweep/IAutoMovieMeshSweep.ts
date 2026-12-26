@@ -1,37 +1,36 @@
 import type { IAutoMovieSweep } from "./IAutoMovieSweep";
 
-/** Ring sampling and wall shading inputs for direct sweep triangulation. */
+/** Division, ends and shading of a sweep's triangles. */
 export namespace IAutoMovieMeshSweep {
   /**
-   * Sweep geometry, ring sampling policy and wall shading for a directly
-   * triangulated mesh.
+   * A sweep and how finely it is drawn.
    *
-   * The sweep joins sampled outer and hole rings with consistent winding
-   * between rows. A polygon under parameter correspondence preserves its
-   * authored corner count. The wall texture axes measure distance around the
-   * ring and polygonal spine station distance; end caps use planar section
-   * coordinates. Author a spine and sections whose swept walls stay separate.
+   * The texture runs in metres round the section and along the spine, and in the metres of
+   * the section plane on the ends.
    */
   export interface IProps {
-    /**
-     * Borrowed authored sweep in model metres. compileSweep admits its authored
-     * geometry before the mesher samples it.
-     */
+    /** The form in model metres. */
     sweep: IAutoMovieSweep;
 
     /**
-     * At least two finite strictly increasing normalized spine coordinates,
-     * exactly 0 first and 1 last. Omission uses the spine points' chord-length
-     * shares.
+     * Metres that the triangles may lie off the form. It decides the rows and columns that
+     * are not stated. Omission selects 0.001.
+     *
+     * @exclusiveMinimum 0
+     */
+    deviation?: number;
+
+    /**
+     * Shares of the spine at which a ring stands, increasing from 0 to 1. Omission
+     * places a ring at every point, station and knot and divides what bends between them.
      *
      * @minItems 2
      */
     rows?: readonly number[];
 
     /**
-     * Samples per loop, a safe integer of at least three. Only a sweep whose
-     * every loop is a polygon under parameter correspondence may omit it, since
-     * those rings keep the polygon's corners; any other sweep is refused.
+     * Points round each curved loop. A polygon keeps its corners. Omission takes the fewest
+     * that keep the deviation.
      *
      * @minimum 3
      * @maximum 9007199254740991
@@ -39,19 +38,44 @@ export namespace IAutoMovieMeshSweep {
      */
     columns?: number;
 
-    /**
-     * Whether to close both ends by triangulating end regions and retaining
-     * their holes. Omission enables caps and false gives open walls.
-     */
+    /** Whether flat ends close the form round its holes. Omission closes them. */
     caps?: boolean;
 
     /**
-     * Wall normal policy. Flat shading duplicates triangle corners. Smooth
-     * shading shares ring vertices and pools normals across duplicated UV seam
-     * corners. Omission uses flat shading.
-     *
-     * The capped end normals remain planar for either wall setting.
+     * Flat walls give every triangle its own normal. Smooth walls share one at each point.
+     * The ends are flat with either. Omission selects flat.
      */
     shading?: "flat" | "smooth";
+
+    /** What the surface follows. Omission gives a mesh without a skin. */
+    joints?: IJoints;
+  }
+
+  /** Joints that carry the surface by shares stated along the spine. */
+  export interface IJoints {
+    /** Names of the joints, each once. */
+    names: readonly string[];
+
+    /**
+     * Shares in increasing order, at least one. They run straight from one place to
+     * the next, and the first and last hold to the ends.
+     *
+     * @minItems 1
+     */
+    stations: readonly IJointStation[];
+  }
+
+  /** How much each joint carries at one share of the spine. */
+  export interface IJointStation {
+    /**
+     * Share of the spine's length by its chords.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    at: number;
+
+    /** One share of each joint in the order of the names. They sum to one. */
+    weights: readonly number[];
   }
 }

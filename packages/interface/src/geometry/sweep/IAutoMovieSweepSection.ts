@@ -1,23 +1,20 @@
 import type { IAutoMovieSweepSectionBSpline } from "./IAutoMovieSweepSectionBSpline";
 import type { IAutoMovieSweepSectionBezier } from "./IAutoMovieSweepSectionBezier";
 import type { IAutoMovieSweepSectionPolygon } from "./IAutoMovieSweepSectionPolygon";
-import type { IAutoMovieSweepSectionRadial } from "./IAutoMovieSweepSectionRadial";
 import type { IAutoMovieSweepSectionSketch } from "./IAutoMovieSweepSectionSketch";
 import type { IAutoMovieSweepSectionSuperellipse } from "./IAutoMovieSweepSectionSuperellipse";
 
 /**
  * Discriminated closed curve types for a local sweep section in metres.
  *
- * Direction correspondence needs a simple counterclockwise section admitting
- * one ray crossing at each direction. Parameter correspondence uses a curve's
- * own cyclic parameter and admits simple concave contours and holes.
+ * A sweep pairs the points of two sections by the curve's own cyclic parameter, so a
+ * section may be concave.
  */
 export type IAutoMovieSweepSection =
   | IAutoMovieSweepSectionSuperellipse
   | IAutoMovieSweepSectionBSpline
   | IAutoMovieSweepSectionBezier
   | IAutoMovieSweepSectionPolygon
-  | IAutoMovieSweepSectionRadial
   | IAutoMovieSweepSectionSketch;
 
 /** Named closed-curve variants and local point records for sweep sections. */

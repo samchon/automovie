@@ -3,4 +3,4 @@
  *
  * @module
  */
-export { chordShares } from "../internal/mesh-sweep/chordShares";
+export { chordShares } from "../internal/sweep-form/chordShares";
