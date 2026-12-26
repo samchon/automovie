@@ -22,9 +22,11 @@ import type { ILooseSurface } from "./ILooseSurface";
 import type { IMaterialGrouping } from "./IMaterialGrouping";
 import type { IMaterialSlot } from "./IMaterialSlot";
 import type { IPaint } from "./IPaint";
+import type { ISheetPattern } from "./ISheetPattern";
 import { LOOSE_MATTER } from "./LOOSE_MATTER";
 import { cordSegments } from "./cordSegments";
 import { cutPaint } from "./cutPaint";
+import { cutSheetPattern } from "./cutSheetPattern";
 import { followCarriedParts } from "./followCarriedParts";
 import { groupByMaterial } from "./groupByMaterial";
 import { looseCord } from "./looseCord";
@@ -33,6 +35,7 @@ import { looseVolume } from "./looseVolume";
 import { matrixIn } from "./matrixIn";
 import { meshesOf } from "./meshesOf";
 import { prepareDrawnParts } from "./prepareDrawnParts";
+import { prepareSheetPattern } from "./prepareSheetPattern";
 import { readPaint } from "./readPaint";
 
 /**
@@ -110,11 +113,13 @@ interface IDrawn {
   ) => void;
 }
 
-/** Paint, rest places and rest point origins kept for one cell topology. */
+/** Geometry and paint prepared once for each known set of cells. */
 interface ITopologyState {
   readonly paint: readonly IPaint[];
-  readonly rest: Float32Array;
-  readonly origins: Uint32Array;
+  readonly count: number;
+  readonly surface: ILooseSurface;
+  readonly grouping: IMaterialGrouping;
+  readonly lostPattern: boolean;
 }
 
 function prepareMatter(
@@ -153,7 +158,6 @@ function prepareMatter(
     loose.type === "cord" && loose.flat !== undefined
       ? movedDirections(loose.flat.out, root)
       : null;
-  const whole: ILooseSurface = surfaceOf(loose, null, rest, restOrigins, flatOuts, restCount);
   const drawnParts: IDrawnParts | null = shown.length > 0
     ? prepareDrawnParts(
       shown.map((mesh): Parameters<typeof prepareDrawnParts>[0][number] => ({
@@ -162,12 +166,23 @@ function prepareMatter(
       })),
     )
     : null;
+  const pattern: ISheetPattern | undefined = loose.type === "sheet"
+    ? prepareSheetPattern(loose, drawnParts, rest)
+    : undefined;
+  const whole: ILooseSurface = surfaceOf(loose, null, rest, restOrigins, flatOuts, restCount, pattern);
   // A cord has texture coordinates of its own.
   const paint: readonly IPaint[] = drawnParts !== null && loose.type !== "cord"
     ? readPaint(drawnParts, whole, rest)
     : [];
-  const baseState: ITopologyState = { paint, rest, origins: restOrigins };
-  /** The paint, rest places and origins of each set of cells that a motion makes. */
+  function group(shape: ILooseSurface, places: Float32Array): IMaterialGrouping {
+    return drawnParts
+      ? groupByMaterial(shape, places, drawnParts)
+      : { triangles: shape.triangles, groups: [], slots: [] };
+  }
+  const baseState: ITopologyState = {
+    paint, count: restCount, surface: whole, grouping: group(whole, rest), lostPattern: false,
+  };
+  /** The topology of each block, also available when playing backwards. */
   const known: Map<Uint32Array | null, ITopologyState> = new Map([
     [null, baseState],
   ]);
@@ -192,36 +207,31 @@ function prepareMatter(
   function build(cells: Uint32Array | null, points: Float32Array): void {
     made = cells;
     count = points.length / 3;
-    const state: ITopologyState | undefined = known.get(cells);
+    const learned: ITopologyState | undefined = known.get(cells);
+    const state: ITopologyState | undefined = learned?.count === count ? learned : undefined;
     const dressed: readonly IPaint[] = state?.paint ?? paint;
-    const restNow: Float32Array = state !== undefined && state.rest.length === points.length
-      ? state.rest
-      : points;
-    const originsNow: Uint32Array = state !== undefined && state.origins.length === count
-      ? state.origins
-      : Uint32Array.from({ length: count }, (_, point): number => Math.min(point, Math.max(0, restCount - 1)));
-    surface =
-      cells === null && count === restCount
-        ? whole
-        : surfaceOf(loose, cells, restNow, originsNow, flatOuts, restCount);
+    surface = state?.surface ?? surfaceOf(
+      loose, cells, points,
+      Uint32Array.from({ length: count }, (_, point): number => Math.min(point, Math.max(0, restCount - 1))),
+      flatOuts, restCount,
+    );
     clearDrawFaults(mesh, "loose-cut-unknown");
     const needsCutOrigin: boolean =
+      pattern !== undefined ||
       dressed.length > 0 ||
       (drawnParts !== null && drawnParts.slots.length > 1) ||
       flatOuts !== null;
-    if (needsCutOrigin && state === undefined) setDrawFault(mesh, {
+    if (state?.lostPattern || (needsCutOrigin && state === undefined)) setDrawFault(mesh, {
       code: "loose-cut-unknown",
       category: "warning",
-      message: `The loose part "${loose.id}" was cut, and its motion was not prepared, so nobody knows where its new points come from. Its texture is wrong there.`,
+      message: `The loose part "${loose.id}" was cut without a known origin for each new face or point. Its paint or thickness may be wrong there.`,
     });
 
     mesh.geometry.dispose();
     const geometry: THREE.BufferGeometry = mesh.geometry =
       new THREE.BufferGeometry();
     const vertices: number = surface.points.length;
-    const grouping: IMaterialGrouping = drawnParts !== null
-      ? groupByMaterial(surface, restNow, drawnParts)
-      : { triangles: surface.triangles, groups: [], slots: [] };
+    const grouping: IMaterialGrouping = state?.grouping ?? group(surface, points);
     activeSlots = grouping.slots;
     geometry.setIndex([...grouping.triangles]);
     for (const group of grouping.groups)
@@ -244,6 +254,8 @@ function prepareMatter(
         geometry.setAttribute(name, new THREE.BufferAttribute(surface.coordinates, 2));
       return;
     }
+    for (const { name, size, values } of surface.attributes ?? [])
+      geometry.setAttribute(name, new THREE.BufferAttribute(values, size));
     for (const { name, size, sides } of dressed) {
       const values: Float32Array = new Float32Array(size * vertices);
       const last: number = sides[0]!.length / size - 1;
@@ -285,12 +297,16 @@ function prepareMatter(
       let lastPaint: readonly IPaint[] = paint;
       let lastRest: Float32Array = rest;
       let lastOrigins: Uint32Array = restOrigins;
+      let lastPattern: ISheetPattern | undefined = pattern;
       const ordered: readonly IAutoMovieStagedLoose[] = [...blocks].sort(
         (a, b): number => a.interval.start - b.interval.start,
       );
       carried.learn(ordered);
       for (const block of ordered) {
+        if (!block.from && (block.cells === undefined || block.cells === cells)) continue;
         cells = block.cells ?? cells;
+        if (lastPattern)
+          lastPattern = cutSheetPattern(lastPattern, cells ?? lastPattern.cells, block.from);
         if (block.from) {
           lastPaint = cutPaint(lastPaint, block.from);
           lastRest = cutPaint(
@@ -299,7 +315,13 @@ function prepareMatter(
           )[0]!.sides[0]!;
           lastOrigins = cutOrigins(lastOrigins, block.from);
         }
-        known.set(cells, { paint: lastPaint, rest: lastRest, origins: lastOrigins });
+        const shape: ILooseSurface =
+          surfaceOf(loose, cells, lastRest, lastOrigins, flatOuts, restCount, lastPattern);
+        known.set(cells, {
+          paint: lastPaint, count: lastRest.length / 3,
+          surface: shape, grouping: group(shape, lastRest),
+          lostPattern: pattern !== undefined && lastPattern === undefined,
+        });
       }
       // What is drawn now is dressed again by what is known now.
       count = -1;
@@ -375,9 +397,10 @@ function surfaceOf(
   origins: Uint32Array,
   flatOuts: readonly THREE.Vector3[] | null,
   restCount: number,
+  pattern?: ISheetPattern,
 ): ILooseSurface {
   if (loose.type === "sheet")
-    return looseSheet(cells ?? loose.triangles, loose.thickness, places.length / 3);
+    return looseSheet(cells ?? loose.triangles, loose.thickness, places.length / 3, pattern);
   if (loose.type === "volume")
     return looseVolume(cells ?? loose.tetrahedra, places);
   const { radius }: typeof loose = loose;

@@ -37,6 +37,112 @@ function row(mesh: THREE.Mesh, name: string, vertex: number): readonly number[] 
 }
 
 describe("prepareLooseParts", (): void => {
+  test("keeps both sides of a sewn sheet together while its panels retain distinct paint", (): void => {
+    assert.ok(FLAG.type === "sheet");
+    const object: THREE.Group = new THREE.Group();
+    const flat: Float64Array = Float64Array.of(0, 0, 1, 0, 1, 1, 4, 3, 5, 4, 4, 4);
+    const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute([
+      0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0,
+    ], 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(flat.map((x): number => x + 1), 2));
+    geometry.setAttribute("uv1", new THREE.Float32BufferAttribute(flat.map((x): number => x / 2), 2));
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute([
+      1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1,
+    ], 3));
+    const flag: THREE.Mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial());
+    object.add(flag);
+    const parts: ILooseParts = prepareLooseParts(
+      { object, parts: new Map([["flag", flag]]) },
+      rigOf({ ...FLAG, flat, panels: [{ from: 1, count: 1, thickness: 0.06 }] }),
+      new THREE.Matrix4(),
+    );
+    const points: Float32Array = Float32Array.from(FLAG.rest);
+    parts.write({ loose: [points], cells: [null] });
+    const cloth: THREE.Mesh = matterOf(object, "flag");
+    const index: THREE.BufferAttribute = cloth.geometry.getIndex()!;
+    assert.equal(index.count, 36);
+    function corners(name: string, ...indices: number[]): readonly (readonly number[])[] {
+      return indices.map((i): readonly number[] => row(cloth, name, index.getX(i)));
+    }
+    assert.deepEqual(corners("uv", 0, 3, 6, 9), [[1, 1], [5, 4], [1, 1], [5, 4]]);
+    assert.deepEqual(corners("uv1", 2, 4), [[0.5, 0.5], [2.5, 2]]);
+    assert.deepEqual(corners("color", 0, 3), [[1, 0, 0], [0, 0, 1]]);
+    assert.deepEqual(corners("position", 0, 1, 3, 6, 9, 10), [
+      [0, 0, 0.03], [1, 0, 0.01], [0, 0, 0.03],
+      [0, 0, -0.03], [0, 0, -0.03], [0, 1, -0.03],
+    ]);
+    assert.deepEqual(corners("position", 12, 13, 14), [[0, 0, -0.03], [1, 0, -0.01], [1, 0, 0.01]]);
+    const uv: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = cloth.geometry.getAttribute("uv");
+    points[5] = 1;
+    parts.write({ loose: [points], cells: [null] });
+    assert.equal(cloth.geometry.getAttribute("uv"), uv);
+    assert.deepEqual(corners("normal", 0), corners("normal", 3));
+    assert.deepEqual(corners("position", 0), corners("position", 3));
+    assert.deepEqual(readDrawFaults(cloth), []);
+  });
+
+  test("carries each sewn sheet panel across a cut and a seek to the previous cells", (): void => {
+    assert.ok(FLAG.type === "sheet");
+    const { object, flag } = drawnFlag();
+    flag.geometry.deleteAttribute("uv");
+    const parts: ILooseParts = prepareLooseParts(
+      { object, parts: new Map([["flag", flag]]) },
+      rigOf({
+        ...FLAG,
+        flat: Float64Array.of(0, 0, 1, 0, 1, 1, 4, 3, 5, 4, 4, 4),
+        panels: [{ from: 1, count: 1, thickness: 0.06 }],
+      }),
+      new THREE.Matrix4(),
+    );
+    const cells: Uint32Array = Uint32Array.of(0, 1, 4, 4, 1, 2, 0, 4, 3, 4, 2, 3);
+    parts.learn([{ part: 0, interval: { start: 1, end: 2 }, points: 5, cells, from: {
+      points: Uint32Array.of(0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0, 2, 1),
+      weights: Float64Array.of(1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0.5, 0.5, 0),
+    } } as unknown as IAutoMovieStagedLoose]);
+    const cloth: THREE.Mesh = matterOf(object, "flag");
+    function at(name: string, i: number): readonly number[] {
+      return row(cloth, name, cloth.geometry.getIndex()!.getX(i));
+    }
+    for (const current of [cells, null, cells]) {
+      const points: Float32Array = Float32Array.from(current ? [...FLAG.rest, 0.5, 0.5, 0] : FLAG.rest);
+      parts.write({ loose: [points], cells: [current] });
+      assert.deepEqual(readDrawFaults(cloth), []);
+      if (current) {
+        assert.deepEqual(at("position", 2), [0.5, 0.5, 0.03]);
+        assert.deepEqual(at("position", 7), at("position", 2));
+        assert.deepEqual(at("uv", 2), [0.5, 0.5]);
+        assert.deepEqual(at("uv", 7), [4.5, 3.5]);
+      } else assert.deepEqual(at("uv", 3), [4, 3]);
+    }
+  });
+
+  test("keeps a thinner sewn sheet facing separate when its fastened edges part", (): void => {
+    assert.ok(FLAG.type === "sheet");
+    const { object, flag } = drawnFlag();
+    const parts: ILooseParts = prepareLooseParts(
+      { object, parts: new Map([["flag", flag]]) },
+      rigOf({ ...FLAG, panels: [{ from: 1, count: 1, thickness: 0.008 }] }),
+      new THREE.Matrix4(),
+    );
+    const cells: Uint32Array = Uint32Array.of(0, 1, 2, 3, 4, 5);
+    parts.learn([{ part: 0, interval: { start: 1, end: 2 }, points: 6, cells, from: {
+      points: Uint32Array.of(0, 0, 0, 1, 1, 1, 2, 2, 2, 0, 0, 0, 2, 2, 2, 3, 3, 3),
+      weights: Float64Array.of(1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0),
+    } } as unknown as IAutoMovieStagedLoose]);
+    const cloth: THREE.Mesh = matterOf(object, "flag");
+    parts.write({ loose: [Float32Array.from(FLAG.rest)], cells: [null] });
+    assert.deepEqual(row(cloth, "position", 0), [0, 0, 0.01]);
+    assert.deepEqual(row(cloth, "position", 3), [0, 1, 0.004]);
+    const apart: Float32Array = Float32Array.of(0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0);
+    parts.write({ loose: [apart], cells: [cells] });
+    assert.equal(cloth.geometry.getIndex()!.count, 48);
+    assert.deepEqual(row(cloth, "position", 0), [0, 0, 0.01]);
+    assert.deepEqual(row(cloth, "position", 3), [0, 0, 0.004]);
+    assert.deepEqual(row(cloth, "position", 9), [0, 0, -0.004]);
+    assert.deepEqual(readDrawFaults(cloth), []);
+  });
+
   test("draws a sheet by its points with the paint of its part, and shows the part again without points", (): void => {
     const { object, flag } = drawnFlag();
     const parts: ILooseParts = prepareLooseParts({ object, parts: new Map([["flag", flag]]) }, rigOf(FLAG), new THREE.Matrix4());

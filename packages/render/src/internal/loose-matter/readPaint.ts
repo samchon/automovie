@@ -6,8 +6,7 @@ import type { ILooseSurface } from "./ILooseSurface";
 import type { IPaint } from "./IPaint";
 
 /**
- * Read the texture coordinates and colours of drawn parts at rest where the matter that
- * they show lies, at the nearest place of the drawn surfaces.
+ * Project the channels that have no direct corner correspondence at rest.
  *
  * @param drawn Prepared rest triangles, spatial hierarchy and attribute readers of the shown
  *   meshes.
@@ -19,12 +18,15 @@ export function readPaint(
   rest: Float32Array,
 ): readonly IPaint[] {
   const count: number = rest.length / 3;
-  if (surface.coordinates || drawn.sizes.size === 0 || drawn.hierarchy === null)
+  const missing: readonly [string, number][] = [...drawn.sizes].filter(
+    ([name]): boolean => !surface.attributes?.some((channel): boolean => channel.name === name),
+  );
+  if (surface.coordinates || missing.length === 0 || drawn.hierarchy === null)
     return [];
   const { values, triangles } = drawn.surface;
   const places: Float32Array = new Float32Array(3 * surface.points.length);
   surface.place(rest, places, new Float32Array(places.length));
-  const paint: readonly IPaint[] = Array.from(drawn.sizes, ([name, size]): IPaint => ({
+  const paint: readonly IPaint[] = missing.map(([name, size]): IPaint => ({
     name,
     size,
     sides: [0, 1].map((): Float32Array => new Float32Array(size * count)),
