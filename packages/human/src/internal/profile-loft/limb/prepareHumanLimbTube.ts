@@ -24,26 +24,39 @@ export function prepareHumanLimbTube(
   const lay = (stations: IHumanLimbForm["stations"], told?: HumanGirthMiss): IHumanLimbTube =>
     prepareHumanLimbFit({ ...form, stations }, body, told, first)(joints, front, line, guard);
   if (!form.stations.some(({ across }) => across)) return lay(form.stations, miss);
-  let { stations }: Pick<IHumanLimbForm, "stations"> = form;
+  let shares: readonly number[] = form.stations.map(() => 1);
+  let before: readonly number[] = [];
+  let step: number = 1;
   for (let round: number = 1; ; ++round) {
     const misses: Parameters<HumanGirthMiss>[] = [];
-    const tube: IHumanLimbTube = lay(stations, (...one) => misses.push(one));
+    const tube: IHumanLimbTube = lay(form.stations.map(({ girth, ...station }, i) => ({
+      ...station, girth: Object.fromEntries(Object.entries(girth).map(([tape, share]) => [tape, share * shares[i]!])),
+    })), (...one) => misses.push(one));
     const square: Parameters<HumanGirthMiss>[] = [];
-    const shares: readonly number[] = form.stations.map(({ across, girth, place }) => {
-      if (!across) return 1;
+    const short: readonly number[] = form.stations.map(({ across, girth, place }) => {
+      if (!across) return 0;
       const asked: number = Object.entries(girth).reduce((sum, [tape, share]) => sum + share * (body[tape as keyof IHumanGirths] as number), 0);
       const drawn: number = tapeHumanAcross(tube, joints, place);
       if (Math.abs(asked - drawn) >= EVEN) square.push([Object.keys(girth).join(" with "), place, asked, drawn]);
-      return asked / drawn;
+      return asked / drawn - 1;
     });
-    if (round === ROUNDS || square.length === 0) {
+    const moved: readonly number[] = short.map((one, i) => one - (before[i] ?? 0));
+    const way: number = dot(moved, moved);
+    // Where the last step moved no tape, another one would not either.
+    if (round === ROUNDS || square.length === 0 || way === 0) {
       for (const one of [...misses, ...square]) miss?.(...one);
       return tube;
     }
-    stations = stations.map(({ girth, ...station }, i) => ({
-      ...station, girth: Object.fromEntries(Object.entries(girth).map(([tape, share]) => [tape, share * shares[i]!])),
-    }));
+    // Two tapes that lie close share their sections, so a full step on each goes past or stays short of both.
+    // Source: the dynamic relaxation of Aitken, as https://arxiv.org/abs/1312.5561 states it for coupled solvers.
+    if (round > 1) step *= -dot(before, moved) / way;
+    before = short;
+    shares = shares.map((share, i) => share + step * short[i]!);
   }
+}
+
+function dot(a: readonly number[], b: readonly number[]): number {
+  return a.reduce((sum, one, i) => sum + one * b[i]!, 0);
 }
 
 /** A tape square to the bone agrees to this many millimetres. No tailor reads a tape so closely. */
