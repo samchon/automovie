@@ -21,6 +21,61 @@ function changed(before: string, after: string, patch: string): string[] {
 }
 
 describe("numeric assertion edits", () => {
+  it("tracks direct, aliased and dropped helper comparisons", () => {
+    const before: string = [
+      'import { assertNear } from "./assertNear";',
+      'import { near as within } from "./near";',
+      "const check = within;",
+      "assertNear(x, y, 'position', 1e-12);",
+      "within(x, y, 1e-9);",
+      "check(x, y, 1e-6);",
+    ].join("\n");
+    const after: string = before.replace("1e-12", "0.001").split("\n").slice(0, 4).join("\n");
+    assert.deepEqual(changed(before, after, "@@ -4,3 +4 @@"), [
+      "-4 1e-12", "-5 1e-9", "-6 1e-6", "+4 0.001",
+    ]);
+  });
+
+  it("reports a comparison operator change even when all numbers stay the same", () => {
+    const before: string = "assert.ok(distance < 1e-12);";
+    assert.deepEqual(changed(before, before.replace("<", "<="), "@@ -1 +1 @@"), [
+      "-1 <", "+1 <=",
+    ]);
+    const limit: string = "assert.ok(distance < tolerance);";
+    assert.deepEqual(changed(limit, limit.replace("<", ">"), "@@ -1 +1 @@"), [
+      "-1 <", "+1 >",
+    ]);
+  });
+
+  it("follows a tolerance to its local declaration and skips shadowed fixtures", () => {
+    const before: string = [
+      'import { near } from "./near";',
+      "const FINE = 1e-12;",
+      "const NEAR = 4 * FINE;",
+      "near(actual, expected, NEAR);",
+      "{ const NEAR = 32; build(NEAR); }",
+      "{ const near = (x: number) => build(x); near(17); }",
+      "function unrelated(near: Function) { near(12); }",
+    ].join("\n");
+    const after: string = before.replace("1e-12", "0.001")
+      .replace("32", "64").replace("17", "18").replace("near(12)", "near(13)");
+    assert.deepEqual(changed(before, after, "@@ -2 +2 @@\n@@ -5,3 +5,3 @@"), [
+      "-2 1e-12", "+2 0.001",
+    ]);
+  });
+
+  it("finds a local assertion helper and the bound used inside it", () => {
+    const before: string = [
+      "const maximum = 1e-9;",
+      "function close(a, b) { assert.ok(Math.abs(a - b) <= maximum); }",
+      "close(x, 42);",
+    ].join("\n");
+    const after: string = before.replace("1e-9", "1e-3").replace("42", "43");
+    assert.deepEqual(changed(before, after, "@@ -1 +1 @@\n@@ -3 +3 @@"), [
+      "-1 1e-9", "+1 1e-3", "-3 42", "+3 43",
+    ]);
+  });
+
   it("reports the tolerance and dropped height inside a multiline check", () => {
     const base: string = [
       'import check from "node:assert/strict";',

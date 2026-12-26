@@ -2,14 +2,16 @@ import type { SourceFile } from "typescript/ast";
 
 import { numericArguments } from "../internal/comparison/numericArguments.ts";
 
-/** List literal changes in zero-context Git hunks with each side's line numbers. */
+/** List changed bounds or comparisons in zero-context hunks with each side's line numbers. */
 export function assertionNumbers(
   before: SourceFile | undefined,
   after: SourceFile | undefined,
   patch: string,
 ): string[] {
-  const left: Map<number, string[]> = before ? numericArguments(before) : new Map();
-  const right: Map<number, string[]> = after ? numericArguments(after) : new Map();
+  const oldSigns = new Map<number, string[]>();
+  const newSigns = new Map<number, string[]>();
+  const left: Map<number, string[]> = before ? numericArguments(before, oldSigns) : new Map();
+  const right: Map<number, string[]> = after ? numericArguments(after, newSigns) : new Map();
   function selection(
     values: Map<number, string[]>,
     start: string,
@@ -24,8 +26,13 @@ export function assertionNumbers(
   const result: string[] = [];
   const hunks: RegExp = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gmu;
   for (const [, from, removed, to, added] of patch.matchAll(hunks)) {
-    const old: Array<[number, string]> = selection(left, from, removed);
-    const next: Array<[number, string]> = selection(right, to, added);
+    let old: Array<[number, string]> = selection(left, from, removed);
+    let next: Array<[number, string]> = selection(right, to, added);
+    // A change from < to <= can leave every number in this hunk unchanged.
+    if (old.length === next.length && old.every(([, value], i) => value === next[i][1])) {
+      old = selection(oldSigns, from, removed);
+      next = selection(newSigns, to, added);
+    }
     // Remove shared context, keeping order and repeated numbers on either side.
     let first: number = 0;
     while (first < old.length && first < next.length &&
