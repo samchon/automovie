@@ -30,8 +30,8 @@ import type { IModelSkinDrawing } from "./IModelSkinDrawing";
 import type { IRigOutputs } from "./IRigOutputs";
 import { bindRigPlaces } from "./bindRigPlaces";
 import { bindRigidGroups } from "./bindRigidGroups";
-import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
 import { prepareRigOutputs } from "./prepareRigOutputs";
+import { prepareSkinInvalidation } from "./prepareSkinInvalidation";
 import { prepareStagedNodes } from "./prepareStagedNodes";
 import { readModelSkins } from "./readModelSkins";
 import { stagedLinkFrames } from "./stagedLinkFrames";
@@ -124,6 +124,7 @@ export function bindStagedBody(
   const matter: ILooseParts = target.linksOnly
     ? { learn: (): ILooseParts["write"] => (): void => undefined, write: (): void => undefined }
     : prepareLooseParts(target, rig, root, own);
+  const invalidate: () => void = prepareSkinInvalidation(object);
 
   /** @param play Draws the skins from solved tracks. Without it they are solved for the sample. */
   function write(
@@ -154,7 +155,7 @@ export function bindStagedBody(
       else skins.pose(apart);
     } else outputs.write(shown);
     // Culling, shadows and picking follow the new pose.
-    invalidateSkinnedPose(object);
+    invalidate();
   }
   return {
     object,
