@@ -162,7 +162,16 @@ const CASES: readonly (readonly [Name, (typeof SURVEYS)[number]])[] = [
   ...MINORS.map((name) => [name, "as surveyed"] as const),
 ];
 
-function layout(name: Name, survey: (typeof SURVEYS)[number] = "with altered sizes") {
+/** All cases of one person and survey read the same drawing. */
+const drawn: Map<string, ReturnType<typeof draw>> = new Map();
+function layout(name: Name, survey: (typeof SURVEYS)[number] = "with altered sizes"): ReturnType<typeof draw> {
+  const key: string = `${name} ${survey}`;
+  const found: ReturnType<typeof draw> = drawn.get(key) ?? draw(name, survey);
+  drawn.set(key, found);
+  return found;
+}
+
+function draw(name: Name, survey: (typeof SURVEYS)[number]) {
   const params: IAutoMovieHumanParameters = name === "eli" || name === "mai" || name === "alex"
     ? HUMAN_CAST[name]!.parameters : HUMAN_TEST_PEOPLE[name].params;
   // The same simultaneous changes as the final surface test. A single
