@@ -188,6 +188,31 @@ describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
     }
   });
 
+  test("a body in free flight asks for no load, and the slightest push beyond rounding stays one", (): void => {
+    const part: IMassPart = {
+      body: 0, link: 0, mass: 20, spread: { x: 0, y: 0, z: 0 },
+      at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const forces = [0.37, 1.13, 2.71].flatMap((begin) => [0.05, 1 / 60, 1e-5].flatMap((seconds) => {
+      /** A throw with `push` newtons beside the weight along the first axis. */
+      const sample = (second: number, push: number): IMassReading => {
+        const bend: number = push / part.mass;
+        return {
+          values: Float64Array.of(0.3 + 1.7 * second + (bend * second * second) / 2, 4 + 3.1 * second - (9.81 * second * second) / 2, -0.7 * second, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+          rates: Float64Array.of(1.7 + bend * second, 3.1 - 9.81 * second, -0.7, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+        };
+      };
+      return [false, true].map((last) => [0, 1e-3].map((push) => readMassLoad(
+        [part], { x: 0, y: -9.81, z: 0 }, sample(begin, push), sample(begin + seconds, push), seconds, last,
+        { share: 0.5, rates: sample(begin + seconds / 2, push).rates },
+      ).force));
+    }));
+    for (const [flown, pushed] of forces) {
+      assert.deepEqual(flown, { x: 0, y: 0, z: 0 });
+      assert.ok(Math.abs(pushed!.x - 1e-3) < 1e-6, `${pushed!.x} N`);
+    }
+  });
+
   // A knot of the body beside a frame of the forces on it cuts a movement into such a part.
   test.each([1e-12, 1e-9])("places that round apart add no force to an even motion of %d seconds", (duration): void => {
     const zero = { x: 0, y: 0, z: 0 };
