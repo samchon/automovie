@@ -19,13 +19,13 @@ function toeAt(left: number, root: number): IHumanLimbTube {
   return {
     reach: { from: 0, root: 0, to: 3, depth: 0 }, girdle: RADIUS,
     frame: (place) => ({ origin: [left, 0, root + LENGTH * place], side: [1, 0, 0], front: [0, 1, 0], along: [0, 0, 1] }),
-    bearing: ([x, y]) => ({ direction: AutoMovieGeometryMath.atan2(y, x - left) * 180 / Math.PI, out: V.unit([x - left, y, 0]) ?? [1, 0, 0] }),
+    bearing: ([x, y]: AutoMovieVector3Tuple): ReturnType<IHumanLimbTube["bearing"]> => ({ direction: AutoMovieGeometryMath.atan2(y, x - left) * 180 / Math.PI, out: V.unit([x - left, y, 0]) ?? [1, 0, 0] }),
     at: (place, direction) => {
       const turn: number = direction * Math.PI / 180;
       return [left + RADIUS * AutoMovieGeometryMath.cos(turn), RADIUS * AutoMovieGeometryMath.sin(turn), root + LENGTH * place];
     },
     placeOf: ([, , z]) => (z - root) / LENGTH,
-    over: ([x, y]) => AutoMovieGeometryMath.hypot(x - left, y) - RADIUS,
+    over: ([x, y]: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.hypot(x - left, y) - RADIUS,
   };
 }
 

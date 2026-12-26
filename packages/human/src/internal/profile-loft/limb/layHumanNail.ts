@@ -32,7 +32,7 @@ export function layHumanNail({ nail: { from, to, breadth }, joints, skin: { stat
   const seat: number = stations.at(-1)!.place;
   const { side }: IHumanRigFrame = tube.frame(seat);
   const back: AutoMovieVector3Tuple = tube.at(seat, 90);
-  const aside = (turn: number): number => V.dot(V.sub(tube.at(seat, turn), back), side);
+  const aside: (turn: number) => number = (turn: number): number => V.dot(V.sub(tube.at(seat, turn), back), side);
   const wide: number = breadth * (aside(0) - aside(180)) / 2;
   let [low, high]: [number, number] = [0, 90];
   for (let round: number = 0; round < ROUNDS; ++round) {

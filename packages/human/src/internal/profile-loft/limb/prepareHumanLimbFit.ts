@@ -32,8 +32,8 @@ function poseTrunkSpine(form: IHumanLimbForm, body: IHumanGirths): IHumanLimbFor
   if (lumbar === 1 && thoracic === 1) return form;
   return {
     ...form,
-    stations: form.stations.map((station) => {
-      const { place, front } = station;
+    stations: form.stations.map((station: IHumanLimbForm.IStation): IHumanLimbForm.IStation => {
+      const { place, front }: IHumanLimbForm.IStation = station;
       if (place <= 0.2 || place >= 3) return station;
       const scale: number = place < 0.77
         ? 1 + (lumbar - 1) * U.smoothstepBetween(0, 1, (place - 0.2) / 0.57)
@@ -58,18 +58,18 @@ export function prepareHumanLimbFit(
   const posed: IHumanLimbForm = poseTrunkSpine(form, body);
   const measures: IHumanLimbMeasures = measureHumanLimb(posed, body);
   const skin: IHumanLimbSkin = fitHumanLimb(posed, measures, miss);
-  const { reach, stations } = posed;
+  const { reach, stations }: IHumanLimbForm = posed;
   const seat: number = reach.seat ?? reach.band?.to ?? reach.root;
-  const nearest: number = stations.reduce((best, { place }, i) =>
+  const nearest: number = stations.reduce((best: number, { place }: IHumanLimbForm.IStation, i: number): number =>
     Math.abs(place - seat) < Math.abs(stations[best]!.place - seat) ? i : best, 0);
-  const tipNearest: number | null = reach.tip === undefined ? null : stations.reduce((best, { place }, i) =>
+  const tipNearest: number | null = reach.tip === undefined ? null : stations.reduce((best: number, { place }: IHumanLimbForm.IStation, i: number): number =>
     Math.abs(place - reach.tip!) < Math.abs(stations[best]!.place - reach.tip!) ? i : best, 0);
-  return (joints, front, line, guard = false): IHumanLimbTube => {
+  return (joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple, line?: AutoMovieVector3Tuple, guard: boolean = false): IHumanLimbTube => {
     const raw: ReturnType<typeof frameHumanLimb> = frameHumanLimb(joints, front);
     const straight: (place: number) => IHumanRigFrame = guard ? guardHumanLimbFrame(joints, front, raw, skin, posed.reach) : raw;
     const frame: (place: number) => IHumanRigFrame = posed.reach.lean && line ? turnHumanLimbSections(straight, posed.reach.lean, line) : straight;
-    const ahead = frame === raw ? raw.ahead : (point: AutoMovieVector3Tuple, place: number): number => {
-      const { origin, along } = frame(place);
+    const ahead: typeof raw.ahead = frame === raw ? raw.ahead : (point: AutoMovieVector3Tuple, place: number): number => {
+      const { origin, along }: IHumanRigFrame = frame(place);
       return V.dot(along, V.sub(point, origin));
     };
     // The false-position bracket always starts at the two end planes.
@@ -79,9 +79,9 @@ export function prepareHumanLimbFit(
     return {
       reach, frame, girdle: measures.girths[nearest]! / (2 * Math.PI),
       ...(tipNearest !== null && { tipGirdle: measures.girths[tipNearest]! / (2 * Math.PI) }),
-      at: (place, direction) => {
-        const { origin, side, front: before } = frame(place);
-        const [x, y] = skin.middle(place);
+      at: (place: number, direction: number): AutoMovieVector3Tuple => {
+        const { origin, side, front: before }: IHumanRigFrame = frame(place);
+        const [x, y]: readonly [number, number] = skin.middle(place);
         const radius: number = skin.radius(place, direction);
         const turn: number = direction * Math.PI / 180;
         return V.combine([
@@ -90,7 +90,7 @@ export function prepareHumanLimbFit(
           [y + radius * AutoMovieGeometryMath.sin(turn), before],
         ]);
       },
-      placeOf: (point) => {
+      placeOf: (point: AutoMovieVector3Tuple): number | null => {
         // The way ahead of the section falls from one end to the other. The false position keeps the root between two places.
         let [low, high]: [number, number] = [reach.from, reach.to];
         first ??= frame(low);
@@ -115,8 +115,8 @@ export function prepareHumanLimbFit(
         }
         return (low + high) / 2;
       },
-      bearing: (point, place) => {
-        const { origin, side, front: before } = frame(place);
+      bearing: (point: AutoMovieVector3Tuple, place: number): ReturnType<IHumanLimbTube["bearing"]> => {
+        const { origin, side, front: before }: IHumanRigFrame = frame(place);
         const off: AutoMovieVector3Tuple = V.sub(point, origin);
         const [x, y]: [number, number] = [V.dot(off, side), V.dot(off, before)];
         const length: number = AutoMovieGeometryMath.hypot(x, y) || 1;
@@ -125,10 +125,10 @@ export function prepareHumanLimbFit(
           out: V.combine([[x / length, side], [y / length, before]]),
         };
       },
-      over: (point, place) => {
-        const { origin, side, front: before } = frame(place);
+      over: (point: AutoMovieVector3Tuple, place: number): number => {
+        const { origin, side, front: before }: IHumanRigFrame = frame(place);
         const off: AutoMovieVector3Tuple = V.sub(point, origin);
-        const [mx, my] = skin.middle(place);
+        const [mx, my]: readonly [number, number] = skin.middle(place);
         const [x, y]: [number, number] = [V.dot(off, side) - mx, V.dot(off, before) - my];
         return AutoMovieGeometryMath.hypot(x, y) - skin.radius(place, AutoMovieGeometryMath.atan2(y, x) * 180 / Math.PI);
       },

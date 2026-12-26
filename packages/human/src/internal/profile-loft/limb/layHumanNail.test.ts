@@ -1,7 +1,9 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IHumanRigFrame } from "../IHumanRigFrame";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanNail } from "./IHumanNail";
@@ -15,8 +17,8 @@ test("a nail on a round digit uses one back point for both sides of its span", (
   let sides: number = 0;
   const nail: IHumanNail = layHumanNail({ ...form, nail: { ...form.nail, breadth: 0.5 } }, {
     reach: form.skin.reach,
-    frame: (place) => ({ origin: [0, 20 * place, 0], side: [1, 0, 0], front: [0, 0, 1], along: [0, 1, 0] }),
-    at: (place, direction) => {
+    frame: (place: number): IHumanRigFrame => ({ origin: [0, 20 * place, 0], side: [1, 0, 0], front: [0, 0, 1], along: [0, 1, 0] }),
+    at: (place: number, direction: number): AutoMovieVector3Tuple => {
       if (place === seat) {
         if (direction === 90) ++backs;
         else ++sides;

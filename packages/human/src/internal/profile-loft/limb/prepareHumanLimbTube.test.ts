@@ -89,7 +89,7 @@ test.each([
   ["thumbBreadth", HUMAN_FINGER_FORMS.thumb!.skin, 2],
   ["heelBreadth", HUMAN_FOOT_FORM, HUMAN_FOOT_FORM.reach.round![0]!.from],
 ] as const)("the independent caliper %s sets the span over the marks", (key, form, place): void => {
-  const body = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);
+  const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);
   const read = (asked?: number): number => {
     const told: string[] = [];
     const tube = prepareHumanLimbTube(form, [[0, 0, 0], [0, 100, 0]], [0, 0, 1],
@@ -106,7 +106,7 @@ test.each([
   ["arm", HUMAN_ARM_FORM, true],
   ["palm", HUMAN_PALM_FORM, false],
 ] as const)("the independent calipers of the wrist in the %s frame", (_, form, turned): void => {
-  const body = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);
+  const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);
   const { place } = form.stations.find(({ girth }) => Object.keys(girth).length === 1 && girth.wristCircumference)!;
   const read = (wristSkinBreadth?: number, wristDepth?: number) => {
     const told: string[] = [];
@@ -212,8 +212,8 @@ describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {
 
 test("changing the heel path keeps one fit and reads the new section planes", (): void => {
   let reads: number = 0;
-  const body = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);
-  const foot = {
+  const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);
+  const foot: IAutoMovieHumanBodyMeasures = {
     ...body,
     get heelBreadth(): number {
       ++reads;
@@ -241,9 +241,9 @@ test("changing the heel path keeps one fit and reads the new section planes", ()
 
 test("a far point needs no new section after both end planes are known", (): void => {
   let reads: number = 0;
-  const [form, joints] = LIMBS.leg!;
-  const counted: AutoMovieVector3Tuple[] = joints.map((joint) => new Proxy(joint, {
-    get(target, key, receiver) {
+  const [form, joints]: readonly [IHumanLimbForm, readonly AutoMovieVector3Tuple[]] = LIMBS.leg!;
+  const counted: AutoMovieVector3Tuple[] = joints.map((joint: AutoMovieVector3Tuple): AutoMovieVector3Tuple => new Proxy(joint, {
+    get(target: AutoMovieVector3Tuple, key: string | symbol, receiver: unknown): unknown {
       if (key === "0" || key === "1" || key === "2") ++reads;
       return Reflect.get(target, key, receiver);
     },
