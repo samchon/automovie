@@ -1,4 +1,5 @@
 import { HUMAN_CAPTURE_HANGING_ELBOW } from "./HUMAN_CAPTURE_HANGING_ELBOW";
+import { HUMAN_CAPTURE_RELAXED_HAND } from "./HUMAN_CAPTURE_RELAXED_HAND";
 import { HUMAN_CAPTURE_SEATED_FLEXION } from "./HUMAN_CAPTURE_SEATED_FLEXION";
 import type { HumanCaptureStance } from "./HumanCaptureStance";
 import { gradeHumanCaptureJoint } from "./gradeHumanCaptureJoint";
@@ -31,8 +32,7 @@ export const HUMAN_CAPTURE_STANCES = {
   standing: {
     UpperArm: [0, "relaxed", 0], LowerArm: [HUMAN_CAPTURE_HANGING_ELBOW / 150, null, null],
     UpperLeg: [null, "relaxed"], Foot: [null, "relaxed"],
-    // Every finger points along the hand, so they lie side by side.
-    IndexProximal: [null, 0], MiddleProximal: [null, 0], RingProximal: [null, 0], LittleProximal: [null, 0],
+    ...HUMAN_CAPTURE_RELAXED_HAND,
   },
 
   // Both sides, for the shape of the whole figure.
