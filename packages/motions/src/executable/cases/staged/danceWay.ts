@@ -1,8 +1,9 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { roundOf as turnedPlace } from "../../../internal/whole-body/roundOf";
 import { AutoMovieMotionDance } from "../../../templates/performance/music/AutoMovieMotionDance";
 import { outOf } from "../../../internal/whole-body/outOf";
 
@@ -32,7 +33,10 @@ export namespace danceWay {
     return { x: x + turned.x - rests.x, z: z + turned.z - rests.z, turn };
   }
 
-  export const roundOf = turnedPlace;
+  /** A place turned to the left about the upright through the origin, by so many degrees. */
+  export function roundOf({ x = 0, z = 0 }: Pick<IPlace, "x" | "z">, degrees: number): { readonly x: number; readonly z: number } {
+    return AutoMovieGeometryQuaternion.rotateVector(turnedBy("y", degrees), { x, y: 0, z });
+  }
 
   export type ISway = Omit<AutoMovieMotionDance.ISway, "id" | "location" | "from" | "until" | "body" | "stood" | "closes" | "trails">;
 
