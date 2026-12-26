@@ -385,6 +385,28 @@ describe("Ways of every kind", (): void => {
     near(Math.atan2(a, c), (curvature * length) / 2 + Math.PI / 6, 1e-6);
   });
 
+  test("a timed course holds its final place while the attitude continues to turn", (): void => {
+    const first = { type: "instant", id: "first" } as const;
+    const final = { type: "instant", id: "final" } as const;
+    const way: AutoMovieKinematicsPathLaying.ICourse = {
+      ...through([onLine(1), onLine(3)], [1, 2], end(0, 0, 0), {
+        type: "keyed",
+        keys: [
+          { at: first, rotation: still },
+          { at: final, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } },
+        ],
+      }),
+      keys: Float64Array.of(0, 4), duration: 4,
+    };
+    const laid = acceptStaged(lay(way));
+    near(laid.passes[0], 0.25, 1e-12);
+    near(laid.passes[1], 0.5, 1e-12);
+    near(evaluateStagedCurve(laid.place, 0.75)[0], 3, 1e-12);
+    near(evaluateStagedCurve(laid.place, 0.75, 1)[0], 0, 1e-12);
+    near(evaluateStagedCurve(laid.attitude, 1)[0], Math.SQRT1_2, 1e-12);
+    assert.deepEqual(assumed(way), []);
+  });
+
   test("keys of an attitude lie at their own seconds, also between the points", (): void => {
     const about = (degrees: number): IAutoMovieQuaternion => ({ x: 0, y: Math.sin((degrees * Math.PI) / 360), z: 0, w: Math.cos((degrees * Math.PI) / 360) });
     const at = (index: number): NonNullable<Point["at"]> => ({ type: "instant", id: `key-${index}` });

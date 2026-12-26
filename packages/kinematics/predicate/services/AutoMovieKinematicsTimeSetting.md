@@ -28,6 +28,8 @@ Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
+For timed point courses, `way-playing/playWay.ts` subtracts the interval start from both the point and attitude clocks. It plays the available fraction if the interval ends before the last point. `AutoMovieKinematicsTimeSetting.test.ts` checks the position, heading and angular velocity at unequal key times on a six-legged rig with two start times and two arrival times.
+
 `src/services/AutoMovieKinematicsTimeSetting.test.ts` calls `set` on a person, horse and excavator and checks the end of a six-legged walk with an undecided event at two time scales. `src/internal/schedule-setting/setTimes.test.ts` checks the phases returned by `set` for two carts. Before a cut at 5 s, the plan keeps both contacts at 0–10 s and 20–60 s. After the decision only 0–5 s remains. Separate cases check a cut during the approach, successive decisions, cuts at the start and end, the uncut plan and the absence of spurious findings.
 
 - satisfied: true

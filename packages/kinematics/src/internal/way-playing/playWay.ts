@@ -57,16 +57,26 @@ export function playWay(props: {
   let slower: number = 0;
   if (way.laid === null) {
     // The parameter of a way that was laid over time is already the share of it.
+    const { course } = way.course;
+    const elapsed = (moment: number): number => seconds[moment]! - interval.start;
+    const points: Float64Array = Float64Array.from(way.moments ?? [], elapsed);
+    // A shortened interval plays a prefix at the original speed.
+    let span: number = duration;
+    if (course.type === "points")
+      for (const second of points) if (second > span) span = second;
+    // The interval and named points precede the attitude keys in the resolved path.
+    const keys: Float64Array | null = course.type === "points" && course.attitude.type === "keyed"
+      ? Float64Array.from(resolved.moments.subarray(-course.attitude.keys.length), elapsed)
+      : null;
     const shape: IAutoMovieStagingResult<
       AutoMovieKinematicsPathLaying.ILaid,
       AutoMovieKinematicsPathLaying.ILaid | null
     > = passes.layWay(unitOf(staging, way.statement), {
       way: {
         ...way.course,
-        seconds: Float64Array.from(
-          way.moments ?? [],
-          (moment) => seconds[moment]! - interval.start,
-        ),
+        seconds: points,
+        duration: span,
+        keys,
       },
       tolerance: staging.staging.tolerance,
     });
@@ -74,7 +84,7 @@ export function playWay(props: {
       return { success: false, value: null, errors: [...findingsOf(shape)] };
     findingsOf(shape).forEach((finding) => passes.tell(finding));
     laid = shape.value;
-    progress = lineCurve("scalar", 0, duration, [0], [1]);
+    progress = lineCurve("scalar", 0, duration, [0], [duration / span]);
   } else {
     laid = way.laid;
     const timing: IAutoMovieStagingResult<ITimedWay, ITimedWay | null> = timeIn(

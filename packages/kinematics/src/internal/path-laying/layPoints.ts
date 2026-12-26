@@ -29,15 +29,12 @@ import { tellWay } from "./tellWay";
  *
  * A point that contradicts the others is left out, and the way goes on through the rest.
  *
- * @param keys The second of each key of a keyed attitude, or `null` when none is given.
  * @param findings Gets what the way does not meet, and what was assumed for it.
  * @returns The way, and the attitude when it is keyed.
  */
 export function layPoints(
   course: IAutoMovieStagingCoursePoints,
-  start: AutoMovieKinematicsPathLaying.IEnd,
-  seconds: Float64Array | null,
-  keys: Float64Array | null,
+  { start, seconds, keys = null, keyPoints, duration: until }: AutoMovieKinematicsPathLaying.ICourse,
   tolerance: number,
   findings: StagedFinding[],
 ): IWayShape & { readonly attitude: IAutoMovieStagedCurve | null } {
@@ -98,9 +95,8 @@ export function layPoints(
     }
     stops.push({ value, point });
   }
-  const duration: number = seconds && order.length > 0
-    ? seconds[order.at(-1)!]!
-    : 0;
+  const last: number = seconds && order.length > 0 ? seconds[order.at(-1)!]! : 0;
+  const duration: number = Math.max(last, until ?? 0);
   const timed: boolean = seconds !== null && duration > 0;
   const passes: number[] = points.map(() => 1);
   let place: IWayPart;
@@ -157,6 +153,13 @@ export function layPoints(
       };
     });
     place = joinPoints(way, timed, same);
+    if (timed && last < duration) {
+      // Keep the incoming derivative at the last point, then hold the place.
+      place = {
+        times: [...place.times, 1],
+        coefficients: [...place.coefficients, ...way.at(-1)!.value.flatMap((value) => [value, 0, 0, 0])],
+      };
+    }
     corners =
       way.flatMap(({ at, corner }, index) => (corner && index > 0 && index < way.length - 1 ? [at] : []));
     // A point that the way leaves out is passed at its own second, or where the way is there already.
@@ -184,7 +187,7 @@ export function layPoints(
       ? keyTurns(
           course.attitude,
           start.at.rotation,
-          { points, passes, keys, duration: timed ? duration : null },
+          { points, passes, keys, keyPoints, duration: timed ? duration : null },
           findings,
         )
       : null,

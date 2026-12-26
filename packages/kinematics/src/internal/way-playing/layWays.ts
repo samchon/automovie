@@ -109,9 +109,8 @@ function layWay(
 
   // The first of several points is the begin and no longer a point of the course.
   const leads: boolean = whole.type === "points" && whole.points.length > 1;
-  const stated: readonly (number | null)[] = momentsOf(resolved, whole).slice(
-    leads ? 1 : 0,
-  );
+  const moments: readonly (number | null)[] = momentsOf(resolved, whole);
+  const stated: readonly (number | null)[] = leads ? moments.slice(1) : moments;
   // Only a keyed pace leaves the time to the points. The end of the way is known without.
   const all: boolean = path.pace.type === "keyed" &&
     stated.slice(0, -1).every((
@@ -134,6 +133,9 @@ function layWay(
       ),
       start: start.value,
       seconds: null,
+      ...(whole.attitude.type === "keyed" && !(all && whole.type === "points")
+        ? { keyPoints: keyPoints(resolved, moments, leads, whole.attitude.keys.length) }
+        : {}),
       ...surfaceOf(staging, whole, within),
     },
     moments: all
@@ -214,6 +216,25 @@ function layWay(
       ? freeWay(way)
       : { ...way, shortest: shortest.value },
   };
+}
+
+/** Match keys before the first point becomes the start and loses its index. */
+function keyPoints(
+  resolved: IAutoMovieResolvedStatement,
+  moments: readonly (number | null)[],
+  leads: boolean,
+  count: number,
+): NonNullable<AutoMovieKinematicsPathLaying.ICourse["keyPoints"]> {
+  const points: Map<number, number | "begin" | "end"> = new Map();
+  const { moments: named } = resolved;
+  points.set(named[0]!, "begin");
+  moments.forEach((moment, index) => {
+    if (moment === null || points.has(moment)) return;
+    points.set(moment, leads ? index === 0 ? "begin" : index - 1 : index);
+  });
+  if (!points.has(named[1]!)) points.set(named[1]!, "end");
+  // The attitude keys are the last moment references of a path.
+  return Array.from(named.subarray(-count), (moment) => points.get(moment) ?? null);
 }
 
 /** Where a course begins, in the frame in which it is stated. */

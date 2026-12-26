@@ -6,10 +6,48 @@ import { describe, test } from "vitest";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { bindPasses } from "../internal/test/bindPasses";
 import { readStaged } from "../internal/test/readStaged";
+import { stageSixLegged } from "../internal/test/stageSixLegged";
+import { atMoment } from "../internal/test/trial/atMoment";
+import { momentAt } from "../internal/test/trial/momentAt";
+import { turnBy } from "../internal/test/trial/turnBy";
 import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
 import { AutoMovieKinematicsWayLaying } from "./AutoMovieKinematicsWayLaying";
 
 describe("AutoMovieKinematicsWayLaying.lay", (): void => {
+  test("finds an attitude at the start of a spatial way and reports only an unpaired key", (): void => {
+    for (const times of [[0, 3], [0, 0.2, 3]]) {
+      const staging = acceptStaged(readStaged({
+        ...stageSixLegged([
+          momentAt("origin", 0),
+          {
+            type: "path", id: "rise", during: { type: "interval", from: atMoment("origin"), to: atMoment("origin", 3) },
+            pace: { type: "eased" },
+            course: {
+              type: "points", frame: { type: "body", body: "walker" }, in: { type: "world" },
+              points: [
+                { at: atMoment("origin"), place: { x: 0, y: 0.4, z: 0 } },
+                { at: atMoment("origin", 3), place: { x: 0, y: 1.4, z: 0 } },
+              ],
+              attitude: {
+                type: "keyed",
+                keys: times.map((second, index) => ({ at: atMoment("origin", second), rotation: turnBy("z", 30 * index) })),
+              },
+            },
+          },
+        ]),
+        end: atMoment("origin", 3),
+      }));
+      const warnings: unknown[] = [];
+      const passes: ReturnType<typeof bindPasses> = {
+        ...bindPasses(), tell: ({ kind, segments }) => { warnings.push([kind, segments.at(-1)]); },
+      };
+      const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+      const ways = acceptStaged(AutoMovieKinematicsWayLaying.lay({ passes, staging, reads }));
+      assert.deepEqual(warnings, times.length === 2 ? [] : [["missing", 1]]);
+      assert.equal(ways[0]!.laid!.attitude!.times.length, times.length);
+    }
+  });
+
   test("lays point and route paths and computes shapes across unrelated rigs, scales, and orientations", (): void => {
     const passes = bindPasses();
     const yaw = AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0, y: Math.PI / 4, z: 0 });

@@ -16,12 +16,12 @@ Each path law cites its published method via `@reference` (`fitSpline.ts`, `join
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Code inspection (`packages/kinematics/src/internal/path-laying/layWay.ts:39-250`): derives curve subdivision and corner thresholds from `settleTolerance(props.tolerance)` with no output-frame-rate sampling, prunes no affected points, and reports every invalid tolerance, unused surface, missing ground/surface, corner conflict, or degenerate segment as a finding via `answerWith(..., findings)` while laying the nearest valid curve. Covered by `packages/kinematics/src/services/AutoMovieKinematicsPathLaying.test.ts` (27 cases).
+`layWay.ts` derives corner checks from the settled tolerance and returns the nearest curve beside invalid tolerance, surface, ground, corner and degenerate segment findings. `keyTurns.ts` uses the supplied elapsed seconds on a timed point course. Without that clock it reads the resolved point correspondence or indexes the declared moment references once. It reports unmatched, reordered and coincident keys. `layPoints.ts` holds the final place when a timed interval extends past the last point.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsPathLaying.test.ts` (27 cases), `packages/kinematics/src/services/AutoMovieKinematicsPathPlaying.test.ts` (19 cases). It reads no rig; the cases vary directions, sizes, surfaces, corners and mirrored turns; contradictions are told. Call path and tests are unchanged since d7d2963f66 at 89e1166bbc; its unit (engine) kinematics run passed 1,801 of 1,802, the one failure being an internal test of reportPairs.
+`AutoMovieKinematicsPathLaying.test.ts` checks turns with stated rates, keys between places, missing places and a turn that continues after translation ends. It compares the two passing times and the stationary position and rate before the final rotation. The laying and playing suites vary directions, sizes, surfaces, corners and mirrored turns without reading a rig.
 
 - satisfied: true

@@ -83,7 +83,7 @@ export function layWay(
       keyTurns(
         attitude,
         start.at.rotation,
-        { points, passes: shape.passes, keys: null, duration: null },
+        { points, passes: shape.passes, keyPoints: way.keyPoints, keys: null, duration: null },
         findings,
       ),
       even,
@@ -122,8 +122,9 @@ export function layWay(
   );
 
   function layCourse(
-    { course: asked, surface, solid = null, keys = null }: AutoMovieKinematicsPathLaying.ICourse,
+    request: AutoMovieKinematicsPathLaying.ICourse,
   ): IAutoMovieStagingResult<Shape> {
+    const { course: asked, surface, solid = null } = request;
     if (asked.type !== "surface" && surface)
       findings.push(tellWay({
         kind: "conflict",
@@ -133,7 +134,7 @@ export function layWay(
         fix: "State the way by places on the surface.",
       }, ["course"]));
     if (asked.type === "points")
-      return { success: true, value: layPoints(asked, start, seconds, keys, tolerance.distance, findings) };
+      return { success: true, value: layPoints(asked, request, tolerance.distance, findings) };
     if (asked.type === "route") {
       if (asked.onto && !heights)
         findings.push(tellWay({
