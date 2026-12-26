@@ -1,19 +1,25 @@
-import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import { AutoMovieGeometryPolynomialRootsOperations } from "@automovie/geometry";
+import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { curveKnots } from "../least-work/curveKnots";
 import { curveState } from "../motion-measuring/curveState";
 
 /**
- * Find the second up to which a rate that a coordinate gained at once fades, so that its limit of acceleration holds.
+ * Find the first second at which a rate that a coordinate gained at once can have run out within its limit of
+ * acceleration.
  *
- * The gain runs out as one cubic. Over `T` seconds that takes an acceleration of `-4 / T` of the gain at its begin,
- * which rises in a line to `2 / T` of it at its end. The movement below adds its own. Where that alone passes the
- * limit, its own peak is what the sum may reach.
+ * The gain `g` runs out as one cubic. Over `T` seconds that takes `g (6 d / T - 4) / T` at `d` seconds behind its
+ * begin, from `-4 g / T` to `2 g / T`. The movement below adds its own acceleration, which like this one is
+ * straight between two knots. So the limit holds everywhere when it holds at the begin, at each knot and at the end,
+ * and each of these is a quadratic equation for `T`. The least `T` that keeps the limit is either the first one that
+ * is allowed, the place of a knot or a root of such an equation. Where the movement alone passes the limit, its own
+ * acceleration there takes the place of it.
  *
  * @param curve The movement below the gain, or `null` where it stands.
  * @param gain Units per second that are gained.
  * @param limit Greatest acceleration, units per square second.
- * @param least The second at which it ends when the limit leaves room for that.
- * @param most The last second at which it may end.
+ * @param least The first second at which it may end.
+ * @param most The last second at which it may end, and the answer where the limit asks for more.
  */
 export function fadeSecond(
   curve: IAutoMovieStagedCurve | null,
@@ -23,29 +29,60 @@ export function fadeSecond(
   least: number,
   most: number,
 ): number {
-  const below = (at: number, side: "left" | "right"): number => (curve === null ? 0 : curveState(curve, at, side)[2][0]!);
-  const room: number = limit + Math.sign(gain) * below(second, "right");
-  let span: number = Math.max(least - second, room > 0 ? (4 * Math.abs(gain)) / room : 0);
-  while (second + span < most && !holds(second + span)) span *= GROWTH;
-  return Math.min(most, second + span);
+  const { quadraticRoots } = AutoMovieGeometryPolynomialRootsOperations;
+  // Seen along the gain, so that it is above 0.
+  const size: number = Math.abs(gain);
+  const below = (at: number, side: AutoMovieCompilerSide): number =>
+    curve === null ? 0 : Math.sign(gain) * curveState(curve, at, side)[2][0]!;
+  const allowed = (base: number): number => Math.max(limit, Math.abs(base));
+  const knots: readonly number[] = curve === null ? [] : curveKnots(curve).filter((knot: number): boolean => second < knot && knot < most);
+  const lines: readonly ILine[] = [second, ...knots].map((start: number, index: number): ILine => {
+    const end: number = knots[index] ?? most;
+    return { start: start - second, end: end - second, from: below(start, "right"), to: below(end, "left") };
+  });
 
-  /** Both accelerations are straight between two knots of the movement, so their sum is greatest at one of these. */
-  function holds(end: number): boolean {
-    const knots: readonly number[] = curve === null ? [] : Array.from(curve.times).filter((time) => second < time && time < end);
-    let own: number = limit;
-    let whole: number = 0;
-    for (const [at, side] of [[second, "right"], ...knots.flatMap((time) => [[time, "left"], [time, "right"]] as const), [end, "left"]] as const) {
-      const base: number = below(at, side);
-      const share: number = (at - second) / (end - second);
-      own = Math.max(own, Math.abs(base));
-      whole = Math.max(whole, Math.abs(base + (gain * (6 * share - 4)) / (end - second)));
+  const spans: number[] = [least - second, most - second];
+  const begin: number = lines[0]!.from;
+  if (allowed(begin) + begin > 0) spans.push((4 * size) / (allowed(begin) + begin));
+  for (const { start, end, from, to } of lines) {
+    // It ends within this line, whose acceleration at `T` is `origin + slope T`.
+    const slope: number = (to - from) / (end - start);
+    const origin: number = from - slope * start;
+    spans.push(start, ...quadraticRoots(slope, origin - limit, 2 * size), ...quadraticRoots(slope, origin, size));
+    for (const [at, base] of [[start, from], [end, to]] as const)
+      if (at > 0)
+        for (const bound of [allowed(base), -allowed(base)]) spans.push(...quadraticRoots(base - bound, -4 * size, 6 * size * at));
+  }
+  const span: number | undefined = spans
+    .filter((one: number): boolean => least - second <= one && one <= most - second)
+    .sort((one: number, other: number): number => one - other)
+    .find(holds);
+  return span === undefined ? most : second + span;
+
+  function holds(span: number): boolean {
+    return lines.every(({ start, end, from, to }: ILine): boolean => {
+      if (start >= span) return true;
+      const last: number = Math.min(end, span);
+      const until: number = from + ((to - from) * (last - start)) / (end - start);
+      return fits(from, start / span) && fits(until, last / span);
+    });
+
+    function fits(base: number, share: number): boolean {
+      return Math.abs(base + (size * (6 * share - 4)) / span) <= allowed(base) * ROUNDING;
     }
-    return whole <= own * ROUNDING;
   }
 }
 
-/** Factor by which a fade that is still too sharp behind its begin is made longer. */
-const GROWTH: number = 1.25;
+/** The movement below between two of its knots, seen along the gain. */
+interface ILine {
+  /** Seconds behind the begin of the gain. */
+  readonly start: number;
+  readonly end: number;
 
-/** Two sums of the same numbers in another order are one. */
-const ROUNDING: number = 1 + 16 * Number.EPSILON;
+  /** Its acceleration at both ends, from within, units per square second. */
+  readonly from: number;
+  readonly to: number;
+}
+
+/** A root fulfils its equation within the rounding of the few operations behind it. */
+const ROUNDING: number = 1 + 64 * Number.EPSILON;

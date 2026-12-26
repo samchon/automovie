@@ -23,12 +23,26 @@ test("a gain takes the time that its limit asks for", (): void => {
 });
 
 test("a gain that sharpens the course at its end takes longer", (): void => {
-  // Over 2/3 s it would begin with 60, and end with 30 on a course that slows down by 40 there.
+  // Over 2/3 s it would begin with 60, and end with 30 on a course that slows down by 40 there. The 20 that are
+  // left take 2 x 10 / 20 = 1 s.
   const course: IAutoMovieStagedCurve = { ...COURSE, coefficients: Float64Array.of(0, 10, 0, 0, 20, 10, -20, 0) };
-  const end: number = fadeSecond(course, 1.5, -10, 60, 1.6, 9);
-  assert.ok(end > 1.5 + 2 / 3 && end <= 1.5 + 1.25 * 1.25, `it ends at ${end}`);
-  assert.ok(20 / (end - 1.5) + 40 <= 60 + 1e-9, `it ends with ${20 / (end - 1.5) + 40}`);
+  assertNear(fadeSecond(course, 1.5, -10, 60, 1.6, 9), 2.5);
 });
+
+test("a gain takes the time that the course leaves to it at each of its knots", (): void => {
+  // Up to 2 s the course speeds up by 0 to 45 and stands behind it. Its begin alone would let a gain of 10 run out
+  // within 4 x 10 / 80 = 0.5 s. At 2 s it adds 10 (6 x 0.5 / T - 4) / T, and 80 leave 35 to that from
+  // 7 T^2 + 8 T - 6 = 0 on.
+  const course: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(1.5, 2, 6), coefficients: Float64Array.of(0, 0, 0, 15, 1.875, 0, 0, 0),
+  };
+  assertNear(fadeSecond(course, 1.5, 10, 80, 1.6, 6), 1.5 + (-4 + Math.sqrt(58)) / 7);
+});
+
+/** The seconds are sums of a few numbers near 1. */
+function assertNear(value: number, expected: number): void {
+  assert.ok(Math.abs(value - expected) <= 1e-12, `${value} instead of ${expected}`);
+}
 
 test("a gain never lasts beyond the last second that it has", (): void => {
   assert.equal(fadeSecond(COURSE, 1.5, -10, 1, 2, 2.75), 2.75);
