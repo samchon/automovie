@@ -29,26 +29,24 @@ export const longChain: IMotionWorkload<loadCast.ISource> = {
             b: on(person.id, sole),
             hold: kept(start),
           });
-          return {
-            declarations: [person],
-            staging: sdkStage(compiler, {
-              id: "long-chain",
-              people: [{ human: person, at: { x: 0, z: 0 } }],
-              end: moment(`stands${count - 1}/end`),
-              statements: Array.from(
-                { length: count },
-                (_: unknown, index: number) =>
-                  motions.AutoMovieMotionContact.bear({
-                    id: `stands${index}`,
-                    from: index === 0 ? start : moment(`stands${index - 1}/end`),
-                    lasts: 1,
-                    ends: [bears("leftSole"), bears("rightSole")],
-                    balanced: [person.id],
-                    pose: UNSTATED,
-                  }),
-              ),
-            }),
-          };
+          const declare = (lastSeconds: number) => sdkStage(compiler, {
+            id: "long-chain",
+            people: [{ human: person, at: { x: 0, z: 0 } }],
+            end: moment(`stands${count - 1}/end`),
+            statements: Array.from(
+              { length: count },
+              (_: unknown, index: number) =>
+                motions.AutoMovieMotionContact.bear({
+                  id: `stands${index}`,
+                  from: index === 0 ? start : moment(`stands${index - 1}/end`),
+                  lasts: index === count - 1 ? lastSeconds : 1,
+                  ends: [bears("leftSole"), bears("rightSole")],
+                  balanced: [person.id],
+                  pose: UNSTATED,
+                }),
+            ),
+          });
+          return { declarations: [person], staging: declare(1), edited: declare(1.1) };
         },
       }),
     );

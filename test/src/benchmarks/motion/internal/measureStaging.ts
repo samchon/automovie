@@ -3,6 +3,7 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
   IAutoMovieStagedSampleBody,
+  IAutoMovieStaging,
   IAutoMovieStagingReport,
 } from "@automovie/interface";
 import type * as Kinematics from "@automovie/kinematics";
@@ -11,6 +12,7 @@ import assert from "node:assert/strict";
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import type { IMotionStage } from "../stages/IMotionStage.ts";
 import { digest } from "./digest.ts";
+import { keptBytes } from "./keptBytes.ts";
 import { measure } from "./measure.ts";
 import { measureFrames } from "./measureFrames.ts";
 import { playbackTimes } from "./playbackTimes.ts";
@@ -27,14 +29,18 @@ const INSTANTS = 48;
  * Time the compilation and the reading of one staging, whatever plays in it, and hash
  * everything it says.
  *
- * The hash covers the report, every declared moment, relation and event, and at each compared
+ * It is compiled in a new session, once more unchanged, with its edit and back again. The hash
+ * covers the report, every declared moment, relation and event, and at each compared
  * second all links, joints and loose points of every body. It is taken apart from the timed
  * reads. What is not as declared stands in `findings`, and the motion is measured all the same.
+ * `kept` holds the bytes that the session has added at its end, and those that stay once it is closed.
  */
 export function measureStaging(
   { source, seed, observe, stage }: measureStaging.IProps,
 ): IMotionWorkload.IReport {
-  return withCompiler(source.compiler, (
+  const before: number = keptBytes();
+  let openBytes: number = 0;
+  const report: IMotionWorkload.IReport = withCompiler(source.compiler, (
     compiler: Compiler.AutoMovieCompiler,
   ): IMotionWorkload.IReport => {
     // An older version has no stagings.
@@ -42,8 +48,8 @@ export function measureStaging(
       return { outcome: "unsupported", reason: "the compiler compiles no staging" };
     const staged: IMotionStage = stage(compiler);
     const inputHash: string = digest(staged);
-    const prepare = (): IPrepared => {
-      const compiled = compiler.staging.compile({ staging: staged.staging });
+    const prepare = (staging: IAutoMovieStaging): IPrepared => {
+      const compiled = compiler.staging.compile({ staging });
       const findings: readonly unknown[] = compiled.success ? [] : compiled.errors;
       if (compiled.value === null) return { played: null, findings };
       const { motion, report } = compiled.value;
@@ -54,25 +60,22 @@ export function measureStaging(
         second: number,
       ): IAutoMovieStagedSample => reader.value.read({ second }) }, findings };
     };
-    const cold: measure.IMeasured<IPrepared> = measure(prepare);
-    const warm: measure.IMeasured<IPrepared> = measure(prepare);
+    const cold: measure.IMeasured<IPrepared> = measure(() => prepare(staged.staging));
+    const warm: measure.IMeasured<IPrepared> = measure(() => prepare(staged.staging));
     const { played, findings } = warm.value;
     if (played === null || cold.value.played === null)
       return { outcome: "refused", inputHash, errors: findings };
-    const { motion, report, read } = played;
+    const { motion, read } = played;
     assert.equal(motion.digest, cold.value.played.motion.digest);
     const { end }: IAutoMovieStagedMotion["interval"] = motion.interval;
     const sample: measureFrames.IFrameTiming = measureFrames(read, playbackTimes(end, FPS));
-    const { instants, relations, events } = motion;
-    const verify: measure.IMeasured<string> = measure((): string => digest([
-      { report, instants, relations, events },
-      verifySeekOrder(
-        (second: number): string => digest(read(second).bodies.map(stateOf)),
-        end,
-        spread(instants.flatMap(({ second }): number[] => second === null ? [] : [second])),
-        seed,
-      ),
-    ]));
+    const verify: measure.IMeasured<string> = measure((): string => hashOf(played, seed));
+    const { edited } = staged;
+    const edit: measure.IMeasured<IPrepared> | null = edited === undefined ? null : measure(() => prepare(edited));
+    const revert: measure.IMeasured<IPrepared> | null = edit && measure(() => prepare(staged.staging));
+    if (revert !== null) assert.equal(revert.value.played?.motion.digest, motion.digest);
+    const editHash: string | null = edit && (edit.value.played === null ? digest(edit.value.findings) : hashOf(edit.value.played, seed));
+    openBytes = keptBytes() - before;
     return {
       outcome: "measured",
       inputHash,
@@ -82,23 +85,30 @@ export function measureStaging(
       subjects: motion.bodies.length,
       firstPrepare: cold.timing,
       repeatPrepare: warm.timing,
+      ...(edit && { edit: edit.timing, editHash }),
+      ...(revert && { revert: revert.timing }),
       sample,
       verify: verify.timing,
       ...(findings.length === 0 ? {} : { findings }),
     };
   }, observe);
+  return report.outcome === "measured"
+    ? { ...report, kept: { openBytes, closedBytes: keptBytes() - before } }
+    : report;
 }
 
 interface IPrepared {
   /** `null`, there is nothing to draw. */
-  readonly played: {
-    readonly motion: IAutoMovieStagedMotion;
-    readonly report: IAutoMovieStagingReport;
-    readonly read: (second: number) => IAutoMovieStagedSample;
-  } | null;
+  readonly played: IPlayed | null;
 
   /** What is not as declared. */
   readonly findings: readonly unknown[];
+}
+
+interface IPlayed {
+  readonly motion: IAutoMovieStagedMotion;
+  readonly report: IAutoMovieStagingReport;
+  readonly read: (second: number) => IAutoMovieStagedSample;
 }
 
 /** What {@link measureStaging} takes. */
@@ -122,6 +132,20 @@ export declare namespace measureStaging {
     /** Submit everything that the staging names to the session, and declare it. */
     readonly stage: (compiler: Compiler.AutoMovieCompiler) => IMotionStage;
   }
+}
+
+/** The digest of everything that a motion says, read in several orders. */
+function hashOf({ motion, report, read }: IPlayed, seed: number): string {
+  const { instants, relations, events, interval } = motion;
+  return digest([
+    { report, instants, relations, events },
+    verifySeekOrder(
+      (second: number): string => digest(read(second).bodies.map(stateOf)),
+      interval.end,
+      spread(instants.flatMap(({ second }): number[] => second === null ? [] : [second])),
+      seed,
+    ),
+  ]);
 }
 
 /** The digests of everything that a body shows at a second. */

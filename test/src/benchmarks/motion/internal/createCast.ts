@@ -3,6 +3,7 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieHumanInput,
   IAutoMovieModelDeclaration,
+  IAutoMovieStaging,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
@@ -39,6 +40,9 @@ interface IActs {
   /** Its model. */
   readonly model: IAutoMovieModelDeclaration | null;
   readonly at: sdkStage.ISpot;
+
+  /** Whether an author has changed a number of what it does. */
+  readonly edited: boolean;
 }
 
 /** Subjects in a row before the next row begins. */
@@ -48,11 +52,11 @@ const COLUMNS = 20;
 const STRIDES = 5;
 
 const KINDS = {
-  /** A person who walks 1.25 m and stops. */
+  /** A person who walks 1.25 m and stops. The edit makes the way 5 cm longer. */
   person: {
     spacing: { x: 1.5, z: 4 },
-    acts: ({ modules: { sdkWalk, sdkFrames }, id, at }: IActs) => [sdkWalk({
-      id: `${id}Walks`, person: id, from: sdkFrames.moment("start"), at, metres: 1.25, steps: 4, seconds: 0.55, within: SDK_MISS,
+    acts: ({ modules: { sdkWalk, sdkFrames }, id, at, edited }: IActs) => [sdkWalk({
+      id: `${id}Walks`, person: id, from: sdkFrames.moment("start"), at, metres: edited ? 1.3 : 1.25, steps: 4, seconds: 0.55, within: SDK_MISS,
     })],
   },
   /** A dog that trots through its place at one speed. */
@@ -110,34 +114,37 @@ export function createCast(
   );
   const { sdkCruise, sdkFrames, sdkStage, sdkTrot, person } = modules;
   const seconds: number = STRIDES * sdkTrot.STRIDE;
-  const staging = sdkStage(compiler, {
-    id: "cast",
-    end: sdkFrames.moment("start", seconds),
-    floor: 10 + Math.max(...subjects.flatMap(({ at }: ISubject): number[] => [at.x, at.z])) + spacing.z,
-    people: subjects.flatMap(({ id, model, at }: ISubject) =>
-      model === null ? [{ id, human: person, at }] : [],
-    ),
-    things: subjects.flatMap(({ id, model, at }: ISubject) =>
-      model === null ? [] : [{ id, model, at: { ...at, y: 0 } }],
-    ),
-    statements: subjects.flatMap(
-      (
-        { id, kind, model, at }: ISubject,
-      ): readonly IAutoMovieStagingStatement[] =>
-        kind.acts({ compiler, modules, id, model, at }),
-    ),
-  });
+  /** Declare the staging, with an edit of what one subject does or with none. */
+  const declare = (edited: string | null): IAutoMovieStaging => sdkCruise(
+    sdkStage(compiler, {
+      id: "cast",
+      end: sdkFrames.moment("start", seconds),
+      floor: 10 + Math.max(...subjects.flatMap(({ at }: ISubject): number[] => [at.x, at.z])) + spacing.z,
+      people: subjects.flatMap(({ id, model, at }: ISubject) =>
+        model === null ? [{ id, human: person, at }] : [],
+      ),
+      things: subjects.flatMap(({ id, model, at }: ISubject) =>
+        model === null ? [] : [{ id, model, at: { ...at, y: 0 } }],
+      ),
+      statements: subjects.flatMap(
+        (
+          { id, kind, model, at }: ISubject,
+        ): readonly IAutoMovieStagingStatement[] =>
+          kind.acts({ compiler, modules, id, model, at, edited: id === edited }),
+      ),
+    }),
+    subjects.flatMap(({ id, kind }: ISubject) => {
+      const speed: number | undefined = kind.speed?.(modules);
+      return speed === undefined ? [] : [{ body: id, speed, seconds }];
+    }),
+  );
+  const last: ISubject | undefined = subjects.filter(({ model }: ISubject): boolean => model === null).at(-1);
   return {
     declarations: [
       ...new Set(subjects.map(({ model }: ISubject) => model ?? person)),
     ],
-    staging: sdkCruise(
-      staging,
-      subjects.flatMap(({ id, kind }: ISubject) => {
-        const speed: number | undefined = kind.speed?.(modules);
-        return speed === undefined ? [] : [{ body: id, speed, seconds }];
-      }),
-    ),
+    staging: declare(null),
+    ...(last && { edited: declare(last.id) }),
   };
 }
 
