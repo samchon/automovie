@@ -1,4 +1,4 @@
-import { createTestProduction } from "../test/engine/createTestProduction";
+import { createStatedProduction } from "../test/engine/createStatedProduction";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMoviePlaybackTimeline } from "@automovie/interface";
@@ -44,10 +44,12 @@ test("places each layer on its own entry's clock before delegating", async (): P
   const shotSeeks: [string, number, number][] = [];
   const film: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seek"> = {
     cut: CUT,
-    production: createTestProduction([
-      { shot: "old", start: 2, duration: 2, rate: 2 },
-      { shot: "next", start: 0.25, duration: 1 },
-    ]),
+    production: createStatedProduction({
+      duration: 2,
+      shots: ["old", "next"],
+      seconds: { 0.5: { live: 0, layers: [[0, 3, 1]] }, 1: { live: 1, layers: [[1, 0.25, 1]] } },
+      handles: { "play-0@1": 4 },
+    }),
     seek: async (seconds: number): Promise<void> => {
       seeks.push(seconds);
     },

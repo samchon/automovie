@@ -7,7 +7,7 @@ import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm
 import type { IDrawBeautyLayer } from "../film-compositing/IDrawBeautyLayer";
 import type { IDrawBeautyPlateProps } from "../film-compositing/IDrawBeautyPlateProps";
 import type { IDrawBeautyProps } from "../film-compositing/IDrawBeautyProps";
-import { createTestProduction } from "../test/engine/createTestProduction";
+import { createStatedProduction } from "../test/engine/createStatedProduction";
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import { BEAUTY_PASS } from "../render-passes/BEAUTY_PASS";
 import { CLAY_PASS } from "../render-passes/CLAY_PASS";
@@ -151,10 +151,11 @@ function world(pass: IAutoMovieRenderPass): IHoldWorld {
         fps: 24,
         width: 320,
         height: 180,
-        production: createTestProduction([
-          { shot: "street", start: 2, duration: 1.125, dissolve: 0.5 },
-          { shot: "door", duration: 0.875 },
-        ]),
+        production: createStatedProduction({
+          duration: 2,
+          shots: ["street", "door"],
+          seconds: { 1.5: { live: 1, layers: [[0, 3.5, 0.25], [1, 0.375, 0.75]] } },
+        }),
         seekShot: async (shot, local, seconds): Promise<void> => {
           assert.deepEqual([shot, local], ["street", 3.5]);
           state.journal.push(`seek ${seconds}`);

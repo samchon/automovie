@@ -1,4 +1,4 @@
-import { createTestProduction } from "../test/engine/createTestProduction";
+import { createStatedProduction } from "../test/engine/createStatedProduction";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -77,10 +77,11 @@ function subject(
     dispose: (): void => {},
     ...(cut
       ? {
-          production: createTestProduction([
-            { shot: "shot:a", duration: 0.5, dissolve: 0.5 },
-            { shot: "shot:b", duration: 1 },
-          ]),
+          production: createStatedProduction({
+            duration: 1.5,
+            shots: ["shot:a", "shot:b"],
+            seconds: { 0.625: { live: 1, shown: 0, layers: [[0, 0.625, 0.75], [1, 0.125, 0.25]] } },
+          }),
         }
       : {}),
   };
