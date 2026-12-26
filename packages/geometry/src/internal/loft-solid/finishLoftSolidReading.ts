@@ -52,7 +52,8 @@ export function finishLoftSolidReading(
     if (windingOut.length > 1) windingOut[1] = nearest;
   }
   if (nearest < 0) {
-    if (!(turns > 0) || skipDeepInside) return null;
+    const inside: boolean = turns > 0;
+    if (!inside || skipDeepInside) return null;
     nearest = nearestLoftTriangle({ solid, root: 0, middle }, x, y, z, Infinity, retryHitScratch);
     if (nearest < 0) return null;
     best = retryHitScratch[0]!;

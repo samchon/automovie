@@ -1,3 +1,4 @@
+import type { ILoftExactWitness } from "./ILoftExactWitness";
 import type { ILoftSolid } from "./ILoftSolid";
 import { compareLoftWitness } from "./compareLoftWitness";
 import { loftBoxDistance } from "./loftBoxDistance";
@@ -27,6 +28,8 @@ export function searchLoftSubtree(
   least: Float64Array,
   top: number,
   ceiling: number,
+  winners: (ILoftExactWitness | undefined)[],
+  lane: number,
   vertices: Pick<ILoftSolid, "positions" | "triangles"> = solid,
 ): number {
   const { bounds, nodes, triangleCoeffs, nodeSlabs: slabs } = solid;
@@ -82,7 +85,7 @@ export function searchLoftSubtree(
         for (let k: number = first; k < end; ++k) {
           if (k === evaluatedHint) continue;
           const d: number = projectLoftTriangle(solid, triangleCoeffs, k, x, y, z, limit2, ceiling, shared);
-          if (compareLoftWitness(vertices, k, x, y, z, reach, d, best, ceiling, nearest, s1, s2, shared)) {
+          if (compareLoftWitness(vertices, k, x, y, z, reach, d, best, ceiling, nearest, s1, s2, shared, winners, lane)) {
             best = d;
             ceiling = best + (8 * Number.EPSILON * best + 8 * Number.MIN_VALUE) + shared[0]!;
             nearest = k;
@@ -94,7 +97,7 @@ export function searchLoftSubtree(
         for (let k: number = first; k < end; ++k) {
           if (k === evaluatedHint) continue;
           const d: number = measureLoftTriangle(solid, k, x, y, z, shared, limit2);
-          if (compareLoftWitness(vertices, k, x, y, z, reach, d, best, ceiling, nearest, s1, s2, shared)) {
+          if (compareLoftWitness(vertices, k, x, y, z, reach, d, best, ceiling, nearest, s1, s2, shared, winners, lane)) {
             best = d;
             ceiling = best + (8 * Number.EPSILON * best + 8 * Number.MIN_VALUE) + shared[0]!;
             nearest = k;

@@ -35,7 +35,8 @@ export function sameLoftFeature(
     const pu: number = px * ux + py * uy + pz * uz;
     const scale: number = uu + px * px + py * py + pz * pz;
     const error: number = 16 * Number.EPSILON * scale + 16 * Number.MIN_VALUE;
-    if (!(pu > error && pu < uu - error)) return false;
+    const interior: boolean = pu > error && pu < uu - error;
+    if (!interior) return false;
     for (let face: number = 0; face < 2; ++face) {
       const o: number = 3 * triangles[face === 0 ? 3 * k + c : 3 * nearest + d]!;
       const vx: number = positions[o]! - ax;
@@ -47,7 +48,8 @@ export function sameLoftFeature(
       // Cauchy-Schwarz bounds each dot and its absolute term sum by total.
       // Allow 16 eps per dot and 64 for the difference of the two products.
       const bound: number = 64 * Number.EPSILON * total * total + 64 * Number.MIN_VALUE;
-      if (!(pv * uu - pu * uv < -bound)) return false;
+      if (pv * uu - pu * uv < -bound) continue;
+      return false;
     }
     return true;
   }
@@ -65,13 +67,21 @@ export function sameLoftFeature(
     for (let i: number = start; i < start + 3; ++i) {
       const id: number = triangles[i]!;
       if (id === vertex) continue;
-      const dx: number = px * (positions[3 * id]! - ax);
-      const dy: number = py * (positions[3 * id + 1]! - ay);
-      const dz: number = pz * (positions[3 * id + 2]! - az);
+      const ux: number = positions[3 * id]! - ax;
+      const uy: number = positions[3 * id + 1]! - ay;
+      const uz: number = positions[3 * id + 2]! - az;
+      // A displacement normal to a flat fan can have an exact zero
+      // along every edge. A rounded product alone cannot prove this.
+      if ((px === 0 || ux === 0) && (py === 0 || uy === 0) && (pz === 0 || uz === 0))
+        continue;
+      const dx: number = px * ux;
+      const dy: number = py * uy;
+      const dz: number = pz * uz;
       // Each term includes two subtractions, a product and up to two sums.
       const error: number = 8 * Number.EPSILON * (Math.abs(dx) + Math.abs(dy) + Math.abs(dz))
         + 8 * Number.MIN_VALUE;
-      if (!(dx + dy + dz < -error)) return false;
+      if (dx + dy + dz < -error) continue;
+      return false;
     }
   }
   return true;

@@ -1,4 +1,5 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import type { ILoftExactWitness } from "./ILoftExactWitness";
 import type { ILoftSolid } from "./ILoftSolid";
 import { compareLoftWitness } from "./compareLoftWitness";
 import { loftBoxInReach } from "./loftBoxInReach";
@@ -25,6 +26,7 @@ export function nearestLoftTriangleByLength(
   let best: number = reach;
   let ceiling: number = best + (8 * Number.EPSILON * best + 8 * Number.MIN_VALUE);
   let nearest: number = -1;
+  const winners: (ILoftExactWitness | undefined)[] = [];
   let s1: number = 0;
   let s2: number = 0;
   if (hint >= 0) project(hint);
@@ -45,7 +47,7 @@ export function nearestLoftTriangleByLength(
 
   function project(k: number): void {
     const d: number = measureLoftTriangle(solid, k, x, y, z, out, reach, true);
-    if (compareLoftWitness(solid, k, x, y, z, reach, d, best, ceiling, nearest, s1, s2, out)) {
+    if (compareLoftWitness(solid, k, x, y, z, reach, d, best, ceiling, nearest, s1, s2, out, winners, 0)) {
       best = d;
       ceiling = best + (8 * Number.EPSILON * best + 8 * Number.MIN_VALUE) + out[0]!;
       nearest = k;

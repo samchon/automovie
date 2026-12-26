@@ -1,4 +1,5 @@
 import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftExactWitness } from "./ILoftExactWitness";
 import { compareLoftWitness } from "./compareLoftWitness";
 import { loftBoxDistance } from "./loftBoxDistance";
 import { loftBoxInReach } from "./loftBoxInReach";
@@ -24,6 +25,7 @@ interface IPacketScratch {
   readonly least: Float64Array;
   readonly hit: Float64Array;
   readonly shared: Float64Array;
+  readonly winners: (ILoftExactWitness | undefined)[];
 }
 
 const packetFrames: IPacketScratch[] = [];
@@ -42,6 +44,7 @@ function acquirePacketFrame(depth: number): IPacketScratch {
     least: new Float64Array(128),
     hit: new Float64Array(3),
     shared: new Float64Array(3),
+    winners: [],
   };
   return packetFrames[depth];
 }
@@ -70,7 +73,7 @@ export function nearestLoftTrianglePacket(
   if (count <= 0) return;
   const { solid, root, hint: defaultHint } = part;
   const { bounds, nodes, triangleCoeffs, rise, nodeSlabs } = solid;
-  const { xs: px, ys: py, zs: pz, limits: limit2s, reaches, ceilings, hints: seeded, stack, least, hit, shared } =
+  const { xs: px, ys: py, zs: pz, limits: limit2s, reaches, ceilings, hints: seeded, stack, least, hit, shared, winners } =
     acquirePacketFrame(packetDepth++);
   try {
     if (root === null) {
@@ -140,7 +143,7 @@ export function nearestLoftTrianglePacket(
         let ceiling: number = limit2 + (8 * Number.EPSILON * limit2 + 8 * Number.MIN_VALUE);
         if (hint >= 0) {
           const d: number = projectLoftTriangle(solid, triangleCoeffs, hint, x, y, z, limit2, ceiling, shared);
-          if (compareLoftWitness(solid, hint, x, y, z, reach, d, limit2, ceiling, -1, 0, 0, shared)) {
+          if (compareLoftWitness(solid, hint, x, y, z, reach, d, limit2, ceiling, -1, 0, 0, shared, winners, i)) {
             ceiling = d + (8 * Number.EPSILON * d + 8 * Number.MIN_VALUE) + shared[0]!;
             outNearest[q] = hint;
             outBest[q] = d;
@@ -161,8 +164,10 @@ export function nearestLoftTrianglePacket(
         seeded[i] = hint;
       }
       if (active !== 0) visit(root, active, base);
+      if (winners.length) winners.length = 0;
     }
   } finally {
+    if (winners.length) winners.length = 0;
     --packetDepth;
   }
 
@@ -192,7 +197,7 @@ export function nearestLoftTrianglePacket(
             solid, triangleCoeffs!, k, px[i]!, py[i]!, pz[i]!, limit2s[i]!, ceiling, shared,
           );
           if (compareLoftWitness(
-            solid, k, px[i]!, py[i]!, pz[i]!, reaches[i]!, d, best, ceiling, nearest, outS1[q]!, outS2[q]!, shared,
+            solid, k, px[i]!, py[i]!, pz[i]!, reaches[i]!, d, best, ceiling, nearest, outS1[q]!, outS2[q]!, shared, winners, i,
           )) {
             best = d;
             ceiling = best + (8 * Number.EPSILON * best + 8 * Number.MIN_VALUE) + shared[0]!;
@@ -233,7 +238,7 @@ export function nearestLoftTrianglePacket(
         hit[2] = outS2[q]!;
         outNearest[q] = searchLoftSubtree(
           solid, one < two ? first : second, x, y, z, limit2, reaches[i]!, seeded[i]!, outNearest[q]!,
-          hit, shared, stack, least, 1, ceiling,
+          hit, shared, stack, least, 1, ceiling, winners, i,
         );
         outBest[q] = hit[0]!;
         outS1[q] = hit[1]!;

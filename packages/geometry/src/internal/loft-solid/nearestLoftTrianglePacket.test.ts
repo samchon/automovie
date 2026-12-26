@@ -384,6 +384,79 @@ function checkWitness(
 }
 
 describe("nearestLoftTrianglePacket", (): void => {
+  test("a common corner with a rounded zero dot product can lose to an adjacent edge", (): void => {
+    const h: number = powerOfTwo(-541);
+    for (const height of [-h, 0, h]) {
+      const positions = Float64Array.of(0, 0, 0, -1, 0, 0, 0, -1, 0, 1, 0, height, 0, 1, 0);
+      const hierarchy = buildTriangleHierarchy(positions, [0, 1, 2, 0, 3, 4]);
+      const prepared = prepareLoftTriangleCoeffs(positions, hierarchy.triangles);
+      for (const z of [h, -h]) {
+        // The second triangle contains the edge (t,0,height*t). Its
+        // minimum occurs at t = z*height/(1+height²) when the signs agree.
+        // The product rounds to zero for both signs and at exact tangency.
+        const expected: number = Math.sign(z) === Math.sign(height) ? 1 : 0;
+        const grid = finiteBinary64Grid([0, 0, z, ...positions]);
+        const a = gridDistance(grid, hierarchy.triangles, 0);
+        const b = gridDistance(grid, hierarchy.triangles, 1);
+        assert.equal(a.square * b.divisor > b.square * a.divisor ? 1 : 0, expected);
+        for (const triangleCoeffs of [prepared, undefined]) {
+          const solid: ILoftSolid = {
+            ...hierarchy, positions, triangleCoeffs, rise: 0, period: 0, detail: 1,
+            normals: new Float64Array(positions.length), charts: new Float64Array(10),
+            dipoles: sumTriangleDipoles(positions, hierarchy.triangles, hierarchy.nodes),
+          };
+          checkWitness({ type: "part", name: "edge", frame: null, root: 0, solid }, [0, 0, z], Infinity, expected);
+        }
+      }
+    }
+  });
+
+  test("certifies the same normal over a planar fan without expanding each tie twice", (): void => {
+    const work: { shared: boolean; count: number; reads: number; budget: number }[] = [];
+    for (const shared of [true, false]) {
+      for (const count of [4, 8, 16]) {
+        // The four sides of a square. All faces have the origin as a corner.
+        // A seam may either share that index or repeat the same point.
+        const ring = Array.from({ length: count }, (_, i) => {
+          const d: number = (8 * i / count) % 2 - 1;
+          return [[1, d, 0], [-d, 1, 0], [-1, -d, 0], [d, -1, 0]][Math.floor(4 * i / count)]!;
+        });
+        const vertices = Float64Array.from([...ring.flat(), ...new Float64Array(3 * (shared ? 1 : count))]);
+        const hierarchy = buildTriangleHierarchy(vertices, ring.flatMap((_, i) => [
+          shared ? count : count + i, i, (i + 1) % count,
+        ]));
+        let reads: number = 0;
+        const positions = new Proxy(vertices, {
+          get(target, key): unknown {
+            if (typeof key === "string" && Number.isInteger(Number(key))) ++reads;
+            return Reflect.get(target, key, target);
+          },
+        });
+        const solid: ILoftSolid = {
+          ...hierarchy, positions, triangleCoeffs: prepareLoftTriangleCoeffs(vertices, hierarchy.triangles),
+          rise: 0, period: 0, detail: 1, normals: new Float64Array(vertices.length),
+          charts: new Float64Array(2 * vertices.length / 3),
+          dipoles: sumTriangleDipoles(vertices, hierarchy.triangles, hierarchy.nodes),
+        };
+        const part: ILoftComposition.IPart = { type: "part", name: "fan", frame: null, root: 0, solid };
+        // Three scalar queries and three packet lanes. A common corner
+        // needs the corner and at most four adjacent vertices per tie.
+        // Separate indices can each require one full triangle instead.
+        const budget: number = 6 * (shared ? 15 * (count - 1) : 9 * count);
+        for (const z of [1, -1, 0]) {
+          reads = 0;
+          checkWitness(part, [0, 0, z], Infinity, 0);
+          work.push({ shared, count, reads, budget });
+          const out = new Float64Array(3);
+          assert.equal(nearestLoftTriangle(part, 0, 0, z, Infinity, out), 0);
+          assert.deepEqual([...out], [z * z, 0, 0]);
+          checkWitness({ ...part, solid: { ...solid, triangleCoeffs: undefined } }, [0, 0, z], Infinity, 0);
+        }
+      }
+    }
+    for (const { reads, budget } of work) assert.ok(reads <= budget, JSON.stringify(work));
+  });
+
   test("orders a surface seam by independent plane and segment distances", (): void => {
     const solid: ILoftSolid = ball([0, 0, 0], 10, 1.5);
     const grid: bigint[] = finiteBinary64Grid([10, 0, 0, ...solid.positions]);

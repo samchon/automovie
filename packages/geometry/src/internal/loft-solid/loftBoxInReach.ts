@@ -14,7 +14,8 @@ export function loftBoxInReach(
   reach: number, threshold: number, distance: number,
 ): boolean {
   // An unordered length cannot establish an exterior miss.
-  if (!(distance >= 0)) return true;
+  const ordered: boolean = distance >= 0;
+  if (!ordered) return true;
   if (threshold === Infinity || distance === Infinity || threshold === 0) return distance < threshold;
   const error: number = 8 * Number.EPSILON * threshold + 8 * Number.MIN_VALUE;
   if (distance < threshold - error) return true;

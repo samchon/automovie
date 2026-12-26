@@ -2,6 +2,8 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { createSignedMeshQuery } from "../mesh-signed-query/createSignedMeshQuery";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftFrame } from "./ILoftFrame";
@@ -32,6 +34,74 @@ const REFLECTED: ILoftFrame = { axes: [[-1, 0, 0], [0, 1, 0], [0, 0, 1]], origin
 
 const part = (name: string, solid: ILoftSolid, frame: ILoftFrame | null = null): ILoftComposition.IPart =>
   ({ type: "part", name, solid, frame, root: 0 });
+
+test("contours straight and tapered rings with one projection per face in each search", (): void => {
+  let references: number = 0;
+  let reads: number = 0;
+  for (const slope of [0, 0.25]) {
+    for (const detail of [0.25, 0.125]) {
+      const solid = prepareLoftSolid({
+        detail, start: [0, -2.5, 0], end: [0, 2.5, 0],
+        rows: Array.from({ length: 9 }, (_, i) => {
+          const y: number = (i - 4) / 2;
+          const r: number = 1 - slope * y;
+          return Array.from({ length: 12 }, (_, j): AutoMovieVector3Tuple => [
+            r * cosBinary64(j * Math.PI / 6), y, r * sinBinary64(j * Math.PI / 6),
+          ]);
+        }),
+      });
+      const seen = new Uint32Array(solid.triangles.length / 3);
+      let searches: number = 0;
+      let visits: number = 0;
+      let projected: number = 0;
+      let repeated: number = 0;
+      let coordinates: number = 0;
+      let readPoints: number = 0;
+      const coefficients = new Proxy(solid.triangleCoeffs!, {
+        get(target, key): unknown {
+          if (typeof key === "string") {
+            const index: number = Number(key);
+            if (index % 16 === 0) {
+              const face: number = index / 16;
+              ++visits;
+              if (seen[face] === searches) ++repeated;
+              seen[face] = searches;
+            }
+            if (index % 16 === 12) ++projected;
+          }
+          return Reflect.get(target, key, target);
+        },
+      });
+      const positions = new Proxy(solid.positions, {
+        get(target, key): unknown {
+          if (typeof key === "string" && Number.isInteger(Number(key))) ++coordinates;
+          return Reflect.get(target, key, target);
+        },
+      });
+      const measured: ILoftSolid = {
+        ...solid,
+        get positions(): Float64Array { ++readPoints; return positions; },
+        get triangleCoeffs(): Float64Array { ++searches; return coefficients; },
+      };
+      const mesh = contourLoftComposition(part("shell", measured));
+      references += readPoints;
+      reads += coordinates;
+      const direct = contourLoftComposition(part("shell", { ...solid, triangleCoeffs: undefined }));
+      assert.deepEqual(mesh, direct);
+      assert.equal(repeated, 0);
+      assert.ok(projected > 0 && projected < visits);
+      assert.ok(visits < searches * seen.length);
+      const query = createSignedMeshQuery({
+        positions: [...mesh.positions], normals: null, uvs: null, indices: [...mesh.indices], skin: null,
+      }, { boundary: "closed" });
+      assert.ok(query([0, 0, 0]).signedDistance < 0);
+      assert.ok(query([2, 0, 0]).signedDistance > 0);
+    }
+  }
+  // Four fixed contours before retaining the winning quotient, including
+  // the winding and the nine coordinates needed for each surface reading.
+  assert.ok(references <= 113_819 && reads <= 4_325_352, JSON.stringify({ references, reads }));
+});
 
 test("a symmetric composition keeps each half on its own side of the plane, however narrow its crease", () => {
   // The balls meet in a circle of the radius sqrt(100 - x * x), from 6 down to 2.
