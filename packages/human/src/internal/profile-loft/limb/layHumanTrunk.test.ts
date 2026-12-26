@@ -100,6 +100,17 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
     assert.ok(off <= CALLIPER, `${off.toFixed(3)} mm at ${place.toFixed(2)}`);
   });
 
+  test("lies level where the tapes and calipers of the waist and the bust are taken", (): void => {
+    const { trunk: { form }, whole } = lay();
+    const places: number[] = [...form.stations.flatMap(({ place, section }) => (section === "waist" || section === "chest" ? [place] : [])), form.breast!.place];
+    const off: string[] = places.flatMap((place) => {
+      const heights: number[] = TURNS.map((turn) => whole.at(place, turn)[1]);
+      const lean: number = Math.max(...heights) - Math.min(...heights);
+      return lean > CALLIPER ? [`${lean.toFixed(1)} mm at ${place.toFixed(2)}`] : [];
+    });
+    assert.deepEqual(off, []);
+  });
+
   test("runs the back from the waist to cervicale in one arc", (): void => {
     const { trunk: { form }, whole } = lay();
     const [waist, cervicale]: [number, number] = [form.stations.find(({ section }) => section === "waist")!.place, form.stations.find(({ level }) => level === "cervicale")!.place];

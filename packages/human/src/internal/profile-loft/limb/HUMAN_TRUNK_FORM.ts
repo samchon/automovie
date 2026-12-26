@@ -75,6 +75,10 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
   // The chest stays with the ribs.
   hip: { crotch: -0.526, seat: 0.196, highHip: 0.773, waist: 1.346, end: 2.018 },
   breast: { place: 2.068, half: 34.5, fold: 0.242, upper: 0.48 },
-  // The floor runs in half an ellipse from the front of the seat over the crotch to its back.
-  reach: { from: -0.515, root: 0.196, tip: 3.488, to: 4.086, sides: true, even: true, depth: 0.38, round: [{ from: 0.196, to: -0.526, power: 2 }] },
+  // The floor runs in half an ellipse from the front of the seat over the crotch to its back. The sections are level up to the
+  // bust point, as the tapes and calipers are. The neck stands across its bones from its base on.
+  reach: {
+    from: -0.515, root: 0.196, tip: 3.488, to: 4.086, sides: true, even: true, depth: 0.38, round: [{ from: 0.196, to: -0.526, power: 2 }],
+    level: { until: 2.068, turned: 2.744 },
+  },
 };

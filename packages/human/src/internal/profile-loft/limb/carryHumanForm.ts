@@ -27,6 +27,7 @@ export function carryHumanForm(form: IHumanLimbForm, from: readonly number[], to
     reach: {
       ...reach, from: carry(reach.from), root: carry(reach.root),
       ...(reach.round && { round: reach.round.map((end) => ({ ...end, from: carry(end.from), to: carry(end.to) })) }),
+      ...(reach.level && { level: { until: carry(reach.level.until), turned: carry(reach.level.turned) } }),
     },
   };
 }

@@ -11,6 +11,7 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { fitHumanLimb } from "./fitHumanLimb";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { guardHumanLimbFrame } from "./guardHumanLimbFrame";
+import { levelHumanSections } from "./levelHumanSections";
 import { measureHumanLimb } from "./measureHumanLimb";
 import { turnHumanLimbSections } from "./turnHumanLimbSections";
 
@@ -99,8 +100,9 @@ export function prepareHumanLimbFit(
   return (joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple, line?: AutoMovieVector3Tuple, guard: boolean = false): IHumanLimbTube => {
     const raw: ReturnType<typeof frameHumanLimb> = frameHumanLimb(joints, front);
     // Level sections never meet in a bend.
-    const straight: (place: number) => IHumanRigFrame = posed.reach.upright ? standSections(joints, front, raw)
+    const across: (place: number) => IHumanRigFrame = posed.reach.upright ? standSections(joints, front, raw)
       : guard ? guardHumanLimbFrame(joints, front, raw, skin, posed.reach) : raw;
+    const straight: (place: number) => IHumanRigFrame = posed.reach.level ? levelHumanSections(across, posed.reach.level) : across;
     const frame: (place: number) => IHumanRigFrame = posed.reach.lean && line ? turnHumanLimbSections(straight, posed.reach.lean, line) : straight;
     const ahead: typeof raw.ahead = frame === raw ? raw.ahead : (point: AutoMovieVector3Tuple, place: number): number => {
       const { origin, along }: IHumanRigFrame = frame(place);

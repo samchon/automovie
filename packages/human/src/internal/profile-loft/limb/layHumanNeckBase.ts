@@ -11,6 +11,7 @@ import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { layHumanBack } from "./layHumanBack";
+import { levelHumanSections } from "./levelHumanSections";
 import { measureHumanLimb } from "./measureHumanLimb";
 import { placeHumanHeight } from "./placeHumanHeight";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
@@ -72,22 +73,25 @@ export function layHumanNeckBase(
     .map((level) => form.stations.findIndex((station) => station.level === level)) as [number, number, number];
   if (Math.min(low, side, back) < 1) return form;
 
-  const frame: ReturnType<typeof frameHumanLimb> = frameHumanLimb(way, AHEAD);
-  const find = (off: (place: number) => number): number | null =>
+  const bones: ReturnType<typeof frameHumanLimb> = frameHumanLimb(way, AHEAD);
+  const find =(off: (place: number) => number): number | null =>
     AutoMovieGeometryIllinois.root(off, 1, way.length, LEVEL, SEARCHES);
   const notch: AutoMovieVector3Tuple =
     [0, body.suprasternaleHeight, body.cervicaleForward + humanSuprasternaleForward(body)];
   const nape: AutoMovieVector3Tuple = [0, body.cervicaleHeight, body.cervicaleForward];
-  const suprasternale: number | null = find((place) => frame.ahead(notch, place));
+  // The neck and its base stand across the bones.
+  const suprasternale: number | null = find((place) => bones.ahead(notch, place));
   const sideNeck: number | null = placeHumanHeight(way, body.sideNeckPointHeight);
-  const cervicale: number | null = find((place) => frame.ahead(nape, place));
+  const cervicale: number | null = find((place) => bones.ahead(nape, place));
   const chest: number = form.stations[low - 1]!.place;
   const tell = (measure: "suprasternaleHeight" | "sideNeckPointHeight" | "cervicaleHeight", place: number): IHumanLimbForm => {
-    miss?.(measure, place, body[measure], frame(place).origin[1]);
+    miss?.(measure, place, body[measure], bones(place).origin[1]);
     return form;
   };
   if (suprasternale === null || suprasternale <= chest) return tell("suprasternaleHeight", chest);
   if (sideNeck === null || sideNeck <= suprasternale) return tell("sideNeckPointHeight", suprasternale);
+  const level: IHumanLimbForm.IReach["level"] = form.reach.level && { ...form.reach.level, turned: suprasternale };
+  const frame: ReturnType<typeof frameHumanLimb> = level ? levelHumanSections(bones, level) : bones;
   const [from, to]: [number, number] = [form.stations[low]!.place, form.stations[side]!.place];
   const rise = (place: number): number => suprasternale + (place - from) / (to - from) * (sideNeck - suprasternale);
   const last: IHumanLimbForm.IStation = form.stations[side - 1]!;
@@ -111,7 +115,7 @@ export function layHumanNeckBase(
   // It dives as deep as the head's root in the trunk, and on up to its end. A shallow end would lie along the skin of a narrower head and stand out of it.
   const { depth, over: dive, end } = HUMAN_HEAD_REACH;
   const steps: number = (end - first.place) / dive;
-  const reach: IHumanLimbForm.IReach = { ...form.reach, tip: first.place, tipDepth: depth * steps * steps, to: end };
+  const reach: IHumanLimbForm.IReach = { ...form.reach, level, tip: first.place, tipDepth: depth * steps * steps, to: end };
   const radius: number = body.neckCircumference / (2 * Math.PI);
   // The middle of the neck, where the way ends, halves the bones between the root of the neck and the atlas.
   const [root, middle] = way.slice(-2) as [AutoMovieVector3Tuple, AutoMovieVector3Tuple];
