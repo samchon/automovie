@@ -33,6 +33,9 @@ import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject
  * The other subjects are such lists too, in `HUMAN_CAPTURE_SURVEYS`. The caption of every
  * picture names its pose, its region and its view, and each picture is as large as the part is on that person.
  *
+ * `style-outfit` requires an opaque, covered sports set on every pose. The
+ * unqualified name chooses the finished adult survey figure. Use
+ * `human@style-outfit` for a commissioned person.
  * `report` presents body poses, hand details and facial expressions.
  * `report-dressed` and `underwear` draw a matte figure in the author's underwear or a sports set, and
  * `dressed` the finished person in it.
@@ -82,8 +85,11 @@ export function subjects(props?: unknown): Readonly<
     }, survey);
   }
   const { model } = (props ?? {}) as { model?: IAutoMovieModel };
+  const people: Record<string, IAutoMovieRenderDrawSubject> =
+    commission(HUMAN_CAPTURE_PEOPLE, survey);
   return {
-    ...commission(HUMAN_CAPTURE_PEOPLE, survey),
+    ...people,
+    "style-outfit": people["f-finished@style-outfit"]!,
     ...(model === undefined
       ? {}
       : { model: { create: async () => buildExplicitModelScene(model) } }),

@@ -14,12 +14,12 @@ Broken. `src/executable/capture/measureHumanCaptureBones.ts:74` `SHARED = 0.25` 
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/executable/capture/prepareHumanCaptureFraming.ts:40` keeps a `WeakMap` keyed by the caller's pose object, so a mutated pose reads a stale frame. The code it imports calls host math that is not exactly rounded at `src/executable/capture/prepareHumanCaptureFraming.ts:66` (`Math.tan`), `src/internal/skin-rig/humanJawOpening.ts:13` (`Math.sin`), `src/internal/skin-rig/readHumanJawPose.ts:36` (`Math.asin`) and 3 further places. Repair: drop the `WeakMap`; take these from `AutoMovieGeometryMath`.
+Each whole pose supplies one set of link transforms for its corners. A close-up reads the pose again, so a later edit of that pose takes effect. The mouth camera still reaches host sine in `src/internal/skin-rig/humanJawOpening.ts`. Use the deterministic geometry operation before claiming platform parity.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
 
-Broken. No tracked test under `packages/` or `test/` calls it by name. Repair: test it through its export on unrelated people, or on unrelated shapes and sizes if it reads no person.
+`prepareHumanCaptureFraming.test.ts` checks the work per pose, the radius under repeated inputs and the change of knee centre after an edit on one synthetic rig. Verify those properties on unrelated builds.
 
 - satisfied: false

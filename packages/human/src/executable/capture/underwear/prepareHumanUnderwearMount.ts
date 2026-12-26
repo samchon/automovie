@@ -31,13 +31,14 @@ export function prepareHumanUnderwearMount(
   choice: IAutoMovieHumanUnderwear,
   readSource = prepareHumanDrawSource(),
   compiler?: AutoMovieCompiler,
+  required: boolean = false,
 ): IHumanUnderwearMount {
   const body: THREE.Object3D | undefined = instance.model.parts.get("body");
   if (!(body instanceof
     THREE.SkinnedMesh))
     throw new Error("Missing skinned wearer.");
   const revision: number = instance.shapeRevision;
-  const fit: IAutoMovieGarmentStretchFit = fitHumanUnderwear(skin, choice, compiler);
+  const fit: IAutoMovieGarmentStretchFit = fitHumanUnderwear(skin, choice, compiler, required);
   const posed: Float64Array = new Float64Array(skin.coordinates.length);
   const pieces: THREE.SkinnedMesh[] = listHumanBodyPieces(body).filter(
     (part: THREE.Object3D): part is THREE.SkinnedMesh => part instanceof THREE.SkinnedMesh,
@@ -130,9 +131,9 @@ export function prepareHumanUnderwearMount(
       }
       const report: IAutoMovieGarmentStretchFit.IReport = fit.update(posed, layers);
       if (!report.success) {
-        const faults: string = `Garment coverage failed: ${describeHumanGarmentCoverage(report)}.`;
+        const faults: string = `Garment coverage failed: ${describeHumanGarmentCoverage(report) || "no reason supplied"}.`;
         // Without regions the pass ended early, and the layers still lie as in another pose.
-        if (!report.regions.length) throw new Error(faults, { cause: report });
+        if (required || !report.regions.length) throw new Error(faults, { cause: report });
         console.error(faults);
       }
       for (const { mesh, attribute } of draws) {

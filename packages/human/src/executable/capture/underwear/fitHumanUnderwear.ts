@@ -22,12 +22,13 @@ export function fitHumanUnderwear(
   skin: IAutoMovieHumanPreparedSkin,
   underwear: IAutoMovieHumanUnderwear,
   compiler?: AutoMovieCompiler,
+  required: boolean = false,
 ): IAutoMovieGarmentStretchFit {
   const dressing: IAutoMovieDressing = declareHumanUnderwear(skin, underwear, undefined, "close");
   const owned: boolean = compiler === undefined;
   const session: AutoMovieCompiler = compiler ?? new AutoMovieCompiler();
   try {
-    return takeHumanProduct("the fitted sports set", session.model.product(dressing, { type: "fit" }));
+    return takeHumanProduct("the fitted sports set", session.model.product(dressing, { type: "fit" }), required);
   } finally {
     if (owned) session.close();
   }

@@ -14,7 +14,7 @@ Broken. `src/executable/capture/measureHumanCaptureBones.ts:74` `SHARED = 0.25` 
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/executable/capture/prepareHumanCaptureFraming.ts:40` keeps a `WeakMap` keyed by the caller's pose object, so a mutated pose reads a stale frame. The code it imports calls host math that is not exactly rounded at `src/executable/capture/prepareHumanCaptureCamera.ts:40` (`Math.tan`), `src/executable/capture/prepareHumanCaptureCamera.ts:41` (`Math.atan`), `src/executable/capture/prepareHumanCaptureFraming.ts:66` (`Math.tan`) and 5 further places. Repair: drop the `WeakMap`; take these from `AutoMovieGeometryMath`.
+The survey passes placement faults to the receiving inspection before marking an action as placed. It shares one placement across views. The regional lens still uses host tangent and arctangent in `prepareHumanCaptureCamera.ts`. Move this projection to the deterministic geometry functions.
 
 - satisfied: false
 

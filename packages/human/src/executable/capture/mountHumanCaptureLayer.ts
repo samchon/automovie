@@ -12,6 +12,7 @@ export function mountHumanCaptureLayer<Layer extends { dispose(): void }>(
   name: string,
   make: () => Layer,
   apply: (layer: Layer) => void = (): void => {},
+  report?: (failure: Error) => void,
 ): Layer | undefined {
   let layer: Layer | undefined;
   try {
@@ -24,7 +25,9 @@ export function mountHumanCaptureLayer<Layer extends { dispose(): void }>(
       layer?.dispose();
     } catch (cleanup) {
       console.error(`What was left out, ${name}, was not released whole:`, cleanup);
+      report?.(new Error(`Disposing ${name}: ${String(cleanup)}`, { cause: cleanup }));
     }
+    report?.(new Error(`Mounting ${name}: ${String(error)}`, { cause: error }));
     return undefined;
   }
 }

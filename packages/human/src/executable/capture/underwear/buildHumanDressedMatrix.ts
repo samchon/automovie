@@ -27,13 +27,15 @@ import { buildHumanUnderwearMatrix } from "./buildHumanUnderwearMatrix";
  * layer that cannot be mounted is left out, a garment that cannot follow is not drawn,
  * brows and lashes that cannot follow stay as they last lay, and standard error names
  * each with its reason. Disposal runs in reverse.
- * The caller still disposes the instance.
+ * A required outfit instead keeps the whole subject hidden on any failed mount
+ * or placement. The caller still disposes the instance on a failed mount.
  */
 export function buildHumanDressedMatrix(
   figure: IHumanCaptureFigure,
   shots: readonly IHumanCaptureShot[],
   mounts: IHumanDressedMounts,
   { appearance, pigmentation }: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
+  required: boolean = false,
 ): IHumanCaptureActionScene {
   const { prepared, instance, root }: IHumanCaptureFigure = figure;
   root.visible = false;
@@ -41,6 +43,13 @@ export function buildHumanDressedMatrix(
   const settled: ReturnType<typeof settleHumanSkinFinish> = settleHumanSkinFinish(pigmentation, appearance?.skin);
   let clipped: number = mounts.textured?.clipped ?? 0;
   const layers: { dispose(): void }[] = [];
+  const faults: Error[] = [];
+  const report = required ? (error: Error): void => { faults.push(error); } : undefined;
+  function checkFinish(): void {
+    if (faults.length === 0) return;
+    const errors: Error[] = faults.splice(0);
+    throw new AggregateError(errors, errors.map(({ message }) => message).join("; "));
+  }
 
   function release(): void {
     const failures: unknown[] = [];
@@ -63,6 +72,7 @@ export function buildHumanDressedMatrix(
           layer.apply(paint);
           clipped = paint?.clipped ?? 0;
         },
+        report,
       );
       if (skin !== undefined) layers.push(skin);
       for (const { path, reason } of settled.findings) console.error(`${path}: ${reason}`);
@@ -73,8 +83,10 @@ export function buildHumanDressedMatrix(
       appearance,
       mounts,
       readSource,
+      report,
     );
     layers.push(finish);
+    checkFinish();
     // The garment mounts last, with the action scene.
     tellHumanSkinStage(
       figure.person,
@@ -93,9 +105,16 @@ export function buildHumanDressedMatrix(
         },
       },
       shots,
-      (skin, drawn, choice) => mounts.garment(skin, drawn, choice, readSource),
+      (skin, drawn, choice) => mounts.garment(skin, drawn, choice, readSource, undefined, required),
       appearance?.underwear ?? AutoMovieArchetypeUnderwear.SPORTS,
-      { mannequin: false, follow: finish.update },
+      {
+        mannequin: false,
+        required,
+        follow(): void {
+          finish.update();
+          checkFinish();
+        },
+      },
     );
   } catch (error) {
     try {

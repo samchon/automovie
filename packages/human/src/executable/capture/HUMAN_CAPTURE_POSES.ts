@@ -3,6 +3,7 @@
  * `outfit` drawn like a comic.
  */
 export const HUMAN_CAPTURE_POSES = [
+  "style-outfit",
   "dressed",
   "hair-matrix",
   "lash-matrix",

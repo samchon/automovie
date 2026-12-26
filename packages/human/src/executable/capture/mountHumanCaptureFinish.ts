@@ -37,22 +37,28 @@ export function mountHumanCaptureFinish(
   choice: (IHumanAppearanceChoice & Partial<Pick<IAutoMovieHumanAppearance, "lashPair">>) | undefined,
   mounts: Pick<IHumanDressedMounts, "appearance" | "lashes">,
   readSource: ReturnType<typeof prepareHumanDrawSource>,
+  report?: (failure: Error) => void,
 ): IHumanCaptureFinish {
   const hair: IHumanAppearanceMount | undefined = mountHumanCaptureLayer(
     "scalp hair and brows",
     () => mounts.appearance(prepared, instance, readSource),
-    (layer) => growHair(layer, choice),
+    (layer) => growHair(layer, choice, report),
+    report,
   );
   const lashes: IHumanLashMount | undefined = mountHumanCaptureLayer(
     "lashes",
     () => mounts.lashes(prepared, instance, readSource),
     (layer) => {
       const outcome: IHumanLashOutcome = layer.apply(choice?.lashPair, "card", choice?.skin?.seed);
-      if (!outcome.success)
-        console.error(`The lashes are drawn with faults: ${outcome.diagnostics.map(
+      if (!outcome.success) {
+        const reason: string = `The lashes are drawn with faults: ${outcome.diagnostics.map(
           (diagnostic: IHumanLashDiagnostic): string => `${diagnostic.path}: ${diagnostic.reason}`,
-        ).join("; ")}.`);
+        ).join("; ")}.`;
+        console.error(reason);
+        report?.(new Error(reason, { cause: outcome }));
+      }
     },
+    report,
   );
   const layers: { dispose(): void }[] = [hair, lashes].filter((layer) => layer !== undefined);
   return {
@@ -62,6 +68,7 @@ export function mountHumanCaptureFinish(
           layer?.update();
         } catch (error) {
           console.error(`The ${name} are drawn as they last lay:`, error);
+          report?.(new Error(`Stale ${name}: ${String(error)}`, { cause: error }));
         }
     },
     dispose(): void {
@@ -79,7 +86,11 @@ export function mountHumanCaptureFinish(
 }
 
 /** Draw the hair and the brows, or the one of them that can grow. */
-function growHair(layer: IHumanAppearanceMount, choice: IHumanAppearanceChoice | undefined): void {
+function growHair(
+  layer: IHumanAppearanceMount,
+  choice: IHumanAppearanceChoice | undefined,
+  report?: (failure: Error) => void,
+): void {
   try {
     layer.apply(choice);
   } catch (error) {
@@ -96,6 +107,7 @@ function growHair(layer: IHumanAppearanceMount, choice: IHumanAppearanceChoice |
       })?.[0];
     if (other === undefined) throw error;
     console.error(`The person is drawn without ${other}:`, error);
+    report?.(new Error(`Missing ${other}: ${String(error)}`, { cause: error }));
   }
   if (layer.findings.length !== 0)
     console.error(`The scalp hair and brows depart from what was asked: ${layer.findings.map(

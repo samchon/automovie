@@ -14,7 +14,7 @@ Unproven. I read the public source, but not all of its import closure: 11 of 32 
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/executable/capture/prepareHumanDrawSource.ts:18` keeps a `WeakMap`. The code it imports calls host math that is not exactly rounded at `src/internal/garment-wearer/measureGarmentWearer.ts:302` (`Math.hypot`), `src/internal/garment-wearer/measureGarmentWearer.ts:309` (`Math.atan2`), `src/internal/garment-wearer/measureGarmentWearer.ts:386` (`Math.hypot`) and 5 further places. Repair: replace it with a plain map owned by the call; take these from `AutoMovieGeometryMath`.
+The mount reads the actual posed vertex copies and checks the fit on the resulting draw buffers. The source maps belong to this preparation. A required fit retains its failed coverage report and keeps both layers hidden. The wearer measurement still calls host `Math.hypot` and `Math.atan2` in `src/internal/garment-wearer/measureGarmentWearer.ts`. Replace these calls with deterministic geometry operations.
 
 - satisfied: false
 

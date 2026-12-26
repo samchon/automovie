@@ -117,19 +117,21 @@ export function buildPreparedPoseMatrix(
     const outfit = (worn: HumanOutfit): IMatrix =>
       ({ build: () => buildHumanOutfitMatrix(figure, shots("outfit"), humanBodyAnatomyResolve(author), worn) });
     const contact: IMatrix = { build: () => buildHumanCaptureContactMatrix(figure) };
+    const dressed = (required: boolean): IMatrix => ({
+      bare: true,
+      build: () => buildHumanDressedMatrix(figure, shots("dressed"), {
+        ...(appearance === undefined ? {} : { textured: appearance.textured }),
+        paint: prepareHumanSkinPaint,
+        appearance: prepareHumanAppearanceMount,
+        lashes: prepareHumanLashMount,
+        garment: prepareHumanUnderwearMount,
+      }, author, required),
+    });
     const layered: Readonly<Partial<Record<HumanCaptureMatrixName, IMatrix>>> = {
       underwear: mannequin("underwear"),
       "report-dressed": mannequin("report-dressed"),
-      dressed: {
-        bare: true,
-        build: () => buildHumanDressedMatrix(figure, shots("dressed"), {
-          ...(appearance === undefined ? {} : { textured: appearance.textured }),
-          paint: prepareHumanSkinPaint,
-          appearance: prepareHumanAppearanceMount,
-          lashes: prepareHumanLashMount,
-          garment: prepareHumanUnderwearMount,
-        }, author),
-      },
+      dressed: dressed(false),
+      "style-outfit": dressed(true),
       outfit: outfit("shirt"),
       "outfit-coat": outfit("coat"),
       "outfit-hoodie": outfit("hoodie"),
