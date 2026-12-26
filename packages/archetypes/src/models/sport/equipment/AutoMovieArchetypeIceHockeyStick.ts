@@ -5,7 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { ICE_HOCKEY_STICK_BANDS } from "../../../internal/sport-implements/ICE_HOCKEY_STICK_BANDS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ ICE_HOCKEY_STICK_BANDS } from "../../../internal/sport-implements/ICE_HOCKEY_STICK_BANDS";
 import { ICE_HOCKEY_STICK_REFERENCE } from "../../../internal/sport-implements/ICE_HOCKEY_STICK_REFERENCE";
 import { ICE_HOCKEY_STICK_UNITS } from "../../../internal/sport-implements/ICE_HOCKEY_STICK_UNITS";
 import { createIceHockeyStickArchetype } from "../../../internal/sport-implements/createIceHockeyStickArchetype";
@@ -21,6 +24,8 @@ export namespace AutoMovieArchetypeIceHockeyStick {
    * which it curves to the toe. The shaft leans away from the toe by the stick's
    * lie, so that the player stands on the heel's side.
    *
+   * Use `detail: "high"` for a shaft with round edges and tape wound to a knob at its end.
+   *
    * @param params The measured weight and blade, and any size the author states.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -32,7 +37,8 @@ export namespace AutoMovieArchetypeIceHockeyStick {
     AutoMovieArchetypeIceHockeyStick.Affordance,
     AutoMovieArchetypeIceHockeyStick.Dimension
   > {
-    return createIceHockeyStickArchetype(params, seed);
+    const { detail, ...stick } = params;
+    return dressModel(createIceHockeyStickArchetype(stick, seed), detail, SPORT_DRESSES.iceHockeyStick);
   }
   /**
    * The sizes, metres unless stated:
@@ -92,9 +98,8 @@ export namespace AutoMovieArchetypeIceHockeyStick {
    * The identifier, the measured weight and blade, the side the player shoots
    * from, and any size stated in place of its reference.
    */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "lean">, number>
-  > {
+  export interface IParams
+    extends Partial<Record<Exclude<Dimension, "lean">, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

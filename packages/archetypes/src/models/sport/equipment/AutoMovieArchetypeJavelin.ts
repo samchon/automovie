@@ -5,7 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { JAVELIN_BANDS } from "../../../internal/sport-implements/JAVELIN_BANDS";
 import { JAVELIN_REFERENCE } from "../../../internal/sport-implements/JAVELIN_REFERENCE";
 import { JAVELIN_UNITS } from "../../../internal/sport-implements/JAVELIN_UNITS";
@@ -85,7 +88,8 @@ export namespace AutoMovieArchetypeJavelin {
    * The parameters: the category, and any free dimension the author states, inside
    * the rule's range or not.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -117,6 +121,8 @@ export namespace AutoMovieArchetypeJavelin {
    * running out of the javelin, which the throw leads with and the landing
    * plants.
    *
+   * Use `detail: "high"` for the turns of the cord grip.
+   *
    * @param params The category and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -128,7 +134,8 @@ export namespace AutoMovieArchetypeJavelin {
     AutoMovieArchetypeJavelin.Affordance,
     AutoMovieArchetypeJavelin.Dimension
   > {
-    return createJavelinArchetype(params, seed);
+    const { detail, ...javelin } = params;
+    return dressModel(createJavelinArchetype(javelin, seed), detail, SPORT_DRESSES.javelin);
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */

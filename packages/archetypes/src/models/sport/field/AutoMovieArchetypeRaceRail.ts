@@ -4,7 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { RACE_RAIL_REFERENCE } from "../../../internal/track-apparatus/RACE_RAIL_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ RACE_RAIL_REFERENCE } from "../../../internal/track-apparatus/RACE_RAIL_REFERENCE";
 import { RACE_RAIL_UNITS } from "../../../internal/track-apparatus/RACE_RAIL_UNITS";
 import { createRaceRailArchetype } from "../../../internal/track-apparatus/createRaceRailArchetype";
 
@@ -19,6 +22,8 @@ export namespace AutoMovieArchetypeRaceRail {
    * `+Z` on the `-X` side. `start` is the rail at the home straight's start,
    * facing the running direction.
    *
+   * Use `detail: "high"` for posts under a pressed cap.
+   *
    * @param params Any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -30,7 +35,8 @@ export namespace AutoMovieArchetypeRaceRail {
     AutoMovieArchetypeRaceRail.Affordance,
     AutoMovieArchetypeRaceRail.Dimension
   > {
-    return createRaceRailArchetype(params, seed);
+    const { detail, ...rail } = params;
+    return dressModel(createRaceRailArchetype(rail, seed), detail, TRACK_DRESSES.raceRail);
   }
 
   /**
@@ -67,7 +73,8 @@ export namespace AutoMovieArchetypeRaceRail {
   };
 
   /** The parameters: each measurement of the rail. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */

@@ -5,7 +5,10 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
-import { KENDO_MEN_REFERENCE } from "../../../internal/sport-implements/KENDO_MEN_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ KENDO_MEN_REFERENCE } from "../../../internal/sport-implements/KENDO_MEN_REFERENCE";
 import { KENDO_MEN_UNITS } from "../../../internal/sport-implements/KENDO_MEN_UNITS";
 import { createKendoMen } from "../../../internal/sport-implements/createKendoMen";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
@@ -19,6 +22,8 @@ export namespace AutoMovieArchetypeKendoMen {
    * `+X`. Its shoulder flaps lift with the arms and its throat flap gives way to a
    * thrust.
    *
+   * Use `detail: "high"` for quilted flaps and grille bars with worked ends.
+   *
    * @param params Its outer sizes, its padding and mass, and any lesser size that its
    *   author measured.
    * @param seed Not read, for nothing here is left to chance.
@@ -28,7 +33,8 @@ export namespace AutoMovieArchetypeKendoMen {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createKendoMen(params, seed);
+    const { detail, ...armour } = params;
+    return dressModel(createKendoMen(armour, seed), detail, SPORT_DRESSES.kendoMen);
   }
 
   /**
@@ -109,7 +115,8 @@ export namespace AutoMovieArchetypeKendoMen {
   export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.kendoMen;
 
   /** The parameters. A lesser size follows the outer ones when absent. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

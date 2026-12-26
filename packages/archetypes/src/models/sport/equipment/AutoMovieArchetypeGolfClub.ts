@@ -10,6 +10,8 @@ import { GOLF_CLUB_BANDS } from "../../../internal/sport-implements/GOLF_CLUB_BA
 import { GOLF_CLUB_REFERENCE } from "../../../internal/sport-implements/GOLF_CLUB_REFERENCE";
 import { GOLF_CLUB_UNITS } from "../../../internal/sport-implements/GOLF_CLUB_UNITS";
 import { createGolfClubArchetype } from "../../../internal/sport-implements/createGolfClubArchetype";
+import { detailGolfClub } from "../../../internal/sport-implements/detailGolfClub";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** A golf club: a driver, an iron or a putter. */
@@ -142,7 +144,7 @@ export namespace AutoMovieArchetypeGolfClub {
    * `length`, `loft` and `hoselLength` are then required.
    */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, Derived>, number>> {
+    extends Partial<Record<Exclude<Dimension, Derived>, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -185,6 +187,8 @@ export namespace AutoMovieArchetypeGolfClub {
    * `+Y` running out of the club down the shaft's line, the point a swing
    * carries through the ball with `face` leading.
    *
+   * Use `detail: "high"` for a head rounded from heel to toe, a ferrule and a ringed grip.
+   *
    * @param params The kind and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -196,7 +200,9 @@ export namespace AutoMovieArchetypeGolfClub {
     AutoMovieArchetypeGolfClub.Affordance,
     AutoMovieArchetypeGolfClub.Dimension
   > {
-    return createGolfClubArchetype(params, seed);
+    const { detail, ...club } = params;
+    const hollow = (club.back ?? (club.kind === "driver" ? "upright" : "leaning")) === "upright";
+    return detailGolfClub(createGolfClubArchetype(club, seed), detail, hollow);
   }
 
   /** Each dimension's unit, which its band and any model's figure for it share. */

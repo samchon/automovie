@@ -5,7 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CUE_BANDS } from "../../../internal/sport-implements/CUE_BANDS";
 import { CUE_BUTTS } from "../../../internal/sport-implements/CUE_BUTTS";
 import { CUE_REFERENCE } from "../../../internal/sport-implements/CUE_REFERENCE";
@@ -28,6 +31,8 @@ export namespace AutoMovieArchetypeCue {
    * middle the aperture; `grip` the shaft, a bar the bridge hand guides; `tip`
    * the tip, the working point whose `+Y` runs out along the cue toward the ball.
    *
+   * Use `detail: "high"` for a domed tip, ringed collars and a threaded pin.
+   *
    * @param params The butt, the shaft and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -39,7 +44,8 @@ export namespace AutoMovieArchetypeCue {
     AutoMovieArchetypeCue.Affordance,
     AutoMovieArchetypeCue.Dimension
   > {
-    return createCueArchetype(params, seed);
+    const { detail, ...cue } = params;
+    return dressModel(createCueArchetype(cue, seed), detail, SPORT_DRESSES.cue);
   }
   /**
    * The affordance ids:
@@ -132,7 +138,8 @@ export namespace AutoMovieArchetypeCue {
    * The parameters: the butt, the shaft, and any free dimension the author states.
    * The WPA asks for a cue at least 40 in long, which binds no stated length.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

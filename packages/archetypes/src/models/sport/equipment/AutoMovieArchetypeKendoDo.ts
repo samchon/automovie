@@ -5,7 +5,10 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
-import { KENDO_DO_REFERENCE } from "../../../internal/sport-implements/KENDO_DO_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ KENDO_DO_REFERENCE } from "../../../internal/sport-implements/KENDO_DO_REFERENCE";
 import { KENDO_DO_UNITS } from "../../../internal/sport-implements/KENDO_DO_UNITS";
 import { createKendoDo } from "../../../internal/sport-implements/createKendoDo";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
@@ -18,6 +21,8 @@ export namespace AutoMovieArchetypeKendoDo {
    * It stands as worn by a body that faces `+Z`, `+Y` up and the wearer's left toward
    * `+X`.
    *
+   * Use `detail: "high"` for a round plate with bound edges.
+   *
    * @param params Its outer sizes, its padding and mass, and any lesser size that its
    *   author measured.
    * @param seed Not read, for nothing here is left to chance.
@@ -27,7 +32,8 @@ export namespace AutoMovieArchetypeKendoDo {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createKendoDo(params, seed);
+    const { detail, ...armour } = params;
+    return dressModel(createKendoDo(armour, seed), detail, [], () => SPORT_DRAWINGS.kendoDo);
   }
 
   /**
@@ -88,7 +94,8 @@ export namespace AutoMovieArchetypeKendoDo {
   export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.kendoDo;
 
   /** The parameters. A lesser size follows the outer ones when absent. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

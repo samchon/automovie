@@ -15,12 +15,17 @@ import { BALL_BUILD_REFERENCE } from "../../../internal/ball-equipment/BALL_BUIL
 import { BALL_BUILD_RULES } from "../../../internal/ball-equipment/BALL_BUILD_RULES";
 import { BALL_BUILD_UNITS } from "../../../internal/ball-equipment/BALL_BUILD_UNITS";
 import { createBall } from "../../../internal/ball-equipment/createBall";
+import { detailBall } from "../../../internal/ball-equipment/detailBall";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Balls of the ball sports, from a football to a golf ball, and the ice hockey puck. */
 export namespace AutoMovieArchetypeBall {
   /**
    * A ball or puck, resting on the floor at the origin. An oval ball lies with
    * its long axis along X, and a puck lies flat.
+   *
+   * Use `detail: "high"` for the panels, strips, channels, seams, stitches or laces of the
+   * kind, and for the knurled side of a puck. A ball of a smooth kind looks the same in both.
    *
    * @param params The kind or the form, and any dimensions the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -33,7 +38,8 @@ export namespace AutoMovieArchetypeBall {
     AutoMovieArchetypeBall.Affordance,
     AutoMovieArchetypeBall.Dimension
   > {
-    return createBall(params, seed);
+    const { detail, ...ball } = params;
+    return detailBall(createBall(ball, seed), ball.kind, detail);
   }
 
   /**
@@ -137,7 +143,8 @@ export namespace AutoMovieArchetypeBall {
    * The parameters: the kind, and any free dimension fixed to a value its rule
    * admits or to a specimen's own.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Which sport's ball; without one the author states its sizes. */

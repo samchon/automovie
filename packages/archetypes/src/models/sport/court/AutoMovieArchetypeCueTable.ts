@@ -5,7 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { CUE_TABLE_BANDS } from "../../../internal/sport-implements/CUE_TABLE_BANDS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ CUE_TABLE_BANDS } from "../../../internal/sport-implements/CUE_TABLE_BANDS";
 import { CUE_TABLE_REFERENCE } from "../../../internal/sport-implements/CUE_TABLE_REFERENCE";
 import { CUE_TABLE_UNITS } from "../../../internal/sport-implements/CUE_TABLE_UNITS";
 import { createCueTableArchetype } from "../../../internal/sport-implements/createCueTableArchetype";
@@ -21,6 +24,8 @@ export namespace AutoMovieArchetypeCueTable {
    * ball that falls stays. The bed overhangs the hole as far as the mouth
    * leaves. There is no ball return.
    *
+   * Use `detail: "high"` for cushions with their nose over the bed and pockets with a rolled rim.
+   *
    * @param params The table's mass, and any dimension to fix.
    * @param seed Draws the dimensions left out.
    */
@@ -31,7 +36,8 @@ export namespace AutoMovieArchetypeCueTable {
     AutoMovieArchetypeCueTable.Affordance,
     AutoMovieArchetypeCueTable.Dimension
   > {
-    return createCueTableArchetype(params, seed);
+    const { detail, ...table } = params;
+    return dressModel(createCueTableArchetype(table, seed), detail, SPORT_DRESSES.cueTable);
   }
   /**
    * The affordance ids:
@@ -133,7 +139,7 @@ export namespace AutoMovieArchetypeCueTable {
 
   /** The whole table's mass, and any drawn dimension to fix. */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, "cut">, number>> {
+    extends Partial<Record<Exclude<Dimension, "cut">, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

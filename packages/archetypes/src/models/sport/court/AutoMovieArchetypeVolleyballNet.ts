@@ -6,7 +6,10 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { VOLLEYBALL_NET_BUILD } from "../../../internal/field-and-court/VOLLEYBALL_NET_BUILD";
 import { VOLLEYBALL_NET_BANDS } from "../../../internal/field-and-court/VOLLEYBALL_NET_BANDS";
 import { VOLLEYBALL_NET_UNITS } from "../../../internal/field-and-court/VOLLEYBALL_NET_UNITS";
@@ -22,6 +25,8 @@ export namespace AutoMovieArchetypeVolleyballNet {
    * on the floor. With a measured `mesh` the netting hangs limp under its band and
    * gives under a ball.
    *
+   * Use `detail: "high"` for posts under a pressed cap.
+   *
    * @param params The identifier, net class and optional dimensions. The class
    *   supplies the top height.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -34,7 +39,8 @@ export namespace AutoMovieArchetypeVolleyballNet {
     AutoMovieArchetypeVolleyballNet.Affordance,
     AutoMovieArchetypeVolleyballNet.Dimension
   > {
-    return createVolleyballNetArchetype(params, seed);
+    const { detail, ...net } = params;
+    return dressModel(createVolleyballNetArchetype(net, seed), detail, COURT_DRESSES.volleyballNet);
   }
 
   /**
@@ -104,7 +110,7 @@ export namespace AutoMovieArchetypeVolleyballNet {
   }
 
   /** The identifier and overrides that apply to this profile. */
-  export type IParams = IOwn & {
+  export type IParams = IOwn & AutoMovieArchetypeDetail.IOptions & {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */

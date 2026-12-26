@@ -6,7 +6,10 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { BASKETBALL_HOOP_BANDS } from "../../../internal/field-and-court/BASKETBALL_HOOP_BANDS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ BASKETBALL_HOOP_BANDS } from "../../../internal/field-and-court/BASKETBALL_HOOP_BANDS";
 import { BASKETBALL_HOOP_UNITS } from "../../../internal/field-and-court/BASKETBALL_HOOP_UNITS";
 import { createBasketballHoopArchetype } from "../../../internal/field-and-court/createBasketballHoopArchetype";
 import type { AutoMovieArchetypeFieldGoal } from "../field/AutoMovieArchetypeFieldGoal";
@@ -21,6 +24,8 @@ export namespace AutoMovieArchetypeBasketballHoop {
    * for its `pole`. The net hangs still and lets the ball fall through; with a measured
    * `mesh` it hangs limp from the ring, and the ball pushes it out.
    *
+   * Use `detail: "high"` for the board's frame with the shooter's square and a capped pole.
+   *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -33,7 +38,8 @@ export namespace AutoMovieArchetypeBasketballHoop {
     AutoMovieArchetypeBasketballHoop.Affordance,
     AutoMovieArchetypeBasketballHoop.Dimension
   > {
-    return createBasketballHoopArchetype(params, seed);
+    const { detail, ...hoop } = params;
+    return dressModel(createBasketballHoopArchetype(hoop, seed), detail, COURT_DRESSES.basketballHoop);
   }
 
   /**
@@ -145,7 +151,7 @@ export namespace AutoMovieArchetypeBasketballHoop {
   }
 
   /** The identifier and overrides that apply to this profile. */
-  export type IParams = IOwn & {
+  export type IParams = IOwn & AutoMovieArchetypeDetail.IOptions & {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */

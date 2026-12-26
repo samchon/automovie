@@ -5,7 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { VAULTING_TABLE_BANDS } from "../../../internal/sport-implements/VAULTING_TABLE_BANDS";
 import { VAULTING_TABLE_REFERENCE } from "../../../internal/sport-implements/VAULTING_TABLE_REFERENCE";
 import { VAULTING_TABLE_UNITS } from "../../../internal/sport-implements/VAULTING_TABLE_UNITS";
@@ -64,7 +68,8 @@ export namespace AutoMovieArchetypeVaultingTable {
    * The parameters: the kind, and any free dimension stated in place of a drawn
    * one, inside the norm's range or not.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -93,6 +98,8 @@ export namespace AutoMovieArchetypeVaultingTable {
    * runs along `Z` and whose nose curves down toward the run; `top` is the
    * level rest of it, where the hands come down.
    *
+   * Use `detail: "high"` for the rolled padding of the top and the broken edges of the base.
+   *
    * @param params The kind and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -104,7 +111,10 @@ export namespace AutoMovieArchetypeVaultingTable {
     AutoMovieArchetypeVaultingTable.Affordance,
     AutoMovieArchetypeVaultingTable.Dimension
   > {
-    return createVaultingTableArchetype(params, seed);
+    const { detail, ...table } = params;
+    return dressModel(
+      createVaultingTableArchetype(table, seed), detail, SPORT_DRESSES.vaultingTable, () => SPORT_DRAWINGS.vaultingTable,
+    );
   }
 
   /** Each dimension's unit, which its band and any model's figure for it share. */

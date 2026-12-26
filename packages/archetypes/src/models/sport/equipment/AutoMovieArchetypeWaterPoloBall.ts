@@ -5,7 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { WATER_POLO_BALL_COLOR } from "../../../internal/ball-equipment/WATER_POLO_BALL_COLOR";
+import { detailBall } from "../../../internal/ball-equipment/detailBall";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ WATER_POLO_BALL_COLOR } from "../../../internal/ball-equipment/WATER_POLO_BALL_COLOR";
 import { WATER_POLO_BALL_BANDS } from "../../../internal/ball-equipment/WATER_POLO_BALL_BANDS";
 import { WATER_POLO_BALL_UNITS } from "../../../internal/ball-equipment/WATER_POLO_BALL_UNITS";
 import { WATER_POLO_BALL_WOMEN } from "../../../internal/ball-equipment/WATER_POLO_BALL_WOMEN";
@@ -19,6 +21,8 @@ export namespace AutoMovieArchetypeWaterPoloBall {
    * single-hand ball-custody and shot-resolution owners. The prop models the
    * ball's shape and mass for staging.
    *
+   * Use `detail: "high"` for the channels between its panels.
+   *
    * @param params Scene identity and optional regulation dimensions.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -30,7 +34,8 @@ export namespace AutoMovieArchetypeWaterPoloBall {
     AutoMovieArchetypeWaterPoloBall.Affordance,
     AutoMovieArchetypeWaterPoloBall.Dimension
   > {
-    return createWaterPoloBallArchetype(params, seed);
+    const { detail, ...ball } = params;
+    return detailBall(createWaterPoloBallArchetype(ball, seed), "waterPolo", detail);
   }
 
   /* Physical circumference and mass and the spherical grip sites. */
@@ -54,7 +59,8 @@ export namespace AutoMovieArchetypeWaterPoloBall {
   export const COLOR: string = WATER_POLO_BALL_COLOR;
 
   /** Scene identity, whose sizes the ball has and any of them fixed. */
-  export interface IParams extends Partial<Record<Exclude<Dimension, "diameter">, number>> {
+  export interface IParams
+    extends Partial<Record<Exclude<Dimension, "diameter">, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;

@@ -5,7 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { TARGET_DRESSES } from "../../../internal/shooting-target/TARGET_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { TARGET_COLORS } from "../../../internal/shooting-target/TARGET_COLORS";
 import { TARGET_FORMS } from "../../../internal/shooting-target/TARGET_FORMS";
 import { TARGET_REFERENCE } from "../../../internal/shooting-target/TARGET_REFERENCE";
@@ -22,6 +25,9 @@ export namespace AutoMovieArchetypeTarget {
    * legs, which reach behind it. `face` is the scoring face with its middle at
    * the bull, `+Y` out of the target.
    *
+   * Use `detail: "high"` for the band round a dartboard, or the foam layers of a butt and its
+   * wooden stand.
+   *
    * @param params The kind, and what the author states in place of its form,
    *   sizes and colors.
    * @param seed No dimension is drawn; kept for a caller that seeds every model.
@@ -34,7 +40,9 @@ export namespace AutoMovieArchetypeTarget {
     AutoMovieArchetypeTarget.Affordance,
     AutoMovieArchetypeTarget.Dimension
   > {
-    return createTargetArchetype(params, seed);
+    const { detail, ...target } = params;
+    const { round } = { ...FORMS[target.kind], ...target.form };
+    return dressModel(createTargetArchetype(target, seed), detail, TARGET_DRESSES[round ? "round" : "square"]);
   }
 
   /**
@@ -183,7 +191,8 @@ export namespace AutoMovieArchetypeTarget {
   export const COLORS: Readonly<Record<Colored, string>> = TARGET_COLORS;
 
   /** The parameters: the kind, and what the author states beside it. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Which target. */
     kind: Kind;
 

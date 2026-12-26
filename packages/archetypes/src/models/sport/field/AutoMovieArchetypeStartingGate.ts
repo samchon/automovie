@@ -4,7 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { STARTING_GATE_REFERENCE } from "../../../internal/track-apparatus/STARTING_GATE_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ STARTING_GATE_REFERENCE } from "../../../internal/track-apparatus/STARTING_GATE_REFERENCE";
 import { STARTING_GATE_UNITS } from "../../../internal/track-apparatus/STARTING_GATE_UNITS";
 import { createStartingGateArchetype } from "../../../internal/track-apparatus/createStartingGateArchetype";
 
@@ -27,6 +30,8 @@ export namespace AutoMovieArchetypeStartingGate {
    * `stall<k>` is the floor of the k-th stall where a horse stands, facing
    * `+Z`.
    *
+   * Use `detail: "high"` for framed leaves padded on the horse's side and padded partitions.
+   *
    * @param params The number of stalls and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -38,7 +43,8 @@ export namespace AutoMovieArchetypeStartingGate {
     AutoMovieArchetypeStartingGate.Affordance,
     AutoMovieArchetypeStartingGate.Dimension
   > {
-    return createStartingGateArchetype(params, seed);
+    const { detail, ...gate } = params;
+    return dressModel(createStartingGateArchetype(gate, seed), detail, TRACK_DRESSES.startingGate);
   }
 
   /**
@@ -107,7 +113,8 @@ export namespace AutoMovieArchetypeStartingGate {
   /**
    * The parameters: the stalls, and any free dimension the author states.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */

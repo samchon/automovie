@@ -5,7 +5,10 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LANDING_MAT_COLOR } from "../../../internal/sport-implements/LANDING_MAT_COLOR";
 import { LANDING_MAT_PADS } from "../../../internal/sport-implements/LANDING_MAT_PADS";
 import { LANDING_MAT_REFERENCE } from "../../../internal/sport-implements/LANDING_MAT_REFERENCE";
@@ -23,6 +26,8 @@ export namespace AutoMovieArchetypeLandingMat {
    * of a pole vault mat lie before the bed at `-Z`, on both sides of the vaulting
    * box.
    *
+   * Use `detail: "high"` for the welded cover round the foam.
+   *
    * @param params The kind, the front pads, the foam and any dimension the author
    *   states.
    * @param seed No dimension is drawn; kept for a caller that seeds every model.
@@ -35,7 +40,8 @@ export namespace AutoMovieArchetypeLandingMat {
     AutoMovieArchetypeLandingMat.Affordance,
     AutoMovieArchetypeLandingMat.Dimension
   > {
-    return createLandingMatArchetype(params, seed);
+    const { detail, ...mat } = params;
+    return dressModel(createLandingMatArchetype(mat, seed), detail, SPORT_DRESSES.landingMat);
   }
 
   /**
@@ -93,7 +99,8 @@ export namespace AutoMovieArchetypeLandingMat {
    * The parameters: the kind, the front pads, the foam and the sizes. A mat without a
    * kind is its author's own, whose `length`, `width` and `height` are then required.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     mass: number;
     /** Which mat; its author's own when absent. */

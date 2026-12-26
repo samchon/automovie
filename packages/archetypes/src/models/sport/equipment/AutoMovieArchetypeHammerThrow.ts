@@ -5,7 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HAMMER_THROW_BANDS } from "../../../internal/sport-implements/HAMMER_THROW_BANDS";
 import { HAMMER_THROW_REFERENCE } from "../../../internal/sport-implements/HAMMER_THROW_REFERENCE";
 import { HAMMER_THROW_UNITS } from "../../../internal/sport-implements/HAMMER_THROW_UNITS";
@@ -87,7 +90,8 @@ export namespace AutoMovieArchetypeHammerThrow {
    * The parameters: the category, and any free dimension the author states, inside
    * the rule's range or not.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -122,6 +126,8 @@ export namespace AutoMovieArchetypeHammerThrow {
    * `head` the ball's centre, its `+Y` out along the wire's line away from the
    * handle, the end a swing whirls.
    *
+   * Use `detail: "high"` for the socket of the swivel in the head and a shaped handle.
+   *
    * @param params The category and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -133,7 +139,8 @@ export namespace AutoMovieArchetypeHammerThrow {
     AutoMovieArchetypeHammerThrow.Affordance,
     AutoMovieArchetypeHammerThrow.Dimension
   > {
-    return createHammerThrowArchetype(params, seed);
+    const { detail, ...hammer } = params;
+    return dressModel(createHammerThrowArchetype(hammer, seed), detail, SPORT_DRESSES.hammerThrow);
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */

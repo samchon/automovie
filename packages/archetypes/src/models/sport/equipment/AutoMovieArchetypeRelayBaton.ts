@@ -5,7 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { RELAY_BATON_COLOR } from "../../../internal/sport-implements/RELAY_BATON_COLOR";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ RELAY_BATON_COLOR } from "../../../internal/sport-implements/RELAY_BATON_COLOR";
 import { RELAY_BATON_REFERENCE } from "../../../internal/sport-implements/RELAY_BATON_REFERENCE";
 import { RELAY_BATON_UNITS } from "../../../internal/sport-implements/RELAY_BATON_UNITS";
 import { createRelayBatonArchetype } from "../../../internal/sport-implements/createRelayBatonArchetype";
@@ -20,6 +23,8 @@ export namespace AutoMovieArchetypeRelayBaton {
    * `+Y` out of the tube: the incoming runner pushes one end into the outgoing
    * runner's palm.
    *
+   * Use `detail: "high"` for the rolled ends of the tube.
+   *
    * @param params The mass, and any size the author states.
    * @param seed No dimension is drawn; kept for a caller that seeds every model.
    * @returns The model declaration.
@@ -31,7 +36,8 @@ export namespace AutoMovieArchetypeRelayBaton {
     AutoMovieArchetypeRelayBaton.Affordance,
     AutoMovieArchetypeRelayBaton.Dimension
   > {
-    return createRelayBatonArchetype(params, seed);
+    const { detail, ...baton } = params;
+    return dressModel(createRelayBatonArchetype(baton, seed), detail, SPORT_DRESSES.relayBaton);
   }
 
   /**
@@ -65,7 +71,8 @@ export namespace AutoMovieArchetypeRelayBaton {
    * The parameters: the mass, and any size stated in place of its reference. The
    * rule asks for 0.28 to 0.30 m of length, 38 to 42 mm across and at least 50 g.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     mass: number;
     /** What it is made of, which the rule leaves open; aluminium when absent. */

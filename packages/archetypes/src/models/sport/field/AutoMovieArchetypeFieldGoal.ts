@@ -6,7 +6,9 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { detailFieldGoal } from "../../../internal/field-and-court/detailFieldGoal";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { FIELD_GOAL_BANDS } from "../../../internal/field-and-court/FIELD_GOAL_BANDS";
 import { FIELD_GOAL_UNITS } from "../../../internal/field-and-court/FIELD_GOAL_UNITS";
 import { createFieldGoalArchetype } from "../../../internal/field-and-court/createFieldGoalArchetype";
@@ -21,6 +23,8 @@ export namespace AutoMovieArchetypeFieldGoal {
    * `pocket` is `null`. The net stops a ball, and with a measured `mesh` it hangs
    * limp and gives under it.
    *
+   * Use `detail: "high"` for square bars with rolled corners, or round posts in ground sleeves.
+   *
    * @param params The goal's mass, and either the sport whose goal it is or the
    *   mouth and the bars of a goal of no sport.
    * @param seed Draws the sizes left out.
@@ -33,7 +37,8 @@ export namespace AutoMovieArchetypeFieldGoal {
     AutoMovieArchetypeFieldGoal.Affordance,
     AutoMovieArchetypeFieldGoal.Dimension
   > {
-    return createFieldGoalArchetype(params, seed);
+    const { detail, ...goal } = params;
+    return detailFieldGoal(createFieldGoalArchetype(goal, seed), detail);
   }
 
   /**
@@ -139,7 +144,8 @@ export namespace AutoMovieArchetypeFieldGoal {
    */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, "lean" | "slope">, number>>,
-      Partial<IFrame> {
+      Partial<IFrame>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, as `#rrggbb`; the frame has that of its sport. */

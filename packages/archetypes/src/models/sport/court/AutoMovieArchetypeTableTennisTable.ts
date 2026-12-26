@@ -4,7 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { TABLE_TENNIS_TABLE_REFERENCE } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { RACQUET_DRESSES } from "../../../internal/racquet-geometry/RACQUET_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ TABLE_TENNIS_TABLE_REFERENCE } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_REFERENCE";
 import { TABLE_TENNIS_TABLE_UNITS } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_UNITS";
 import { createTableTennisTableArchetype } from "../../../internal/racquet-geometry/createTableTennisTableArchetype";
 
@@ -22,6 +25,8 @@ export namespace AutoMovieArchetypeTableTennisTable {
    * centre, and `end` and `far` the middles of the two end lines, where a
    * server stands behind and a receiver faces.
    *
+   * Use `detail: "high"` for the broken edges of the top, legs of rolled tube and the net's clamps.
+   *
    * @param params The mass and any size the author states.
    * @param seed The draw's seed; no dimension is left to draw.
    * @returns The model declaration.
@@ -33,7 +38,8 @@ export namespace AutoMovieArchetypeTableTennisTable {
     AutoMovieArchetypeTableTennisTable.Affordance,
     AutoMovieArchetypeTableTennisTable.Dimension
   > {
-    return createTableTennisTableArchetype(params, seed);
+    const { detail, ...table } = params;
+    return dressModel(createTableTennisTableArchetype(table, seed), detail, RACQUET_DRESSES.tableTennisTable);
   }
 
   /* Companion types and constants of {@link AutoMovieArchetypeTableTennisTable.create}. */
@@ -94,7 +100,8 @@ export namespace AutoMovieArchetypeTableTennisTable {
   } as const;
 
   /** The author states the mass, and any size other than the laws'. */
-  export interface IParams extends Partial<Record<Shape, number>> {
+  export interface IParams
+    extends Partial<Record<Shape, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */

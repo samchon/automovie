@@ -5,7 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HURDLE_BANDS } from "../../../internal/track-apparatus/HURDLE_BANDS";
 import { HURDLE_REFERENCE } from "../../../internal/track-apparatus/HURDLE_REFERENCE";
 import { HURDLE_UNITS } from "../../../internal/track-apparatus/HURDLE_UNITS";
@@ -72,7 +75,8 @@ export namespace AutoMovieArchetypeHurdle {
    * A hurdle without a race is its author's own, such as a low one for training. The
    * rule does not bound it, and its `height` and `width` are then required too.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */
@@ -106,6 +110,8 @@ export namespace AutoMovieArchetypeHurdle {
    * `+Z` out of its face toward the runner; `bar` the top bar itself, a rod a
    * hand may take.
    *
+   * Use `detail: "high"` for feet of rolled tube, capped uprights and the edges of the weights.
+   *
    * @param params The race and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -117,7 +123,8 @@ export namespace AutoMovieArchetypeHurdle {
     AutoMovieArchetypeHurdle.Affordance,
     AutoMovieArchetypeHurdle.Dimension
   > {
-    return createHurdleArchetype(params, seed);
+    const { detail, ...hurdle } = params;
+    return dressModel(createHurdleArchetype(hurdle, seed), detail, TRACK_DRESSES.hurdle);
   }
 
   /** What each size is where its author says nothing. */

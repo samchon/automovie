@@ -4,7 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { ICE_SKATE_REFERENCE } from "../../../internal/sport-implements/ICE_SKATE_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ ICE_SKATE_REFERENCE } from "../../../internal/sport-implements/ICE_SKATE_REFERENCE";
 import { ICE_SKATE_UNITS } from "../../../internal/sport-implements/ICE_SKATE_UNITS";
 import { createIceSkateArchetype } from "../../../internal/sport-implements/createIceSkateArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
@@ -20,6 +23,8 @@ export namespace AutoMovieArchetypeIceSkate {
    * leans forward. The boot is open where a foot and a leg go in. A size the
    * author does not state is the reference's.
    *
+   * Use `detail: "high"` for the waisted towers of the blade's holder.
+   *
    * @param params The boot's, holder's and runner's sizes and the mass.
    * @param seed The draw's seed; no dimension is left to draw.
    * @returns The model declaration.
@@ -31,7 +36,8 @@ export namespace AutoMovieArchetypeIceSkate {
     AutoMovieArchetypeIceSkate.Affordance,
     AutoMovieArchetypeIceSkate.Dimension
   > {
-    return createIceSkateArchetype(params, seed);
+    const { detail, ...skate } = params;
+    return dressModel(createIceSkateArchetype(skate, seed), detail, SPORT_DRESSES.iceSkate);
   }
 
   /**
@@ -140,7 +146,8 @@ export namespace AutoMovieArchetypeIceSkate {
   export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.iceSkate;
 
   /** The author states the mass and every main section, sizes in metres. */
-  export interface IParams extends Partial<Record<Shape, number>> {
+  export interface IParams
+    extends Partial<Record<Shape, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

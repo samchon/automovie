@@ -6,7 +6,10 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
-import { LACROSSE_CROSSE_BANDS } from "../../../internal/sport-implements/LACROSSE_CROSSE_BANDS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ LACROSSE_CROSSE_BANDS } from "../../../internal/sport-implements/LACROSSE_CROSSE_BANDS";
 import { LACROSSE_CROSSE_REFERENCE } from "../../../internal/sport-implements/LACROSSE_CROSSE_REFERENCE";
 import { LACROSSE_CROSSE_UNITS } from "../../../internal/sport-implements/LACROSSE_CROSSE_UNITS";
 import { createLacrosseCrosseArchetype } from "../../../internal/sport-implements/createLacrosseCrosseArchetype";
@@ -21,6 +24,8 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
    * the head and the scoop marks its front edge. The pocket is strung as a ball in
    * it draws it, or hangs limp from the rim when its mesh is measured.
    *
+   * Use `detail: "high"` for an eight-sided shaft with a butt cap.
+   *
    * @param params The measured weight and shaft, and any size the author states.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -32,7 +37,8 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
     AutoMovieArchetypeLacrosseCrosse.Affordance,
     AutoMovieArchetypeLacrosseCrosse.Dimension
   > {
-    return createLacrosseCrosseArchetype(params, seed);
+    const { detail, ...crosse } = params;
+    return dressModel(createLacrosseCrosseArchetype(crosse, seed), detail, SPORT_DRESSES.lacrosseCrosse);
   }
 
   /**
@@ -106,9 +112,9 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
    * The identifier, the measured weight and shaft, the measured mesh, and any size
    * stated in place of its reference.
    */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "rimReach" | "stringRun" | "ballSeat">, number>
-  > {
+  export interface IParams
+    extends Partial<Record<Exclude<Dimension, "rimReach" | "stringRun" | "ballSeat">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

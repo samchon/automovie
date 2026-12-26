@@ -4,7 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { GOLF_TEE_REFERENCE } from "../../../internal/sport-implements/GOLF_TEE_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ GOLF_TEE_REFERENCE } from "../../../internal/sport-implements/GOLF_TEE_REFERENCE";
 import { GOLF_TEE_UNITS } from "../../../internal/sport-implements/GOLF_TEE_UNITS";
 import { createGolfTeeArchetype } from "../../../internal/sport-implements/createGolfTeeArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
@@ -17,6 +20,8 @@ export namespace AutoMovieArchetypeGolfTee {
    * spike below it is built only where the author states how deep it goes, since a
    * level floor has no room for one.
    *
+   * Use `detail: "high"` for a shank that runs into the cup in one hollow curve.
+   *
    * @param params The scene id, the seat's height and any other size.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -25,7 +30,8 @@ export namespace AutoMovieArchetypeGolfTee {
     params: AutoMovieArchetypeGolfTee.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<"seat", AutoMovieArchetypeGolfTee.Dimension> {
-    return createGolfTeeArchetype(params, seed);
+    const { detail, ...tee } = params;
+    return dressModel(createGolfTeeArchetype(tee, seed), detail, [], () => SPORT_DRAWINGS.golfTee);
   }
 
   /**
@@ -76,7 +82,8 @@ export namespace AutoMovieArchetypeGolfTee {
   export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.golfTee;
 
   /** The tee's sizes and identity. */
-  export interface IParams extends Partial<Record<Shape, number>> {
+  export interface IParams
+    extends Partial<Record<Shape, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

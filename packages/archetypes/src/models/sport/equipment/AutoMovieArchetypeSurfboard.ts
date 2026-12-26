@@ -4,7 +4,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { detailSurfboard } from "../../../internal/sport-implements/detailSurfboard";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SURFBOARD_COLORS } from "../../../internal/wearable-geometry/SURFBOARD_COLORS";
 import { SURFBOARD_MODELS } from "../../../internal/wearable-geometry/SURFBOARD_MODELS";
 import { SURFBOARD_REFERENCE } from "../../../internal/wearable-geometry/SURFBOARD_REFERENCE";
@@ -29,6 +31,8 @@ export namespace AutoMovieArchetypeSurfboard {
    * The makers sell the fins apart, so a board has none until `fins` says which.
    * They reach below the origin, into the water or the sand.
    *
+   * Use `detail: "high"` for foiled fins.
+   *
    * @param params The board and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -40,7 +44,8 @@ export namespace AutoMovieArchetypeSurfboard {
     AutoMovieArchetypeSurfboard.Affordance,
     AutoMovieArchetypeSurfboard.Dimension
   > {
-    return createSurfboardArchetype(params, seed);
+    const { detail, ...board } = params;
+    return detailSurfboard(createSurfboardArchetype(board, seed), detail);
   }
 
   /**
@@ -208,7 +213,8 @@ export namespace AutoMovieArchetypeSurfboard {
   export const COLORS: Readonly<Record<Colored, string>> = SURFBOARD_COLORS;
 
   /** The board, its measured mass and any fixed places on it for a rider. */
-  export interface IParams extends Partial<Record<Place | Shape, number>> {
+  export interface IParams
+    extends Partial<Record<Place | Shape, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Nose to tail, metres; a specimen's alone. */

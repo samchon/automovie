@@ -4,7 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { RUNNER_SLED_MODELS } from "../../../internal/sport-implements/RUNNER_SLED_MODELS";
 import { RUNNER_SLED_REFERENCE } from "../../../internal/sport-implements/RUNNER_SLED_REFERENCE";
 import { RUNNER_SLED_UNITS } from "../../../internal/sport-implements/RUNNER_SLED_UNITS";
@@ -24,6 +27,8 @@ export namespace AutoMovieArchetypeRunnerSled {
    * are straight and do not bend after the bar. Length, width, height and mass
    * are Paricon's, or a `specimen`'s own; the rest is an estimate.
    *
+   * Use `detail: "high"` for a deck of slats and the worked edges of the steering bar and knees.
+   *
    * @param params The sled model, the authored sizes and the scene id.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -32,7 +37,8 @@ export namespace AutoMovieArchetypeRunnerSled {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createRunnerSledArchetype(params, seed);
+    const { detail, ...sled } = params;
+    return dressModel(createRunnerSledArchetype(sled, seed), detail, SPORT_DRESSES.runnerSled);
   }
 
   /**
@@ -147,7 +153,7 @@ export namespace AutoMovieArchetypeRunnerSled {
    * `specimen` states what a maker would list; a listed sled brings its own.
    */
   export interface IParams
-    extends Record<Authored, number>, Partial<Record<Listed | Shape, number>> {
+    extends Record<Authored, number>, Partial<Record<Listed | Shape, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

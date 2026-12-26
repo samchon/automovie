@@ -4,7 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { CRICKET_BAT_REFERENCE } from "../../../internal/sport-implements/CRICKET_BAT_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ CRICKET_BAT_REFERENCE } from "../../../internal/sport-implements/CRICKET_BAT_REFERENCE";
 import { CRICKET_BAT_UNITS } from "../../../internal/sport-implements/CRICKET_BAT_UNITS";
 import { createCricketBatArchetype } from "../../../internal/sport-implements/createCricketBatArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
@@ -19,6 +22,8 @@ export namespace AutoMovieArchetypeCricketBat {
    * blade's face toward +Z. The face bows back between its toe and its shoulders.
    * Without a stated size it is the longest and broadest bat the Laws allow.
    *
+   * Use `detail: "high"` for the ringed rubber grip on the handle.
+   *
    * @param params The measured weight and handle, and any size the author states.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -30,7 +35,8 @@ export namespace AutoMovieArchetypeCricketBat {
     AutoMovieArchetypeCricketBat.Affordance,
     AutoMovieArchetypeCricketBat.Dimension
   > {
-    return createCricketBatArchetype(params, seed);
+    const { detail, ...bat } = params;
+    return dressModel(createCricketBatArchetype(bat, seed), detail, SPORT_DRESSES.cricketBat);
   }
   /**
    * The sizes, metres unless stated:
@@ -95,9 +101,8 @@ export namespace AutoMovieArchetypeCricketBat {
    * of its reference. The blade is 48% of the bat's length, its spine 15% and the
    * face's flat middle half of its width, where the author states none of them.
    */
-  export interface IParams extends Partial<
-    Record<Dimension, number>
-  > {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

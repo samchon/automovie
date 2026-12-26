@@ -5,7 +5,10 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { TENNIS_NET_BUILD } from "../../../internal/field-and-court/TENNIS_NET_BUILD";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import{ TENNIS_NET_BUILD } from "../../../internal/field-and-court/TENNIS_NET_BUILD";
 import { TENNIS_NET_BANDS } from "../../../internal/field-and-court/TENNIS_NET_BANDS";
 import { TENNIS_NET_UNITS } from "../../../internal/field-and-court/TENNIS_NET_UNITS";
 import { createTennisNetArchetype } from "../../../internal/field-and-court/createTennisNetArchetype";
@@ -20,6 +23,8 @@ export namespace AutoMovieArchetypeTennisNet {
    * square posts outside the doubles court. With a measured `mesh` the netting hangs
    * limp under its cord and gives under a ball.
    *
+   * Use `detail: "high"` for posts of rolled tube with plugged ends.
+   *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -32,7 +37,8 @@ export namespace AutoMovieArchetypeTennisNet {
     AutoMovieArchetypeTennisNet.Affordance,
     AutoMovieArchetypeTennisNet.Dimension
   > {
-    return createTennisNetArchetype(params, seed);
+    const { detail, ...net } = params;
+    return dressModel(createTennisNetArchetype(net, seed), detail, COURT_DRESSES.tennisNet);
   }
 
   /**
@@ -105,7 +111,7 @@ export namespace AutoMovieArchetypeTennisNet {
   }
 
   /** The identifier and overrides that apply to this profile. */
-  export type IParams = IOwn & {
+  export type IParams = IOwn & AutoMovieArchetypeDetail.IOptions & {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */
