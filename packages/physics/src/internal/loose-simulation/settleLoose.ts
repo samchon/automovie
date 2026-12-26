@@ -42,7 +42,7 @@ export function settleLoose(
   moving: ILooseCase,
   budget: { left: number },
   finalOnly: boolean = false,
-): ILooseState {
+): ISettled {
   const { report, props } = moving;
   const { start } = props.interval;
   const one: ILooseCase = standStill(moving, start);
@@ -94,6 +94,8 @@ export function settleLoose(
   };
 
   let state: ILooseState = begin;
+  // A sheet or a volume counts as settled while it still creeps, so its rest is not known.
+  let rests: boolean = !one.meshes;
   for (const layer of restLayers(one, span)) {
     if (finalOnly && layer === span && silent.report.findings.length === 0) {
       const places: Float64Array | null = solveSheetRest(
@@ -107,6 +109,7 @@ export function settleLoose(
     const { state: found, moves, since, frames } = comeToRest(
       one, layer, state, start, bound, budget,
     );
+    rests &&= moves === null;
     // Without a rest all of them count.
     tellFaults(one, frames, moves === null ? since : -Infinity);
     const gone: boolean = moves !== null && measureApart(one, found, layer === span ? laid : state) > size;
@@ -119,24 +122,35 @@ export function settleLoose(
   const { speeds, rigids } = carrySpeeds(moving, state, start);
   const momenta: Float64Array = readMomenta(moving.rigids, rigids, start);
   return {
-    ...state,
-    bases,
-    lengths: restoreLengths(state.lengths, laid.lengths, wide),
-    attitudesBefore: state.attitudes,
-    speeds,
-    before: state.places,
-    past: speeds,
-    rigids,
-    rigidsBefore: rigids,
-    momenta,
-    momentaBefore: momenta,
-    turnsBefore: state.turns,
-    step: 0,
-    jumped: false,
-    rest: state.places,
-    rigidsRest: rigids,
-    since: start,
+    rests,
+    state: {
+      ...state,
+      bases,
+      lengths: restoreLengths(state.lengths, laid.lengths, wide),
+      attitudesBefore: state.attitudes,
+      speeds,
+      before: state.places,
+      past: speeds,
+      rigids,
+      rigidsBefore: rigids,
+      momenta,
+      momentaBefore: momenta,
+      turnsBefore: state.turns,
+      step: 0,
+      jumped: false,
+      rest: state.places,
+      rigidsRest: rigids,
+      since: start,
+    },
   };
+}
+
+/** Where everything begins. */
+interface ISettled {
+  readonly state: ILooseState;
+
+  /** Whether cords and bodies were seen to stay there as long as a rest is watched, while everything that leads stood still. */
+  readonly rests: boolean;
 }
 
 /**

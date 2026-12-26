@@ -349,7 +349,7 @@ test("stationary support balances the sheet without stepping and a moving leader
       if (moving) coefficients[1] = 1;
       return { ...mover, move: { ...mover.move, place: { ...place, coefficients } } };
     });
-    const state = settleLoose({
+    const { state } = settleLoose({
       ...one, movers,
       clearance: {
         ...reader,

@@ -5,6 +5,8 @@ import type { ILooseKnown } from "./ILooseKnown";
 import type { ILooseSevered } from "./ILooseSevered";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
+import type { ILooseStep } from "./ILooseStep";
+import { MOVES } from "./MOVES";
 import { endBase } from "./endBase";
 import { fitReach } from "./fitReach";
 import { flyFrame } from "./flyFrame";
@@ -15,6 +17,7 @@ import { keepTurning } from "./keepTurning";
 import { layLengths } from "./layLengths";
 import { listFrames } from "./listFrames";
 import { listKnownSeconds } from "./listKnownSeconds";
+import { measureApart } from "./measureApart";
 import { openLines } from "./openLines";
 import { prepareSpan } from "./prepareSpan";
 import { readMomenta } from "./readMomenta";
@@ -43,6 +46,9 @@ import { watchRest } from "./watchRest";
  * @param moving The request with all known lines of cuts laid in.
  * @param begins Whether the state comes without a memory. Then its places are brought to the
  *   lengths of what is firm before anything moves.
+ * @param rested Whether everything was already seen to rest there with everything that leads standing still. It is
+ *   not watched again until something that leads moves. One picture is stepped all the same, because a search for the
+ *   rest lets nothing come apart and tells no load.
  * @returns The frames between each two known seconds, and the request and the state at the end.
  */
 export function runLoose(
@@ -51,6 +57,7 @@ export function runLoose(
   begins: boolean,
   budget: { left: number },
   fresh: ILooseFresh = { matters: new Set(), groups: new Set() },
+  rested: boolean = false,
 ): { readonly one: ILooseCase; readonly spans: readonly (readonly ILooseFrame[])[]; readonly state: ILooseState } {
   const seconds: readonly number[] = listKnownSeconds(moving);
   const spans: ILooseFrame[][] = [];
@@ -59,6 +66,7 @@ export function runLoose(
   const known: ILooseKnown = { span: null, watch: null };
   const hasFresh: boolean = fresh.matters.size > 0 || fresh.groups.size > 0;
   let ended: boolean = false;
+  let stays: boolean = rested;
   for (let number: number = 0; number + 1 < seconds.length; ++number) {
     const [start, end]: [number, number] = [
       seconds[number],
@@ -103,11 +111,13 @@ export function runLoose(
         frames.push(standFrame(one, span, state, from, end));
         break;
       }
+      // A known second or something that leads makes what was seen before count no longer.
+      stays &&= number === 0 && isQuiet(one, from, to);
       // A retarded strain can keep growing long after a short rest window.
       const rests: boolean = !one.matters.some(({ declared }) => (declared.retardation ?? 0) > 0) &&
-        watchRest(one, state, from).rests &&
+        (stays || watchRest(one, state, from).rests) &&
         span.shape === null &&
-        isQuiet(one, from, to);
+        (stays || isQuiet(one, from, to));
       if (rests && kept) {
         const [still] = kept.states;
         if (isQuiet(one, from, end)) {
@@ -135,7 +145,7 @@ export function runLoose(
         });
         continue;
       }
-      if (rests && !kept && noReactionLoads && isQuiet(one, from, end)) {
+      if (rests && !kept && !stays && noReactionLoads && isQuiet(one, from, end)) {
         state = stopState(one, state, from);
         frames.push(standFrame(one, span, state, from, end));
         break;
@@ -158,7 +168,10 @@ export function runLoose(
         frames.push(standFrame(one, span, state, from, to));
         continue;
       }
-      if (rests && read.growth === null) {
+      // What was only seen while it was led to its rest must also bear the first picture and stay in it.
+      if (stays && (read.growth !== null || read.steps.some(comesApart) || measureApart(one, read.state, laid) > MOVES * one.distance))
+        stays = false;
+      else if (rests && read.growth === null) {
         // The step only tells what is borne. The places stay as they are.
         state = stopState(one, state, from);
         const still = {
@@ -189,4 +202,9 @@ export function runLoose(
   }
   tellFaults(one, spans.flat());
   return { one, spans, state };
+}
+
+/** Whether a hold, a joint, a tie or something that stuck let go in a step. */
+function comesApart({ parted, dropped, snapped, loosened, unlapped, freed }: ILooseStep): boolean {
+  return [parted, dropped, snapped, loosened, unlapped, freed].some(({ length }) => length > 0);
 }

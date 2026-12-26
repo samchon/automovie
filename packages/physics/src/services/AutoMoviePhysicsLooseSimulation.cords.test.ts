@@ -216,6 +216,16 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     near(-found[found.length - 2], length + (0.1 * G * length * length) / 2 / stretch, 0.001, "length");
   });
 
+  test("a cord that hangs at rest tears in the first picture where it cannot bear its own weight", (): void => {
+    // While the rest is searched nothing tears, so only the play can tell it.
+    const [count, length, stretch]: [number, number, number] = [20, 2, 50];
+    const highest: number = (0.1 * G * length * (count - 0.5)) / count / stretch;
+    const pull = (breaks: number): ISimulated => simulate({ bodies: [body(row(count, length, [0, 0, 0], [0, -1, 0]), [0], { stretch, breaks })] });
+    const [torn] = pull(0.9 * highest).events;
+    assert.ok(torn?.kind === "parted" && torn.second <= 1 / 60, `torn at ${torn?.second} s`);
+    assert.deepEqual(pull(1.1 * highest).events, []);
+  });
+
   test("a cord over a post holds up to the law of the capstan and slides beyond it", (): void => {
     const [count, length, radius]: [number, number, number] = [96, 1.92, 0.1];
     const wide: number = radius + 0.004;

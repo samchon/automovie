@@ -226,7 +226,7 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
           weaker: { get(): undefined { ++staticChecks; return undefined; } },
           yields: { get(): undefined { ++yields; return undefined; } },
         });
-        const measured = settleLoose(one, { left: props.most }, true);
+        const { state: measured } = settleLoose(one, { left: props.most }, true);
         assert.deepEqual(measured.places, settled.value);
         sweeps.push(yields - staticChecks);
       }

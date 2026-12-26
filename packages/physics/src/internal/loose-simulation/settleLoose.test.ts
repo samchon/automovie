@@ -88,7 +88,7 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
       start: "settled",
       most: 1e8,
     });
-    const settledRigid = settleLoose(rigidCase, { left: 1e8 });
+    const { state: settledRigid } = settleLoose(rigidCase, { left: 1e8 });
     // Relative bond from rotated led frame to identity rigid root is NOT overwritten to identity (0,0,0,1).
     assert.ok(Math.abs(settledRigid.bonds[2]!) > 0.5, `all-rigid bond should preserve initial relative turn, got [${[...settledRigid.bonds]}]`);
 
@@ -140,7 +140,7 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
       start: "settled",
       most: 1e8,
     });
-    const settledCord = settleLoose(cordCase, { left: 1e8 });
+    const { state: settledCord } = settleLoose(cordCase, { left: 1e8 });
     assert.deepEqual([...settledCord.bonds.subarray(0, 4)], [0, 0, 0, 1]);
   });
 
@@ -175,10 +175,12 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
       most: 1e8,
     });
     const budget = { left: 1e8 };
-    const settled = settleLoose(quiet, budget);
+    const { state: settled, rests } = settleLoose(quiet, budget);
     assert.equal(reportOk.findings.length, 0);
     assert.ok(budget.left > 0);
     assert.deepEqual([...settled.places], [...sheet.rest]);
+    // A sheet may still creep when it counts as settled, so the play watches it from the begin.
+    assert.deepEqual({ since: settled.since, rests }, { since: 0, rests: false });
 
     // 2. Unpinned falling body in gravity never comes to rest: final undecided fault MUST be reported.
     const reportFail = createFindingReport("settleLoose-unresolved");
@@ -215,7 +217,7 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
       settling: 0.05,
       most: 1e8,
     });
-    settleLoose(falling, { left: 1e8 });
+    assert.equal(settleLoose(falling, { left: 1e8 }).rests, false);
     assert.ok(reportFail.findings.some(({ kind }) => kind === "undecided"), "unresolved settling must surface undecided finding");
   });
 
@@ -374,7 +376,7 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
     };
 
     const restOnly = settleLooseRest(baseProps);
-    const settledDirect = settleLoose(prepareLoose(createFindingReport("direct"), baseProps), { left: 1e9 });
+    const { state: settledDirect } = settleLoose(prepareLoose(createFindingReport("direct"), baseProps), { left: 1e9 });
     const fullSim = AutoMoviePhysicsLooseSimulation.simulate(baseProps);
     assert.equal(restOnly.value.length, 12);
     for (let i: number = 0; i < restOnly.value.length; ++i)
