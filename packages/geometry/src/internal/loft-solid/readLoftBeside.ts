@@ -48,7 +48,7 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
   /** What a vertex has that no other part reaches. */
   readonly open: ILoftBeside;
 }): {
-  /** For every vertex. One that lies deeper in another part than a cell and its join is infinitely far within. */
+  /** For every vertex. One that lies deeper in another part than a cell and its join, and than what its skin rises over the triangles, is infinitely far within. */
   readonly others: readonly ILoftBeside[];
   /** How deep a vertex lies in another part, or any greater depth than `enough` where it lies deeper than that. */
   readonly depth: (v: number, enough: number) => number;

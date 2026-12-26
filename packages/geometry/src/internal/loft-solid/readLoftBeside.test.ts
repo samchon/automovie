@@ -54,7 +54,9 @@ test("a ball reads the skin of another one near their crossing, and searches no 
       ++near;
       assert.ok(Math.abs(far - expected) < 0.03, `${far} instead of ${expected}`);
     } else if (expected > 2.05) assert.equal(far, OPEN.far);
-    else if (expected < -2.05) assert.equal(far, -Infinity);
+    // The search reaches further than the join by the rise of the skin over its triangles, and a reading adds that rise.
+    else if (expected < -2.05 - 2 * other!.solid.rise) assert.equal(far, -Infinity);
+    else assert.ok(far === -Infinity || Math.abs(far - expected) < 0.03, `${far} instead of ${expected}`);
   }
   assert.ok(near > 50);
   assert.ok(ROOTS.count <= near / 10, `${ROOTS.count} searches from the root for ${near} vertices`);

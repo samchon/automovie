@@ -19,7 +19,10 @@ const loose = (radius: number, knots: number, step: number = STEP): number => ra
 /** Fastest change of curvature along such a cubic: its third derivative is off by half a step of the fourth. */
 const kink = (radius: number, step: number = STEP): number => step / (2 * radius ** 2);
 
-/** Radius of the circle round a flat sample, a right triangle whose legs are two details at most. */
+/**
+ * Radius of the circle round a flat sample, a right triangle whose legs are two details at most.
+ * They are longer only where a reading on the skin still misses less than a thousandth of the detail.
+ */
 const round = (detail: number): number => Math.SQRT2 * detail;
 
 /**
@@ -204,15 +207,18 @@ describe("AutoMovieGeometryLoftAssembly", () => {
         expect(far.face).toBeLessThanOrEqual(d + near);
         return far;
       });
-      expect(fine!.face).toBeLessThan(coarse!.face);
+      // Two samples between neighbouring points may already hold both.
+      expect(fine!.face).toBeLessThanOrEqual(coarse!.face);
     }
   }, SLOW);
 
   it("reads the signed distance of a part", () => {
     // The lift follows the skin over the foot on the flat sample. A place away from the skin has that foot up
     // to r from the middle of the sample, where the way to it leans by r / 2 over the radius and over the place.
-    for (const detail of [1.5, 0.9, 0.09]) {
-      const read = Assembly.prepareDistance(ball([1, 2, 3], 10, detail));
+    for (const asked of [1.5, 0.9, 0.09]) {
+      const read = Assembly.prepareDistance(ball([1, 2, 3], 10, asked));
+      // The legs are two of these long: two details, or half the way between two points of the sketches.
+      const detail: number = Math.max(asked, STEP * 10 / 4);
       for (const far of [8, 10, 13])
         expect(Math.abs(read([1 + far, 2, 3]) - (far - 10)))
           .toBeLessThanOrEqual(offBall(10) + lift(10, detail) + round(detail) ** 2 * Math.abs(1 / far - 1 / 10) / 2);
