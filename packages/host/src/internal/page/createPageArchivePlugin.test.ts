@@ -1391,7 +1391,7 @@ describe("createPageArchivePlugin", () => {
         .update(JSON.stringify(spec ?? null))
         .digest("hex")}`;
       const program: IPageArchiveProgram = await readPageArchiveProgram(
-        PACKAGE, entry, SDK, createBundleStore().open(SDK, false),
+        PACKAGE, entry, SDK, createBundleStore().open(SDK, false), true,
       );
       return {
         identity,

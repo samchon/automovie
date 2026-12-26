@@ -29,6 +29,11 @@ describe("bundlePageArchivePreparation", (): void => {
       const second: Record<string, string> = await readPrograms(esbuild, root);
       assert.equal(second["cut"], first["cut"]);
       assert.notEqual(second["sew"], first["sew"]);
+
+      const told: Set<string> = new Set();
+      await bundlePageArchivePreparation(esbuild, root, path.join(root, "prepare.ts"), "sentinel:", (files) =>
+        files.forEach((file) => told.add(path.relative(root, file))));
+      for (const name of ["prepare.ts", "prepare.stages.ts", "cut.ts", "sew.ts"]) assert.ok(told.has(name), name);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

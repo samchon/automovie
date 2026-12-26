@@ -142,7 +142,7 @@ export function createPageArchivePlugin(
   /** Bundle an entry as its sources stand now, or anew for a replacement. */
   async function programOf(entry: string, replace: boolean): Promise<IPageArchiveProgram> {
     const sdk: string = await sdkIdentity();
-    return readPageArchiveProgram(resolvedRoot, entry, sdk, bundles.open(sdk, replace));
+    return readPageArchiveProgram(resolvedRoot, entry, sdk, bundles.open(sdk, replace), replace);
   }
 
   function configure(server: IPageArchiveServer): void {
