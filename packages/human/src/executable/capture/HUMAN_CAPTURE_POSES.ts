@@ -13,6 +13,7 @@ export const HUMAN_CAPTURE_POSES = [
   "tongue-matrix",
   "viseme-matrix",
   "combined-matrix",
+  "mannequin",
   "pose-matrix",
   "pose-closeups",
   "body-matrix",

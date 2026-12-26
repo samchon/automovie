@@ -18,6 +18,9 @@ import { prepareHumanCapturePhrase } from "./viseme/prepareHumanCapturePhrase";
 /** The views of a face, and of a mouth in it. */
 const FACE_VIEWS: readonly string[] = ["front", "front-right", "right", "left", "front-below", "front-above"];
 
+/** The views once round a standing figure. */
+const ROUND: readonly string[] = ["front", "front-right", "right", "back-right", "back", "back-left", "left", "front-left"];
+
 const FIGURE: readonly HumanCapturePoseName[] = [
   "neutral", "t-pose", "arms-overhead", "arms-behind-back", "arms-forward-twisted", "elbows-flexed", "forearms-twisted",
   "deep-squat", "seated", "wide-split", "lunge", "spine-bent-twisted", "spine-arched", "fist-and-spread",
@@ -71,6 +74,7 @@ const PHRASE: ReturnType<typeof prepareHumanCapturePhrase> = prepareHumanCapture
  * which knows no pose, no view and no person of its own.
  */
 export const HUMAN_CAPTURE_SURVEYS = {
+  mannequin: { list: (person) => [group(person, ["neutral"], ["body"], ROUND)] },
   "pose-matrix": { list: (person) => [group(person, FIGURE, ["body"], ["front-left"])] },
   "pose-closeups": {
     list: (person) => [
