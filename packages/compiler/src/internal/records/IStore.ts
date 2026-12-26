@@ -28,8 +28,11 @@ export interface IStore {
   /** The further versions of an address that the last request for it used. All of them read nothing. */
   readonly beside: Map<string, Set<IRecord>>;
 
-  /** The values of plain answers. */
-  readonly kept: WeakMap<object, IKept>;
+  /** Plain answers indexed until their last charged owner is released. */
+  readonly kept: Map<object, IKept>;
+
+  /** Cached maximal sub-object part digests for live retained `kept` answers, ref-counted by owner lifetime. */
+  readonly partDigests: Map<object, { readonly digest: string | null; references: number }>;
 
   /** Monotonic id generator for kept answers owned by this store. */
   keptIds: number;

@@ -1,5 +1,8 @@
 import type { IAutoMovieRig, IAutoMovieStaging } from "@automovie/interface";
-import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
+import {
+  AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearanceReading,
+} from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -281,5 +284,215 @@ describe("readSolids zero-alloc and upper-only nearest-pair deferral", (): void 
       baseGap.change[2]! * 0.2
     );
     assert.ok(Math.abs(baseGap.change[6]! - expectedDrift) < 1e-12, `drift: ${baseGap.change[6]} vs ${expectedDrift}`);
+  });
+
+  test("preserves exact pair indices, multiplicity and declaration order on findings from deduplicated clearance reads", (): void => {
+    const sphere = (id: string) => ({
+      parent: -1,
+      line: null,
+      solids: [
+        {
+          kind: "sphere" as const,
+          id,
+          material: "rubber",
+          radius: 0.1,
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        },
+      ],
+    });
+    const bare = { parent: -1, line: null, solids: [] };
+    const rigA = makeSolidLinksRig("a", [0, 0.5]);
+    const rigB = makeSolidLinksRig("b", [1.0, 1.5]);
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING,
+      id: "read-solids-diag-dedup",
+      end: atMoment("end"),
+      bodies: [
+        placeBody("a", rigA, { place: TRIAL_ORIGIN }, false),
+        placeBody("b", rigB, { place: TRIAL_ORIGIN }, false),
+      ],
+      statements: [momentAt("begin", 0), momentAt("end", 1)],
+    };
+    const timed = timeStaging(staging);
+    // Keep `first = [0, 2]` (links 0..1 on body 0, links 2..3 on body 1) and use `bodies`
+    // with 3 links so link 3 is valid for `bodyOfSolid` (body 1) yet out of range of `bodies.links`.
+    const preparedThree = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [sphere("s0"), bare, sphere("s2")],
+    });
+    assert.equal(preparedThree.success, true);
+
+    const remappedPairs: readonly AutoMovieKinematicsStatementMeasuring.ISolidPair[] = [
+      // valid 0: bare solid on link 1
+      { pair: { type: "apart", a: 0, b: 1, gap: 0 }, statement: null, rank: 0 },
+      // valid 1: out-of-range link 3 in preparedThree (bodyOfSolid says body 1, bodies.links[3] is undefined)
+      { pair: { type: "apart", a: 2, b: 3, gap: 0 }, statement: null, rank: 0 },
+      // valid 2: non-finite pose on link 2 (NaN in places)
+      { pair: { type: "apart", a: 0, b: 2, gap: 0 }, statement: null, rank: 0 },
+      // valid 3: duplicate of valid 0 -> must report pair 3!
+      { pair: { type: "apart", a: 0, b: 1, gap: 0 }, statement: null, rank: 0 },
+      // valid 4: duplicate of valid 2 -> badLinks already has link 2, emits nothing
+      { pair: { type: "apart", a: 0, b: 2, gap: 0 }, statement: null, rank: 0 },
+      // valid 5: duplicate of valid 1 -> must report pair 5!
+      { pair: { type: "apart", a: 2, b: 3, gap: 0 }, statement: null, rank: 0 },
+    ];
+    const solids: AutoMovieKinematicsStatementMeasuring.ISolids = {
+      bodies: preparedThree.value,
+      first: Int32Array.of(0, 2),
+      slack: 0.01,
+      pairs: remappedPairs,
+    };
+    const ground = prepareGround(
+      {
+        staging: timed.staging,
+        second: 0,
+        side: "right",
+        seconds: timed.schedule.seconds,
+        kept: [],
+        ways: [],
+        moved: [],
+        solids,
+        bases: null,
+      },
+      [],
+    );
+    const pose = {
+      bodies: [
+        { body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0), velocity: null, rates: null },
+        { body: 1, root: { position: { x: Number.NaN, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation }, values: Float64Array.of(0), velocity: null, rates: null },
+      ],
+    };
+    const scene = sweepScene(ground, pose, []);
+    // Inject a 2-link buffer on body 1 so `places` has length 7*3 = 21 with link 2 NaN and link 3 out-of-range.
+    const places = new Float64Array(7 * preparedThree.value.links.length);
+    places.set(scene.placing.links[0]!.frames, 0);
+    places.set(scene.placing.links[1]!.frames.subarray(0, 7), 14);
+    const patchedScene: IMeasuringScene = {
+      ...scene,
+      placing: {
+        ...scene.placing,
+        links: [
+          scene.placing.links[0],
+          { ...scene.placing.links[1]!, frames: scene.placing.links[1]!.frames.subarray(0, 7) },
+        ],
+      },
+    };
+    const numbers = remappedPairs.map((_, idx) => idx);
+    const actualFindings: StagedFinding[] = [];
+    readSolids(patchedScene, solids, numbers, null, actualFindings);
+
+    const direct = AutoMoviePhysicsClearanceReading.read({
+      bodies: preparedThree.value,
+      places,
+      pairs: remappedPairs.map((one) => one.pair),
+    });
+    assert.equal(direct.success, false);
+    assert.deepEqual(actualFindings, direct.errors);
+    assert.deepEqual(
+      actualFindings.map((f) => f.segments),
+      [
+        ["pairs", 0, "b"],
+        ["pairs", 1, "b"],
+        ["places", 2],
+        ["pairs", 3, "b"],
+        ["pairs", 5, "b"],
+      ],
+    );
+  });
+
+  test("reports each use of an unswept link and preserves the other clearance", (): void => {
+    const sphere = (id: string) => ({
+      parent: -1,
+      line: null,
+      solids: [
+        {
+          kind: "sphere" as const,
+          id,
+          material: "rubber",
+          radius: 0.1,
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        },
+      ],
+    });
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [sphere("s0"), sphere("s1"), sphere("s2")],
+    });
+    assert.equal(prepared.success, true);
+
+    const rigA = createBlockRig({ id: "a", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+    const rigB = makeSolidLinksRig("b", [0.6, 1.2]);
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING,
+      id: "read-solids-moved-diag",
+      end: atMoment("end"),
+      bodies: [
+        placeBody("a", rigA, { place: TRIAL_ORIGIN }, false),
+        placeBody("b", rigB, { place: TRIAL_ORIGIN }, false),
+      ],
+      statements: [momentAt("begin", 0), momentAt("end", 1)],
+    };
+    const timed = timeStaging(staging);
+    const solids: AutoMovieKinematicsStatementMeasuring.ISolids = {
+      bodies: prepared.value,
+      first: Int32Array.of(0, 1),
+      slack: 0.01,
+      pairs: [
+        // pair 0: (link 0 on body 0, link 1 on body 1)
+        { pair: { type: "apart", a: 0, b: 1, gap: 0 }, statement: null, rank: 0 },
+        // pair 1: (link 0 on body 0, link 2 on body 1) — shares link 0
+        { pair: { type: "apart", a: 0, b: 2, gap: 0 }, statement: null, rank: 0 },
+        // pair 2: duplicate of pair 0
+        { pair: { type: "apart", a: 0, b: 1, gap: 0 }, statement: null, rank: 0 },
+      ],
+    };
+    const ground = prepareGround(
+      {
+        staging: timed.staging,
+        second: 0,
+        side: "right",
+        seconds: timed.schedule.seconds,
+        kept: [],
+        ways: [],
+        moved: [],
+        solids,
+        bases: null,
+      },
+      [],
+    );
+    const pose = {
+      bodies: [
+        { body: 0, root: TRIAL_ORIGIN, values: new Float64Array(0), velocity: null, rates: null },
+        { body: 1, root: TRIAL_ORIGIN, values: Float64Array.of(0), velocity: null, rates: null },
+      ],
+    };
+    const scene = sweepScene(ground, pose, []);
+    // The second body supplies only the pose of its first link.
+    const truncatedScene: IMeasuringScene = {
+      ...scene,
+      placing: {
+        ...scene.placing,
+        links: [
+          scene.placing.links[0],
+          { ...scene.placing.links[1]!, frames: scene.placing.links[1]!.frames.subarray(0, 7) },
+        ],
+      },
+    };
+    // Put two duplicate pairs referencing broken link 2 (`pair 1` and `pair 3`) around valid `pair 0`.
+    const dupSolids: AutoMovieKinematicsStatementMeasuring.ISolids = {
+      ...solids,
+      pairs: [
+        solids.pairs[1]!,
+        solids.pairs[0]!,
+        solids.pairs[1]!,
+      ],
+    };
+    const findings: StagedFinding[] = [];
+    const gaps = readSolids(truncatedScene, dupSolids, [0, 1, 2], null, findings);
+    assert.equal(gaps.length, 1);
+    assert.equal(gaps[0]!.pair, 1);
+    // Both uses of link 2 report the same missing pose.
+    assert.equal(findings.length, 2);
+    assert.equal(findings[0]!.kind, "missing");
+    assert.equal(findings[0]!.value, 2);
+    assert.deepEqual(findings[0], findings[1]);
   });
 });

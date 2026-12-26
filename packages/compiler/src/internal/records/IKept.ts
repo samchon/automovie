@@ -17,4 +17,7 @@ export interface IKept {
 
   /** The value itself and every buffer behind it, with their bytes. */
   readonly owners: ReadonlyMap<object, number>;
+
+  /** Descendants indexed by this answer, absent until its first use in a larger input. */
+  parts?: ReadonlySet<object>;
 }

@@ -65,15 +65,6 @@ function versionOf(store: IStore, value: unknown): string {
   }
 }
 
-/** Session-local cache symbols stored strictly on each `store.kept` instance (zero module caches). */
-const PART_DIGESTS: unique symbol = Symbol("partDigests");
-const INDEXED_KEPT: unique symbol = Symbol("indexedKept");
-
-interface IKeptWithParts extends WeakMap<object, IKept> {
-  [PART_DIGESTS]?: WeakMap<object, { readonly digest: string | null }>;
-  [INDEXED_KEPT]?: WeakSet<object>;
-}
-
 /** Maximum scalar string/bigint length kept inline in a record version before hashing to a bounded canonical digest. */
 const MAX_INLINE_SCALAR_KEY: number = 64;
 
@@ -88,41 +79,22 @@ const MIN_LARGE_BUFFER_BYTES: number = 960;
 
 const NULL_DIGEST: { readonly digest: null } = { digest: null };
 
-/**
- * Provide a `kept` digest lookup for `Plain.encodePlainContent` that also
- * caches maximal `>= PLAIN_LARGE` sub-object digests inside compiler-owned
- * `store.kept` values whose own outer encoding collapsed below `PLAIN_LARGE`
- * after large children were replaced by 151-byte digests (for example,
- * `AutoMoviePhysicsClearancePreparing.IPrepared` `{ balls, cores, faults, links, trees }`).
- */
+/** Index large parts only when a retained value is used inside another input. */
 function partDigestLookup(store: IStore): {
   get(item: object): { readonly digest: string | null } | undefined;
 } {
-  const keptMap: IKeptWithParts = store.kept as IKeptWithParts;
-  let partDigests: WeakMap<object, { readonly digest: string | null }> | undefined =
-    keptMap[PART_DIGESTS];
-  let indexed: WeakSet<object> | undefined = keptMap[INDEXED_KEPT];
-  if (partDigests === undefined) {
-    partDigests = new WeakMap();
-    keptMap[PART_DIGESTS] = partDigests;
-  }
-  if (indexed === undefined) {
-    indexed = new WeakSet();
-    keptMap[INDEXED_KEPT] = indexed;
-  }
-  const parts: WeakMap<object, { readonly digest: string | null }> = partDigests;
-  const seen: WeakSet<object> = indexed;
-
+  const parts: IStore["partDigests"] = store.partDigests;
   const lookup = {
     get(item: object): { readonly digest: string | null } | undefined {
       const kept: IKept | undefined = store.kept.get(item);
       if (kept !== undefined) {
         const digest: string | null = kept.digest;
         if (digest !== null) return { digest };
-        if (!seen.has(item)) {
-          seen.add(item);
+        if (kept.parts === undefined) {
+          const recorded = new Set<object>();
           if (ownedBytesOf(kept) >= MIN_DIGESTED_BYTES)
-            indexChildren(item, store, parts, lookup);
+            indexChildren(item, store, recorded, lookup);
+          kept.parts = recorded;
         }
         return NULL_DIGEST;
       }
@@ -139,37 +111,35 @@ function ownedBytesOf(kept: IKept): number {
 }
 
 /**
- * Index maximal `>= PLAIN_LARGE` descendants of a compiler-owned `store.kept`
- * object whose outer encoding collapsed below `PLAIN_LARGE`. Stops at any node
- * already in `store.kept` or `parts`, any node with `bytes.length >= PLAIN_LARGE`
- * (cached with its exact digest), and any node with `bytes.length < MIN_DIGESTED_BYTES`
- * (which cannot contain any collapsed `>= PLAIN_LARGE` descendant).
+ * Give each root one reference to each digest it uses. A shared inline
+ * container still needs its descendants, even if another root indexed it.
  */
 function indexChildren(
   parent: object,
   store: IStore,
-  parts: WeakMap<object, { readonly digest: string | null }>,
+  recorded: Set<object>,
   lookup: { get(item: object): { readonly digest: string | null } | undefined },
 ): void {
   const visitChild = (child: unknown): void => {
     if (child === null || typeof child !== "object") return;
-    if (store.kept.has(child) || parts.has(child)) return;
-    if (ArrayBuffer.isView(child) || child instanceof ArrayBuffer) {
-      if (child.byteLength < MIN_LARGE_BUFFER_BYTES) return;
-      const { bytes } = Plain.encodePlainContent(child, undefined, lookup);
-      if (bytes.length >= PLAIN_LARGE_BYTES)
-        parts.set(child, { digest: AutoMovieGeometryPicture.digestAutoMovieBytes(bytes) });
+    if (store.kept.has(child) || recorded.has(child)) return;
+    const existing = store.partDigests.get(child);
+    if (existing !== undefined) {
+      ++existing.references;
+      recorded.add(child);
+      if (existing.digest === null) indexChildren(child, store, recorded, lookup);
       return;
     }
+    const binary = ArrayBuffer.isView(child) || child instanceof ArrayBuffer;
+    if (binary && child.byteLength < MIN_LARGE_BUFFER_BYTES) return;
     const { bytes } = Plain.encodePlainContent(child, undefined, lookup);
-    if (bytes.length >= PLAIN_LARGE_BYTES) {
-      parts.set(child, { digest: AutoMovieGeometryPicture.digestAutoMovieBytes(bytes) });
-      return;
-    }
-    if (bytes.length >= MIN_DIGESTED_BYTES) {
-      parts.set(child, NULL_DIGEST);
-      indexChildren(child, store, parts, lookup);
-    }
+    if (bytes.length < MIN_DIGESTED_BYTES || (binary && bytes.length < PLAIN_LARGE_BYTES)) return;
+    const digest: string | null = bytes.length >= PLAIN_LARGE_BYTES
+      ? AutoMovieGeometryPicture.digestAutoMovieBytes(bytes)
+      : null;
+    store.partDigests.set(child, { digest, references: 1 });
+    recorded.add(child);
+    if (digest === null) indexChildren(child, store, recorded, lookup);
   };
 
   if (Array.isArray(parent)) {

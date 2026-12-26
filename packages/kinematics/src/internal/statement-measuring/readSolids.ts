@@ -38,6 +38,9 @@ export function readSolids(
     const swept = scene.placing.links[body];
     if (start >= 0 && swept) places.set(swept.frames, 7 * start);
   }
+  // A partial sweep has no pose beyond its last complete link. The unused
+  // zeros in the placement buffer must never reach a distance calculation.
+  const missing = new Map<number, readonly StagedFinding[]>();
   const valid: number[] = [];
   for (let i: number = 0; i < numbers.length; ++i) {
     const number: number = numbers[i]!;
@@ -68,34 +71,73 @@ export function readSolids(
       ).errors);
       continue;
     }
+    const absent: number | null =
+      bodies.links[pair.a] && scene.placing.links[bodyA]!.frames.length < 7 * (pair.a - first[bodyA]! + 1)
+        ? pair.a
+        : bodies.links[pair.b] && scene.placing.links[bodyB]!.frames.length < 7 * (pair.b - first[bodyB]! + 1)
+          ? pair.b
+          : null;
+    if (absent !== null) {
+      let errors = missing.get(absent);
+      if (errors === undefined) {
+        errors = refuseWay(
+          "AutoMovieKinematicsStatementMeasuring.measure",
+          {
+            kind: "missing",
+            value: absent,
+            expected: "A pose for the link of a solid",
+            reason: `Link ${absent} has no complete pose at this moment.`,
+            fix: "Sweep that link before measuring its clearance.",
+          },
+          ["solids", "bodies", "links", absent],
+        ).errors;
+        missing.set(absent, errors);
+      }
+      findings.push(...errors);
+      continue;
+    }
     valid.push(number);
   }
   if (valid.length === 0) return [];
 
-  // Deduplicate identical directed `(type, a, b, gap)` clearance reads and scatter results in original order.
+  // Deduplicate identical directed `(type, a, b, gap)` clearance reads and scatter results and findings in original order.
   const uniquePairs: AutoMoviePhysicsClearanceReading.IProps["pairs"][number][] = [];
   const keyToUnique: Map<string, number> = new Map();
   const placedToUnique: Int32Array = new Int32Array(valid.length);
+  const firstIndexOfUnique: number[] = [];
   for (let i: number = 0; i < valid.length; ++i) {
     const p = pairs[valid[i]!]!.pair;
-    const key: string = `${p.type}:${p.a}:${p.b}:${p.gap}`;
+    const key: string = `${p.type}:${p.a}:${p.b}:${Object.is(p.gap, -0) ? "-0" : p.gap}`;
     let u: number | undefined = keyToUnique.get(key);
     if (u === undefined) {
       u = uniquePairs.length;
       keyToUnique.set(key, u);
       uniquePairs.push(p);
+      firstIndexOfUnique.push(i);
     }
     placedToUnique[i] = u;
   }
-  const readUnique: readonly (AutoMoviePhysicsClearanceReading.IReading | null)[] = takeStaged(
-    AutoMoviePhysicsClearanceReading.read({
-      bodies,
-      places,
-      pairs: uniquePairs,
-      ...(near === null ? {} : { near }),
-    }),
-    findings,
-  );
+  const clearanceResult = AutoMoviePhysicsClearanceReading.read({
+    bodies,
+    places,
+    pairs: uniquePairs,
+    ...(near === null ? {} : { near }),
+  });
+  let readUnique: readonly (AutoMoviePhysicsClearanceReading.IReading | null)[];
+  if (uniquePairs.length === valid.length) {
+    readUnique = takeStaged(clearanceResult, findings);
+  } else {
+    readUnique = clearanceResult.value;
+    replayClearanceFindings(
+      clearanceResult,
+      bodies.links,
+      places.length,
+      uniquePairs,
+      placedToUnique,
+      firstIndexOfUnique,
+      findings,
+    );
+  }
   // For upper-only clearance goals (`least === -Infinity`), `boundSolids` constrains only the
   // single nearest pair (first minimum in declaration order) and leaves every other pair at
   // `[-Infinity, Infinity]`. Skip `moveFrameColumns` and dense Jacobian assembly for pairs that
@@ -134,9 +176,21 @@ export function readSolids(
       needsJacobian[placedToUnique[bestIndex]!] = 1;
   }
 
-  const moved: Map<number, IMovedFrame | null> = new Map();
-  const movedOf = (solid: number): IMovedFrame | null => {
-    if (moved.has(solid)) return moved.get(solid)!;
+  const moved: Map<
+    number,
+    {
+      readonly value: IMovedFrame | null;
+      readonly findings: readonly StagedFinding[];
+    }
+  > = new Map();
+  const movedOf = (
+    solid: number,
+  ): {
+    readonly value: IMovedFrame | null;
+    readonly findings: readonly StagedFinding[];
+  } => {
+    const cached = moved.get(solid);
+    if (cached !== undefined) return cached;
     const body: number = bodyOfSolid(first, solid);
     const frame: IAutoMovieResolvedFrameFixed = {
       type: "fixed",
@@ -148,12 +202,17 @@ export function readSolids(
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       },
     };
+    const ownFindings: StagedFinding[] = [];
     const there: IMovedFrame | null = takeStaged(
       moveFrameColumns(scene, frame),
-      findings,
+      ownFindings,
     );
-    moved.set(solid, there);
-    return there;
+    const entry = {
+      value: there,
+      findings: ownFindings.length === 0 ? EMPTY_FINDINGS : ownFindings,
+    };
+    moved.set(solid, entry);
+    return entry;
   };
   const count: number = scene.width + 1;
   const r1: number = count;
@@ -162,7 +221,10 @@ export function readSolids(
   const r4: number = 4 * count;
   const r5: number = 5 * count;
   let sharedZeroChange: Float64Array | null = null;
-  const uniqueGaps: (Omit<ISolidGap, "pair"> | null)[] = new Array(uniquePairs.length);
+  const uniqueGaps: {
+    readonly gap: Omit<ISolidGap, "pair"> | null;
+    readonly findings: readonly StagedFinding[];
+  }[] = new Array(uniquePairs.length);
   const add = (
     change: Float64Array,
     { at, columns }: IMovedFrame,
@@ -195,37 +257,185 @@ export function readSolids(
   for (let u: number = 0; u < uniquePairs.length; ++u) {
     const reading = readUnique[u];
     if (reading === null || reading === undefined) {
-      uniqueGaps[u] = null;
+      uniqueGaps[u] = EMPTY_GAP_ENTRY;
       continue;
     }
     const { distance, exact, pointA, pointB, normal } = reading;
     const { a: linkA, b: linkB, gap } = uniquePairs[u]!;
     // Discard proven-far inexact kept bounds before forming frame columns or Jacobians.
     if (near !== null && !exact && distance > gap + near) {
-      uniqueGaps[u] = null;
+      uniqueGaps[u] = EMPTY_GAP_ENTRY;
       continue;
     }
     if (needsJacobian !== null && needsJacobian[u] === 0) {
       sharedZeroChange ??= new Float64Array(count);
-      uniqueGaps[u] = { distance, exact, change: sharedZeroChange, drifts: false };
+      uniqueGaps[u] = {
+        gap: { distance, exact, change: sharedZeroChange, drifts: false },
+        findings: EMPTY_FINDINGS,
+      };
       continue;
     }
-    const a: IMovedFrame | null = movedOf(linkA);
-    const b: IMovedFrame | null = a === null ? null : movedOf(linkB);
-    if (a === null || b === null) {
-      uniqueGaps[u] = null;
+    const aEntry = movedOf(linkA);
+    const bEntry = aEntry.value === null ? null : movedOf(linkB);
+    const pairFindings: readonly StagedFinding[] =
+      bEntry === null
+        ? aEntry.findings
+        : aEntry.findings.length === 0
+          ? bEntry.findings
+          : bEntry.findings.length === 0
+            ? aEntry.findings
+            : [...aEntry.findings, ...bEntry.findings];
+    if (aEntry.value === null || bEntry === null || bEntry.value === null) {
+      uniqueGaps[u] =
+        pairFindings.length === 0
+          ? EMPTY_GAP_ENTRY
+          : { gap: null, findings: pairFindings };
       continue;
     }
     const change: Float64Array = new Float64Array(count);
-    add(change, b, pointB, normal.x, normal.y, normal.z, 1);
-    add(change, a, pointA, normal.x, normal.y, normal.z, -1);
-    uniqueGaps[u] = { distance, exact, change, drifts: a.drifts && b.drifts };
+    add(change, bEntry.value, pointB, normal.x, normal.y, normal.z, 1);
+    add(change, aEntry.value, pointA, normal.x, normal.y, normal.z, -1);
+    uniqueGaps[u] = {
+      gap: {
+        distance,
+        exact,
+        change,
+        drifts: aEntry.value.drifts && bEntry.value.drifts,
+      },
+      findings: pairFindings,
+    };
   }
   const out: ISolidGap[] = [];
   for (let index: number = 0; index < valid.length; ++index) {
-    const gap = uniqueGaps[placedToUnique[index]!] ?? null;
-    if (gap === null) continue;
-    out.push({ pair: valid[index]!, ...gap });
+    const entry = uniqueGaps[placedToUnique[index]!]!;
+    if (entry.findings.length > 0) findings.push(...entry.findings);
+    if (entry.gap === null) continue;
+    out.push({ pair: valid[index]!, ...entry.gap });
   }
   return out;
+}
+
+const EMPTY_FINDINGS: readonly StagedFinding[] = [];
+
+const EMPTY_GAP_ENTRY: {
+  readonly gap: null;
+  readonly findings: readonly StagedFinding[];
+} = { gap: null, findings: EMPTY_FINDINGS };
+
+/** Rewrite a compacted pair index back to its original valid-pair index. */
+function remapPairFinding(
+  finding: StagedFinding,
+  from: number,
+  to: number,
+): StagedFinding {
+  if (from === to) return finding;
+  const segments: (string | number)[] = finding.segments.slice();
+  segments[1] = to;
+  const reason: string = finding.reason
+    .replace(`Pair ${from} `, `Pair ${to} `)
+    .replace(`of pair ${from} `, `of pair ${to} `);
+  return { ...finding, segments, reason };
+}
+
+/**
+ * Replay findings from a deduplicated `AutoMoviePhysicsClearanceReading.read`
+ * call with the exact indices, multiplicity and declaration order of the
+ * uncompacted valid pair list.
+ */
+function replayClearanceFindings(
+  result: ReturnType<typeof AutoMoviePhysicsClearanceReading.read>,
+  links: readonly unknown[],
+  placesLength: number,
+  uniquePairs: readonly AutoMoviePhysicsClearanceReading.IProps["pairs"][number][],
+  placedToUnique: Int32Array,
+  firstIndexOfUnique: readonly number[],
+  findings: StagedFinding[],
+): void {
+  if (!result.success && result.errors.length > 0) {
+    const errorsByUnique: Map<number, StagedFinding[]> = new Map();
+    const onceErrorsAtIndex: Map<number, StagedFinding[]> = new Map();
+    const trailingErrors: StagedFinding[] = [];
+    for (let i: number = 0; i < result.errors.length; ++i) {
+      const finding = result.errors[i]!;
+      const head = finding.segments[0];
+      if (head === "near" || (head === "places" && finding.segments.length === 1)) {
+        findings.push(finding);
+        continue;
+      }
+      if (head === "pairs" && typeof finding.segments[1] === "number") {
+        const u: number = finding.segments[1];
+        let list = errorsByUnique.get(u);
+        if (list === undefined) {
+          list = [];
+          errorsByUnique.set(u, list);
+        }
+        list.push(finding);
+        continue;
+      }
+      if (head === "places" && typeof finding.segments[1] === "number") {
+        const link: number = finding.segments[1];
+        let triggerIndex: number = -1;
+        for (let u: number = 0; u < uniquePairs.length; ++u) {
+          const { a, b } = uniquePairs[u]!;
+          if (links[a] === undefined || links[b] === undefined) continue;
+          if (7 * Math.max(a, b) + 7 > placesLength) continue;
+          if (a === link || b === link) {
+            triggerIndex = firstIndexOfUnique[u]!;
+            break;
+          }
+        }
+        if (triggerIndex >= 0) {
+          let list = onceErrorsAtIndex.get(triggerIndex);
+          if (list === undefined) {
+            list = [];
+            onceErrorsAtIndex.set(triggerIndex, list);
+          }
+          list.push(finding);
+          continue;
+        }
+      }
+      trailingErrors.push(finding);
+    }
+    for (let index: number = 0; index < placedToUnique.length; ++index) {
+      const once = onceErrorsAtIndex.get(index);
+      if (once !== undefined) findings.push(...once);
+      const u: number = placedToUnique[index]!;
+      const pairErrors = errorsByUnique.get(u);
+      if (pairErrors !== undefined) {
+        for (let k: number = 0; k < pairErrors.length; ++k)
+          findings.push(remapPairFinding(pairErrors[k]!, u, index));
+      }
+    }
+    if (trailingErrors.length > 0) findings.push(...trailingErrors);
+  }
+  if (result.warnings !== undefined && result.warnings.length > 0) {
+    const warningsByUnique: Map<number, StagedFinding[]> = new Map();
+    const otherWarnings: StagedFinding[] = [];
+    for (let i: number = 0; i < result.warnings.length; ++i) {
+      const finding = result.warnings[i]!;
+      if (
+        finding.segments[0] === "pairs" &&
+        typeof finding.segments[1] === "number"
+      ) {
+        const u: number = finding.segments[1];
+        let list = warningsByUnique.get(u);
+        if (list === undefined) {
+          list = [];
+          warningsByUnique.set(u, list);
+        }
+        list.push(finding);
+      } else {
+        otherWarnings.push(finding);
+      }
+    }
+    for (let index: number = 0; index < placedToUnique.length; ++index) {
+      const u: number = placedToUnique[index]!;
+      const pairWarnings = warningsByUnique.get(u);
+      if (pairWarnings !== undefined) {
+        for (let k: number = 0; k < pairWarnings.length; ++k)
+          findings.push(remapPairFinding(pairWarnings[k]!, u, index));
+      }
+    }
+    if (otherWarnings.length > 0) findings.push(...otherWarnings);
+  }
 }

@@ -294,6 +294,8 @@ export function createDatabase(
     store.records.clear();
     store.beside.clear();
     store.charges.clear();
+    store.kept.clear();
+    store.partDigests.clear();
     store.queries.clear();
     store.newest = undefined;
     store.oldest = undefined;

@@ -11,12 +11,12 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import { poseStatement } from "../least-work/poseStatement";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
-import type { StatementAsk } from "../statement-measuring/StatementAsk";
-import { prepareGround } from "../statement-measuring/prepareGround";
 import { sweepScene } from "../statement-measuring/sweepScene";
-import type { IStatedTie } from "./IStatedTie";
+import type { IFollowedTie } from "./IFollowedTie";
+import type { ITieGround } from "./ITieGround";
+import { groundTieAt } from "./groundTieAt";
+import { prepareTieGround } from "./prepareTieGround";
 import { readMembers } from "./readMembers";
-import { resolveTie } from "./resolveTie";
 import { tieBegin } from "./tieBegin";
 
 /**
@@ -36,15 +36,15 @@ import { tieBegin } from "./tieBegin";
 export function followTie(
   props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads" | "pieces" | "tracks">,
   number: number,
-): ((
-  second: number,
-  side: AutoMovieCompilerSide,
-) => AutoMovieKinematicsStatementMeasuring.ITied | string) | null {
+  given?: ITieGround | null,
+): IFollowedTie | null {
   const { staging, schedule: { seconds }, tracks = [] } = props;
   const resolved = staging.statements[number]!;
-  const { statement } = resolved;
-  if (statement.type !== "coupling") return null;
-  const tie: IStatedTie = resolveTie(staging, { ...resolved, statement });
+  if (resolved.statement.type !== "coupling") return null;
+  const prepared: ITieGround | null =
+    given ?? prepareTieGround(staging, number);
+  if (prepared === null) return null;
+  const { tie } = prepared;
   const counts: boolean = tie.members.some(
     (one) => one.type === "direction" && one.direction >= 3,
   );
@@ -66,35 +66,29 @@ export function followTie(
   ): Float64Array | string => {
     const stood = poseStatement(props, number, second, side);
     if (typeof stood === "string") return stood;
-    const findings: StagedFinding[] = [];
-    const ground = prepareGround(
-      {
-        staging,
-        second,
-        side,
-        seconds,
-        kept: stood.kept,
-        ways: [],
-        moved: [],
-        tied: [{ statement: number, state: OFF, values: new Float64Array(tie.members.length) }],
-        solids: null,
-        bases: null,
-        tracks,
-      },
-      [number],
-    );
-    const ask: StatementAsk | undefined = ground.asks.get(number)![0];
-    const read = ask?.type === "tie"
+    const { ground, ask, findings } = groundTieAt(prepared, {
+      staging,
+      second,
+      side,
+      seconds,
+      kept: stood.kept,
+      tracks,
+      tied: null,
+      reading: { around },
+    });
+    const readFindings: StagedFinding[] = [];
+    const read = ask !== null
       ? readMembers(
           sweepScene(ground, stood.pose, []),
-          { ...ask, around },
+          ask,
           number,
-          findings,
+          readFindings,
         )
       : null;
     return (
       read?.value ??
-      [...ground.findings, ...findings][0]?.reason ??
+      findings[0]?.reason ??
+      readFindings[0]?.reason ??
       "The members of the tie cannot be read."
     );
   };
@@ -161,7 +155,10 @@ export function followTie(
     return known[last]!;
   };
 
-  return (second, side) => {
+  const readTie = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): AutoMovieKinematicsStatementMeasuring.ITied | string => {
     const last: IInstant | string = before(second);
     if (typeof last === "string") return last;
     const values: Float64Array | string = valuesAt(second, side, last.values);
@@ -177,6 +174,7 @@ export function followTie(
           : { ...now, caught: null };
     return { statement: number, state, values: last.values };
   };
+  return Object.assign(readTie, { ground: prepared });
 }
 
 /** A tie at one second of a movement. */

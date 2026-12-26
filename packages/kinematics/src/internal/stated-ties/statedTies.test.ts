@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve, IAutoMovieStagingCoupling, IAutoMovieStagingCouplingMember, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -7,16 +7,20 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import type { ISampled } from "../least-work/ISampled";
+import { poseStatement } from "../least-work/poseStatement";
+import { weighRows } from "../least-work/weighRows";
 import { createContext } from "../motion-measuring/createContext";
 import { readState } from "../pose-solve/readState";
 import { solvePose } from "../pose-solve/solvePose";
 import { stateProblem } from "../pose-solve/stateProblem";
+import { measureStatement } from "../statement-measuring/measureStatement";
 import { acceptStaged } from "../test/acceptStaged";
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { playStated } from "../test/playStated";
 import { stateBodies } from "../test/stateBodies";
 import { followTie } from "./followTie";
+import { prepareTieGround } from "./prepareTieGround";
 import { sampleTie } from "./sampleTie";
 import { tieFaults } from "./tieFaults";
 
@@ -96,7 +100,7 @@ describe("A coupling that a staging states", (): void => {
     const speed: number = Math.PI / 4;
     for (let piece: number = 0; piece < 8; ++piece) {
       const [from, to] = [speed * times[piece]!, speed * times[piece + 1]!];
-      const parts = [[0, 0, 0, 0], [Math.sin(from), speed * Math.cos(from), Math.sin(to), speed * Math.cos(to)], [0, 0, 0, 0], [Math.cos(from), -speed * Math.sin(from), Math.cos(to), -speed * Math.sin(to)]];
+      const parts = [[0, 0, 0, 0], [AutoMovieGeometryMath.sin(from), speed * AutoMovieGeometryMath.cos(from), AutoMovieGeometryMath.sin(to), speed * AutoMovieGeometryMath.cos(to)], [0, 0, 0, 0], [AutoMovieGeometryMath.cos(from), -speed * AutoMovieGeometryMath.sin(from), AutoMovieGeometryMath.cos(to), -speed * AutoMovieGeometryMath.sin(to)]];
       parts.forEach(([a, b, c, d], axis) => AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4 * (4 * piece + axis), 0.5, a!, b!, c!, d!));
     }
     const attitude: IAutoMovieStagedCurve = { kind: "attitude", width: 4, times, coefficients };
@@ -116,5 +120,104 @@ describe("A coupling that a staging states", (): void => {
     for (const second of [1, 2.5, 3.75]) assert.ok(sample(thread(0.01), second).weight <= 1, `${second}`);
     // Without an advance three quarters of a turn are missing at 3 s.
     assert.ok(Math.abs(sample(thread(0), 3).remains + 0.0075) < 1e-4);
+  });
+
+  test("reuses one prepared invariant tie ground across repeated followTie and sampleTie calls with exact measureStatement parity", (): void => {
+    const played = play({
+      bodies: [
+        { id: "drive", rig: wheel, fixed: true, values: { "joint-1": [0, 40] } },
+        { id: "driven", rig: wheel, fixed: true, values: { "joint-1": [0, 10] } },
+      ],
+      statements: [
+        couple({
+          ...difference(1),
+          at: "engaged",
+          while: [{ coordinate: turnOf("drive"), range: { least: 40, most: 80 } }],
+        }),
+      ],
+    });
+    const { movement, number } = played;
+    const prepared = prepareTieGround(movement.staging, number);
+    assert.ok(prepared !== null);
+    const followed = followTie(movement, number, prepared);
+    assert.ok(followed !== null);
+    assert.equal(followed.ground, prepared, "followTie must retain the once-prepared ITieGround");
+
+    for (const second of [0.25, 1.0, 1.5, 2.0, 3.0]) {
+      const fast = sampleTie(movement, number, followed, second, "right");
+      assert.ok(typeof fast !== "string");
+
+      const stood = poseStatement(movement, number, second, "right");
+      assert.ok(typeof stood !== "string");
+      const tied = followed(second, "right");
+      assert.ok(typeof tied !== "string");
+      const reference = measureStatement({
+        staging: movement.staging,
+        statement: number,
+        ...stood,
+        second,
+        side: "right",
+        seconds: movement.schedule.seconds,
+        ways: [],
+        moved: [],
+        tied: [tied],
+        solids: null,
+        bases: null,
+        unknowns: [],
+        tracks: movement.tracks ?? [],
+      });
+      assert.equal(reference.success, true);
+      const refSampled = weighRows(
+        second,
+        reference.value.rows.map(({ rate, ...row }, idx) => ({
+          ...row,
+          change: reference.value.drift?.[idx] ?? null,
+          leastRate: rate,
+          mostRate: rate,
+        })),
+      );
+      assert.deepEqual(fast, refSampled, `bit-exact parity at ${second}s`);
+    }
+
+    // Missing tie memory when `followed` is null on a stateful tie must return the exact same error reason as `measureStatement`.
+    const missingFast = sampleTie(movement, number, null, 1.5, "right", prepared);
+    assert.equal(typeof missingFast, "string");
+    const stoodMissing = poseStatement(movement, number, 1.5, "right");
+    assert.ok(typeof stoodMissing !== "string");
+    const missingRef = measureStatement({
+      staging: movement.staging,
+      statement: number,
+      ...stoodMissing,
+      second: 1.5,
+      side: "right",
+      seconds: movement.schedule.seconds,
+      ways: [],
+      moved: [],
+      tied: [],
+      solids: null,
+      bases: null,
+      unknowns: [],
+      tracks: [],
+    });
+    assert.equal(missingRef.success, false);
+    assert.equal(missingFast, missingRef.errors[0]!.reason);
+
+    // Stateless coupling (`followTie === null`) shares a single prepared ground across `tieFaults` and `sampleTie`.
+    const stateless = play({
+      bodies: [
+        { id: "drive", rig: wheel, fixed: true, values: { "joint-1": [0, 20] } },
+        { id: "driven", rig: wheel, fixed: true, values: { "joint-1": [0, 5] } },
+      ],
+      statements: [couple(difference(1))],
+    });
+    assert.equal(followTie(stateless.movement, stateless.number), null);
+    const statelessGround = prepareTieGround(stateless.movement.staging, stateless.number);
+    assert.ok(statelessGround !== null);
+    const s1 = sampleTie(stateless.movement, stateless.number, null, 2.0, "right", statelessGround);
+    assert.ok(typeof s1 !== "string");
+    assert.ok(Math.abs(s1.remains - 30) < 1e-6);
+    const { faults, missing } = tieFaults(stateless.movement, stateless.number, null, { start: 0, end: 4 }, statelessGround);
+    assert.equal(missing, null);
+    assert.ok(faults.length >= 1);
   });
 });
