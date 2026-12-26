@@ -18,7 +18,7 @@ const TRIES: readonly number[] = [1, 0.5, 0.25];
  * face round it gets better, which is the smart Laplacian smoothing of meshes.
  *
  * @param count Vertices that can move. Any others are their reflections across x = 0, in the same order.
- * @param moves Whether a vertex may leave its place.
+ * @param moves Whether a vertex has left the place that the net knows. A thin face round one that has not is the net's own, and stays.
  * @param land Bring a vertex from a place onto the skin, and tell the place and the normal there.
  */
 export function openLoftFaces({ indices, positions, normals, count, moves, land }: {

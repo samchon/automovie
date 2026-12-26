@@ -125,7 +125,8 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
   // What lies on another part takes the skin below along at last, once it has its own shift.
   const shifts: Float64Array = pass(crossings.filter(({ meets }) => !meets), shift(2, shift(3, null)), []);
 
-  const moves = (id: number): boolean => shifts[3 * id] !== 0 || shifts[3 * id + 1] !== 0 || shifts[3 * id + 2] !== 0;
+  /** Vertices that leave the place that the net knows, by a shift or because the join beside them has become another. */
+  const moved: Uint8Array = Uint8Array.from({ length: count }, (_, id) => (shifts[3 * id] || shifts[3 * id + 1] || shifts[3 * id + 2] ? 1 : 0));
 
   /** Bring a vertex from a place near its foot onto the joined skin. */
   const land = (id: number, from: Readonly<Vector>): { readonly point: Vector; readonly normal: Vector } => {
@@ -156,18 +157,20 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
     return { point, normal };
   };
   for (let id: number = 0; id < count; ++id) {
-    if (moves(id)) {
+    if (moved[id]) {
       const { cell, at } = feet[id]!;
       feet[id] = walkOnStand(stands[owners[id]!]!, cell, at[0] + shifts[3 * id]!, at[1] + shifts[3 * id + 1]!, at[2] + shifts[3 * id + 2]!);
     }
     const { at, normal: out } = feet[id]!;
     const height: number = heights[id]!;
-    const { point, normal } = land(id, [at[0] + height * out[0], at[1] + height * out[1], at[2] + height * out[2]]);
+    const from: Vector = [at[0] + height * out[0], at[1] + height * out[1], at[2] + height * out[2]];
+    const { point, normal } = land(id, from);
+    if (hypotBinary64(point[0] - from[0], point[1] - from[1], point[2] - from[2]) > 2 * LANDED * unit) moved[id] = 1;
     positions.set(point, 3 * id);
     normals.set(normal, 3 * id);
   }
   reflect();
   // Beside a sharp rim a few vertices of one face come to lie in a line.
-  openLoftFaces({ indices, positions, normals, count, moves, land });
+  openLoftFaces({ indices, positions, normals, count, moves: (id) => moved[id] === 1, land });
   return { positions, normals, lost };
 }

@@ -2,6 +2,7 @@ import { prepareLoftTriangleCoeffs } from "../loft-solid/prepareLoftTriangleCoef
 import { projectLoftTriangle } from "../loft-solid/projectLoftTriangle";
 import type { ILoftChart } from "./ILoftChart";
 import type { ILoftPlace } from "./ILoftPlace";
+import { readLoftSide } from "./readLoftSide";
 import { standOnLoft } from "./standOnLoft";
 
 /**
@@ -36,11 +37,9 @@ export function walkOnLoft(chart: ILoftChart, start: number, x: number, y: numbe
     }
     return closer;
   };
-  look(cell);
-  for (let from: number = -1; from !== cell;) {
-    // Inside a triangle no neighbour of a smooth sheet is closer.
-    if (nearest >= 0 && s > 0 && t > 0 && s + t < 1) break;
-    from = cell;
+  /** Cells that touch one, itself among them. */
+  const around = (from: number): number[] => {
+    const cells: number[] = [];
     const row: number = Math.floor(from / across);
     const column: number = from - row * across;
     for (let r: number = row - 1; r <= row + 1; ++r) {
@@ -48,17 +47,26 @@ export function walkOnLoft(chart: ILoftChart, start: number, x: number, y: numbe
       // All cells round a tip lie beside each other, so the way over it is open.
       const isRound: boolean = !solid.period && r === row && (r === 0 || r === rows - 1);
       const [first, last]: [number, number] = isRound ? [0, across - 1] : [column - 1, column + 1];
-      for (let c: number = first; c <= last; ++c) {
-        const at: number = ((r + rows) % rows) * across + (c + across) % across;
-        if (at !== from && look(at)) cell = at;
-      }
+      for (let c: number = first; c <= last; ++c) cells.push(((r + rows) % rows) * across + (c + across) % across);
     }
+    return cells;
+  };
+  look(cell);
+  for (let from: number = -1; from !== cell;) {
+    // Inside a triangle no neighbour of a smooth sheet is closer.
+    if (nearest >= 0 && s > 0 && t > 0 && s + t < 1) break;
+    from = cell;
+    for (const at of around(from)) if (at !== from && look(at)) cell = at;
   }
   const { triangles } = solid;
+  const shares: readonly [number, number, number] = [1 - s - t, s, t];
   const place: ILoftPlace = standOnLoft(
-    chart, cell, [triangles[3 * nearest]!, triangles[3 * nearest + 1]!, triangles[3 * nearest + 2]!], [1 - s - t, s, t],
+    chart, cell, [triangles[3 * nearest]!, triangles[3 * nearest + 1]!, triangles[3 * nearest + 2]!], shares,
   );
   const { at, normal, rise } = place;
-  const above: number = (x - at[0]) * normal[0] + (y - at[1]) * normal[1] + (z - at[2]) * normal[2] + rise;
-  return { ...place, distance: (above < 0 ? -1 : 1) * Math.sqrt(best) - rise };
+  const outside: boolean = readLoftSide(solid, {
+    nearest, shares, beside: () => around(cell).flatMap((other) => [faces[2 * other]!, faces[2 * other + 1]!]),
+    way: [x - at[0] + rise * normal[0], y - at[1] + rise * normal[1], z - at[2] + rise * normal[2]],
+  });
+  return { ...place, distance: (outside ? 1 : -1) * Math.sqrt(best) - rise };
 }

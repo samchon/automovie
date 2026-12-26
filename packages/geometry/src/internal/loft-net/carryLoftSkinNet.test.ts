@@ -71,6 +71,7 @@ function carry(from: ILoftComposition, to: ILoftComposition, symmetric: boolean 
   const left: number = miss(to, carried);
   const allowed: number = miss(to, contourLoftComposition(to, symmetric));
   assert.deepEqual(carried.lost, []);
+  assert.equal(reference.turned, 0, "the contour turns faces over that the net then keeps");
   assert.equal(now.turned, 0);
   assert.ok(now.sharpest >= reference.sharpest / 2, `${now.sharpest} instead of ${reference.sharpest} degrees`);
   assert.ok(left <= Math.max(allowed, 0.02 * DETAIL), `${left} instead of ${allowed}`);
