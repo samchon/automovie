@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieInspectionDiagnostics,
@@ -68,7 +69,7 @@ export function prepareHumanContactParity(
           const vertex: number = sources === undefined ? i / 3 : sources[i / 3]!;
           ++count;
           if (referenced[vertex] === undefined) continue;
-          const error: number = Math.hypot(
+          const error: number = AutoMovieGeometryMath.hypot(
             expected[3 * vertex]! - positions[i]!,
             expected[3 * vertex + 1]! - positions[i + 1]!,
             expected[3 * vertex + 2]! - positions[i + 2]!,

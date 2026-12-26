@@ -85,7 +85,7 @@ export function prepareBoneEndTargets(
       const [along, x, z]: number[] = [V.dot(way, down), V.dot(way, across), V.dot(way, open)];
       const facing: number =
         normals[3 * v]! * way.x + normals[3 * v + 1]! * way.y + normals[3 * v + 2]! * way.z;
-      if (facing > 0 && Math.abs(along!) < NEAR * length && Math.hypot(x!, z!) < NEAR * length)
+      if (facing > 0 && Math.abs(along!) < NEAR * length && M.hypot(x!, z!) < NEAR * length)
         near.push({ v, along: along!, x: x!, z: z! });
     }
     const level: ISample[] = near.filter(({ along }) => Math.abs(along) < LEVEL * length);
@@ -113,7 +113,7 @@ export function prepareBoneEndTargets(
     const moved: number[] = [];
     for (const { v, along, x: own, z } of near) {
       const x: number = own - middle;
-      const from: number = Math.hypot(x, z);
+      const from: number = M.hypot(x, z);
       const depth: number = depthAt(along);
       if (z <= 0 || depth <= 0) continue;
       // The place on the drum in the direction of this one.

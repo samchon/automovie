@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /**
  * Compare directions only after proving that the three posed positions equal
  * their neutral values. A normal edit cannot prove a geometric defect.
@@ -21,8 +23,8 @@ export function inspectHumanContactNormals(
     const u: number = edited[offset]!;
     const v: number = edited[offset + 1]!;
     const w: number = edited[offset + 2]!;
-    const a: number = Math.hypot(x, y, z);
-    const b: number = Math.hypot(u, v, w);
+    const a: number = AutoMovieGeometryMath.hypot(x, y, z);
+    const b: number = AutoMovieGeometryMath.hypot(u, v, w);
     // Detects arithmetic overflow in Euclidean normal magnitudes.
     if (a === Infinity || b === Infinity || a === 0 || b === 0) return null;
     if (x / a !== u / b || y / a !== v / b || z / a !== w / b) changed = true;

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform as R,
   AutoMovieGeometryVector3,
@@ -211,7 +212,7 @@ export function prepareHumanSkin(
   const shifts: IHumanSkinSlide[] = jaw.channels
     .filter(
       (channel: IHumanJawRig.IMotion): boolean =>
-        Math.hypot(...channel.residual) > leastHumanShift(accuracy),
+        AutoMovieGeometryMath.hypot(...channel.residual) > leastHumanShift(accuracy),
     )
     .map(
       (channel: IHumanJawRig.IMotion): IHumanSkinSlide => {

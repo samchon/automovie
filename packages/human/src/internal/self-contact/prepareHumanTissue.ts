@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieVector3,
@@ -100,7 +100,7 @@ export function prepareHumanTissue(
     const angle: number = (toward.direction * Math.PI) / 180;
     const outer: number = line.from.x < 0 ? -1 : 1;
     return V.scale(
-      { x: outer * Math.cos(angle), y: 0, z: Math.sin(angle) },
+      { x: outer * AutoMovieGeometryMath.cos(angle), y: 0, z: AutoMovieGeometryMath.sin(angle) },
       toward.share * radius,
     );
   }

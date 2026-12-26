@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometryMath,
   AutoMovieGeometryMeshInspectionOperations as Inspection,
 } from "@automovie/geometry";
 import type {
@@ -289,7 +290,7 @@ export function prepareHumanImplicitContact(input: {
         const x: number = sample.shifts[3 * i]!;
         const y: number = sample.shifts[3 * i + 1]!;
         const z: number = sample.shifts[3 * i + 2]!;
-        if (Math.hypot(stored(x), stored(y), stored(z)) <= leastShift) continue;
+        if (AutoMovieGeometryMath.hypot(stored(x), stored(y), stored(z)) <= leastShift) continue;
         indices.push(sample.vertices[i]!);
         positions.push(x, y, z);
       }
@@ -406,7 +407,7 @@ export function prepareHumanImplicitContact(input: {
         end[2] = end[2]! + child.worldPosition.z / children.length;
       }
       if (
-        Math.hypot(end[0]! - start.x, end[1]! - start.y, end[2]! - start.z) > 0
+        AutoMovieGeometryMath.hypot(end[0]! - start.x, end[1]! - start.y, end[2]! - start.z) > 0
       )
         return {
           segment: [start.x, start.y, start.z, ...end],
@@ -420,7 +421,7 @@ export function prepareHumanImplicitContact(input: {
       start.y - from.y,
       start.z - from.z,
     ];
-    const length: number = Math.hypot(axis[0]!, axis[1]!, axis[2]!);
+    const length: number = AutoMovieGeometryMath.hypot(axis[0]!, axis[1]!, axis[2]!);
     if (!(length > 0)) return { segment: null, joined: [false, false] };
     let reach: number = 0;
     for (let i: number = 0; i < vertices.length; ++i) {
