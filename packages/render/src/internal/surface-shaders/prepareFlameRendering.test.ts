@@ -129,6 +129,30 @@ describe("prepareFlameRendering", (): void => {
     flames.dispose();
   });
 
+  test("reads no triangles of a flame that is out and writes those of a still one once", (): void => {
+    const prop: IAutoMovieRenderModelObject = mounted();
+    let reads: number = 0;
+    const lit = (visible: boolean): IAutoMovieFilmView.IFlame => ({
+      ...candle, visible,
+      get mesh(): IAutoMovieFilmView.IFlame["mesh"] {
+        ++reads;
+        return candle.mesh;
+      },
+    });
+    const flames: IAutoMovieRenderFlamesObject = prepareFlameRendering(props([lit(false)], prop));
+    assert.deepEqual([reads, prop.object.children.length, flames.missing], [0, 0, []]);
+    flames.apply({ shotId: "test", flames: [lit(true)] });
+    const position = flame(prop).geometry.getAttribute("position");
+    assert.ok(position instanceof THREE.BufferAttribute);
+    const written: number = position.version;
+    flames.apply({ shotId: "test", flames: [lit(true)] });
+    assert.equal(position.version, written);
+    reads = 0;
+    flames.apply({ shotId: "test", flames: [lit(false)] });
+    assert.deepEqual([reads, flame(prop).visible], [0, false]);
+    flames.dispose();
+  });
+
   test("unmounts and retires every flame once on dispose", (): void => {
     const prop: IAutoMovieRenderModelObject = mounted();
     const flames: IAutoMovieRenderFlamesObject = prepareFlameRendering(props([candle], prop));

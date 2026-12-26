@@ -12,8 +12,9 @@ import { flameMeshGeometry } from "./flameMeshGeometry";
  * Mount resolved geometry once and update the same GPU buffers on each draw.
  *
  * A flame that first appears later in the shot is mounted then, one that is gone is
- * hidden, and a mesh of another size gets new buffers. A flame whose prop nobody
- * mounted is listed in `missing`, and the others burn.
+ * hidden, and a mesh of another size gets new buffers. Buffers are written only for
+ * a flame that burns and for a mesh that they do not hold already. A flame whose
+ * prop nobody mounted is listed in `missing`, and the others burn.
  */
 export function prepareFlameRendering(
   props: IAutoMovieRenderPrepareFlamesProps,
@@ -21,6 +22,7 @@ export function prepareFlameRendering(
   type Mesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   type Cue = typeof props.view.flames[number];
   const meshes: Map<string, Mesh> = new Map();
+  const held: Map<Mesh, Cue["mesh"]> = new Map();
   const missing: Set<string> = new Set();
   const shot: string = props.view.shotId;
   let disposed: boolean = false;
@@ -49,10 +51,14 @@ export function prepareFlameRendering(
       return null;
     }
     missing.delete(name);
+    if (!cue.visible) return null;
+    const { mesh: burning }: Cue = cue;
     const mesh: Mesh = new THREE.Mesh(
-      flameMeshGeometry(cue.mesh),
+      flameMeshGeometry(burning),
       createGlowMaterial(cue.translucent),
     );
+    mesh.geometry.computeBoundingSphere();
+    held.set(mesh, burning);
     meshes.set(name, mesh);
     mesh.name = name;
     parent.add(mesh);
@@ -60,7 +66,9 @@ export function prepareFlameRendering(
   }
 
   /** Write the triangles into the buffers that are there, or make new ones for another size. */
-  function shape(mesh: Mesh, cue: Cue): void {
+  function shape(mesh: Mesh, burning: Cue["mesh"]): void {
+    if (held.get(mesh) === burning) return;
+    held.set(mesh, burning);
     const positions: THREE.BufferAttribute = readBufferAttribute(
       mesh.geometry,
       "position",
@@ -70,20 +78,20 @@ export function prepareFlameRendering(
       "normal",
     );
     const indices: THREE.BufferAttribute | null = mesh.geometry.index;
-    if (positions.array.length !== cue.mesh.positions.length ||
-        normals.array.length !== (cue.mesh.normals?.length ?? 0) ||
-        (indices?.count ?? null) !== (cue.mesh.indices?.length ?? null)) {
+    if (positions.array.length !== burning.positions.length ||
+        normals.array.length !== (burning.normals?.length ?? 0) ||
+        (indices?.count ?? null) !== (burning.indices?.length ?? null)) {
       mesh.geometry.dispose();
-      mesh.geometry = flameMeshGeometry(cue.mesh);
+      mesh.geometry = flameMeshGeometry(burning);
     } else {
-      positions.copyArray(cue.mesh.positions);
+      positions.copyArray(burning.positions);
       positions.needsUpdate = true;
-      if (cue.mesh.normals) {
-        normals.copyArray(cue.mesh.normals);
+      if (burning.normals) {
+        normals.copyArray(burning.normals);
         normals.needsUpdate = true;
       }
-      if (indices && cue.mesh.indices) {
-        indices.copyArray(cue.mesh.indices);
+      if (indices && burning.indices) {
+        indices.copyArray(burning.indices);
         indices.needsUpdate = true;
       }
     }
@@ -107,7 +115,7 @@ export function prepareFlameRendering(
       mesh.material.color.setRGB(color.r, color.g, color.b).multiplyScalar(
         luminance,
       );
-      shape(mesh, cue);
+      if (cue.visible) shape(mesh, cue.mesh);
     }
     for (const mesh of meshes.values()) {
       if (!shown.has(mesh)) mesh.visible = false;

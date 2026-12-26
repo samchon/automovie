@@ -56,11 +56,11 @@ export function prepareFlames(
     const flames: IAutoMovieFilmView.IFlame[] = prepared.map((
       { cue, surface, site, light, emission, placement },
     ) => {
-      const { mesh, area } = surface.read(second);
+      const sample: IFlameSurface.ISample = surface.read(second);
       const visible: boolean = !cue.on || (side === "left" ?
         cue.on.start < second && second <= cue.on.end : cue.on.start <= second && second < cue.on.end);
       if (light)
-        intensities.set(light.id, visible ? light.intensity * area / surface.mean : 0);
+        intensities.set(light.id, visible ? light.intensity * sample.area / surface.mean : 0);
       const body: ISceneReader.IMoved | undefined =
         placement && moved.length > 0
           ? moved.find((item): boolean => placementMatches(placement, item.placement))
@@ -83,7 +83,11 @@ export function prepareFlames(
           }
         : { position: site.frame.translation, rotation: site.frame.rotation };
       return {
-        id: cue.id, node: cue.node, visible, mesh,
+        id: cue.id, node: cue.node, visible,
+        // Its triangles are made when somebody reads them, which nobody does for a flame that is out.
+        get mesh(): IAutoMovieFilmView.IFlame["mesh"] {
+          return sample.mesh;
+        },
         frame: { position: held.position, rotation: surface.rise && rootInv ?
           AutoMovieGeometryQuaternion.multiply(rootInv, surface.rise) : held.rotation },
         emission: { color: emission.color, luminance: emission.luminance },
