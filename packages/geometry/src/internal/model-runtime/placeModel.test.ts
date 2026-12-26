@@ -70,7 +70,7 @@ test("a site follows the unknown measure that places its part", (): void => {
 
 test("a site goes up with the group that a clearance lifts, though a member has read it before", (): void => {
   const model = placed({
-    parts: [cube("floor"), cube("trunk"), { id: "rod", drawn: true, shape: {
+    parts: [cube("floor"), cube("trunk"), { id: "rod", shape: {
       type: "path", radius: 0.1, points: [{ x: 0, y: 0, z: 0 }, { part: null, contact: "top" }],
     } }],
     sites: [top],
