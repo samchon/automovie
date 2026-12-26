@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryNaturalSpline,
   AutoMovieGeometryPlanarHull,
   AutoMovieGeometryVector3 as V,
@@ -298,15 +299,16 @@ function measureShoulders(
       AutoMovieGeometryNaturalSpline.evaluate(one, at),
     );
     if (prior)
-      shoulder +=
-        Math.hypot(...next.map((value, axis) => value - prior![axis]!));
+      shoulder += AutoMovieGeometryMath.hypot(
+        next[0]! - prior[0]!, next[1]! - prior[1]!, next[2]! - prior[2]!,
+      );
     prior = next;
   }
 
   // "The angle at which your shoulder line slopes downward", of both sides.
   const slope: number = tips.reduce((sum, tip, i): number => {
     const out: number = Math.abs(base.z - tip.z) - Math.abs(sides[i]!);
-    return sum + Math.atan2(base.y - tip.y, out) * 90 / Math.PI;
+    return sum + AutoMovieGeometryMath.atan2(base.y - tip.y, out) * 90 / Math.PI;
   }, 0);
   return { neck, shoulder, slope, high: base.y };
 }
@@ -383,7 +385,7 @@ function traceCrossSeam(
     one,
     i,
   ) =>
-    sum + Math.hypot(one[side] - traces[i]![side], one.y - traces[i]!.y), 0);
+    sum + AutoMovieGeometryMath.hypot(one[side] - traces[i]![side], one.y - traces[i]!.y), 0);
   return { front: run("front"), back: run("back") };
 }
 
@@ -401,8 +403,8 @@ function traceSide(
       ({ x }) => x - trunk(y).z,
     );
     const next = { y, left: Math.max(...across), right: Math.min(...across) };
-    if (prior) length += (Math.hypot(next.left - prior.left, next.y - prior.y) +
-      Math.hypot(next.right - prior.right, next.y - prior.y)) / 2;
+    if (prior) length += (AutoMovieGeometryMath.hypot(next.left - prior.left, next.y - prior.y) +
+      AutoMovieGeometryMath.hypot(next.right - prior.right, next.y - prior.y)) / 2;
     if (y === to) return length;
     prior = next;
   }
@@ -422,7 +424,7 @@ function arcBehind({ flat }: IHumanSkinTape, front: number): number {
       : low >= front
         ? 0
         : (front - low) / (high - low);
-    return sum + share * Math.hypot(b.x - a.x, b.y - a.y);
+    return sum + share * AutoMovieGeometryMath.hypot(b.x - a.x, b.y - a.y);
   }, 0);
 }
 

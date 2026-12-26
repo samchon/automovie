@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDressing, IAutoMovieGarmentWearer, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { it } from "vitest";
@@ -92,7 +93,7 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
   near("waist level", waist.y, 1.05);
   near("waist centre", waist.x, -0.005);
   near("waist centre", waist.z, 0);
-  const arc: number = 2 * Math.hypot(0.29, 0.05, 0.06);
+  const arc: number = 2 * Math.sqrt(29 * 29 + 5 * 5 + 6 * 6) / 100;
   for (const [name, expected] of Object.entries({
     waist: 0.82,
     // Behind the middle of the waist, 0.005 behind the joints.
@@ -108,16 +109,35 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
     waistToArmpit: 0.33,
     waistToHips: 0.075,
     waistToSeat: 0.15,
-    waistToSeatSide: Math.hypot(0.15, 0.05),
+    waistToSeatSide: Math.sqrt(15 * 15 + 5 * 5) / 100,
     waistToUpperLeg: 0.35,
-    crossSeamFront: Math.hypot(0.15, 0.01) + Math.hypot(0.1, 0.01) + 0.08,
+    crossSeamFront: (Math.sqrt(15 * 15 + 1) + Math.sqrt(10 * 10 + 1) + 8) / 100,
   } satisfies Partial<Record<keyof typeof measures, number>>))
     near(name, measures[name as keyof typeof measures], expected);
   // The back falls to the seat, comes forward to the crotch and meets the front.
   near("crossSeam", measures.crossSeam - measures.crossSeamFront,
-    Math.hypot(0.15, 0.05) + Math.hypot(0.1, 0.06) + 0.08);
-  assert.ok(Math.abs(measures.shoulderSlope - Math.atan2(0.05, 0.29 - 0.06 - 0.23 / 6) * 180 / Math.PI) < 1e-9);
+    (Math.sqrt(15 * 15 + 5 * 5) + Math.sqrt(10 * 10 + 6 * 6) + 8) / 100);
+  assert.ok(Math.abs(measures.shoulderSlope - AutoMovieGeometryMath.atan2(0.05, 0.29 - 0.06 - 0.23 / 6) * 180 / Math.PI) < 1e-9);
   assert.ok(measures.shoulderToShoulder > arc && measures.shoulderToShoulder < 1.05 * arc);
+});
+
+it("gives the same signed shoulder slope as the deterministic angle on rectangular necks", () => {
+  // Each side starts at the vertical 60 mm half-width of the neck.
+  // A tip sits 1.42 m high and farther out than the arm's 250 mm axis.
+  const expected: number[] = [];
+  const actual: number[] = [];
+  for (const half of [0.265, 0.28125, 0.29, 0.3125, 0.3375]) {
+    const neck = { ...FIGURE.joints.neck!, y: 1.5 };
+    const positions = Array.from(FIGURE.positions);
+    for (let offset = 0; offset < positions.length; offset += 3)
+      if (positions[offset + 1] === 1.42 && Math.abs(positions[offset + 2]!) === 0.29)
+        positions[offset + 2] = Math.sign(positions[offset + 2]!) * half;
+    const result = measureGarmentWearer({ ...FIGURE, positions, joints: { ...FIGURE.joints, neck } });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    actual.push(result.value.measures.shoulderSlope);
+    expected.push(AutoMovieGeometryMath.atan2(neck.y - 1.42, half - 0.06) * 180 / Math.PI);
+  }
+  assert.deepEqual(actual, expected);
 });
 
 it("refuses a figure without a joint or with an arm against the trunk", () => {
@@ -164,7 +184,7 @@ it("joins the cross seam in the middle of the median plane where the buttocks li
   const result = measureGarmentWearer({ ...FIGURE, positions });
   assert.ok(result.success, JSON.stringify(result));
   // From 0.08 before the joints to midway between that and 0.02 behind them.
-  const expected: number = Math.hypot(0.15, 0.01) + Math.hypot(0.1, 0.01) + 0.05;
+  const expected: number = (Math.sqrt(15 * 15 + 1) + Math.sqrt(10 * 10 + 1) + 5) / 100;
   const { crossSeamFront } = result.value.measures;
   assert.ok(Math.abs(crossSeamFront - expected) <= 0.006, `${crossSeamFront} for ${expected}`);
 });
