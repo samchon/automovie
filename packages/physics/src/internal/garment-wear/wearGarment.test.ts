@@ -76,6 +76,18 @@ test("two separated panels close before the joined sheet settles under gravity",
   assert.ok(result.success, JSON.stringify(result));
   for (let i: number = 1; i < result.value.positions.length; i += 3)
     assert.ok(Math.abs(result.value.positions[i]! - support.clearance) <= fabric.thickness);
+
+  // A single frame cannot cover the required rest interval. The weight stage
+  // still finishes, so only the open panels can account for these findings.
+  const brief = wearGarment(cut, { ...support, moves: { stitches: 1 / 60 } }, left);
+  assert.ok(brief.success, JSON.stringify(brief));
+  assert.deepEqual(brief.warnings?.map(({ severity, axis }) => [severity, axis]), [
+    ["warning", "at"], ["warning", "at"],
+  ]);
+  assert.match(brief.warnings![0]!.reason, /1 of 1 stretches of time/u);
+  assert.match(brief.warnings![1]!.reason, /still moves with/u);
+  for (let i: number = 1; i < brief.value.positions.length; i += 3)
+    assert.ok(Math.abs(brief.value.positions[i]! - support.clearance) <= fabric.thickness);
 });
 
 test("stationary sheet forces differentiate the full potential on a stretched and folded patch", (): void => {

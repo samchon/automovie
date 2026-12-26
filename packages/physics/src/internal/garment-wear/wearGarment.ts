@@ -142,7 +142,8 @@ export function wearGarment(
       if (skin([placed[first]!, placed[first + 1]!, placed[first + 2]!]).gap >= 0)
         buried.delete(id);
     }
-  const start: Float64Array = closeGarmentSeams(topology, draw(topology));
+  const open: IOpenGarment = openGarmentSeams(topology, cut.density ?? fabric.density, pattern);
+  const start: Float64Array = closeGarmentSeams(topology, draw(topology), open.weights);
   if (freeGarmentStart(topology, start, surfaces, fabric.thickness, gap))
     warn("at", at, "the laid cloth still crosses itself where it begins to hang", "Place its pieces farther apart.");
   const settled: IAutoMovieStagingResult<Float64Array, Float64Array> = settleGarment(
@@ -156,9 +157,7 @@ export function wearGarment(
     gravity ?? Gravity.down(),
     moves.weight,
   );
-  if (!settled.success)
-    for (const { kind, value, reason, fix } of settled.errors) (kind === "undecided" ? warn : tell)("at", value, reason, fix);
-  for (const { value, reason, fix } of settled.warnings ?? []) warn("at", value, reason, fix);
+  report(settled);
 
   const positions: Float64Array = settled.value;
   const { extension, place, yarns } = measureGarmentExtension(topology, pattern, positions);
@@ -193,12 +192,19 @@ export function wearGarment(
     return all;
   }
 
+  /** Keep the findings in the order of the two solves, even if the joined cloth hangs without trouble. */
+  function report(result: IAutoMovieStagingResult<Float64Array, Float64Array>): void {
+    if (!result.success)
+      for (const { kind, value, reason, fix } of result.errors) (kind === "undecided" ? warn : tell)("at", value, reason, fix);
+    for (const { value, reason, fix } of result.warnings ?? []) warn("at", value, reason, fix);
+  }
+
   /** Draw the seams together before the weight acts, unless they meet already. */
   function draw(sewn: IAutoMovieGarmentTopology): Float64Array {
-    const open: IOpenGarment = openGarmentSeams(sewn, cut.density ?? fabric.density);
     if ((measureGarmentOpening(open.topology, open.stitches, placed)?.gap ?? 0) <= gap) return placed;
-    freeGarmentStart(open.topology, placed, surfaces, fabric.thickness, gap);
-    const drawn: Float64Array = settleGarment(
+    if (freeGarmentStart(open.topology, placed, surfaces, fabric.thickness, gap))
+      warn("at", at, "the laid cloth still crosses itself before the seams are drawn together", "Place its pieces farther apart.");
+    const drawing: IAutoMovieStagingResult<Float64Array, Float64Array> = settleGarment(
       cut,
       open.topology,
       fabric,
@@ -213,7 +219,9 @@ export function wearGarment(
       open.stitches,
       { x: 0, y: 0, z: 0 },
       moves.stitches,
-    ).value;
+    );
+    report(drawing);
+    const drawn: Float64Array = drawing.value;
     const widest = measureGarmentOpening(open.topology, open.stitches, drawn);
     // Contact keeps the two sides of a seam as far apart as their cloth is thick, until they are one.
     const thick: number = Math.max(1, ...(sewn.plies ?? [])) *

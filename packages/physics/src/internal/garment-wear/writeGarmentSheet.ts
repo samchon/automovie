@@ -89,7 +89,7 @@ export function writeGarmentSheet(
         stretch: cloth.warp && stack * cloth.warp,
         across: cloth.weft && stack * cloth.weft,
         shear: cloth.shear && stack * cloth.shear,
-        bend: stack ** 2 * cloth.bending,
+        bend: stack * stack * cloth.bending,
       };
     },
   );
