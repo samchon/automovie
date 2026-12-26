@@ -13,6 +13,7 @@ import { anchorGarmentStrip } from "./anchorGarmentStrip";
 import { fitGarmentOutline } from "./fitGarmentOutline";
 import { laneGarmentOutline } from "./laneGarmentOutline";
 import { outlineGarmentSection } from "./outlineGarmentSection";
+import { readGarmentRow } from "./readGarmentRow";
 import { slideGarmentStrips } from "./slideGarmentStrips";
 import { spotGarmentOutline } from "./spotGarmentOutline";
 
@@ -120,7 +121,7 @@ export function layGarmentRing(props: {
   return laid;
 
   function rowOf(level: number): number {
-    return step > 0 ? Math.max(0, Math.min(last, (level - low) / step)) : 0;
+    return readGarmentRow(level, low, step, last);
   }
   function lengthOf(i: number, row: number): number {
     return outlines.get(strips[i]!.layer)![row]!.cumulative[GARMENT_LANES]!;
