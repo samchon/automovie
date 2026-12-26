@@ -10,6 +10,7 @@ import { fadeCurve } from "../curve-writing/fadeCurve";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { readJointValues } from "../frame-moving/readJointValues";
 import type { IStated } from "../joint-keeping/IStated";
+import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { statedBy } from "../joint-keeping/statedBy";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -19,6 +20,7 @@ import { basesAt } from "../root-carrying/basesAt";
 import { countsOnSide } from "../schedule-setting/countsOnSide";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
+import { fadeSecond } from "./fadeSecond";
 
 /**
  * Give responding joints the outgoing speed at the impact, without moving the point of contact.
@@ -27,8 +29,9 @@ import type { IPosedTarget } from "../target-solving/IPosedTarget";
  * curve, preserving the acceleration of the underlying movement. At a later target for the
  * same coordinate, join both its value and rate by cubic Hermite interpolation. A base that leads
  * the coordinate behind the impact is joined in the same way: at the second at which the touch lets
- * go of the body, or without such a one at the next boundary of the curve. Fold the
- * correction before checking limits and contacts, like the other corrections of the step.
+ * go of the body, or without such a one at the next boundary of the curve. A joint with a limit of
+ * acceleration takes the time that this limit asks for, up to its next target or the end of its
+ * step. Fold the correction before checking limits and contacts, like the other corrections of the step.
  */
 export function applyJointImpacts(
   timed: ITimed,
@@ -63,7 +66,11 @@ export function applyJointImpacts(
       const delta: number = rate - rates[coordinate]!;
       if (delta === 0) continue;
       const isLed: boolean = led(body, coordinate);
-      let end: number = isLed ? Math.min(until, keptUntil(body) ?? nextCut(piece.coordinates[coordinate] ?? null)) : until;
+      const curve: IAutoMovieStagedCurve | null = piece.coordinates[coordinate] ?? null;
+      const { id, rig } = staging.bodies[body]!;
+      const limit: number | undefined = coordinateLimits(id, rig, coordinate).acceleration?.limit.value;
+      let end: number = isLed ? Math.min(until, keptUntil(body) ?? nextCut(curve)) : until;
+      if (isLed && limit !== undefined) end = fadeSecond(curve, second, delta, limit, end, until);
       let joins: boolean = isLed || until < life;
       for (const target of targets)
         if (second < target.second && target.second <= end &&

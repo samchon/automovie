@@ -50,11 +50,19 @@ describe("The rates that an impact gives to joints", (): void => {
       reads(still, second, 0, 0, "high");
     }
   });
+
+  test("take the time that the acceleration of the joint asks for", (): void => {
+    // To be back at the key after 0.5 s takes 4 x 10 / 0.5 = 80 degrees per square second. With 40 it takes 1 s.
+    const limited: IAutoMovieStaging = { ...STAGING, bodies: [placeBody("row", createRowRig("row", ["low", "high"], { acceleration: 40 }), {}, true)] };
+    const [low] = strike(HIT, new Map([[0, 0]]), limited);
+    for (const [second, value, rate] of [[HIT, 15, 0], [2, 18.75, 12.5], [2.5, 23.75, 5], [3, 25, 0]] as const)
+      reads(low, second, value, rate, "low");
+  });
 });
 
 /** The curves of both hinges behind an impact that gives them some rates. */
-function strike(second: number, rates: ReadonlyMap<number, number>): readonly (IAutoMovieStagedCurve | null)[] {
-  return withTimed(STAGING, (timed) => {
+function strike(second: number, rates: ReadonlyMap<number, number>, staging: IAutoMovieStaging = STAGING): readonly (IAutoMovieStagedCurve | null)[] {
+  return withTimed(staging, (timed) => {
     const played = playSteps(timed, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
     assert.ok(played.type === "played");
     const step: number = timed.steps.findIndex(({ stretches }) => stretches.some(({ body }) => body === 0));
