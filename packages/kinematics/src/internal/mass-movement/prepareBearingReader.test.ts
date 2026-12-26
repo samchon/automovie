@@ -9,6 +9,66 @@ import type { IMassLoad } from "./IMassLoad";
 import { prepareBearingReader } from "./prepareBearingReader";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 
+test.each([1, 4])("a yaw couple on a square of half-width %i preserves the reachable edge", (size) => {
+  const gravity = { x: 0, y: -1, z: 0 };
+  const up = { x: 0, y: 1, z: 0 };
+  const plate: AutoMovieKinematicsMassSupport.IContact = {
+    normal: up, friction: 0.5, relation: 0, force: null, share: null, most: null, pull: null, habit: null,
+    corners: [-size, size].flatMap((x) => [-size, size].map((z) => ({ x, y: 0, z }))),
+  };
+  const tolerance = 1e-5 * size;
+  const reader = prepareBearingReader([plate], gravity, tolerance);
+  // Equal opposite 0.05 N tangential forces on the loaded edge supply the couple.
+  // This works across its middle half, so the feasible octagon contains the inscribed disk.
+  const load = { force: up, moment: { x: 0, y: 0.1 * size, z: 0 } };
+  for (const x of [1, 1.2, 0, -1.2, -1, 0]) {
+    const centre = { x: x * size, y: size, z: 0 };
+    const expected = size * (1 - Math.abs(x));
+    const exact = acceptStaged(reader.read(load, centre, true));
+    const sign = acceptStaged(reader.read(load, centre, false));
+    assert.ok(Math.abs(exact - expected) <= tolerance);
+    if (expected >= 0) assert.ok(sign >= 0 && sign <= expected + tolerance);
+    else assert.ok(Math.abs(sign - expected) <= tolerance);
+  }
+});
+
+test.each([
+  [0.5, 0],
+  [1 / 1_048_576, 33_554_432],
+  [32 * Number.EPSILON, 0],
+] as const)("a yaw couple trims the same corner at friction %s and offset %s", (friction, offset) => {
+  const gravity = { x: 0, y: -1, z: 0 };
+  const up = { x: 0, y: 1, z: 0 };
+  const zero = { x: 0, y: 0, z: 0 };
+  const plate: AutoMovieKinematicsMassSupport.IContact = {
+    normal: up, friction, relation: 0, force: null, share: null, most: null, pull: null, habit: null,
+    corners: [-1, 1].flatMap((x) => [-1, 1].map((z) => ({ x: offset + x, y: 0, z }))),
+  };
+  const tolerance = 1e-5;
+  const reader = prepareBearingReader([plate], gravity, tolerance);
+  const moment = { ...zero, y: friction / 2 };
+  // At the top right corner the sum of horizontal and vertical setbacks
+  // must be at least torque / friction. Both adjacent edges attain this cut.
+  const centre = { x: offset + 1, y: 1, z: 1 };
+  const expected = -0.5 / Math.sqrt(2);
+  const measure = (z: number) => acceptStaged(AutoMovieKinematicsMassSupport.measure({
+    mass: 1, gravity, centre: { ...centre, z }, acceleration: zero,
+    turning: moment, force: zero, moment: zero, contacts: [plate], tolerance, loads: true,
+  }));
+  const corner = measure(1);
+  const edge = measure(0);
+  for (const reserve of [
+    acceptStaged(reader.read({ force: up, moment }, centre, true)),
+    acceptStaged(reader.read({ force: up, moment }, centre, false)),
+    corner.reserve,
+  ]) assert.ok(Math.abs(reserve - expected) <= tolerance, String(reserve));
+  assert.equal(corner.loads, null);
+  assert.ok(Math.abs(edge.reserve) <= tolerance);
+  assert.deepEqual([...edge.binding], [plate.relation]);
+  assert.ok(edge.loads);
+  assert.ok(Math.abs(edge.loads[0]!.moment.y / friction - 0.5) <= tolerance);
+});
+
 test.each([null, 0, 10])("idle and loaded reads of a contact prescribing %s N agree with the same direct question", (force): void => {
   const gravity: Vector = { x: 0, y: -10, z: 0 };
   const zero: Vector = { x: 0, y: 0, z: 0 };

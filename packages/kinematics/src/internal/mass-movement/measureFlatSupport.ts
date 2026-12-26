@@ -6,6 +6,7 @@ import type { ILoadRegion } from "./ILoadRegion";
 import { leansWithin } from "./leansWithin";
 import { outlineSharedLoad } from "./outlineSharedLoad";
 import { readContactShare } from "./readContactShare";
+import { trimLoadRegion } from "./trimLoadRegion";
 
 /** Rounding of the parts of a unit vector that was turned. */
 const ROUNDING: number = 64 * Number.EPSILON;
@@ -16,6 +17,7 @@ const ROUNDING: number = 64 * Number.EPSILON;
  *
  * On one plane, it holds when all corners lie in that plane, all contacts push square to
  * it, the force leans within the friction of each, and nothing turns about its line.
+ * A vertical load with a turn can also have an exact outline on a uniform surface.
  *
  * Across multiple heights, when all contacts are strictly vertical, frictionless, have no
  * pull, no sliding, no axle pass limits, no conflicting caps, and the net force is purely
@@ -28,8 +30,12 @@ const ROUNDING: number = 64 * Number.EPSILON;
  * @returns Nothing where one of these does not hold, and another method has to answer.
  */
 export function measureFlatSupport(
-  { contacts, force, twist, height, near }: IBearingQuestion,
+  question: IBearingQuestion,
+  prepared?: ILoadRegion,
 ): ILoadRegion | undefined {
+  const { contacts, force, twist, height, near } = question;
+  if (twist !== 0 && force.x === 0 && force.z === 0 && force.y > 0)
+    return trimLoadRegion(question, prepared);
   const normal: Vector | null | undefined = contacts[0]?.normal;
   const base: Vector | undefined = contacts[0]?.corners[0];
   const forceLen: number = V.length(force);

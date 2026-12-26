@@ -132,9 +132,20 @@ export function measureMassSupport(
     };
   }
   const reserve: IRegionReserve = measureRegionReserve(region, line, near);
-  const loads: readonly IContactLoad[] | "undecided" | undefined = props.loads && reserve.reserve >= 0
-    ? measureMassLoads(turned, asked, centre, near)
-    : undefined;
+  let loads: readonly IContactLoad[] | "undecided" | undefined;
+  if (props.loads && reserve.reserve >= 0) {
+    // A single level contact that bears the vertical load and its turn
+    // has no share to solve. Its pressure point is the line on the plane.
+    if (
+      flat && turned.length === 1 && asked.twist !== 0 &&
+      asked.force.x === 0 && asked.force.z === 0 && asked.force.y > 0
+    ) loads = [{
+      force: asked.force,
+      point: { x: line.x, y: turned[0]!.corners[0]!.y, z: line.z },
+      moment: { x: 0, y: asked.twist, z: 0 },
+    }];
+    else loads = measureMassLoads(turned, asked, centre, near);
+  }
   if (loads === "undecided" || (props.loads && reserve.reserve >= 0 && !loads))
     return refuseMass(SERVICE, "undecided", reserve.reserve, "The force of each contact", "The contacts can bear the motion, but the search for their forces ended without an answer.", "Ask without `loads`, or move the centre of mass away from the border of the support.");
   return {

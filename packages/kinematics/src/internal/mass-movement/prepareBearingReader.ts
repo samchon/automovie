@@ -304,7 +304,9 @@ export function prepareBearingReader(
         height: line.y,
         near: askNear,
       };
-      const flat: ILoadRegion | undefined = measureFlatSupport(question);
+      const flat: ILoadRegion | undefined = measureFlatSupport(
+        question, turned === fixed ? region ?? undefined : undefined,
+      );
       if (flat !== undefined) {
         cachedAsk = {
           fx: force.x,
@@ -422,7 +424,7 @@ export function prepareBearingReader(
               sub.near,
             );
             if (reserve.reserve < 0) continue;
-            if (twist <= sub.near * push.y)
+            if (twist === 0)
               return { success: true, value: reserve.reserve };
             if (reserve.reserve > 0 && sub.wide > 0) {
               const arms: readonly ILevelPoint[] = sub.region.corners.map(
@@ -464,28 +466,25 @@ export function prepareBearingReader(
     if (twist > maxTwistFactor * push.y)
       return { success: true, value: -Infinity };
     const reserve: IRegionReserve = measureRegionReserve(region, place, near);
-    if (twist <= near * push.y)
+    if (twist === 0)
       return { success: true, value: reserve.reserve };
-    if (reserve.reserve > 0) {
+    if (reserve.reserve > 0 && !exact) {
       const held: number = turnMost(region, place, push.y, lean);
       return twist < held
         ? { success: true, value: reserve.reserve * (1 - twist / held) }
         : ask(load, about, exact);
     }
-    // From the nearest border inward to the middle the greatest turn rises at least evenly,
-    // so the nearest place that also holds this turn lies no farther in than its part.
-    const middle: ILevelPoint = {
-      x: region.corners.reduce((sum, corner) => sum + corner.x, 0) / region.corners.length,
-      z: region.corners.reduce((sum, corner) => sum + corner.z, 0) / region.corners.length,
-    };
-    const most: number = turnMost(region, middle, push.y, lean);
-    const inward: number = AutoMovieGeometryMath.hypot(
-      place.x + reserve.reserve * reserve.x - middle.x,
-      place.z + reserve.reserve * reserve.z - middle.z,
-    );
-    return twist < most
-      ? { success: true, value: reserve.reserve - (twist / most) * inward }
-      : ask(load, about, exact);
+    // Every feasible pressure point lies in the hull. If its nearest point
+    // can also bear the turn, no other point can shorten the miss.
+    if (reserve.reserve <= 0 && wide > 0) {
+      const nearest: ILevelPoint = {
+        x: place.x + reserve.reserve * reserve.x,
+        z: place.z + reserve.reserve * reserve.z,
+      };
+      if (twist < turnMost(region, nearest, push.y, lean))
+        return { success: true, value: reserve.reserve };
+    }
+    return ask(load, about, exact);
   }
 
   /** A turn about the upright through a place that friction can always hold, newton metres. */
@@ -499,7 +498,7 @@ export function prepareBearingReader(
       x: x - place.x,
       z: z - place.z,
     }));
-    return ((Math.min(...rough) * push - lean) / wide) * spreadWeight(arms);
+    return ((minRough * push - lean) / wide) * spreadWeight(arms);
   }
   return { read };
 }
