@@ -89,9 +89,9 @@ function placeTo(
 }
 
 /** Change of a value below which the carrier no longer moves, degrees. */
-const SETTLED: number = 1e-9;
+const SETTLED: number = 1e-7;
 
-/** Passes at most. A carrier that takes half of each turn needs some forty. */
+/** Passes at most. A carrier that takes half of each turn needs some thirty. */
 const PASSES: number = 60;
 
 function rangesOf(axes: readonly IAutoMovieRigAxis[]): IHumanClinicalJoint["axes"] {

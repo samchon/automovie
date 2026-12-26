@@ -14,8 +14,10 @@ import { guardHumanLimbFrame } from "./guardHumanLimbFrame";
 import { measureHumanLimb } from "./measureHumanLimb";
 import { turnHumanLimbSections } from "./turnHumanLimbSections";
 
-/** A place is found to this share of a bone, which is far below a micrometre of skin. */
-const EXACT: number = 1e-7;
+/** A place is found to this share of a bone, below a micrometre of skin. */
+const EXACT: number = 1e-6;
+/** Way from the plane of a section, in millimetres, at which a point lies on it: a hundredth of what two tapes may differ by. */
+const ON: number = 1e-4;
 const ROUNDS: number = 40;
 /**
  * Baseline lumbar lordosis and thoracic kyphosis angles (degrees) of the trunk form.
@@ -122,7 +124,7 @@ export function prepareHumanLimbFit(
         for (let round: number = 0; round < ROUNDS && high - low > EXACT; ++round) {
           const place: number = low + (high - low) * below / (below - above || 1);
           const now: number = ahead(point, place);
-          if (Math.abs(now) < 1e-6) return place;
+          if (Math.abs(now) < ON) return place;
           if (now > 0) {
             [low, below] = [place, now];
             if (held > 0) above /= 2;

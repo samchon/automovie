@@ -160,7 +160,7 @@ export function prepareSwingTargets(
       return taken;
     let lo: number = start;
     let hi: number = bound;
-    for (let iter: number = 0; iter < 24; ++iter) {
+    while (Math.abs(hi - lo) > NEAR) {
       const mid: number = (lo + hi) / 2;
       if (Math.abs(admit(mid) - mid) <= 1e-9) lo = mid;
       else hi = mid;
@@ -672,6 +672,9 @@ function leastSingularSquare(sum: number, pairs: number, product: number): numbe
 }
 
 const RESTORE_MOST: number = 16;
+
+/** The end of a swing is found to this angle, degrees. A thigh of half a metre then ends within a tenth of a millimetre. */
+const NEAR: number = 0.01;
 
 /** Shapes from rest to one end of a swing. Own: with three, the swing between two is straight enough. */
 const STEPS: number = 3;
