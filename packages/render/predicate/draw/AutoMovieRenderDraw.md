@@ -358,9 +358,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `prepareDrawInspectionMarks` is tested directly (`internal/draw-session/updateInspectionTransforms.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderDraw.prepareInspectionMarks` through the public export on two unrelated inputs.
+In `src/draw/AutoMovieRenderDrawPlacement.marks.test.ts`, “forwards binding and read findings” calls the public selector on an empty stage. A request without marks or colour needs no reader. A contact request returns an empty list with binding and sampling warnings. “reports staged load findings” selects forces twice and contacts once per placement on a moving cart. Only the force passes need a load solve. The four placements make four reads.
 
-- satisfied: false
+- satisfied: true
 
 # src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.preparePlacedScene
 
@@ -410,9 +410,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderDraw.reportMarkFindings` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+The two tests in `src/draw/AutoMovieRenderDrawPlacement.marks.test.ts` call the public reporter. “forwards binding and read findings” has no base inspection. With no findings there is no packet, then three constraints with one path get distinct keys in order. “reports staged load findings” retains the cart's existing drawing diagnostics, appends the load reader's original causes and coverage, and retains the packet by identity when the requested pass has nothing to add.
 
-- satisfied: false
+- satisfied: true
 
 # src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.samplePlayedTrails
 

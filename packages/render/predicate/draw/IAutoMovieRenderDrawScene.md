@@ -358,9 +358,9 @@ Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object m
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. Tests that mention a member of this name: `describeDrawScene.test.ts`, `placeDrawPlacementSecond.test.ts`, `updateInspectionTransforms.test.ts`; they reach it in at most one block through a public export, or only through internal functions. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderDrawScene`, on two unrelated scenes.
+In `src/draw/AutoMovieRenderDrawPlacement.marks.test.ts`, “forwards binding and read findings” gives a custom selector to the public placement. It binds once and delivers its warning to both samples, followed by each sample's own warnings. “reports staged load findings” uses the selector returned by `AutoMovieRenderFilm.subject` for a staged cart with no drawn model. Its force still draws from a usable partial array. An unavailable array carries the failure, while an empty load slot has no force to draw.
 
-- satisfied: false
+- satisfied: true
 
 # src/draw/IAutoMovieRenderDrawScene.ts#IAutoMovieRenderDrawScene.prepareSoundEvents
 

@@ -1,6 +1,8 @@
 import type {
   AutoMovieCompilerSide,
+  AutoMovieFilmFindingKind,
   IAutoMovieCompilerFilm,
+  IAutoMovieCompilerFinding,
   IAutoMovieFilmCutMeasure,
   IAutoMovieFilmFiller,
   IAutoMovieFilmStack,
@@ -116,15 +118,15 @@ export class ProductionReader implements IAutoMovieProductionReader {
     );
     if (!played.success) return played;
     const loads = this.plays.get(entryId)!.staged.loads(second, side);
-    if (loads.success) return { success: true, value: loads.value };
     const { staging } = played.value.motion;
-    return {
-      success: false,
-      value: null,
-      errors: loads.errors.map((cause) =>
-        causedFinding("film.stagingLoads", cause.kind === "stale" ? "stale" : "service", ["entryId"], staging, cause),
-      ),
-    };
+    const project = (
+      cause: IAutoMovieCompilerFinding,
+    ): IAutoMovieCompilerFinding<AutoMovieFilmFindingKind> =>
+      causedFinding("film.stagingLoads", cause.kind === "stale" ? "stale" : "service", ["entryId"], staging, cause);
+    const warnings = loads.warnings === undefined ? {} : { warnings: loads.warnings.map(project) };
+    return loads.success
+      ? { success: true, value: loads.value, ...warnings }
+      : { success: false, value: loads.value, errors: loads.errors.map(project), ...warnings };
   }
 
   public project(

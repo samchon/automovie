@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieConstraintError,
-  IAutoMovieMark,
-} from "@automovie/interface";
+import type { IAutoMovieMark } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 
@@ -11,6 +8,6 @@ export interface IDrawMarkSelection {
   readonly factory: NonNullable<IAutoMovieRenderDrawScene["prepareMarks"]>;
   read(
     seconds: number,
-    report?: (findings: readonly IAutoMovieConstraintError[]) => void,
+    report?: IAutoMovieRenderDrawScene.MarkReporter,
   ): readonly IAutoMovieMark[];
 }

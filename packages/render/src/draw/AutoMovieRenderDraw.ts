@@ -89,12 +89,12 @@ export namespace AutoMovieRenderDraw {
     return readStagedMarks(props);
   }
 
-  /** Add the original refusal of a requested inspection mark to a sample. */
+  /** Append mark constraints and service findings to the same sample in reading order. */
   export function reportMarkFindings(
     packet: IAutoMovieInspectionDiagnostics | undefined,
     scope: string,
     time: IAutoMovieInspectionDiagnostics.ITime,
-    findings: readonly IAutoMovieConstraintError[],
+    findings: readonly IAutoMovieRenderDrawScene.MarkFinding[],
   ): IAutoMovieInspectionDiagnostics | undefined {
     return appendInspectionMarkFindings(packet, scope, time, findings);
   }
@@ -106,7 +106,7 @@ export namespace AutoMovieRenderDraw {
   export function prepareInspectionMarks(
     subject: IAutoMovieRenderDrawScene,
     request: IAutoMovieInspectionRequest,
-    report?: (findings: readonly IAutoMovieConstraintError[]) => void,
+    report?: IAutoMovieRenderDrawScene.MarkReporter,
   ): IAutoMovieRenderDrawScene["marks"] {
     return prepareDrawInspectionMarks(subject, request, report);
   }

@@ -79,7 +79,8 @@ export class AutoMovieRenderDrawPlacement {
    * for this placement. `onTrails` receives the samples used for the marks when
    * the request finds a trail. Pass the picture's admitted `preparedPlacement`
    * when a compositor has already planned this second. Otherwise a refused
-   * plan rejects before placement.
+   * plan rejects before placement. `onMarkFindings` receives this selection's
+   * binding and sample findings after the placement.
    */
   public inspect(
     request: IAutoMovieInspectionRequest,
@@ -90,6 +91,7 @@ export class AutoMovieRenderDrawPlacement {
     ) => void,
     onTrails?: (trails: readonly IAutoMovieInspectionTrail[]) => void,
     preparedPlacement?: AutoMovieRenderDraw.IPlanPicture["placed"],
+    onMarkFindings?: IAutoMovieRenderDrawScene.MarkReporter,
   ): Promise<IAutoMovieRenderInspectionHandle> {
     return inspectDrawPlacement(
       this.placement_,
@@ -98,6 +100,7 @@ export class AutoMovieRenderDrawPlacement {
       onPlaced,
       onTrails,
       preparedPlacement,
+      onMarkFindings,
     );
   }
 

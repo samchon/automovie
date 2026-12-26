@@ -2,6 +2,7 @@ import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionTrail,
+  IAutoMovieMark,
 } from "@automovie/interface";
 import type {
   AutoMovieRenderInspection,
@@ -84,6 +85,9 @@ export interface IInspectorLive {
 
   /** The placed mark reader for the inspection in force. */
   readMarks: IAutoMovieRenderDrawScene["marks"];
+
+  /** Supplied marks of the current picture, shared by all passes and picks. */
+  supplied?: readonly IAutoMovieMark[] | undefined;
 
   /**
    * The pending animation frame, if one is scheduled.

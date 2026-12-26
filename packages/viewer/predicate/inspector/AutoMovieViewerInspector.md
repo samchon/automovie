@@ -436,7 +436,7 @@ Dispose attempts every release step and throws their failures; a late instance i
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-`src/inspector/AutoMovieViewerInspector.test.ts` drives `AutoMovieViewerInspector.mountScene` through the public SDK with recording host doubles, verifying late-subject disposal and clean teardown (verified passing, 12/12 files, 79/79 tests).
+`src/inspector/AutoMovieViewerInspector.test.ts` covers late arrival and clean teardown through the public mount with a recording host. In `src/internal/inspection/mountInspectorScene.marks.test.ts`, a two-view, two-pass page keeps each placement's ordered warnings when a trail is refused. Each of the two contact pictures reads the selector once across its four cells. The next picture requests no marks and carries no prior warning. Neither discovery nor recovery requests forces.
 
 - satisfied: true
 

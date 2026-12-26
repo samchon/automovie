@@ -46,7 +46,7 @@ Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object m
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Tests at commit 0c3c9c9833 exercise it through the public name (CI job 160235514070), but commit 4b6030e49c then changed `listCrowdBoneBatches.ts`, `listUndrawnBodies.ts` on this call path and no CI run has verified that. Repair: cite a CI run of a commit that holds the change.
+`src/draw/AutoMovieRenderDrawPlacement.marks.test.ts` exercises the public inspector with unrequested and selected marks and two observers. The earlier public tests at 0c3c9c9833 (CI job 160235514070) predate the crowd and undrawn-body changes at 4b6030e49c. The mark test does not verify those paths. Cite a run covering those changes before closing this check.
 
 - satisfied: false
 

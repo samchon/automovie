@@ -222,7 +222,7 @@ export async function submitDrawCall(
   let frame: IFramePicks | undefined;
   let tracked: readonly IAutoMovieTrackedPoint[] | undefined;
   let motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
-  let markFindings: readonly IAutoMovieConstraintError[] = [];
+  const markFindings: IAutoMovieRenderDrawScene.MarkFinding[] = [];
   const handle: IAutoMovieRenderInspectionHandle = await inspectDrawPlacement(
     placement,
     { ...call.request, stroke: call.request.stroke * factor },
@@ -269,7 +269,10 @@ export async function submitDrawCall(
       if (sourceTrails.length !== 0) motionTrails = sourceTrails;
     },
     picture.placed,
-    (findings): void => { markFindings = findings; },
+    (findings, projected): void => {
+      markFindings.push(...findings);
+      if (projected) markFindings.push(projected);
+    },
     picture.filler !== undefined,
   );
   diagnostics = appendInspectionMarkFindings(

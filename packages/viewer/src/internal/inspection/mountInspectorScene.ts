@@ -204,12 +204,13 @@ export function mountInspectorScene(
   let live: IInspectorLive | undefined;
   // Whether the time of the last picture ran out before all its checks were done.
   let unfinished: boolean = false;
-  let markFindings: readonly IAutoMovieConstraintError[] = [];
-  function recordMarkFindings(
-    findings: readonly IAutoMovieConstraintError[],
-  ): void {
-    markFindings = findings;
-  }
+  const markFindings: IAutoMovieRenderDrawScene.MarkFinding[] = [];
+  const recordMarkFindings: IAutoMovieRenderDrawScene.MarkReporter = (
+    findings, projected,
+  ): void => {
+    markFindings.push(...findings);
+    if (projected) markFindings.push(projected);
+  };
   let reportedTrails = false;
   let reportedPicks: boolean = false;
   let reportedUnprepared: readonly string[] = [];
@@ -345,6 +346,7 @@ export function mountInspectorScene(
         basePass: firstPass,
         passShade: undefined,
         applied,
+        supplied: marks,
         readMarks: AutoMovieRenderDraw.prepareInspectionMarks(
           instance,
           applied.inspection,
@@ -617,7 +619,7 @@ export function mountInspectorScene(
           current,
         );
       } catch (error) {
-        if (current()) refuseTrails(now, request, snapshot.seconds, error);
+        if (current()) refuseTrails(now, request, error);
         return null;
       }
     }
@@ -696,7 +698,7 @@ export function mountInspectorScene(
       now.dirty = true;
       return;
     }
-    markFindings = [];
+    markFindings.length = 0;
     try {
       const { filler, shown: layer }: IInspectorCell["transition"] =
         now.cells[0]!.transition;
@@ -808,7 +810,8 @@ export function mountInspectorScene(
           renamed = changed && snapshot.playing;
         } else {
           now.applied = next;
-          now.inspection.update(now.readMarks?.(snapshot.seconds));
+          now.supplied = now.readMarks?.(snapshot.seconds);
+          now.inspection.update(now.supplied);
           now.passShade?.update();
         }
         if (next.inspection.trail.length !== 0) {
@@ -879,7 +882,7 @@ export function mountInspectorScene(
       function paintCell(cell: IInspectorCell): void {
         // A picture whose view was refused is not drawn.
         const { camera }: IViewed = viewed.get(cell.view)!;
-        showPass(now, cell.pass, snapshot.seconds, trailMarks);
+        showPass(now, cell.pass, trailMarks);
         legends.push(now.inspection.legend);
         const pass: IAutoMovieRenderPass = findInspectorPass(
           instance,
@@ -1041,7 +1044,6 @@ export function mountInspectorScene(
   function showPass(
     now: IInspectorLive,
     pass: string,
-    seconds: number,
     trailMarks:
       | ReturnType<typeof AutoMovieRenderInspection.markTrails>
       | undefined,
@@ -1059,8 +1061,7 @@ export function mountInspectorScene(
         now.inspection.restore();
         now.inspected = undefined;
         now.basePass = undefined;
-        const marks: readonly IAutoMovieMark[] | undefined =
-          now.readMarks?.(seconds);
+        const marks: readonly IAutoMovieMark[] | undefined = now.supplied;
         now.inspection = inspectInspectorRequest({
           instance: now.instance,
           renderer: now.renderer,
@@ -1096,8 +1097,7 @@ export function mountInspectorScene(
     now.inspection.restore();
     now.inspected = undefined;
     now.basePass = undefined;
-    const marks: readonly IAutoMovieMark[] | undefined =
-      now.readMarks?.(seconds);
+    const marks: readonly IAutoMovieMark[] | undefined = now.supplied;
     now.inspection = inspectInspectorRequest({
       instance: now.instance,
       renderer: now.renderer,
@@ -1258,7 +1258,7 @@ export function mountInspectorScene(
       );
     } finally {
       if (now.lifted)
-        installInspection(now, now.applied, snapshot.seconds, trailMarks);
+        installInspection(now, now.applied, snapshot.seconds, trailMarks, true);
     }
   }
 
@@ -1337,12 +1337,11 @@ export function mountInspectorScene(
   function refuseTrails(
     now: IInspectorLive,
     request: IAutoMovieCapturePlanRequest,
-    seconds: number,
     error: unknown,
   ): void {
     wanted = dropInspectorTrails({
       request,
-      marks: now.instance.marks?.(seconds),
+      marks: now.supplied,
       markKinds: now.instance.markKinds,
     });
     now.dirty = true;
@@ -1397,10 +1396,11 @@ export function mountInspectorScene(
     request: IAutoMovieCapturePlanRequest,
     seconds: number,
     trailMarks?: ReturnType<typeof AutoMovieRenderInspection.markTrails>,
+    reinstall: boolean = false,
   ): boolean {
     clearPassShade(now);
     const accepted: boolean = installInspectorRequest({
-      ...{ now, request, seconds },
+      ...{ now, request, seconds, reinstall },
       reportMarkFindings: recordMarkFindings,
       ...(trailMarks === undefined ? {} : { trailMarks }),
       refused: (error: unknown): void => {
@@ -1409,7 +1409,7 @@ export function mountInspectorScene(
         if (request.inspection.trail.length !== 0) {
           if (trailMarks === undefined) return;
           if (request === now.applied) {
-            refuseTrails(now, request, seconds, error);
+            refuseTrails(now, request, error);
             return;
           }
         }

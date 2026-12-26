@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieConstraintError,
   IAutoMovieInspectionRequest,
   IAutoMovieMark,
 } from "@automovie/interface";
@@ -32,17 +31,18 @@ export function prepareDrawPlacementMarks(
   const marks: IAutoMovieRenderDrawScene["marks"] = prepareDrawInspectionMarks(
     subject,
     { ...request, marks: patterns },
-    (findings: readonly IAutoMovieConstraintError[]): void => report?.(findings),
+    (...args): void => report?.(...args),
   );
   function read(
     seconds: number,
-    current?: (findings: readonly IAutoMovieConstraintError[]) => void,
+    current?: IAutoMovieRenderDrawScene.MarkReporter,
   ): readonly IAutoMovieMark[] {
+    const previousReport: typeof report = report;
     report = current;
     try {
       return marks?.(seconds) ?? [];
     } finally {
-      report = undefined;
+      report = previousReport;
     }
   }
   placement.markSelection = { patterns, factory, read };

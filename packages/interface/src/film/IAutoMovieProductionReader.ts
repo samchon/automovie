@@ -66,13 +66,18 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
    * There is one entry for each relation of its motion, in their order, and `null` for one
    * that does not hold then or bears nothing. The compiler finds them when they are asked, so
    * unlike all other reads this one needs its session. A closed or edited one is a `stale`
-   * finding. Refuse the same entries as `staging`.
+   * finding. Refuse the same entries as `staging`. A failed read retains the compiler's
+   * partial array when available. A null array means no load information was available.
    */
   stagingLoads(
     entryId: string,
     second: number,
     side: AutoMovieCompilerSide,
-  ): IAutoMovieResult<readonly (IAutoMovieStagedLoad | null)[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  ): IAutoMovieResult<
+    readonly (IAutoMovieStagedLoad | null)[],
+    IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>,
+    readonly (IAutoMovieStagedLoad | null)[] | null
+  >;
   /**
    * Map an interval of the staging to this play's visible production seconds.
    *

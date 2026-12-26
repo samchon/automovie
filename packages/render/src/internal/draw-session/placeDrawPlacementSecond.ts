@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieConstraintError,
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionTrail,
   IAutoMovieMark,
   IAutoMoviePlaybackLayer,
 } from "@automovie/interface";
 
+import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { markInspectionTrails } from "../inspection-identity/markInspectionTrails";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import { placeDrawLayer } from "./placeDrawLayer";
@@ -33,7 +33,7 @@ export async function placeDrawPlacementSecond(
     forget: () => void,
   ) => void,
   onTrails?: (trails: readonly IAutoMovieInspectionTrail[]) => void,
-  onMarkFindings?: (findings: readonly IAutoMovieConstraintError[]) => void,
+  onMarkFindings?: IAutoMovieRenderDrawScene.MarkReporter,
 ): Promise<IAutoMovieMark[]> {
   const { name, scene }: IDrawPlacement = placement;
   const readMarks: ReturnType<typeof prepareDrawPlacementMarks> =

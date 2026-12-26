@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 import type { Object3D, OrthographicCamera, PerspectiveCamera } from "three";
 
+import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement";
 
 /** The staged bodies of a film on their drawn models. */
@@ -32,6 +33,7 @@ export interface IFilmBodies {
    */
   readonly marks: (
     asks: (kind: string) => boolean,
+    report?: IAutoMovieRenderDrawScene.MarkReporter,
   ) => (
     scene: Object3D,
     camera: PerspectiveCamera | OrthographicCamera,

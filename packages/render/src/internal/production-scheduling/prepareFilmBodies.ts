@@ -6,7 +6,6 @@ import type {
   IAutoMovieMark,
   IAutoMovieProductionReader,
   IAutoMovieSceneCollision,
-  IAutoMovieStagedLoad,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 import type { Object3D } from "three";
@@ -43,6 +42,7 @@ export function prepareFilmBodies(
   const touches: Map<string, readonly IStagedContact[]> = new Map();
   let shown: string | null = null;
   let staging: IAutoMovieFilmView.IStaged | null = null;
+  let loads: ReturnType<IAutoMovieProductionReader["stagingLoads"]> | undefined;
   let diagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> = {
     findings: [],
     coverage: [],
@@ -67,21 +67,6 @@ export function prepareFilmBodies(
         (interval): IAutoMovieProductionReader.IProjection | null => production.project(entryId, interval).value) : []);
     }
     return contacts;
-  }
-  /** What the relations bear at the shown second. Why it cannot be told goes with the picture. */
-  function loadsOf(
-    entryId: string,
-    { second, side }: IAutoMovieFilmView.IStaged["sample"],
-  ): readonly (IAutoMovieStagedLoad | null)[] {
-    const read: ReturnType<IAutoMovieProductionReader["stagingLoads"]> = production.stagingLoads(entryId, second, side);
-    const told: ReturnType<typeof projectInspectionResult> = projectInspectionResult(LOADS, read);
-    const others = ({ check }: { readonly check: string }): boolean => check !== LOADS;
-    // The marks of one second may be asked for several times.
-    diagnostics = {
-      findings: [...diagnostics.findings.filter(others), ...told.findings],
-      coverage: [...diagnostics.coverage.filter(others), ...told.coverage],
-    };
-    return read.value ?? [];
   }
   function objectOf(entryId: string, body: string): Object3D | undefined {
     const models: Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> = modelsOf(entryId);
@@ -152,6 +137,7 @@ export function prepareFilmBodies(
       const entryId: string | null = playAt(seconds, placed)?.entryId ?? null;
       diagnostics = { findings: [], coverage: [] };
       staging = null;
+      loads = undefined;
       if (shown !== null && shown !== entryId)
         for (const model of Object.values(modelsOf(shown)))
           model.write({ type: "absent" }, seconds);
@@ -184,7 +170,7 @@ export function prepareFilmBodies(
           : null;
       });
     },
-    marks: (asks): ReturnType<IFilmBodies["marks"]> => {
+    marks: (asks, report): ReturnType<IFilmBodies["marks"]> => {
       const kinds: ReadonlySet<(typeof STAGED_MARKS)[number]> = new Set(STAGED_MARKS.filter(asks));
       return (scene, camera): readonly IAutoMovieMark[] => {
         if (shown === null || !staging || !kinds.size) return [];
@@ -192,7 +178,18 @@ export function prepareFilmBodies(
         const { sample }: IAutoMovieFilmView.IStaged = staging;
         return listStagedMarks({
           ...staging, kinds, scene, camera,
-          loads: (): readonly (IAutoMovieStagedLoad | null)[] => loadsOf(entryId, sample),
+          loads: () => {
+            // One load solve serves every force pass of this placement. Its
+            // findings belong only to the passes that ask for those forces.
+            loads ??= production.stagingLoads(entryId, sample.second, sample.side);
+            if (!loads.success || loads.warnings?.length)
+              report?.([], projectInspectionResult(LOADS, loads));
+            return loads.value ?? undefined;
+          },
+          report: (error): void => {
+            // The reader has already explained a missing array.
+            if (loads?.value !== null) report?.([error]);
+          },
           objectOf: (id): Object3D | undefined => objectOf(entryId, id),
         });
       };

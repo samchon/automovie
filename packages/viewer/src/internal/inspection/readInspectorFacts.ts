@@ -26,8 +26,13 @@ export function readInspectorFacts(
   props: IReadInspectorFactsProps,
 ): IAutoMovieViewerInspectorScene.IFacts {
   const { instance }: typeof props = props;
+  // Declared kinds already appear in the controls. Discover only the extra
+  // kinds here, so opening the page does not ask a film to solve every force.
+  const read: IAutoMovieRenderDrawScene["marks"] = instance.prepareMarks?.(
+    (kind: string): boolean => !instance.markKinds?.includes(kind),
+  );
   const marks: NonNullable<IAutoMovieRenderApplyInspectionProps["marks"]> =
-    instance.marks?.(props.seconds) ?? [];
+    read?.(props.seconds) ?? instance.marks?.(props.seconds) ?? [];
   const objects: ReturnType<typeof AutoMovieRenderInspectionPath.list> =
     AutoMovieRenderInspectionPath.list(instance.scene);
   const own: string[] = Object.keys(instance.views ?? {});
@@ -75,6 +80,7 @@ interface IReadInspectorFactsProps {
     IAutoMovieRenderDrawScene,
     | "scene"
     | "marks"
+    | "prepareMarks"
     | "markKinds"
     | "passes"
     | "views"
