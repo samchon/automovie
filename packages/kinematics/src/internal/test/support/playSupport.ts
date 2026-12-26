@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 
 import { AutoMovieKinematicsFramePlaying as Frames } from "../../../services/AutoMovieKinematicsFramePlaying";
 import { AutoMovieKinematicsMovementWriting as Writing } from "../../../services/AutoMovieKinematicsMovementWriting";
+import type { AutoMovieKinematicsPoseSolve as PoseSolve } from "../../../services/AutoMovieKinematicsPoseSolve";
 import { AutoMovieKinematicsStagingReporting as Reporting } from "../../../services/AutoMovieKinematicsStagingReporting";
 import type { IPasses } from "../../leg-solving/IPasses";
 import type { IPlayed } from "../../leg-solving/IPlayed";
@@ -46,11 +47,17 @@ export function playSupport(props: playSupport.IProps): playSupport.IResult {
     ],
   });
   const findings: IPasses.IFinding[] = [];
+  const solves: playSupport.ISolve[] = [];
   let work: number = 0;
   const passes: IPasses = {
     ...timed.passes,
     tell: (finding) => { findings.push(finding); },
-    solvePose: (...args) => { ++work; return timed.passes.solvePose(...args); },
+    solvePose: (unit, asked) => {
+      ++work;
+      const solved = timed.passes.solvePose(unit, asked);
+      if (solved.value !== null) solves.push({ unit, solved: solved.value });
+      return solved;
+    },
     moveMass: (...args) => { ++work; return timed.passes.moveMass(...args); },
     layBase: (...args) => { ++work; return timed.passes.layBase(...args); },
   };
@@ -90,7 +97,7 @@ export function playSupport(props: playSupport.IProps): playSupport.IResult {
   };
   const full = read(end);
   return {
-    ...full, read, work: () => work, findings,
+    ...full, read, work: () => work, findings, solves,
     checked: played.checked, held: played.held,
     report: () => acceptStaged(Reporting.report({
       staging: played.timed.staging, schedule: played.timed.schedule, motion: full.motion,
@@ -149,11 +156,19 @@ export namespace playSupport {
     readonly at: (second: number, side?: AutoMovieCompilerSide) => ISample;
   }
 
+  /** One solved pose with the name of its call. */
+  export interface ISolve {
+    readonly unit: string;
+    readonly solved: PoseSolve.ISolved;
+  }
+
   /** The full movement and the same movement written to an earlier end. */
   export interface IResult extends IRead, Pick<IPlayed, "checked" | "held"> {
     readonly read: (horizon: number) => IRead;
     readonly work: () => number;
     readonly findings: readonly IPasses.IFinding[];
+    /** Every pose that was solved, in the order of the calls. */
+    readonly solves: readonly ISolve[];
     /** The statement answers measured on the final motion. */
     readonly report: () => IAutoMovieStagingReport;
   }
