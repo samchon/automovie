@@ -11,7 +11,8 @@ import { solvePose } from "./solvePose";
 
 test("a stretched leg bends its stated knee for a foot that is held nearer", (): void => {
   let before: number = 0;
-  for (const lowered of [0, 0.0025, 0.01, 0.04, 0.14]) {
+  // The tolerance is 1 mm. The knee opens with the root of the way, so it may not wait until that is used up.
+  for (const lowered of [0, 0.0003, 0.0006, 0.0009, 0.0025, 0.01, 0.04, 0.14]) {
     const stated: stateBodies.IStated = stateBodies({
       // The hip stands 0.11 m beside the ankle, `lowered` below where the straight leg of 0.875 m reaches it.
       bodies: [{
@@ -35,6 +36,9 @@ test("a stretched leg bends its stated knee for a foot that is held nearer", ():
       solved.answers.every(({ outcome }) => outcome.type === "met"),
       `${lowered}: ${solved.stopped} after ${solved.rounds}, ${values.slice(0, 7).join(" ")}`,
     );
+    const strays: number = solved.answers.reduce((most: number, { outcome }): number =>
+      (outcome.type === "met" && outcome.remains.unit === "m" ? Math.max(most, outcome.remains.value) : most), 0);
+    assert.ok(strays <= 0.0001, `${lowered} leaves the foot ${strays} m beside its place, with the knee at ${values[3]}`);
     // The less way is left between hip and ankle, the more the knee between them has to bend.
     assert.ok(values[3]! >= before, `${lowered} bends the knee by ${values[3]} after ${before}`);
     before = values[3]!;

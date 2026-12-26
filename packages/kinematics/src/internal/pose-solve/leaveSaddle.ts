@@ -33,10 +33,11 @@ import { visitRows } from "./visitRows";
  * and only there, where nothing else is stated, does the first one declared lead on a tie. The
  * middle chooses the side alone. How far the step goes tells the curve, by what is missed.
  *
- * A direction in which a range ends is none, and the unknown that ends there is held then.
+ * A direction in which a range ends is none, and the unknown that ends there is held then. A pose
+ * from which only the length of one step keeps the wish is no saddle, so it is not left.
  *
  * @param limit Greatest number of steps back to the rows that hold.
- * @reference [Moré and Sorensen 1979](https://doi.org/10.1007/BF01582091): directions of negative curvature.
+ * @reference [SciPy](https://github.com/scipy/scipy/blob/main/scipy/optimize/_trustregion_exact.py): where the slope vanishes, a step along the direction of least curvature.
  */
 export function leaveSaddle(
   problem: IPoseProblem,
@@ -46,9 +47,11 @@ export function leaveSaddle(
   const { freedoms, ranks, findings } = problem;
   const { box, misses } = state;
   const stays: ILeftSaddle = { state: null, rounds: 0, promised: false };
-  const rank: number = misses.findIndex(
-    ({ most }, place: number): boolean => most > 1 && (ranks[place]!.phase === 1 || ranks[place]!.phase === 2),
+  const missed = (by: number): number => misses.findIndex(
+    ({ most }, place: number): boolean => most > by && (ranks[place]!.phase === 1 || ranks[place]!.phase === 2),
   );
+  const unmet: number = missed(1);
+  const rank: number = unmet < 0 ? missed(MET) : unmet;
   if (rank < 0) return stays;
   const wish: readonly IPoseRow[] = state.rows[rank]!.filter((row) => Math.abs(rowError(row)) > MET);
   const pressed = takeStaged(pressWish(problem, state, rank, wish), findings);
@@ -57,11 +60,16 @@ export function leaveSaddle(
   const { room, stronger, program } = pressed;
   const size: number = freedoms.length;
   const steps: Float64Array = Float64Array.from(freedoms, ({ step }): number => step);
+  /** Whether an unknown that has gone its longest step has more room behind it. */
+  const goesOn = (unknown: number): boolean =>
+    (program.step[unknown]! < 0 ? -box.least[unknown]! : box.most[unknown]!) > steps[unknown]!;
   const held: readonly IHeld[] = readHeld(size, [
     // One bound counts only while it presses. Else the pose may leave it to its other side.
-    { rows: Array.from({ length: room.lower.length }, (_, row) => ({ row: null, change: room.matrix.subarray(size * row, size * (row + 1)) })), all: false },
-    ...stronger.map((rows) => ({ rows: rows.map((row) => ({ row, change: row.change })), all: true })),
-  ], program).map(({ row, change }) => ({ row, change: change.map((share, unknown) => share * steps[unknown]!) }));
+    { rows: Array.from({ length: room.lower.length }, (_, row) => ({ row: null, change: room.matrix.subarray(size * row, size * (row + 1)), goesOn: row < size && goesOn(row) })), all: false },
+    ...stronger.map((rows) => ({ rows: rows.map((row) => ({ row, change: row.change, goesOn: false })), all: true })),
+  ], program).map((one) => ({ ...one, change: one.change.map((share, unknown) => share * steps[unknown]!) }));
+  // Where only the length of one step ends the way, a slope still leads on.
+  if (held.some((one) => one.goesOn)) return stays;
   const slope: Float64Array = new Float64Array(size);
   const factors: Map<IPoseRow, number> = new Map();
   for (const [index, row] of wish.entries()) {
@@ -200,6 +208,9 @@ interface IHeld {
 
   /** Its change. */
   readonly change: Float64Array;
+
+  /** Whether it is a bound of the step alone, so that a further step would go on. */
+  readonly goesOn: boolean;
 }
 
 /** Read which rows hold the last rank of a program back. */

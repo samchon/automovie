@@ -83,13 +83,14 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
     ? followBase(problem, begun, limit - spent)
     : solveSteps(problem, begun, limit - spent);
   let first: ISolvedSteps = { ...solved, rounds: spent + solved.rounds };
-  const misses = (): boolean => first.state.misses.some(
-    ({ most }, rank: number): boolean => most > 1 && (ranks[rank]!.phase === 1 || ranks[rank]!.phase === 2),
+  const misses = (by: number = 1): boolean => first.state.misses.some(
+    ({ most }, rank: number): boolean => most > by && (ranks[rank]!.phase === 1 || ranks[rank]!.phase === 2),
   );
-  if (!misses() || first.rounds >= limit) return first;
-  if (proveMisses(problem, first.state).length > 0) return first;
-  // Steps follow slopes, so where these end a curve can still lead on.
-  while (first.stopped === "settled" && misses()) {
+  if (!misses(MET) || first.rounds >= limit) return first;
+  if (misses() && proveMisses(problem, first.state).length > 0) return first;
+  // Steps follow slopes, so where these end a curve can still lead on. That holds within the tolerance
+  // too. A knee opens with the root of the way, so one that waits until the tolerance is used up jumps.
+  while (first.stopped === "settled" && misses(MET)) {
     const left = leaveSaddle(problem, first.state, limit - first.rounds);
     const rounds: number = first.rounds + left.rounds;
     if (left.state === null) {
