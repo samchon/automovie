@@ -18,7 +18,9 @@ function edge(rising: boolean, time: number, recorded: boolean, jumps: boolean):
     places: new Float64Array(0), turns: new Float64Array(0),
     mirrors: new Float64Array(0), numbers: new Float64Array(0),
   }));
-  const point = (at: number): Float64Array => Float64Array.of(0, rising ? at : 1 - at, 0);
+  function point(at: number): Float64Array {
+    return Float64Array.of(0, rising ? at : 1 - at, 0);
+  }
   const unresolved: [number, number][] = [];
   let reads: number = 0;
   const spans: readonly IAutoMovieMotionInterval[] = findContactSpans(

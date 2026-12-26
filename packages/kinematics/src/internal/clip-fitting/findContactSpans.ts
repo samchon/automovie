@@ -38,10 +38,13 @@ export function findContactSpans(
   read: ((second: number) => Float64Array) | null,
   undecided: (before: number, after: number) => void,
 ): readonly IAutoMovieMotionInterval[] {
-  const close = (height: number): boolean => Math.abs(height) <= distance;
-  const slow = (rate: Float64Array): boolean =>
-    M.hypot(rate[0]!, rate[1]!, rate[2]!) <= speed;
-  const recorded = (second: number, centre: Float64Array): boolean => {
+  function close(height: number): boolean {
+    return Math.abs(height) <= distance;
+  }
+  function slow(rate: Float64Array): boolean {
+    return M.hypot(rate[0]!, rate[1]!, rate[2]!) <= speed;
+  }
+  function recorded(second: number, centre: Float64Array): boolean {
     if (!close(centre[1]!)) return false;
     const step: number = time / 2;
     // At an end of the recording both neighbours lie inside it.
@@ -59,7 +62,7 @@ export function findContactSpans(
       3,
       beside.map((seconds: number, order: number): IClipNeighbour => ({ index: order + 1, from: 0, seconds })),
     ));
-  };
+  }
   // Only the fitted pieces need rates at both ends, including the end far from the support.
   const rates: readonly Float64Array[] | null = read ? null : frames.map((_: IClipFrame, index: number): Float64Array =>
     measureClipRate((at: number): Float64Array => seen[at]!, 3, findClipNeighbours(frames, index, false)),
@@ -68,7 +71,7 @@ export function findContactSpans(
     rates ? close(seen[index]![1]!) && slow(rates[index]!) : recorded(frame.time, seen[index]!),
   );
 
-  const edge = (index: number): number => {
+  function edge(index: number): number {
     const from: IClipFrame = frames[index]!;
     const to: IClipFrame = frames[index + 1]!;
     if (from.jumps) return near[index] ? from.time : to.time;
@@ -100,11 +103,11 @@ export function findContactSpans(
       else right = middle;
     }
     return from.time + (left + right) / 2;
-  };
+  }
 
-  const spans: { start: number; end: number }[] = [];
+  const spans: ISpan[] = [];
   let start: number | null = near[0] ? frames[0]!.time : null;
-  frames.forEach((frame, index) => {
+  frames.forEach((frame: IClipFrame, index: number): void => {
     const last: boolean = index === frames.length - 1;
     if (!last && near[index] === near[index + 1]) return;
     if (start === null) {
@@ -112,12 +115,18 @@ export function findContactSpans(
       return;
     }
     const end: number = last ? frame.time : edge(index);
-    const before: { start: number; end: number } | undefined = spans.at(-1);
+    const before: ISpan | undefined = spans.at(-1);
     if (before && start - before.end <= gap) before.end = end;
     else spans.push({ start, end });
     start = null;
   });
   return spans.filter(
-    (span) => span.end > span.start && span.end - span.start >= least,
+    (span: ISpan): boolean => span.end > span.start && span.end - span.start >= least,
   );
+}
+
+/** A contact that may still join the next one. */
+interface ISpan {
+  readonly start: number;
+  end: number;
 }
