@@ -19,6 +19,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./assertion-numbers": "./src/assertions/assertionNumbers.ts",
     "./cases": "./src/vitest/playCases.ts",
     "./locate-sources": "./src/bundle/locateSources.ts",
     "./node-target": "./src/bundle/nodeTarget.ts",
