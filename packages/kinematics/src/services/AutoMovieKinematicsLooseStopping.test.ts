@@ -54,10 +54,17 @@ describe("AutoMovieKinematicsLooseStopping", (): void => {
 
       // moverOf selects simulation for a whole body (loose === null) and follow/simulation for sheet/cord parts.
       assert.equal(AutoMovieKinematicsLooseStopping.moverOf({ staging, schedule }, { body: 0, link: 0, loose: null }), "simulation");
-      const clothMover = AutoMovieKinematicsLooseStopping.moverOf({ staging, schedule }, { body: 0, link: 0, loose: 0 });
-      const cordMover = AutoMovieKinematicsLooseStopping.moverOf({ staging, schedule }, { body: 0, link: 0, loose: 1 });
-      assert.ok(clothMover === "lag" || clothMover === "pose" || clothMover === "simulation");
-      assert.ok(cordMover === "lag" || cordMover === "pose" || cordMover === "simulation");
+      assert.equal(AutoMovieKinematicsLooseStopping.moverOf({ staging, schedule }, { body: 0, link: null, loose: null }), "simulation");
+      const clothMover = AutoMovieKinematicsLooseStopping.moverOf({ staging, schedule }, { body: 0, link: null, loose: 0 });
+      const cordMover = AutoMovieKinematicsLooseStopping.moverOf({ staging, schedule }, { body: 0, link: null, loose: 1 });
+      assert.equal(clothMover, "lag");
+      assert.equal(cordMover, "lag");
+      for (const part of stiff[0]!.parts) {
+        const matter = CLOTHED_RIG.loose![part.part]!;
+        assert.ok(matter.type !== "joints");
+        assert.deepEqual(part.places, Float32Array.from(matter.rest));
+        assert.deepEqual(part.speeds, new Float32Array(matter.rest.length));
+      }
 
       // stop with empty courses returns empty cleanly without re-simulating.
       const pieces = AutoMovieKinematicsMovementWriting.stand(passes, staging, timed.schedule.seconds);

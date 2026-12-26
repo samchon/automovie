@@ -1,3 +1,4 @@
+import { findingsOf } from "../finding-placing/findingsOf";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ILooseCourse } from "./ILooseCourse";
@@ -24,13 +25,26 @@ export function stopLoose(
   second: number,
   begun: string | null,
 ): readonly ILooseCourse[] {
+  let byMembers: Map<string, ILooseRequest> | undefined;
   return loose.map((course) => {
     const ended: readonly ILooseRun[] = course.runs.filter(({ interval }) => interval.end <= second);
     const across: ILooseRun | undefined = course.runs.find(({ interval }) => interval.start < second && second < interval.end);
+    if (across === undefined) return { ...course, stopped: ended };
     // Who runs together with others than before begins anew with them, so the request is the same one here.
-    const request: ILooseRequest | undefined = requests.find((one) => looseKey(timed.staging, one) === course.members);
-    if (across === undefined || request === undefined)
-      return { ...course, stopped: ended };
-    return { ...course, stopped: [...ended, simulateLoose(timed, movement, request, second, ended.at(-1) ?? course.before, begun ?? "").value] };
+    if (byMembers === undefined) {
+      byMembers = new Map();
+      for (const one of requests) {
+        const key: string = looseKey(timed.staging, one);
+        if (!byMembers.has(key)) byMembers.set(key, one);
+      }
+    }
+    const request: ILooseRequest | undefined = byMembers.get(course.members);
+    if (request === undefined) return { ...course, stopped: ended };
+    const answer = simulateLoose(
+      timed, movement, request, second, ended.at(-1) ?? course.before, begun ?? "", across.interval.start,
+    );
+    const findings = findingsOf(answer);
+    const last: ILooseRun = findings.length === 0 ? answer.value : { ...answer.value, findings };
+    return { ...course, stopped: [...ended, last] };
   });
 }

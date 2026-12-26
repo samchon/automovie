@@ -37,7 +37,7 @@ export function playRuns(
   for (const { request: number, from, to } of steps[step]!.runs) {
     const request: ILooseRequest = requests[number]!;
     const members: string = looseKey(staging, request);
-    const start: number = seconds[from]!;
+    const start: number = Math.max(seconds[from]!, seconds[begin]!);
     const own: ILaidRun | undefined = played.runs.filter((one) => one.members === members && one.run.interval.end === start).at(
       -1,
     );
@@ -51,13 +51,19 @@ export function playRuns(
       before,
       begin === 0 ? "" : momentKeys(staging)[begin]!,
     );
-    findingsOf(answer).forEach((finding) => passes.tell(finding));
-    const laid: ILaidRun = { members, run: answer.value };
+    // A decision may replace this trial with a shorter run. Keep each finding
+    // beside the curves it describes until the compiler selects the run.
+    const findings = findingsOf(answer);
+    const laid: ILaidRun = {
+      members,
+      run: findings.length === 0 ? answer.value : { ...answer.value, findings },
+    };
     const next: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
       ...played,
       runs: [...played.runs, laid],
     });
     if (!next.success) {
+      findings.forEach((finding) => passes.tell(finding));
       next.errors.forEach(
         tellAt(passes, ["bodies", bodiesOfRequest(request)[0]!]),
       );

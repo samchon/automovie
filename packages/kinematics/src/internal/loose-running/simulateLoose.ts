@@ -77,6 +77,7 @@ const FRAME_LENGTH: number = 1 / 60;
  * @param before The run that ends where this one begins, or `null` at the begin of the request.
  * @param behind What let `before` end, in a name that other seconds leave as it is. Runs of one request
  *   that share it share a record too, which costs time and changes no answer.
+ * @param from Start of the leg, or of an earlier run that survived a decision and is now cut.
  */
 export function simulateLoose(
   timed: ITimed,
@@ -85,6 +86,7 @@ export function simulateLoose(
   until: number,
   before: ILooseRun | null,
   behind: string = "",
+  from: number = timed.schedule.seconds[timed.begin]!,
 ): IAutoMovieStagingResult<ILooseRun, ILooseRun> {
   const { schedule: { seconds } } = timed;
   // A run follows the ties of a rig by itself, whatever the leg is that it crosses.
@@ -101,7 +103,9 @@ export function simulateLoose(
   };
   const isStill: boolean = life.start === life.end;
   const lags: boolean = request.members.every(({ part }) => moverOfLoose(timed, part) === "lag");
-  const begin: number = before?.interval.end ?? life.start;
+  // Retiming a release can put it before the cut. Without an earlier run, take the
+  // state at the handoff instead of simulating over the finished leg.
+  const begin: number = before?.interval.end ?? Math.max(life.start, from);
   const interval: IAutoMovieMotionInterval = {
     start: begin,
     end: Math.max(begin, Math.min(until, life.end)),

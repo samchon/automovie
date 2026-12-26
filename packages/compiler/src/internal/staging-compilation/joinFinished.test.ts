@@ -81,6 +81,28 @@ describe("Finished movement in front of a new leg", (): void => {
     const all: IFinished = finishedOf([], { told: rows.map(([reason, second, body]) => ({ finding: told(reason), second, bodies: body === null ? [] : [body] })) });
     assert.deepEqual(cutFinished(all, plan, new Set([BOX]), 1).told.map(({ finding }) => finding.reason), ["early", "other", "always"]);
   });
+
+  test("a cut after renumbering takes each finding from the run actually used", (): void => {
+    const course = (body: number) => ({
+      bodies: Int32Array.of(body), members: String(body), before: null,
+      runs: [{ ...runOf(body, 0, 4), findings: [told(`whole ${body}`)] }],
+      stopped: [{ ...runOf(body, 0, 1), findings: [told(`cut ${body}`)] }],
+    });
+    const original = finishedOf([], { loose: [course(0), course(BOX)] });
+    const restaged = renumberFinished(
+      original,
+      { bodies: Int32Array.of(BOX, 1, 0), statements: new Int32Array(0) },
+      plan.schedule.phases,
+    );
+    const selected = cutFinished(restaged, plan, new Set([BOX]), 1);
+    assert.deepEqual(selected.loose.flatMap(({ runs }) => runs.map((run) => [
+      run.end[0]!.part.body, run.interval, run.findings?.map((finding) => finding.reason),
+    ])), [
+      [BOX, { start: 0, end: 1 }, ["cut 0"]],
+      [0, { start: 0, end: 4 }, [`whole ${BOX}`]],
+    ]);
+    assert.equal(original.loose[0]!.runs[0]!.findings![0]!.reason, "whole 0");
+  });
 });
 
 describe("What a check found missed in legs", (): void => {

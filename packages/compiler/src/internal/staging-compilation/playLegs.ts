@@ -213,13 +213,24 @@ export function playLegs(props: {
       ...declare(answer.value.timed),
       tracks: played.tracks,
     };
+    // A later reading can renumber the bodies. Locate new findings now, but
+    // let cutFinished select the run before reporting anything about it.
+    const placeRun = (
+      run: AutoMovieKinematicsLooseStopping.ILooseRun,
+    ): AutoMovieKinematicsLooseStopping.ILooseRun => {
+      if (run.findings === undefined) return run;
+      const remarks = run.findings.map((finding) => ({ finding, second: run.interval.start }));
+      return { ...run, findings: placeTold(staging, timed, remarks).map(({ finding }) => finding) };
+    };
     const whole: IFinished = joinBehind(
       opened,
       timed,
       leg.second,
       {
         movement: played.movement,
-        loose: coursesOfLegs(timed, loose),
+        loose: coursesOfLegs(timed, staging.leftOut === undefined ? loose : loose.map((one) => ({
+          ...one, runs: one.runs.map(placeRun),
+        }))),
         held: played.held,
         rounds: played.rounds,
         assumed: played.assumed,
@@ -309,6 +320,7 @@ export function playLegs(props: {
             ...AutoMovieKinematicsFindingPlacing.read(got),
             ...settled,
             ...whole.told.map(({ finding }) => finding),
+            ...runs.flatMap((run) => run.findings ?? []),
             ...faults,
           ]),
         },
@@ -316,16 +328,23 @@ export function playLegs(props: {
     }
 
     const { second } = decision;
+    const courses = AutoMovieKinematicsLooseStopping.stop(
+      timed,
+      whole.movement,
+      whole.loose,
+      loose.map(({ request }) => request),
+      second,
+      leg.by,
+    );
     const finished: IFinished = {
       ...whole,
-      loose: AutoMovieKinematicsLooseStopping.stop(
-        timed,
-        whole.movement,
-        whole.loose,
-        loose.map(({ request }) => request),
-        second,
-        leg.by,
-      ),
+      loose: staging.leftOut === undefined ? courses : courses.map((course) => {
+        // Runs that ended before the decision already use declared places.
+        const last = course.stopped.at(-1);
+        if (last === undefined || last.findings === undefined || course.runs.includes(last))
+          return course;
+        return { ...course, stopped: [...course.stopped.slice(0, -1), placeRun(last)] };
+      }),
     };
     const stopped: readonly AutoMovieKinematicsLooseStopping.ILooseRun[] = finished.loose.flatMap(
       (course) => course.stopped,
