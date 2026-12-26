@@ -51,8 +51,10 @@ export function tryDirect(
   /** Bounded rows that count as equations, with the side. */
   const joined: Map<string, 1 | -1> = new Map();
   let now: IPoseState = start;
+  let keys: readonly string[] = [];
+  /** Name the rows of a pose and join those that it passes. */
   const join = (state: IPoseState): boolean => {
-    const keys: readonly string[] = keyRows(state.rows);
+    keys = keyRows(state.rows);
     let anew: boolean = false;
     state.rows.flat().forEach((row: IPoseRow, index: number): void => {
       const error: number = rowError(row);
@@ -75,7 +77,6 @@ export function tryDirect(
   const last: number = Math.min(ROUNDS, limit);
   for (let round: number = 1; round <= last; ++round) {
     const { ease, box } = now;
-    const keys: readonly string[] = keyRows(now.rows);
     const equations = now.rows.flat().flatMap(
       (row: IPoseRow, index: number) => {
         const side: 1 | -1 | undefined = joined.get(keys[index]!);
@@ -104,7 +105,7 @@ export function tryDirect(
     );
     const solve = (
       sense: Float64Array | null,
-    ): { readonly step: Float64Array; readonly loads: Float64Array; readonly pulls: Float64Array } => {
+    ): { readonly step: Float64Array; readonly loads: Float64Array; readonly matrix: readonly Float64Array[] } => {
       const matrix: readonly Float64Array[] = equations.map(
         ({ row }): Float64Array => (sense === null ? null : row.along?.(sense)) ?? row.change,
       );
@@ -120,13 +121,7 @@ export function tryDirect(
       const step: Float64Array = balance.pull(loads).map(
         (change: number, unknown: number): number => change + fixed[unknown]!,
       );
-      // What the rows want of every unknown, whether it is free or not.
-      const pulls: Float64Array = ease.weights.map((
-        weight: number,
-        unknown: number,
-      ): number =>
-        matrix.reduce((sum: number, row: Float64Array, index: number): number => sum + loads[index]! * row[unknown]!, 0) / weight);
-      return { step, loads, pulls };
+      return { step, loads, matrix };
     };
     let answer = solve(null);
     const { step: first } = answer;
@@ -134,7 +129,7 @@ export function tryDirect(
       equations.some(({ row: { along } }) => along !== null && along(first) !== null)
     )
       answer = solve(first);
-    const { step, loads, pulls } = answer;
+    const { step, loads, matrix } = answer;
 
     const within: boolean = now.misses.every(({ most }) => most <= 1);
     const factor: number = series(within ? step : null);
@@ -190,10 +185,11 @@ export function tryDirect(
     if (small && !anew) {
       let wrong: boolean = false;
       pressed.forEach((side: number, unknown: number): void => {
-        if (
-          side === 0 || side * (pulls[unknown]! - ease.offsets[unknown]!) >= 0
-        )
-          return;
+        if (side === 0) return;
+        /** What the rows want of an unknown at its bound. */
+        const pull: number = matrix.reduce((sum: number, row: Float64Array, index: number): number =>
+          sum + loads[index]! * row[unknown]!, 0) / ease.weights[unknown]!;
+        if (side * (pull - ease.offsets[unknown]!) >= 0) return;
         pressed[unknown] = 0;
         wrong = true;
       });
