@@ -1,5 +1,6 @@
 import type {
   IAutoMovieEnvironmentCoupling,
+  IAutoMovieNumberSum,
   IAutoMovieStagingAddition,
   IAutoMovieStagingApproach,
   IAutoMovieStagingBindings,
@@ -23,6 +24,7 @@ import { keeping } from "../../internal/statement/keeping";
 import { lasts } from "../../internal/statement/lasts";
 import { located } from "../../internal/statement/located";
 import { meets } from "../../internal/statement/meets";
+import { shareOf } from "../../internal/statement/shareOf";
 import { stated } from "../../internal/statement/stated";
 import { valued } from "../../internal/statement/valued";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
@@ -196,7 +198,15 @@ export namespace AutoMovieMotionPosture {
        * @minimum 0
        * @maximum 1
        */
-      readonly share: number;
+      readonly share: number | IAutoMovieNumberSum;
+
+      /**
+       * Total of which the share is a part, such as the seconds of the pass where it is stated
+       * in seconds. It is at most this then. Absent, 1.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly of?: number | IAutoMovieNumberSum;
 
       /**
        * The joints.
@@ -243,15 +253,7 @@ export namespace AutoMovieMotionPosture {
                     pace,
                     ramp,
                     during: during(edge("pass", "begin"), edge("pass", "end")),
-                    keys: keys.map(({ share, values }: IGroove.IKey) => ({
-                      at: {
-                        type: "between" as const,
-                        from: edge("pass", "begin"),
-                        to: edge("pass", "end"),
-                        share,
-                      },
-                      values,
-                    })),
+                    keys: keys.map(({ share, of, values }: IGroove.IKey) => ({ at: shareOf("pass", share, undefined, of), values })),
                   }),
                 ]),
               }),

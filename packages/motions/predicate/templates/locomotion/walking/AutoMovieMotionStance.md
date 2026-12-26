@@ -14,9 +14,9 @@ It declares the soles where they stand; nothing is computed.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStance.test.ts` plays `still` through the SDK covering instant `lasts`, `lasts: null`, `stood`, and `balanced: false`. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionStance.test.ts` reads the declaration of `still` for its seconds, the parts of the feet that bear and the balance with and without `balanced`. It plays no standing.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/locomotion/walking/AutoMovieMotionStance.ts#AutoMovieMotionStance.into
 
@@ -34,9 +34,9 @@ The lifted foot passes half way at a chosen height as data of the action.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStance.test.ts` plays `into` through the SDK covering step order, join continuity, `first`, `left`, `right`, `hips`, `chest`, and `stood`. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionStance.test.ts` reads the declaration of `into` for the order of its beats and the parts of the feet that bear at each, with both feet that go and with one. It plays no stance.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/locomotion/walking/AutoMovieMotionStance.ts#AutoMovieMotionStance.step
 
@@ -54,15 +54,15 @@ The beats are authored data of the action with authored overrides.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStance.test.ts` plays `step` through the SDK covering step order, join continuity, `sinks`, and `share`. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionStance.test.ts` reads the declaration of `step` for the order and the seconds of its beats and the parts of the feet that bear at each. It plays no step.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/locomotion/walking/AutoMovieMotionStance.ts#AutoMovieMotionStance.tap
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One course declares the shift of the weight, each lift and tap, the rests and the return with the contacts that bear (`AutoMovieMotionStance.ts:130-162`).
+A course declares the shift of the weight, a repeat one lift and tap with its rest and the contacts of the beating foot, and a course the return.
 
 - satisfied: true
 
@@ -74,6 +74,6 @@ The beats are authored data of the action with authored overrides.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStance.test.ts` plays `tap` through the SDK covering `toes` vs `sole`, `rests`, `lifts`, `count`, beat order, and join continuity. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionStance.test.ts` reads the declaration for `toes` and `sole`: the order and the seconds of the beats and the parts of the feet that bear. It plays no tap.
 
-- satisfied: true
+- satisfied: false

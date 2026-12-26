@@ -5,6 +5,7 @@ import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
+  IAutoMovieNumberSum,
   IAutoMovieStagingApproach,
   IAutoMovieStagingCycle,
   IAutoMovieStagingGroup,
@@ -229,7 +230,7 @@ export namespace AutoMovieMotionReach {
        * @minimum 0
        * @maximum 1
        */
-      readonly from: number;
+      readonly from: number | IAutoMovieNumberSum;
 
       /**
        * Share at which it ends.
@@ -237,7 +238,15 @@ export namespace AutoMovieMotionReach {
        * @minimum 0
        * @maximum 1
        */
-      readonly to: number;
+      readonly to: number | IAutoMovieNumberSum;
+
+      /**
+       * Total of which both shares are parts, such as the seconds of the pass where they are
+       * seconds too. They are at most this then. Absent, 1.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly of?: number | IAutoMovieNumberSum;
     }
   }
 

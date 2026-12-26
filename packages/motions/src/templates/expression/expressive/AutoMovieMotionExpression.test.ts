@@ -5,7 +5,9 @@ import { describe, test } from "vitest";
 import { at } from "../../../internal/statement/at";
 import { sum } from "../../../internal/statement/sum";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../../internal/test/staging/assertNear";
 import { findStatement } from "../../../internal/test/staging/findStatement";
+import { numberOf } from "../../../internal/test/staging/numberOf";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionExpression } from "./AutoMovieMotionExpression";
 
@@ -56,10 +58,20 @@ describe("Faces and blinks", (): void => {
     assert.deepEqual(["arrival", "end"].map((name) => bounds(way, `eyes/${name}`)?.at(-1)?.after), [at("../../shown"), at("../../leaves")]);
   });
 
-  test("both lids close and open as often as stated, with the gap between two blinks alone", (): void => {
+  test("both lids close, stay shut and open once in a pass, whose rest is the gap to the next blink", (): void => {
     const blinks = AutoMovieMotionExpression.blink({ ...START, id: "blinks", blinks: { count: 2, gap: 0.2, close: 0.08, dwell: 0.04, open: 0.1 } });
-    const lids = [0, 1, 1, 0, 0, 1, 1, 0];
-    assert.deepEqual(played(blinks, "way/"), { eyeBlinkLeft: lids, eyeBlinkRight: lids });
-    assert.deepEqual(lids.map((_, key) => bounds(blinks, `key${key}`)?.[0]?.prefers), [0, 0.08, 0.04, 0.1, 0.2, 0.08, 0.04, 0.1]);
+    const cycle = findStatement(blinks, "way/pass", "cycle");
+    assert.deepEqual(cycle.until, { type: "passes", count: 2 });
+    assertNear(numberOf(cycle.period.prefers), 0.42, "a pass");
+    const [lids, ...others] = cycle.members.flatMap(({ statements }) => statements);
+    assert.ok(lids?.type === "base" && others.length === 0);
+    // The begin of the pass is an edge of it and the later keys are seconds of the whole pass.
+    const keys = lids.keys.map(({ at: when, values }) => {
+      assert.ok(when.type === "edge" || (when.type === "between" && when.of !== undefined));
+      if (when.type === "between") assertNear(numberOf(when.of), 0.42, "the whole");
+      return { second: when.type === "edge" ? 0 : numberOf(when.share), values: Object.fromEntries(values.map(({ of, value }) => [of, value])) };
+    });
+    assert.deepEqual(keys.map(({ values }) => values), [0, 1, 1, 0].map((shut) => ({ eyeBlinkLeft: shut, eyeBlinkRight: shut })));
+    for (const [index, second] of [0, 0.08, 0.12, 0.22].entries()) assertNear(keys[index]!.second, second, `key ${index}`);
   });
 });

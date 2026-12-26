@@ -102,18 +102,18 @@ export namespace AutoMovieMotionExpression {
   /**
    * Close and open both lids as often as stated.
    *
-   * @returns The act with the moments `begin` and `end`.
+   * @returns The act with the moments `begin` and `end`, at which the gap behind the last blink is over too.
    */
   export function blink({ body, blinks: { count, gap, close, dwell, open }, ...start }: IBlink): IAutoMovieStagingGroup {
     const [shut, wide] = [valuesOf(body, pair({ eyeBlink: 1 })), valuesOf(body, pair({ eyeBlink: 0 }))];
-    return AutoMovieMotionPosture.play({
-      ...start, body: bodyOf.id(body), pace: { type: "keyed" },
-      keys: [
-        { when: 0, values: wide },
-        ...Array.from({ length: count }, (_, index): readonly AutoMovieMotionPosture.IPlay.IKey[] => [
-          ...(index === 0 ? [] : [{ when: gap, values: wide }]), { when: close, values: shut }, { when: dwell, values: shut }, { when: open, values: wide },
-        ]).flat(),
-      ],
+    const of = sum(close, dwell, open, gap);
+    return AutoMovieMotionPosture.groove({
+      ...start, period: { prefers: of }, count,
+      voices: [{
+        phase: 0, body: bodyOf.id(body), pace: { type: "keyed" },
+        // The lids stay open from the last key through the gap.
+        keys: [{ share: 0, values: wide }, { share: sum(close), of, values: shut }, { share: sum(close, dwell), of, values: shut }, { share: sum(close, dwell, open), of, values: wide }],
+      }],
     });
   }
 }
