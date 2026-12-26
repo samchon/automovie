@@ -15,9 +15,9 @@ export function cableMachineDress(
     [/^plate-(left|right)$/, A.treadFront],
     [/^pulley(-left|-right)?$/, A.pulley],
     [/^handle/, hands === undefined ? A.grip : A.twoGrips],
-    [/^(base|top|crossbeam)/, A.tubeX],
+    [/^(foot-|crossbeam)/, A.tubeX],
     [/^(post-|seat-post|carriage)/, A.tubeY],
-    [/^(foot-|seat-rail)/, A.tubeZ],
+    [/^(base|top|seat-rail)/, A.tubeZ],
     [/^(rod-|pulley-arm|knee-post)/, ROUND_DRESSES.bar],
   ];
 }

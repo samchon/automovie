@@ -51,13 +51,14 @@ describe("high detail of bars, bells, benches and racks", (): void => {
     const drawn = assertDetailNear(
       (options) => Bench.create({ ...GYM_INPUTS.adjustableBench, ...options }),
       ["back-pad", "seat-pad", "foot-front", "foot-rear", "spine", "post", "yoke", "axle-back", "axle-seat", ...sided("riser", "arm")],
-      0.012,
+      // The corner of a cushion 50 mm thick is rounded in all three directions by 0.0184.
+      0.019,
     );
     // The board under a pad stands in from the cover.
     const pad = drawn("back-pad");
     const low = Math.min(...pad.map(({ y }) => y));
     assert.ok(most(pad.filter(({ y }) => y - low < 0.005), "x") < most(pad, "x") - 0.01);
-    assertDetailNear((options) => Bench.create({ ...GYM_INPUTS.bench, ...options }), ["pad"], 0.012);
+    assertDetailNear((options) => Bench.create({ ...GYM_INPUTS.bench, ...options }), ["pad"], 0.019);
   });
 
   test("a rack keeps its holes between rolled edges at the least and the greatest number of pins", (): void => {

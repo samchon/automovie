@@ -2,6 +2,7 @@ import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { carvedForm } from "../detail-forms/carvedForm";
+import { edgedForm } from "../detail-forms/edgedForm";
 import { piecedForm } from "../detail-forms/piecedForm";
 import { ringForm } from "../detail-forms/ringForm";
 import { turnedForm } from "../detail-forms/turnedForm";
@@ -87,6 +88,7 @@ export const TRAINING_DRESSES = {
     ])],
     [/^arm/, turnedForm([[1, 0], [1, 0.3], [0.94, 0.5], [0.8, 1, -0.3], [0.7, 1, -0.08], [0.5, 1]])],
     [/^legUpper$/, turnedForm([[0.96, 0], [1, 0.3], [1, 0.8], [0.94, 1, -0.4], [0.8, 1]])],
-    [/^slat-/, A.sheetX], [/^post-/, A.tubeY],
+    // A planed board with broken edges.
+    [/^slat-/, edgedForm("x", "z", 0.15, [[0, 0.1], [0, 0, 0.1], [1, 0, -0.1], [1, 0.1]])], [/^post-/, A.tubeY],
   ],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

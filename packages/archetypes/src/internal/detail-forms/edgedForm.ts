@@ -20,7 +20,8 @@ const CORNERS = [[1, 1, false], [-1, 1, true], [-1, -1, false], [1, -1, true]] a
  * station to the next, so that a step or a seam stays one, where `slab` draws a smooth body.
  *
  * @param axis The axis along which the edge is told.
- * @param unit The axis whose size is the one length.
+ * @param unit The axis whose size is the one length. In a block too narrow for the corners
+ *   and the inset of that length on both sides, the length is what fits.
  * @param corner Radius of the four corners seen along the axis, a share of the unit.
  * @param edge Shares of the size along the axis from its lower end, each with how far the
  *   outline stands in from the block there and a further rise, both shares of the unit.
@@ -31,9 +32,13 @@ export function edgedForm(
   corner: number,
   edge: readonly (readonly [at: number, inset: number, rise?: number])[],
 ): IDetailForm.Dress {
+  // A fiftieth of the narrow side stays flat between two corners.
+  const fitting: number = 0.49 / (corner + Math.max(...edge.map(([, inset]) => inset)));
   return <D extends string>(cell: IDetailForm.ICell<D>) => {
     const { spine, across: [width, height] } = straightSpine(cell, axis);
-    const own = cell.size[unit];
+    const own = {
+      operator: "min", left: cell.size[unit], right: scaled(fitting, { operator: "min", left: width, right: height }),
+    } as const;
     const side = (sign: 1 | -1, size: IDetailForm.Length<D>, inset: number) =>
       scaled(sign, difference(scaled(0.5, size), scaled(inset, own)));
     return Sketch.sweep<D>({
