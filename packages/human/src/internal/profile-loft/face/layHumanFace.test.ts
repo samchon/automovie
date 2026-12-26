@@ -11,6 +11,7 @@ import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatom
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_HEAD_FORM } from "../limb/HUMAN_HEAD_FORM";
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
+import type { IHumanNeck } from "../limb/IHumanNeck";
 import { layHumanTrunk } from "../limb/layHumanTrunk";
 import { reflectHumanPoint } from "../reflectHumanPoint";
 import { drawHumanNostril } from "./drawHumanNostril";
@@ -57,10 +58,10 @@ test.for([...Object.keys(HUMAN_TEST_PEOPLE), "eli", "alex"] as (keyof typeof HUM
     ({ site, way: V.sub(landmarks[site as keyof typeof landmarks], tube.at(place, direction)) })).sort((a, b) => V.norm(b.way) - V.norm(a.way));
   const { height }: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(params);
   const reach: number = height / 2;
-  // The widest gap that the map has to cross runs behind, from the highest place held on the neck to the opisthocranion.
-  const { nape, opisthocranion } = HUMAN_HEAD_SITES.landmarks;
-  const gap: number = apart(tube.at(0.7 * nape.place, nape.direction), tube.at(opisthocranion.place, opisthocranion.direction));
-  await annotate(`head ${height.toFixed(1)} mm, gap behind ${gap.toFixed(1)}, 1.5 of it ${(1.5 * gap).toFixed(1)}; longest way ${ways[0]!.site} ${V.norm(ways[0]!.way).toFixed(1)}, 4.3 of it ${(4.3 * V.norm(ways[0]!.way)).toFixed(1)}`);
+  // The widest gap that the map has to cross runs over the back of the vault, from the vertex to the opisthocranion.
+  const { vertex, opisthocranion } = HUMAN_HEAD_SITES.landmarks;
+  const gap: number = apart(tube.at(vertex.place, vertex.direction), tube.at(opisthocranion.place, opisthocranion.direction));
+  await annotate(`head ${height.toFixed(1)} mm, gap over the vault ${gap.toFixed(1)}, 1.5 of it ${(1.5 * gap).toFixed(1)}; longest way ${ways[0]!.site} ${V.norm(ways[0]!.way).toFixed(1)}, 4.3 of it ${(4.3 * V.norm(ways[0]!.way)).toFixed(1)}`);
   // The map reaches farther than half the head, so what holds for that shorter reach holds for the map.
   assert.ok(1.5 * gap >= reach, `the map reaches ${(1.5 * gap).toFixed(1)} mm`);
   // The kernel (1 - d)^5 (5d + 1) falls by 2.458 a reach where it is steepest, at a fifth of it, and three axes may add up to the root of three of that.
@@ -68,6 +69,8 @@ test.for([...Object.keys(HUMAN_TEST_PEOPLE), "eli", "alex"] as (keyof typeof HUM
     `reach ${reach.toFixed(0)} mm; left, up and forward: ${ways.map(({ site, way }) => `${site} ${way.map((part) => part.toFixed(1)).join(",")}`).join("; ")}`);
 });
 
+/** Place of the form well inside the neck, where the head shows nothing of its own any more. */
+const NECK: number = 0.5;
 /** People whose heads differ most in size, sex, age and fat. */
 const VAULTS = ["averageWoman", "averageMan", "smallWoman", "largeMan", "heavyMan", "child", "eli", "alex"] as const;
 
@@ -101,13 +104,15 @@ test.each(VAULTS)("the back of %s goes from the vault into the nape in one round
   const params: IAutoMovieHumanParameters = person(name);
   const { opisthocranion, eurion } = HUMAN_HEAD_SITES.landmarks;
   const face: Laid = lay(params);
-  const back: Flat[] = over(face, eurion.place, 90, HUMAN_HEAD_FORM.swellings.nuchalHollow!.place, opisthocranion.direction, 2);
+  // Below the hollow of the nape the skin rounds once more, over the prominent vertebra.
+  const back: Flat[] = over(face, eurion.place, 90, NECK, opisthocranion.direction, 2);
   // ESTIMATE: a line that bends with a radius of five times the length of the head is straight to the eye.
   const straight: number = 1 / (5 * humanHeadAnatomyResolve(params).length);
   const turns = bends(back).map((bend, i) => ({ bend, at: back[i + 1]! })).filter(({ bend }) => Math.abs(bend) > straight);
   const hollow: number = turns.findIndex(({ bend }) => bend < 0);
-  assert.ok(hollow >= 0 && turns.slice(hollow).every(({ bend }) => bend < 0),
-    `radii after the round ${turns.slice(hollow - 6).map(({ bend, at: [x, y] }) => `${x.toFixed(0)},${y.toFixed(0)}:${(1 / bend).toFixed(0)}`).join(" ")}\n${behind(face)}`);
+  const vertebra: number = turns.findIndex(({ bend }, i) => i > hollow && bend > 0);
+  assert.ok(hollow >= 0 && (vertebra < 0 || turns.slice(vertebra).every(({ bend }) => bend > 0)),
+    `radii after the round ${turns.slice(Math.max(0, hollow - 6)).map(({ bend, at: [x, y] }) => `${x.toFixed(0)},${y.toFixed(0)}:${(1 / bend).toFixed(0)}`).join(" ")}\n${behind(face)}\nneck ${behindNeck(face, neckOf(params))}`);
 });
 
 test.each(["averageWoman", "heavyMan", "eli"] as const)("a glabella that stands one millimetre farther out moves the vault of %s by no more", (name: "averageWoman" | "heavyMan" | "eli"): void => {
@@ -235,12 +240,16 @@ function lay(params: IAutoMovieHumanParameters, notes: IAutoMovieConstructionDia
   return layHumanFace(joints, measures, humanHeadAnatomyResolve(params, measures), layHumanTrunk(joints, measures).neck, notes);
 }
 
+function neckOf(params: IAutoMovieHumanParameters): IHumanNeck {
+  return layHumanTrunk(humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params)).neck;
+}
+
 /** A point seen along one axis of the body: across and up. */
 type Flat = readonly [number, number];
 
 /** Places from one to the pole of the form, closer together where the skin closes. */
 function rise(from: number, to: number): number[] {
-  return Array.from({ length: 81 }, (_, i): number => to - (to - from) * (1 - i / 80) ** 2);
+  return Array.from({ length: 81 }, (_, i): number => to - (to - from) * (1 - i / 80) * (1 - i / 80));
 }
 
 /** The line of the skin over the pole of the form from one place and direction to another, seen along an axis of the body. */
@@ -262,7 +271,7 @@ function misfit(points: readonly Flat[], from: Flat, to: Flat, through: Flat): n
     return [a * x + b * y, Math.abs(a * y - b * x)];
   };
   const [along, up]: Flat = seen(through);
-  const height: number = up / Math.sqrt(1 - (along / half) ** 2);
+  const height: number = up / Math.sqrt(1 - along * along / (half * half));
   return points.map((point): number => {
     const [a, b]: Flat = seen(point);
     return AutoMovieGeometryMath.hypot(a, b) * (1 - 1 / AutoMovieGeometryMath.hypot(a / half, b / height));
@@ -284,7 +293,8 @@ function resample(points: readonly Flat[]): Flat[] {
   for (let i: number = 1; i < points.length; ++i) way.push(way[i - 1]! + AutoMovieGeometryMath.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]));
   const count: number = Math.round(way.at(-1)! / 8);
   return Array.from({ length: count + 1 }, (_, k): Flat => {
-    const at: number = way.at(-1)! * k / count;
+    // Rounding may put the last place past the end of the line.
+    const at: number = Math.min(way.at(-1)!, way.at(-1)! * k / count);
     const i: number = Math.max(1, way.findIndex((far) => far >= at));
     const share: number = (at - way[i - 1]!) / (way[i]! - way[i - 1]!);
     return [0, 1].map((axis) => points[i - 1]![axis]! + share * (points[i]![axis]! - points[i - 1]![axis]!)) as unknown as Flat;
@@ -325,6 +335,15 @@ function behind({ head }: Laid): string {
     const from: AutoMovieVector3Tuple = head.tube.at(place, 270);
     const [, up, on] = V.sub(head.carry(from), from);
     return `${place}: ${(from[2] - ahead).toFixed(1)},${(height - from[1]).toFixed(1)} by ${on.toFixed(1)},${up.toFixed(1)}`;
+  }).join("  ");
+}
+
+/** The back of the person's own neck from below, in the same millimetres. */
+function behindNeck({ head }: Laid, neck: IHumanNeck): string {
+  const [, height, ahead] = head.landmarks.opisthocranion;
+  return Array.from({ length: 16 }, (_, i): string => {
+    const [, y, z] = neck.at(i / 10, -90);
+    return `${(i / 10).toFixed(1)}: ${(z - ahead).toFixed(1)},${(height - y).toFixed(1)}`;
   }).join("  ");
 }
 

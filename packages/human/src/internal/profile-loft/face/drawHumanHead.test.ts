@@ -32,7 +32,7 @@ const MOUTH: Pick<IHumanMouth, "half" | "breadth" | "lap" | "beside" | "middle" 
   half: 25, breadth: 10, lap: 4,
   beside: (left, height) => Math.max(0, M.hypot(Math.max(0, Math.abs(left) - 25), height - 1500) - 8),
   middle: () => 1500,
-  contact: (side) => [1500, AXIS + Math.sqrt(RADIUS ** 2 - (25 * side) ** 2)],
+  contact: (side) => [1500, AXIS + Math.sqrt(RADIUS * RADIUS - 625 * side * side)],
 };
 
 /** Lids so far away that the skin of this head never meets them. */

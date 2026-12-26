@@ -41,16 +41,9 @@ type IPair = readonly [from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, a
 const REACH: number = 1.5;
 /** Where the skin follows the neck, as shares of the way from its joint up to the head, and in which directions. */
 const HELD: readonly number[] = [0, 0.35, 0.7];
-const ROUND: readonly number[] = [-90, -30, 30, 90];
+const ROUND: readonly number[] = [-30, 30, 90];
 /** Places of the neck above its middle, between which its front runs straight. */
 const THROAT: readonly [number, number] = [1, 1.5];
-/**
- * Where the head passes into the nape, along the line from the glabella to the opisthocranion
- * and below it, as shares of the head's length.
- *
- * @reference Robbins (1983), UMTRI-83-53-2 table 9: the surface of a small woman.
- */
-const NAPE: { readonly along: number; readonly down: number } = { along: 0.82, down: 0.41 };
 
 /** Nets from which the skin before a point of the face and beside a point of the ear is looked for. */
 const NET: INet = { from: 1.1, to: 2.7, step: 0.04, turns: [0, 90], turn: 4 };
@@ -98,8 +91,9 @@ export function layHumanHead(
     [left * head.length, eye[1] + up * (up > 0 ? above : below), brow[2] + ahead * head.length];
   const { neck: root, neckMiddle, sella, crown } = HUMAN_HEAD_SITES;
   const bones: AutoMovieVector3Tuple[] = [root, neckMiddle, sella, crown].map(inside);
+  const { laid, back }: ReturnType<typeof layHumanSkull> = layHumanSkull(form, bones, brow, eye[1] + above, head, neck);
   const tube: IHumanLimbTube = prepareHumanLimbTube(
-    layHumanSkull(form, bones, brow, eye[1] + above, head),
+    laid,
     bones,
     [0, 0, 1],
     { ...measures, headCircumference: head.circumference },
@@ -131,14 +125,16 @@ export function layHumanHead(
     floor, V.combine([[behind / (ahead + behind), goals.menton!], [ahead / (ahead + behind), goals.cervical!]]), along(under, menton.direction),
   ]);
 
-  // The skin follows the neck up to the point where the throat begins, up to the jaw's angle at the sides and up to the
-  // nape point behind. Each held point of the form goes to the same share of the height up to that end on the person's neck,
-  // whose places rise evenly.
-  const { glabella, opisthocranion }: typeof goals = goals;
-  const nape: number = glabella![1] + NAPE.along * (opisthocranion![1] - glabella![1]) - NAPE.down * head.length;
+  // The back of the form runs into the person's neck already, so these places hardly move.
+  for (const share of [...HELD, 1]) {
+    const place: number = share * HUMAN_HEAD_SITES.landmarks.nape.place;
+    pairs.push([median(tube.at(place, -90), -90), median(back(place), -90), along(place, -90)]);
+  }
+  // The skin follows the neck up to the point where the throat begins and up to the jaw's angle at the sides. Each held
+  // point of the form goes to the same share of the height up to that end on the person's neck, whose places rise evenly.
   for (const turn of ROUND) {
-    const [end, top]: [keyof ISites, number] = turn === 90 ? ["cervical", goals.cervical![1]]
-      : turn === -90 ? ["nape", nape] : ["gonion", goals.gonion![1]];
+    const end: "cervical" | "gonion" = turn === 90 ? "cervical" : "gonion";
+    const top: number = goals[end]![1];
     const [[, foot], [, middle]] = [neck.at(0, turn), neck.at(1, turn)];
     const [, low] = tube.at(0, turn);
     for (const share of HELD) {

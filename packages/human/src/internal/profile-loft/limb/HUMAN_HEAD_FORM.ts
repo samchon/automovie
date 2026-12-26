@@ -6,8 +6,8 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
  * ESTIMATE: the places are those of the named muscles and bones. The shares
  * were fitted to the skin of one woman and stand for every adult until more
  * bodies are fitted. The stations end below the vault. `layHumanSkull` lays it on a
- * person, and with it the skin behind from the nape point up, where the sections lie so
- * close together that what shapes the face there would fold the back of the head.
+ * person, and with it the whole back of the head and the neck, where the sections lie so
+ * close together that what shapes the face there would fold it.
  *
  * The vault is one ellipsoid: from its widest place on it closes as an ellipse over the
  * vertex. Seen from the side its half ellipse stands on the line from the glabella to the
@@ -26,12 +26,14 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
     { place: -0.1, girth: { neckCircumference: 1.08 }, ratio: 0.72, square: -0.02, side: 0, front: 0.03 },
     { place: 0.35, girth: { neckCircumference: 1 }, ratio: 0.86, square: 0, side: 0, front: 0.14 },
     { place: 0.8, girth: { neckCircumference: 1 }, ratio: 0.95, square: -0.04, side: 0, front: 0.15 },
-    { place: 1, girth: { neckCircumference: 0.95 }, ratio: 1.04, square: -0.05, side: 0, front: 0.18, behind: 0.59 },
+    { place: 1, girth: { neckCircumference: 0.95 }, ratio: 1.04, square: -0.05, side: 0, front: 0.18 },
     // The jaw stands before the bones, the more so the nearer to the chin.
-    { place: 1.12, girth: { neckCircumference: 0.65, headCircumference: 0.26 }, ratio: 1.26, square: -0.05, side: 0, front: 0.315, behind: 0.574 },
-    { place: 1.25, girth: { headCircumference: 0.7 }, ratio: 1.56, square: -0.009, side: 0, front: 0.526, behind: 0.59 },
-    { place: 1.38, girth: { headCircumference: 0.753 }, ratio: 1.367, square: -0.137, side: 0, front: 0.436, behind: 0.657 },
+    { place: 1.12, girth: { neckCircumference: 0.65, headCircumference: 0.26 }, ratio: 1.26, square: -0.05, side: 0, front: 0.315 },
+    { place: 1.25, girth: { headCircumference: 0.7 }, ratio: 1.56, square: -0.009, side: 0, front: 0.526 },
+    { place: 1.38, girth: { headCircumference: 0.753 }, ratio: 1.367, square: -0.137, side: 0, front: 0.436 },
     { place: 1.52, girth: { headCircumference: 0.813 }, ratio: 1.33, square: -0.107, side: 0, front: 0.331 },
+    // The bones turn from the neck into the skull here, so the back needs a section between its neighbours, whose shares lie on theirs.
+    { place: 1.6, girth: { headCircumference: 0.8695 }, ratio: 1.398, square: -0.049, side: 0, front: 0.285 },
     { place: 1.68, girth: { headCircumference: 0.924 }, ratio: 1.484, square: 0.023, side: 0, front: 0.241 },
     { place: 1.85, girth: { headCircumference: 0.965 }, ratio: 1.547, square: 0.17, side: 0, front: 0.122 },
     { place: 2, girth: { headCircumference: 0.945 }, ratio: 1.35, square: 0.129, side: 0, front: 0.083 },
