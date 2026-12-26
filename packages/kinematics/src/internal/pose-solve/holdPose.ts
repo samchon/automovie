@@ -147,6 +147,16 @@ export function holdPose(
     }
   };
 
+  /** How hard the slope and the loads of the rows draw an unknown up, counted against its cost. */
+  const pullOf = (unknown: number): number => {
+    let sum: number = 0;
+    for (const index of colRows[unknown]!) {
+      const load: number = loads[index]!;
+      if (load !== 0) sum += load * held[index]!.change[unknown]!;
+    }
+    return (sum - slope[unknown]!) / Math.sqrt(bends[unknown]!);
+  };
+
   const answer: Float64Array = new Float64Array(m);
   for (let left: number = held.length + count; left >= 0; --left) {
     if (m > 0) solveLower(answer);
@@ -174,15 +184,7 @@ export function holdPose(
       // One that has no room at all stays where it is, whatever pulls at it.
       if (side === 0 || (atLeast[unknown] === 1 && atMost[unknown] === 1))
         continue;
-      const touching: readonly number[] = colRows[unknown]!;
-      let sum: number = 0;
-      for (let k: number = 0; k < touching.length; ++k) {
-        const index: number = touching[k]!;
-        const load: number = loads[index]!;
-        if (load !== 0) sum += load * held[index]!.change[unknown]!;
-      }
-      const wanted: number = sum - slope[unknown]!;
-      const pull: number = (-side * wanted) / Math.sqrt(bends[unknown]!);
+      const pull: number = -side * pullOf(unknown);
       if (pull > wrong || (worst < 0 && pull >= -PRESSES * size)) {
         worst = held.length + unknown;
         worstPos = -1;
@@ -270,6 +272,12 @@ export function holdPose(
       }
     }
   }
+  // One without room was never let go. It presses only where the settled loads draw it to a side.
+  for (let unknown: number = 0; unknown < count; ++unknown)
+    if (atLeast[unknown] === 1 && atMost[unknown] === 1) {
+      const pull: number = pullOf(unknown);
+      pressed[unknown] = Math.abs(pull) > PRESSES * size ? Math.sign(pull) : 0;
+    }
   return {
     rows: held.map(
       (one, index: number): IPoseHold.IHeldRow => ({

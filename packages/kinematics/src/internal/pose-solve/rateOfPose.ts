@@ -75,11 +75,13 @@ export function rateOfPose(
     return (most ? atMost : atLeast)[unknown] === 1 && coordinate >= 0 && props.passing?.includes(bodies[body]!.body) === true
       && state.box.limits[most ? freedoms.length + unknown : unknown]?.field !== "speed";
   };
+  /** One without room keeps still whether or not something presses it, so no curve touches its end. */
+  const isLocked = (unknown: number): boolean => atLeast[unknown] === 1 && atMost[unknown] === 1;
   const pressed: Int8Array = hold.pressed.map((
     side: number,
     unknown: number,
   ): number =>
-    (side !== 0 ? side : touched(unknown, true) ? 1 : touched(unknown, false) ? -1 : 0));
+    (side !== 0 ? side : touched(unknown, true) ? 1 : touched(unknown, false) || isLocked(unknown) ? -1 : 0));
   const kept = rows.filter(
     ({ presses, row }) => presses && row?.drift !== null,
   );
@@ -93,7 +95,7 @@ export function rateOfPose(
   const touches: boolean = pressed.some((
     side: number,
     unknown: number,
-  ): boolean => side !== hold.pressed[unknown])
+  ): boolean => side !== hold.pressed[unknown] && !isLocked(unknown))
     || asked[0]!.slice(freedoms.length).some(({ least }) => least === 0);
   const plain: boolean = rests &&
     !touches &&

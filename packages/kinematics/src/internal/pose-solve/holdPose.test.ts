@@ -104,4 +104,37 @@ describe("Incremental Cholesky active-set holdPose", (): void => {
       `expected row 1 load 2, got ${held.rows[1]!.load}`,
     );
   });
+
+  test("an unknown without room presses only as far as the row or its own slope draws it", (): void => {
+    const freedoms: readonly IPoseProblem.IFreedom[] = [0, 1].map((coordinate) => ({
+      body: 0, kind: "turn", axis: -1, coordinate, scale: 1, width: 1, step: 0.5, cost: 1, comfort: null, habit: true,
+    }));
+    // Unknown 0 is free and unknown 1 has no room. The row holds x0 + share * x1.
+    // At rest the load of the row balances slope0, so it draws unknown 1 up by
+    // share * slope0 - slope1.
+    const sideOf = (share: number, slope0: number, slope1: number): number => {
+      const row: IPoseRow = {
+        statement: 0, part: null, pair: -1, value: 0, lower: 0, upper: 0, tolerance: 1, unit: "m",
+        rate: 0, drift: 0, weight: 1, change: Float64Array.of(1, share), along: null, limit: null,
+      };
+      return holdPose({ freedoms }, {
+        pose: { bodies: [] }, rows: [[row]], misses: [{ most: 0, sum: 0 }],
+        departure: Float64Array.of(slope0, slope1),
+        ease: { cost: 1, weights: Float64Array.of(1, 1), bends: Float64Array.of(1, 1), offsets: Float64Array.of(slope0, slope1) },
+        box: { least: Float64Array.of(-1, 0), most: Float64Array.of(1, 0), limits: [null, null, null, null], lines: [], dents: [] },
+        findings: [],
+      }).pressed[1]!;
+    };
+    // Nothing draws a lock in a branch that the row does not move.
+    assert.equal(sideOf(0, 2, 0), 0);
+    assert.equal(sideOf(0, 0, 0), 0);
+    // The row draws the lock to either side, also against the lock's own slope.
+    assert.equal(sideOf(1, 2, 0), 1);
+    assert.equal(sideOf(-1, 2, 0), -1);
+    assert.equal(sideOf(1, 2, 1), 1);
+    // The row and the slope balance each other.
+    assert.equal(sideOf(1, 2, 2), 0);
+    assert.equal(sideOf(0, 0, -1), 1);
+    assert.equal(sideOf(0, 0, 1), -1);
+  });
 });
