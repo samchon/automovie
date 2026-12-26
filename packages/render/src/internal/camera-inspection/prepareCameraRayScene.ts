@@ -25,7 +25,8 @@ import { supportsRay } from "./supportsRay";
  *
  * Framing uses only the projection and frustum. Traverse potential blockers
  * on the first ray request and invert the projection only for a ray that
- * survives the triangle budget. Finish all reads before moving the scene.
+ * survives the triangle budget. An object is judged once, alone or in the
+ * traversal. Finish all reads before moving the scene.
  *
  * Three's own frustum culling discards geometry before ray or triangle
  * accounting. A drawable with opaque stock raycasting supplies exact hits.
@@ -50,45 +51,47 @@ export function prepareCameraRayScene(
   const candidates: ICameraRayCandidate[] = [];
   let inverse: Matrix4 | undefined;
   let visited: boolean = false;
-  function visit(object: Object3D): void {
-    if (!object.layers.test(camera.layers)) return;
-    if (isSprite(object)) {
-      if (!object.frustumCulled || frustum.intersectsSprite(object))
-        candidates.push({ object, triangles: 0 });
-      return;
-    }
-    if (!isMesh(object)) {
-      if ((isLine(object) || isPoints(object)) &&
-          (!object.frustumCulled || frustum.intersectsObject(object)))
-        candidates.push({ object, triangles: 0 });
-      return;
-    }
+  const judged: Map<Object3D, ICameraRayCandidate | undefined> = new Map();
+  function judge(object: Object3D): ICameraRayCandidate | undefined {
+    if (judged.has(object)) return judged.get(object);
+    const candidate: ICameraRayCandidate | undefined = consider(object);
+    judged.set(object, candidate);
+    return candidate;
+  }
+  function consider(object: Object3D): ICameraRayCandidate | undefined {
+    if (!object.layers.test(camera.layers)) return undefined;
+    if (isSprite(object))
+      return !object.frustumCulled || frustum.intersectsSprite(object)
+        ? { object, triangles: 0 }
+        : undefined;
+    if (!isMesh(object))
+      return (isLine(object) || isPoints(object)) &&
+          (!object.frustumCulled || frustum.intersectsObject(object))
+        ? { object, triangles: 0 }
+        : undefined;
     const raycast: boolean = supportsRay(object, runtimes);
     const stockBounds: boolean = runtimes.some(
       ({ Mesh }: ICameraThreeRuntime): boolean => object.constructor === Mesh,
     ) && hasStockCameraBounds(object, runtimes) &&
       keepsVertices(object.material, runtimes) &&
       !hasGeometryMorphTargets(object.geometry);
-    if (!stockBounds) {
-      candidates.push({ object, triangles: 0 });
-      return;
-    }
-    if (object.frustumCulled && !frustum.intersectsObject(object)) return;
+    if (!stockBounds) return { object, triangles: 0 };
+    if (object.frustumCulled && !frustum.intersectsObject(object)) return undefined;
     if (object.geometry.boundingBox === null)
       object.geometry.computeBoundingBox();
     const local: Box3 | null = object.geometry.boundingBox;
-    if (local === null || local.isEmpty()) return;
+    if (local === null || local.isEmpty()) return undefined;
     const bounds: Box3 = local.clone().applyMatrix4(object.matrixWorld);
-    if (!frustum.intersectsBox(bounds)) return;
+    if (!frustum.intersectsBox(bounds)) return undefined;
     const count: number = object.geometry.index?.count ??
       object.geometry.getAttribute("position").count;
-    candidates.push({
+    return {
       object,
       bounds,
       triangles: Math.ceil(count / 3),
       projected: projectedRectangle(bounds, projection),
       ...(raycast && { mesh: object }),
-    });
+    };
   }
   return {
     projection,
@@ -98,10 +101,15 @@ export function prepareCameraRayScene(
     },
     get candidates(): readonly ICameraRayCandidate[] {
       if (!visited) {
-        if (scene.overrideMaterial === null) scene.traverseVisible(visit);
+        if (scene.overrideMaterial === null)
+          scene.traverseVisible((object: Object3D): void => {
+            const candidate: ICameraRayCandidate | undefined = judge(object);
+            if (candidate !== undefined) candidates.push(candidate);
+          });
         visited = true;
       }
       return candidates;
     },
+    judge,
   };
 }

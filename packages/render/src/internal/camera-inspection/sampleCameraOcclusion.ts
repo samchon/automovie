@@ -21,10 +21,15 @@ import { readRenderInspectionEntityPath } from "../inspection-identity/readRende
 import { isMaterial } from "../three-kinds/isMaterial";
 import { DEPTH_ROUNDING } from "./DEPTH_ROUNDING";
 import type { ICameraPixelRectangle } from "./ICameraPixelRectangle";
+import type { ICameraRayCandidate } from "./ICameraRayCandidate";
 import type { ICameraRayScene } from "./ICameraRayScene";
+import type { IPreparedStockRayMesh } from "./IPreparedStockRayMesh";
 import type { ISampleCameraOcclusionProps } from "./ISampleCameraOcclusionProps";
 import { SAMPLE_OFFSETS } from "./SAMPLE_OFFSETS";
+import { TRIANGLE_RUN } from "./TRIANGLE_RUN";
+import { meetsTriangleRun } from "./meetsTriangleRun";
 import { projectedRectangle } from "./projectedRectangle";
+import { readTriangleRuns } from "./readTriangleRuns";
 
 /**
  * Finds bounded depth-order witnesses on ordinary rigid, opaque mesh surfaces.
@@ -40,44 +45,53 @@ export function sampleCameraOcclusion(
     bounds,
     projection,
   );
-  const candidates: Mesh[] = [];
+  function overlaps(region: ICameraPixelRectangle | undefined): boolean {
+    return region === undefined ||
+      (region.maxX >= rectangle.minX && region.minX <= rectangle.maxX &&
+        region.maxY >= rectangle.minY && region.minY <= rectangle.maxY);
+  }
+
+  if (props.worldCurrent !== true) scene.updateMatrixWorld();
+  // A part of the subject that rays cannot test settles it without the scene.
+  let supportedTarget: boolean = true;
+  target.traverseVisible((object: Object3D): void => {
+    if (!supportedTarget) return;
+    const part: ICameraRayCandidate | undefined = cameraScene.judge(object);
+    if (part !== undefined && part.mesh === undefined && overlaps(part.projected))
+      supportedTarget = false;
+  });
+  if (!supportedTarget) return undefined;
+
+  const candidates: ICameraRayCandidate[] = [];
   const targetMeshes: Set<Object3D> = new Set();
   target.traverse((object: Object3D): void => {
     targetMeshes.add(object);
   });
-
-  if (props.worldCurrent !== true) scene.updateMatrixWorld();
   const uncertainBounds: Box3[] = [];
   let triangles: number = 0;
-  let supportedTarget: boolean = true;
   let unsupportedBlocker: boolean = false;
-  function overlaps(region: ICameraPixelRectangle): boolean {
-    return region.maxX >= rectangle.minX && region.minX <= rectangle.maxX &&
-      region.maxY >= rectangle.minY && region.minY <= rectangle.maxY;
-  }
   for (const candidate of cameraScene.candidates) {
-    if (candidate.projected !== undefined && !overlaps(candidate.projected))
-      continue;
-    const onTarget: boolean = targetMeshes.has(candidate.object);
+    if (!overlaps(candidate.projected)) continue;
     if (candidate.mesh === undefined) {
-      if (onTarget) supportedTarget = false;
-      else if (candidate.bounds === undefined) unsupportedBlocker = true;
+      if (candidate.bounds === undefined) unsupportedBlocker = true;
       else uncertainBounds.push(candidate.bounds);
     } else {
       triangles += candidate.triangles;
       if (triangles > triangleBudget) return undefined;
-      candidates.push(candidate.mesh);
+      candidates.push(candidate);
     }
   }
-  if (!supportedTarget || candidates.length === 0) return undefined;
+  if (candidates.length === 0) return undefined;
 
   const raycaster: Raycaster = new Raycaster();
   raycaster.layers.mask = camera.layers.mask;
   const targetCandidates: IRayCandidate[] = [];
   const blockerCandidates: IRayCandidate[] = [];
-  for (const mesh of candidates) {
+  for (const candidate of candidates) {
+    const mesh: Mesh = candidate.mesh!;
     if (!mesh.layers.test(raycaster.layers)) continue;
-    const prepared: IRayCandidate = prepareCandidate(mesh);
+    if (candidate.stock === undefined) candidate.stock = prepareStock(mesh);
+    const prepared: IRayCandidate = { mesh, stock: candidate.stock };
     if (targetMeshes.has(mesh)) targetCandidates.push(prepared);
     else blockerCandidates.push(prepared);
   }
@@ -205,18 +219,6 @@ export function sampleCameraOcclusion(
   return witnesses.blocked > 0 || witnesses.clear > 0 ? witnesses : undefined;
 }
 
-interface IPreparedStockRayMesh {
-  readonly mesh: Mesh;
-  readonly worldSphere: Sphere;
-  readonly inverseMatrix: Matrix4;
-  readonly boundingBox: Box3 | null;
-  readonly positions: ArrayLike<number>;
-  readonly indices: ArrayLike<number> | null;
-  readonly start: number;
-  readonly end: number;
-  readonly side: Side;
-}
-
 interface IRayCandidate {
   readonly mesh: Mesh;
   readonly stock: IPreparedStockRayMesh | null;
@@ -228,7 +230,7 @@ interface IClosestRayHit {
   readonly point: Vector3;
 }
 
-function prepareCandidate(mesh: Mesh): IRayCandidate {
+function prepareStock(mesh: Mesh): IPreparedStockRayMesh | null {
   const material: Material | Material[] = mesh.material;
   const position = mesh.geometry.attributes.position;
   const index = mesh.geometry.index;
@@ -242,11 +244,11 @@ function prepareCandidate(mesh: Mesh): IRayCandidate {
       BufferAttribute) ||
       index.normalized))
   )
-    return { mesh, stock: null };
+    return null;
   if (mesh.geometry.boundingSphere === null)
     mesh.geometry.computeBoundingSphere();
   const localSphere: Sphere | null = mesh.geometry.boundingSphere;
-  if (localSphere === null) return { mesh, stock: null };
+  if (localSphere === null) return null;
   const worldSphere: Sphere = localSphere.clone().applyMatrix4(
     mesh.matrixWorld,
   );
@@ -257,17 +259,15 @@ function prepareCandidate(mesh: Mesh): IRayCandidate {
   const end: number = Math.min(count, drawRange.start + drawRange.count);
   return {
     mesh,
-    stock: {
-      mesh,
-      worldSphere,
-      inverseMatrix,
-      boundingBox: mesh.geometry.boundingBox,
-      positions: position.array,
-      indices: index !== null ? index.array : null,
-      start,
-      end,
-      side: material.side,
-    },
+    worldSphere,
+    inverseMatrix,
+    boundingBox: mesh.geometry.boundingBox,
+    position,
+    positions: position.array,
+    indices: index !== null ? index.array : null,
+    start,
+    end,
+    side: material.side,
   };
 }
 
@@ -387,7 +387,22 @@ function intersectStockCandidate(
   const far: number = raycaster.far;
   let closest: IClosestRayHit | undefined = best;
 
+  const runs: Float64Array | null = readTriangleRuns(
+    mesh.geometry,
+    candidate.position,
+    candidate.start,
+    candidate.end,
+  );
+  let checked: number = runs === null ? Infinity : candidate.start;
   for (let i: number = candidate.start; i + 2 < candidate.end; i += 3) {
+    if (i === checked) {
+      checked += 3 * TRIANGLE_RUN;
+      const at: number = (2 * (i - candidate.start)) / TRIANGLE_RUN;
+      if (!meetsTriangleRun(runs!, at, ox, oy, oz, dx, dy, dz)) {
+        i = checked - 3;
+        continue;
+      }
+    }
     let i0: number;
     let i1: number;
     let i2: number;
