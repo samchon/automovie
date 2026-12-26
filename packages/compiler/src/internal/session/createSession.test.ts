@@ -76,6 +76,8 @@ test("reuse a fixed camera across exposure and gate edits while matching fresh a
   assert.ok(nclose(exposure(brighter) / exposure(first), 2, 2 * Number.EPSILON));
   const shifted: IAutoMovieProductionReader = check(stillFilm(200, 1), ["film.projection"]);
   assert.notEqual(samples(film, brighter), samples(film, shifted));
+  // One that only moved in its file is measured by nothing again.
+  check({ ...stillFilm(200, 1), location: { file: "film.ts", line: 50, column: 1 } }, []);
   session.database.close();
   assert.equal(samples(film, first), before);
   assert.equal(samples(film, original.value), before);
