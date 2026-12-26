@@ -194,7 +194,8 @@ function hop(twice: boolean, lift = false): playSupport.IResult {
     rig: { top: 0, lower: 1, bounds: true },
     statements: [
       ...both(2, 3.25),
-      ...(twice ? [...both(3.75, 4.25), ...both(4.75, 5)] : both(3.75, 6, 0.25, 0.125)),
+      // Straight legs over level soles reach their height only with the pelvis over the ankles.
+      ...(twice ? [...both(3.75, 4.25), ...both(4.75, 5)] : [...both(3.75, 6, 0.25, 0.125), goalOnPlace("stands", when(3.25), pair(), xyz(0, 1, 0))]),
       legKeys(
         down(3), posture(3.25), ...(lift ? [posture(3.5, 0, 90, 90)] : []), posture(3.75), down(4),
         ...(twice ? [posture(4.25), posture(4.75), down(5)] : [posture(6)]),
