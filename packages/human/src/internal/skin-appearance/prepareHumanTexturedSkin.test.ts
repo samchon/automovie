@@ -252,6 +252,9 @@ test("skin paint changes only the requested maps on the same weighted surface", 
   const raised = draw({ base, patterns: [{ ...pattern, reliefMm: 1 }] });
   const flat = draw({ base, patterns: [pattern] });
   assert.deepEqual(raised.findings, []);
+  const neutral: Uint8Array = read(plain, material(plain).detailNormalTexture!);
+  assert.equal(neutral.length, 3 * 1024 * 1024);
+  assert.ok(neutral.every((byte: number, i: number): boolean => byte === (i % 3 === 2 ? 255 : 128)));
   assert.deepEqual(material(flat).baseColorTexture, material(raised).baseColorTexture);
   assert.notDeepEqual(material(flat).normalTexture, material(raised).normalTexture);
   assert.deepEqual(material(flat).normalTexture, material(plain).normalTexture);
@@ -278,6 +281,9 @@ test("skin paint changes only the requested maps on the same weighted surface", 
   assert.ok(centre > 0 && other > 0);
   assert.deepEqual(image(raised), pixels);
   for (const drawn of [green, flat, raised]) {
+    assert.deepEqual(drawn.findings, plain.findings);
+    assert.deepEqual(material(drawn).detailNormalTexture, material(plain).detailNormalTexture);
+    assert.deepEqual(read(drawn, material(drawn).detailNormalTexture!), neutral);
     assert.deepEqual(drawn.sources, plain.sources);
     const { colors: painted, ...after } = mesh(drawn);
     const { colors: original, ...before } = mesh(plain);

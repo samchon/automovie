@@ -36,10 +36,15 @@ export function prepareHumanSkinPattern(
     const fail = (field: string, reason: string): void => {
       findings.push({ path: `${path}.${field}`, reason: `${reason} The pattern is omitted.` });
     };
+    const positive = (value: number, field: string, reason: string): boolean => {
+      if (value > 0) return true;
+      fail(field, reason);
+      return false;
+    };
     if (owner < 0) fail("at.owner", `No surface named ${at.owner}.`);
-    if (!(widthMm > 0)) fail("widthMm", "The width must be positive.");
-    if (!(heightMm > 0)) fail("heightMm", "The height must be positive.");
-    if (owner < 0 || !(widthMm > 0 && heightMm > 0)) return null;
+    const wide: boolean = positive(widthMm, "widthMm", "The width must be positive.");
+    const tall: boolean = positive(heightMm, "heightMm", "The height must be positive.");
+    if (owner < 0 || !wide || !tall) return null;
     const station: number = settleHumanValue(`${path}.at.station`, at.station, 0, 1, findings);
     locate ??= AutoMovieGeometryMeshInspectionOperations.prepareLocateChartPoint(surface, turn);
     const point: IAutoMovieHumanSkinPoint | null = locate(owner, station, at.phase % turn);
@@ -50,10 +55,7 @@ export function prepareHumanSkinPattern(
     const centre: AutoMovieVector3Tuple = interpolate(positions, point);
     const [x, y, z] = interpolate(normals, point);
     const length: number = Math.sqrt(x * x + y * y + z * z);
-    if (!(length > 0)) {
-      fail("at", "The surface has no normal here.");
-      return null;
-    }
+    if (!positive(length, "at", "The surface has no normal here.")) return null;
     // Width is up cross normal. At a pole use +X for up.
     const horizontal: number = Math.sqrt(x * x + z * z);
     const right: AutoMovieVector3Tuple = horizontal > 0

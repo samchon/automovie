@@ -818,7 +818,7 @@ function drawSkin(
     // compression creases are anatomically additive across every person.
     const staticRelief: ReturnType<typeof prepareHumanSkinRelief> =
       prepareHumanSkinRelief(face, finish.wrinkles, seed, poreScale);
-    const micro: IHumanMicroRelief = prepareHumanMicroRelief(texel, seed);
+    const micro: IHumanMicroRelief = prepareHumanMicroRelief(texel, grown === 0 ? null : seed);
     const compAxis: [number, number, number] = [0, 0, 0];
     // The charts of the body share one density. The finer ones of the face hold
     // the grain themselves, and the tile shrinks below what is seen there.
@@ -838,7 +838,7 @@ function drawSkin(
     const porePoint: [number, number, number] = [0, 0, 0];
     const poreNormal: [number, number, number] = [0, 0, 0];
     pores = {
-      triangles: active.map((fine: number, t: number): number => fine | creased[t]!),
+      triangles: grown === 0 ? creased : active.map((fine: number, t: number): number => fine | creased[t]!),
       depth(triangle, weights, vermilion): number {
         const base: number = 3 * triangle;
         const a3: number = 3 * corners[base]!;

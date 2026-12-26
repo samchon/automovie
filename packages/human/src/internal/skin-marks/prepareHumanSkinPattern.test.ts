@@ -112,4 +112,7 @@ test("skin paint repeats by signed cell address and reports missing and collapse
   const collapsed = prepareHumanSkinPattern({ ...skin, coordinates: new Float64Array(36) }, findings);
   assert.equal(collapsed(stroke, "flat"), null);
   assert.deepEqual(findings.map(({ path }) => path), ["row.at.owner", "row.widthMm", "flat.at"]);
+  const invalid = { ...stroke, at: { ...stroke.at, owner: "absent" }, widthMm: 0, heightMm: -1 };
+  assert.equal(project(invalid, "bad"), null);
+  assert.deepEqual(findings.slice(3).map(({ path }) => path), ["bad.at.owner", "bad.widthMm", "bad.heightMm"]);
 });
