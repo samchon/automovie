@@ -4,11 +4,8 @@ import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import type { IHumanSkinNode } from "./IHumanSkinNode";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import type { IHumanSurface } from "./IHumanSurface";
+import { composeHumanSkin } from "./composeHumanSkin";
 import { keepOuterSkin } from "./keepOuterSkin";
-
-/** The plane between left and right, and the place of a left part on the right side. */
-const MIDDLE: AutoMovieGeometryLoftAssembly.IPlane = { point: [0, 0, 0], normal: [1, 0, 0] };
-const RIGHT: AutoMovieGeometryLoftAssembly.IPlace = AutoMovieGeometryLoftAssembly.reflection(MIDDLE);
 
 /**
  * Build the skin of one person: loft every part through its sketches, join and
@@ -24,53 +21,8 @@ const RIGHT: AutoMovieGeometryLoftAssembly.IPlace = AutoMovieGeometryLoftAssembl
 export function buildHumanSurface(
   assembly: IHumanSkinNode, sketches: Readonly<Record<string, IHumanSkinSketch>>,
 ): IHumanSurface {
-  const used: Set<string> = new Set();
-  const find = (name: string): IHumanSkinSketch => {
-    const sketch: IHumanSkinSketch | undefined = sketches[name];
-    if (!sketch) throw new RangeError(`Missing part: ${name}`);
-    return sketch;
-  };
-  const right = (name: string): string => `${name}.right`;
-  const widthOf = (radius: IHumanSkinNode.IBlend["radius"]): number => {
-    if (typeof radius === "number") return radius;
-    // The smaller part of both sides measures the joins of both.
-    return Math.min(...radius.of.flatMap((name) => [name, ...(sketches[right(name)] ? [right(name)] : [])]).map((name) => {
-      const { half, detail } = find(name);
-      if (half === undefined)
-        throw new RangeError(`A join is measured by a part without a breadth: ${name}`);
-      // A transition narrower than one cell breaks into teeth.
-      return Math.max(detail, radius.share * half);
-    }));
-  };
-  const compose = (
-    node: IHumanSkinNode,
-    mirrored: boolean,
-  ): AutoMovieGeometryLoftAssembly.INode => {
-    if (typeof node === "string") {
-      const own: string = mirrored && sketches[right(node)] ? right(node) : node;
-      used.add(own);
-      return {
-        type: "part",
-        name: mirrored ? right(node) : node,
-        sketch: find(own),
-        places: mirrored ? [RIGHT] : [],
-      };
-    }
-    const radius: number = widthOf(node.radius);
-    if (node.type === "pair") return {
-      type: "union", radius, children: [compose(node.child, false), compose(node.child, true)],
-    };
-    return {
-      ...node,
-      radius,
-      children: node.children.map((child) => compose(child, mirrored)),
-    };
-  };
-  const tree: AutoMovieGeometryLoftAssembly.INode = compose(assembly, false);
-  const { turned, ...mesh }: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(
-    tree,
-    [...used].some((name) => name.endsWith(".right")) ? undefined : MIDDLE,
-  );
+  const { tree, mirror, used } = composeHumanSkin(assembly, sketches);
+  const { turned, ...mesh }: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(tree, mirror);
   const notes: IAutoMovieConstructionDiagnostic[] = Object.keys(sketches).filter((
     name,
   ) => !used.has(name)).map(
