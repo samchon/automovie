@@ -162,8 +162,9 @@ describe("Loading a motion", (): void => {
     assert.deepEqual(loaded, SLIDING_COMPILATION);
   });
 
-  test("a changed payload with a right digest ends in a value or in findings", (): void => {
+  test("a changed payload with a right digest ends in a value that is stored again or in the damage", (): void => {
     const bytes: Uint8Array = store();
+    const ends = { value: 0, damage: 0 };
     let state: number = 1;
     const draw = (count: number): number => {
       // A linear congruence with an odd addend and a factor of 1 modulo 4 visits all 2^32 states.
@@ -174,8 +175,20 @@ describe("Loading a motion", (): void => {
       const changed: Uint8Array = bytes.slice();
       for (let j: number = draw(4); j >= 0; --j) changed[144 + draw(bytes.length - 144)] = draw(256);
       const loaded = AutoMovieCompilerMotionLoading.load({ bytes: sealStored(changed), identity: "one" });
-      assert.ok(loaded.success || loaded.errors.length > 0);
+      if (loaded.success) {
+        // What passes the check is a whole compilation: it can be stored, and comes back as the same bytes.
+        const again: Uint8Array = store(loaded.value);
+        assert.deepEqual(store(load(again)), again, `change ${i}`);
+        ++ends.value;
+      } else {
+        assert.equal(loaded.value, null);
+        assert.ok(loaded.errors.length > 0);
+        assert.ok(loaded.errors.every(({ kind }) => kind === "damaged"), `change ${i}: ${JSON.stringify(loaded.errors)}`);
+        ++ends.damage;
+      }
     }
+    // Neither end stands alone for the other.
+    assert.ok(ends.value > 0 && ends.damage > 0, JSON.stringify(ends));
   });
 
   test("lists that each claim all bytes that are left take no memory for it", (): void => {
@@ -213,7 +226,7 @@ describe("Loading a motion", (): void => {
     assert.deepEqual(errors.map((error) => [error.kind, ...error.segments]), [["damaged", "report", "motion"], ["damaged", "report", "staging"]]);
   });
 
-  test("deterministically refuses malformed rows with named paths, nonfinite/fractional header lengths, and report identity mismatches (Item 17)", (): void => {
+  test("deterministically refuses malformed rows with named paths, wrong header lengths, and report identity mismatches (Item 17)", (): void => {
     const { motion, report } = SLIDING_COMPILATION;
     const writeUnchecked = (compilation: IAutoMovieStagingCompilation): Uint8Array => {
       const written = writeStored({ compilation, identity: "one" });
@@ -254,10 +267,11 @@ describe("Loading a motion", (): void => {
       [["damaged", "report", "staging"]],
     );
 
-    // Nonfinite (`NaN`, `Infinity`, `-Infinity`), negative (`-1`), and fractional (`12.5`) header lengths.
+    // A length that is negative, fractional, or one byte beside that of the payload.
     // Reseal ONLY the header digest (bytes 112..144) so the invalid length at byte 72 reaches readStored's length check.
     const validBytes: Uint8Array = store();
-    for (const badLength of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -1, 12.5]) {
+    const payload: number = validBytes.length - 144;
+    for (const badLength of [-1, 12.5, payload - 1, payload + 1]) {
       const mutated: Uint8Array = validBytes.slice();
       new DataView(mutated.buffer, mutated.byteOffset, mutated.byteLength).setFloat64(72, badLength, true);
       mutated.set(createHash("sha256").update(mutated.subarray(0, 112)).digest(), 112);
