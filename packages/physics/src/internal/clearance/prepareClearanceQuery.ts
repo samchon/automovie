@@ -24,8 +24,8 @@ export function prepareClearanceQuery(
     links[a] && links[b] ? clearanceFault(type, links[a]!.solids, links[b]!.solids) : null,
   );
   const reader: IClearanceReader = prepareClearanceReader(bodies, selected);
-  return (places, near) => readClearances(
+  return (places, near, selection) => readClearances(
     { bodies, pairs, places, ...(near === undefined ? {} : { near }) },
-    { reader, faults },
+    { reader, faults, selection },
   );
 }

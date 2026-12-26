@@ -20,7 +20,7 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-The placement test in `AutoMovieKinematicsLinkTravel.test.ts` compares the carried bodies of unlike rigs against both full travel and playback, including the first and last instants and a repeated read. The other cases vary repeating curves, a 600 m drive with a 10 mm gap, missing movements and query order. Run the broader engine suite on the changed implementation before claiming all these controls.
+`bendLinks` and `varyLinks` use the same per-link bounds as the selected ancestor path in `placeUnits`. The branch test in `placeUnits.test.ts` checks that asking for a second solid does not repeat a shared shoulder or visit another moving rig. The placement test in `AutoMovieKinematicsLinkTravel.test.ts` compares the carried bodies of unlike rigs against both full travel and playback, including the first and last instants and a repeated read. The other cases vary repeating curves, a 600 m drive with a 10 mm gap, missing movements and query order. Run the broader engine suite on the changed implementation before claiming all these controls.
 
 - satisfied: false
 

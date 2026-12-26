@@ -43,6 +43,40 @@ function boxShell(x: number, y: number, z: number): IAutoMovieRigSolidMesh {
 }
 
 describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
+  test("selects only due pairs from a prepared snapshot in request order", (): void => {
+    const mesh = boxShell(1, 1, 1);
+    const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [mesh, mesh, { ...mesh, closed: false }].map((solid) => ({
+        parent: -1, line: null, solids: [solid],
+      })),
+    });
+    const pair = { type: "apart" as const, a: 0, b: 1, gap: 0.25 };
+    const pairs = [pair, { ...pair, b: 5 }, { ...pair, a: 1, b: 0 },
+      { ...pair, type: "inside" as const, b: 2 }];
+    let reads: number = 0;
+    const read = AutoMoviePhysicsClearance.prepare({
+      bodies: { ...bodies, get trees() { ++reads; return bodies.trees; } }, pairs,
+    });
+    assert.equal(reads, 1);
+    for (const x of [3, 1.5, 3]) {
+      const places = Float64Array.of(
+        0, 0, 0, 0, 0, 0, 1, x, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1,
+      );
+      for (const order of [[2], [3, 0, 1, 0], [], [0, 2], [2, 2]]) {
+        const expected = AutoMoviePhysicsClearanceReading.read({
+          bodies, pairs: order.map((i) => pairs[i]!), places, near: 0,
+        });
+        assert.deepEqual(read(places, 0, order), expected);
+      }
+      const invalid = read(places, 0, [0, 4, 2]);
+      assert.equal(invalid.success, false);
+      assert.deepEqual(invalid.errors.map(({ segments }) => segments), [["pairs", 1]]);
+      assert.equal(invalid.value[1], null);
+      assert.deepEqual([invalid.value[0], invalid.value[2]], read(places, 0, [0, 2]).value);
+      assert.equal(reads, 1);
+    }
+  });
+
   test("a fast step can keep a certified frontier but cannot build a replacement", (): void => {
     const corners: Float64Array = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
     const tree: Float64Array = buildSurfaceTree(corners);

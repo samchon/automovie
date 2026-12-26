@@ -50,6 +50,8 @@ The local regressions cover an intervening crossing, nonfinite speed, grazing an
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
+`samplePlaced` selects due pairs from one prepared reader, keeping request order and the original gaps. `placeUnits` prepares each ancestor’s rate and travel only as requested within the current span. The branch, moving-pair and empty-work tests count coordinate and geometry reads separately from the sampled distances.
+
 The 12-pair approach in `samplePlaced.test.ts` needed 25 placements with the inherited sampling changes. Computing each dyadic grid point from its origin reduced this to 22 under the same limit of 24. Required pictures are retained as observations in uncertified spans. These probes do not establish least work for every speed bound and rig.
 
 - satisfied: false

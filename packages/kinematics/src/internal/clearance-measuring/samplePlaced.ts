@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 import {
+  AutoMoviePhysicsClearance,
   type AutoMoviePhysicsClearanceProof,
   AutoMoviePhysicsClearanceReading,
 } from "@automovie/physics";
@@ -51,6 +52,17 @@ export function samplePlaced(
   );
   const places: Float64Array = new Float64Array(7 * bodies.links.length);
 
+  // The due set changes with each pose, but all pairs share one geometry and workspace.
+  let reader: AutoMoviePhysicsClearance.Reader | undefined;
+  function readAt(selection: readonly number[]): ReturnType<typeof AutoMoviePhysicsClearanceReading.read> {
+    if (!(interval.start < interval.end))
+      return AutoMoviePhysicsClearanceReading.read({
+        bodies, places, pairs: selection.map((pair) => asked[pair]!), near: 0,
+      });
+    reader ??= AutoMoviePhysicsClearance.prepare({ bodies, pairs: asked });
+    return reader(places, 0, selection);
+  }
+
   if (maxSpeed === undefined || !(interval.start < interval.end)) {
     const seconds: readonly number[] = seenSeconds(interval, knots);
     const distances: readonly Float64Array[] = pairs.map(
@@ -62,12 +74,7 @@ export function samplePlaced(
         if (missing[p] === null) open.push(p);
       if (open.length === 0) break;
       place(seconds[index]!, places);
-      const read = AutoMoviePhysicsClearanceReading.read({
-        bodies,
-        places,
-        pairs: open.map((pair) => asked[pair]!),
-        near: 0,
-      });
+      const read = readAt(open);
       if (!read.success)
         for (const { reason, segments } of read.errors)
           missing[open[Number(segments[1])]!] = reason;
@@ -199,12 +206,7 @@ export function samplePlaced(
     if (fresh.length === 0) return dists;
     place(second, places);
     placesAt = second;
-    const read = AutoMoviePhysicsClearanceReading.read({
-      bodies,
-      places,
-      pairs: fresh.map((pair) => asked[pair]!),
-      near: 0,
-    });
+    const read = readAt(fresh);
     if (!read.success)
       for (const { reason, segments } of read.errors)
         missing[fresh[Number(segments[1])]!] = reason;

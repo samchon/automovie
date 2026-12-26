@@ -14,13 +14,15 @@ import { prepareClearanceReader } from "./prepareClearanceReader";
 /** Read each pair at one pose. A pair without a distance is named and has no reading. */
 export function readClearances({
   bodies,
-  pairs,
+  pairs: declared,
   places,
   near,
 }: AutoMoviePhysicsClearanceReading.IProps, prepared?: IPreparedPairs): IAutoMovieStagingResult<
   readonly AutoMoviePhysicsClearanceReading.IReading[],
   readonly (AutoMoviePhysicsClearanceReading.IReading | null)[]
 > {
+  const selection = prepared?.selection;
+  const pairs = selection === undefined ? declared : selection.map((i) => declared[i]!);
   const producer: string = "AutoMoviePhysicsClearanceReading.read";
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const nearInvalid: boolean = near !== undefined && (Number.isNaN(near) || near < 0);
@@ -53,7 +55,21 @@ export function readClearances({
     return true;
   };
   const lost: Set<number> = new Set();
-  for (const [number, { type, a, b }] of pairs.entries()) {
+  for (const [number, pair] of pairs.entries()) {
+    if (pair === undefined) {
+      lost.add(number);
+      const index: number = selection![number]!;
+      errors.push(clearanceFinding(producer, {
+        kind: "reference",
+        segments: ["pairs", number],
+        value: index,
+        expected: `The index of one of the ${declared.length} prepared pairs`,
+        reason: `The requested pair index ${index} is outside the prepared list.`,
+        fix: "Name a pair that was prepared.",
+      }));
+      continue;
+    }
+    const { type, a, b } = pair;
     if (7 * Math.max(a, b) + 7 > places.length) lost.add(number);
     const ends: readonly (AutoMoviePhysicsClearancePreparing.ILink | undefined)[] = [
       bodies.links[a],
@@ -107,7 +123,7 @@ export function readClearances({
       }));
       continue;
     }
-    const fault: string | null = prepared ? prepared.faults[number]! : clearanceFault(
+    const fault: string | null = prepared ? prepared.faults[selection?.[number] ?? number]! : clearanceFault(
       type,
       first.solids,
       second.solids,
@@ -170,5 +186,6 @@ export function readClearances({
 
 interface IPreparedPairs {
   readonly reader: IClearanceReader;
+  readonly selection: readonly number[] | undefined;
   readonly faults: readonly (string | null)[];
 }

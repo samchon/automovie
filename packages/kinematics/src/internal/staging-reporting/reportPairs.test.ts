@@ -12,6 +12,7 @@ import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoM
 import { AutoMovieKinematicsMotionBounding } from "../../services/AutoMovieKinematicsMotionBounding";
 import { preparePairTable } from "../clearance-measuring/preparePairTable";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import { seenSeconds } from "../motion-measuring/seenSeconds";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import { playStated } from "../test/playStated";
 import type { IAskedPair } from "./IAskedPair";
@@ -19,6 +20,7 @@ import type { IPairFinding } from "./IPairFinding";
 import type { ISolidUnit } from "./ISolidUnit";
 import { boundLinks } from "./boundLinks";
 import { collectPairFindings } from "./collectPairFindings";
+import { findMeetings } from "./findMeetings";
 import { findPassages } from "./findPassages";
 import { findRigRules } from "./findRigRules";
 import { joinPairs } from "./joinPairs";
@@ -229,7 +231,27 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
         ],
         statements: [],
       });
-      const ctxUncovered: IMeasureContext = toContext(playedUncovered, null);
+      // Detect prepared queries as well as calls to the single-pose reader.
+      let shapeReads: number = 0;
+      const countShapes = (played: typeof playedUncovered): IMeasureContext => {
+        const context = toContext(played, null);
+        const bodies = context.staging.bodies.map((body) => {
+          const rig = body.rig.rig;
+          const links = rig.links.map((link) => ({
+            ...link,
+            solids: link.solids.map((solid) => solid.kind !== "box" ? solid : {
+              ...solid,
+              get halfExtents() {
+                ++shapeReads;
+                return solid.halfExtents;
+              },
+            }),
+          }));
+          return { ...body, rig: { ...body.rig, rig: { ...rig, links } } };
+        });
+        return { ...context, staging: { ...context.staging, bodies } };
+      };
+      const ctxUncovered = countShapes(playedUncovered);
 
       let boundCalls: number = 0;
       let narrowCalls: number = 0;
@@ -266,6 +288,7 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
         );
         assert.equal(boundCalls, 0, `N=${unitCount}: expected 0 boundLinks calls`);
         assert.equal(narrowCalls, 0, `N=${unitCount}: expected 0 narrowphase calls`);
+        assert.equal(shapeReads, 0);
         assert.deepEqual(collected.findings[0]!.outcome, {
           type: "untested",
           missing: "clearance",
@@ -292,8 +315,21 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
           ],
           statements: [passMeeting],
         });
-        const ctxPass: IMeasureContext = toContext(playedPass, null);
+        const ctxPass = countShapes(playedPass);
+        // A named passage reports its closest distance even without overlap. Compare
+        // with that measurement alone so any extra ordinary pair query is visible.
+        const passage = findPassages(ctxPass, findMeetings(ctxPass));
+        assert.equal(passage.length, 1);
+        // The boxes translate together, with centres 1 m apart and half widths 5 cm.
+        assert.equal(passage[0]!.least, 1 - 0.05 - 0.05);
+        // At most one overlap and one minimum query per required sample.
+        assert.ok(narrowCalls <= 2 * seenSeconds(ctxPass.motion.interval, []).length);
+        const passageCalls: number = narrowCalls;
+        const passageShapes: number = shapeReads;
         const collectedPass = collectPairFindings(ctxPass, false, []);
+        assert.deepEqual(collectedPass.passages, passage);
+        assert.equal(narrowCalls, 2 * passageCalls);
+        assert.equal(shapeReads, 2 * passageShapes);
         assert.equal(collectedPass.findings.length, 0);
         assert.equal(collectedPass.lawProbes, 0);
         assert.equal(boundCalls, 0);
@@ -305,6 +341,11 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
           ),
           false,
         );
+        assert.deepEqual(reportedPass.map(({ least }) => least), [
+          { value: passage[0]!.least, unit: "m" },
+        ]);
+        assert.equal(narrowCalls, 3 * passageCalls);
+        assert.equal(shapeReads, 3 * passageShapes);
       } finally {
         boundSpy.mockRestore();
         narrowSpy.mockRestore();

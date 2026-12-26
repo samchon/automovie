@@ -25,6 +25,9 @@ import { trackJumps } from "./trackJumps";
 import { varyLinks } from "./varyLinks";
 
 type IPlacedBody = Pick<ITravelBody, "rig" | "curves" | "first">;
+type IUnitTravel = AutoMovieKinematicsLinkTravel.ITravel & {
+  readonly byLink: readonly ITravelBody[];
+};
 type IReading = AutoMovieKinematicsLinkTravel.ITravel | AutoMovieKinematicsLinkTravel.IPlaces;
 
 /**
@@ -40,8 +43,12 @@ export function prepareTravel(
   need: "places" | undefined,
 ): IAutoMovieStagingResult<IReading, IReading>;
 export function prepareTravel(
+  props: AutoMovieKinematicsLinkTravel.IProps,
+  need: "units",
+): IAutoMovieStagingResult<IUnitTravel, IUnitTravel>;
+export function prepareTravel(
   { movement, bodies: named, interval: stated }: AutoMovieKinematicsLinkTravel.IProps,
-  need?: "places",
+  need?: "places" | "units",
 ): IAutoMovieStagingResult<IReading, IReading> {
   const errors: StagedFinding[] = [];
   const report: ReportFinding = (finding) => {
@@ -149,22 +156,24 @@ export function prepareTravel(
     ],
   );
   const place = preparePlacing(bodies);
-  return answerWith<AutoMovieKinematicsLinkTravel.ITravel>(
-    {
-      links: numberLinks(bodies, first),
-      first,
-      knots: rising(
-        start < end
-          ? [start, end, ...tracks.flatMap((track) => [...track.knots])]
-          : [start],
-      ),
-      jumps: rising(tracks.flatMap(trackJumps)),
-      place: (at, out) => place(at[0]!, start < end && at[0]! >= end ? "left" : "right", out),
-      vary: (from, to, out) => varyLinks(bodies, from[0]!, to[0]!, out),
-      bend: (from, to, out) => bendLinks(bodies, from, to, out),
-    },
-    errors,
-  );
+  const travel: AutoMovieKinematicsLinkTravel.ITravel = {
+    links: numberLinks(bodies, first),
+    first,
+    knots: rising(
+      start < end
+        ? [start, end, ...tracks.flatMap((track) => [...track.knots])]
+        : [start],
+    ),
+    jumps: rising(tracks.flatMap(trackJumps)),
+    place: (at, out) => place(at[0]!, start < end && at[0]! >= end ? "left" : "right", out),
+    vary: (from, to, out) => varyLinks(bodies, from[0]!, to[0]!, out),
+    bend: (from, to, out) => bendLinks(bodies, from, to, out),
+  };
+  if (need !== "units") return answerWith(travel, errors);
+  return answerWith<IUnitTravel>({
+    ...travel,
+    byLink: bodies.flatMap((body) => body.rig.links.map(() => body)),
+  }, errors);
 }
 
 const PRODUCER: string = "AutoMovieKinematicsLinkTravel.prepare";
