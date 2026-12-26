@@ -697,7 +697,8 @@ function readPreparedLoad(
 
 /**
  * Prove conservatively that `followContact` on `bearer` cannot emit any error or warning finding
- * over `interval`. When not proved, instant mode falls back to running `followContact`.
+ * over `interval`, but for a way that stays undecided, which one instant does not use. When not
+ * proved, instant mode falls back to running `followContact`.
  */
 function proveFollowFindingFree(
   source: IMovementSource,

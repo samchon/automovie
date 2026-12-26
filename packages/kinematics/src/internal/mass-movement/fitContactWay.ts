@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IMovementSource } from "./IMovementSource";
 import type { IRelationSide } from "./IRelationSide";
 import { changesDuring } from "./changesDuring";
@@ -31,7 +32,7 @@ import { refuseMass } from "./refuseMass";
  * derived strictly from the motion and declared staging tolerances: linear or cubic motions stay a
  * single piece, while curved segments subdivide until interior value, rate and unit-norm checks
  * hold within `tolerance.distance` and `tolerance.angle` (stopping at `tolerance.time` or
- * `MAX_DEPTH` halvings).
+ * `MAX_DEPTH` halvings, where a remainder above the stated tolerance is told once).
  *
  * The attitude is `q(t) q(from)*`, and the place is what that turn about the origin of the
  * world leaves over. So a corner at `x` goes to `attitude * x + place`.
@@ -114,7 +115,7 @@ export function fitContactWay(
     };
   };
 
-  const alignTo = (ref: readonly number[], sample: ISample): ISample => {
+  const alignTo = (ref: ArrayLike<number>, sample: ISample): ISample => {
     if (!turns) return sample;
     const dot: number =
       ref[3]! * sample.vals[3]! +
@@ -144,83 +145,59 @@ export function fitContactWay(
     };
   };
 
-  const fitsSample = (
+  /** How far a piece lies from a sample, the rates over the whole length of the piece. */
+  const measure = (
     piece: Float64Array,
     span: number,
     dt: number,
-    sample: ISample,
-  ): boolean => {
-    const dt2: number = dt * dt;
-    const dt3: number = dt2 * dt;
-    let posErrSq: number = 0;
-    let velErrSq: number = 0;
-    for (let row: number = 0; row < 3; ++row) {
+    raw: ISample,
+  ): IMiss => {
+    const value: Float64Array = new Float64Array(WIDTH);
+    const rate: Float64Array = new Float64Array(WIDTH);
+    for (let row: number = 0; row < WIDTH; ++row) {
       const o: number = 4 * row;
-      const c0: number = piece[o]!;
       const c1: number = piece[o + 1]!;
       const c2: number = piece[o + 2]!;
       const c3: number = piece[o + 3]!;
-      const dp: number = c0 + c1 * dt + c2 * dt2 + c3 * dt3 - sample.vals[row]!;
-      const dv: number = c1 + 2 * c2 * dt + 3 * c3 * dt2 - sample.rates[row]!;
-      posErrSq += dp * dp;
-      velErrSq += dv * dv;
+      value[row] = piece[o]! + dt * (c1 + dt * (c2 + dt * c3));
+      rate[row] = c1 + dt * (2 * c2 + dt * 3 * c3);
     }
-    if (posErrSq > distTol * distTol || span * span * velErrSq > distTol * distTol)
-      return false;
-    if (!turns) return true;
-    let q0: number = 0;
-    let q1: number = 0;
-    let q2: number = 0;
-    let q3: number = 0;
-    let dq0: number = 0;
-    let dq1: number = 0;
-    let dq2: number = 0;
-    let dq3: number = 0;
-    for (let row: number = 3; row < 7; ++row) {
-      const o: number = 4 * row;
-      const c0: number = piece[o]!;
-      const c1: number = piece[o + 1]!;
-      const c2: number = piece[o + 2]!;
-      const c3: number = piece[o + 3]!;
-      const v: number = c0 + c1 * dt + c2 * dt2 + c3 * dt3;
-      const dv: number = c1 + 2 * c2 * dt + 3 * c3 * dt2;
-      if (row === 3) {
-        q0 = v;
-        dq0 = dv;
-      } else if (row === 4) {
-        q1 = v;
-        dq1 = dv;
-      } else if (row === 5) {
-        q2 = v;
-        dq2 = dv;
-      } else {
-        q3 = v;
-        dq3 = dv;
+    const sample: ISample = alignTo(value, raw);
+    const far = (from: Float64Array, to: readonly number[], first: number, last: number): number => {
+      let sum: number = 0;
+      for (let row: number = first; row < last; ++row) {
+        const missed: number = from[row]! - to[row]!;
+        sum += missed * missed;
       }
-    }
-    const normSq: number = q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3;
-    if (Math.abs(normSq - 1) > normSqTol) return false;
-    const dot: number =
-      q0 * sample.vals[3]! +
-      q1 * sample.vals[4]! +
-      q2 * sample.vals[5]! +
-      q3 * sample.vals[6]!;
-    const sign: number = dot < 0 ? -1 : 1;
-    const qErrSq: number =
-      (q0 - sign * sample.vals[3]!) ** 2 +
-      (q1 - sign * sample.vals[4]!) ** 2 +
-      (q2 - sign * sample.vals[5]!) ** 2 +
-      (q3 - sign * sample.vals[6]!) ** 2;
-    const dqErrSq: number =
-      (dq0 - sign * sample.rates[3]!) ** 2 +
-      (dq1 - sign * sample.rates[4]!) ** 2 +
-      (dq2 - sign * sample.rates[5]!) ** 2 +
-      (dq3 - sign * sample.rates[6]!) ** 2;
-    return qErrSq <= angleTol * angleTol && span * span * dqErrSq <= angleTol * angleTol;
+      return Math.sqrt(sum);
+    };
+    let normSq: number = 0;
+    for (let row: number = 3; row < WIDTH; ++row)
+      normSq += value[row]! * value[row]!;
+    return {
+      place: far(value, sample.vals, 0, 3),
+      pace: span * far(rate, sample.rates, 0, 3),
+      turn: far(value, sample.vals, 3, WIDTH),
+      change: span * far(rate, sample.rates, 3, WIDTH),
+      unit: Math.abs(normSq - 1) <= normSqTol,
+    };
+  };
+  const fits = ({ place, pace, turn, change, unit }: IMiss): boolean =>
+    place <= distTol &&
+    pace <= distTol &&
+    (!turns || (unit && turn <= angleTol && change <= angleTol));
+  /** Whether what the middle tells of the whole piece leaves three parts of four to what it does not. */
+  const settles = ({ place, pace, turn, change }: IMiss): boolean => {
+    const below = (value: number, rate: number, most: number): boolean =>
+      value + SKEW * rate <= SEEN * most && STEEP * value + rate <= SEEN * most;
+    return (
+      below(place, pace, distTol) && (!turns || below(turn, change, angleTol))
+    );
   };
 
   const times: number[] = [interval.start];
   const rows: number[] = [];
+  const undecided: StagedFinding[] = [];
   let lastVals: readonly number[] = [0, 0, 0, 0, 0, 0, 1];
   const knots: readonly number[] = listMovementKnots(
     staging,
@@ -243,6 +220,7 @@ export function fitContactWay(
       t1: number,
       rawS1: ISample,
       depth: number,
+      half: ISample | null,
     ): IAutoMovieStagingResult<ISample> => {
       const s1: ISample = alignTo(s0.vals, rawS1);
       const span: number = t1 - t0;
@@ -258,33 +236,51 @@ export function fitContactWay(
           s1.rates[row]!,
         );
       const mid: number = t0 + span / 2;
-      const canHalve: boolean = mid > t0 && mid < t1;
-      if (!canHalve || span <= minSpan || depth >= MAX_DEPTH) {
+      const keep = (): IAutoMovieStagingResult<ISample> => {
         times.push(t1);
         rows.push(...piece);
         return { success: true, value: s1 };
-      }
-      const midRead: IAutoMovieStagingResult<ISample> = sampleAt(stretch, mid);
+      };
+      if (!(mid > t0 && mid < t1)) return keep();
+      const midRead: IAutoMovieStagingResult<ISample> = half
+        ? { success: true, value: half }
+        : sampleAt(stretch, mid);
       if (!midRead.success) return midRead;
-      let fits: boolean = fitsSample(piece, span, mid - t0, midRead.value);
-      if (fits && (depth === 0 || span > 2 * minSpan)) {
-        const q1Read: IAutoMovieStagingResult<ISample> = sampleAt(stretch, t0 + 0.25 * span);
-        if (!q1Read.success) return q1Read;
-        fits = fitsSample(piece, span, 0.25 * span, q1Read.value);
-        if (fits) {
-          const q3Read: IAutoMovieStagingResult<ISample> = sampleAt(stretch, t0 + 0.75 * span);
-          if (!q3Read.success) return q3Read;
-          fits = fitsSample(piece, span, 0.75 * span, q3Read.value);
+      const miss: IMiss = measure(piece, span, mid - t0, midRead.value);
+      if (span <= minSpan || depth >= MAX_DEPTH) {
+        if (
+          !undecided.length &&
+          (miss.place > tolerance.distance ||
+            (turns && miss.turn > AutoMovieGeometryMath.radians(tolerance.angle) / 2))
+        )
+          undecided.push({
+            ...refuseMass(
+              producer,
+              "undecided",
+              mid,
+              "A bearer of a contact that moves without a jump",
+              `The movement of what bears the bodies${body < 0 ? "" : ` on ${staging.bodies[body]!.id}`} could not be followed near ${mid} s. The nearest curve counts.`,
+              "Give the movement of what bears there more time.",
+            ).errors[0]!,
+            severity: "warning",
+          });
+        return keep();
+      }
+      // The quarters are the middles of the halves, so a split reads neither again.
+      const quarters: (ISample | null)[] = [null, null];
+      let isMet: boolean = fits(miss);
+      if (isMet && !settles(miss) && (depth === 0 || span > 2 * minSpan))
+        for (let quarter: number = 0; isMet && quarter < 2; ++quarter) {
+          const share: number = 0.25 + 0.5 * quarter;
+          const one: IAutoMovieStagingResult<ISample> = sampleAt(stretch, t0 + share * span);
+          if (!one.success) return one;
+          quarters[quarter] = one.value;
+          isMet = fits(measure(piece, span, share * span, one.value));
         }
-      }
-      if (fits) {
-        times.push(t1);
-        rows.push(...piece);
-        return { success: true, value: s1 };
-      }
-      const left: IAutoMovieStagingResult<ISample> = emit(t0, s0, mid, midRead.value, depth + 1);
+      if (isMet) return keep();
+      const left: IAutoMovieStagingResult<ISample> = emit(t0, s0, mid, midRead.value, depth + 1, quarters[0]!);
       if (!left.success) return left;
-      return emit(mid, left.value, t1, rawS1, depth + 1);
+      return emit(mid, left.value, t1, rawS1, depth + 1, quarters[1]!);
     };
 
     const done: IAutoMovieStagingResult<ISample> = emit(
@@ -293,6 +289,7 @@ export function fitContactWay(
       end,
       endRead.value,
       0,
+      null,
     );
     if (!done.success) return done;
     lastVals = done.value.vals;
@@ -316,8 +313,9 @@ export function fitContactWay(
   });
   const attitude: IAutoMovieStagedCurve = take("attitude", 4, 3);
   const place: IAutoMovieStagedCurve = take("place", 3, 0);
+  const beside = undecided.length === 0 ? {} : { warnings: undecided };
   if (!turns && !changesDuring(place, interval))
-    return { success: true, value: null };
+    return { success: true, value: null, ...beside };
   return {
     success: true,
     value: {
@@ -329,8 +327,39 @@ export function fitContactWay(
       place,
       attitude: turns && changesDuring(attitude, interval) ? attitude : null,
     },
+    ...beside,
   };
 }
+
+/** Misses of a piece at one second, metres and parts of a unit quaternion. */
+interface IMiss {
+  readonly place: number;
+
+  /** Miss of the velocity over the length of the piece. */
+  readonly pace: number;
+  readonly turn: number;
+
+  /** Miss of the rate of the attitude over the length of the piece. */
+  readonly change: number;
+
+  /** Whether the attitude is as long as a turn. */
+  readonly unit: boolean;
+}
+
+/**
+ * Greatest miss of the value that a miss of the rate at the middle adds.
+ *
+ * The quintic through values and rates at both ends and the middle leaves the cubic by
+ * `16 s^2 (1 - s)^2 (e + e' (s - 1/2))`, with the misses `e` of the value and `e'` of the rate over
+ * the whole length. This is the greatest of `16 s^2 (1 - s)^2 (s - 1/2)`.
+ */
+const SKEW: number = 0.1432;
+
+/** Greatest slope of `16 s^2 (1 - s)^2`, which is `16 / (3 sqrt 3)`. The slope of the other part is 1. */
+const STEEP: number = 3.0793;
+
+/** Share of a limit that the middle may use up before the quarters are looked at. */
+const SEEN: number = 0.25;
 
 /** Three numbers of the place and four of the attitude, against the second at which a contact was read. */
 const WIDTH: number = 7;

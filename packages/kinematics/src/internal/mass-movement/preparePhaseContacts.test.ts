@@ -863,6 +863,51 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
     );
   });
 
+  test("a way that stops above the tolerance is told once and still counts, and one that may be halved further tells nothing", (): void => {
+    const { staging, schedule } = relateBodies({
+      bodies: [
+        { rig: slab("floor", square(2), { id: "floor", friction: 0.6 }) },
+        { rig: slab("box", square(0.2), { id: "box", friction: 0.6 }) },
+      ],
+      relations: [{ id: "rot", a: SITE(0, 0), b: SITE(1, 0) }],
+      end: 1,
+    });
+    // Half a turn about a point 5 m off, in 8 pieces. An arc of 22.5 degrees leaves its cubic by
+    // 5 m * 0.3927^4 / 384 = 0.31 mm.
+    const knots: number[] = Array.from({ length: 9 }, (_, index) => index / 8);
+    const half: number = Math.PI / 2;
+    const turning = (body: number): IAutoMovieResolvedPieces =>
+      makeSegmentedCurves(
+        body,
+        knots,
+        () => [5, 0, 0],
+        () => [0, 0, 0],
+        (t) => [0, AutoMovieGeometryMath.sin(half * t), 0, AutoMovieGeometryMath.cos(half * t)],
+        (t) => [0, half * AutoMovieGeometryMath.cos(half * t), 0, -half * AutoMovieGeometryMath.sin(half * t)],
+      );
+    const read = (time: number) =>
+      AutoMovieKinematicsContactReading.read({
+        staging: {
+          ...staging,
+          staging: { ...staging.staging, tolerance: { distance: 1e-4, angle: 0.5, time } },
+        },
+        schedule,
+        pieces: [turning(0), turning(1)],
+        bodies: Int32Array.of(1),
+        phase: 0,
+      });
+
+    const stopped = read(1);
+    assert.equal(stopped.success, true);
+    assert.deepEqual(stopped.warnings?.map(({ kind }) => kind), ["undecided"]);
+    assert.equal(stopped.value[0]!.moves?.place?.times.length, 9);
+
+    const halved = read(1e-4);
+    assert.equal(halved.success, true);
+    assert.equal(halved.warnings, undefined);
+    assert.ok(halved.value[0]!.moves!.place!.times.length > 9);
+  });
+
   test("a contact whose level directions are held never slides while it drifts, and one that leaves them open or bounded does", (): void => {
     const floor = slab("floor", square(5), { id: "floor", friction: 0.61 });
     const foot = slab("foot", square(0.1), { id: "foot", friction: 0.61 });
