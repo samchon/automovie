@@ -39,6 +39,17 @@ export function resolveBodySet(
       solids: [],
     }),
   );
+  /** How many solids stand before those of each link, by body. */
+  const before: Map<number, readonly number[]> = new Map();
+  const firstOf = (own: number, { rig }: Reading.IRigLayout, link: number): number => {
+    let firsts: readonly number[] | undefined = before.get(own);
+    if (firsts === undefined) {
+      let sum: number = 0;
+      firsts = rig.links.map(({ solids }): number => (sum += solids.length) - solids.length);
+      before.set(own, firsts);
+    }
+    return firsts[link]!;
+  };
   only?.forEach(({ body: id, part }, index: number): void => {
     const own: number = named.indexOf(id);
     if (own < 0)
@@ -50,10 +61,7 @@ export function resolveBodySet(
     if (frame?.kind === "link")
       parts[own]!.links.push(layout.places[frame.index]!);
     else if (solid !== undefined)
-      parts[own]!.solids.push(layout.rig.links.slice(0, solid.link).reduce((
-        sum: number,
-        { solids },
-      ): number => sum + solids.length, solid.index));
+      parts[own]!.solids.push(firstOf(own, layout, solid.link) + solid.index);
     else Reading.refuseName(report, [...segments, "only", index, "part"], part, `a link or a solid of "${id}"`, [
       ...layout.rig.links.map((link): string => link.id), ...layout.names.solids.keys(),
     ]);

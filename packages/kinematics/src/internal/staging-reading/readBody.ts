@@ -10,7 +10,6 @@ import type { IReadingEntry } from "./IReadingEntry";
 import { bodyLayout } from "./bodyLayout";
 import { bodyReader } from "./bodyReader";
 import { findMoment } from "./findMoment";
-import { listNodes } from "./listNodes";
 import { readLayers } from "./readLayers";
 import { readStart } from "./readStart";
 import { restValues } from "./restValues";
@@ -19,13 +18,15 @@ import { restValues } from "./restValues";
  * Read when a body exists and how it begins. One that only a change begins which nobody has
  * taken stands at the end of the staging and has no start.
  *
- * @param statements The statements that were read, for the changes that begin and end bodies.
+ * @param changes The statements that were read and begin or end bodies.
+ * @param begins Ids of all bodies that a declared change begins, taken or not.
  */
 export function readBody(
   reading: IReading,
   body: IAutoMovieStagingBody,
   index: number,
-  statements: readonly IAutoMovieResolvedStatement[],
+  changes: readonly IAutoMovieResolvedStatement[],
+  begins: ReadonlySet<string>,
 ): IAutoMovieResolvedBody | null {
   const { report, rigs } = reading;
   const reader: IReadingEntry = bodyReader(reading, body, index);
@@ -42,7 +43,7 @@ export function readBody(
     ? null
     : readStart(reading, reader, index, start);
   let [begun, ended]: [boolean, boolean] = [false, false];
-  for (const { statement, frames, from: moment } of statements) {
+  for (const { statement, frames, from: moment } of changes) {
     if (statement.type !== "replace") continue;
     if (statement.ends.includes(id)) {
       if (ended) twice("ends");
@@ -66,11 +67,7 @@ export function readBody(
     begun === false &&
     start === undefined &&
     exists === undefined &&
-    listNodes(reading.staging.statements).some((
-    node,
-  ): boolean => node.type === "replace" && node.begins.some((
-    one,
-  ): boolean => one.body === id))
+    begins.has(id)
   )
     [from, to] = [1, 1];
   if (exists !== undefined && from === to && from >= 0)

@@ -18,7 +18,7 @@ export function placeInRoot(
   { link, transform }: IAutoMovieResolvedRig.IFixed,
 ): IAutoMovieRigidTransform {
   const answer: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = AutoMovieKinematicsTreeSweep.sweep(
-    { rig, pose: { body, root: Reading.IDENTITY, values, velocity: null, rates: null }, want: {} },
+    { rig, pose: { body, root: Reading.IDENTITY, values, velocity: null, rates: null }, want: { links: Int32Array.of(link) } },
   );
   if (!answer.success)
     throw new Error("The frames of an admitted rig need nothing that it may leave out.");

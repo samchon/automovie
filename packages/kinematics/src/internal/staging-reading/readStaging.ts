@@ -27,6 +27,7 @@ import { countPasses } from "./countPasses";
 import { createReading } from "./createReading";
 import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
+import { listNodes } from "./listNodes";
 import { listStagingRemedies } from "./listStagingRemedies";
 import { listStatements } from "./listStatements";
 import { readBody } from "./readBody";
@@ -77,6 +78,10 @@ function readText(
   goesOn: NonNullable<AutoMovieKinematicsStagingReading.IProps["goesOn"]>,
 ): IRead {
   const needed: Map<string, number> = new Map<string, number>();
+  const begins: ReadonlySet<string> = new Set(
+    listNodes(staging.statements).flatMap((node): readonly string[] =>
+      (node.type === "replace" ? node.begins.map(({ body }): string => body) : [])),
+  );
   for (;;) {
     const reading: IReading = createReading(
       "AutoMovieKinematicsStagingReading.read",
@@ -101,13 +106,17 @@ function readText(
     const statements: readonly IAutoMovieResolvedStatement[] = readEntries(
       reading,
     );
+    const changes: readonly IAutoMovieResolvedStatement[] = statements.filter(
+      ({ statement }): boolean => statement.type === "replace",
+    );
     const bodies: readonly IAutoMovieResolvedBody[] = staging.bodies.flatMap(
       (body, index: number): readonly IAutoMovieResolvedBody[] => {
         const read: IAutoMovieResolvedBody | null = readBody(
           reading,
           body,
           index,
-          statements,
+          changes,
+          begins,
         );
         return read === null ? [] : [read];
       },

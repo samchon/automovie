@@ -26,6 +26,11 @@ export function pairRigParts(
     coordinate: new Map(),
     end: new Map(),
   };
+  const images: { readonly [Space in keyof IRigPairs]: Set<string> } = {
+    frame: new Set(),
+    coordinate: new Set(),
+    end: new Set(),
+  };
   const spaces: readonly (keyof IRigPairs)[] = ["frame", "coordinate", "end"];
   parts.forEach(({ from, to, of }, index: number): void => {
     const place: Reading.ReadingPath = [...segments, "parts", index];
@@ -41,7 +46,7 @@ export function pairRigParts(
       if (lost !== null)
         Reading.refuseName(report, [...place, lost], lost === "from" ? from : to, `a part of the kind ${space}`, known[space].keys());
       else if (
-        pairs[space].has(from) || Array.from(pairs[space].values()).includes(to)
+        pairs[space].has(from) || images[space].has(to)
       )
         refuse("duplicate", place, pairs[space].has(from) ? from : to, "Each part once on each side", "An earlier pair names it on this side already.", "Remove one of both pairs.");
       else {
@@ -49,6 +54,7 @@ export function pairRigParts(
         if (own !== image)
           refuse("reference", place, to, `A part that is, as "${from}", ${own}`, `"${to}" is ${image}.`, "Pair equal parts.");
         pairs[space].set(from, to);
+        images[space].add(to);
       }
     }
   });
