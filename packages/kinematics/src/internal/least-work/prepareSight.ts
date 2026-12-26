@@ -91,7 +91,7 @@ export function prepareSight(
     const { rows, drift } = measured.value;
     if (drift === null) return "How fast the bodies move is not known.";
 
-    const { leftJacobian, turnOfVector } = AutoMovieGeometryRotationVectorOperations;
+    const { leftJacobianOfTurn, turnOfVector } = AutoMovieGeometryRotationVectorOperations;
     const [x, y, z] = [3, 4, 5].map(
       (row: number): number => rows[row]!.value * AutoMovieGeometryMath.radians(1),
     );
@@ -99,7 +99,7 @@ export function prepareSight(
     turnOfVector(x!, y!, z!, turn, 0);
     // The turning speed is what the change of the rotation vector says after its Jacobian.
     const speeds: Float64Array = new Float64Array(9);
-    leftJacobian(x!, y!, z!, speeds, 0);
+    leftJacobianOfTurn(x!, y!, z!, turn, 0, speeds, 0);
     const about = (axis: number): number =>
       speeds[3 * axis]! * drift[3]! + speeds[3 * axis + 1]! * drift[4]! + speeds[3 * axis + 2]! * drift[5]!;
     const vector = (of: (axis: number) => number): IAutoMovieVector3 => ({
