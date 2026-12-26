@@ -22,12 +22,14 @@ import { drawThroughMedium } from "../volumetric-lighting/drawThroughMedium";
  *
  * @param march Marches the scene's media over the linear light that is drawn;
  *   absent leaves the media out. A cartoon is marched as one opaque picture.
+ * @param listed The visible objects of the scene, where the caller lists them.
  */
 export function drawBeautyScene(
   renderer: Pick<THREE.WebGLRenderer, "render">,
   scene: THREE.Scene,
   camera: THREE.Camera,
-  march?: () => IFilmHaze | null,
+  march?: (shown?: readonly THREE.Object3D[]) => IFilmHaze | null,
+  listed?: readonly THREE.Object3D[],
 ): void {
   DIRECT_FAULTS.delete(camera);
   withSceneLightPatterns(scene, (): void => {
@@ -35,14 +37,14 @@ export function drawBeautyScene(
       SCENE_CARTOONS.get(scene);
     if (cartoon !== undefined && scene.overrideMaterial === null) {
       drawCartoonScene(renderer as THREE.WebGLRenderer, scene, camera, cartoon);
-      march?.();
+      march?.(listed);
       return;
     }
     if (cartoon === undefined)
       disposeCartoonStage(renderer as THREE.WebGLRenderer);
     // The meshes that an instance stands for and the instances themselves are
     // opaque, without spread light, so the later stages need no other list.
-    const shown: readonly THREE.Object3D[] = listShownObjects(scene);
+    const shown: readonly THREE.Object3D[] = listed ?? listShownObjects(scene);
     drawWithStrands(
       scene,
       (): void =>

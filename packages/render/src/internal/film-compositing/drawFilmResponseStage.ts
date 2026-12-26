@@ -3,6 +3,7 @@ import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderFilmResponseStage } from "../../scene/lighting/AutoMovieRenderFilmResponseStage";
+import { listShownObjects } from "../scene-assembly/listShownObjects";
 import type { IFilmHaze } from "../volumetric-lighting/IFilmHaze";
 import { applyFilmMediumPass } from "../volumetric-lighting/applyFilmMediumPass";
 import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
@@ -81,7 +82,8 @@ export function drawFilmResponseStage(
     : plain && !deep && target !== null && target.isXRRenderTarget !== true
       ? 1
       : 0;
-  const { masks: overlays, used }: IFilmOverlays = collectFilmOverlays(scene);
+  const shown: readonly THREE.Object3D[] = listShownObjects(scene);
+  const { masks: overlays, used }: IFilmOverlays = collectFilmOverlays(scene, shown);
   let failures: unknown[] | undefined;
   try {
     withFrozenSceneMatrices(scene, (): void => {
@@ -92,12 +94,18 @@ export function drawFilmResponseStage(
       renderer.autoClear = true;
       if (props.accumulated !== true) {
         renderer.setRenderTarget(targets.linear);
-        drawBeautyScene(renderer, scene, camera, (): IFilmHaze | null =>
-          applyFilmMediumPass(stage.medium, {
-            ...props,
-            linear: targets.linear,
-            index: 0,
-          }),
+        drawBeautyScene(
+          renderer,
+          scene,
+          camera,
+          (): IFilmHaze | null =>
+            applyFilmMediumPass(stage.medium, {
+              ...props,
+              linear: targets.linear,
+              index: 0,
+              shown,
+            }),
+          shown,
         );
       }
 

@@ -31,6 +31,8 @@ import { restoreFilmDestination } from "./restoreFilmDestination";
  *
  * A blended surface that writes no depth covers only a share of what lies behind it. Its
  * whole sheet would stand in the prepass as an opaque wall, so it is left out and hides nothing.
+ *
+ * @param shown The visible objects of the scene, where the caller lists them.
  */
 export function occludeFilmIndirectStage(
   stage: IFilmIndirectStage,
@@ -39,6 +41,7 @@ export function occludeFilmIndirectStage(
   camera: THREE.Camera,
   occlusion: IAutoMovieFilmShading.IOcclusion,
   props: IFilmOcclusionRaster,
+  shown?: readonly THREE.Object3D[],
 ): void {
   const targets: IFilmIndirectTargets = prepareFilmIndirectTargets(
     stage,
@@ -52,7 +55,7 @@ export function occludeFilmIndirectStage(
 
   // Display overlays state no scene light and are drawn after the response,
   // so they occlude nothing.
-  const { masks: overlays }: IFilmOverlays = collectFilmOverlays(scene);
+  const { masks: overlays }: IFilmOverlays = collectFilmOverlays(scene, shown);
   const swaps: IMaterialSwap[] = [];
   let prepared: boolean = false;
   try {

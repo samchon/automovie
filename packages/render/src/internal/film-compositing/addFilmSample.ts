@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { listShownObjects } from "../scene-assembly/listShownObjects";
 import type { IFilmOverlays } from "./IFilmOverlays";
 import type { IFilmSampleSum } from "./IFilmSampleSum";
 import type { IFilmSampleSumPrior } from "./IFilmSampleSumPrior";
@@ -41,7 +42,8 @@ export function addFilmSample(
     exposure: renderer.toneMappingExposure,
     autoClear: renderer.autoClear,
   };
-  const { masks: overlays }: IFilmOverlays = collectFilmOverlays(props.scene);
+  const shown: readonly THREE.Object3D[] = props.shown ?? listShownObjects(props.scene);
+  const { masks: overlays }: IFilmOverlays = collectFilmOverlays(props.scene, shown);
   const uniforms: Record<string, THREE.IUniform> = sum.material.uniforms;
   let failures: unknown[] | undefined;
   try {
@@ -50,7 +52,7 @@ export function addFilmSample(
     renderer.toneMappingExposure = 1;
     renderer.autoClear = true;
     renderer.setRenderTarget(linear);
-    drawBeautyScene(renderer, props.scene, props.camera, props.march);
+    drawBeautyScene(renderer, props.scene, props.camera, props.march, shown);
 
     // Sample k reads sum target k mod 2 and writes the other.
     const write: THREE.WebGLRenderTarget = sums[(props.index + 1) % 2];
