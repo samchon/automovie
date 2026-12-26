@@ -3,6 +3,7 @@ import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/i
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
+import { gone } from "../../../internal/statement/gone";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -199,7 +200,7 @@ function bumped(): IStagedCase {
     const feet: readonly string[] = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
     return {
       leaves: ["leftToePads", "rightToePads"].map((part) => ({ a: facing(held(sole(part), STAGE_START)), b: sole(part), hold: {} })),
-      lands: feet.map((part) => ({ a: facing(shifted(held(sole(part), STAGE_START), { x: 0, z: comes })), b: sole(part), hold: {} })),
+      lands: feet.map((part) => ({ a: gone(facing(held(sole(part), STAGE_START)), { z: comes }, stood), b: sole(part), hold: {} })),
       low: { ...UNSTATED, root: { frame: onPart(person), in: stood, place: { x: 0, y: -0.15, z: -0.02 }, facing: 0, spread: { distance: 0.04, angle: 8 } } }, turns: null,
       air: { ...UNSTATED, root: { frame: onPart(person), in: stood, facing: 0, spread: { distance: 0.1, angle: 10 } } },
     };

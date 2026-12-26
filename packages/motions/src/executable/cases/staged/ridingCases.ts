@@ -7,6 +7,7 @@ import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
+import { gone } from "../../../internal/statement/gone";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -178,7 +179,7 @@ function trotted(): IStagedCase {
   /** The two legs of a diagonal go together. */
   const leg = (id: string, phase: number): AutoMovieMotionPassage.ISteps.IEnd => ({
     id, phase, hangs: true, limb: null,
-    contacts: [{ a: facing(shifted(held(onPart("horse", id), STAGE_START), { x: 0, y: 0, z: (phase + 0.75) * stride })), b: onPart("horse", id), hold: HOOF, from: 0.5, to: 1, begin: { over: 0, clear: 0.05 }, end: { over: 0, clear: 0.05 } }],
+    contacts: [{ a: gone(facing(held(onPart("horse", id), STAGE_START)), { z: (phase + 0.75) * stride }, { type: "world" }), b: onPart("horse", id), hold: HOOF, from: 0.5, to: 1, begin: { over: 0, clear: 0.05 }, end: { over: 0, clear: 0.05 } }],
   });
   return companyCase("riding-horse-trot", {
     seconds, persons: [],
