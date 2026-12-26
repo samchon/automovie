@@ -15,10 +15,8 @@ import { followLed } from "./followLed";
 import { followRange } from "./followRange";
 import { followRing } from "./followRing";
 import { followSum } from "./followSum";
-import { followTable } from "./followTable";
 import { readKnot } from "./readKnot";
 import { statedStart } from "./statedStart";
-import { tableLine } from "./tableLine";
 
 /**
  * Let the coordinates that no base names follow those that lead them through the couplings
@@ -57,15 +55,6 @@ export function followCouplings(
   const follow = (
     coupling: IAutoMovieResolvedRig.ICoupling,
   ): IFollowed | null => {
-    if (coupling.type === "table" && !coupling.repeats) {
-      const { leader, follower, rows } = coupling;
-      if (known.has(follower) || !known.has(leader)) return null;
-      const curve: IAutoMovieStagedCurve | null = joints.coordinates[leader]!;
-      if (curve !== null)
-        return [[follower, foldCurve(followTable(curve, rows, near(follower)))]];
-      const { base, rise } = tableLine(rows, 2, 1, joints.still[leader]!);
-      return [[follower, Float64Array.of(base + rise * joints.still[leader]!)]];
-    }
     if (
       coupling.type === "sum" &&
       coupling.tables === undefined &&

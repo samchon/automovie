@@ -11,6 +11,7 @@ import type { IAddedLayer } from "../frame-adding/IAddedLayer";
 import { layAdded } from "../frame-adding/layAdded";
 import { endReleases } from "../joint-keeping/endReleases";
 import { holdLocks } from "../joint-keeping/holdLocks";
+import { keepLed } from "../joint-keeping/keepLed";
 import { keepLocks } from "../joint-keeping/keepLocks";
 import { keepRanges } from "../joint-keeping/keepRanges";
 import { layJoints } from "../loose-running/layJoints";
@@ -31,7 +32,7 @@ import { overlayAdded } from "./overlayAdded";
  * Put what is stated and what was solved together as it is played.
  *
  * The joints come first, because a held thing hangs on those of its holder, and what is locked stands
- * at the value to which all of this has led it. Then each
+ * at the value to which all of this has led it. What a coupling leads follows its leaders there. Then each
  * root gets its place and its own correction, and the places at a change of holder are made
  * one. Last comes what rolls, because it follows from the finished ways of both sides.
  *
@@ -113,7 +114,7 @@ export function playMovement(
       return stood.success
         ? endReleases(
             timed,
-            layJoints(standParted(staging, stood.value), movement.runs),
+            layJoints(standParted(staging, keepLed(timed, stood.value)), movement.runs),
             movement.runs,
             false,
           )

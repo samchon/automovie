@@ -12,6 +12,7 @@ import type { ICurveKnot } from "./ICurveKnot";
 import { cutSeconds } from "./cutSeconds";
 import { fitCurve } from "./fitCurve";
 import { foldCurve } from "./foldCurve";
+import { followTable } from "./followTable";
 import { readKnot } from "./readKnot";
 
 /**
@@ -19,7 +20,8 @@ import { readKnot } from "./readKnot";
  * to be written.
  *
  * Each value is that of the law and each rate that of the law along the way of the leaders.
- * Between them it is written within the tolerance.
+ * Between them it is written within the tolerance. A table of one round is a line between two of its
+ * rows, so it is written piece by piece.
  *
  * @param tolerance Greatest difference of two values of the coordinate that are one.
  * @param shortest Seconds below which nothing is halved any more.
@@ -41,6 +43,7 @@ export function followLed(
     curves.every((curve): boolean => curve === null)
   )
     return Float64Array.of(Room.followerOf(rig, coupling, follower, values)!.value);
+  if (coupling.type === "table" && !coupling.repeats) return foldCurve(followTable(curves[0]!, coupling.rows, tolerance));
   const step: Float64Array = new Float64Array(still.length);
   const written: IAutoMovieStagedCurve | string = fitCurve("scalar", (
     second: number,
