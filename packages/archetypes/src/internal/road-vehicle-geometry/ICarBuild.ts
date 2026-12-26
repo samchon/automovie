@@ -111,8 +111,9 @@ export interface ICarBuild {
 
   /** A side door's leaf, flush with the body's side, its glass, and its outside handle's rod. */
   door: {
-    /** The leaf's thickness, a sliding one's too. */
+    /** The leaf's thickness, and its outer sheet's, which closes over the shut line. */
     panel: number;
+    skin: number;
     glass: number;
 
     /** The glass inside the leaf's edges. */
@@ -120,6 +121,9 @@ export interface ICarBuild {
 
     /** The shut line behind the leaf, to the edge of its opening. */
     gap: number;
+
+    /** The leaf inside its outer sheet ends this far ahead of it, so that it swings out past the opening. */
+    rebate: number;
 
     /** The handle's radius. */
     rod: number;
@@ -131,8 +135,8 @@ export interface ICarBuild {
   /** An outside handle's drop below the belt, its place ahead of the door's edge and its length. */
   handle: ICarRecipeHandle;
 
-  /** A van's sliding leaf off the body's side, and the returns of its opening. */
-  sliding: { stand: number; trim: number };
+  /** A van's sliding leaf, how far it stands off the body's side, and the returns of its opening. */
+  sliding: { panel: number; stand: number; trim: number };
 
   /** A van's rear door handles: their mounts' width and depth, and the rod off the leaf. */
   cargoHandle: { mount: number; depth: number; standoff: number };

@@ -141,6 +141,52 @@ describe("a car", (): void => {
       for (const [name, figure] of Object.entries(figures)) near(measured[name]!(), figure, name);
     });
 
+  /** A built car's left side doors: its reader and the parts of one door. */
+  const doorsOf = (car: IAutoMovieModelPublication) => {
+    const reader = requireArchetypeFixture(compiler.model.prepare(car, {
+      tables: ["extent", "gap", "crossings"], sites: [],
+    }));
+    const drawn = new Set(car.model.parts.map(({ id, name }) => name ?? id));
+    const jointOf = (name: "driver" | "rear-left") => name === "driver" ? "driverDoor" : "rearLeftDoor";
+    const sheetsOf = (name: string): string[] => [`door-${name}`, `door-frame-${name}`, `door-skin-${name}`];
+    const gap = (state: Readonly<Record<string, number[]>>, from: string[], to: string[]): number => {
+      const result = reader.read({ type: "gap", state, from, to });
+      assert.ok(result.success, `${from.join(", ")} to ${to.join(", ")}: ${explainArchetypeFaults(result)}`);
+      return result.value.metres;
+    };
+    return {
+      reader, drawn, jointOf, sheetsOf, gap,
+      /** The clearance between a leaf open by some degrees and the body behind it. */
+      behind: (name: "driver" | "rear-left", angle: number): number => gap(
+        { [jointOf(name)]: [angle] },
+        sheetsOf(name),
+        (name === "driver" ? sheetsOf("rear-left") : ["boot-left", "bed-left", "cab-back"])
+          .concat("side-driver", "bulkhead").filter((id) => drawn.has(id)),
+      ),
+      /**
+       * What a finger 20 mm thick meets on its way in under the rod and over it, 0.5 mm off, at three places
+       * along the grip: crossings of skin, frame, handle and leaf. Then the room behind the rod.
+       */
+      finger: (name: "driver" | "rear-left") => {
+        const { frame: { translation: rod }, length } = siteOf(car, `${jointOf(name)}Grip`);
+        const handle = `door-handle-${name}`;
+        const count = (part: string, y: number, z: number): number => {
+          const line = (across: number) => ({ at: { x: rod.x + across, y: rod.y + y, z: rod.z + z } });
+          return requireArchetypeFixture(reader.read({
+            type: "crossings", state: {}, parts: [part], from: line(0.05), to: line(-0.08),
+          })).count;
+        };
+        return {
+          met: [-0.0305, -0.0105, 0.0105, 0.0305].flatMap((y) => [-0.45, 0, 0.45].map((share) =>
+            [`door-skin-${name}`, `door-frame-${name}`, handle, `door-${name}`]
+              .map((part) => count(part, y, share * length!)))),
+          room: gap({}, [handle], [`door-${name}`]),
+        };
+      },
+    };
+  };
+  const SWING = [0, 1, 2, 5, 10, 12, 18, 25] as const;
+
   for (const [kind, names] of [
     ["sedan", ["driver", "rear-left"]],
     ["hatchback", ["driver", "rear-left"]],
@@ -149,63 +195,67 @@ describe("a car", (): void => {
   ] as const)
     test(`the flush side doors of a ${kind} swing free of the body before them, and their pockets are shut behind`, (): void => {
       const car = build({ kind, drive: "left" });
-      const reader = requireArchetypeFixture(compiler.model.prepare(car, {
-        tables: ["extent", "gap", "crossings"], sites: [],
-      }));
-      const drawn = new Set(car.model.parts.map(({ id, name: part }) => part ?? id));
+      const { reader, drawn, jointOf, sheetsOf, gap, behind, finger } = doorsOf(car);
       const pillars = ["pillar-front-left", "pillar-mid-driver", "pillar-rear-left"].filter((id) => drawn.has(id));
-      /** The least clearance of a door's parts once it is open by some degrees. */
-      const gap = (state: Readonly<Record<string, number[]>>, from: string[], to: string[]): number => {
-        const result = reader.read({ type: "gap", state, from, to });
-        assert.ok(result.success, `${from.join(", ")} to ${to.join(", ")}: ${explainArchetypeFaults(result)}`);
-        return result.value.metres;
-      };
       for (const name of names) {
-        const joint: string = name === "driver" ? "driverDoor" : "rearLeftDoor";
-        const [leaf, skin, handle, glass] = [`door-${name}`, `door-skin-${name}`, `door-handle-${name}`, `window-${name}`];
+        const joint: string = jointOf(name);
+        const glass = `window-${name}`;
         // What ends at the hinge ahead of the leaf: the wing, or the shut front door.
-        const ahead = archetypeExtent(reader, "z", name === "driver" ? ["wing-front-left"] : ["door-driver", "door-skin-driver"]).low;
+        const ahead = archetypeExtent(reader, "z", name === "driver" ? ["wing-front-left"] : sheetsOf("driver")).low;
         for (const share of [0, 0.25, 0.5, 0.75, 1]) {
           const state = { [joint]: [share * siteOf(car, joint).travel!] };
-          const front: number = archetypeExtent(reader, "z", [leaf, skin, handle], state).high;
+          const front: number = archetypeExtent(reader, "z", [...sheetsOf(name), `door-handle-${name}`], state).high;
           assert.ok(front <= ahead + 1e-9, `${name} at ${share}: ${front} goes past ${ahead}`);
           const metres: number = gap(state, [glass], pillars);
           assert.ok(metres >= 0.002, `${name} at ${share}: the glass is ${metres} off the pillars`);
         }
-        // Behind the leaf lies a shut line of 5 mm. The inner corner of a leaf 40 mm thick swings past its
-        // edge by 0.04^2 / 2L, the most where the leaf is shortest: 0.2 m from the hinge to the foot of the
-        // hatchback's cut. There it is 4 mm along the car and 2.8 mm across an edge that leans by 45 degrees.
-        const behind = (name === "driver" ? ["door-rear-left", "door-skin-rear-left"] : ["boot-left", "bed-left", "cab-back"])
-          .concat("side-driver", "bulkhead").filter((id) => drawn.has(id));
-        for (const angle of [0, 1, 2, 5, 10, 12]) {
-          const metres: number = gap({ [joint]: [angle] }, [leaf, skin], behind);
-          assert.ok(metres >= 0.002, `${name} at ${angle} degrees: ${metres} off ${behind.join(", ")}`);
+        // Behind the leaf lies a shut line of 5 mm. A corner that lies deeper than the outer edge swings on a
+        // longer radius. The shortest leaf ends 0.2 m from its hinge, at the foot of the hatchback's cut: its
+        // skin, 20 mm thick, goes 1 mm past the edge there. The sheets behind it, down to 60 mm, end 10 mm
+        // earlier and stay inside: the root of 0.19^2 + 0.06^2 is 0.1993.
+        for (const angle of SWING) {
+          const metres: number = behind(name, angle);
+          assert.ok(metres >= 0.003, `${name} at ${angle} degrees: ${metres} off the body behind`);
         }
-        // The lowered glass stays inside the bottom of the pocket, the depth of the skin.
-        const pocket: number = archetypeExtent(reader, "x", [skin]).low;
+        // The lowered glass stays inside the bottom of the pocket, the depth of the frame.
+        const pocket: number = archetypeExtent(reader, "x", [`door-frame-${name}`]).low;
         assert.ok(archetypeExtent(reader, "x", [glass]).high <= pocket - 0.002, `${name} glass`);
-        // In through the pocket's room under the rod: past the skin and through both faces of the leaf.
-        const rod = siteOf(car, `${joint}Grip`).frame.translation;
-        const under = (across: number) => ({ at: { x: rod.x + across, y: rod.y - 0.02, z: rod.z } });
-        const count = (part: string): number =>
-          requireArchetypeFixture(reader.read({
-            type: "crossings", state: {}, parts: [part], from: under(0.05), to: under(-0.05),
-          })).count;
-        assert.deepEqual([count(skin), count(handle), count(leaf)], [0, 0, 2], name);
+        // A finger meets nothing but the two faces of the leaf that shuts the pocket.
+        const { met, room } = finger(name);
+        assert.deepEqual(met, met.map(() => [0, 0, 0, 2]), name);
+        assert.ok(room >= 0.025 - 1e-9, `${name}: ${room} behind the rod`);
       }
     });
 
+  test("runs a leaf without a rebate into the body, and shows a shallow pocket that holds no finger", (): void => {
+    // The contrast to the stock doors. A square corner 60 mm deep swings 8.8 mm past an edge 0.2 m from the
+    // hinge, over a shut line of 5 mm. A pocket 44 mm high leaves 12 mm on each side of a rod of 20 mm.
+    const { door } = AutoMovieArchetypeCar.BUILD;
+    const { behind, finger } = doorsOf(requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
+      ...CAR_INPUTS.hatchback, kind: "hatchback", drive: "left",
+      build: { door: { ...door, rebate: 0, pocket: { depth: 0.025, height: 0.044 } } },
+    }, 7))));
+    assert.ok(SWING.some((angle) => behind("rear-left", angle) < 0.003));
+    const { met, room } = finger("rear-left");
+    assert.deepEqual(met.map(([skin]) => skin), [2, 2, 2, 0, 0, 0, 0, 0, 0, 2, 2, 2]);
+    assert.ok(room < 0.025, `${room} behind the rod`);
+  });
+
   test("reports a rear door whose edge over the wheel cuts into its handle's pocket", (): void => {
-    // The edge leans by 45 degrees round an arch of 0.3926 m with its lip. The pocket's lower rear corner
-    // lies 15 mm outside it under the stock belt of 0.921 m, so a belt 41 mm lower puts it inside.
-    const car = AutoMovieArchetypeCar.create({
-      ...CAR_INPUTS.hatchback, kind: "hatchback", model: "civicSport", beltHeight: 0.88,
+    // The edge leans by 45 degrees, 0.3976 m from the arch's middle at the outer sheet and 0.4076 m at the
+    // frame. Under the stock belt of 0.921 m the pocket's lower rear corner lies at 0.4217 m. A belt 10 mm
+    // lower takes 7.1 mm from that and still leaves metal, one 41 mm lower takes 29 mm and leaves none.
+    const under = (beltHeight: number) => AutoMovieArchetypeCar.create({
+      ...CAR_INPUTS.hatchback, kind: "hatchback", model: "civicSport", beltHeight,
     }, 7);
+    requireArchetypeFixture(compiler.model.compile(under(0.911)));
+    const car = under(0.88);
     const faults = requireDrawnFaults(compiler.model.compile(car));
     assert.deepEqual(faults.map(({ segments: [, index, ...field] }) => {
       const part = car.parts[Number(index)]!;
       return ["id" in part && part.id, ...field];
-    }), [["door-skin-rear-left", "shape", "holes"], ["door-skin-rear-right", "shape", "holes"]]);
+    }), ["left", "right"].flatMap((side) => ["skin", "frame"].map((sheet) =>
+      [`door-${sheet}-rear-${side}`, "shape", "holes"])));
   });
 
   test("lets no caller's change to a part list reach another pose", (): void => {

@@ -43,13 +43,13 @@ describe("AutoMovieArchetypeCar seat geometry", () => {
   test("builds what its author states over the common build", () => {
     const car = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
       ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla",
-      build: { door: { ...AutoMovieArchetypeCar.BUILD.door, panel: 0.05 } },
+      build: { door: { ...AutoMovieArchetypeCar.BUILD.door, panel: 0.07 } },
     }, 3)));
     const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["extent"], sites: [] }));
     const door = requireArchetypeFixture(reader.read({
-      type: "extent", parts: ["door-driver", "door-skin-driver"], state: {}, along: { x: 1, y: 0, z: 0 },
+      type: "extent", parts: ["door-driver", "door-frame-driver", "door-skin-driver"], state: {}, along: { x: 1, y: 0, z: 0 },
     }));
-    assert.ok(Math.abs(door.max - door.min - 0.05) <= 1e-9);
+    assert.ok(Math.abs(door.max - door.min - 0.07) <= 1e-9);
   });
 
   test("paints each part in its author's color", () => {

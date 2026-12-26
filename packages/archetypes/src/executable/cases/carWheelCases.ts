@@ -25,14 +25,23 @@ const BODY = [
   "wing-front-left",
   "wing-front-right",
   "door-driver",
+  "door-frame-driver",
   "door-skin-driver",
   "door-passenger",
+  "door-frame-passenger",
   "door-skin-passenger",
   ...WHEELS.flatMap((wheel) => [`wheelhouse-${wheel}`, `wheelhouse-wall-${wheel}`]),
 ] as const;
 
 /** The doors of a second row. */
-const REAR_DOORS = ["door-rear-left", "door-skin-rear-left", "door-rear-right", "door-skin-rear-right"] as const;
+const REAR_DOORS = [
+  "door-rear-left",
+  "door-frame-rear-left",
+  "door-skin-rear-left",
+  "door-rear-right",
+  "door-frame-rear-right",
+  "door-skin-rear-right",
+] as const;
 
 /** What stands behind the cabin of each class. */
 const REAR: Readonly<Record<AutoMovieArchetypeCar.Kind, readonly string[]>> = {

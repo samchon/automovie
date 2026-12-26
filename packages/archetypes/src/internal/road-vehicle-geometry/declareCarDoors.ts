@@ -100,9 +100,9 @@ function hinged(
 ): ICarGroup {
   const { half, floor, belt, top } = l;
   const { windowHeight } = l.d;
-  const { panel, pocket } = l.build.door;
-  // The leaf is an outer sheet, whose hole is the handle's pocket, on an inner one that
-  // closes it and has the glass in its middle.
+  const { panel, pocket, gap, rebate } = l.build.door;
+  // The leaf is an outer sheet and a frame, whose hole is the handle's pocket, on an inner
+  // sheet that closes it and has the glass in its middle.
   const core = panel - pocket.depth;
   const x = scaled(sign, difference(half, panel - core / 2));
   const inside = scaled(sign, difference(half, l.build.pillar.inset));
@@ -110,6 +110,7 @@ function hinged(
   const across = { x: 0, y: 0, z: sign };
   const leaf: string = `door-${name}`;
   const skin: string = `door-skin-${name}`;
+  const frame: string = `door-frame-${name}`;
   const handle: string = `door-handle-${name}`;
   const glass: string = `window-${name}`;
   // The leaf's height above the floor.
@@ -129,7 +130,7 @@ function hinged(
       ? [
           {
             id: leaf,
-            size: [core, height, span] as const,
+            size: [core, height, difference(span, rebate)] as const,
             on: shiftCarAnchor(hinge, { x }),
             by: { y: "min", z: "max" } as const,
             ...l.looks.door,
@@ -154,11 +155,11 @@ function hinged(
             type: "convex",
             points: [-0.5, 0.5].flatMap((share) => {
               const face = sum(x, share * core);
-              const { foot, head } = cutCarRearDoor(l, face, l.build.door.gap);
+              const { foot, head } = cutCarRearDoor(l, face, gap + rebate);
               return [
                 shiftCarAnchor(hinge, { x: face }),
                 shiftCarAnchor(hinge, { x: face, y: height }),
-                shiftCarAnchor(end, { x: face, y: height }),
+                shiftCarAnchor(end, { x: face, y: height, z: rebate }),
                 head,
                 foot,
               ];
@@ -167,31 +168,37 @@ function hinged(
           ...l.looks.door,
         },
       ];
-  const over = cutCarRearDoor(l, 0, l.build.door.gap);
-  const cover = declareCarPanel({
-    id: skin,
-    sign,
-    inside: difference(half, pocket.depth),
-    thickness: pocket.depth,
-    outer: [
-      hinge,
-      shiftCarAnchor(hinge, { y: height }),
-      shiftCarAnchor(end, { y: height }),
-      ...(square ? [end] : [over.head, over.foot]),
-    ],
-    holes: [
-      (
-        [
-          [ends.aft, -0.5],
-          [ends.fore, -0.5],
-          [ends.fore, 0.5],
-          [ends.aft, 0.5],
-        ] as const
-      ).map(([z, share]) =>
-        shiftCarAnchor(end, { y: sum(grip.y, share * pocket.height), z }),
-      ),
-    ],
-    ...l.looks.door,
+  // The outer sheet and the frame behind it, whose rear edge stands ahead of the sheet's.
+  const covers = [
+    { id: skin, from: l.build.door.skin, to: 0, ahead: 0 },
+    { id: frame, from: pocket.depth, to: l.build.door.skin, ahead: rebate },
+  ].map(({ id, from, to, ahead }) => {
+    const { foot, head } = cutCarRearDoor(l, 0, gap + ahead);
+    return declareCarPanel({
+      id,
+      sign,
+      inside: difference(half, from),
+      thickness: from - to,
+      outer: [
+        hinge,
+        shiftCarAnchor(hinge, { y: height }),
+        shiftCarAnchor(end, { y: height, z: ahead }),
+        ...(square ? [shiftCarAnchor(end, { z: ahead })] : [head, foot]),
+      ],
+      holes: [
+        (
+          [
+            [ends.aft, -0.5],
+            [ends.fore, -0.5],
+            [ends.fore, 0.5],
+            [ends.aft, 0.5],
+          ] as const
+        ).map(([z, share]) =>
+          shiftCarAnchor(end, { y: sum(grip.y, share * pocket.height), z }),
+        ),
+      ],
+      ...l.looks.door,
+    });
   });
   // The middle pillar stands between the doors of two rows.
   const pillar: boolean =
@@ -210,7 +217,7 @@ function hinged(
     parts: [
       ...parts,
       ...cut,
-      cover.part,
+      ...covers.map(({ part }) => part),
       ...fittings.flatMap((fitting) => fitting.parts),
       ...declareBars<CarDimension>([
         {
@@ -239,7 +246,7 @@ function hinged(
     fits: fittings.flatMap((fitting) => fitting.fits ?? []),
     connections: [
       ...connections,
-      cover.connection,
+      ...covers.map(({ connection }) => connection),
       ...fittings.flatMap((fitting) => fitting.connections),
     ],
     joints: [
@@ -254,6 +261,7 @@ function hinged(
         },
         carries: [
           leaf,
+          frame,
           skin,
           handle,
           ...fittings.flatMap((fitting) => fitting.fixed),
@@ -290,6 +298,8 @@ function hinged(
         at: {
           part: leaf,
           align: { x: "center", y: "min", z: "center" },
+          // The middle of the outer sheet, which goes further back than the leaf inside it.
+          offset: { z: -0.5 * rebate },
           ...lie,
         },
         width: span,
@@ -344,12 +354,12 @@ function sliding(l: ICarLayout): ICarGroup {
   const width: Bind<number> = l.d.sideDoorWidth;
   const height: Bind<number> = l.d.sideDoorHeight;
   // Thin returns reach the leaf's inner plane.
-  const { trim } = l.build.sliding;
+  const { panel, stand, trim } = l.build.sliding;
   const side = scaled(kerb, half);
   // A return at the opening's front edge, or at its rear edge `width` behind.
   const jamb = (id: string, edge: "min" | "max", z: Bind<number>) => ({
     id,
-    size: [l.build.sliding.stand, height, trim] as const,
+    size: [stand, height, trim] as const,
     on: shiftCarAnchor(at.cab, { x: side, z }),
     by: { x: inner, y: "min", z: edge } as const,
     ...l.looks.door,
@@ -360,7 +370,7 @@ function sliding(l: ICarLayout): ICarGroup {
       jamb("sliding-jamb-rear", "max", scaled(-1, width)),
       {
         id: "sliding-sill",
-        size: [l.build.sliding.stand, l.build.door.panel, width],
+        size: [stand, panel, width],
         on: shiftCarAnchor(at.cab, { x: side }),
         by: { x: inner, y: "max", z: "max" },
         ...l.looks.door,
@@ -378,18 +388,14 @@ function sliding(l: ICarLayout): ICarGroup {
       },
       {
         id: "sliding-track",
-        size: [
-          l.build.sliding.stand + l.build.door.panel,
-          l.build.door.panel,
-          scaled(2, width),
-        ],
+        size: [stand + panel, panel, scaled(2, width)],
         on: { part: "sliding-header", align: { x: outer, y: "min", z: "max" } },
         by: { x: inner, y: "min", z: "max" },
         ...l.looks.door,
       },
       {
         id: "door-sliding",
-        size: [l.build.door.panel, height, width],
+        size: [panel, height, width],
         on: { part: "sliding-sill", align: { x: outer, y: "max", z: "max" } },
         by: { x: inner, y: "min", z: "max" },
         ...l.looks.door,
