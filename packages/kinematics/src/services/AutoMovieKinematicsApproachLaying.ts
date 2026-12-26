@@ -111,6 +111,17 @@ export namespace AutoMovieKinematicsApproachLaying {
     readonly share: number | null;
 
     /**
+     * The least share at which the target may be met where the speed decides it, for a
+     * movement whose room behind the target is known. The whole speed up to that of this
+     * share then comes from one step, and behind the target it runs out by itself. Absent, a target is
+     * met with a third of the step behind it, and a second movement gives what is missing of the speed.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
+    readonly least?: number;
+
+    /**
      * Seconds in which it comes to rest when it still moves at the target, or `null`
      * when it runs out by its own step. Only at the last target, such as a touch that
      * leaves a coordinate little room behind it. Its acceleration then jumps there. One

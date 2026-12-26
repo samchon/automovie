@@ -2,6 +2,7 @@ import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import { FINEST } from "./FINEST";
 import type { IUnitStep } from "./IUnitStep";
+import { LEAST_DONE } from "./LEAST_DONE";
 import { solveBracket } from "./solveBracket";
 
 /**
@@ -25,13 +26,3 @@ export function completeStep(
   );
   return { peak, times, coefficients, low };
 }
-
-/**
- * Part of a step that is done at least when its target is met with speed.
- *
- * A choice, no measurement. With less the movement runs on far behind the target: 3.1
- * times its way when 0.32 are done, 6.1 times at a share of 0.3. A higher speed is given
- * by the second term, and up to 2.9 times the mean speed a coordinate then goes back by
- * at most 1.3 hundredths of its way. It is a share, so it holds for every size.
- */
-const LEAST_DONE = 0.32;

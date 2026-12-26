@@ -8,6 +8,7 @@ import { bowTurn } from "./bowTurn";
 import { earlyLead } from "./earlyLead";
 import { meetTurn } from "./meetTurn";
 import { passThrough } from "./passThrough";
+import { placeEarlyStep } from "./placeEarlyStep";
 import { placeRate } from "./placeRate";
 import { placeRunOut } from "./placeRunOut";
 import { placeStep } from "./placeStep";
@@ -175,6 +176,7 @@ export function layTrack(
           round === 0
             ? asked[k]!.map((rate) => rate * seconds)
             : sizes[k]!.map((size, c) => size * stepProduct(step, shares[k]!) + (extra[k]?.[c] ?? 0)),
+          time.least,
         );
       if (next && leads[k]! > 0)
         begins[k +
@@ -185,12 +187,13 @@ export function layTrack(
     // One unknown for each size and one for each rate, in the order of the targets.
     const one: Float64Array = Float64Array.of(1);
     const columns = every.flatMap((k) => {
-      const { step, second } = targets[k]!;
+      const { step, second, time } = targets[k]!;
+      const place: typeof placeStep = time.least !== undefined && shares[k]! < step.low ? placeEarlyStep : placeStep;
       const move = {
         k,
         rate: false,
         parts: [
-          placeStep(step, begins[k]!, second - begins[k]!, shares[k]!, one),
+          place(step, begins[k]!, second - begins[k]!, shares[k]!, one),
         ],
       };
       return asked[k]

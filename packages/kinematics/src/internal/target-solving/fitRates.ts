@@ -215,7 +215,10 @@ export function fitRates(
       plan.stands ||
       plan.paced !== null
     ) {
-      later.push(plan);
+      // The way takes the step that has given the bound of its speed.
+      later.push(!hasStatedSpeed || one?.least === undefined || meet === undefined
+        ? plan
+        : { ...plan, meets: plan.meets.map((other) => (other === meet ? { ...meet, time: { ...meet.time, least: one.least! } } : other)) });
       continue;
     }
     const way: number = lengthOfWay(one);

@@ -96,6 +96,7 @@ export function listArrivals(
     }
     const whole: number = to.values[freedom]! - from.values[freedom]!;
     let most: number | null = null;
+    let least: number | null = null;
     const value: number = knot.pose.bodies.find(
       (one) => one.body === body,
     )!.values[freedom]!;
@@ -128,8 +129,9 @@ export function listArrivals(
             });
       if (!step.success) return step;
       most = (step.value.product * Math.abs(way)) / seconds;
+      if (pace === null && time.share === null) least = step.value.share;
     }
-    arrivals.push({ body, freedom, way: Float64Array.of(whole), seconds, most, paced: leaves });
+    arrivals.push({ body, freedom, way: Float64Array.of(whole), seconds, most, paced: leaves, ...(least === null ? {} : { least }) });
   }
   return { success: true, value: arrivals };
 }

@@ -12,6 +12,7 @@ import { describe, test } from "vitest";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { AutoMovieKinematicsApproachLaying } from "./AutoMovieKinematicsApproachLaying";
+import { AutoMovieKinematicsEasedStep } from "./AutoMovieKinematicsEasedStep";
 
 describe("The way to a target", (): void => {
   const pose = (value: number, rate: number | null): IAutoMovieResolvedPose => ({
@@ -124,11 +125,28 @@ describe("The way to a target", (): void => {
     assert.ok(Math.abs(read(pieces, 2.5, 0) - 5) < 1e-6);
   });
 
+  // A step is a cube of the time at first and grows slower later, so after a third of the time it has done at least 1/27 of its way.
+  test.each([
+    { name: "a hinge", way: 30, seconds: 2, product: 2.613 }, { name: "a slide back", way: -0.3, seconds: 0.15, product: 2.9 },
+  ])("$name whose room is known gains its speed at the target by one step from its begin on", ({ way, seconds, product }): void => {
+    const least: number = acceptStaged(AutoMovieKinematicsEasedStep.shape({ peak: 0.5, meets: { type: "product", product: 2.95 } })).share;
+    const speed: number = (product * way) / seconds;
+    const pieces = acceptStaged(lay([{ second: 1 + seconds, pose: pose(-20 + way, speed), time: { begin: 1, peak: 0.5, share: null, least, stop: null } }]));
+    /** What it has done of its way at a share of the time to its target. */
+    const done = (share: number): number => (read(pieces, 1 + share * seconds, 0) + 20) / way;
+    assert.ok(done(1 / 3) >= 1 / 27, `${done(1 / 3)} of the way after a third of the time`);
+    for (let index = 1; index <= 100; index += 1) assert.ok(done(index / 100) >= done((index - 1) / 100), `it never goes back at ${index}`);
+    assert.ok(Math.abs(done(1) - 1) <= 1e-9 && Math.abs(read(pieces, 1 + seconds, 1) / speed - 1) <= 1e-6);
+    // Behind the target it goes as far as a step that has done 0.32 there, and rests.
+    assert.ok(Math.abs(done(100) - 1 / 0.32) <= 1e-6 && read(pieces, 1 + 100 * seconds, 1) === 0, `${done(100)}`);
+    assert.deepEqual(pieces.beyond, []);
+  });
+
   // Rest to rest over a way s in T seconds needs an acceleration of 4 s / T^2 at least. With a greatest speed v
-  // the ramps last T - s / v together, so it needs v / ((T - s / v) / 2).
+  // the way is v times the seconds without one ramp, so each of both ramps lasts T - s / v and it needs v / (T - s / v).
   test.each([
     { name: "a hinge of a leg", from: -20, way: 49.09, seconds: 0.2, speed: 700, acceleration: 7200, needs: 4909, greatest: 490.9 },
-    { name: "a slide of a machine that may not go faster", from: 0.1, way: 0.4, seconds: 0.5, speed: 1.2, acceleration: 14.5, needs: 14.4, greatest: 1.2 },
+    { name: "a slide of a machine that may not go faster", from: 0.1, way: 0.4, seconds: 0.5, speed: 1.2, acceleration: 7.3, needs: 7.2, greatest: 1.2 },
     { name: "a hinge that no way can bring there", from: -20, way: 49.09, seconds: 0.2, speed: 700, acceleration: 4800, needs: null, greatest: null },
     { name: "a slide whose eased way keeps its limits", from: 0.1, way: 0.4, seconds: 0.5, speed: 3, acceleration: 40, needs: null, greatest: null },
   ])("$name goes by the least acceleration only where that keeps a limit which the eased way passes", ({ from, way, seconds, speed, acceleration, needs, greatest }): void => {

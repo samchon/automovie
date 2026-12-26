@@ -18,6 +18,9 @@ export interface IArrival {
   /** The greatest rate along the way that its movement can end with, or `null` where it may set off later. */
   readonly most: number | null;
 
+  /** The share of its movement at which it has this greatest rate. Absent where a share is stated or nothing bounds the rate. */
+  readonly least?: number;
+
   /** Rate with which it leaves the target before where a pace leads it from key to key, or `null` where it sets off by itself. */
   readonly paced: number | null;
 }

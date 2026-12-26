@@ -334,8 +334,8 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
 
   test.each([1, -1])("a hinge goes by the least acceleration where the eased way would pass its limit, in direction %d", (sign): void => {
     const [way, seconds] = [49.09, 0.2];
-    // From rest to rest the speed rises evenly to twice the mean one, so a quarter of the time gives the mean one.
-    const mean: number = (sign * way) / seconds;
+    // From rest to rest the speed rises evenly to twice the mean one at half of the time, so a tenth of the time gives 0.4 of the mean one.
+    const early: number = (0.4 * sign * way) / seconds;
     const rateIn = (acceleration: number): number => {
       const arm: IAutoMovieRig = createReachRig("arm", ["x"], 1, 0);
       const { timed, first } = prepare({
@@ -351,12 +351,12 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
         ],
       });
       const { movement } = leadTargets(timed, first, 0);
-      const { value } = readPose({ passes: timed.passes, staging: timed.staging, pieces: movement.pieces, bodies: [0], second: seconds / 4, side: "left" });
+      const { value } = readPose({ passes: timed.passes, staging: timed.staging, pieces: movement.pieces, bodies: [0], second: seconds / 10, side: "left" });
       return value!.bodies[0]!.rates![0]!;
     };
-    near(rateIn(7200), mean, 1e-6 * way, "rate after a quarter of the time");
+    near(rateIn(7200), early, 1e-6 * way, "rate after a tenth of the time");
     // Without need the acceleration rises from zero, so it is slower there.
-    assert.ok(Math.abs(rateIn(20000)) < Math.abs(mean));
+    assert.ok(Math.abs(rateIn(20000)) < Math.abs(early) / 2);
   });
 
   test("independent bodies each meet every target of a row", (): void => {
