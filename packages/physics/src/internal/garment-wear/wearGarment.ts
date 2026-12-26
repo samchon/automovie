@@ -232,7 +232,19 @@ export function wearGarment(
 
   /** Draw the seams together before the weight acts, unless they meet already. */
   function draw(sewn: IAutoMovieGarmentTopology): Float64Array {
-    if ((measureGarmentOpening(open.topology, open.stitches, placed)?.gap ?? 0) <= gap) return placed;
+    if (!open.stitches.length) return placed;
+    // A corner keeps the greatest thickness of the faces that meet there.
+    const full = measured.faces ? new Float64Array(sewn.particles.length) : undefined;
+    if (full)
+      for (const [corner, row] of sewn.indices.entries())
+        full[row] = Math.max(full[row]!, measured.faces![Math.floor(corner / 3)]!);
+    const thicknessAt = (a: number, b: number): number =>
+      full ? full[a]! / 2 + full[b]! / 2 : measured.base;
+    const tolerance: number = 2 * readGarmentNear(fabric.thickness);
+    // An obstacle's clearance cannot excuse a wider opening at a seam.
+    const limit = (a: number, b: number): number => Math.min(gap, thicknessAt(a, b) + tolerance);
+    const initial = measureGarmentOpening(open.topology, open.stitches, placed, limit);
+    if (!initial || initial.gap <= limit(...initial.pair)) return placed;
     if (freeGarmentStart(open.topology, placed, surfaces, fabric.thickness, gap))
       warn("at", at, "the laid cloth still crosses itself before the seams are drawn together", "Place its pieces farther apart.");
     const drawing: IAutoMovieStagingResult<Float64Array, Float64Array> = settleGarment(
@@ -246,7 +258,7 @@ export function wearGarment(
             open.copies[particle]!.map((copy): IGarmentLevel => ({ particle: copy, height })))
         : wrapped
           ? []
-          : suspendGarment(sewn, placed),
+          : suspendGarment(sewn, placed, open.copies),
       open.stitches,
       { x: 0, y: 0, z: 0 },
       moves.stitches,
@@ -254,16 +266,8 @@ export function wearGarment(
     );
     report(drawing);
     const drawn: Float64Array = drawing.value;
-    // Only the two copies being joined set the permissible seam opening.
-    // At a common corner all its incident faces have to clear the other side.
-    const full = measured.faces ? new Float64Array(sewn.particles.length) : undefined;
-    if (full)
-      for (const [corner, row] of sewn.indices.entries())
-        full[row] = Math.max(full[row]!, measured.faces![Math.floor(corner / 3)]!);
-    const thicknessAt = (a: number, b: number): number =>
-      full ? full[a]! / 2 + full[b]! / 2 : measured.base;
     const widest = measureGarmentOpening(open.topology, open.stitches, drawn, thicknessAt);
-    if (widest && widest.gap > thicknessAt(...widest.pair) + 2 * readGarmentNear(fabric.thickness)) {
+    if (widest && widest.gap > thicknessAt(...widest.pair) + tolerance) {
       const { place, yarns, extension } = measureGarmentExtension(open.topology, pattern, drawn);
       const before: number = measureGarmentExtension(open.topology, pattern, placed).extension;
       seam = `the seam at ${widest.place} is kept ${widest.gap} m apart, while ${place} stretches by ${extension}${yarns}. It is sewn over that gap. ` +

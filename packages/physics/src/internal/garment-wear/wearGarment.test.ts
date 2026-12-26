@@ -148,6 +148,20 @@ test("two separated panels close before the joined sheet settles under gravity",
   assert.match(brief.warnings![1]!.reason, /still moves with/u);
   for (let i: number = 1; i < brief.value.positions.length; i += 3)
     assert.ok(Math.abs(brief.value.positions[i]! - support.clearance) <= fabric.thickness);
+
+  // Two millimetres exceed the seam allowance of 1 mm plus 0.25 mm
+  // per end. Clearance from an absent surface cannot close this seam.
+  const slit: IAutoMovieGarmentCut = {
+    ...cut,
+    placements: { patch: placed, second: { ...placed, translation: { ...placed.translation, x: 0.102 } } },
+  };
+  const empty = {
+    ...support, wearer: { positions: [], indices: [], joints: {} },
+    gravity: { x: 0, y: 0, z: 0 }, moves: { stitches: 1 / 60 },
+  };
+  const sewn = AutoMoviePhysicsGarment.wear(slit, { ...empty, clearance: fabric.thickness / 2 }, left, []);
+  assert.ok(sewn.warnings?.some(({ reason }) => reason.includes("still moves with")));
+  assert.deepEqual(AutoMoviePhysicsGarment.wear(slit, empty, left, []), sewn);
 });
 
 test("the material chart stays fixed across temporary and retained seam holds", (): void => {
@@ -196,7 +210,7 @@ test("the material chart stays fixed across temporary and retained seam holds", 
     const placed: Float64Array = placeGarment(topology, cut.placements, given.at, left);
     const initial: Float64Array = placed.slice();
     const levels = levelGarment(cut, topology, given.at.y);
-    const pins = count === 2 ? suspendGarment(topology, placed) :
+    const pins = count === 2 ? suspendGarment(topology, placed, open.copies) :
       levels.flatMap(({ particle, height }) => open.copies[particle]!.map((copy) => ({ particle: copy, height })));
     assert.equal(pins.filter(({ particle }) => particle % 3 === 0).length, count);
     assert.equal(levels.some(({ particle }) => particle === 0), count === 4);
