@@ -1,58 +1,67 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeResistanceBand } from "../../../models/gym/AutoMovieArchetypeResistanceBand";
 import { archetypeFamilyCompiler } from "../../cases/internal/archetypeFamilyCompiler";
+import { GYM_INPUTS } from "../../cases/internal/GYM_INPUTS";
 import { subjects } from "../../subjects";
-import { archetypeCaptureCatalog } from "../archetypeCaptureCatalog";
+import type { IArchetypeCaptureMember } from "./IArchetypeCaptureMember";
 import { prepareCaptureLines } from "./prepareCaptureLines";
 import { sameCaptureGeometry } from "./sameCaptureGeometry";
 
-for (const name of ["AutoMovieArchetypeEquid-raised", "AutoMovieArchetypeEquid-lowered-detail-high"])
-  test(`${name} draws the posed lines without moving the rest bindings`, async () => {
-    const { members, faults } = archetypeCaptureCatalog()[name]!(archetypeFamilyCompiler.model);
-    assert.deepEqual(faults, []);
-    const { scene, pose, publication } = members[0]!;
-    assert.ok(pose && publication);
-    const lines = new Set(publication.model.spans.map((span) => span.id));
-    const changes = scene.parts.filter((part, i) => !sameCaptureGeometry([part], [pose.parts[i]!]));
-    const changed = changes.map(({ id }) => id).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
-    assert.deepEqual(changed, ["lead", "rein-left", "rein-right"]);
-    for (const part of changes) assert.ok(lines.has(part.id));
-    const placed = prepareCaptureLines(members[0]!);
-    assert.ok(sameCaptureGeometry(placed.parts, pose.parts));
-    assert.ok(!sameCaptureGeometry(scene.parts, pose.parts));
-    for (const [i, part] of placed.parts.entries()) {
-      assert.equal(part.transform, scene.parts[i]!.transform);
-      if (!lines.has(part.id)) assert.equal(part, scene.parts[i]);
-    }
-    const frame = await subjects()[name]!.create();
-    try {
-      assert.ok(frame.scene.getObjectByName(name));
-      assert.ok(frame.inspectPlaced);
-    } finally {
-      frame.dispose();
-    }
-  });
+/** A band drawn out by 0.3 m: two lines run between two rigid bends. */
+function drawnBand(): Required<IArchetypeCaptureMember> {
+  const { publication, reader } = prepareArchetype(
+    AutoMovieArchetypeResistanceBand.create({ ...GYM_INPUTS.resistanceBand.loop }),
+  );
+  const pose = requireArchetypeFixture(reader.read({ type: "pose", state: { stretch: [0.3] } }));
+  const scene = requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "scene" }));
+  return { name: "band", scene, publication, pose, affordances: pose.affordances };
+}
+
+test("draws the posed lines without moving the rest bindings", () => {
+  const member = drawnBand();
+  const { scene, pose } = member;
+  const changed = scene.parts.filter((part, i) => !sameCaptureGeometry([part], [pose.parts[i]!]));
+  assert.deepEqual(new Set(changed.map(({ id }) => id)), new Set(["run-lower", "run-upper"]));
+  const placed = prepareCaptureLines(member);
+  assert.ok(sameCaptureGeometry(placed.parts, pose.parts));
+  for (const [i, part] of placed.parts.entries()) {
+    assert.equal(part.transform, scene.parts[i]!.transform);
+    if (!changed.includes(scene.parts[i]!)) assert.equal(part, scene.parts[i]);
+  }
+});
+
+test("a posed subject binds its detached rest geometry before moving the parts", async () => {
+  const name = "hairTie-stretched";
+  const frame = await subjects()[name]!.create();
+  try {
+    assert.ok(frame.scene.getObjectByName(name));
+    assert.ok(frame.inspectPlaced);
+  } finally {
+    frame.dispose();
+  }
+});
 
 test("the posed line exception refuses rigid edits, physical cords and incomplete bindings", () => {
-  const { members } = archetypeCaptureCatalog()["AutoMovieArchetypeEquid-raised"]!(archetypeFamilyCompiler.model);
-  const member = members[0]!;
+  const member = drawnBand();
   const { scene, pose, publication } = member;
-  assert.ok(pose && publication);
   const error = /requires fixed geometry/;
   assert.equal(prepareCaptureLines({ ...member, pose: undefined }), scene);
   assert.throws(() => prepareCaptureLines({ ...member, publication: undefined }), error);
   const matter = { stretch: null, bend: 0, twist: 0, damping: 0, source: "Inextensible test cord" };
-  const spans = publication.model.spans.map((span) => span.id === "rein-left" ? { ...span, matter } : span);
+  const spans = publication.model.spans.map((span) => span.id === "run-lower" ? { ...span, matter } : span);
   assert.throws(() => prepareCaptureLines({
     ...member,
     publication: { ...publication, model: { ...publication.model, spans } },
   }), error);
-  const geometry = pose.parts.find(({ id }) => id === "rein-left")!.geometry;
+  const geometry = pose.parts.find(({ id }) => id === "run-lower")!.geometry;
   for (const parts of [
     pose.parts.slice(1),
     [...pose.parts].reverse(),
-    pose.parts.map((part) => part.id === "neck" ? { ...part, geometry } : part),
-    pose.parts.map((part) => part.id === "rein-left" ? { ...part, id: "new" } : part),
+    pose.parts.map((part) => part.id === "bend-far" ? { ...part, geometry } : part),
+    pose.parts.map((part) => part.id === "run-lower" ? { ...part, id: "new" } : part),
   ]) assert.throws(() => prepareCaptureLines({ ...member, pose: { ...pose, parts } }), error);
 });
