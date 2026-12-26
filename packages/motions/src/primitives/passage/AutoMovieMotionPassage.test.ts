@@ -145,6 +145,21 @@ describe("A body that goes from place to place", (): void => {
     for (const second of [1.5, 2.5]) assert.ok(played.frame("arm", "tip", second).position.y > place.y + 0.005, `the tip is lifted at ${second}`);
   });
 
+  test("a joint that two positions of a pass lead goes through the first one without a stop", (): void => {
+    const to = (name: string, share: number, value: number) => ({ name, share, root: null, named: [], bends: [{ coordinate: { body: "arm", of: "bend" }, value }] });
+    const played = playActs({
+      seconds: 1, bodies: [placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } })],
+      statements: [AutoMovieMotionPassage.repeat({
+        id: "unfolds", from: STAGE_START, period: { least: 1, most: 1 }, count: 1,
+        parts: [{ id: "arm", phase: 0, contacts: [], joints: [], positions: [to("half", 0.5, -50), to("open", 1, -20)] }],
+      })],
+    });
+    assertNear(played.value("arm", "bend", 0.5), -50, "the position on the way", 0.51);
+    // It turns by 60 degrees in a second. Around a dead stop it covers less than a tenth of the way of that speed.
+    const covered = played.value("arm", "bend", 0.55) - played.value("arm", "bend", 0.45);
+    assert.ok(covered > 60 * 0.1 / 4, `${covered} degrees between 0.45 and 0.55 s`);
+  });
+
   test("parts go through their positions and touches in every pass, each from its own phase", (): void => {
     const place: IAutoMovieVector3 = { x: 0, y: 0.6, z: 0.65 };
     const table: IAutoMovieStagingBody = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { ...place, y: 0.3 } });

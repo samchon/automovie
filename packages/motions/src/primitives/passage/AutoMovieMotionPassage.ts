@@ -294,8 +294,9 @@ export namespace AutoMovieMotionPassage {
       readonly id: string;
 
       /**
-       * The positions in order of their shares. Each sets out where the one before it is left,
-       * and the first one where the last one of the pass before is.
+       * The positions in order of their shares. What the one before it leads too passes on from
+       * there without a stop, and anything else sets out where that one is left. The first one
+       * sets out where the last one of the pass before is left, so there the body comes to rest.
        */
       readonly positions: readonly IRepeat.IPosition[];
 
@@ -716,25 +717,40 @@ export namespace AutoMovieMotionPassage {
     const left = (index: number): string => `${id}Left${index}`;
     return [
       ...positions.flatMap((
-        { name, share: from, until, of, root, named, bends }: IRepeat.IPosition,
+        { name, share: arrives, until, of, root, named, bends }: IRepeat.IPosition,
         index: number,
       ): readonly StatementDraft[] => {
         const share = (value: number | IAutoMovieNumberSum): IAutoMovieInstantReference => shareOf("pass", value, passedBy(id), of);
-        const when = until === undefined ? share(from) : during(share(from), share(until));
+        const when = until === undefined ? share(arrives) : during(share(arrives), share(until));
+        const before: IRepeat.IPosition | undefined = positions[index - 1];
         // The first pass has none before it, and then this moment is the begin of the act.
-        const sets: IAutoMovieInstantReference = index === 0 ? { type: "instant", id: left(positions.length - 1), later: -1 } : at(left(index - 1));
+        const sets: IAutoMovieInstantReference = before === undefined ? { type: "instant", id: left(positions.length - 1), later: -1 } : at(left(index - 1));
+        /** What the position before leads too passes on from there without a stop, so nothing says when it sets out. */
+        const from = (isLed: boolean | undefined): IAutoMovieInstantReference | undefined => (isLed === true ? undefined : sets);
         return [
-          after(name, share(from), 0), after(left(index), share(until ?? from), 0),
-          ...posed(when, { root, named, free: [] }, name, sets),
+          after(name, share(arrives), 0), after(left(index), share(until ?? arrives), 0),
+          ...(root === null ? [] : [settled(`root${name}`, when, root, from(before !== undefined && before.root !== null))]),
+          ...named.map((
+            placing: IAutoMovieMotionPlacing,
+            order: number,
+          ): StatementDraft => settled(`named${order}${name}`, when, placing, from(before?.named.some(({ frame }) => isSame(frame, placing.frame))))),
           ...bends.map((
             bend: IAutoMovieMotionBend,
             order: number,
-          ): StatementDraft => ({ ...valued(`bend${order}${name}`, when, bend), approach: { from: sets } })),
+          ): StatementDraft => {
+            const begin = from(before?.bends.some(({ coordinate }) => isSame(coordinate, bend.coordinate)));
+            return { ...valued(`bend${order}${name}`, when, bend), ...(begin === undefined ? {} : { approach: { from: begin } }) };
+          }),
         ];
       }),
       ...touchesOf(`${id}Touch`, contacts),
       ...joints.map((limb: ISteps.ILimb, index: number): StatementDraft => swung(`${id}${index}`, limb)),
     ];
+  }
+
+  /** Whether two references name the same thing. */
+  function isSame(a: object, b: object): boolean {
+    return JSON.stringify(a) === JSON.stringify(b);
   }
 
   function standing(
