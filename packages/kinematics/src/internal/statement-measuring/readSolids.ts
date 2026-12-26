@@ -24,6 +24,7 @@ import { moveFrameColumns } from "./moveFrameColumns";
  * @param numbers The pairs, by their number in the solids.
  * @param near Metres beside its gap beyond which a pair is only bounded, or `null` when every
  *   distance is wanted.
+ * @param skipped The number of already answered valid pairs before each request in the full list.
  */
 export function readSolids(
   scene: IMeasuringScene,
@@ -31,6 +32,7 @@ export function readSolids(
   numbers: readonly number[],
   near: number | null,
   findings: StagedFinding[],
+  skipped?: readonly number[],
 ): readonly ISolidGap[] {
   const places: Float64Array = new Float64Array(7 * bodies.links.length);
   for (let body: number = 0; body < first.length; ++body) {
@@ -42,6 +44,7 @@ export function readSolids(
   // zeros in the placement buffer must never reach a distance calculation.
   const missing = new Map<number, readonly StagedFinding[]>();
   const valid: number[] = [];
+  const original: number[] | undefined = skipped === undefined ? undefined : [];
   for (let i: number = 0; i < numbers.length; ++i) {
     const number: number = numbers[i]!;
     const { pair } = pairs[number]!;
@@ -96,6 +99,7 @@ export function readSolids(
       findings.push(...errors);
       continue;
     }
+    if (skipped !== undefined) original!.push(valid.length + skipped[i]!);
     valid.push(number);
   }
   if (valid.length === 0) return [];
@@ -123,6 +127,7 @@ export function readSolids(
     pairs: uniquePairs,
     ...(near === null ? {} : { near }),
   });
+  const start: number = findings.length;
   let readUnique: readonly (AutoMoviePhysicsClearanceReading.IReading | null)[];
   if (uniquePairs.length === valid.length) {
     readUnique = takeStaged(clearanceResult, findings);
@@ -138,6 +143,15 @@ export function readSolids(
       findings,
     );
   }
+  // Physics numbers the valid pairs it sees. Earlier exact answers were valid
+  // too, so they count in the original indices even though Physics skipped them.
+  if (original !== undefined)
+    for (let i = start; i < findings.length; ++i) {
+        const finding: StagedFinding = findings[i]!;
+      const [name, index] = finding.segments;
+      if (name === "pairs" && typeof index === "number")
+        findings[i] = remapPairFinding(finding, index, original[index]!);
+    }
   // For upper-only clearance goals (`least === -Infinity`), `boundSolids` constrains only the
   // single nearest pair (first minimum in declaration order) and leaves every other pair at
   // `[-Infinity, Infinity]`. Skip `moveFrameColumns` and dense Jacobian assembly for pairs that

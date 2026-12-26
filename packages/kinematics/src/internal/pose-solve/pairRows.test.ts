@@ -160,6 +160,94 @@ function buildScenario(props: {
 }
 
 describe("pairRows bounded-statement ordering and soundness", (): void => {
+  test.each(["first", "last", "reverse", "signed zero", "boundary", "upper only", "missing", "invalid", "mixed"] as const)(
+    "ordered kept rows use only matching complete derivatives from a partial bounded request, %s",
+    (mode) => {
+      const { problem } = buildScenario({
+        xsA: [0], xsB: [mode === "boundary" ? 2.2 : 0.2, 0.201, 0.202],
+        least: -Infinity, most: 0, dropBodyB: mode === "missing",
+      });
+      const base = problem.props.solids!;
+      const [a, b, c] = base.pairs;
+      const bounded = mode === "upper only" ? [a!, b!] : [a!];
+      const match = mode === "reverse"
+        ? { ...a!.pair, a: a!.pair.b, b: a!.pair.a }
+        : mode === "signed zero" ? { ...a!.pair, gap: -0 } : a!.pair;
+      const invalid = { ...b!.pair, b: base.bodies.links.length };
+      const kept = mode === "invalid" ? [match, invalid, b!.pair, invalid]
+        : mode === "mixed" ? [{ ...b!.pair, a: -1 }, match, invalid, b!.pair, invalid]
+        : mode === "last" ? [b!.pair, match] : mode === "upper only" ? [b!.pair, c!.pair] : [match, b!.pair];
+      const pairs = [
+        ...bounded,
+        ...kept.map((pair, index) => ({ pair, statement: null, rank: 200 + index })),
+      ];
+      const solid = { ...base, pairs, slack: mode === "boundary" ? 1 : base.slack };
+      const query = stateProblem({
+        ...problem.props, solids: solid,
+        part: { ...problem.props.part, unknowns: [{ body: 0, root: true, coordinates: new Int32Array() }] },
+        costs: new Float64Array(6).fill(1),
+      });
+      const scene = sweepScene(query.ground, query.props.near, query.props.part.unknowns);
+      const expected: StagedFinding[] = [];
+      const near = solid.slack + query.bodies[0]!.reach;
+      const exact = readSolids(scene, solid, bounded.map((_, index) => index), null, expected);
+      const held = readSolids(scene, solid, kept.map((_, index) => bounded.length + index), near, expected);
+      const findings: StagedFinding[] = [];
+      const requests: number[] = [];
+      const rows = pairRows(query, scene, findings, (pose, groups, indices, cutoff, errors, skipped) => {
+        requests.push(...indices);
+        return readSolids(pose, groups, indices, cutoff, errors, skipped);
+      });
+      assert.deepEqual(findings, expected);
+      if (mode === "missing") assert.deepEqual(findings.map(({ segments }) => segments.at(-1)), [0, 1, 2]);
+      if (mode === "invalid") assert.deepEqual(findings.map(({ segments }) => segments[1]), [1, 3]);
+      if (mode === "mixed") assert.deepEqual(findings.map(({ segments }) => segments),
+        [["solids", "pairs", 1], ["pairs", 1, "b"], ["pairs", 3, "b"]]);
+      if (mode === "boundary") assert.equal(exact[0]!.distance, near);
+      const all = [...exact, ...held];
+      assert.deepEqual(rows.map(({ row, rank }) => [row.pair, row.value, rank]),
+        all.map(({ pair, distance }) => [pair, distance, pairs[pair]!.rank]));
+      for (const [index, gap] of all.entries()) {
+        const { row } = rows[index]!;
+        const expectedChange = gap.change.slice(0, -1).map((value, column) =>
+          value * query.freedoms[column]!.scale / row.tolerance);
+        assert.deepEqual(row.change, expectedChange);
+        assert.equal(row.drift, gap.drifts ? gap.change.at(-1)! / row.tolerance : null);
+      }
+      // In either order the kept list needs one new pair. The intervening goal
+      // cannot donate a missing upper-only derivative or a reversed witness.
+      const skipped = mode === "first" || mode === "invalid" ? 1 : mode === "last" || mode === "mixed" ? 2 : -1;
+      assert.deepEqual(requests, pairs.map((_, index) => index).filter((index) => index !== skipped));
+    },
+  );
+
+  test.each([0, -0, -0.001])("complete directed batches keep the same witness under a declared gap of %d", (gap) => {
+    const { problem } = buildScenario({ xsA: [0], xsB: [0.2], least: -Infinity, most: 0 });
+    const base = problem.props.solids!;
+    const pair = { ...base.pairs[0]!.pair, gap };
+    const solid = { ...base, pairs: [...base.pairs, { pair, statement: null, rank: 200 }] };
+    const query = stateProblem({
+      ...problem.props, solids: solid,
+      part: { ...problem.props.part, unknowns: [{ body: 0, root: true, coordinates: new Int32Array() }] },
+      costs: new Float64Array(6).fill(1),
+    });
+    const scene = sweepScene(query.ground, query.props.near, query.props.part.unknowns);
+    const findings: StagedFinding[] = [];
+    const exact = readSolids(scene, solid, [0], null, findings);
+    const close = readSolids(scene, solid, [1], solid.slack + query.bodies[0]!.reach, findings);
+    assert.deepEqual(close, exact.map((entry) => ({ ...entry, pair: 1 })));
+    const work: number[] = [];
+    const actual = pairRows(query, scene, findings, (pose, groups, indices, cutoff, errors) => {
+      work.push(...indices);
+      return readSolids(pose, groups, indices, cutoff, errors);
+    });
+    assert.deepEqual(findings, []);
+    assert.deepEqual(actual.map(({ row, rank }) => [row.pair, row.value, rank]),
+      [[0, exact[0]!.distance, 1000], [1, close[0]!.distance, 200]]);
+    assert.equal(actual[0]!.row.value, actual[1]!.row.value);
+    assert.deepEqual(work, [0], JSON.stringify({ negativeZero: Object.is(gap, -0), gap, work }));
+  });
+
   test("a bounded contact and its kept pair share only an exact directed reading", (): void => {
     for (const example of ["same", "reversed", "missing", "inexact", "far"] as const) {
       const { problem, scene } = buildScenario({
