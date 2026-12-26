@@ -8,7 +8,6 @@ import { leanAlong } from "./leanAlong";
 import { listSides } from "./listSides";
 import { missAt } from "./missAt";
 import { readLeans } from "./readLeans";
-import { readRoom } from "./readRoom";
 import { readWayPair } from "./readWayPair";
 
 /**
@@ -30,7 +29,8 @@ export function findSide(
   const { pair } = pairs[index]!;
   const second: number = seconds[at]!;
   const none: Float64Array = new Float64Array(ease.length);
-  const room: Float64Array = readRoom(search, run);
+  // The way may keep its key over all of these seconds.
+  const held: readonly number[] = seconds.slice(run.from, run.to + 1);
 
   props.pose(second, none, places);
   const normal: Float64Array = readWayPair(search, index, 0).normal;
@@ -92,9 +92,9 @@ export function findSide(
     const carried: number = change.reduce((most, value, k) =>
       Math.max(most, Math.abs(value) * AutoMovieGeometryMath.hypot(moves[3 * k]!, moves[3 * k + 1]!, moves[3 * k + 2]!)), 0);
     const share: number = Math.min(1, (ASIDE * shift) / carried);
-    return from.map((value, k) =>
-      Math.min(Math.max(value + share * change[k]!, room[2 * k]!), room[2 * k + 1]!),
-    );
+    const departures: Float64Array = from.map((value, k) => value + share * change[k]!);
+    for (const one of held) props.hold(one, departures);
+    return departures;
   }
 
   /** Read one pose, `null` where there is none. */

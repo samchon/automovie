@@ -18,6 +18,7 @@ import { bodyOfLink } from "../frame-owners/bodyOfLink";
 import { holderLink } from "../frame-owners/holderLink";
 import { roomFollowers } from "../joint-keeping/roomFollowers";
 import type { ITimed } from "../leg-solving/ITimed";
+import { ballOfSwing } from "../motion-measuring/ballOfSwing";
 import { findPieces } from "../pose-joining/findPieces";
 import type { ISweptLinks } from "../tree-sweep/ISweptLinks";
 import { sweepFrames } from "../tree-sweep/sweepFrames";
@@ -51,7 +52,7 @@ export function prepareDeparture(
   { body, coordinates, follow, holder, root, tied }: IDeparting,
   first: Int32Array,
   wayAt: (second: number) => IWayPose | null,
-): Pick<AutoMoviePhysicsWaySearch.IProps, "pose" | "lean" | "room"> {
+): Pick<AutoMoviePhysicsWaySearch.IProps, "pose" | "lean" | "hold"> {
   const { rig } = staging.bodies[body]!;
   const { angle, distance } = staging.staging.tolerance;
   const count: number = coordinates.length + (root ? 3 : 0);
@@ -63,7 +64,13 @@ export function prepareDeparture(
   const bearers: Map<number, ReadonlyMap<number, number>> = new Map();
   let last: ILast | null = null;
 
-  return { pose, lean, room };
+  /** First coordinate of each swing of which one may leave its way. */
+  const swings: readonly number[] = [...new Set(coordinates.flatMap((coordinate) => {
+    const { motion } = rig.coordinates[coordinate]!;
+    return motion === "swing-x" ? [coordinate] : motion === "swing-y" ? [coordinate - 1] : [];
+  }))];
+
+  return { pose, lean, hold };
 
   function pose(
     second: number,
@@ -127,19 +134,72 @@ export function prepareDeparture(
     }
   }
 
-  function room(second: number, out: Float64Array): void {
-    out.fill(0);
-    const values: Float64Array | undefined = wayAt(second)?.pose.bodies.find(
+  /**
+   * Bring departures back into what the joints admit on the pose that they lead to. What the way itself
+   * has beyond a range or a border is not mended here, and goes no farther out.
+   */
+  function hold(second: number, departures: Float64Array): void {
+    const way: Float64Array | undefined = wayAt(second)?.pose.bodies.find(
       (one) => one.body === body,
     )?.values;
-    if (values !== undefined)
+    if (way === undefined) return;
+    const values: Float64Array = way.slice();
+    const add = (): void => {
+      coordinates.forEach(
+        (coordinate, at) => (values[coordinate] = way[coordinate]! + departures[at]! * scales[coordinate]!),
+      );
+      lead(values);
+    };
+    // A range may depend on a joint that is brought back itself, so all are read until none changes.
+    for (let pass: number = 0; pass <= coordinates.length; ++pass) {
+      add();
+      let isChanged: boolean = false;
       coordinates.forEach((coordinate, at) => {
+        const [value, own] = [values[coordinate]!, way[coordinate]!];
         const { least, most } = AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, values);
-        out[2 * at] = (least - values[coordinate]!) / scales[coordinate]!;
-        out[2 * at + 1] = (most - values[coordinate]!) / scales[coordinate]!;
+        const next: number = Math.min(Math.max(value, Math.min(least, own)), Math.max(most, own));
+        if (next === value) return;
+        departures[at] = (next - own) / scales[coordinate]!;
+        isChanged = true;
       });
-    for (let at: number = coordinates.length; at < count; ++at)
-      out.set([-Infinity, Infinity], 2 * at);
+      if (isChanged) add();
+      for (const first of swings) {
+        const share: number = shareOfSwing(first, way, values);
+        if (share === 1) continue;
+        for (const [at, coordinate] of coordinates.entries())
+          if (coordinate === first || coordinate === first + 1) departures[at]! *= share;
+        isChanged = true;
+      }
+      if (!isChanged) return;
+    }
+  }
+
+  /** How much of the way between two swings of a ball stays within its border, or within the border that the first one has passed. */
+  function shareOfSwing(
+    first: number,
+    from: Float64Array,
+    to: Float64Array,
+  ): number {
+    const ball = ballOfSwing(rig, first);
+    const [x, y] = [to[first]! - from[first]!, to[first + 1]! - from[first + 1]!];
+    const sideOf = (values: Float64Array, share: number): number => AutoMovieGeometryRigRoomOperations.swingOf(
+      ball,
+      {
+        x: AutoMovieGeometryRigRoomOperations.roomOf(rig, first, values),
+        y: AutoMovieGeometryRigRoomOperations.roomOf(rig, first + 1, values),
+      },
+      from[first]! + share * x,
+      from[first + 1]! + share * y,
+    ).share;
+    const most: number = Math.max(1, sideOf(from, 0));
+    if (sideOf(to, 1) <= most) return 1;
+    return AutoMovieGeometryMath.bracketedBisection(
+      (share) => sideOf(to, share) <= most,
+      0,
+      1,
+      (REST * angle) / AutoMovieGeometryMath.hypot(x, y),
+      "lower",
+    );
   }
 
   /** The body beside its way. A search asks for the places of a pose and then how it leans. */
@@ -343,7 +403,7 @@ export function prepareDeparture(
 /** Steps in which held links are led back at most. */
 const STEPS: number = 12;
 
-/** Share of the tolerance of the staging below which a held link counts as back. */
+/** Share of the tolerance of the staging to which a held link counts as back and a swing ends at its border. */
 const REST: number = 0.01;
 
 /** Damping of these steps, squared metres, so that a limb that is stretched out takes a finite one. */
