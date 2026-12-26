@@ -315,6 +315,60 @@ describe("chooseSpans coordinate and attachment-chain target seeding", (): void 
     );
   });
 
+  test("misses that overlap become one span whose readings grow with their number", (): void => {
+    const count = 16;
+    const during = spanOf(atMoment("begin"), atMoment("end"));
+    withTimed(
+      {
+        ...TRIAL_SETTING, id: "chain", end: atMoment("end"),
+        bodies: [placeBody("arm", drawChain("arm", [{ length: 0.3 }]), { place: TRIAL_ORIGIN })],
+        statements: [
+          momentAt("begin", 0), momentAt("end", count + 1),
+          {
+            type: "goal", id: "aim", when: during,
+            aim: {
+              type: "frame", in: { type: "world" }, frame: onBody("arm", "tip"),
+              hold: { x: { type: "open" }, y: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+            },
+          },
+        ],
+      },
+      ({ staging, schedule, reads }) => {
+        const statement: number = staging.statements.findIndex((one) => one.statement.id === "aim");
+        const choose = (misses: number) => {
+          let readings: number = 0;
+          const counted = {
+            ...reads,
+            statements: reads.statements.map((one, number) => (number !== statement ? one : {
+              ...one,
+              get may() {
+                ++readings;
+                return one.may;
+              },
+            })),
+          };
+          const result = chooseSpans(
+            {
+              staging, schedule, reads: counted, interval: { start: 0, end: count + 1 }, clearances: [], wanted: [], last: null, masses: [], pieces: [],
+            } as unknown as AutoMovieKinematicsBaseChecking.IProps,
+            Array.from({ length: misses }, (_, index): IFinding => ({
+              statement, of: { type: "statement", statement: staging.statements[statement]!.address },
+              bodies: Int32Array.of(0), interval: { start: index, end: index + 1.2 }, worst: index + 0.5, weight: 1 + index,
+              cells: { first: 0, weights: Float64Array.of(1) }, remains: { value: 0.02, unit: "m" }, reads: [],
+            })),
+          );
+          assert.ok(result.success);
+          assert.equal(result.value.length, 1);
+          const [span] = result.value;
+          assert.deepEqual([[...span!.violations], span!.worst], [Array.from({ length: misses }, (_, index) => index), misses - 0.5]);
+          return readings;
+        };
+        const some: number = choose(count / 2);
+        assert.ok(some > 0 && choose(count) <= 2 * some, `${some} readings of ${count / 2} misses, ${choose(count)} of ${count}`);
+      },
+    );
+  });
+
   test("follows transitive carrier attachment chains while excluding unrelated branches of the carrier", (): void => {
     const carrier: IAutoMovieRig = createTwoBranchRig("carrier");
     // Articulated prop carried by carrier's leftTip: prop's own joint is open while prop's root is

@@ -20,7 +20,7 @@ const STATEMENTS = [
   { rank: null, statement: { type: "addition" } },
 ] as unknown as readonly IAutoMovieResolvedStatement[];
 
-const answerWith = (...violations: readonly IMiss[]): IAnswer => ({ violations, holds: [], untested: [] });
+const answerWith = (...violations: readonly IMiss[]): IAnswer => ({ violations, untested: [] });
 const score = (...misses: readonly IMiss[]): IMovementScore =>
   scoreMovement({ statements: STATEMENTS }, { answers: { requirements: [answerWith(...misses)], supports: [], clearances: [] } });
 

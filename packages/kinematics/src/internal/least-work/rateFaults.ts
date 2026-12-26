@@ -15,7 +15,9 @@ import type { IMeasureBounds } from "../motion-measuring/IMeasureBounds";
 import { askRange } from "../statement-measuring/askRange";
 import type { IFaults } from "./IFaults";
 import type { ISampled } from "./ISampled";
+import type { KeptPart } from "./KeptPart";
 import { movementParts } from "./movementParts";
+import { prepareStatementPose } from "./prepareStatementPose";
 import { sampleStatement } from "./sampleStatement";
 import { searchFaults } from "./searchFaults";
 import { statementBounds } from "./statementBounds";
@@ -32,6 +34,7 @@ export function rateFaults(
   number: number,
   inner: IInner,
   interval: IAutoMovieMotionInterval,
+  kept: KeptPart,
 ): IFaults {
   const { staging, schedule } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
@@ -59,7 +62,9 @@ export function rateFaults(
   ];
   const tolerance: number = aim.tolerance ??
     (inner.type === "angle" ? staging.staging.tolerance.angle : staging.staging.tolerance.distance);
+  const poseAt: ReturnType<typeof prepareStatementPose> = prepareStatementPose(read, number);
   return searchFaults({
+    kept,
     parts: movementParts(props, one, frames, [], [wished], interval),
     side: one.from === one.to ? "left" : "right",
     read: (second: number, side: AutoMovieCompilerSide): ISampled | string => {
@@ -68,6 +73,7 @@ export function rateFaults(
         { number, wanted: null, bounds: new Map(), rolled: null },
         second,
         side,
+        poseAt(second, side),
       );
       if (typeof measured === "string") return measured;
       const [row] = measured.rows;

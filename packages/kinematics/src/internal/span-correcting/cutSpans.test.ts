@@ -74,7 +74,7 @@ function select(
       ({ body, root: false, coordinates: Int32Array.of(0) })),
   };
   return cutSpans({ ...timed, steps }, 0, {
-    spans: [span], violations, holds: [], untested: [],
+    spans: [span], violations, untested: [],
     answers: { requirements: [], supports: [], clearances: [] },
   });
 }

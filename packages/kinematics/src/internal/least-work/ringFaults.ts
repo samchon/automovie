@@ -12,6 +12,7 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IFaults } from "./IFaults";
+import type { KeptPart } from "./KeptPart";
 import { statementFaults } from "./statementFaults";
 import { wholeBody } from "./wholeBody";
 
@@ -27,6 +28,7 @@ export function ringFaults(
   body: number,
   { a, b, hold }: IAutoMovieResolvedRig.ILoop,
   interval: IAutoMovieMotionInterval,
+  kept: KeptPart,
 ): IFaults {
   const { staging, reads } = props;
   const directions: { -readonly [Name in keyof IDirections]: IDirections[Name] } = {};
@@ -101,6 +103,7 @@ export function ringFaults(
     staging.statements.length,
     null,
     interval,
+    kept,
   );
 }
 type IDirection = AutoMovieResolvedNumbers<IAutoMovieDirection>;

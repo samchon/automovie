@@ -14,18 +14,22 @@ import { statementMoments } from "./statementMoments";
  *
  * Read the current pose first so that its missing place still takes precedence.
  * A kept moment has its own side, independent of the side of the sample.
+ * Nothing is read of the statement before a second is asked.
  */
 export function prepareStatementPose(
   { staging, schedule, reads, pieces }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads" | "pieces">,
   number: number,
 ): (second: number, side: AutoMovieCompilerSide) => Pick<AutoMovieKinematicsStatementMeasuring.IProps, "pose" | "kept"> | string {
-  const statement: IAutoMovieResolvedReads.IStatement = reads.statements[number]!;
-  const { ends, unknowns, loose, masses, carried } = statement;
-  const bodies: readonly number[] = [
-    ...new Set([...ends.map(({ body }): number => body), ...unknowns.map(({ body }): number => body), ...loose, ...masses, ...carried]),
-  ].filter((body: number): boolean => body >= 0);
+  const listBodies = (): readonly number[] => {
+    const { ends, unknowns, loose, masses, carried }: IAutoMovieResolvedReads.IStatement = reads.statements[number]!;
+    return [
+      ...new Set([...ends.map(({ body }): number => body), ...unknowns.map(({ body }): number => body), ...loose, ...masses, ...carried]),
+    ].filter((body: number): boolean => body >= 0);
+  };
+  let bodies: readonly number[] | undefined;
   const poseAt = (at: number, side: AutoMovieCompilerSide): IAutoMovieResolvedPose | string => {
     const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
+    bodies ??= listBodies();
     for (const body of bodies) {
       const read = poseBody(staging, pieces, body, at, side, seen);
       if (typeof read === "string") return read;
@@ -35,7 +39,7 @@ export function prepareStatementPose(
   const readKept = (): readonly AutoMovieKinematicsStatementMeasuring.IKept[] | string => {
     const one = staging.statements[number]!;
     const list: AutoMovieKinematicsStatementMeasuring.IKept[] = [];
-    for (const moment of statementMoments(one, statement)) {
+    for (const moment of statementMoments(one, reads.statements[number]!)) {
       const before = poseAt(schedule.seconds[moment]!, moment === one.to ? "left" : "right");
       if (typeof before === "string") return before;
       list.push({ moment, pose: before });

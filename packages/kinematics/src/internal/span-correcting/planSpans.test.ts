@@ -142,7 +142,6 @@ function checkedAt(...worst: readonly number[]): AutoMovieKinematicsBaseChecking
         remains: { value: 1, unit: "m" },
       }),
     ),
-    holds: [],
     untested: [],
     spans: [],
     answers: { requirements: [], supports: [], clearances: [] },

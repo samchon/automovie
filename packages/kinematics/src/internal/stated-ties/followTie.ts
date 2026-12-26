@@ -17,6 +17,7 @@ import type { ITieGround } from "./ITieGround";
 import { groundTieAt } from "./groundTieAt";
 import { prepareTieGround } from "./prepareTieGround";
 import { readMembers } from "./readMembers";
+import { remembersTie } from "./remembersTie";
 import { tieBegin } from "./tieBegin";
 import { tieCuts } from "./tieCuts";
 
@@ -41,12 +42,8 @@ export function followTie(
   if (resolved.statement.type !== "coupling") return null;
   const prepared: ITieGround | null =
     given ?? prepareTieGround(staging, number);
-  if (prepared === null) return null;
+  if (prepared === null || !remembersTie(prepared)) return null;
   const { tie } = prepared;
-  const counts: boolean = tie.members.some(
-    (one) => one.type === "direction" && one.direction >= 3,
-  );
-  if (!tie.changes && !counts) return null;
   const { rig, past } = tie;
   const start: number = seconds[resolved.from]!;
   const begin: number = tieBegin(staging, seconds, number);

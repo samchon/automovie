@@ -27,7 +27,9 @@ import type { IFindings } from "./IFindings";
 import type { IMovementPart } from "./IMovementPart";
 import type { IRequirement } from "./IRequirement";
 import type { ISampled } from "./ISampled";
+import type { KeptPart } from "./KeptPart";
 import { bearingGroups } from "./bearingGroups";
+import { contactChanges } from "./contactChanges";
 import { heldReads } from "./heldReads";
 import type { keepAnswers } from "./keepAnswers";
 import { limitOf } from "./limitOf";
@@ -97,7 +99,7 @@ export function readSupports(
     for (const [phase, { interval: time }] of schedule.phases.entries())
       for (const [body, life] of exists.entries())
         if (life && life.start <= time.start && time.end <= life.end && !isLoose(phase, body))
-          answers.push({ violations: [], holds: [], untested: [] });
+          answers.push({ violations: [], untested: [] });
     return { success: true, value: answers };
   }
   const held: ReturnType<typeof AutoMovieKinematicsHolderReading.read> =
@@ -114,7 +116,7 @@ export function readSupports(
   for (const [phase, { interval: time, relations }] of schedule.phases.entries()) {
     if (!relations.length) {
       for (let index: number = 0; index < byPhase[phase]!.length; ++index)
-        answers.push({ violations: [], holds: [], untested: [] });
+        answers.push({ violations: [], untested: [] });
       continue;
     }
     const window: IAutoMovieMotionInterval = {
@@ -124,27 +126,31 @@ export function readSupports(
     let met: ReadonlyMap<number, readonly IMet[]> | null = null;
     for (const group of bearingGroups(staging, byPhase[phase]!)) {
       if (window.start > window.end) {
-        answers.push({ violations: [], holds: [], untested: [] });
+        answers.push({ violations: [], untested: [] });
         continue;
       }
       const { bodies }: IBearingGroup = group;
       const forces: IForces = forcesOn(props.forces, phase, bodies);
       const own: readonly IUnknown[] = Array.from(bodies, (body: number): IUnknown => wholeBody(staging, body));
-      let kept: IFindings | null = null;
+      met ??= listMet(props, relations);
+      const touching: readonly IMet[] = [...new Set(Array.from(bodies).flatMap((body: number): readonly IMet[] => met!.get(body) ?? []))];
+      const asked: NonNullable<IFindings["asked"]> = {
+        name: `${phase}/${bodies.join()}`,
+        interval: time,
+        anchors: touching.flatMap(({ anchors }): readonly IAutoMovieMotionInterval[] => anchors),
+      };
+      let kept: ReturnType<typeof keep> | null = null;
       if (last && (props.forces === last.forces || sameContent(forces, forcesOn(last.forces, phase, bodies)))) {
-        met ??= listMet(props, relations);
-        const touching: readonly IMet[] = [...new Set(Array.from(bodies).flatMap((body: number): readonly IMet[] => met!.get(body) ?? []))];
         const others: readonly number[] = touching
           .filter(({ moving }): boolean => moving.some((body: number): boolean => bodies.includes(body)))
           .flatMap(({ moving }): readonly number[] => moving)
           .filter((body: number): boolean => !bodies.includes(body));
-        kept = keep("supports", answers.length, {
-          statement: -1, interval: time,
+        kept = keep("supports", asked.name, {
+          ...asked, statement: -1,
           reads: heldReads(props, [...own, ...others.map((body: number): IUnknown => wholeBody(staging, body))]),
-          anchors: touching.flatMap(({ anchors }): readonly IAutoMovieMotionInterval[] => anchors),
         });
       }
-      answers.push(kept ?? testGroup({ ...props, schedule }, group, phase, own, window, forces));
+      answers.push(kept?.whole ?? { ...testGroup({ ...props, schedule }, group, phase, own, window, forces, kept), asked });
     }
   }
   return { success: true, value: answers };
@@ -215,7 +221,27 @@ function forcesOn(
 }
 
 /**
+ * Give the parts that stand and in which the same contacts bear in the same way as before.
+ *
+ * Both ends of a part are read from the inside, so a change that only touches it is not read.
+ */
+function keepBorne(
+  { part, contacts }: ReturnType<ReturnType<typeof keepAnswers>>,
+  now: NonNullable<IFindings["contacts"]>,
+  interval: IAutoMovieMotionInterval,
+): KeptPart {
+  const changed: readonly IAutoMovieMotionInterval[] | null = contacts && contactChanges(contacts, now, interval);
+  return (time) =>
+    changed === null || changed.some((one): boolean => one.start < time.end && one.end > time.start) ? null : part(time);
+}
+
+/**
  * Test the balance of bodies that are borne together, over a part of one phase.
+ *
+ * A reading ends once its reserve is known to within a share of the tolerance, so a part that is
+ * kept can differ by that much from one that is read again.
+ *
+ * @param before What stands of the last look at the same forces, or `null`.
  */
 function testGroup(
   props: AutoMovieKinematicsBaseChecking.IProps,
@@ -224,6 +250,7 @@ function testGroup(
   own: readonly IUnknown[],
   window: IAutoMovieMotionInterval,
   { applied, unknown }: IForces,
+  before: ReturnType<ReturnType<typeof keepAnswers>> | null,
 ): IFindings {
   const { staging, schedule, pieces } = props;
   const near: number = staging.staging.tolerance.distance;
@@ -242,7 +269,7 @@ function testGroup(
     phase,
   });
   if (contacts.success && (contacts.value.length === 0 || V.length(staging.staging.gravity) === 0))
-    return { violations: [], holds: [], untested: [] };
+    return { violations: [], untested: [] };
   // Contacts that are only assumed tell nothing of the balance.
   const reader: IAutoMovieStagingResult<IReserveReader, unknown> = contacts.success
     ? prepareReserveReader({
@@ -263,6 +290,10 @@ function testGroup(
       missing: reader.errors[0]?.reason ?? "The balance has no answer.",
     });
   const { parts, read }: IReserveReader = reader.value;
+  const borne: Pick<IFindings, "contacts"> = contacts.success ? { contacts: contacts.value } : {};
+  const kept: KeptPart = before !== null && contacts.success
+    ? keepBorne(before, contacts.value, schedule.phases[phase]!.interval)
+    : () => null;
   const pushes: readonly IAutoMovieMotionInterval[] = unknown.length ? pushedIntervals(props, unknown) : [];
   const found: readonly IFindings[] = divide(window, pushes).map(
     ({ interval, pushed }): IFindings =>
@@ -277,6 +308,7 @@ function testGroup(
           : searchFaults({
               parts: partsWithin(parts, interval),
               side: "right",
+              kept,
               read: (second, side): ISampled | string => {
                 const reserve: IAutoMovieStagingResult<number> = read(
                   second,
@@ -303,8 +335,9 @@ function testGroup(
       ];
       return against.length === 0 ? miss : { ...miss, against };
     }),
-    holds: found.flatMap((one) => one.holds),
     untested: found.flatMap((one) => one.untested),
+    parts: found.flatMap((one) => one.parts ?? []),
+    ...borne,
   };
 }
 

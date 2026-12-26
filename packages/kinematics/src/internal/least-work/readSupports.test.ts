@@ -41,6 +41,11 @@ function checkInput(count: number, statements: readonly IAutoMovieStagingStateme
   };
 }
 
+/** Whether a balance was read over some time and never missed. */
+function stands({ violations, untested, parts = [] }: IFindings): boolean {
+  return parts.length > 0 && violations.length + untested.length === 0;
+}
+
 const seat: IAutoMovieStagingRelation = {
   type: "relation", id: "touch", meet: "surfaces", during: spanOf(atMoment("land"), atMoment("release")),
   a: onBody("floor", "face"), b: onBody("load0", "face"),
@@ -57,7 +62,7 @@ test("support answers distinguish an unknown force from a known zero in either e
   const pending: Checking.IChecked = acceptStaged(Checking.check(unknown));
   const held: Checking.IChecked = acceptStaged(Checking.check(zero));
   assert.deepEqual(pending.answers.supports.map((one: IFindings): number => one.untested.length), [0, 1, 0]);
-  assert.deepEqual(held.answers.supports.map((one: IFindings): number => one.holds.length), [0, 1, 0]);
+  assert.deepEqual(held.answers.supports.map(stands), [false, true, false]);
   for (const [input, expected] of [[unknown, pending], [zero, held]] as const)
     for (const [previous, checked] of [[unknown, pending], [zero, held]] as const) {
       const next: Checking.IChecked = acceptStaged(Checking.check({ ...input, last: { ...previous, checked } }));
@@ -80,8 +85,36 @@ test("a second look reads each contact once for all bodies that stand", (): void
   assert.deepEqual(found, checked.answers.supports);
   // A phase without a contact asks nothing, so it has nothing to keep.
   const kept: readonly IFindings[] = found.filter((one: IFindings, i: number): boolean => one === checked.answers.supports[i]);
-  assert.deepEqual([kept.length, kept.every(({ holds }): boolean => holds.length > 0)], [count, true]);
+  assert.deepEqual([kept.length, kept.every(stands)], [count, true]);
   assert.equal(visits, count);
+});
+
+test("a balance is read again only where the bodies or their contacts move otherwise", (): void => {
+  const input: Checking.IProps = checkInput(1, [seat]);
+  /** The load goes aside between 1.4 and 1.6 s by twice a way, and back. */
+  const move = (way: number): Checking.IProps => ({
+    ...input, pieces: input.pieces.map((one) => {
+      if (one.body !== 1) return one;
+      const stands: readonly number[] = Array.from({ length: 3 }, (_, axis) => one.place!.coefficients[4 * axis]!);
+      const rises: number = way / 0.1;
+      const cubics: readonly (readonly number[])[] = [
+        [0, 0, 0, 0], [0, 0, 3 * rises / 0.1, -2 * rises / 0.01], [way, 0, -3 * rises / 0.1, 2 * rises / 0.01], [0, 0, 0, 0],
+      ];
+      return { ...one, place: {
+        kind: "place", width: 3, times: Float64Array.of(0, 1.4, 1.5, 1.6, 4),
+        coefficients: Float64Array.from(cubics.flatMap(([a, b, c, d]) => [stands[0]! + a!, b!, c!, d!, stands[1]!, 0, 0, 0, stands[2]!, 0, 0, 0])),
+      } };
+    }),
+  });
+  const [before, now] = [move(0), move(0.01)];
+  const checked: Checking.IChecked = acceptStaged(Checking.check(before));
+  const cold: Checking.IChecked = acceptStaged(Checking.check(now));
+  const warm: Checking.IChecked = acceptStaged(Checking.check({ ...now, last: { ...before, checked } }));
+  assert.deepEqual(warm, cold);
+  const parts = (one: Checking.IChecked) => one.answers.supports[1]!.parts!;
+  const tested = parts(warm).filter((one) => !parts(checked).includes(one)).map(({ start, end }) => [start, end]);
+  assert.deepEqual(tested, [[1.4, 1.5], [1.5, 1.6]]);
+  assert.equal(parts(warm).length, 4);
 });
 
 test("a thing without joints is moved from outside and only has to lie on what bears it", (): void => {
@@ -166,10 +199,10 @@ test("support answers retain empty slots without reading joint coordinates for u
     const props: Checking.IProps = { ...input, staging: { ...input.staging, bodies } };
     return acceptStaged(readSupports(props, keepAnswers(props)));
   }
-  const empty: IFindings = { violations: [], holds: [], untested: [] };
+  const empty: IFindings = { violations: [], untested: [] };
   const grounded: Checking.IProps = checkInput(1, [seat]);
   const found: readonly IFindings[] = observe(grounded);
-  assert.deepEqual(found.map((one: IFindings): number => one.holds.length), [0, 1, 0]);
+  assert.deepEqual(found.map(stands), [false, true, false]);
   assert.ok(visits > 0);
   for (const count of [8, 16]) {
     assert.deepEqual(observe(checkInput(count, [])), Array<IFindings>(count).fill(empty));

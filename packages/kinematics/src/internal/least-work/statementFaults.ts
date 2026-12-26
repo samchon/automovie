@@ -7,10 +7,12 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { IFaults } from "./IFaults";
 import type { ISampled } from "./ISampled";
 import type { IStatementLook } from "./IStatementLook";
+import type { KeptPart } from "./KeptPart";
 import { comparedFrames } from "./comparedFrames";
 import { followRound } from "./followRound";
 import { movementParts } from "./movementParts";
 import { prepareStatementPose } from "./prepareStatementPose";
+import { prepareWanted } from "./prepareWanted";
 import { sampleStatement } from "./sampleStatement";
 import { searchFaults } from "./searchFaults";
 import { statementBounds } from "./statementBounds";
@@ -20,24 +22,28 @@ import { statementBounds } from "./statementBounds";
  * follow, does not hold.
  *
  * @param wanted That place, or `null` for a statement that compares two frames.
+ * @param kept Gives the parts that stand from the last look. Absent, all are read.
  */
 export function statementFaults(
   props: AutoMovieKinematicsBaseChecking.IProps,
   number: number,
   wanted: AutoMovieKinematicsBaseChecking.IWanted | null,
   interval: IAutoMovieMotionInterval,
+  kept: KeptPart = () => null,
 ): IFaults {
   const { staging, schedule } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
   const look: IStatementLook = {
     number,
-    wanted,
+    wanted: wanted === null ? null : prepareWanted(props, number, wanted),
     bounds: statementBounds(one, schedule.seconds),
     rolled: followRound(props, number),
   };
   const readPose = prepareStatementPose(props, number);
   return searchFaults({
     held: one.statement.type === "relation",
+    // A round surface has rolled since its begin, so each second of it reads all before.
+    ...(look.rolled === null ? { kept } : {}),
     parts: movementParts(
       props,
       one,

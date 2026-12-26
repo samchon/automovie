@@ -12,8 +12,8 @@ import type { IFaults } from "./IFaults";
 import type { IMovementPart } from "./IMovementPart";
 import type { IPlaceState } from "./IPlaceState";
 import { movementParts } from "./movementParts";
+import { prepareSight } from "./prepareSight";
 import { searchFaults } from "./searchFaults";
-import { seeFrame } from "./seeFrame";
 import { sizeRow } from "./sizeRow";
 import { weighRows } from "./weighRows";
 
@@ -43,17 +43,12 @@ export function turnCountFaults(
     one.frames[0]!,
     one.frames[1]!,
   ];
+  const see: ReturnType<typeof prepareSight> = prepareSight(props, number, frames);
   const speedAt = (
     at: number,
     side: AutoMovieCompilerSide,
   ): number | string => {
-    const seen: IPlaceState | string = seeFrame(
-      props,
-      number,
-      frames,
-      at,
-      side,
-    );
+    const seen: IPlaceState | string = see(at, side);
     return typeof seen === "string"
       ? seen
       : AutoMovieGeometryVector3.dot(axis, seen.velocity.angular);

@@ -8,13 +8,19 @@ export function sameContent(a: unknown, b: unknown): boolean {
     b === null
   )
     return false;
-  const [left, right]: readonly (readonly [string, unknown][])[] = [
-    Object.entries(a),
-    Object.entries(b),
-  ];
-  const other: ReadonlyMap<string, unknown> = new Map(right);
-  return left!.length === right!.length &&
-    left!.every((
-    [key, value],
-  ): boolean => other.has(key) && sameContent(value, other.get(key)));
+  if (isList(a) && isList(b)) {
+    if (a.length !== b.length) return false;
+    for (let index: number = 0; index < a.length; ++index)
+      if (!sameContent(a[index], b[index])) return false;
+    return true;
+  }
+  const names: readonly string[] = Object.keys(a);
+  return names.length === Object.keys(b).length &&
+    names.every((name: string): boolean => Object.hasOwn(b, name) &&
+      sameContent((a as Record<string, unknown>)[name], (b as Record<string, unknown>)[name]));
+}
+
+/** Whether numbers name its members, so that they are read without their names. */
+function isList(value: object): value is ArrayLike<unknown> {
+  return Array.isArray(value) || ArrayBuffer.isView(value);
 }

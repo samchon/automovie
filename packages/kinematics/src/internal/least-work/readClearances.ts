@@ -13,8 +13,7 @@ import { statementInterval } from "./statementInterval";
 import { wayToLink } from "./wayToLink";
 
 /**
- * Sort what is known of the distances: kept wherever they were read, too small, or not
- * tested.
+ * Tell which distances were too small and which were not tested.
  *
  * A statement that asks for a distance and the shared one count as untested when no pair
  * was tested for them.
@@ -23,7 +22,6 @@ export function readClearances(
   { staging, schedule, clearances, interval }: AutoMovieKinematicsBaseChecking.IProps,
 ): IFindings {
   const violations: IFinding[] = [];
-  const holds: AutoMovieKinematicsBaseChecking.IHold[] = [];
   const untested: AutoMovieKinematicsBaseChecking.IUntested[] = [];
   const near: number = staging.staging.clearance?.tolerance ??
     staging.staging.tolerance.distance;
@@ -33,10 +31,9 @@ export function readClearances(
       end: Math.min(pair.interval.end, interval.end),
     };
     if (time.start > time.end) continue;
+    if (pair.answer === "clear") continue;
     const of: IAutoMovieStagingOpponent = opponentOf(pair);
-    if (pair.answer === "clear")
-      holds.push({ of, interval: time, by: "proof" });
-    else if (pair.answer === "untested")
+    if (pair.answer === "untested")
       untested.push({ of, interval: time, missing: pair.missing ?? "The distance was not read." });
     else {
       const value: number = Math.min((pair.least ?? pair.gap) - pair.gap, 0);
@@ -78,7 +75,7 @@ export function readClearances(
     if (time !== null)
       untested.push({ of: { type: "statement", statement: one.address }, interval: time, missing: "No distance between its solids was read." });
   }
-  return { violations, holds, untested };
+  return { violations, untested };
 
   /** The shared distance is a limit of the staging, named at the first body of the pair. */
   function opponentOf(

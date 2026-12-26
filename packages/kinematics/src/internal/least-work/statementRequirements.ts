@@ -2,6 +2,7 @@ import type {
   AutoMovieResolvedNumbers,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedStatement,
+  IAutoMovieStagedMotion,
   IAutoMovieStagingAimFrame,
   IAutoMovieStagingAimMeasure,
 } from "@automovie/interface";
@@ -10,7 +11,10 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { IMeasureBounds } from "../motion-measuring/IMeasureBounds";
 import { StatementWalk } from "../motion-measuring/StatementWalk";
 import { walkBounds } from "../motion-measuring/walkBounds";
+import type { ITieGround } from "../stated-ties/ITieGround";
 import { followTie } from "../stated-ties/followTie";
+import { prepareTieGround } from "../stated-ties/prepareTieGround";
+import { remembersTie } from "../stated-ties/remembersTie";
 import { tieBegin } from "../stated-ties/tieBegin";
 import { tieFaults } from "../stated-ties/tieFaults";
 import type { IFault } from "./IFault";
@@ -39,10 +43,13 @@ import { wantedPlace } from "./wantedPlace";
  * Where an edge of a relation gives a difference some seconds to run out, the relation is
  * asked for behind them alone. What cannot be tested is named and never counts as met.
  * The distances of a clearance come with the request and are read elsewhere.
+ *
+ * @param draft Writes the movement as a finished motion, once for all statements.
  */
 export function statementRequirements(
   props: AutoMovieKinematicsBaseChecking.IProps,
   number: number,
+  draft: () => IAutoMovieStagedMotion,
 ): readonly IRequirement[] {
   const { staging, schedule, reads, masses } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
@@ -64,7 +71,7 @@ export function statementRequirements(
   );
   const add = (
     test: IRequirement["test"], interval: IAutoMovieMotionInterval = whole, anchors: readonly IAutoMovieMotionInterval[] = kept,
-    more: Pick<IRequirement, "target" | "flights"> = {},
+    more: Pick<IRequirement, "target" | "flights" | "part"> = {},
   ): void => {
     list.push({
       of: { type: "statement", statement: one.address },
@@ -90,7 +97,7 @@ export function statementRequirements(
   };
   const open = (
     missing: string,
-    more: Pick<IRequirement, "target" | "flights"> = {},
+    more: Pick<IRequirement, "target" | "flights" | "part"> = {},
   ): void => {
     add((): IFaults => ({ faults: [], missing }), whole, kept, more);
   };
@@ -103,7 +110,7 @@ export function statementRequirements(
         end: whole.end - (end?.over ?? 0),
       };
       if (asked.start <= asked.end)
-        add((part) => statementFaults(props, number, null, part), asked);
+        add((part, stands) => statementFaults(props, number, null, part, stands), asked);
       if (begin?.speed !== undefined) touch("begin", begin.speed, whole.start);
       // Whoever calls it off earlier ends it without the stated parting.
       if (end?.speed !== undefined && whole.end === schedule.seconds[one.to])
@@ -127,7 +134,7 @@ export function statementRequirements(
         );
         if (wanted === null)
           open("The place to which the way leads its frame is not given.", { target: 0 });
-        else add((asked) => statementFaults(props, number, wanted, asked), whole, kept, { target: 0 });
+        else add((asked, stands) => statementFaults(props, number, wanted, asked, stands), whole, kept, { target: 0 });
         break;
       }
       const walk: StatementWalk = new StatementWalk(one);
@@ -158,7 +165,7 @@ export function statementRequirements(
         );
         if (wanted === null)
           open("The place that this addition gives its frame is not given.", { target });
-        else add((asked) => statementFaults(props, number, wanted, asked), whole, kept, { target });
+        else add((asked, stands) => statementFaults(props, number, wanted, asked, stands), whole, kept, { target });
       }
       break;
     case "lock":
@@ -185,14 +192,15 @@ export function statementRequirements(
       }
       break;
     case "coupling": {
-      const tied: ReturnType<typeof followTie> = followTie(props, number);
+      const ground: ITieGround | null = prepareTieGround(staging, number);
+      const remembers: boolean = ground !== null && remembersTie(ground);
       // What it remembers can change with every second since it began.
       add(
-        (asked) => tieFaults(props, number, tied, asked),
+        (asked, stands) => tieFaults(props, number, remembers ? followTie(props, number, ground) : null, asked, ground, stands),
         whole,
-        tied === null
-          ? kept
-          : [...kept, { start: tieBegin(staging, schedule.seconds, number), end: whole.end }],
+        remembers
+          ? [...kept, { start: tieBegin(staging, schedule.seconds, number), end: whole.end }]
+          : kept,
       );
       break;
     }
@@ -216,13 +224,13 @@ export function statementRequirements(
   }
 
   function touch(edge: "begin" | "end", speed: number, second: number): void {
-    add(() => touchFaults(props, number, edge, speed, second), at(second));
+    add(() => touchFaults(props, number, edge, speed, second), at(second), kept, { part: edge });
   }
 
   function askFrame(
     { velocity, speedTolerance, turnTolerance, turns }: AutoMovieResolvedNumbers<IAutoMovieStagingAimFrame>,
   ): void {
-    add((asked) => statementFaults(props, number, null, asked));
+    add((asked, stands) => statementFaults(props, number, null, asked, stands));
     for (
       const [part, tolerance] of
       [
@@ -233,8 +241,8 @@ export function statementRequirements(
       const wanted = velocity?.[part];
       if (wanted === undefined) continue;
       if (tolerance === undefined)
-        open("The greatest error of the wanted speed is not stated.");
-      else add((asked) => velocityFaults(props, number, part, wanted, tolerance, asked), whole, kept, { flights: true });
+        open("The greatest error of the wanted speed is not stated.", { part });
+      else add((asked, stands) => velocityFaults(props, number, part, wanted, tolerance, asked, stands), whole, kept, { flights: true, part });
     }
     if (turns === undefined) return;
     const frame = one.frames[1]!;
@@ -242,9 +250,9 @@ export function statementRequirements(
       ? freeSince(masses, frame.body, whole.start)
       : null;
     if (since === null)
-      open("Since when nothing holds this frame is not known, and its turns count from there.", { flights: true });
+      open("Since when nothing holds this frame is not known, and its turns count from there.", { flights: true, part: "turns" });
     // The turns are a sum over all of their time, so a change of any second of it asks for them again.
-    else add(() => turnCountFaults(props, number, turns, since, whole.start), at(whole.start), [...kept, { start: since, end: whole.start }], { flights: true });
+    else add(() => turnCountFaults(props, number, turns, since, whole.start), at(whole.start), [...kept, { start: since, end: whole.start }], { flights: true, part: "turns" });
   }
 
   function askMeasure(
@@ -270,13 +278,11 @@ export function statementRequirements(
       measure.type === "volume" ||
       measure.type === "comfort"
     )
-      add((
-      asked,
-    ) => measureFaults(props, number, asked));
+      add((asked) => measureFaults(props, number, asked, draft));
     // No pose is solved for a force, a slip or a balance, and clearances come with the request. The report reads them all.
     else if (inner.type !== "distance" && inner.type !== "angle") return;
     else if (measure.type === "rate")
-      add((asked) => rateFaults(props, number, inner, asked));
-    else add((asked) => statementFaults(props, number, null, asked));
+      add((asked, stands) => rateFaults(props, number, inner, asked, stands));
+    else add((asked, stands) => statementFaults(props, number, null, asked, stands));
   }
 }

@@ -105,7 +105,7 @@ test("the same two slides distinguish a real velocity jump from endpoint roundin
       }], {
         read: (one) => one.coordinates[0]!, held: false, unit: "m/s",
         tolerance: TRIAL_SETTING.tolerance.distance, near: TRIAL_SETTING.tolerance.time,
-      }, interval, () => false);
+      }, interval, () => false).faults;
       const stopped = jumps(0);
       const moving = jumps(1.5 * scale);
       const errors = [Cubic.cubicValue, Cubic.cubicRate, Cubic.cubicAcceleration].map((read) => {

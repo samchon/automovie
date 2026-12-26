@@ -45,13 +45,11 @@ export function jumpRequirements(
     part: string, reads: Omit<IAutoMovieResolvedPart.IUnknown, "body">, near: number, unit: AutoMovieStagingUnit, read: Parameters<typeof jumpFaults>[1]["read"],
   ): IRequirement => ({
     of: limitOf(id, part, "jump", 0, unit), statement: -1, bodies: [body], reads: [{ body, ...reads }], interval, anchors: [],
-    test: (asked: IAutoMovieMotionInterval): IFaults => ({
-      missing: null,
-      faults: jumpFaults(own, { read, held: reads.root, tolerance: near, unit, near: tolerance.time }, asked, (
+    test: (asked, kept): IFaults =>
+      jumpFaults(own, { read, held: reads.root, tolerance: near, unit, near: tolerance.time }, asked, (
         second: number,
       ): boolean =>
-        (reads.root && free.some((time: IAutoMovieMotionInterval): boolean => time.start <= second && second <= time.end)) || explainsJump(props, body, second)),
-    }),
+        (reads.root && free.some((time: IAutoMovieMotionInterval): boolean => time.start <= second && second <= time.end)) || explainsJump(props, body, second), kept),
   });
   const root: Omit<IAutoMovieResolvedPart.IUnknown, "body"> = {
     root: true,

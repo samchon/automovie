@@ -48,9 +48,6 @@ export function checkMovement(
           ...(certain === undefined ? {} : { certain }),
         }),
       ),
-      holds: found.flatMap(
-        (one: IFindings): readonly AutoMovieKinematicsBaseChecking.IHold[] => one.holds,
-      ),
       untested: found.flatMap(
         (
           one: IFindings,

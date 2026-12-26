@@ -5,11 +5,14 @@ import { seenSeconds } from "../motion-measuring/seenSeconds";
 import type { IFault } from "./IFault";
 import type { IFaults } from "./IFaults";
 import type { IMovementPart } from "./IMovementPart";
+import type { IPartFaults } from "./IPartFaults";
 import type { ISampled } from "./ISampled";
 import type { ISampledRow } from "./ISampledRow";
+import type { KeptPart } from "./KeptPart";
 import { fillCells } from "./fillCells";
 import { heldSlip } from "./heldSlip";
 import { joinFaults } from "./joinFaults";
+import { testParts } from "./testParts";
 
 /**
  * Find where something that is asked does not hold.
@@ -23,11 +26,22 @@ import { joinFaults } from "./joinFaults";
  * Where something is missing the search goes on with the next part, and what was found is
  * kept.
  */
-export function searchFaults({ parts, side, read, time, held }: ISearch): IFaults {
-  const faults: IFault[] = [];
-  const positions: ISampled[] = [];
-  let missing: string | null = null;
-  for (const part of parts) {
+export function searchFaults({ parts, side, read, time, held, kept = () => null }: ISearch): IFaults {
+  const searched: readonly IPartFaults[] = testParts(parts, kept, searchPart);
+  const faults: IFault[] = searched.flatMap((one: IPartFaults): readonly IFault[] => one.faults);
+  if (held && faults.length === 0) {
+    const positions: readonly ISampled[] = searched.flatMap((one: IPartFaults): readonly ISampled[] => one.positions ?? []);
+    const slip: ISampled | null = positions.length > 1 ? heldSlip(positions) : null;
+    if (slip !== null) faults.push(...gatherFaults([slip]));
+  }
+  return {
+    faults: joinFaults(faults),
+    missing: searched.find((one: IPartFaults): boolean => one.missing !== null)?.missing ?? null,
+    parts: searched,
+  };
+
+  function searchPart(part: IMovementPart): Omit<IPartFaults, "start" | "end"> {
+    let missing: string | null = null;
     const { start, end, still } = part;
     const samples: ISampled[] = [];
     const add = (found: ISampled): void => {
@@ -61,15 +75,9 @@ export function searchFaults({ parts, side, read, time, held }: ISearch): IFault
       add(found);
       if (found.rows.length === 0) break;
     }
-    faults.push(...gatherFaults(samples));
-    if (held && faults.length === 0)
-      for (const sample of samples) positions.push(sample);
+    const own: readonly IFault[] = gatherFaults(samples);
+    return { faults: own, missing, ...(held && own.length === 0 ? { positions: samples } : {}) };
   }
-  if (faults.length === 0 && positions.length > 1) {
-    const slip: ISampled | null = heldSlip(positions);
-    if (slip !== null) faults.push(...gatherFaults([slip]));
-  }
-  return { faults: joinFaults(faults), missing, sampled: true };
 }
 
 /**
@@ -210,6 +218,9 @@ interface ISearch {
 
   /** A held contact also limits how far its position can drift. */
   readonly held?: boolean;
+
+  /** Gives the parts that stand from the last look. Absent, all are read. */
+  readonly kept?: KeptPart;
 
   /** Side from which one second alone is read. */
   readonly side: AutoMovieCompilerSide;

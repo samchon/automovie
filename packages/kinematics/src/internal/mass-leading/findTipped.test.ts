@@ -39,7 +39,7 @@ test("a root whose way goals settle is led by its mass from the round in which i
           of: limitOf(id, "base", "support", 0, "m"), statement: -1, bodies: Int32Array.of(0),
           interval: { start: worst - 0.1, end: worst + 0.1 }, worst, remains: { value: -0.1, unit: "m" },
         }],
-        holds: [], untested: [], spans: [], answers: { requirements: [], supports: [], clearances: [] },
+        untested: [], spans: [], answers: { requirements: [], supports: [], clearances: [] },
       }, before).asked, []);
     };
     const led: IMassAsked = { body: 0, interval: { start: 0, end: 2 }, until: 2, isLed: true };
@@ -65,7 +65,7 @@ test("support corrections read root sections only when a body tips", (): void =>
     });
     for (const violations of [[miss, other], [other], []]) {
       const checked: Checking.IChecked = {
-        violations, holds: [], untested: [], spans: [], answers: { requirements: [], supports: [], clearances: [] },
+        violations, untested: [], spans: [], answers: { requirements: [], supports: [], clearances: [] },
       };
       const { value, reads, once }: ReturnType<typeof countRootReads<ReturnType<typeof findTipped>>> =
         countRootReads(timed, (input: ITimed): ReturnType<typeof findTipped> => findTipped(input, 0, checked, [request]));

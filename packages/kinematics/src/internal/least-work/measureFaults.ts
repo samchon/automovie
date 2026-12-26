@@ -1,10 +1,10 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedStatement,
+  IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { judgeWithin } from "../condition-judging/judgeWithin";
 import type { IMeasureBound } from "../motion-measuring/IMeasureBound";
 import { createContext } from "../motion-measuring/createContext";
@@ -20,25 +20,21 @@ import { joinFaults } from "./joinFaults";
  *
  * The movement is written as it would be played for it. A time in which the judge could not
  * decide counts as a fault, so it can cost a solve and never hides a miss.
+ *
+ * @param draft Writes that motion, once for all goals of a look.
  */
 export function measureFaults(
   props: AutoMovieKinematicsBaseChecking.IProps,
   number: number,
   interval: IAutoMovieMotionInterval,
+  draft: () => IAutoMovieStagedMotion,
 ): IFaults {
-  const { staging, schedule, pieces, tracks = [] } = props;
+  const { staging, schedule, tracks = [] } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { readers, aim } = resolveMeasures(one, schedule.seconds);
   const { stated, tolerance, ...bounds } = aim!;
-  const motion = AutoMovieKinematicsMotionWriting.draft({
-    staging,
-    schedule,
-    pieces,
-    loose: [],
-    events: [],
-  }).value;
   const judged = judgeWithin(
-    createContext({ staging, schedule, motion, tracks }, null),
+    createContext({ staging, schedule, motion: draft(), tracks }, null),
     readers,
     { type: "within", measure: 0, bounds, stated, tolerance, holds: true },
     interval,
@@ -52,12 +48,10 @@ export function measureFaults(
   };
   const faults: IFault[] = [];
   let missing: string | null = null;
-  let sampled: boolean = false;
   for (
-    const { interval: part, miss, missing: lacks, value, by } of
+    const { interval: part, miss, missing: lacks, value } of
     judged.ask(interval)
   ) {
-    if (by === "samples") sampled = true;
     if (lacks !== null || value === null) {
       missing ??= lacks;
       continue;
@@ -83,5 +77,5 @@ export function measureFaults(
       ),
     });
   }
-  return { faults: joinFaults(faults), missing, sampled };
+  return { faults: joinFaults(faults), missing };
 }

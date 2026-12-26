@@ -2,9 +2,9 @@ import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces, IAutoMovieStag
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { changesOfReads } from "./changesOfReads";
 import { curveChanges } from "./curveChanges";
 import { findChanges } from "./findChanges";
-import { readsChange } from "./readsChange";
 
 const interval: IAutoMovieMotionInterval = { start: 0, end: 4 };
 const curve = (times: readonly number[], values: readonly number[]): IAutoMovieStagedCurve =>
@@ -19,10 +19,18 @@ describe("What of an earlier look still stands", (): void => {
     assert.deepEqual(curveChanges(before, curve([0, 1, 2, 3, 4], [1, 2, 3, 4]), interval), []);
     assert.deepEqual(curveChanges(before, curve([0, 1, 2, 3, 4], [1, 2 + 2 ** -51, 3, 4]), interval), [{ start: 1, end: 2 }]);
     assert.deepEqual(curveChanges(before, curve([0, 1, 2, 3, 4], [0, 2, 3, 5]), interval), [{ start: 0, end: 1 }, { start: 3, end: 4 }]);
-    assert.deepEqual(curveChanges(before, curve([0, 1, 1.5, 2, 3, 4], [1, 2, 9, 3, 4]), interval), [{ start: 1, end: 2 }]);
-    assert.deepEqual(curveChanges(before, curve([0, 1, 3, 4], [1, 2, 4]), interval), [{ start: 1, end: 3 }]);
-    assert.deepEqual(curveChanges(before, curve([0, 5], [1]), interval), [interval]);
+    // A piece that begins with the same numbers goes the same way until one of both ends.
+    assert.deepEqual(curveChanges(before, curve([0, 1, 1.5, 2, 3, 4], [1, 2, 9, 3, 4]), interval), [{ start: 1.5, end: 2 }]);
+    assert.deepEqual(curveChanges(before, curve([0, 1, 3, 4], [1, 2, 4]), interval), [{ start: 2, end: 3 }]);
     assert.deepEqual(curveChanges(before, null, interval), [interval]);
+  });
+
+  test("a rest that lasts longer is the same one up to its earlier end", (): void => {
+    const longer: IAutoMovieMotionInterval = { start: 0, end: 6 };
+    assert.deepEqual(curveChanges(curve([0, 4], [1]), curve([0, 6], [1]), longer), [{ start: 4, end: 6 }]);
+    assert.deepEqual(curveChanges(curve([0, 4], [1]), curve([0, 6], [2]), longer), [longer]);
+    const [was, is] = [piece(0, curve([0, 4], [1])), piece(0, curve([0, 6], [1]), { interval: longer })];
+    assert.deepEqual(findChanges([was], [is], 1)[0]!.coordinates[0], [{ start: 4, end: 6 }]);
   });
 
   test("a change belongs to its own coordinate, and another holder or time to the whole body", (): void => {
@@ -31,9 +39,20 @@ describe("What of an earlier look still stands", (): void => {
     assert.deepEqual(findChanges([piece(0, before)], [piece(0, before, { still: Float64Array.of(0, 6) })], 1)[0]!.coordinates, [[], [interval]]);
     assert.deepEqual(findChanges([piece(0, before)], [piece(0, before, { holder: 3 })], 1), [{ root: [interval], coordinates: [[interval], [interval]] }]);
 
-    const reads = (body: number, coordinate: number, start: number, end: number): boolean =>
-      readsChange(changed, [{ body, root: false, coordinates: Int32Array.of(coordinate) }], [{ start, end }]);
-    assert.deepEqual([reads(1, 0, 0, 4), reads(1, 0, 3, 4), reads(1, 0, 2.5, 2.5)], [true, true, true]);
-    assert.deepEqual([reads(1, 0, 3.1, 4), reads(1, 1, 0, 4), reads(0, 0, 0, 4)], [false, false, false]);
+    const reads = (body: number, coordinate: number) =>
+      changesOfReads(changed, [{ body, root: true, coordinates: Int32Array.of(coordinate) }]);
+    assert.deepEqual([reads(1, 0), reads(1, 1), reads(0, 0)], [[{ body: 1, intervals: [{ start: 2, end: 3 }] }], [], []]);
+  });
+
+  test("coordinates that change at the same time count as one time, and a gap keeps two apart", (): void => {
+    const changed = findChanges(
+      [piece(0, before, { coordinates: [before, before] })],
+      [piece(0, before, { coordinates: [curve([0, 1, 2, 3, 4], [0, 2, 3, 5]), curve([0, 1, 2, 3, 4], [1, 0, 3, 4])] })],
+      1,
+    );
+    assert.deepEqual(
+      changesOfReads(changed, [{ body: 0, root: true, coordinates: Int32Array.of(0, 1) }]),
+      [{ body: 0, intervals: [{ start: 0, end: 2 }, { start: 3, end: 4 }] }],
+    );
   });
 });

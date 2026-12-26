@@ -4,10 +4,7 @@ import {
   AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
-import type {
-  IAutoMovieMotionInterval,
-  IAutoMovieRigRange,
-} from "@automovie/interface";
+import type { IAutoMovieRigRange } from "@automovie/interface";
 
 import { monomialControls } from "../motion-measuring/monomialControls";
 import type { IFault } from "./IFault";
@@ -35,10 +32,9 @@ const ROUNDING: number = AutoMovieGeometryMath.pow(2, -40);
 export function swingFaults(
   { start, seconds, curves }: IJointStretch,
   { ranges, allowance, shortest }: ISwingBounds,
-): ISwingFaults {
+): readonly IFault[] {
   const swings: readonly Float64Array[] = curves.slice(0, 2);
   const faults: IFault[] = [];
-  const elsewhere: IAutoMovieMotionInterval[] = [];
   const valueAt = (second: number): number[] => swings.map(
     (one: Float64Array): number =>
       AutoMovieGeometryCubicPieceOperations.cubicValue(one, 0, second),
@@ -139,14 +135,12 @@ export function swingFaults(
     ];
     if (from === to && seconds > 0) continue;
     const sides: readonly number[] = valueAt((from + to) / 2);
+    // A swing that leaves its own range alone is named by that range already.
     if (
       sides.some(
       (side: number, slot: number): boolean => side < ranges[slot]!.least - allowance || side > ranges[slot]!.most + allowance,
     )
-    ) {
-      elsewhere.push({ start: start + from, end: start + to });
-      continue;
-    }
+    ) continue;
     const squares: readonly (readonly number[])[] = swings.map((
       one: Float64Array,
       slot: number,
@@ -165,7 +159,7 @@ export function swingFaults(
     if (from < to) search(from, to, controls);
     else if (controls[0]! > 1 + ROUNDING) blame(from, to, controls);
   }
-  return { faults, elsewhere };
+  return faults;
 }
 
 /** What bounds both swings of a ball together. */
@@ -180,13 +174,6 @@ interface ISwingBounds {
   readonly shortest: number;
 }
 
-/** What was found in one stretch. */
-interface ISwingFaults {
-  readonly faults: readonly IFault[];
-
-  /** Times in which one swing alone leaves its own range, which names that miss already. */
-  readonly elsewhere: readonly IAutoMovieMotionInterval[];
-}
 
 /** Go down to the greatest value of a part by the half that can hold it. Give its second and the value there. */
 function summit(

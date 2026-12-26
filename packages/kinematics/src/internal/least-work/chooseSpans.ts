@@ -1,3 +1,4 @@
+import { AutoMovieGeometryDependency } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPart,
@@ -53,27 +54,33 @@ export function chooseSpans(
     list.push({ relation: one.holder, interval: one.interval });
   }
 
-  const drafts: ISpanDraft[] = [];
-  for (let index: number = 0; index < findings.length; ++index) {
-    let draft: ISpanDraft = settle([index]);
-    if (draft.open.unknowns.size === 0) continue;
-    for (let other: number = 0; other < drafts.length; ) {
-      if (!touches(draft, drafts[other]!)) ++other;
-      else {
-        // A joined span may reach others that neither of both had reached.
-        draft =
-          settle([...draft.findings, ...drafts.splice(other, 1)[0]!.findings].sort(rising));
-        other = 0;
-      }
+  let drafts: readonly ISpanDraft[] = findings
+    .map((_, index: number): ISpanDraft => settle([index]))
+    .filter(({ open }: ISpanDraft): boolean => open.unknowns.size > 0);
+  // A joined span may reach others that none of its parts had reached, so it is looked at again until none touch.
+  for (let count: number = -1; count !== drafts.length;) {
+    count = drafts.length;
+    const edges: [number, number][] = [];
+    for (let one: number = 0; one < count; ++one)
+      for (let other: number = one + 1; other < count; ++other)
+        if (touches(drafts[one]!, drafts[other]!)) edges.push([one, other]);
+    if (edges.length === 0) break;
+    const groups: Map<number, ISpanDraft[]> = new Map();
+    for (const [index, group] of AutoMovieGeometryDependency.group(count, edges).entries()) {
+      const own: ISpanDraft[] | undefined = groups.get(group);
+      if (own === undefined) groups.set(group, [drafts[index]!]);
+      else own.push(drafts[index]!);
     }
-    drafts.push(draft);
+    drafts = [...groups.values()].map((own: readonly ISpanDraft[]): ISpanDraft => (own.length === 1
+      ? own[0]!
+      : settle(own.flatMap((draft: ISpanDraft): readonly number[] => draft.findings).sort(rising))));
   }
-  drafts.sort(
+  const ordered: readonly ISpanDraft[] = [...drafts].sort(
     (a: ISpanDraft, b: ISpanDraft): number => a.interval.start - b.interval.start || a.findings[0]! - b.findings[0]!,
   );
 
   const spans: IAutoMovieResolvedSpan[] = [];
-  for (const { findings: own, violated, interval, open } of drafts) {
+  for (const { findings: own, violated, interval, open } of ordered) {
     const unknowns: readonly IAutoMovieResolvedPart.IUnknown[] = listUnknowns(
       roots,
       open.unknowns,

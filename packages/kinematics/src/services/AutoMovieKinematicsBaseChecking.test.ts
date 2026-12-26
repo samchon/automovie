@@ -98,11 +98,12 @@ describe("What a movement does not meet", (): void => {
   const check = (highest: number, more: Partial<IProps> = {}): IChecked =>
     acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...unhurried(raiseBoom(highest)), ...more }));
 
-  test("a movement within every range asks for no solve and is proven", (): void => {
-    const { violations, spans, holds } = acceptStaged(AutoMovieKinematicsBaseChecking.check(raiseBoom(15)));
+  test("a movement within every range asks for no solve, and its ranges were tested", (): void => {
+    const { violations, spans, answers } = acceptStaged(AutoMovieKinematicsBaseChecking.check(raiseBoom(15)));
     assert.equal(violations.length, 0);
     assert.equal(spans.length, 0);
-    assert.ok(holds.some((one) => one.of.type === "limit" && one.of.part === "boom" && one.by === "proof"));
+    assert.ok(answers.requirements.some(({ asked, parts, untested }) =>
+      asked!.name.endsWith("/boom/range") && parts!.length > 0 && untested.length === 0));
   });
 
   test("a range that is left is named with its seconds and its amount", (): void => {
@@ -189,7 +190,7 @@ describe("What a movement does not meet", (): void => {
   });
 
   test("behind another look the answer is that of a first one, and what did not move is not tested again", (): void => {
-    const look = (highest: number, checked: IChecked): ILast => ({ pieces: raiseBoom(highest).pieces, masses: [], wanted: [], checked });
+    const look = (highest: number, checked: IChecked): ILast => ({ ...unhurried(raiseBoom(highest)), checked });
     for (const [before, now] of [[15, 60], [60, 15], [60, 50]] as const)
       assert.deepEqual(check(now, { last: look(before, check(before)) }), check(now));
     // The answer of another movement is handed beside the curves of this one, so whoever keeps it shows that it did not test.
@@ -197,7 +198,7 @@ describe("What a movement does not meet", (): void => {
   });
 
   test("a look that ends earlier than the last one tests only what had a miss", (): void => {
-    const last: ILast = { pieces: raiseBoom(60).pieces, masses: [], wanted: [], checked: check(60) };
+    const last: ILast = { ...unhurried(raiseBoom(60)), checked: check(60) };
     const { start, end } = last.checked.violations[0]!.interval;
     // Before the miss, inside of it and behind it.
     for (const until of [start / 2, (start + end) / 2, (end + 6) / 2]) {
@@ -243,8 +244,8 @@ describe("What is solved for a movement of 60 seconds", (): void => {
   test("a range is left between the seconds at which the curve passes it", (): void => {
     for (const { rig, name, most } of JOINTS) {
       const keys = [[20, 0], [27, most + 5], [34, 0]].map(([second, value]) => [second ?? 0, [{ ...name, value: value ?? 0, rate: 0 }]] as const);
-      const { violations, holds, pieces } = look(rig, [{ from: 20, to: 34, keys }], []);
-      assert.equal(violations.length, 1);
+      const { violations, untested, answers, pieces } = look(rig, [{ from: 20, to: 34, keys }], []);
+      assert.deepEqual([violations.length, untested.length], [1, 0]);
       const { interval, worst, remains } = violations[0]!;
       assert.ok(Math.abs(worst - 27) < 1e-6 && Math.abs(remains.value - 5) < 1e-9);
       const curve = pieces[0]!.coordinates.find((one) => one !== null)!;
@@ -254,11 +255,9 @@ describe("What is solved for a movement of 60 seconds", (): void => {
         assert.ok(Math.abs(value[0]! - most - PAST) < 1e-9);
       }
       assert.ok(interval.start > 20 && interval.start < 27 && interval.end > 27 && interval.end < 34);
-      // Before it and behind it the same limit is proven.
-      assert.deepEqual(
-        holds.filter(({ of }) => of.type === "limit" && of.part.startsWith(name.of) && of.field === "range" && of.limit.value === most).map((one) => one.interval),
-        [{ start: 0, end: interval.start }, { start: interval.end, end: 60 }],
-      );
+      // Before it and behind it the same limit was tested too.
+      const parts = answers.requirements.find((one) => one.violations.length > 0)!.parts!;
+      assert.deepEqual([parts[0]!.start, parts.at(-1)!.end], [0, 60]);
     }
   });
 
@@ -503,14 +502,14 @@ function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], l
       force: { kind: "place", width: 3, times: Float64Array.of(0, 40, 50, 60), coefficients: Float64Array.from([0, push, 0].flatMap((x) => [x, ...new Array<number>(11).fill(0)])) },
     }],
   }));
-  const asked: Pick<IProps, "pieces" | "masses" | "wanted" | "forces" | "loose"> = {
-    pieces, masses, wanted: wanted.map(({ id, place, bends }) => ({ statement: numberOf(id), target: 0, place, attitude: null, ...(bends === undefined ? {} : { bends }) })), ...(forces === undefined ? {} : { forces }),
+  const asked: Omit<ILast, "checked"> = {
+    staging, schedule, interval, pieces, masses, wanted: wanted.map(({ id, place, bends }) => ({ statement: numberOf(id), target: 0, place, attitude: null, ...(bends === undefined ? {} : { bends }) })), ...(forces === undefined ? {} : { forces }),
     ...(loose === undefined ? {} : {
       loose: schedule.phases.map((_, phase) => ({ phase, bodies: Int32Array.from(loose.bodies), relations: Int32Array.from(loose.relations, numberOf) })),
     }),
   };
   const checked: IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({
-    staging, schedule, reads, clearances: [], interval, last, ...asked,
+    reads, clearances: [], last, ...asked,
     ...(opened === undefined ? {} : { opened: Object.entries(opened).flatMap(([id, times]) => times.map((time) => ({ statement: numberOf(id), interval: time }))) }),
   }));
   return { ...checked, staging, look: { ...asked, checked } };
@@ -526,9 +525,10 @@ describe("Whether bodies stay on what bears them", (): void => {
 
   test("a mass that stays over the foot holds over all the time", (): void => {
     // The common mass goes half as far as the arm.
-    const { violations, holds, untested, spans } = stand({ out: 0.15 });
+    const { violations, untested, spans, answers } = stand({ out: 0.15 });
     assert.deepEqual([violations.length, untested.filter(balance).length, spans.length], [0, 0, 0]);
-    assert.deepEqual(holds.filter(balance).map(({ interval, by }) => [interval, by]), [[{ start: 0, end: 60 }, "samples"]]);
+    const [{ parts }] = answers.supports as [AutoMovieKinematicsBaseChecking.IAnswer];
+    assert.deepEqual([parts![0]!.start, parts!.at(-1)!.end], [0, 60]);
   });
 
   test("a mass beyond the edge is found from the second at which it passes it, with what is missing", (): void => {
@@ -573,14 +573,14 @@ describe("Whether bodies stay on what bears them", (): void => {
   });
 
   test("a flight has no balance", (): void => {
-    const { violations, holds } = stand({ out: 0.4, leaves: "s6" });
-    assert.equal(violations.filter(balance).length, 0);
-    assert.ok(holds.filter(balance).every(({ interval }) => interval.end <= 6));
+    const { violations, untested, answers } = stand({ out: 0.4, leaves: "s6" });
+    assert.deepEqual([violations.filter(balance).length, untested.filter(balance).length], [0, 0]);
+    assert.equal(Math.max(...answers.supports.flatMap(({ parts = [] }) => parts).map(({ end }) => end)), 6);
   });
 
   test("an unknown mass and an unknown push leave it untested", (): void => {
     const unknown = stand({ out: 0.4, rig: rack(1, null) });
-    assert.deepEqual([unknown.violations.filter(balance).length, unknown.holds.filter(balance).length], [0, 0]);
+    assert.equal(unknown.violations.filter(balance).length, 0);
     assert.ok(unknown.untested.filter(balance).length > 0);
 
     const pushed = stand({
@@ -591,7 +591,8 @@ describe("Whether bodies stay on what bears them", (): void => {
       }],
     });
     assert.deepEqual(pushed.untested.filter(balance).map(({ interval }) => interval), [{ start: 40, end: 50 }]);
-    assert.ok(pushed.holds.filter(balance).every(({ interval }) => interval.end <= 40 || interval.start >= 50));
+    const read = pushed.answers.supports.flatMap(({ parts = [] }) => parts);
+    assert.ok(read.length > 0 && read.every(({ start, end }) => end <= 40 || start >= 50));
   });
 
   test("a force that is given counts, and another one asks for another look", (): void => {
@@ -627,8 +628,8 @@ describe("Whether bodies stay on what bears them", (): void => {
     assert.notEqual(fault({ out: 0.15, load: 20 }), undefined);
     assert.equal(fault({ out: 0.15, load: 20, loose: { bodies: [2], relations: ["carries"] } }), undefined);
     // The mass of a rack that moves by itself lies beyond its edge, and that is the business of the simulation.
-    const { violations, holds, untested } = stand({ out: 0.4, loose: { bodies: [1], relations: ["stands"] } });
-    assert.deepEqual([violations, holds, untested].map((ones) => ones.filter(balance).length), [0, 0, 0]);
+    const { violations, untested, answers } = stand({ out: 0.4, loose: { bodies: [1], relations: ["stands"] } });
+    assert.deepEqual([violations.filter(balance).length, untested.filter(balance).length, answers.supports.length], [0, 0, 0]);
   });
 
   test("a mass that moves otherwise is looked at again, and one that does not keeps its answer", (): void => {
@@ -679,10 +680,10 @@ describe("Where a speed changes at once", (): void => {
 });
 
 describe("What is asked between two frames", (): void => {
-  type IOwn = Pick<IChecked, "violations" | "holds" | "untested">;
-  const of = (id: string, { violations, holds, untested }: IOwn): IOwn => {
+  type IOwn = Pick<IChecked, "violations" | "untested">;
+  const of = (id: string, { violations, untested }: IOwn): IOwn => {
     const own = (one: { readonly of: IAutoMovieStagingOpponent }): boolean => one.of.type === "statement" && one.of.statement.path.at(-1) === id;
-    return { violations: violations.filter(own), holds: holds.filter(own), untested: untested.filter(own) };
+    return { violations: violations.filter(own), untested: untested.filter(own) };
   };
   /** The arm goes 0.4 m out, so its distance passes a value at two known seconds. */
   const passes = (value: number): number => 30 - 60 * Math.sqrt(0.25 - value / 1.6);
@@ -697,7 +698,6 @@ describe("What is asked between two frames", (): void => {
     }));
     const met = reach(0.35);
     assert.deepEqual([met.violations.length, met.untested.length], [0, 0]);
-    assert.deepEqual(met.holds.map(({ interval, by }) => [interval, by]), [[{ start: 20, end: 40 }, "samples"]]);
     assertCells(missesOf(stand({
       out: 0.4,
       statements: [{
@@ -723,7 +723,7 @@ describe("What is asked between two frames", (): void => {
       }],
     });
     const met = of("takes", at(30));
-    assert.deepEqual([met.violations.length, met.holds.length, met.untested.length], [0, 1, 0]);
+    assert.deepEqual([met.violations.length, met.untested.length], [0, 0]);
     const early = at(20);
     const [found, ...others] = of("takes", early).violations;
     assert.ok(found !== undefined && others.length === 0);
@@ -852,7 +852,7 @@ describe("What is asked between two frames", (): void => {
     assert.deepEqual([some.violations.length, some.untested.length], [0, 1]);
     // One whose condition is never met holds nothing. Each time in which it is met keeps the value of its own begin.
     const never = lock(met, []);
-    assert.deepEqual([never.violations.length, never.holds.length, never.untested.length], [0, 0, 0]);
+    assert.deepEqual([never.violations.length, never.untested.length], [0, 0]);
     const whole = lock(met, [{ start: 20, end: Infinity }]);
     assert.deepEqual(whole.violations.map(({ worst, interval, remains }) => [worst, interval, remains.value]), [[found.worst, found.interval, found.remains.value]]);
     const parts = lock(met, [{ start: 0, end: 21 }, { start: 30, end: 40 }]);
@@ -876,14 +876,13 @@ describe("What is asked between two frames", (): void => {
     for (const one of asked) {
       const met = only(one, { wanted: [{ id: "draws", place: way(0) }] });
       assert.deepEqual([met.violations.length, met.untested.length], [0, 0]);
-      assert.deepEqual(met.holds.map(({ interval }) => interval), [{ start: 20, end: 40 }]);
       const { violations: [found, ...others] } = only(one, { wanted: [{ id: "draws", place: way(0.02) }] });
       assert.ok(found !== undefined && others.length === 0);
       assert.deepEqual(found.interval, { start: 20, end: 40 });
       near(Math.abs(found.remains.value), 0.02, 1e-9);
       // Nobody told where it has to be, so it never counts as met.
       const open = only(one);
-      assert.deepEqual([open.violations.length, open.holds.length, open.untested.length], [0, 0, 1]);
+      assert.deepEqual([open.violations.length, open.untested.length], [0, 1]);
     }
     // Another addition on the same frame is met by the place that the first one has.
     const [, addition] = asked;
@@ -1015,7 +1014,6 @@ describe("What is asked between two frames", (): void => {
     const own = ({ of: named }: { readonly of: IAutoMovieStagingOpponent }): boolean => named.type === "limit" && named.part === "ring";
     const closed = ring(0.004);
     assert.deepEqual([closed.violations.filter(own).length, closed.untested.filter(own).length], [0, 0]);
-    assert.deepEqual(closed.holds.filter(own).map(({ interval }) => interval), [{ start: 0, end: 60 }]);
     const open = ring(0.1);
     const [found, ...others] = open.violations.filter(own);
     assert.ok(found !== undefined && others.length === 0);
@@ -1097,25 +1095,22 @@ describe("What a ball bounds together", (): void => {
 
   test("two swings inside of their ranges leave the ellipse of both", (): void => {
     assert.equal(swing([[across!, 96], [along!, 48]]).violations.length, 0);
-    const { violations: [found, ...others], holds, spans } = swing([[across!, 128], [along!, 64]]);
+    const { violations: [found, ...others], spans } = swing([[across!, 128], [along!, 64]]);
     assert.ok(found !== undefined && others.length === 0 && field(found) === "swing");
     assert.ok(Math.abs(found.worst - 30) < 0.002 && Math.abs(found.remains.value - 0.28) < 1e-6);
     // Both go the share 3 u^2 - 2 u^3 of their way, up to the border whose half-angles have their allowance.
     const u: number = (found.interval.start - 20) / 10;
     assert.ok(Math.abs(((128 / (160 + PAST)) ** 2 + (64 / (80 + PAST)) ** 2) * (3 * u * u - 2 * u ** 3) ** 2 - 1) < 1e-3);
-    assert.ok(holds.filter((one) => field(one) === "swing").length >= 2);
     assert.equal(spans[0]!.unknowns[0]!.coordinates.length, 2);
   });
 
   test("a swing beyond its own range is named by that range alone", (): void => {
-    const { violations, holds } = swing([[across!, 165], [along!, 0]]);
-    assert.deepEqual(violations.map(field), ["range"]);
-    const [{ interval }] = violations as [IAutoMovieResolvedViolation];
-    // The ellipse is not said to hold there, and holds before and behind it. The balls of the legs rest.
-    const { id } = TWO_LEGGED_RIG.joints!.find(({ child }) => child === "upper-arm")!;
-    const kept = holds.filter((one) => field(one) === "swing" && one.of.type === "limit" && one.of.part === id);
-    assert.equal(kept.length, 2);
-    assert.ok(Math.abs(kept[0]!.interval.end - interval.start) < 1e-9 && Math.abs(kept[1]!.interval.start - interval.end) < 1e-9);
+    assert.deepEqual(swing([[across!, 165], [along!, 0]]).violations.map(field), ["range"]);
+    // With the other swing beside it the ellipse is left first, and ends where the range names the miss.
+    const { violations } = swing([[across!, 165], [along!, 40]]);
+    const [range, ...swings] = [violations.find((one) => field(one) === "range")!, ...violations.filter((one) => field(one) === "swing")];
+    assert.deepEqual([violations.length, swings.length], [3, 2]);
+    assert.ok(Math.abs(swings[0]!.interval.end - range.interval.start) < 1e-9 && Math.abs(swings[1]!.interval.start - range.interval.end) < 1e-9);
   });
 
   test("a measured border stands in place of the ellipse, beside the ranges", (): void => {
@@ -1124,9 +1119,7 @@ describe("What a ball bounds together", (): void => {
       joints: TWO_LEGGED_RIG.joints!.map((joint) => (joint.child === "upper-arm" && joint.motion.type === "ball"
         ? { ...joint, motion: { ...joint.motion, border: { pole: joint.motion.axis, from: joint.motion.side, rows: [{ at: 0, most: 50 }] } } } : joint)),
     };
-    const { violations, holds } = swing([[across!, 40], [along!, 24]], rig);
-    assert.equal(violations.length, 0);
-    assert.ok(holds.some((one) => field(one) === "border"));
+    assert.equal(swing([[across!, 40], [along!, 24]], rig).violations.length, 0);
     // 36 and 48 lean by 60 degrees, a fifth beyond the border and well inside of the ellipse.
     const { violations: [found, ...others], spans } = swing([[across!, 36], [along!, 48]], rig);
     assert.ok(found !== undefined && others.length === 0 && field(found) === "border");

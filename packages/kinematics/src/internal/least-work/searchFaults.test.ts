@@ -34,7 +34,6 @@ describe("Where something that is asked does not hold", (): void => {
     const { found, seconds } = ask(() => 2, [[0, 60, true]]);
     assert.deepEqual(seconds, [0, 60]);
     assert.deepEqual(found.faults.map(({ interval }) => interval), [{ start: 0, end: 60 }]);
-    assert.equal(found.sampled, true);
   });
 
   test("a miss between two knots is found and reaches to the readings that hold", (): void => {

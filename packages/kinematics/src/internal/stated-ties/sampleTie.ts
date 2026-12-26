@@ -24,9 +24,9 @@ export function sampleTie(
   second: number,
   side: AutoMovieCompilerSide,
   prepared?: ITieGround | null,
+  stood: ReturnType<typeof poseStatement> = poseStatement(props, number, second, side),
 ): ISampled | string {
   const { staging, schedule, tracks = [] } = props;
-  const stood = poseStatement(props, number, second, side);
   if (typeof stood === "string") return stood;
   const tied: AutoMovieKinematicsStatementMeasuring.ITied | string | null =
     followed === null ? null : followed(second, side);

@@ -6,7 +6,6 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IFault } from "./IFault";
-import type { IJointStretch } from "./IJointStretch";
 import type { IRequirement } from "./IRequirement";
 import { certainExcess } from "./certainExcess";
 import { coordinateAllowance } from "./coordinateAllowance";
@@ -15,11 +14,11 @@ import { coordinateName } from "./coordinateName";
 import { coordinateTolerance } from "./coordinateTolerance";
 import { cubicDerivative } from "./cubicDerivative";
 import { cubicFaults } from "./cubicFaults";
-import { joinFaults } from "./joinFaults";
-import { jointStretches } from "./jointStretches";
 import { limitOf } from "./limitOf";
+import type { prepareJoints } from "./prepareJoints";
 import { rateAllowance } from "./rateAllowance";
 import { tableFaults } from "./tableFaults";
+import { testJoints } from "./testJoints";
 
 /**
  * List the range, the speed and the acceleration that the rig of a body states for each
@@ -29,11 +28,14 @@ import { tableFaults } from "./tableFaults";
  * correction. A range has the allowance of its coordinate. A speed or an acceleration may
  * pass its limit by what the tolerance of time takes away. Beside such a miss stands what every
  * way through the same poses passes, which tells whether more time or another knot mends it.
+ *
+ * @param joints Cuts the coordinates of the body.
  */
 export function limitRequirements(
-  { staging, schedule, pieces }: AutoMovieKinematicsBaseChecking.IProps,
+  { staging, schedule }: AutoMovieKinematicsBaseChecking.IProps,
   body: number,
   interval: IAutoMovieMotionInterval,
+  joints: ReturnType<typeof prepareJoints>,
 ): IRequirement[] {
   const { id, rig } = staging.bodies[body]!;
   // Keep rate-limit faults separate across phase and scheduled-moment boundaries so a
@@ -67,23 +69,15 @@ export function limitRequirements(
         reads: [{ body, root: false, coordinates: Int32Array.of(number) }],
         interval,
         anchors: [],
-        test: (asked) => ({
-          missing: null,
-          faults: joinFaults(
-            jointStretches(pieces, body, [number], asked).flatMap((
-              { start, seconds, curves }: IJointStretch,
-            ): IFault[] => {
-              const own: Float64Array = cubicDerivative(curves[0]!, order);
-              const allowed: number = order === 0 ? past
-                : rateAllowance(schedule.phases, { start, end: start + seconds }, high, order, staging.staging.tolerance.time);
-              const faults: IFault[] = cubicFaults(own, start, seconds, { least: low, most: high, tolerance: allowed, scale: (order ? tolerance : past) || 1, unit: per });
-              if (order === 0) return faults;
-              const certain: number = certainExcess(own, seconds, order, high);
-              return faults.map((fault: IFault): IFault => ({ ...fault, certain: certain > allowed ? certain : 0 }));
-            }),
-            order === 0 ? undefined : rateCuts,
-          ),
-        }),
+        test: (asked, kept) => testJoints(joints([number], asked), kept, ({ start, seconds, curves }) => {
+          const own: Float64Array = cubicDerivative(curves[0]!, order);
+          const allowed: number = order === 0 ? past
+            : rateAllowance(schedule.phases, { start, end: start + seconds }, high, order, staging.staging.tolerance.time);
+          const faults: IFault[] = cubicFaults(own, start, seconds, { least: low, most: high, tolerance: allowed, scale: (order ? tolerance : past) || 1, unit: per });
+          if (order === 0 || faults.length === 0) return faults;
+          const certain: number = certainExcess(own, seconds, order, high);
+          return faults.map((fault: IFault): IFault => ({ ...fault, certain: certain > allowed ? certain : 0 }));
+        }, order === 0 ? undefined : rateCuts),
       });
     };
     if (least > -Infinity) add("range", least, [least, Infinity], 0, unit);
@@ -105,22 +99,14 @@ export function limitRequirements(
         ) => a - b) }],
         interval,
         anchors: [],
-        test: (asked) => ({
-          missing: null,
-          faults: joinFaults(
-            jointStretches(pieces, body, [number, by.coordinate], asked).flatMap((
-              stretch: IJointStretch,
-            ): IFault[] =>
-              tableFaults(stretch, by.rows, 3, side, {
-                least: side === 1 ? 0 : -Infinity,
-                most: side === 1 ? Infinity : 0,
-                tolerance: past,
-                scale: past || 1,
-                unit,
-              }),
-            ),
-          ),
-        }),
+        test: (asked, kept) => testJoints(joints([number, by.coordinate], asked), kept, (stretch) =>
+          tableFaults(stretch, by.rows, 3, side, {
+            least: side === 1 ? 0 : -Infinity,
+            most: side === 1 ? Infinity : 0,
+            tolerance: past,
+            scale: past || 1,
+            unit,
+          })),
       });
     return list;
   });

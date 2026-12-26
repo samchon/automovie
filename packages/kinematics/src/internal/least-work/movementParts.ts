@@ -70,18 +70,19 @@ export function movementParts(
       part,
     );
     if (typeof curves === "string") return [{ ...part, still: false }];
-    if (
-      rests &&
-      [...curves, ...followed].every(
-        (curve): boolean => curve === null || !changesDuring(curve, part),
-      )
-    )
-      return [{ ...part, still: true }];
+    const moving: readonly IAutoMovieStagedCurve[] = [...curves, ...followed].flatMap((curve) =>
+      (curve !== null && changesDuring(curve, part) ? [curve] : []));
+    if (rests && moving.length === 0) return [{ ...part, still: true }];
     const cuts: readonly number[] = cutSeconds(curves, part, []);
-    return cuts.slice(1).map((next: number, step: number): IMovementPart => ({
-      start: cuts[step]!,
-      end: next,
-      still: false,
-    }));
+    const found: IMovementPart[] = [];
+    for (const [step, end] of cuts.slice(1).entries()) {
+      const start: number = cuts[step]!;
+      const still: boolean = rests && !moving.some((curve): boolean => changesDuring(curve, { start, end }));
+      const before: IMovementPart | undefined = found.at(-1);
+      // Knots within a rest cut nothing.
+      if (still && before?.still) found[found.length - 1] = { ...before, end };
+      else found.push({ start, end, still });
+    }
+    return found;
   });
 }
