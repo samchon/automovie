@@ -223,7 +223,19 @@ export function createBicycleArchetype(
         bar("bottom-bracket", scaled(tubes.bracket, tube),
           across(null, scaled(-1, sum(beside, stay))), across(null, sum(beside, stay))),
         bar("seat-tube", tube, bracket, seat),
-        bar("seat-post", stay, seat, { part: "saddle", align: { y: "min" } }, metal),
+      ]),
+      {
+        id: "seat-post",
+        ...metal,
+        shape: {
+          type: "strut",
+          radius: stay,
+          from: seat,
+          to: { part: "saddle", align: { y: "min" } },
+          rim: "to",
+        },
+      },
+      ...declareBars<Dimension>([
         bar("head-tube", scaled(tubes.head, tube), up(sum(crown, scaled(2 * tubes.foot, stay))), down(scaled(tubes.neck, tube))),
         // High enough on the head tube to pass over the front tyre.
         bar("down-tube", tube, bracket, {
@@ -479,21 +491,33 @@ export function createBicycleArchetype(
     const crown: number = saddle.thick / 2;
     // Keep the underside on the seat post and the crown under the seat site.
     const bottom: number = -crown;
-    const flank: number = 0.05 * saddle.thick;
+    // Equal chords above and below give a vertical tangent at each width extremum.
     return Sketch.section<Dimension>(scaled(at, saddleLength), [
       { point: [bottom, 0] },
-      { point: [flank, scaled(-1, half)] },
+      { point: [0, scaled(-1, half)] },
       { point: [crown, 0] },
-      { point: [flank, half] },
+      { point: [0, half] },
     ]);
   };
-  const form = Sketch.loft([
-    seatSection(-0.5, 0.56),
-    seatSection(-0.5 + saddle.wide / 2, 0.83),
-    seatSection(saddle.wide - 0.5, 1),
-    seatSection(saddle.wide / 2, saddle.nose * 1.2),
-    seatSection(0.5, saddle.nose),
-  ], {
+  // Keep the full width over the support. Changing the width by 1:4:1 over
+  // equal thirds gives the natural cubic zero slope and curvature at both
+  // ends of the taper, so it joins the support without overshooting.
+  const shoulder: number = saddle.wide - 0.5;
+  const third: number = (1 - saddle.wide) / 3;
+  const sixth: number = (1 - saddle.nose) / 6;
+  const stations: readonly [number, number][] = [
+    [-0.5, 1],
+    [shoulder, 1],
+    [shoulder + third, 1 - sixth],
+    [0.5 - third, saddle.nose + sixth],
+    [0.5, saddle.nose],
+  ];
+  // A region of zero length shares its end with its neighbour only when
+  // the widths agree. Conflicting outlines still reach the loft checker.
+  const sections: Sketch.ISection<Dimension>[] = stations
+    .filter(([at, breadth], i) => !i || at !== stations[i - 1]![0] || breadth !== stations[i - 1]![1])
+    .map(([at, breadth]) => seatSection(at, breadth));
+  const form = Sketch.loft(sections, {
     type: "straight",
     origin: { x: 0, y: 0, z: 0 },
     u: { x: 0, y: 1, z: 0 },
