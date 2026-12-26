@@ -6,6 +6,7 @@ import { bounded } from "../statement/bounded";
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { facing } from "../statement/facing";
+import { gone } from "../statement/gone";
 import { held } from "../statement/held";
 import { leaning } from "../statement/leaning";
 import { onPart } from "../statement/onPart";
@@ -16,16 +17,17 @@ import type { sized } from "./sized";
 /**
  * A part of a foot on a level where it is when the foot has gone somewhere and turned there.
  *
- * All parts of a foot go round one point, so its heel and its toes agree about where it stands.
+ * The way is counted in the axes that the body had as it stood, however the foot itself leans. All
+ * parts of a foot go round one point, so its heel and its toes agree about where it stands.
  */
 export function foothold({ body, stood, part, goes: { x = 0, y = 0, z = 0, turn = 0, toes = 0, slope = 0 } = {}, about = "foot", hold, span }: foothold.IFoothold): AutoMovieMotionPassage.ICourse.IContact {
   const site = onPart(body, part);
   const side: AutoMovieBodySide = sideOfPart(part);
   const end = part.slice(side.length) as foothold.End;
   const siteUp: IAutoMovieFrameReference = facing(held(site, stood));
-  const placed: IAutoMovieFrameReference = turn === 0 && toes === 0 && slope === 0
-    ? shifted(siteUp, { x, y, z })
-    : carried(siteUp, { body, stood, side, x, y, z, turn, toes, slope, about });
+  const placed: IAutoMovieFrameReference = turn !== 0 || toes !== 0 || slope !== 0
+    ? carried(siteUp, { body, stood, side, x, y, z, turn, toes, slope, about })
+    : x === 0 && y === 0 && z === 0 ? siteUp : gone(siteUp, { x, y, z }, held(onPart(body), stood));
   return { a: placed, b: site, hold: hold ?? HOLDS[end], ...span };
 }
 export namespace foothold {
