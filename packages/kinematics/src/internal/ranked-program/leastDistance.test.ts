@@ -2,16 +2,17 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { leastDistance } from "./leastDistance";
-import { loadRanks } from "./loadRanks";
+import { loadStructuredRanks } from "./loadStructuredRanks";
 
 describe("leastDistance in-place boundsScratch reuse guard", (): void => {
   test("solves LDL in-place on boundsScratch slice through active-set growth and matches analytic optimum", (): void => {
-    const state = loadRanks(
+    const state = loadStructuredRanks(
       {
         size: 2,
         weights: Float64Array.of(1, 2),
         ranks: [
           {
+            kind: "dense",
             // x <= 0.5, x + y = 3 -> minimize x^2 + 2*y^2 subject to x <= 0.5, x + y = 3
             // Analytic optimum: x = 0.5, y = 2.5 (active constraint x <= 0.5 and x + y = 3).
             matrix: Float64Array.of(1, 0, 1, 1),
@@ -21,7 +22,6 @@ describe("leastDistance in-place boundsScratch reuse guard", (): void => {
           },
         ],
         rounds: 32,
-        start: null,
       },
       true,
     );
