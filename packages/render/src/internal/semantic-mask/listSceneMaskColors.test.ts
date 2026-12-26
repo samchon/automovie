@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import { applyMaskMode } from "../render-modes/applyMaskMode";
 import { listSceneMaskColors } from "./listSceneMaskColors";
+import { readSceneMaskColors } from "./readSceneMaskColors";
 
 function box(name: string): THREE.Mesh {
   const mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
@@ -24,4 +25,11 @@ test("lists each drawn child with the colour that the mask paints it in", (): vo
       `#${(mesh.material as THREE.MeshBasicMaterial).color.getHexString().toUpperCase()}`),
   );
   restore();
+  // The colours are chosen again only for another list of children.
+  const { colors } = readSceneMaskColors(scene);
+  assert.equal(readSceneMaskColors(scene).colors, colors);
+  scene.add(box("table"));
+  const more: ReturnType<typeof readSceneMaskColors> = readSceneMaskColors(scene);
+  assert.notEqual(more.colors, colors);
+  assert.ok(more.colors.has("table"));
 });

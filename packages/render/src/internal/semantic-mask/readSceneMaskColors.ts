@@ -1,5 +1,7 @@
 import type * as THREE from "three";
 
+import type { ISymbolSlot } from "../scene-assembly/ISymbolSlot";
+import { createSymbolSlot } from "../scene-assembly/createSymbolSlot";
 import { SCENE_NODE_IDS } from "./SCENE_NODE_IDS";
 import { colorMaskAddresses } from "./colorMaskAddresses";
 
@@ -8,6 +10,9 @@ interface ISceneMaskColors {
   readonly addresses: readonly string[];
   readonly colors: ReadonlyMap<string, THREE.Color>;
 }
+
+/** The colours that a scene got last. They depend on the addresses of its children alone. */
+const LAST: ISymbolSlot<THREE.Scene, ISceneMaskColors> = createSymbolSlot("automovieSceneMaskColors");
 
 /**
  * Give each child of a scene its address and its colour in a mask without a palette.
@@ -25,5 +30,10 @@ export function readSceneMaskColors(scene: THREE.Scene): ISceneMaskColors {
       return count === 0 && id !== "" ? id : `${id}#${count}`;
     },
   );
-  return { addresses, colors: colorMaskAddresses(addresses) };
+  const last: ISceneMaskColors | undefined = LAST.get(scene);
+  if (last?.addresses.length === addresses.length && last.addresses.every((address, i) => address === addresses[i]))
+    return last;
+  const read: ISceneMaskColors = { addresses, colors: colorMaskAddresses(addresses) };
+  LAST.set(scene, read);
+  return read;
 }
