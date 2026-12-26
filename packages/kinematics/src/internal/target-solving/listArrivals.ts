@@ -115,6 +115,7 @@ export function listArrivals(
                 coordinate: freedom,
                 tolerance: staging.staging.tolerance,
               }),
+              true,
             )
           : passes.shapeStep({
               peak: time.peak,

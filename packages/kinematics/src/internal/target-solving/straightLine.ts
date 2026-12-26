@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedPieces,
@@ -12,11 +9,8 @@ import type {
 import type { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import { seeFrame } from "../frame-moving/seeFrame";
 import type { ITimed } from "../leg-solving/ITimed";
-import { EASED_PRODUCT } from "./EASED_PRODUCT";
 import type { IStraightRun } from "./IStraightRun";
-
-/** The product from which a movement that rises and falls once cannot arrive any more, less a rounding. */
-const MOST: number = EASED_PRODUCT * (1 - AutoMovieGeometryMath.pow(2, -20));
+import { MOST_PRODUCT } from "./MOST_PRODUCT";
 
 /**
  * Find the line to which the way of a run is drawn, with its time.
@@ -69,7 +63,7 @@ export function straightLine(
     {
       peak,
       meets: share === null
-        ? { type: "product", product: Math.min(Math.max(product, 0), MOST) }
+        ? { type: "product", product: Math.min(Math.max(product, 0), MOST_PRODUCT) }
         : { type: "share", share },
     },
   );
