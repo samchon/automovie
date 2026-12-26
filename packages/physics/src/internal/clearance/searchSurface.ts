@@ -4,9 +4,12 @@ import {
 } from "@automovie/geometry";
 
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
+import type { ISurfaceFrontier } from "./ISurfaceFrontier";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { carryPoint } from "./carryPoint";
+import { facetAxisGap } from "./facetAxisGap";
 import { readSurfaceTriangle } from "./readSurfaceTriangle";
+import { writeFacetAxes } from "./writeFacetAxes";
 
 /**
  * Find the triangle of a surface that is nearest to a convex solid.
@@ -26,6 +29,7 @@ export function searchSurface(
   touch: number,
   work: IClearanceWorkspace,
   fill: typeof AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle = AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle,
+  frontier?: ISurfaceFrontier,
 ): number {
   const { separation, found, point } = work;
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
@@ -48,6 +52,23 @@ export function searchSurface(
     if (pz > high2) high2 = pz;
   }
   const coreRadius: number = core.radius;
+  // For triangles in a common frame the projection test also works during
+  // wide probes, where rebuilding a persistent frontier would cost more.
+  let planeError: number = Infinity;
+  if (core.count === 3 && coreRadius === 0 && core.disc === null && within > 0 &&
+    places[atA] === places[atB] && places[atA + 1] === places[atB + 1] &&
+    places[atA + 2] === places[atB + 2] && places[atA + 3] === places[atB + 3] &&
+    places[atA + 4] === places[atB + 4] && places[atA + 5] === places[atB + 5] &&
+    places[atA + 6] === places[atB + 6]) {
+    writeFacetAxes(core.vertices, work.facetAxes);
+    let scale: number = 0;
+    for (let k: number = 0; k < 9; ++k)
+      scale = Math.max(scale, Math.abs(core.vertices[k]!));
+    for (let k: number = 0; k < 6; ++k)
+      scale = Math.max(scale, Math.abs(tree[SURFACE_TREE_HEADER + k]!));
+    // Two three-term dot products, normalization and the interval difference.
+    planeError = 32 * (Number.EPSILON * scale + Number.MIN_VALUE);
+  }
   const between = (node: number): number => {
     const from: number = SURFACE_TREE_HEADER + 8 * node;
     const minX: number = tree[from]!;
@@ -62,20 +83,45 @@ export function searchSurface(
     return Math.sqrt(dx * dx + dy * dy + dz * dz) - coreRadius;
   };
   let least: number = Infinity;
-  if (between(0) < within) descend(0);
+  if (frontier) {
+    if (frontier.root !== null) visit(frontier.branches, frontier.root);
+    // Through-cuts need the original first intersecting leaf and its witnesses.
+    if (least <= touch)
+      return searchSurface(core, atA, tree, atB, places, within, touch, work, fill);
+  } else if (between(0) < within) descend(0);
   return least;
 
-  function descend(node: number): void {
+  function visit(branches: Int32Array, at: number): void {
+    if (least <= touch) return;
+    const node: number = branches[at]!;
+    if (node < 0) {
+      const leaf: number = ~node;
+      if (between(leaf) < Math.min(within, least)) descend(leaf, branches[at + 1]!, branches[at + 2]!);
+      return;
+    }
+    const second: number = tree[SURFACE_TREE_HEADER + 8 * node + 6]!;
+    const a: number = between(node + 1);
+    const b: number = between(second);
+    if (Math.min(a, b) < Math.min(within, least)) visit(branches, branches[at + (a <= b ? 1 : 2)]!);
+    if (Math.max(a, b) < Math.min(within, least)) visit(branches, branches[at + (a <= b ? 2 : 1)]!);
+  }
+
+  function descend(node: number, mask: number = -1, offset: number = -1): void {
     if (least <= touch) return;
     const from: number = SURFACE_TREE_HEADER + 8 * node;
     const count: number = tree[from + 7]!;
     if (count > 0) {
       const firstIndex: number = tree[from + 6]!;
       for (let i: number = 0; i < count; ++i) {
+        if ((mask & (1 << i)) === 0) continue;
         const triIndex: number = firstIndex + i;
         const bestLimit: number = within < least ? within : least;
+        // The same certificate still applies when a closer witness tightens the query.
+        if (offset >= 0 && frontier!.lower[offset + i]! - frontier!.travel > bestLimit) continue;
         if (Number.isFinite(bestLimit)) {
           const base: number = corners + 9 * triIndex;
+          if (planeError < Infinity && bestLimit >= 0 &&
+            facetAxisGap(work.facetAxes, tree, base, bestLimit, planeError) > bestLimit) continue;
           const x0: number = tree[base]!;
           const y0: number = tree[base + 1]!;
           const z0: number = tree[base + 2]!;

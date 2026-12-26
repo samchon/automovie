@@ -21,6 +21,7 @@ import { readBase } from "./readBase";
 import { readMomenta } from "./readMomenta";
 import { restoreLengths } from "./restoreLengths";
 import { solveCatenaryRest } from "./solveCatenaryRest";
+import { solveSheetRest } from "./solveSheetRest";
 import { standStill } from "./standStill";
 import { stopState } from "./stopState";
 import { tellFaults } from "./tellFaults";
@@ -40,6 +41,7 @@ import { turnMarks } from "./turnMarks";
 export function settleLoose(
   moving: ILooseCase,
   budget: { left: number },
+  finalOnly: boolean = false,
 ): ILooseState {
   const { report, props } = moving;
   const { start } = props.interval;
@@ -93,6 +95,15 @@ export function settleLoose(
 
   let state: ILooseState = begin;
   for (const layer of restLayers(one, span)) {
+    if (finalOnly && layer === span && silent.report.findings.length === 0) {
+      const places: Float64Array | null = solveSheetRest(
+        { ...moving, report: silent.report }, layer, state, bound, budget,
+      );
+      if (places) {
+        state = { ...state, places };
+        continue;
+      }
+    }
     const { state: found, moves, since, frames } = comeToRest(
       one, layer, state, start, bound, budget,
     );

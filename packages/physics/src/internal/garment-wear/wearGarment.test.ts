@@ -2,8 +2,15 @@ import type { IAutoMovieGarmentCut, IAutoMovieGarmentSupport } from "@automovie/
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { createFindingReport } from "../findings/createFindingReport";
+import { prepareLoose } from "../loose-simulation/prepareLoose";
+import { readSheetPotential } from "../loose-simulation/readSheetPotential";
+import { settleLoose } from "../loose-simulation/settleLoose";
 import { placeGarment } from "./placeGarment";
+import { raiseObstacles } from "./raiseObstacles";
+import { requestGarment } from "./requestGarment";
 import { wearGarment } from "./wearGarment";
+import { writeGarmentSheet } from "./writeGarmentSheet";
 
 const point = { x: 0, y: 0 };
 const fabric: IAutoMovieGarmentSupport["fabric"] = {
@@ -43,6 +50,93 @@ test("a patch comes to rest on what lies below it, at the distance that it keeps
   for (let i: number = 0; i < 5; ++i) {
     const y: number = value.positions[3 * i + 1]!;
     assert.ok(y >= 0.002 && y <= 0.002 + fabric.thickness, `${i}: ${y}`);
+  }
+});
+
+test("two separated panels close before the joined sheet settles under gravity", (): void => {
+  const panel = patch.pattern.panels[0]!;
+  const placed = patch.placements.patch!;
+  const cut: IAutoMovieGarmentCut = {
+    ...patch,
+    pattern: { panels: [panel, { ...panel, id: "second" }] },
+    placements: {
+      patch: placed,
+      second: { ...placed, translation: { ...placed.translation, x: 0.11 } },
+    },
+    topology: {
+      ...patch.topology!,
+      flat: [...flat, ...flat],
+      panels: [...flat.map(() => "patch"), ...flat.map(() => "second")],
+      particles: [0, 1, 2, 3, 4, 1, 5, 6, 2, 7],
+      indices: [...patch.topology!.indices, ...patch.topology!.indices.map((i) => i + 5)],
+      masses: [1, 2, 2, 1, 2, 1, 1, 2].map((share) => (share * 2 * 0.01) / 6),
+    },
+  };
+  const result = wearGarment(cut, support, left);
+  assert.ok(result.success, JSON.stringify(result));
+  for (let i: number = 1; i < result.value.positions.length; i += 3)
+    assert.ok(Math.abs(result.value.positions[i]! - support.clearance) <= fabric.thickness);
+});
+
+test("stationary sheet forces differentiate the full potential on a stretched and folded patch", (): void => {
+  const topology = patch.topology!;
+  const start = placeGarment(topology, patch.placements, support.at, left);
+  const cloth = writeGarmentSheet(patch, topology, fabric, start, patch.name, topology.particles, []);
+  const request = requestGarment(cloth, fabric.thickness, [], [], [], { x: 0, y: -9.81, z: 0 }, 0.5);
+  const one = prepareLoose(createFindingReport("potential"), request);
+  const { sheet } = one.meshes!.sheets[0]!;
+  assert.ok(sheet.folds.length > 0);
+  const wear = new Float64Array(sheet.mesh.cells.length);
+  const gradient = new Float64Array(start.length);
+  const scratch = gradient.slice();
+  const places = start.slice();
+  places[0]! += 0.003;
+  places[13]! += 0.008;
+  places[14]! -= 0.002;
+  readSheetPotential(one, sheet, places, wear, gradient);
+  const h: number = 1e-7;
+  for (let k: number = 0; k < places.length; ++k) {
+    const at: number = places[k]!;
+    places[k] = at + h;
+    const above = readSheetPotential(one, sheet, places, wear, scratch);
+    places[k] = at - h;
+    const below = readSheetPotential(one, sheet, places, wear, scratch);
+    places[k] = at;
+    const derivative: number = (above - below) / (2 * h);
+    assert.ok(Math.abs(derivative - gradient[k]!) < 1e-8, `${k} gave ${gradient[k]} for ${derivative}`);
+  }
+});
+
+test("stationary support balances the sheet without stepping and a moving leader keeps the dynamic solve", (): void => {
+  const topology = patch.topology!;
+  const start: Float64Array = placeGarment(topology, patch.placements, support.at, left);
+  const sheet = writeGarmentSheet(patch, topology, fabric, start, patch.name, topology.particles, []);
+  const obstacles = raiseObstacles([{ ...block, clearance: support.clearance }], fabric.thickness);
+  const request = requestGarment(sheet, fabric.thickness, obstacles, [], [], { x: 0, y: -9.81, z: 0 }, 0.5);
+  for (const moving of [false, true]) {
+    const one = prepareLoose(createFindingReport("support"), request);
+    const reader = one.clearance!;
+    let calls: number = 0;
+    const movers = one.movers.map((mover) => {
+      const place = mover.move.place;
+      const coefficients = place.coefficients.slice();
+      if (moving) coefficients[1] = 1;
+      return { ...mover, move: { ...mover.move, place: { ...place, coefficients } } };
+    });
+    const state = settleLoose({
+      ...one, movers,
+      clearance: {
+        ...reader,
+        readBatch: (...args) => {
+          ++calls;
+          return reader.readBatch(...args);
+        },
+      },
+    }, { left: request.most }, true);
+    for (let k: number = 1; k < state.places.length; k += 3)
+      assert.ok(Math.abs(state.places[k]! - support.clearance) <= fabric.thickness);
+    if (moving) assert.ok(calls > 3, String(calls));
+    else assert.ok(calls <= 3, String(calls));
   }
 });
 

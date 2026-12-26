@@ -23,6 +23,7 @@ export function createClearanceWorkspace(
     ]),
     triangles,
     surfaceTriangles: new Map(),
+    facetAxes: new Float64Array(20),
     found: Separation.createSeparation(),
     trial: createClearanceReadout(),
     best: createClearanceReadout(),

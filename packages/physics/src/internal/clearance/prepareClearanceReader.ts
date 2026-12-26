@@ -20,6 +20,7 @@ import { readLinkDistance } from "./readLinkDistance";
  */
 export function prepareClearanceReader(
   bodies: AutoMoviePhysicsClearancePreparing.IPrepared,
+  selected?: ReadonlySet<number>,
 ): IClearanceReader {
   const linkCount: number = bodies.links.length;
   const solidsByLink: (readonly IClearanceSolid[] | null)[] = new Array(
@@ -27,8 +28,8 @@ export function prepareClearanceReader(
   ).fill(null);
   const roundnessByLink: Float64Array = new Float64Array(linkCount);
   const allSolids: IClearanceSolid[] = [];
-  for (let link: number = 0; link < linkCount; ++link) {
-    if (bodies.links[link]!.solids.length === 0) continue;
+  for (const link of selected ?? bodies.links.keys()) {
+    if (!bodies.links[link]?.solids.length) continue;
     const gathered: IClearanceSolid[] = gatherClearanceSolids(bodies, link);
     solidsByLink[link] = gathered;
     let spread: number = 0;
@@ -53,7 +54,7 @@ export function prepareClearanceReader(
     if (7 * Math.max(a, b) + 7 > placesLength) return false;
     const solidsA = solidsByLink[a];
     const solidsB = solidsByLink[b];
-    if (solidsA === null || solidsB === null) return false;
+    if (!solidsA || !solidsB) return false;
     const key: number = ((type === "inside" ? 1 : 0) * linkCount + a) * linkCount + b;
     const cached: boolean | undefined = validCache.get(key);
     if (cached !== undefined) return cached;
@@ -71,6 +72,7 @@ export function prepareClearanceReader(
     gap: number,
     places: Float64Array,
     near?: number,
+    exhausted?: (uncertainty: number) => void,
   ): AutoMoviePhysicsClearanceReading.IReading {
     const within: number = near === undefined ? Infinity : gap + near;
     // Reset call-local ball scratch before each pair so no prior witness can leak.
@@ -114,13 +116,13 @@ export function prepareClearanceReader(
       (pointB.x - pointA.x) * normal.x +
       (pointB.y - pointA.y) * normal.y +
       (pointB.z - pointA.z) * normal.z;
+    const uncertainty: number = best.far - best.near;
+    const exact: boolean = uncertainty <=
+      roundnessByLink[a]! + roundnessByLink[b]! + 4 * Number.EPSILON * Math.abs(best.near);
+    if (best.exhausted && !exact) exhausted?.(uncertainty);
     return {
       distance: apart,
-      exact:
-        best.far - best.near <=
-        roundnessByLink[a]! +
-          roundnessByLink[b]! +
-          4 * Number.EPSILON * Math.abs(best.near),
+      exact,
       pointA: { ...pointA },
       pointB: { ...pointB },
       normal: { ...normal },

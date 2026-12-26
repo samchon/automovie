@@ -2,6 +2,7 @@ import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 import type { IClearanceSolid } from "./IClearanceSolid";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
+import type { ISurfaceFrontier } from "./ISurfaceFrontier";
 import { copyReadout } from "./copyReadout";
 import { readGroundDistance } from "./readGroundDistance";
 import { readReliefDistance } from "./readReliefDistance";
@@ -29,6 +30,7 @@ export function readSolidDistance(
   surfaceOptions?: {
     readonly outsideProven?: boolean;
     readonly refineNear?: boolean;
+    readonly frontier?: ISurfaceFrontier | undefined;
   },
 ): boolean {
   const { trial, found } = work;

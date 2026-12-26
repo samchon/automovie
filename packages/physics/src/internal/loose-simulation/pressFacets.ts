@@ -4,6 +4,8 @@ import {
 } from "@automovie/geometry";
 
 import type { IClearanceSolid } from "../clearance/IClearanceSolid";
+import type { ISurfaceFrontier } from "../clearance/ISurfaceFrontier";
+import { collectSurfaceFrontier } from "../clearance/collectSurfaceFrontier";
 import { readSolidDistance } from "../clearance/readSolidDistance";
 import { readPoint } from "../influence/readPoint";
 import { turnInto } from "../influence/turnInto";
@@ -69,7 +71,7 @@ export function pressFacets(run: ILooseRun): void {
   const { places, before, states, length, moved } = sweep;
   if (walls.size === 0 || shapes.every((shape) => shape === null)) return;
   const weight: number = Math.sqrt(
-    gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
+    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   const slow: number = 2 * weight * RISES * tolerance;
   const { facets } = meshes!;
@@ -131,6 +133,7 @@ export function pressFacets(run: ILooseRun): void {
   const surfaceOptions = {
     outsideProven: false,
     refineNear: false,
+    frontier: undefined as ISurfaceFrontier | undefined,
   };
   let packedFacet: number = -1;
   for (let facet: number = 0; 3 * facet < facets.length; ++facet) {
@@ -163,7 +166,8 @@ export function pressFacets(run: ILooseRun): void {
         for (let axis: number = 0; axis < 3; ++axis) {
           lies[3 * corner + axis] = here[axis];
           corners[3 * corner + axis] = places[3 * point + axis];
-          square += (places[3 * point + axis] - before[3 * point + axis]) ** 2;
+          const delta: number = places[3 * point + axis] - before[3 * point + axis];
+          square += delta * delta;
         }
         way = Math.max(way, Math.sqrt(square));
       }
@@ -174,10 +178,13 @@ export function pressFacets(run: ILooseRun): void {
       const vx: number = corners[6] - corners[0];
       const vy: number = corners[7] - corners[1];
       const vz: number = corners[8] - corners[2];
+      const wx: number = ux - vx;
+      const wy: number = uy - vy;
+      const wz: number = uz - vz;
       const reach: number = Math.sqrt(Math.max(
         ux * ux + uy * uy + uz * uz,
         vx * vx + vy * vy + vz * vz,
-        (ux - vx) ** 2 + (uy - vy) ** 2 + (uz - vz) ** 2,
+        wx * wx + wy * wy + wz * wz,
       ) / 3);
       if (apart >= radius + reach) continue;
       const own: number = facet * solids.length + solid;
@@ -186,8 +193,10 @@ export function pressFacets(run: ILooseRun): void {
         readFacetRoom(room, own, lies) >= radius - deepest
       )
         continue;
-      const area: number = Math.sqrt((uy * vz - uz * vy) ** 2 + (uz * vx - ux * vz) ** 2 + (ux * vy - uy * vx) ** 2) /
-        2;
+      const nx: number = uy * vz - uz * vy;
+      const ny: number = uz * vx - ux * vz;
+      const nz: number = ux * vy - uy * vx;
+      const area: number = Math.sqrt(nx * nx + ny * ny + nz * nz) / 2;
       if (!(area > 0)) continue;
       // It is read as far as it may serve for the next steps too. When a triangle on a
       // static solid already rested within `radius`, tightening `within` to the push threshold
@@ -206,6 +215,20 @@ export function pressFacets(run: ILooseRun): void {
       surfaceOptions.outsideProven =
         !goesOn(moved, rigid) &&
         apart > 4 * Number.EPSILON * (1 + Math.abs(apart)) + 1e-9 * (1 + reach);
+      surfaceOptions.frontier = undefined;
+      // A new frontier cannot serve even one more step when motion already
+      // consumes its margin. Keep the ordinary search for wide probes and cuts.
+      const margin: number = Math.max(radius, tolerance);
+      if (room.frontiers && surfaceOptions.outsideProven && within > 0 &&
+        way < margin && within <= radius + margin &&
+        rigid < 0 && shape.type === "surface" && shape.solid.kind === "mesh") {
+        const frontier: ISurfaceFrontier = collectSurfaceFrontier(
+          shape.tree, lies, within, margin,
+          room.frontiers.get(own),
+        );
+        room.frontiers.set(own, frontier);
+        surfaceOptions.frontier = frontier;
+      }
       const nearer: boolean = readSolidDistance("apart", triSolid, 7 * solids.length, shape, 7 * solid, poses, within, work, surfaceOptions);
       if (facetEntry === undefined) {
         facetEntry = new Float64Array(10);

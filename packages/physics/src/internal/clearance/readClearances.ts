@@ -6,16 +6,10 @@ import type {
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
-import type { IClearanceReadout } from "./IClearanceReadout";
-import type { IClearanceSolid } from "./IClearanceSolid";
-import type { IClearanceWorkspace } from "./IClearanceWorkspace";
+import type { IClearanceReader } from "./IClearanceReader";
 import { clearanceFault } from "./clearanceFault";
 import { clearanceFinding } from "./clearanceFinding";
-import { createClearanceReadout } from "./createClearanceReadout";
-import { createClearanceWorkspace } from "./createClearanceWorkspace";
-import { gatherClearanceSolids } from "./gatherClearanceSolids";
-import { readBallDistance } from "./readBallDistance";
-import { readLinkDistance } from "./readLinkDistance";
+import { prepareClearanceReader } from "./prepareClearanceReader";
 
 /** Read each pair at one pose. A pair without a distance is named and has no reading. */
 export function readClearances({
@@ -23,7 +17,7 @@ export function readClearances({
   pairs,
   places,
   near,
-}: AutoMoviePhysicsClearanceReading.IProps): IAutoMovieStagingResult<
+}: AutoMoviePhysicsClearanceReading.IProps, prepared?: IPreparedPairs): IAutoMovieStagingResult<
   readonly AutoMoviePhysicsClearanceReading.IReading[],
   readonly (AutoMoviePhysicsClearanceReading.IReading | null)[]
 > {
@@ -113,7 +107,7 @@ export function readClearances({
       }));
       continue;
     }
-    const fault: string | null = clearanceFault(
+    const fault: string | null = prepared ? prepared.faults[number]! : clearanceFault(
       type,
       first.solids,
       second.solids,
@@ -132,26 +126,9 @@ export function readClearances({
     );
   }
 
-  const solids: Map<number, IClearanceSolid[]> = new Map();
-  const spreads: Map<number, number> = new Map();
-  for (const [number, { a, b }] of pairs.entries())
-    for (const link of [a, b])
-      if (!lost.has(number) && !solids.has(link)) {
-        const gathered: IClearanceSolid[] = gatherClearanceSolids(bodies, link);
-        solids.set(link, gathered);
-        spreads.set(
-          link,
-          gathered.reduce(
-            (most, solid) =>
-              solid.type === "convex" ? Math.max(most, solid.spread) : most,
-            0,
-          ),
-        );
-      }
-  const work: IClearanceWorkspace = createClearanceWorkspace(
-    [...solids.values()].flat(),
+  const reader: IClearanceReader = prepared?.reader ?? prepareClearanceReader(
+    bodies, new Set(pairs.flatMap(({ a, b }, index) => lost.has(index) ? [] : [a, b])),
   );
-  const ball: IClearanceReadout = createClearanceReadout();
   const warnings: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   if (errors.length > 0) {
     const value: readonly (AutoMoviePhysicsClearanceReading.IReading | null)[] = pairs.map((
@@ -175,61 +152,23 @@ export function readClearances({
     number: number,
   ): AutoMoviePhysicsClearanceReading.IReading {
     const safeNear: number | undefined = nearInvalid ? undefined : near;
-    const within: number = safeNear === undefined ? Infinity : gap + safeNear;
-    // Reset call-local ball scratch before each pair so no prior witness can leak.
-    ball.near = Infinity;
-    ball.far = Infinity;
-    ball.exhausted = false;
-    ball.pointA.x = 0;
-    ball.pointA.y = 0;
-    ball.pointA.z = 0;
-    ball.pointB.x = 0;
-    ball.pointB.y = 0;
-    ball.pointB.z = 0;
-    ball.normal.x = 0;
-    ball.normal.y = 1;
-    ball.normal.z = 0;
-    const far: boolean = safeNear !== undefined &&
-      readBallDistance(type, bodies.balls, a, b, places, ball) >= within;
-    const { best } = work;
-    const hit: boolean = !far &&
-      readLinkDistance(type, solids.get(a)!, 7 * a, solids.get(b)!, 7 * b, places, within, work);
-    if (far || !hit)
-      return {
-        distance: far ? ball.near : within,
-        exact: false,
-        pointA: { ...ball.pointA },
-        pointB: { ...ball.pointB },
-        normal: { ...ball.normal },
-      };
-    const { normal, pointA, pointB } = best;
-    // A depth that is there stands for one that is only not passed.
-    const apart: number = (pointB.x -
-      pointA.x) * normal.x +
-      (pointB.y -
-      pointA.y) * normal.y +
-      (pointB.z -
-      pointA.z) * normal.z;
-    const exact: boolean = best.far - best.near <= spreads.get(a)! + spreads.get(b)! + 4 * Number.EPSILON * Math.abs(best.near);
-    if (best.exhausted && !exact)
+    return reader.readPair(type, a, b, gap, places, safeNear, (uncertainty: number): void => {
       warnings.push({
         ...clearanceFinding(producer, {
           kind: "undecided",
           segments: ["pairs", number],
-          value: best.far - best.near,
+          value: uncertainty,
           expected: "Surface clearance refinement converged within the touch band",
-          reason: `Pair ${number} exhausted its surface-distance refinement budget with an uncertainty gap of ${(best.far - best.near).toPrecision(4)} m.`,
+          reason: `Pair ${number} exhausted its surface-distance refinement budget with an uncertainty gap of ${uncertainty.toPrecision(4)} m.`,
           fix: "Subdivide the intersecting mesh faces or query with an explicit tolerance.",
         }),
         severity: "warning",
       });
-    return {
-      distance: apart,
-      // Adding a spread and taking it away again may round.
-      exact,
-      pointA: { ...pointA },
-      pointB: { ...pointB },
-      normal: { ...normal },
-    };
+    });
   }
+}
+
+interface IPreparedPairs {
+  readonly reader: IClearanceReader;
+  readonly faults: readonly (string | null)[];
 }

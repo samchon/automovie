@@ -10,6 +10,7 @@ export interface IClearanceReader {
     gap: number,
     places: Float64Array,
     near?: number,
+    exhausted?: (uncertainty: number) => void,
   ) => AutoMoviePhysicsClearanceReading.IReading;
 
   /** Read a dynamic batch of pairs against the prepared bodies, returning `null` for any invalid pair. */

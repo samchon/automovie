@@ -1,3 +1,4 @@
+import { facetLowerBound } from "../clearance/facetLowerBound";
 import type { ILooseRoom } from "./ILooseRoom";
 
 /**
@@ -16,13 +17,5 @@ export function readFacetRoom(
   lies: Float64Array,
 ): number {
   const known: Float64Array | undefined = facets.get(slot);
-  if (!known) return -Infinity;
-  let most: number = 0;
-  for (let at: number = 0; at < 9; at += 3) {
-    const x: number = lies[at] - known[at + 1];
-    const y: number = lies[at + 1] - known[at + 2];
-    const z: number = lies[at + 2] - known[at + 3];
-    most = Math.max(most, x * x + y * y + z * z);
-  }
-  return known[0] - Math.sqrt(most);
+  return known ? facetLowerBound(known, lies) : -Infinity;
 }

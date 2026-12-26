@@ -490,6 +490,7 @@ export function sweepMeshes(
     spots: EMPTY_F64,
     points: new Map(),
     facets: new Map(),
+    ...(settles && solids.length > 0 && rigids.length === 0 && { frontiers: new Map() }),
   };
   const sharedPoses: Float64Array | undefined =
     one.links && solids.length > 0 && own.walls.size > 0

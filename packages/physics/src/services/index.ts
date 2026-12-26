@@ -1,5 +1,6 @@
 export * from "./AutoMoviePhysicsBeamMechanics";
 export * from "./AutoMoviePhysicsBodyParting";
+export * from "./AutoMoviePhysicsClearance";
 export * from "./AutoMoviePhysicsClearancePreparing";
 export * from "./AutoMoviePhysicsClearanceProof";
 export * from "./AutoMoviePhysicsClearanceReading";

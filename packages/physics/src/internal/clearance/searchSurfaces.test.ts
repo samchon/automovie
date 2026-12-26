@@ -5,9 +5,11 @@ import type { IAutoMovieQuaternion, IAutoMovieRigSolid, IAutoMovieRigSolidMesh }
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMoviePhysicsClearance } from "../../services/AutoMoviePhysicsClearance";
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import { buildSurfaceTree } from "./buildSurfaceTree";
+import { collectSurfaceFrontier } from "./collectSurfaceFrontier";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { packTriangle } from "./packTriangle";
 import { prepareClearanceReader } from "./prepareClearanceReader";
@@ -41,6 +43,81 @@ function boxShell(x: number, y: number, z: number): IAutoMovieRigSolidMesh {
 }
 
 describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
+  test("prepared poses own the selected geometry and pairs across failures and reordered reads", (): void => {
+    for (const scale of [1, 100]) {
+      const mesh = boxShell(scale, scale, scale);
+      const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({
+        links: [mesh, mesh].map((solid) => ({ parent: -1, line: null, solids: [solid] })),
+      });
+      let reads: number = 0;
+      const pair = { type: "apart" as const, a: 0, b: 1, gap: scale / 4 };
+      const pairs = [pair, { ...pair, b: 3 }];
+      const poses = [5, 2.5, 1.5].map((x) =>
+        Float64Array.of(0, 0, 0, 0, 0, 0, 1, x * scale, 0, 0, 0, 0, 0, 1));
+      poses.push(poses[0]!.slice(0, 7));
+      const expected = poses.map((places) => AutoMoviePhysicsClearanceReading.read({ bodies, pairs, places, near: scale }));
+      const read = AutoMoviePhysicsClearance.prepare({
+        bodies: { ...bodies, get trees() { ++reads; return bodies.trees; } }, pairs,
+      });
+      const prepared: number = reads;
+      pair.b = 0;
+      bodies.balls.fill(0);
+      bodies.trees[0]![0]!.fill(0);
+      for (const i of [1, 3, 2, 0, 1])
+        assert.deepEqual(read(poses[i]!, scale), expected[i]);
+      assert.equal(reads, prepared);
+    }
+  });
+
+  test("stationary planes exclude a triangle inside the box only while its gap is proved", (): void => {
+    const tree = buildSurfaceTree(Float64Array.of(0.9, 0.9, 0, 1, 0.9, 0, 0.9, 1, 0));
+    const corners = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
+    const first = collectSurfaceFrontier(tree, corners, 0.05, 0.1);
+    assert.equal(first.root, null);
+    const moved = corners.map((v, i) => i % 3 === 2 ? 0.01 : v + 0.4);
+    const next = collectSurfaceFrontier(tree, moved, 0.05, 0.1, first);
+    assert.notEqual(next.root, null);
+    const poses = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    const work = createClearanceWorkspace([]);
+    const core = packTriangle(corners, 0);
+    assert.equal(searchSurface(core, 0, tree, 7, poses, 0.05, 0, work), Infinity);
+    assert.equal(work.surfaceTriangles.size, 0);
+    const translated = poses.slice();
+    translated[0] = 0.4;
+    translated[1] = 0.4;
+    translated[2] = 0.01;
+    const direct = searchSurface(core, 0, tree, 7, translated, 0.05, 0, work);
+    assert.ok(Math.abs(direct - 0.01) < 1e-12);
+    const gap = searchSurface(packTriangle(moved, 0), 0, tree, 7, poses, 0.05, 0,
+      createClearanceWorkspace([]), undefined, next);
+    assert.ok(Math.abs(gap - 0.01) < 1e-12);
+  });
+
+  test("a stationary facet keeps the original forks until cumulative travel consumes its margin", (): void => {
+    const wall: number[] = [];
+    for (let x: number = -32; x <= 32; ++x)
+      wall.push(x - 0.5, -1, 0, x + 0.5, -1, 0, x, 1, 0);
+    const tree: Float64Array = buildSurfaceTree(Float64Array.from(wall));
+    const poses: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    const corners: Float64Array = Float64Array.of(-0.5, -0.1, 0.1, 0.5, -0.1, 0.1, 0, 0.1, 0.1);
+    const first = collectSurfaceFrontier(tree, corners, 0.25, 0.25);
+    assert.ok(first.branches.length < tree[0]! / 2);
+    const work = createClearanceWorkspace([]);
+    for (const offset of [0, 0.125, -0.2, 0.24, 0.25, 0.375, 3]) {
+      const moved: Float64Array = corners.map((v, i) => i % 3 === 0 ? v + offset : v);
+      const kept = collectSurfaceFrontier(tree, moved, 0.25, 0.25, first);
+      assert.equal(kept === first, Math.abs(offset) < 0.25);
+      const core = packTriangle(moved, 0);
+      const cold = createClearanceWorkspace([]);
+      const reference: number = searchSurface(core, 0, tree, 7, poses, 0.25, 0, cold);
+      const result: number = searchSurface(core, 0, tree, 7, poses, 0.25, 0, work, undefined, kept);
+      assert.ok(Object.is(result, reference));
+      assert.deepEqual(work.found, cold.found);
+    }
+    assert.notEqual(collectSurfaceFrontier(tree, corners, 0.51, 0.25, first), first);
+    assert.notEqual(collectSurfaceFrontier(tree.slice(), corners, 0.25, 0.25, first), first);
+  });
+
   test("searchSurfaces matches rotated mesh separation and rejects roots beyond within", (): void => {
     const triA = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
     const triB = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);

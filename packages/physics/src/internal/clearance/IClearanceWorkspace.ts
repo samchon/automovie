@@ -16,6 +16,8 @@ export interface IClearanceWorkspace {
   ];
   /** Request-scoped lazy cache of filled immutable triangles per static surface tree. */
   readonly surfaceTriangles: Map<Float64Array, IClearanceSurfaceCache>;
+  /** Four separating directions of a query triangle and its projected intervals. */
+  readonly facetAxes: Float64Array;
   readonly found: AutoMovieGeometrySeparationOperations.ISeparation;
   /** The reading of one solid against one other. */
   readonly trial: IClearanceReadout;

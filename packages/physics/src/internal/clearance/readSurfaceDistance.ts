@@ -4,6 +4,7 @@ import type { IClearanceConvex } from "./IClearanceConvex";
 import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceSurface } from "./IClearanceSurface";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
+import type { ISurfaceFrontier } from "./ISurfaceFrontier";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { carryPoint } from "./carryPoint";
 import { copyReadout } from "./copyReadout";
@@ -61,6 +62,7 @@ export function readSurfaceDistance(
   options?: {
     readonly outsideProven?: boolean;
     readonly refineNear?: boolean;
+    readonly frontier?: ISurfaceFrontier | undefined;
   },
 ): boolean {
   if (
@@ -432,6 +434,10 @@ export function readSurfaceDistance(
           limit,
           touch,
           work,
+          undefined,
+          poses === places && limit === within && options?.frontier
+            ? options.frontier
+            : undefined,
         )
       : searchSurfaces(a.tree, first, b.tree, second, poses, limit, touch, work);
   }
