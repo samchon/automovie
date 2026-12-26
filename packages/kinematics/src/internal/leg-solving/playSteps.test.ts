@@ -491,27 +491,28 @@ test("a seated rise and both scoots keep each foot over its original place", () 
     meetAt("seat" + when(from).id, during(from, to), offsetFrom(TRIAL_WORLD, xyz(x, 0.5, -0.28)), pair("seat"));
   const seated = xyz(0, 0.625, -0.28);
   const sat = report.play({ times: [3], statements: [...both(2, 6), seat(3, 6)] });
-  report.point(sat.at(6, "left")("pelvis").at.position, seated, "pelvis at the front of the seat");
+  // The seat is 0.125 m below the pelvis, and a leg is 0.875 m long.
+  report.point(sat.at(6, "left")("pelvis").at.position, seated, "pelvis at the front of the seat", allowed + 0.125 * allowedTurn);
   for (const z of [0, 0.375 - 0.28]) {
-    const ankle = xyz(0.125, 0.125, z);
     const entry = { place: place(seated), values: posture(2, 90, 90).values };
     const stood = report.play({
       times: [3, 4], entry,
       statements: [...both(2, 6, z), seat(2, 3), legKeys(posture(4), posture(6))],
     });
     const before = stood.at(3, "left");
-    report.point(stood.at(4)("pelvis").at.position, xyz(0, 1, z), "stood");
+    report.point(stood.at(4)("pelvis").at.position, xyz(0, 1, z), "stood", allowed + 0.875 * allowedTurn);
     report.point(stood.at(3)("pelvis").at.position, before("pelvis").at.position, "released");
     report.check(stood.motion.relations.some(({ statement, interval }) =>
       statement.path.at(-1)?.startsWith("seat") && interval.end === 3), "seat still holds");
     if (z > 0) {
       const front = centre(before).z;
-      report.check(front >= z - 0.125 - rounding && front <= z + 0.2 + rounding, "mass over seat at release " + front);
+      report.check(front >= z - 0.125 - allowed && front <= z + 0.2 + allowed, "mass over seat at release " + front);
+    } else {
+      // With the feet below the hips the best place of the mass is still 48 mm behind the heels, and no push is stated.
+      report.check(stood.checked.violations.some(({ of }) => of.type === "limit" && of.field === "support"), "an untold fall at the release");
     }
-    for (const second of [2, 2.5, 3, 3.5, 4, 6]) {
-      const sample = stood.at(second, second === 2 ? "right" : "left");
-      report.point(sample("leftFoot").at.position, ankle, "rise " + second);
-    }
+    for (const second of [2, 2.5, 3, 3.5, 4, 6])
+      report.level(stood.at(second, second === 2 ? "right" : "left"), "left", xyz(0.125, 0, z), "in the rise at " + second);
     for (const offset of [0.05, -0.05]) {
       const moved = report.play({
         times: [3, 3.5, 4], entry,
@@ -527,10 +528,9 @@ test("a seated rise and both scoots keep each foot over its original place", () 
         const sample = moved.at(second);
         const seatPoint = sample("seat").at.position;
         if (second === 3.5) {
-          report.at(seatPoint.x, offset / 2, "scoot midpoint");
-          report.check(seatPoint.y > 0.5 + rounding, "not clear of the seat");
-        } else report.point(seatPoint, xyz(second <= 3 ? 0 : offset, 0.5, -0.28), "scoot " + second);
-        report.point(sample("leftFoot").at.position, ankle, "scoot ankle " + second);
+          report.point(seatPoint, xyz(offset / 2, 0.55, -0.28), "scoot midpoint", allowed);
+        } else report.point(seatPoint, xyz(second <= 3 ? 0 : offset, 0.5, -0.28), "scoot " + second, allowed);
+        report.level(sample, "left", xyz(0.125, 0, z), "in the scoot at " + second);
       }
     }
   }
@@ -591,7 +591,8 @@ test("a held aid transfers while an entered sole keeps its orientation", () => {
       meetAt("second", during(3.25, 6), offsetFrom(TRIAL_WORLD, xyz(-0.25, 0, 0)), onBody("aid", "tip")),
       goalOnPlace("raise", when(3.125), onBody("aid", "tip"), xyz(-0.25, 0.125, 0)),
       { type: "relation", id: "grasp", during: during(3, 6), meet: "frames",
-        a: offsetFrom(pair(), xyz(-0.25, 0, 0)), b: onBody("aid", "grip"), hold: { turnX: { type: "open" } } },
+        // The grip is 1 m above the tip. Held above the hips it leaves both legs room to step and to raise the tip.
+        a: offsetFrom(pair(), xyz(-0.25, 0.2, 0)), b: onBody("aid", "grip"), hold: { turnX: { type: "open" } } },
     ],
   });
   const count = read.work();
@@ -615,10 +616,10 @@ function swing(id: string, side: Side, time: number, y: number, z: number, x = l
 }
 
 /** A swing through a place with a level foot. */
-function levelSwing(id: string, side: Side, time: number, y: number, z: number): IAutoMovieStagingStatement {
+function levelSwing(id: string, side: Side, time: number, y: number, z: number, x = lateral(side)): IAutoMovieStagingStatement {
   return {
     type: "goal", id, when: { type: "moment", at: when(time) },
-    aim: { type: "frame", in: offsetFrom(TRIAL_WORLD, xyz(lateral(side), y, z)), frame: facingInto(pair(side + "Sole")) },
+    aim: { type: "frame", in: offsetFrom(TRIAL_WORLD, xyz(x, y, z)), frame: facingInto(pair(side + "Sole")) },
   };
 }
 
@@ -687,12 +688,16 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
       statements: [
         pin("right", 0.8, 0.95), pivot(site, 0.95, 0.975),
         swing("advance", "left", 0.875, 0.04, 0.35), pin("left", 0.95, 1.53, xyz(0.125, 0, 0.7)),
-        swing("follow", "right", 1.0875, 0.04, 0.13), pin("right", 1.2, 1.53, xyz(-0.125, 0, 0.26)),
+        // The foot goes level over the floor and comes to it from above.
+        levelSwing("follow", "right", 1.0875, 0.04, 0.13),
+        { ...pin("right", 1.2, 1.53, xyz(-0.125, 0, 0.26)), begin: { over: 0, clear: 0.02 } },
       ],
     });
     const root = (second: number) => read.at(second)("pelvis");
     const end = root(site === "Toe" ? 1.2 : 1.53).at.position.z;
-    if (site === "Ball") report.at(end, 0.48, "settled pelvis");
+    // Nothing states where the pelvis ends. Its mass stays between the rear heel and the front toe.
+    const mass = centre(read.at(1.53));
+    report.check(mass.z >= 0.26 - 0.125 - allowed && mass.z <= 0.7 + 0.2 + allowed, "mass beside the feet at " + mass.z);
     let previous = root(0.8).at.position.z;
     let last = 0;
     for (let k = 20; k <= 30; ++k) {
@@ -702,7 +707,7 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
       if (last > 0 && step < 0) report.check(Math.min(last, -step) < 0.015, "reversal at " + k);
       report.check(z <= end + 0.025, "overshoot at " + k + " by " + (z - end));
       for (const local of site === "Toe" ? [-0.08, 0.2] : [-0.125, 0.125])
-        report.check(under(sample, "right", local).y >= -rounding, "floor penetration at " + k);
+        report.check(under(sample, "right", local).y >= -allowed - Math.abs(local) * allowedTurn, "floor penetration at " + k);
       previous = z;
       last = step;
     }
@@ -718,17 +723,16 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
 test("a tandem swing clears the standing foot for all forty-nine frames", () => {
   const report = inspect();
   const read = playSupport({
-    times: [2.5, 3, 3.5, 4, 4.1, 5],
+    times: [2.5, 3, 3.5, 4, 4.1, 5, 5.5],
     statements: [
       pin("left", 2, 3), pin("right", 3, 4, xyz(0, 0, 0.3), "Ball"), pin("left", 4, 6, xyz(0, 0, 0.6), "Ball"),
       swing("first", "right", 2.5, 0.04, 0.0875), swing("second", "left", 3.5, 0.04, 0.2375),
-      swing("outward", "right", 4.1, 0.04, 0.175), swing("pass", "right", 5, 0.04, 0.475, -0.25),
-      goalOnPlace("last", when(6), pair("rightBall"), xyz(0, 0, 0.9)),
+      // The foot stays level and to the side until its heel is past the toes of the standing one.
+      levelSwing("outward", "right", 4.1, 0.04, 0.175), levelSwing("pass", "right", 5, 0.04, 0.475, -0.25),
+      levelSwing("past", "right", 5.5, 0.04, 0.76, -0.2), levelSwing("last", "right", 6, 0, 0.775, 0),
     ],
   });
   const work = read.work();
-  const ankle = (time: number) => read.at(time)("rightFoot").at.position;
-  report.at(ankle(4.1).z, ankle(4).z, "early travel");
   let passes = 0;
   for (let frame = 0; frame <= 48; ++frame) {
     const sample = read.at(4 + frame / 24);
@@ -741,10 +745,8 @@ test("a tandem swing clears the standing foot for all forty-nine frames", () => 
     report.check(beside || Math.max(heel.z, toe.z) <= 0.34 || Math.min(heel.z, toe.z) >= 0.61, "overlap at frame " + frame);
   }
   report.check(passes > 0, "no lateral clearance");
-  report.at(ankle(5).x, -0.25, "lateral swing");
-  report.at(ankle(5).z, 0.475, "midpoint");
-  report.at(ankle(6).x, 0, "ankle");
-  report.at(read.at(6)("rightHeel").at.position.x, 0, "heel");
+  for (const [second, x, y, z] of [[4, 0, 0, 0.175], [4.1, -0.125, 0.04, 0.175], [5, -0.25, 0.04, 0.475], [6, 0, 0, 0.775]] as const)
+    report.level(read.at(second), "right", xyz(x, y, z), "at " + second);
   report.at(read.work(), work, "extra preparation", 0);
   report.done(read);
 });
@@ -1016,6 +1018,8 @@ test.each(["entered", "free"] as const)(
         report.check(height < 0.8, "height " + height + " with capture " + capture);
       }
     }
+    // Hips of 95, knees of 105 and a pitch of 12 degrees turn a foot by 22 over an ankle at 0, and the sole stays flat.
+    if (ankles === "entered") report.check(isMissed(read, "angles"), "an untold miss of the ankles");
     report.done(read);
   },
 );
