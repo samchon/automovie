@@ -107,6 +107,18 @@ export function traceMotion(
       kind: "missing", segments: ["measure"], value: measure, expected: "A measure with a value at one second at least",
       reason: `It has none from ${start} to ${end} s: ${[...new Set(open.map(({ missing }) => missing))].join(", ")}.`, fix: "State what is missing, or follow another measure.",
     });
+  if (error > tolerance)
+    tell(
+      {
+        kind: "missed",
+        segments: ["tolerance"],
+        value: error,
+        expected: `An observed error of at most ${tolerance} ${source.unit}`,
+        reason: `The fitted curve differs from the measure by ${error} ${source.unit} at the time resolution of ${staging.staging.tolerance.time} s.`,
+        fix: "Use a finer time resolution to allow shorter pieces.",
+      },
+      "warning",
+    );
   for (const missing of new Set(open.map((one) => one.missing))) {
     const spans: readonly IAutoMovieMotionInterval[] = open.filter((one) => one.missing === missing).map(
       (one) => one.interval,

@@ -2,18 +2,16 @@ import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 /**
- * List the seconds at which a movement is read over an interval, rising and each once: both ends,
- * the knots of its curves, the middle between two of these, and every step of the pictures.
+ * Merge motion cuts and their midpoints with the required picture observations.
  *
- * Exact film-frame multiples `step * FRAME_STEP` strictly inside `(from, to)` are always retained
- * even when `from / FRAME_STEP` rounds up to `step` in binary64 or when the span midpoint lies
- * within `SAME` of a film frame.
+ * No observation proves the interval around it. Keep distinct binary64 times even when
+ * division rounds a time just before a picture up to the picture number.
  */
 export function seenSeconds(
   { start, end }: IAutoMovieMotionInterval,
   knots: Iterable<number>,
 ): readonly number[] {
-  if (!(start < end)) return [start];
+  if (start >= end) return [start];
   const frameStep: number = AutoMovieGeometryMotionSampling.FRAME_STEP;
   const borders: readonly number[] = [
     ...new Set([
@@ -28,22 +26,18 @@ export function seenSeconds(
   for (const [index, to] of borders.slice(1).entries()) {
     const from: number = borders[index]!;
     const middle: number = from + (to - from) / 2;
-    const inside: number[] = [];
-    // Counted from the begin of the film and not of the interval, as the pictures are.
-    let step: number = Math.floor(from / frameStep);
-    while (step * frameStep <= from) ++step;
-    for (; step * frameStep < to; ++step)
-      inside.push(step * frameStep);
-    if (
-      middle > from &&
-      middle < to &&
-      !inside.some((frame) => Math.abs(frame - middle) <= SAME)
-    )
-      inside.push(middle);
-    seconds.push(...inside.sort((a, b) => a - b), to);
+    let pending: boolean = middle > from && middle < to;
+    for (let step: number = Math.floor(from / frameStep); step * frameStep < to && step + 1 > step; ++step) {
+      const frame: number = step * frameStep;
+      if (frame <= seconds.at(-1)!) continue;
+      if (pending && middle <= frame) {
+        if (middle < frame) seconds.push(middle);
+        pending = false;
+      }
+      seconds.push(frame);
+    }
+    if (pending) seconds.push(middle);
+    seconds.push(to);
   }
   return seconds;
 }
-
-/** Seconds by which a midpoint near a film frame collapses onto that exact film frame. */
-const SAME: number = 1e-9;

@@ -9,6 +9,38 @@ import { samplePlaced } from "./samplePlaced";
 import { spansBelow } from "./spansBelow";
 
 describe("samplePlaced conservative advancement", (): void => {
+  test("leaves a sampled clearance undecided without a speed bound and preserves an observed breach", (): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: ["a", "b"].map((id) => ({
+        parent: -1, line: null,
+        solids: [{
+          kind: "sphere", id, material: "rubber", radius: 0.1,
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        }],
+      })),
+    });
+    const pair: IAskedPair = {
+      a: 0, b: 1,
+      law: { type: "clear", gap: 0.1, slack: 0.001, isFirstInside: false, away: true, statement: -1, yields: null },
+    };
+    const sample = (x: number, speed: number | null) => samplePlaced({
+      bodies: prepared.value, slots: [0, 1], missing: [null, null], knots: new Float64Array(0),
+      ...(speed === null ? {} : { maxSpeed: () => speed }),
+      place: (_, out) => {
+        out.fill(0);
+        out[6] = out[13] = 1;
+        out[7] = x;
+      },
+    }, [pair], ({ law }) => law.gap, { start: 0, end: 0.02 })[0]!;
+    assert.equal(sample(0.4, 1).missing, null);
+    for (const speed of [null, Infinity]) {
+      assert.match(sample(0.4, speed).missing ?? "", /speed/);
+      const breach = sample(0.25, speed);
+      assert.equal(breach.missing, null);
+      assert.equal(spansBelow(breach, 0.099).length, 1);
+    }
+  });
+
   test("never skips a short crossing shorter than a quarter frame", (): void => {
     const prepared = AutoMoviePhysicsClearancePreparing.prepare({
       links: [

@@ -2,9 +2,42 @@ import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { boundNumber } from "./boundNumber";
+import { halveMeasure } from "./halveMeasure";
+import { instantRange } from "./instantRange";
+import { sampleSeen } from "./sampleSeen";
 import { seenSeconds } from "./seenSeconds";
+import { traceSource } from "./traceSource";
 
 describe("seenSeconds", (): void => {
+  test("refines a sampled reversal according to resolution and keeps the sampled verdict", (): void => {
+    const source = {
+      unit: "m" as const, cuts: [],
+      ...sampleSeen((second) => {
+        const delta: number = second / 0.02 - 0.25;
+        return instantRange(1 - delta * delta);
+      }),
+    };
+    const interval = { start: 0, end: 0.02 };
+    const question = { least: null, most: boundNumber(0.97), tolerance: 0 };
+    const parts = halveMeasure(source, interval, question, 0.001, 0.0001);
+    assert.ok(parts.some(({ keeps, value }) => keeps === false && value.type === "range" && value.by === "samples" && value.most >= 1));
+    const coarse = halveMeasure(source, interval, null, 1, 0.0001);
+    assert.equal(coarse.length, 1);
+    assert.ok(halveMeasure(source, interval, null, 0.001, 0.0001).length > coarse.length);
+  });
+
+  test("a trace cannot discard a measured peak between its quarter points", (): void => {
+    const source = {
+      unit: "m" as const, cuts: [],
+      ...sampleSeen((second) => instantRange(Math.max(0, 1 - Math.abs(second - 0.125) * 8))),
+    };
+    const { curve, error } = traceSource(source, null, { start: 0, end: 1 }, 0.01, 0.001);
+    assert.ok(curve && error <= 0.01);
+    const at: number = curve.times.indexOf(0.125);
+    assert.ok(at >= 0 && Math.abs(curve.coefficients[4 * at]! - 1) <= 0.01);
+  });
+
   test("holds both ends, the knots inside, the middles between them and every picture of 30 a second", (): void => {
     const interval = { start: 0.31, end: 1.234 };
     const seconds = seenSeconds(interval, [0.5001, 0.1, 0.495, 2]);

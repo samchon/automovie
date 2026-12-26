@@ -245,7 +245,7 @@ export function measureClearances(
     );
     for (
       const sampled of
-      samplePlaced(placed, whole, ({ law }) => law.gap, interval)
+      samplePlaced(placed, whole, ({ law }) => law.gap, interval, staging.staging.tolerance.time)
     )
       for (const one of answersOf(sampled, interval))
         add(near[sampled.pair.a]!, near[sampled.pair.b]!, sampled.pair.law, one);

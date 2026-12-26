@@ -20,17 +20,23 @@ export function compareSpan(
   end: number,
   value: IMeasureRange | IMeasureOpen,
   question: IMeasureQuestion | null,
-): IMeasureSpan {
+): IMeasureSpan & { readonly deviation: number } {
   const interval = { start, end };
+  const samples = value.type === "range" ? value.samples : null;
   if (value.type === "open" || question === null)
-    return { interval, value, above: null, below: null, keeps: null };
+    return {
+      interval, value, above: null, below: null, keeps: null,
+      deviation: samples === null ? 0 : chordError(samples),
+    };
   const { cubicRange, cubicValue } = AutoMovieGeometryCubicPieceOperations;
   const seconds: number = end - start;
+  let deviation: number = 0;
   const rangeOver = (cubic: Float64Array): readonly [number, number] => {
     if (value.samples !== null) {
       const apart: readonly number[] = value.samples.map(
         ([second, one]) => one - cubicValue(cubic, 0, second - start),
       );
+      deviation = Math.max(deviation, chordError(value.samples, apart));
       return [
         apart.reduce((a, b) => Math.min(a, b)),
         apart.reduce((a, b) => Math.max(a, b)),
@@ -63,10 +69,29 @@ export function compareSpan(
     value,
     above,
     below,
+    deviation,
     keeps: given.some((one) => one.most < -tolerance)
       ? false
       : given.every((one) => one.least >= -tolerance)
         ? true
         : null,
   };
+}
+
+/** Largest observed departure from a chord through the two neighbouring samples, in measure units. */
+function chordError(
+  samples: NonNullable<IMeasureRange["samples"]>,
+  differences?: readonly number[],
+): number {
+  let error: number = 0;
+  for (let i: number = 1; i + 1 < samples.length; ++i) {
+    const [start, a] = samples[i - 1]!;
+    const [second, b] = samples[i]!;
+    const [end, c] = samples[i + 1]!;
+    const from: number = differences?.[i - 1] ?? a;
+    const to: number = differences?.[i + 1] ?? c;
+    const chord: number = from + (to - from) * ((second - start) / (end - start));
+    error = Math.max(error, Math.abs((differences?.[i] ?? b) - chord));
+  }
+  return error;
 }

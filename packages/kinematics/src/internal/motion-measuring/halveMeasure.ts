@@ -18,8 +18,8 @@ import { endsAgree } from "./endsAgree";
  * ends answer it differently is halved to the end, because the border between both answers
  * lies in it.
  *
- * A range by samples is halved only where its readings answer the question differently, down to the
- * second at which the answer changes. Without a question its readings are the answer.
+ * A sampled range is refined where answers differ or the departure from the neighbouring
+ * chord exceeds the requested resolution. The resulting verdict still rests on samples.
  *
  * @param shortest Seconds below which nothing is halved.
  */
@@ -44,7 +44,7 @@ export function halveMeasure(
   const found: IMeasureSpan[] = [];
   let before: IMeasureRange | null = null;
   const visit = (from: number, to: number): void => {
-    const span: IMeasureSpan = compareSpan(
+    const span = compareSpan(
       source,
       from,
       to,
@@ -71,19 +71,19 @@ export function halveMeasure(
 }
 
 function isFine(
-  span: IMeasureSpan,
+  span: ReturnType<typeof compareSpan>,
   question: IMeasureQuestion | null,
   resolution: number,
 ): boolean {
   const { value, above, below, keeps } = span;
   if (value.type === "open") return !value.halve;
+  if (value.samples !== null)
+    return span.deviation <= resolution && (question === null || keeps !== null);
   if (question === null)
-    return value.samples !== null ||
-      value.most - value.least <= resolution;
+    return value.most - value.least <= resolution;
   if (keeps !== null) return true;
   return (
-    value.samples === null &&
-      [above, below].every((one) => one === null || one.most - one.least <= resolution) &&
+    [above, below].every((one) => one === null || one.most - one.least <= resolution) &&
       endsAgree(span, question.tolerance)
   );
 }

@@ -529,7 +529,7 @@ export function collectPairFindings(
       law,
     }));
     const placed = placeUnits(motion, askedUnits, interval);
-    const read = readPairs(placed, remappedAsked, interval, near);
+    const read = readPairs(placed, remappedAsked, interval, near, staging.staging.tolerance.time);
     for (let i: number = 0; i < read.length; ++i) {
       const { pair, ...found } = read[i]!;
       findings.push({

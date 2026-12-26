@@ -66,6 +66,36 @@ describe("A measure of a motion", (): void => {
     ] as const) assert.deepEqual([refuseStaged(none).map((one) => one.kind), none.value], [[kind], null]);
   });
 
+  test("keeps the curve when the time resolution prevents the requested trace accuracy", (): void => {
+    const { staging: base, schedule, motion } = writeBoom(30);
+    const staging = {
+      ...base,
+      staging: { ...base.staging, tolerance: { ...base.staging.tolerance, time: 6 } },
+    };
+    const statement = askBoom(staging, {
+      type: "within",
+      measure: {
+        type: "distance",
+        from: { type: "world" },
+        to: { type: "body", body: "excavator", frame: "teeth" },
+        along: { x: 0, y: 1, z: 0 },
+      },
+      within: { most: 0 },
+      tolerance: 0.1,
+    });
+    const trace = (tolerance: number) => AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, motion, interval: { start: 0, end: 6 }, measure: 0, tolerance, statement,
+    });
+    const strict = trace(0.01);
+    assert.ok(strict.success && strict.value.error > 0.01);
+    assert.deepEqual(strict.warnings?.map(({ kind, segments, severity, value }) =>
+      [kind, segments, severity, value]), [["missed", ["tolerance"], "warning", strict.value.error]]);
+    const loose = trace(10);
+    assert.ok(loose.success);
+    assert.deepEqual(loose.value, strict.value);
+    assert.equal(loose.warnings?.length ?? 0, 0);
+  });
+
   test("one instant has one value, and so has its rate", (): void => {
     const [value] = measure(angle, { start: 2, end: 2 }).spans;
     assert.ok(value?.type === "known" && Math.abs(value.first - (-20 + 200 / 3 - 200 / 9)) < 1e-9);

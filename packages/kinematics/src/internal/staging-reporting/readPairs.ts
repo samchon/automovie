@@ -18,6 +18,7 @@ export function readPairs(
   asked: readonly IAskedPair[],
   interval: IAutoMovieMotionInterval,
   near: boolean,
+  time: number = 0,
 ): readonly IReadPair[] {
   const { missing: lacks } = placed;
   const untested = (pair: IAskedPair, missing: string): IReadPair => ({
@@ -39,6 +40,7 @@ export function readPairs(
     known,
     ({ law }) => listedGap(law, near),
     interval,
+    time,
   );
   return [
     ...lost,
