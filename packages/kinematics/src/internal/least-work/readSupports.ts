@@ -165,6 +165,9 @@ type IApplied = AutoMovieKinematicsMassMovement.IApplied;
 /** Part of the tolerance to which a reserve is found. */
 const RESOLUTION: number = 0.1;
 
+/** Part of a second by which rounding may move it. */
+const ROUNDING: number = 64 * Number.EPSILON;
+
 /** What the balance of a body reads of one relation. */
 interface IMet {
   /** Bodies with which its frames move. */
@@ -359,19 +362,25 @@ function pathsOfRoots(
   });
 }
 
-/** Take the parts that lie in a time, cut at its ends. One second alone is a part without a length. */
+/**
+ * Take the parts that lie in a time, cut at its ends. One second alone is a part without a length.
+ *
+ * Two seconds that differ by rounding are one. A cubic between them turns the rounding of its places into a
+ * force without a bound, so such a part tells nothing.
+ */
 function partsWithin(
   parts: readonly IMovementPart[],
   { start, end }: IAutoMovieMotionInterval,
 ): readonly IMovementPart[] {
   if (start === end) return [{ start, end, still: true }];
+  const near: number = ROUNDING * Math.max(Math.abs(start), Math.abs(end));
   return parts
-    .filter((one) => one.start < end && one.end > start)
     .map((one) => ({
       start: Math.max(one.start, start),
       end: Math.min(one.end, end),
       still: one.still,
-    }));
+    }))
+    .filter((one) => one.end - one.start > near);
 }
 
 /** Divide a time into the parts in which something pushes and those in which nothing does. */
