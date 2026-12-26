@@ -143,14 +143,14 @@ export namespace IAutoMovieGarmentDeclaration {
 
   /**
    * A figure, or a figure plus shares of the named unknowns and figures and of
-   * distances between points of the same piece.
+   * distances and directions of points of the same piece.
    */
   export type Coordinate =
     | number
     | {
         readonly at: number;
         readonly plus?: Readonly<Record<string, number>>;
-        readonly of?: readonly IMeasure[];
+        readonly of?: readonly (IMeasure | IHeading)[];
       };
 
   /** A multiple of how far or which way one point lies from another. */
@@ -168,7 +168,20 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly times: number;
   }
 
-  /** A point of a piece's chart, stated or named among the piece's `points`. */
+  /**
+   * A multiple of the direction in which a curve goes on at one of its points, from its start
+   * to its end and in degrees as an `angle` of `IMeasure`.
+   */
+  export interface IHeading {
+    readonly measure: "heading";
+
+    /** Name of a `cross` or `along` point of the piece. */
+    readonly at: string;
+
+    readonly times: number;
+  }
+
+  /** A point of a piece's chart,stated or named among the piece's `points`. */
   export type Point = IPoint | string;
 
   export interface IPoint {

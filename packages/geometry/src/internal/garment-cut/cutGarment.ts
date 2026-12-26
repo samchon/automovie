@@ -56,7 +56,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
   let strained: boolean = !figures.success;
   let path: Path = ["pieces"];
   try {
-    const { read } = cutCoordinates(values, new Map());
+    const { read } = cutCoordinates(values);
     const pending: IAutoMovieGarmentLimit[] = [];
     const unknowns = new Set(stated.unknowns?.map((item) => item.id));
     for (const limit of stated.limits ?? []) {
@@ -267,7 +267,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     const place = (
       { panel, point }: IAutoMovieGarmentDeclaration.IClosureSite,
     ): IAutoMovieGarmentClosure.ISite => {
-      const { x, y } = cutCoordinates(values, charts.get(panel)?.landmarks ?? new Map()).point(
+      const { x, y } = cutCoordinates(values, charts.get(panel)).point(
         point,
       );
       return { panel, point: { x: reversed(panel) ? -x : x, y } };

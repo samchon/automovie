@@ -36,7 +36,8 @@ export function draftPanel(
   values: ReadonlyMap<string, number>,
 ): ICutChart {
   const landmarks: Map<string, IAutoMovieVector2> = new Map();
-  const { point, read } = cutCoordinates(values, landmarks);
+  const headings: Map<string, IAutoMovieVector2> = new Map();
+  const { point, read } = cutCoordinates(values, { landmarks, headings });
   const parameters: Map<IAutoMovieVector2, { control: IAutoMovieVector2[]; t: number }> = new Map();
   for (const p of piece.points ?? []) {
     if (!cutPresent(values, p.when)) continue;
@@ -222,6 +223,7 @@ export function draftPanel(
       ...(piece.fabric === undefined ? {} : { fabric: piece.fabric }),
     },
     landmarks,
+    headings,
     lengths,
     ...(placement ? { placement } : {}),
   };
@@ -428,6 +430,10 @@ export function draftPanel(
           throw new RangeError(`No unique station at ${p.id}`);
         const found: IAutoMovieVector2 = cutPoint(control, t);
         parameters.set(found, { control, t });
+        // The derivative of a Bezier curve is one of a degree less over the ways between its control points.
+        headings.set(p.id, cutPoint(control.slice(1).map(
+          ({ x, y }, i) => ({ x: x - control[i]!.x, y: y - control[i]!.y }),
+        ), t));
         return found;
       }
     }

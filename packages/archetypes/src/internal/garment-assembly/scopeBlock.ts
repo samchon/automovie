@@ -31,7 +31,9 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
     typeof value === "number" ? value : {
       ...value,
       plus: value.plus && Object.fromEntries(Object.entries(value.plus).map(([key, n]) => [figure(key), n])),
-      of: value.of?.map((m) => ({ ...m, from: point(m.from, panel), to: point(m.to, panel) })),
+      of: value.of?.map((m) => m.measure === "heading"
+        ? { ...m, at: name(panel, m.at) }
+        : { ...m, from: point(m.from, panel), to: point(m.to, panel) }),
     };
   const point = (value: D.Point, panel: string): D.Point =>
     typeof value === "string" ? name(panel, value) : { x: coord(value.x, panel), y: coord(value.y, panel) };

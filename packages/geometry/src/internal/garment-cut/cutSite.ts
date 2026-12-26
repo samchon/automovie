@@ -30,7 +30,7 @@ export function cutSite(
   if (at.type !== "opening" && !chart)
     throw new RangeError(`Site ${id} names the unknown piece ${at.piece}`);
   const depth: number | null = site.type === "socket"
-    ? cutCoordinates(values, chart?.landmarks ?? new Map()).read(site.depth)
+    ? cutCoordinates(values, chart).read(site.depth)
     : null;
   if (depth !== null && depth <= 0)
     throw new RangeError(`Site ${id} needs a positive depth`);

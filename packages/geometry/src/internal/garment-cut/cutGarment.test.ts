@@ -844,6 +844,21 @@ test("of different values at one least key the first is taken", (): void => {
   assert.equal(result.value!.solution.tie, 3);
 });
 
+test("a coordinate reads which way a curve goes at a point on it", (): void => {
+  const { runs, ...piece } = rectangle("front");
+  // At three quarters of this arch each metre forward goes one down.
+  const curve = { from: { x: 0, y: 0 }, bend: { x: 1, y: 2 }, to: { x: 2, y: 0 } };
+  const cut = cutGarment({ sections: {}, garment: { ...base, pieces: [{
+    ...piece,
+    points: [{ type: "cross", id: "on", curve, x: 1.5 }],
+    runs: runs.map((run) => run.id === "top"
+      ? { ...run, from: { x: 2, y: { at: 1, of: [{ measure: "heading", at: "on", times: -1 / 45 }] } } }
+      : run),
+  }] } });
+  const top = cut.value!.pattern.panels[0]!.edges.find(({ id }) => id === "top")!;
+  assert.ok(Math.abs(top.points[0]!.y - 2) < 1e-12, String(top.points[0]!.y));
+});
+
 test("a quadratic station uses arc length and refuses two crossings", (): void => {
   const control = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 }];
   assert.equal(cutParameter(control, "fraction", 0.25), 0.5);
