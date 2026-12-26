@@ -6,10 +6,13 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { BENCH_BANDS } from "../../internal/load-models/BENCH_BANDS";
 import { BENCH_UNITS } from "../../internal/load-models/BENCH_UNITS";
 import { createBenchArchetype } from "../../internal/load-models/createBenchArchetype";
 import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
+import { LOAD_DRESSES } from "../../internal/load-models/LOAD_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A weight bench, flat or adjustable, to lie or sit on for a press. */
 export namespace AutoMovieArchetypeBench {
@@ -24,6 +27,9 @@ export namespace AutoMovieArchetypeBench {
    * to `decline`, and `seatAngle` raises the seat's front edge by up to `tilt`.
    * The sites on a pad go with it.
    *
+   * Use `detail: "high"` for upholstered pads on boards, with a welt round their sides,
+   * and a frame of rolled tube. A pad with a `squeeze` keeps its plain form.
+   *
    * @param params The sizes of a flat bench or of an adjustable one.
    * @param seed Draws a flat bench's width and height within the powerlifting
    *   rule where the author states none.
@@ -36,7 +42,8 @@ export namespace AutoMovieArchetypeBench {
     AutoMovieArchetypeBench.Affordance,
     AutoMovieArchetypeBench.Dimension
   > {
-    return createBenchArchetype(params, seed);
+    const { detail, ...bench } = params;
+    return dressModel(createBenchArchetype(bench, seed), detail, LOAD_DRESSES.bench);
   }
 
   /**
@@ -95,7 +102,7 @@ export namespace AutoMovieArchetypeBench {
   export const COLORS: Readonly<Record<Colored, string>> = LOAD_COLORS.bench;
 
   /** What both state. Lengths are in metres. */
-  export interface ICommonParams {
+  export interface ICommonParams extends AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

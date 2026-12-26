@@ -7,6 +7,9 @@ import type {
 import { BALANCE_POLE_UNITS } from "../../internal/balance-apparatus/BALANCE_POLE_UNITS";
 import { createBalancePole } from "../../internal/balance-apparatus/createBalancePole";
 import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
+import { BALANCE_DRESSES } from "../../internal/balance-apparatus/BALANCE_DRESSES";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** The long pole a tightrope walker balances with. */
 export namespace AutoMovieArchetypeBalancePole {
@@ -17,6 +20,9 @@ export namespace AutoMovieArchetypeBalancePole {
    * lie `grip` apart about the middle, `+Y` up: the hands take them from above,
    * the left at `+X`. A pole with a measured `drop` runs level between the hands and
    * its ends hang by that much.
+   *
+   * Use `detail: "high"` for the wrapped middle, the joints and the plugged ends of a
+   * straight pole. A pole that hangs in a bow stays plain.
    *
    * @param params The installed measurements and source.
    * @param seed Optional seed recorded with these inputs.
@@ -29,7 +35,8 @@ export namespace AutoMovieArchetypeBalancePole {
     AutoMovieArchetypeBalancePole.Affordance,
     AutoMovieArchetypeBalancePole.Dimension
   > {
-    return createBalancePole(params, seed);
+    const { detail, ...pole } = params;
+    return dressModel(createBalancePole(pole, seed), detail, BALANCE_DRESSES.balancePole);
   }
 
   /** The affordance ids: `leftGrip` and `rightGrip`, `+Y` up, held from above. */
@@ -65,6 +72,7 @@ export namespace AutoMovieArchetypeBalancePole {
   /** Measurements of one specimen. */
   export interface IParams
     extends
+      AutoMovieArchetypeDetail.IOptions,
       Record<Exclude<Dimension, "drop">, number>,
       Partial<Record<"drop", number>> {
     /** What differs from {@link COLORS}, as `#rrggbb`. */

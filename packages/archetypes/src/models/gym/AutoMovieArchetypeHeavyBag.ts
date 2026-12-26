@@ -7,7 +7,10 @@ import type {
 
 import { HEAVY_BAG_UNITS } from "../../internal/training-apparatus/HEAVY_BAG_UNITS";
 import { createHeavyBagArchetype } from "../../internal/training-apparatus/createHeavyBagArchetype";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
+import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A hanging heavy bag, also called a punching bag or sandbag. */
 export namespace AutoMovieArchetypeHeavyBag {
@@ -25,6 +28,9 @@ export namespace AutoMovieArchetypeHeavyBag {
    * The bag swings about its hook to and fro (`swing`), sideways (`sway`) and
    * round itself (`twist`).
    *
+   * Use `detail: "high"` for the seams and bound ends of the cover and the links of the chain.
+   * A bag that gives under a blow keeps its plain form.
+   *
    * @param params The bag's measurements, its chain and how far it gives.
    * @param seed The draw's seed; no dimension is left to draw.
    * @returns A model declaration for the compiler.
@@ -36,7 +42,8 @@ export namespace AutoMovieArchetypeHeavyBag {
     AutoMovieArchetypeHeavyBag.Affordance,
     AutoMovieArchetypeHeavyBag.Dimension
   > {
-    return createHeavyBagArchetype(params, seed);
+    const { detail, ...bag } = params;
+    return dressModel(createHeavyBagArchetype(bag, seed), detail, TRAINING_DRESSES.heavyBag);
   }
 
   /**
@@ -88,7 +95,7 @@ export namespace AutoMovieArchetypeHeavyBag {
   export interface IParams extends Record<
     "height" | "diameter" | "mass",
     number
-  >, Partial<Record<"swingTravel" | "twistTravel", number>> {
+  >, Partial<Record<"swingTravel" | "twistTravel", number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

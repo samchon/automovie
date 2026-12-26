@@ -8,6 +8,9 @@ import type {
 
 import { EXERCISE_BALL_UNITS } from "../../internal/strength-equipment/EXERCISE_BALL_UNITS";
 import { createExerciseBall } from "../../internal/strength-equipment/createExerciseBall";
+import { EXERCISE_BALL_DRESSES } from "../../internal/ball-equipment/EXERCISE_BALL_DRESSES";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A ball to sit on, lie over, lift or throw: a stability, medicine or slam ball. */
 export namespace AutoMovieArchetypeExerciseBall {
@@ -17,6 +20,9 @@ export namespace AutoMovieArchetypeExerciseBall {
    * Filled with `air` it is a thin shell, as a stability ball is, and `solid` it
    * weighs through and through, as a medicine or slam ball does. A measured
    * `squeeze` lets it sink under a body and a measured `rebound` lets it bounce.
+   *
+   * Use `detail: "high"` for the raised rings of an inflated ball or the channels of a solid
+   * one. A ball with a `squeeze` keeps its plain surface, which gives under a body.
    *
    * @param params The ball's own measures.
    * @param seed Optional seed recorded with these inputs.
@@ -29,7 +35,8 @@ export namespace AutoMovieArchetypeExerciseBall {
     AutoMovieArchetypeExerciseBall.Affordance,
     AutoMovieArchetypeExerciseBall.Dimension
   > {
-    return createExerciseBall(params, seed);
+    const { detail, ...ball } = params;
+    return dressModel(createExerciseBall(ball, seed), detail, EXERCISE_BALL_DRESSES[ball.fill]);
   }
 
   /**
@@ -55,7 +62,7 @@ export namespace AutoMovieArchetypeExerciseBall {
   export const BANDS = {} as const;
 
   /** One ball. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `exerciseBall` when absent. */

@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { KETTLEBELL_UNITS } from "../../internal/load-models/KETTLEBELL_UNITS";
 import { createKettlebellArchetype } from "../../internal/load-models/createKettlebellArchetype";
 import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
+import { LOAD_DRESSES } from "../../internal/load-models/LOAD_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A kettlebell: a cast weight with a loop handle on its top. */
 export namespace AutoMovieArchetypeKettlebell {
@@ -21,6 +24,8 @@ export namespace AutoMovieArchetypeKettlebell {
    * none. One hand takes `grip`; two hands take `leftGrip` and `rightGrip`, side
    * by side on the bar, or `leftHornGrip` and `rightHornGrip`.
    *
+   * Use `detail: "high"` for the flat, raised faces on the front and back of the bell.
+   *
    * @param params The body, the window and any other size the author fixes.
    * @param seed The draw's seed; no dimension is left to draw.
    * @returns A model declaration for the compiler.
@@ -32,7 +37,8 @@ export namespace AutoMovieArchetypeKettlebell {
     AutoMovieArchetypeKettlebell.Affordance,
     AutoMovieArchetypeKettlebell.Dimension
   > {
-    return createKettlebellArchetype(params, seed);
+    const { detail, ...bell } = params;
+    return dressModel(createKettlebellArchetype(bell, seed), detail, LOAD_DRESSES.kettlebell);
   }
 
   /**
@@ -75,7 +81,7 @@ export namespace AutoMovieArchetypeKettlebell {
   export const COLORS: Readonly<Record<Colored, string>> = LOAD_COLORS.kettlebell;
 
   /** The parameters: the measured body and handle, and any size in place of the published. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

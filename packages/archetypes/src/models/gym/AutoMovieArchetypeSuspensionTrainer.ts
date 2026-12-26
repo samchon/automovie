@@ -6,7 +6,10 @@ import type {
 
 import { SUSPENSION_TRAINER_UNITS } from "../../internal/strength-equipment/SUSPENSION_TRAINER_UNITS";
 import { createSuspensionTrainer } from "../../internal/strength-equipment/createSuspensionTrainer";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
+import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Two straps with handles and foot loops, hung from one place overhead. */
 export namespace AutoMovieArchetypeSuspensionTrainer {
@@ -17,6 +20,8 @@ export namespace AutoMovieArchetypeSuspensionTrainer {
    * loop where the two meet, so a body leans, rows, presses or planks from it.
    * The strap keeps its length. A hand nearer to the loop leaves it slack by the
    * joint `leftSlack` or `rightSlack`.
+   *
+   * Use `detail: "high"` for grooved grips with plugged ends.
    *
    * @param params The trainer's own measures.
    * @param seed Optional seed recorded with these inputs.
@@ -29,7 +34,8 @@ export namespace AutoMovieArchetypeSuspensionTrainer {
     AutoMovieArchetypeSuspensionTrainer.Affordance,
     AutoMovieArchetypeSuspensionTrainer.Dimension
   > {
-    return createSuspensionTrainer(params, seed);
+    const { detail, ...trainer } = params;
+    return dressModel(createSuspensionTrainer(trainer, seed), detail, STRENGTH_DRESSES.suspensionTrainer);
   }
 
   /**
@@ -80,7 +86,7 @@ export namespace AutoMovieArchetypeSuspensionTrainer {
   export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.suspensionTrainer;
 
   /** One trainer. Lengths are in metres. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

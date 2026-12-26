@@ -6,7 +6,10 @@ import type {
 
 import { LANDMINE_UNITS } from "../../internal/strength-equipment/LANDMINE_UNITS";
 import { createLandmine } from "../../internal/strength-equipment/createLandmine";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
+import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A pivot on the floor that holds one end of a barbell. */
 export namespace AutoMovieArchetypeLandmine {
@@ -17,6 +20,8 @@ export namespace AutoMovieArchetypeLandmine {
    * toward `-Z`, where the lifter stands and faces `+Z`. The bar swings to
    * either side, rises and turns about its own axis. A higher `pivot` makes the
    * kind that hangs on a rack's post.
+   *
+   * Use `detail: "high"` for a floor plate with broken edges and a sleeve with eased rims.
    *
    * @param params The landmine's own measures.
    * @param seed Optional seed recorded with these inputs.
@@ -29,7 +34,8 @@ export namespace AutoMovieArchetypeLandmine {
     AutoMovieArchetypeLandmine.Affordance,
     AutoMovieArchetypeLandmine.Dimension
   > {
-    return createLandmine(params, seed);
+    const { detail, ...landmine } = params;
+    return dressModel(createLandmine(landmine, seed), detail, STRENGTH_DRESSES.landmine);
   }
 
   /**
@@ -70,7 +76,7 @@ export namespace AutoMovieArchetypeLandmine {
   export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.landmine;
 
   /** One landmine. Lengths are in metres and angles in degrees. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

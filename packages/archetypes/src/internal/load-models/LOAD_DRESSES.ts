@@ -1,0 +1,54 @@
+import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
+import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { piecedForm } from "../detail-forms/piecedForm";
+import { turnedForm } from "../detail-forms/turnedForm";
+
+/**
+ * The shaft of a weightlifting bar as shares of its 1.31 m between the sleeves: a knurl of
+ * 120 mm in the middle, one of 445 mm on either side and in each of these a smooth ring,
+ * the two rings 910 mm apart.
+ */
+const HALF_SHAFT: IDetailForm.Meridian = [
+  [1, 0], [1, 0.1503], [0.95, 0.1507], [0.95, 0.1553], [1, 0.1557], [1, 0.3399], [0.95, 0.3403],
+  [0.95, 0.4538], [1, 0.4542],
+];
+const SHAFT: IDetailForm.Dress = turnedForm([
+  ...HALF_SHAFT,
+  ...[...HALF_SHAFT].reverse().map(([radius, height]) => [radius, 1 - height] as const),
+]);
+
+/** A ball with a flat, raised face in front and behind for its weight. */
+const BELL: IDetailForm.Dress = piecedForm(
+  {
+    dress: turnedForm([
+      [0, 0], [0.26, 0, 0.034], [0.5, 0, 0.134], [0.71, 0, 0.294], [0.87, 0, 0.5], [0.97, 0, 0.75],
+      [1, 0.5], [0.97, 1, -0.75], [0.87, 1, -0.5], [0.71, 1, -0.294], [0.5, 1, -0.134], [0.26, 1, -0.034], [0, 1],
+    ]),
+    size: [1, 1, 1],
+  },
+  { dress: ROUND_DRESSES.bar, size: [0.56, 0.96, 0.56], turn: { x: 90 } },
+);
+
+/** The grip of a dumbbell: a knurl with a swell under the palm and a collar at each head. */
+const DUMBBELL_GRIP: IDetailForm.Dress = turnedForm([
+  [1, 0], [1, 0.05], [0.86, 0.08],
+  ...Array.from({ length: 16 }, (_, ring): IDetailForm.Meridian => {
+    const at: number = 0.1 + 0.05 * ring;
+    const swell: number = 0.9 + 0.32 * (at + 0.025) * (1 - at - 0.025);
+    return [[swell - 0.05, at], [swell, at + 0.012], [swell, at + 0.038]];
+  }).flat(),
+  [0.86, 0.92], [1, 0.95], [1, 1],
+]);
+
+/** Which form draws each part of a bar, a bell, a bench and a rack. */
+export const LOAD_DRESSES = {
+  barbell: [[/^shaft$/, SHAFT],[/^sleeve-/, A.barSleeve], [/^discs-/, A.loadPlate]],
+  dumbbell: [[/^handle$/, DUMBBELL_GRIP]],
+  kettlebell: [[/^body$/, BELL], [/^handle$/, ROUND_DRESSES.bar]],
+  bench: [
+    [/pad$/, A.cushionY], [/^(foot-front|foot-rear|yoke)$/, A.tubeX], [/^(spine|arm-)/, A.tubeZ],
+    [/^(post|riser-)/, A.tubeY], [/^axle-/, A.beadedBar], [/^roller$/, A.foam], [/^roller-post$/, ROUND_DRESSES.bar],
+  ],
+  rack: [[/^foot-/, A.tubeZ], [/^(hook|safety)-/, A.sheetY], [/^tie$/, A.tubeX]],
+} as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

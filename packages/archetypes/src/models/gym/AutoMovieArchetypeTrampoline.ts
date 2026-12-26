@@ -9,7 +9,10 @@ import type {
 import { TRAMPOLINE_BANDS } from "../../internal/training-apparatus/TRAMPOLINE_BANDS";
 import { TRAMPOLINE_UNITS } from "../../internal/training-apparatus/TRAMPOLINE_UNITS";
 import { createTrampolineArchetype } from "../../internal/training-apparatus/createTrampolineArchetype";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
+import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A trampoline to jump on: a gymnastics or garden bed that springs hold in a frame on legs. */
 export namespace AutoMovieArchetypeTrampoline {
@@ -24,6 +27,8 @@ export namespace AutoMovieArchetypeTrampoline {
    * where it is met. Without it the bed goes down level as a whole by the joint `dip`,
    * which the staging sets, and its springs follow.
    *
+   * Use `detail: "high"` for rails with rounded ends and legs on rubber feet.
+   *
    * @param params Installed mass, regulation dimensions and source.
    * @param seed Selects unspecified dimensions within their tolerances.
    * @returns A model declaration for the compiler.
@@ -35,7 +40,8 @@ export namespace AutoMovieArchetypeTrampoline {
     AutoMovieArchetypeTrampoline.Affordance,
     AutoMovieArchetypeTrampoline.Dimension
   > {
-    return createTrampolineArchetype(params, seed);
+    const { detail, ...trampoline } = params;
+    return dressModel(createTrampolineArchetype(trampoline, seed), detail, TRAINING_DRESSES.trampoline);
   }
 
   /**
@@ -92,7 +98,7 @@ export namespace AutoMovieArchetypeTrampoline {
   export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.trampoline;
 
   /** The parameters, and any free dimension stated in place of a drawn one. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

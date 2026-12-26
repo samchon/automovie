@@ -7,7 +7,10 @@ import type {
 
 import { FOAM_ROLLER_COLOR } from "../../internal/strength-equipment/FOAM_ROLLER_COLOR";
 import { FOAM_ROLLER_UNITS } from "../../internal/strength-equipment/FOAM_ROLLER_UNITS";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
 import { createFoamRoller } from "../../internal/strength-equipment/createFoamRoller";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A foam roller that a body rolls over on the floor. */
 export namespace AutoMovieArchetypeFoamRoller {
@@ -16,6 +19,9 @@ export namespace AutoMovieArchetypeFoamRoller {
    *
    * Nothing holds it, so it rolls along `Z` as a round body does. A `bore` makes
    * it a tube.
+   *
+   * Use `detail: "high"` for the channels moulded round the foam and, in a hollow one,
+   * the core that stands in from its ends.
    *
    * @param params The roller's own measures.
    * @param seed Optional seed recorded with these inputs.
@@ -28,7 +34,8 @@ export namespace AutoMovieArchetypeFoamRoller {
     AutoMovieArchetypeFoamRoller.Affordance,
     AutoMovieArchetypeFoamRoller.Dimension
   > {
-    return createFoamRoller(params, seed);
+    const { detail, ...roller } = params;
+    return dressModel(createFoamRoller(roller, seed), detail, STRENGTH_DRESSES.foamRoller);
   }
 
   /**
@@ -54,7 +61,7 @@ export namespace AutoMovieArchetypeFoamRoller {
   export const COLOR: string = FOAM_ROLLER_COLOR;
 
   /** One roller. Lengths are in metres. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `foamRoller` when absent. */

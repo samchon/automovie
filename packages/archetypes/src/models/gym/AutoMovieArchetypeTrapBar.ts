@@ -9,7 +9,10 @@ import type { BarSleeveDimension } from "../../internal/strength-equipment/BarSl
 import type { IBarSleeveParams } from "../../internal/strength-equipment/IBarSleeveParams";
 import { TRAP_BAR_UNITS } from "../../internal/strength-equipment/TRAP_BAR_UNITS";
 import { createTrapBar } from "../../internal/strength-equipment/createTrapBar";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
+import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A hexagonal bar that a lifter stands inside: the trap or hex bar. */
 export namespace AutoMovieArchetypeTrapBar {
@@ -20,6 +23,9 @@ export namespace AutoMovieArchetypeTrapBar {
    * The lifter stands at the origin and faces `+Z`, a handle at either side. The
    * bar lies on its plates, so a scene that rests it on the floor places it a
    * plate's radius up.
+   *
+   * Use `detail: "high"` for knurled handles, sleeves with collars and end caps and plates
+   * with a rim and a hub.
    *
    * @param params The bar's own measures and its load.
    * @param seed Optional seed recorded with these inputs.
@@ -32,7 +38,8 @@ export namespace AutoMovieArchetypeTrapBar {
     AutoMovieArchetypeTrapBar.Affordance,
     AutoMovieArchetypeTrapBar.Dimension
   > {
-    return createTrapBar(params, seed);
+    const { detail, ...bar } = params;
+    return dressModel(createTrapBar(bar, seed), detail, STRENGTH_DRESSES.trapBar);
   }
 
   /**
@@ -75,7 +82,7 @@ export namespace AutoMovieArchetypeTrapBar {
   export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.trapBar;
 
   /** One trap bar. Lengths are in metres. */
-  export interface IParams extends IBarSleeveParams {
+  export interface IParams extends IBarSleeveParams, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

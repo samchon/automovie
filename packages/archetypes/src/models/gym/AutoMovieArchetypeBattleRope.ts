@@ -7,7 +7,10 @@ import type {
 
 import { BATTLE_ROPE_UNITS } from "../../internal/strength-equipment/BATTLE_ROPE_UNITS";
 import { createBattleRope } from "../../internal/strength-equipment/createBattleRope";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
+import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A heavy rope round an anchor, whose two ends are whipped by the hands. */
 export namespace AutoMovieArchetypeBattleRope {
@@ -18,6 +21,8 @@ export namespace AutoMovieArchetypeBattleRope {
    * The user stands behind the handles at `-Z` and faces `+Z`. Each handle goes
    * anywhere its half of the rope reaches: three hinges turn the half about the
    * anchor, and `leftDraw` or `rightDraw` brings the handle nearer or farther.
+   *
+   * Use `detail: "high"` for grooved grips with plugged ends and a binding at the anchor.
    *
    * @param params The rope's own measures and how it is laid.
    * @param seed Optional seed recorded with these inputs.
@@ -30,7 +35,8 @@ export namespace AutoMovieArchetypeBattleRope {
     AutoMovieArchetypeBattleRope.Affordance,
     AutoMovieArchetypeBattleRope.Dimension
   > {
-    return createBattleRope(params, seed);
+    const { detail, ...rope } = params;
+    return dressModel(createBattleRope(rope, seed), detail, STRENGTH_DRESSES.battleRope);
   }
 
   /**
@@ -79,7 +85,7 @@ export namespace AutoMovieArchetypeBattleRope {
   export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.battleRope;
 
   /** One rope. Lengths are in metres. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

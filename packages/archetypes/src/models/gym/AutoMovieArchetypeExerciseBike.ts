@@ -6,7 +6,10 @@ import type {
 
 import { EXERCISE_BIKE_UNITS } from "../../internal/training-apparatus/EXERCISE_BIKE_UNITS";
 import { createExerciseBikeArchetype } from "../../internal/training-apparatus/createExerciseBikeArchetype";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
+import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A stationary exercise bike, also called a spin bike or indoor cycle. */
 export namespace AutoMovieArchetypeExerciseBike {
@@ -22,6 +25,9 @@ export namespace AutoMovieArchetypeExerciseBike {
    * handlebar's ends. A `flywheel` turns with the crank at its gear's ratio, and a
    * `saddleSlide` or a `barSlide` lets the rider set the saddle or the handlebar.
    *
+   * Use `detail: "high"` for a flywheel with a heavy rim, a padded saddle, rubber grips,
+   * ribbed pedals and a frame of rolled tube.
+   *
    * @param params The bike's sizes and what can be set on it.
    * @param seed The draw's seed; no dimension is left to draw.
    * @returns A model declaration for the compiler.
@@ -33,7 +39,8 @@ export namespace AutoMovieArchetypeExerciseBike {
     AutoMovieArchetypeExerciseBike.Affordance,
     AutoMovieArchetypeExerciseBike.Dimension
   > {
-    return createExerciseBikeArchetype(params, seed);
+    const { detail, ...bike } = params;
+    return dressModel(createExerciseBikeArchetype(bike, seed), detail, TRAINING_DRESSES.exerciseBike);
   }
 
   /**
@@ -135,7 +142,8 @@ export namespace AutoMovieArchetypeExerciseBike {
           | "flywheelRatio" | "flywheelMass" | "saddleRise" | "saddleShift" | "barRise" | "barShift" | "pin">,
         number
       >,
-      Partial<Record<"mass" | "length" | "width", number>> {
+      Partial<Record<"mass" | "length" | "width", number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

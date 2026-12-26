@@ -6,7 +6,10 @@ import type {
 
 import { WRIST_ROLLER_UNITS } from "../../internal/strength-equipment/WRIST_ROLLER_UNITS";
 import { createWristRoller } from "../../internal/strength-equipment/createWristRoller";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
+import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A bar that both hands turn to wind up a strap with a load on it. */
 export namespace AutoMovieArchetypeWristRoller {
@@ -16,6 +19,8 @@ export namespace AutoMovieArchetypeWristRoller {
    * The origin is the middle of the bar. The user is at `-Z` and faces `+Z`.
    * Turning the bar by `turn` winds the strap up and raises the clip that the load
    * hangs from.
+   *
+   * Use `detail: "high"` for grooved grips with plugged ends round the bar.
    *
    * @param params The roller's own measures.
    * @param seed Optional seed recorded with these inputs.
@@ -28,7 +33,8 @@ export namespace AutoMovieArchetypeWristRoller {
     AutoMovieArchetypeWristRoller.Affordance,
     AutoMovieArchetypeWristRoller.Dimension
   > {
-    return createWristRoller(params, seed);
+    const { detail, ...roller } = params;
+    return dressModel(createWristRoller(roller, seed), detail, STRENGTH_DRESSES.wristRoller);
   }
 
   /**
@@ -70,7 +76,7 @@ export namespace AutoMovieArchetypeWristRoller {
   export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.wristRoller;
 
   /** One wrist roller. Lengths are in metres. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

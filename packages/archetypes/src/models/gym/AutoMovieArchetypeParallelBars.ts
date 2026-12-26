@@ -9,7 +9,10 @@ import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { PARALLEL_BARS_BANDS } from "../../internal/suspended-apparatus/PARALLEL_BARS_BANDS";
 import { PARALLEL_BARS_UNITS } from "../../internal/suspended-apparatus/PARALLEL_BARS_UNITS";
 import { createParallelBarsArchetype } from "../../internal/suspended-apparatus/createParallelBarsArchetype";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
+import { SUSPENDED_DRESSES } from "../../internal/suspended-apparatus/SUSPENDED_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** The parallel bars of men's gymnastics, or a gym's dip station. */
 export namespace AutoMovieArchetypeParallelBars {
@@ -67,7 +70,7 @@ export namespace AutoMovieArchetypeParallelBars {
    * but for a dip station, whose feet are then a share of its posts. With `sag` the
    * rails give.
    */
-  export type IParams = {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -97,6 +100,9 @@ export namespace AutoMovieArchetypeParallelBars {
    * their `sag` is stated. The channels `barLeftSag` and `barRightSag` say how many
    * metres the middle of each then lies below its place at rest. The staging sets them.
    *
+   * Use `detail: "high"` for uprights that slide in each other on a base of rolled tube
+   * and for the beaded ends of round rails. Oval rails and rails that bend stay plain.
+   *
    * @param params The kind and any dimension the author fixes.
    * @param seed Selects any free catalogue dimensions.
    * @returns A model declaration for the compiler.
@@ -108,7 +114,8 @@ export namespace AutoMovieArchetypeParallelBars {
     AutoMovieArchetypeParallelBars.Affordance,
     AutoMovieArchetypeParallelBars.Dimension
   > {
-    return createParallelBarsArchetype(params, seed);
+    const { detail, ...bars } = params;
+    return dressModel(createParallelBarsArchetype(bars, seed), detail, SUSPENDED_DRESSES.parallelBars);
   }
 
   /** Each dimension's unit, which its band and any model's figure for it share. */

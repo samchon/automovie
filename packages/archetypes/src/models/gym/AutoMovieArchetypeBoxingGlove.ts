@@ -13,6 +13,8 @@ import { BOXING_GLOVE_UNITS } from "../../internal/training-apparatus/BOXING_GLO
 import { BOXING_GLOVE_WEIGHTS } from "../../internal/training-apparatus/BOXING_GLOVE_WEIGHTS";
 import { createBoxingGloveArchetype } from "../../internal/training-apparatus/createBoxingGloveArchetype";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
+import { detailBoxingGlove } from "../../internal/training-apparatus/detailBoxingGlove";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** One padded boxing glove with its cuff. */
 export namespace AutoMovieArchetypeBoxingGlove {
@@ -26,6 +28,9 @@ export namespace AutoMovieArchetypeBoxingGlove {
    * comes in. `face` is the striking face, the knuckle end of the fist, `+Y`
    * out along `+Z`, the way a punch lands.
    *
+   * Use `detail: "high"` for a stuffed fist and thumb, the welt at the wrist and a bound
+   * cuff with its strap. A fist whose padding gives keeps its plain form.
+   *
    * @param params The glove's measures, its hand and how far its padding gives.
    * @param seed Selects remaining catalogue or regulation dimensions.
    * @returns A model declaration for the compiler.
@@ -37,7 +42,8 @@ export namespace AutoMovieArchetypeBoxingGlove {
     AutoMovieArchetypeBoxingGlove.Affordance,
     AutoMovieArchetypeBoxingGlove.Dimension
   > {
-    return createBoxingGloveArchetype(params, seed);
+    const { detail, ...glove } = params;
+    return detailBoxingGlove(createBoxingGloveArchetype(glove, seed), detail);
   }
 
   /**
@@ -98,7 +104,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
    * The parameters: the weight, and any free dimension the author states, inside
    * its published range or not.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

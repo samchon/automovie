@@ -8,7 +8,10 @@ import type {
 
 import { FLOOR_SLIDER_UNITS } from "../../internal/strength-equipment/FLOOR_SLIDER_UNITS";
 import { createFloorSlider } from "../../internal/strength-equipment/createFloorSlider";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
+import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** One disc that a foot or a hand slides over the floor on. */
 export namespace AutoMovieArchetypeFloorSlider {
@@ -17,6 +20,8 @@ export namespace AutoMovieArchetypeFloorSlider {
    *
    * It has no joint: it slides under the foot or hand that presses on it, as far
    * as the friction of its two faces lets it. A pair is two of them.
+   *
+   * Use `detail: "high"` for a domed pad on a base with a turned-up edge.
    *
    * @param params The slider's own measures.
    * @param seed Optional seed recorded with these inputs.
@@ -29,7 +34,8 @@ export namespace AutoMovieArchetypeFloorSlider {
     AutoMovieArchetypeFloorSlider.Affordance,
     AutoMovieArchetypeFloorSlider.Dimension
   > {
-    return createFloorSlider(params, seed);
+    const { detail, ...slider } = params;
+    return dressModel(createFloorSlider(slider, seed), detail, STRENGTH_DRESSES.floorSlider);
   }
 
   /** `tread`: the padded face a foot, a knee or a hand presses on. */
@@ -58,7 +64,7 @@ export namespace AutoMovieArchetypeFloorSlider {
   export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.floorSlider;
 
   /** One slider. Lengths are in metres. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

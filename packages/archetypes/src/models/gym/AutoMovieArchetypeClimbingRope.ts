@@ -7,7 +7,10 @@ import type {
 
 import { CLIMBING_ROPE_UNITS } from "../../internal/suspended-apparatus/CLIMBING_ROPE_UNITS";
 import { createClimbingRope } from "../../internal/suspended-apparatus/createClimbingRope";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
+import { SUSPENDED_DRESSES } from "../../internal/suspended-apparatus/SUSPENDED_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A thick rope hung from overhead that a body climbs or swings on: a gym rope or a fast rope. */
 export namespace AutoMovieArchetypeClimbingRope {
@@ -25,6 +28,8 @@ export namespace AutoMovieArchetypeClimbingRope {
    * climber and lays its tail on the floor. Without it the rope stays straight, and one
    * that ends above the floor swings about its anchor by `swing` and `sway`.
    *
+   * Use `detail: "high"` for the cord wound round both ends of a straight rope.
+   *
    * @param params The installed measurements and source.
    * @param seed Optional seed recorded with these inputs.
    * @returns A model declaration for the compiler.
@@ -36,7 +41,8 @@ export namespace AutoMovieArchetypeClimbingRope {
     AutoMovieArchetypeClimbingRope.Affordance,
     AutoMovieArchetypeClimbingRope.Dimension
   > {
-    return createClimbingRope(params, seed);
+    const { detail, ...rope } = params;
+    return dressModel(createClimbingRope(rope, seed), detail, SUSPENDED_DRESSES.climbingRope);
   }
 
   /**
@@ -76,7 +82,7 @@ export namespace AutoMovieArchetypeClimbingRope {
   export const COLORS: Readonly<Record<Colored, string>> = SUSPENDED_COLORS.climbingRope;
 
   /** Measurements of one specimen. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

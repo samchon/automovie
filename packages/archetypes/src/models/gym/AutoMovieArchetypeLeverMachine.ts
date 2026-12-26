@@ -8,7 +8,10 @@ import { LEVER_MACHINE_UNITS } from "../../internal/strength-equipment/LEVER_MAC
 import type { MachineSeatAffordance } from "../../internal/strength-equipment/MachineSeatAffordance";
 import type { MachineSeatDimension } from "../../internal/strength-equipment/MachineSeatDimension";
 import { createLeverMachine } from "../../internal/strength-equipment/createLeverMachine";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
+import { leverMachineDress } from "../../internal/strength-equipment/leverMachineDress";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A machine whose lever, turning on one axis, lifts a weight stack. */
 export namespace AutoMovieArchetypeLeverMachine {
@@ -21,6 +24,9 @@ export namespace AutoMovieArchetypeLeverMachine {
    * the arms from where the stack rests, and the selected plates rise with it.
    * A long seat without a back is a bench to lie on.
    *
+   * Use `detail: "high"` for a stack of single plates of about 5 kg, upholstered pads, foam
+   * rollers, rubber grips and a frame of rolled tube.
+   *
    * @param params The machine's own measures, its lever and its stack.
    * @param seed Optional seed recorded with these inputs.
    * @returns A model declaration for the compiler.
@@ -32,7 +38,8 @@ export namespace AutoMovieArchetypeLeverMachine {
     AutoMovieArchetypeLeverMachine.Affordance,
     AutoMovieArchetypeLeverMachine.Dimension
   > {
-    return createLeverMachine(params, seed);
+    const { detail, ...machine } = params;
+    return dressModel(createLeverMachine(machine, seed), detail, leverMachineDress(machine));
   }
 
   /**
@@ -88,7 +95,7 @@ export namespace AutoMovieArchetypeLeverMachine {
   export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.leverMachine;
 
   /** One lever machine. Lengths are in metres and angles in degrees. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

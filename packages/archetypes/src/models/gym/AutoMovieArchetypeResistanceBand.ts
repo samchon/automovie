@@ -6,7 +6,10 @@ import type {
 
 import { RESISTANCE_BAND_UNITS } from "../../internal/strength-equipment/RESISTANCE_BAND_UNITS";
 import { createResistanceBand } from "../../internal/strength-equipment/createResistanceBand";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
+import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** An elastic band that a body draws out: a flat loop, or a tube with handles. */
 export namespace AutoMovieArchetypeResistanceBand {
@@ -19,6 +22,9 @@ export namespace AutoMovieArchetypeResistanceBand {
    * in the hands follow any pull. A tube with handles lies along `X` with its middle at the origin,
    * and each half has these four joints of its own.
    *
+   * Use `detail: "high"` for the grooved grips of a tube band. A flat loop has no more to
+   * show and takes no such option.
+   *
    * @param params The band's own measures.
    * @param seed Optional seed recorded with these inputs.
    * @returns A model declaration for the compiler.
@@ -30,7 +36,9 @@ export namespace AutoMovieArchetypeResistanceBand {
     AutoMovieArchetypeResistanceBand.Affordance,
     AutoMovieArchetypeResistanceBand.Dimension
   > {
-    return createResistanceBand(params, seed);
+    if (!("detail" in params)) return createResistanceBand(params, seed);
+    const { detail, ...band } = params;
+    return dressModel(createResistanceBand(band, seed), detail, STRENGTH_DRESSES.tubeBand);
   }
 
   /**
@@ -130,7 +138,7 @@ export namespace AutoMovieArchetypeResistanceBand {
   }
 
   /** A round tube with two handles. */
-  export interface ITubeParams extends ICommonParams {
+  export interface ITubeParams extends ICommonParams, AutoMovieArchetypeDetail.IOptions {
     /** The tube at rest, from end to end without its handles. */
     length: number;
 

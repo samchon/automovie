@@ -8,7 +8,9 @@ import type {
 import { RACK_BANDS } from "../../internal/load-models/RACK_BANDS";
 import { RACK_UNITS } from "../../internal/load-models/RACK_UNITS";
 import { createRack } from "../../internal/load-models/createRack";
+import { detailRack } from "../../internal/load-models/detailRack";
 import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A squat rack: two uprights with hooks that hold a barbell. */
 export namespace AutoMovieArchetypeRack {
@@ -22,6 +24,8 @@ export namespace AutoMovieArchetypeRack {
    * middle lies, on the bar's axis, with `+Y` up. With `safety`, an arm under
    * each hook catches a bar the lifter lets go.
    *
+   * Use `detail: "high"` for uprights and feet of rolled tube with eased plates.
+   *
    * @param params The rack's sizes, its holes, its feet and its safety arms.
    * @param seed Selects any free catalogue dimensions.
    * @returns A model declaration for the compiler.
@@ -33,7 +37,8 @@ export namespace AutoMovieArchetypeRack {
     AutoMovieArchetypeRack.Affordance,
     AutoMovieArchetypeRack.Dimension
   > {
-    return createRack(params, seed);
+    const { detail, ...rack } = params;
+    return detailRack(createRack(rack, seed), detail);
   }
 
   /**
@@ -86,7 +91,7 @@ export namespace AutoMovieArchetypeRack {
    * The parameters. A rack that states neither `lowest`, `pitch` nor `pins` holds
    * a bar at every height the competition rules ask for.
    */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

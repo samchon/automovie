@@ -6,7 +6,10 @@ import type {
 
 import { PLYO_BOX_UNITS } from "../../internal/training-apparatus/PLYO_BOX_UNITS";
 import { createPlyoBoxArchetype } from "../../internal/training-apparatus/createPlyoBoxArchetype";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
+import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A plyo box to jump or step onto. */
 export namespace AutoMovieArchetypePlyoBox {
@@ -15,6 +18,8 @@ export namespace AutoMovieArchetypePlyoBox {
    *
    * It stands on the floor with the middle of its footprint at the origin, four
    * boards round a lid and a bottom. `top` is its upper face.
+   *
+   * Use `detail: "high"` for boards with broken edges.
    *
    * @param params The box's three sizes, its boards and its mass.
    * @param seed The draw's seed; no dimension is left to draw.
@@ -27,7 +32,8 @@ export namespace AutoMovieArchetypePlyoBox {
     AutoMovieArchetypePlyoBox.Affordance,
     AutoMovieArchetypePlyoBox.Dimension
   > {
-    return createPlyoBoxArchetype(params, seed);
+    const { detail, ...box } = params;
+    return dressModel(createPlyoBoxArchetype(box, seed), detail, TRAINING_DRESSES.plyoBox);
   }
 
   /** The affordance ids: `top`, the top. */
@@ -60,7 +66,8 @@ export namespace AutoMovieArchetypePlyoBox {
   export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.plyoBox;
 
   /** Where the box is declared, its sizes and its mass. */
-  export interface IParams extends Record<Exclude<Dimension, "board">, number> {
+  export interface IParams
+    extends Record<Exclude<Dimension, "board">, number>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
