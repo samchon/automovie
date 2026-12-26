@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerQueryContext,
@@ -10,12 +10,14 @@ import type {
 } from "@automovie/interface";
 
 import { installModel } from "./installModel";
+import { modelKey } from "./modelKey";
+
+vi.mock(import("./modelKey"), async (original) => ({ modelKey: vi.fn((await original()).modelKey) }));
 
 interface ICachedHarness {
   readonly view: IAutoMovieCompilerModel;
   readonly executions: Map<string, number>;
   readonly services: Map<string, number>;
-  readonly digests: { count: number };
   set(declaration: IAutoMovieModelDeclaration): void;
   resetCounts(): void;
 }
@@ -40,7 +42,6 @@ function createCachedModelHarness(): ICachedHarness {
   >();
   const executions = new Map<string, number>();
   const services = new Map<string, number>();
-  const digests: { count: number } = { count: 0 };
   const activeReads: Map<string, number>[] = [];
 
   const registry: IAutoMovieCompilerRegistry = {
@@ -106,7 +107,6 @@ function createCachedModelHarness(): ICachedHarness {
       const local: IAutoMovieDeclaration | undefined = site.local;
       const context: IAutoMovieCompilerQueryContext = {
         digest(value: unknown): string {
-          ++digests.count;
           return JSON.stringify(value) ?? "";
         },
         size(value: unknown): number {
@@ -156,7 +156,6 @@ function createCachedModelHarness(): ICachedHarness {
     view: bind(request),
     executions,
     services,
-    digests,
     set(declaration: IAutoMovieModelDeclaration): void {
       const prev: number = store.get(declaration.id)?.revision ?? 0;
       store.set(declaration.id, { revision: prev + 1, value: declaration });
@@ -164,7 +163,6 @@ function createCachedModelHarness(): ICachedHarness {
     resetCounts(): void {
       executions.clear();
       services.clear();
-      digests.count = 0;
     },
   };
 }
@@ -331,9 +329,27 @@ describe("installModel products, findings, isolation, and caching", () => {
     assert.throws(() => left!.fill(0), TypeError);
   });
 
-  test("shares model.form cache across drawn and physical non-mesh shapes and reuses cached digests across sweeps", () => {
+  test("names the content of a model when its key is first read, once for each publication", () => {
     const harness = createCachedModelHarness();
-    const { view, executions, digests } = harness;
+    harness.set(baseModel());
+    vi.mocked(modelKey).mockClear();
+    const first = harness.view.compile("widget");
+    const again = harness.view.compile("widget");
+    assert.ok(harness.view.product(first.value!, { type: "restExtent" }).success);
+    assert.equal(vi.mocked(modelKey).mock.calls.length, 0);
+    assert.equal(first.value!.key, again.value!.key);
+    assert.equal(first.value!.key, first.value!.key);
+    assert.equal(vi.mocked(modelKey).mock.calls.length, 1);
+
+    // A copy is no publication, whatever key it states.
+    const copied = harness.view.product({ ...first.value! }, { type: "restExtent" });
+    assert.ok(!copied.success);
+    assert.deepEqual(copied.errors.map(({ producer, kind }) => [producer, kind]), [["model.publication", "reference"]]);
+  });
+
+  test("shares model.form cache across drawn and physical non-mesh shapes and across sweeps", () => {
+    const harness = createCachedModelHarness();
+    const { view, executions } = harness;
     const postShape = {
       type: "extrusion" as const,
       outer: [
@@ -390,8 +406,6 @@ describe("installModel products, findings, isolation, and caching", () => {
       assert.equal(next.success, true);
       // Every sweep hit reuses both the holed extrusion and box forms without recomputation.
       assert.equal(executions.get("model.form") ?? 0, 0);
-      // Assembly key uses precomputed per-form digests instead of re-hashing every cell/hull.
-      assert.equal(digests.count, 1);
       keys.add(next.value.key);
     }
     assert.equal(keys.size, 5);

@@ -10,7 +10,6 @@ import { test } from "vitest";
 import { modelForms } from "../model-form/modelForms";
 import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
 import { assembleTestModel } from "../test/model/assembleTestModel";
-import { digestTestContent } from "../test/model/digestTestContent";
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
@@ -138,7 +137,7 @@ test("a linkage keeps what it reaches, and its follower stands still beyond a de
   const record: IModelRecord = linkage({ pin: [0.15, 0], block: [0.2, 0] }, [
     { id: "stroke", kind: "slider", at: { part: null, offset: { x: 0.2 }, turn: { z: 180 } }, carries: ["block"], rides: null },
     hinge("arm", [0, 0], ["pin"], { travel: 90 }),
-  ], [loop("arm", "stroke", "pin", "block")], (input) => assembleModel(input, (shape, physical) => issues.take(modelForms({ shape, physical })), digestTestContent, issues));
+  ], [loop("arm", "stroke", "pin", "block")], (input) => assembleModel(input, (shape, physical) => issues.take(modelForms({ shape, physical })), issues));
   assert.match(issues.errors.map(({ reason }) => reason).join(" / "), /arm cannot lead stroke beyond 19\.4/);
   const reader = modelReader(record, { tables: ["state"], sites: [] });
   const stroke = (angle: number): number => {

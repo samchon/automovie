@@ -1,21 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieModelDrawing,
-  IAutoMovieModelShape,
-  IAutoMoviePhysicalHullFaces,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieModelShape } from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
 import { modelForms } from "../model-form/modelForms";
-import { primitiveForm } from "../model-form/primitiveForm";
-import { digestTestContent } from "../test/model/digestTestContent";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
 import { assembleModel } from "./assembleModel";
-import { formDigests } from "./formDigests";
 import { thinShells } from "./thinShells";
 
 const BASE: IModelInput = {
@@ -36,42 +28,18 @@ const BASE: IModelInput = {
   physics: null,
 };
 
-function runAssembly(
-  input: IModelInput,
-  options: { readonly withDigests?: boolean } = {},
-): {
-  readonly record: IModelRecord;
-  readonly issues: ModelIssues;
-  readonly digestCalls: number;
-} {
+function runAssembly(input: IModelInput): { readonly record: IModelRecord; readonly issues: ModelIssues } {
   const issues: ModelIssues = new ModelIssues();
-  let digestCalls: number = 0;
-  const countingDigest = (value: unknown): string => {
-    ++digestCalls;
-    return digestTestContent(value);
-  };
   const record: IModelRecord = assembleModel(
     input,
-    (shape: IAutoMovieModelShape, physical: boolean, index: number): readonly IModelForm[] => {
-      const built: readonly IModelForm[] = issues.take(
-        modelForms({ shape, physical }),
-        ["parts", index, "shape"],
-      );
-      if (!options.withDigests) return built;
-      return built.map(
-        (item: IModelForm): IModelForm => ({
-          ...item,
-          digests: formDigests(item, digestTestContent),
-        }),
-      );
-    },
-    countingDigest,
+    (shape: IAutoMovieModelShape, physical: boolean, index: number): readonly IModelForm[] =>
+      issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
     issues,
   );
-  return { record, issues, digestCalls };
+  return { record, issues };
 }
 
-describe("model-runtime ordered indexes and canonical assembly keys", (): void => {
+describe("model-runtime ordered indexes", (): void => {
   test("preserves exact piece order, zero duplicates, and finding order across fits, outputs, and yields", (): void => {
     const ring: IAutoMovieModelShape = {
       type: "tube",
@@ -216,236 +184,6 @@ describe("model-runtime ordered indexes and canonical assembly keys", (): void =
     // Outward centroid shifts away from the cancelled interior face (+0.5 / -0.5 -> ±0.1).
     assert.ok(Math.abs(twoShells[0]!.centroid.z + 0.1) < 1e-12);
     assert.ok(Math.abs(twoShells[1]!.centroid.z - 0.1) < 1e-12);
-  });
-
-  test("canonical assemblyKey matches with or without precomputed form digests and invalidates on morphs", (): void => {
-    const holedPost: IAutoMovieModelShape = {
-      type: "extrusion",
-      outer: [
-        { x: -0.1, y: 0 },
-        { x: 0.1, y: 0 },
-        { x: 0.1, y: 1 },
-        { x: -0.1, y: 1 },
-      ],
-      holes: [
-        [
-          { x: -0.02, y: 0.2 },
-          { x: 0.02, y: 0.2 },
-          { x: 0.02, y: 0.3 },
-          { x: -0.02, y: 0.3 },
-        ],
-      ],
-      depth: 0.05,
-    };
-    const input: IModelInput = {
-      ...BASE,
-      physics: { mass: 8, material: "steel" },
-      parts: [
-        { id: "left", shape: holedPost },
-        { id: "right", shape: holedPost },
-      ],
-    };
-
-    const inline = runAssembly(input, { withDigests: false });
-    const cached = runAssembly(input, { withDigests: true });
-    assert.equal(inline.issues.errors.length, 0);
-    assert.equal(cached.issues.errors.length, 0);
-    // Bit-for-bit identical assembly key whether digests were precomputed or inline.
-    assert.equal(cached.record.key, inline.record.key);
-    // Precomputed form digests collapse assembly hashing to a single final digest call.
-    assert.equal(cached.digestCalls, 1);
-    assert.ok(inline.digestCalls > 1);
-
-    // Morph target changes clear stale form digests and produce a distinct key.
-    const formed = (outer: number): IModelInput => ({
-      ...BASE,
-      parts: [
-        {
-          id: "roll",
-          shape: {
-            type: "tube",
-            segments: 8,
-            stations: [
-              { y: 0, outer: 0.08, inner: 0.02 },
-              { y: 0.05, outer: 0.08, inner: 0.02 },
-            ],
-          },
-        },
-      ],
-      formings: [
-        {
-          id: "wind",
-          part: "roll",
-          by: { of: "u" },
-          rows: [
-            { at: 0 },
-            {
-              at: 1,
-              shape: {
-                type: "tube",
-                segments: 8,
-                stations: [
-                  { y: 0, outer, inner: 0.02 },
-                  { y: 0.05, outer, inner: 0.02 },
-                ],
-              },
-            },
-          ],
-        },
-      ],
-    });
-    const morphedA = runAssembly(formed(0.05), { withDigests: true });
-    const morphedB = runAssembly(formed(0.03), { withDigests: true });
-    assert.equal(morphedA.issues.errors.length, 0);
-    assert.equal(morphedB.issues.errors.length, 0);
-    assert.notEqual(morphedA.record.key, morphedB.record.key);
-  });
-
-  test("a drawing that several parts show is digested once, under the key of parts that each draw their own", (): void => {
-    const drawn = (count: number, shared: boolean): ReturnType<typeof runAssembly> => {
-      const form: IAutoMovieModelDrawing.IBevel = { type: "bevel", width: 1, height: 1, depth: 0.1, inset: 0.02 };
-      const ids: readonly string[] = Array.from({ length: count }, (_, i) => `panel${i}`);
-      const result = runAssembly({
-        ...BASE,
-        parts: ids.map((id) => ({ id, shape: { type: "box", width: 1, height: 1, depth: 0.1 } })),
-        drawings: ids.map((part) => ({ part, form: shared ? form : { ...form } })),
-      }, { withDigests: true });
-      assert.deepEqual(result.issues.errors, []);
-      return result;
-    };
-    const many = drawn(8, true);
-    assert.equal(many.digestCalls, drawn(2, true).digestCalls);
-    assert.equal(many.record.key, drawn(8, false).record.key);
-  });
-
-  test("formDigests hashes actual cell.geometry, avoids double-hashing hull.faces, never reads derived flat/edges, and ignores point aliasing", (): void => {
-    // 1. Physical indexed outward tetrahedron with UVs where meshForm keeps drawing distinct from cell.geometry.
-    const tetMesh: IAutoMovieModelShape = {
-      type: "mesh",
-      mesh: {
-        positions: [
-          0, 0, 0,
-          1, 0, 0,
-          0, 1, 0,
-          0, 0, 1,
-        ],
-        normals: null,
-        uvs: [0, 0, 1, 0, 0, 1, 0.5, 0.5],
-        indices: [
-          0, 2, 1,
-          0, 1, 3,
-          1, 2, 3,
-          2, 0, 3,
-        ],
-        skin: null,
-      },
-    };
-    const tetInput: IModelInput = {
-      ...BASE,
-      physics: { mass: 2, material: "steel" },
-      parts: [{ id: "tet", shape: tetMesh }],
-    };
-    const inlineTet = runAssembly(tetInput, { withDigests: false });
-    const cachedTet = runAssembly(tetInput, { withDigests: true });
-    assert.equal(inlineTet.issues.errors.length, 0);
-    assert.equal(cachedTet.issues.errors.length, 0);
-    assert.equal(cachedTet.record.key, inlineTet.record.key);
-
-    // Changing only cell.geometry changes cell digest.
-    const tetForm: IModelForm = modelForms({ shape: tetMesh, physical: true }).value![0]!;
-    assert.ok(tetForm.cell);
-    assert.notEqual(tetForm.geometry, tetForm.cell.geometry);
-    const d1 = formDigests(tetForm, digestTestContent);
-    const alteredCellForm: IModelForm = {
-      ...tetForm,
-      cell: {
-        ...tetForm.cell,
-        geometry: {
-          type: "mesh",
-          mesh: {
-            ...tetForm.cell.geometry.mesh,
-            positions: Array.from(tetForm.cell.geometry.mesh.positions, (v) => v + 0.01),
-          },
-        },
-      },
-    };
-    const d2 = formDigests(alteredCellForm, digestTestContent);
-    assert.notEqual(d2.cell, d1.cell);
-
-    // 2. Derived `flat` and `edges` getters on hull record zero reads during formDigests.
-    let derivedReads: number = 0;
-    const baseHull: IAutoMoviePhysicalHullFaces.IHull = tetForm.cell.hull;
-    const guardedHull: IAutoMoviePhysicalHullFaces.IHull = {
-      faces: baseHull.faces,
-      vertices: baseHull.vertices,
-      centre: baseHull.centre,
-      radius: baseHull.radius,
-      depth: baseHull.depth,
-      buried: baseHull.buried,
-      tolerance: baseHull.tolerance,
-    };
-    Object.defineProperty(guardedHull, "flat", {
-      enumerable: true,
-      get() {
-        ++derivedReads;
-        return baseHull.flat;
-      },
-    });
-    Object.defineProperty(guardedHull, "edges", {
-      enumerable: true,
-      get() {
-        ++derivedReads;
-        return baseHull.edges;
-      },
-    });
-    formDigests(
-      {
-        ...tetForm,
-        cell: { ...tetForm.cell, hull: guardedHull },
-        solid: tetForm.solid?.kind === "hull"
-          ? { ...tetForm.solid, hull: guardedHull }
-          : tetForm.solid,
-      },
-      digestTestContent,
-    );
-    assert.equal(derivedReads, 0);
-
-    // 3. Cylinder/cone (no cell, hull solid) hashes hull.faces exactly once.
-    const cylForm: IModelForm = primitiveForm({
-      type: "cylinder",
-      radius: 0.2,
-      height: 0.5,
-    });
-    assert.equal(cylForm.cell, undefined);
-    let hullHashes: number = 0;
-    formDigests(cylForm, (value: unknown): string => {
-      if (
-        value !== null &&
-        typeof value === "object" &&
-        "faces" in value &&
-        "vertices" in value
-      )
-        ++hullHashes;
-      return digestTestContent(value);
-    });
-    assert.equal(hullHashes, 1);
-
-    // 4. Aliased vs deep-copied equal points on cell and solid produce identical digests.
-    const copiedPoints: IAutoMovieVector3[] = tetForm.cell.hull.vertices.map((p) => ({
-      x: p.x,
-      y: p.y,
-      z: p.z,
-    }));
-    const deepCopiedForm: IModelForm = {
-      ...tetForm,
-      cell: { ...tetForm.cell, points: copiedPoints },
-      solid: tetForm.solid?.kind === "hull"
-        ? { ...tetForm.solid, points: copiedPoints }
-        : tetForm.solid,
-    };
-    const dAliased = formDigests(tetForm, digestTestContent);
-    const dCopied = formDigests(deepCopiedForm, digestTestContent);
-    assert.deepEqual(dCopied, dAliased);
   });
 
   test("thinShells spatial sweep scales linearly on 64/128 disjoint prisms plus one shared face", (): void => {

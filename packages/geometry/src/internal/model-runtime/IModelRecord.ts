@@ -12,7 +12,6 @@ import type { ILineDrive } from "./ILineDrive";
 
 /** Detached tables retained with one publication, independently of live source reads. */
 export interface IModelRecord {
-  readonly key: string;
   readonly model: IAutoMovieCompiledModel;
   readonly scene: IAutoMovieModel;
   readonly features: IAutoMovieModelProducts["features"];

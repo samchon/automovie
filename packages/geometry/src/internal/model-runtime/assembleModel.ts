@@ -45,7 +45,6 @@ import type { INestedRig } from "./INestedRig";
 import { LeftOut } from "./LeftOut";
 import type { ModelIssues } from "./ModelIssues";
 import { applyModelDrawings } from "./applyModelDrawings";
-import { assemblyKey } from "./assemblyKey";
 import { bendIndex } from "./bendIndex";
 import { checkModelLooks } from "./checkModelLooks";
 import { checkModelMaterials } from "./checkModelMaterials";
@@ -79,7 +78,6 @@ export function assembleModel(
     physical: boolean,
     index: number,
   ) => readonly IModelForm[],
-  digest: (value: unknown) => string,
   issues: ModelIssues,
 ): IModelRecord {
   const layout: ReturnType<typeof placeModel> = placeModel(
@@ -683,8 +681,16 @@ export function assembleModel(
         ...(model.drag ? { drag: model.drag } : {}),
         ...(model.contact ? { contact: model.contact } : {}),
       };
+  let clear: string | undefined;
   if (input.drawings?.length)
-    applyModelDrawings(input.drawings, parts, byPath, layout.path, issues);
+    applyModelDrawings(input.drawings, parts, byPath, layout.path, issues, {
+      link: (id) => links.get(id),
+      undrawn: () => {
+        clear ??= modelMaterial(
+          { id: "undrawn", shape: { type: "sphere", radius: 1 }, opacity: 0 }, materials, assets, issues, []);
+        return clear;
+      },
+    });
   const scene: IAutoMovieModel = {
     id: model.id,
     name: model.name,
@@ -700,34 +706,11 @@ export function assembleModel(
     ...(fits.length && { fits }),
     ...(model.acoustic ? { acoustic: model.acoustic } : {}),
   };
-  // Link masses and unbounded slot capacities are derived from the same finite parts and sites.
-  const rig = entity ? { root: entity.root } : null;
-  const mechanism = {
+  return {
     ...(linePaths.size && { linePaths: Object.fromEntries(linePaths) }),
     ...(assembly.drives.size && { drives: Object.fromEntries(assembly.drives) }),
     ...(statedRig && { statedRig }),
     ...(assembly.laws.length && { laws: assembly.laws }),
-  };
-  return {
-    key: assemblyKey(
-      {
-        model,
-        pieces,
-        rig,
-        joints,
-        features,
-        solids,
-        moments,
-        unweighed,
-        lights,
-        outputs,
-        fits,
-        mechanism,
-        contact,
-      },
-      digest,
-    ),
-    ...mechanism,
     ...contact,
     model,
     scene,

@@ -8,6 +8,7 @@ import { test } from "vitest";
 
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import { modelAttempt } from "../model-runtime/modelAttempt";
+import { modelKey } from "../model-runtime/modelKey";
 import { modelReader } from "../model-runtime/modelReader";
 import { axis, identity } from "../rigid-transforms/transform";
 import { assembleTestModel } from "../test/model/assembleTestModel";
@@ -115,7 +116,7 @@ test("replays only requested guide clearance findings across moving, restored an
           misses.push(JSON.stringify({ i, cylinder, reverse, warnings }));
       }
     }
-    if (record.key === passive.key) misses.push(`missing clearance input in key for ${id}`);
+    if (modelKey(record) === modelKey(passive)) misses.push(`missing clearance input in key for ${id}`);
   }
   assert.deepEqual(misses, []);
 });
@@ -308,7 +309,7 @@ test("the measured matter of a line reaches the compiled line and changes nothin
   assert.deepEqual(plain.model.spans.map((line) => line.matter), [null]);
   assert.deepEqual(measured.model.spans, [{ ...plain.model.spans[0]!, matter }]);
   assert.deepEqual([measured.model.parts, measured.model.masses], [plain.model.parts, plain.model.masses]);
-  assert.notEqual(measured.key, plain.key);
+  assert.notEqual(modelKey(measured), modelKey(plain));
   for (const wrong of [{ stretch: 0 }, { bend: -1 }, { twist: -1 }, { damping: -1 }]) {
     const refused = modelAttempt("model.assembly", () => compile([{ ...rein, matter: { ...matter, ...wrong } }]));
     assert.ok(!refused.success);
@@ -319,7 +320,7 @@ test("the measured matter of a line reaches the compiled line and changes nothin
   const [loose, close] = [compile([hanging]), compile([{ ...hanging, deviation: 0.001 }])];
   assert.deepEqual(close.model.spans, [{ ...loose.model.spans[0]!, deviation: 0.001 }]);
   assert.deepEqual([close.model.parts, close.model.masses], [loose.model.parts, loose.model.masses]);
-  assert.notEqual(close.key, loose.key);
+  assert.notEqual(modelKey(close), modelKey(loose));
   for (const wrong of [{ ...hanging, deviation: 0 }, { ...hanging, matter: undefined, deviation: 0.001 }, { ...hanging, length: undefined, deviation: 0.001 }]) {
     const refused = modelAttempt("model.assembly", () => compile([wrong]));
     assert.ok(!refused.success);

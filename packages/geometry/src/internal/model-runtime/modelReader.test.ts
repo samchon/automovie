@@ -15,7 +15,6 @@ import type {
 
 import { modelForms } from "../model-form/modelForms";
 import { identity } from "../rigid-transforms/transform/identity";
-import { digestTestContent } from "../test/model/digestTestContent";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
@@ -75,7 +74,6 @@ function buildWalkwayRecord(count: number): IModelRecord {
     input,
     (shape: IAutoMovieModelShape, physical: boolean, index: number) =>
       issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
-    digestTestContent,
     issues,
   );
   assert.equal(issues.errors.length, 0);
@@ -100,7 +98,7 @@ function testCarriage(
     lines, ...(indices && { indices: { lines: indices } }), materials: [], fragments: [], images: [], physics: null,
   };
   const record: IModelRecord = assembleModel(input, (shape, physical, index) =>
-    issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), digestTestContent, issues);
+    issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), issues);
   return { record, issues };
 }
 
@@ -663,7 +661,6 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
       },
       (shape: IAutoMovieModelShape, physical: boolean, index: number) =>
         issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
-      digestTestContent,
       issues,
     );
     assert.equal(issues.errors.length, 0);

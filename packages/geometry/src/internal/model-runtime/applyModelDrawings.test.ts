@@ -22,7 +22,6 @@ import type { IModelForm } from "../model-form/IModelForm";
 import { convexForm } from "../model-form/convexForm";
 import { modelForms } from "../model-form/modelForms";
 import { assembleTestModel } from "../test/model/assembleTestModel";
-import { digestTestContent } from "../test/model/digestTestContent";
 import { cross, dot, subtract } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
@@ -31,6 +30,7 @@ import { ModelIssues } from "./ModelIssues";
 import { applyModelDrawings } from "./applyModelDrawings";
 import { assembleModel } from "./assembleModel";
 import { bindModel } from "./bindModel";
+import { modelKey } from "./modelKey";
 import { modelReader } from "./modelReader";
 import { modelResult } from "./modelResult";
 
@@ -52,7 +52,6 @@ function compile(input: IModelInput): ReturnType<typeof modelResult<IModelRecord
   return modelResult("model.assembly", (issues: ModelIssues): IModelRecord => assembleModel(
     input,
     (shape: IAutoMovieModelShape, physical: boolean): readonly IModelForm[] => issues.take(modelForms({ shape, physical })),
-    digestTestContent,
     issues,
   ));
 }
@@ -62,7 +61,7 @@ test("a named feature moves once and changes only the display and publication ke
   assert.deepEqual(assembleTestModel({ ...panel, drawings: [] }), original);
   const input: IModelInput = { ...panel, drawings: [{ part: { path: ["leaf"], feature: "face" }, form: bevel }] };
   const detailed: IModelRecord = assembleTestModel(input);
-  assert.notEqual(detailed.key, original.key);
+  assert.notEqual(modelKey(detailed), modelKey(original));
   assert.deepEqual(assembleTestModel(input), detailed);
   assert.deepEqual(detailed.moments, original.moments);
   assert.deepEqual(detailed.model.masses, original.model.masses);
@@ -144,14 +143,134 @@ test("one template drawing follows every copy or only its selected end", (): voi
   assert.deepEqual(all.model.parts.map((p: IAutoMovieModelPart): IAutoMovieModelPart["transform"] => p.transform), last.model.parts.map((p: IAutoMovieModelPart): IAutoMovieModelPart["transform"] => p.transform));
 });
 
-test("a multi-cell loft requires a feature and preserves its sibling and physical cells", (): void => {
+/** A post of two cells, which stand on each other. */
+const post: IModelInput = {
+  ...panel, joints: [], sites: [], connections: [],
+  parts: [{ id: "post", features: { cap: 1 }, shape: {
+    type: "loft", outer: [-1, 0, 1].map((y: number): IAutoMovieModelPoint[] => [
+      { x: -1, y, z: -1 }, { x: 1, y, z: -1 }, { x: 1, y, z: 1 }, { x: -1, y, z: 1 },
+    ]),
+  } }],
+};
+
+test("a form without a feature is the one surface of all cells and rides with them", (): void => {
+  const input: IModelInput = {
+    ...post,
+    connections: [{ parent: { part: null, offset: { x: 4, y: 1 } }, child: { part: "post" } }],
+    joints: [{ id: "hinge", kind: "hinge", at: { part: null }, carries: ["post"], travel: 90 }],
+  };
+  const original: IModelRecord = assembleTestModel(input);
+  const form: IAutoMovieModelDrawing.IBevel = { type: "bevel", width: 2, height: 2, depth: 2, inset: 0.25 };
+  const detailed: IModelRecord = assembleTestModel({ ...input, drawings: [{ part: "post", form }] });
+  assert.deepEqual(detailed.solids, original.solids);
+  assert.deepEqual(detailed.model.cells, original.model.cells);
+  assert.deepEqual(detailed.moments, original.moments);
+  assert.deepEqual(detailed.links, original.links);
+  const seen: IAutoMovieModelPart[] = detailed.model.parts.filter(({ material }: IAutoMovieModelPart): boolean =>
+    detailed.model.materials.find(({ id }) => id === material)!.opacity !== 0);
+  assert.deepEqual(seen.map(({ id }: IAutoMovieModelPart): string => id), [original.model.parts[0]!.id]);
+  // The surface stands about the part's middle at (4, 1, 0), not about that of its first cell.
+  const poses: readonly (readonly [IAutoMovieModelReader.IState, readonly number[] | null])[] =
+    [[{}, [4, 1, 0]], [{ hinge: [90] }, null]];
+  for (const [state, centre] of poses) {
+    const result = modelReader(detailed, { tables: ["mesh"], sites: [] })
+      .read({ type: "mesh", state, part: seen[0]!.id });
+    assert.ok(result.success);
+    const low = [Infinity, Infinity, Infinity];
+    const high = [-Infinity, -Infinity, -Infinity];
+    for (const [i, value] of Array.from(result.value.mesh.positions).entries()) {
+      low[i % 3] = Math.min(low[i % 3]!, value);
+      high[i % 3] = Math.max(high[i % 3]!, value);
+    }
+    for (const axis of [0, 1, 2]) {
+      assert.ok(Math.abs(high[axis]! - low[axis]! - 2) <= 1e-12);
+      if (centre) assert.ok(Math.abs((high[axis]! + low[axis]!) / 2 - centre[axis]!) <= 1e-12);
+    }
+  }
+});
+
+/** The outside and the way back along the inside of a wall, closed at its first point. */
+function wall(outside: readonly [number, number][], inside: readonly [number, number][]): IAutoMovieModelDrawing.IRevolve {
+  return { type: "revolve", profile: [...outside, ...inside, outside[0]!].map(([x, y]) => ({ x, y })) };
+}
+
+for (const [name, stations, form, inside] of [
+  // The wall of a bowl 0.3 across and 0.1 high.
+  ["broad bowl", [{ y: 0, outer: 0.05, inner: 0.045 }, { y: 0.05, outer: 0.12, inner: 0.115 }, { y: 0.1, outer: 0.15, inner: 0.145 }],
+    wall([[0.05, 0], [0.12, 0.05], [0.15, 0.1]], [[0.145, 0.1], [0.115, 0.05], [0.045, 0]]), 0.145],
+  // The wall of a bottle 0.08 across with a neck of 0.026.
+  ["narrow neck", [
+    { y: 0, outer: 0.04, inner: 0.038 }, { y: 0.15, outer: 0.04, inner: 0.038 },
+    { y: 0.2, outer: 0.013, inner: 0.011 }, { y: 0.25, outer: 0.013, inner: 0.011 },
+  ], wall([[0.04, 0], [0.04, 0.15], [0.013, 0.2], [0.013, 0.25]],
+    [[0.011, 0.25], [0.011, 0.2], [0.038, 0.15], [0.038, 0]]), 0.011],
+] as const)
+  test(`a ${name} of many cells is seen as one wall with an open mouth`, (): void => {
+    const input: IModelInput = { ...panel, joints: [], sites: [], connections: [],
+      parts: [{ id: "vessel", shape: { type: "tube", stations } }] };
+    const original: IModelRecord = assembleTestModel(input);
+    const detailed: IModelRecord = assembleTestModel({ ...input, drawings: [{ part: "vessel", form }] });
+    assert.ok(original.model.parts.length > 18);
+    assert.deepEqual(detailed.solids, original.solids);
+    assert.deepEqual(detailed.moments, original.moments);
+    const shown: IAutoMovieModelPart[] = detailed.model.parts.filter(({ material }) =>
+      detailed.model.materials.find(({ id }) => id === material)!.opacity !== 0);
+    assert.equal(shown.length, 1);
+    const result = modelReader(detailed, { tables: ["mesh"], sites: [] }).read({ type: "mesh", state: {}, part: shown[0]!.id });
+    assert.ok(result.success);
+    const { positions } = result.value.mesh;
+    const top: number = stations.at(-1)!.y;
+    const least: number = Math.min(...stations.map(({ inner }) => inner));
+    // No point of the rim lies within the mouth, and none anywhere within the bore.
+    for (let i: number = 0; i < positions.length; i += 3) {
+      const radius: number = Math.hypot(positions[i]!, positions[i + 2]!);
+      assert.ok(radius >= least - 1e-9, `${radius}`);
+      if (Math.abs(positions[i + 1]! - top) <= 1e-9) assert.ok(radius >= inside - 1e-9, `${radius}`);
+    }
+  });
+
+test("a carton corner of two walls is seen as one sheet that turns round it", (): void => {
+  const input: IModelInput = { ...panel, joints: [], sites: [], connections: [], parts: [{ id: "sheet", shape: {
+    type: "extrusion", depth: 0.3,
+    outer: [[0, -0.2], [0.003, -0.2], [0.003, 0], [0.2, 0], [0.2, 0.003], [0, 0.003]].map(([x, y]) => ({ x: x!, y: y! })),
+  } }] };
+  // Outside and inside of the sheet, which turns the corner in an arc of 5 mm about (0.005, -0.002).
+  const outline = [
+    [0.2, 0.003], [0.005, 0.003], [0.005 - 0.005 * Math.SQRT1_2, 0.005 * Math.SQRT1_2 - 0.002], [0, -0.002], [0, -0.2],
+    [0.003, -0.2], [0.003, -0.002], [0.005 - 0.002 * Math.SQRT1_2, 0.002 * Math.SQRT1_2 - 0.002], [0.005, 0], [0.2, 0],
+  ].map(([x, y]) => ({ x: x!, y: y! }));
+  const original: IModelRecord = assembleTestModel(input);
+  const detailed: IModelRecord = assembleTestModel({ ...input, drawings: [{ part: "sheet", form: { type: "sweep", sweep: {
+    correspondence: "parameter",
+    spine: { points: [{ x: 0, y: 0, z: -0.15 }, { x: 0, y: 0, z: 0.15 }], normal: { x: 1, y: 0, z: 0 } },
+    stations: [{ at: 0, section: { type: "polygon", points: outline } }],
+  } } }] });
+  assert.ok(detailed.model.parts.length > 1);
+  assert.deepEqual(detailed.solids, original.solids);
+  assert.notEqual(detailed.model.parts[1]!.material, original.model.parts[1]!.material);
+  const result = modelReader(detailed, { tables: ["mesh"], sites: [] })
+    .read({ type: "mesh", state: {}, part: detailed.model.parts[0]!.id });
+  assert.ok(result.success);
+  const { positions } = result.value.mesh;
+  for (let i: number = 0; i < positions.length; i += 3) {
+    const [x, y] = [positions[i]!, positions[i + 1]!];
+    // The sharp corner at (0, 0.003) that the two walls leave is gone.
+    if (x < 0.005 && y > -0.002) assert.ok(Math.hypot(x - 0.005, y + 0.002) <= 0.005 + 1e-9);
+  }
+});
+
+test("cells that break away one by one need a feature each and keep their sibling", (): void => {
   const input: IModelInput = {
     ...panel, joints: [], sites: [], connections: [],
     parts: [{ id: "post", features: { cap: 1 }, shape: {
-      type: "loft", outer: [-1, 0, 1].map((y: number): IAutoMovieModelPoint[] => [
-        { x: -1, y, z: -1 }, { x: 1, y, z: -1 }, { x: 1, y, z: 1 }, { x: -1, y, z: 1 },
-      ]),
+      type: "pattern", element: { type: "box", width: 2, height: 1, depth: 2 },
+      rule: {
+        type: "lattice", step: { x: 2, y: 0, z: 0 }, row: { x: 0, y: 1, z: 0 },
+        fill: { columns: 1, rows: 2 },
+        loose: [[{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 2 }, { x: -1, y: 2 }]],
+      },
     } }],
+    fragments: [{ id: "block", parts: ["post"], each: "loose" }],
   };
   const original: IModelRecord = assembleTestModel(input);
   const result: ReturnType<typeof compile> = compile({ ...input, drawings: [
@@ -220,7 +339,7 @@ test("truncating convex cells preserves each original frame, axial support and s
   const form: IAutoMovieModelDrawingTruncate = { type: "truncate", share: 0.25 };
   const detailed: IModelRecord = assembleTestModel({ ...input, drawings: [{ part: "leaf", form }] });
   assert.deepEqual(assembleTestModel({ ...input, drawings: [{ part: "leaf", form }] }), detailed);
-  assert.notEqual(detailed.key, original.key);
+  assert.notEqual(modelKey(detailed), modelKey(original));
   assert.deepEqual(detailed.solids, original.solids);
   assert.deepEqual(detailed.moments, original.moments);
   assert.deepEqual(detailed.features, original.features);
@@ -329,7 +448,8 @@ test("truncating overlapping selections checks both ends and the cut before read
   applyModelDrawings(drawings, parts, {
     next: new Map([["pair", { value: { group, features }, next: new Map() }]]),
   }, (drawing: object): readonly (string | number)[] =>
-    ["drawings", drawings.findIndex((candidate: IAutoMovieModelDrawing): boolean => candidate === drawing)], issues);
+    ["drawings", drawings.findIndex((candidate: IAutoMovieModelDrawing): boolean => candidate === drawing)], issues,
+  { link: (): undefined => undefined, undrawn: (): never => assert.fail("a cut hides no cell") });
   assert.deepEqual(reads, ["last", "first"]);
   assert.deepEqual(issues.errors.map(({ kind, segments }: Finding): (string | number)[] => [kind, ...segments]), [
     ["duplicate", "drawings", 1, "part"],

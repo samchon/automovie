@@ -9,11 +9,11 @@ import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { cross, dot, length, subtract } from "../vectors/vector3";
 import { rotateVector } from "../rotation/quaternion";
 import { assembleTestModel } from "../test/model/assembleTestModel";
-import { digestTestContent } from "../test/model/digestTestContent";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { assembleModel } from "./assembleModel";
 import { modelAttempt } from "./modelAttempt";
+import { modelKey } from "./modelKey";
 import { modelProduct } from "./modelProduct";
 import { modelResult } from "./modelResult";
 import { mountFrame } from "./mountFrame";
@@ -595,7 +595,7 @@ test("failed forms leave out only themselves and what hangs from them, each told
   };
   const result = modelResult("model.assembly", (issues) =>
     assembleModel(invalid, (shape, physical, index) => issues.take(modelForms({ shape, physical }),
-      ["parts", index, "shape"]), digestTestContent, issues));
+      ["parts", index, "shape"]), issues));
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map((error) => [...error.via?.[0]?.segments ?? [], ...error.segments]), [
     ["parts", 1, "shape", "width"], ["parts", 1, "shape", "height"], ["parts", 3, "shape"], ["parts", 4, "shape", "radius"],
@@ -676,11 +676,11 @@ test("a rig-only fixed link publishes its contact body in the same frame as its 
     root: { id: "ball", frame: { position: { x: 0, y: 2, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } } },
     bodies: [{ link: "ball", body: physical, parts: [], shapes: [] }],
   } };
-  const value = suppliedModel(scene, digestTestContent, true);
+  const value = suppliedModel(scene, true);
   assert.deepEqual(modelProduct(value, { type: "body" }), { ...physical, centerOfMass: { x: -1, y: 2, z: 0 } });
   assert.equal(value.model.restitution, 0.6);
   assert.equal(physical.centerOfMass.x, 1);
-  assert.equal(modelProduct(suppliedModel(scene, digestTestContent), { type: "body" }), null);
+  assert.equal(modelProduct(suppliedModel(scene), { type: "body" }), null);
 });
 
 test("the links of a supplied entity come in any order, and one that cannot move rides the one before it", (): void => {
@@ -703,7 +703,7 @@ test("the links of a supplied entity come in any order, and one that cannot move
     sites: [{ id: "grip", link: "dial", affordance: grip }],
     ends: [{ id: "push", from: "dial", site: "grip", rest: at(1) }],
   };
-  const value = suppliedModel({ ...scene, affordances: [], entity }, digestTestContent);
+  const value = suppliedModel({ ...scene, affordances: [], entity });
   assert.deepEqual(value.joints.map(({ id, parent, parts }) => [id, parent, parts]), [["hinge", null, ["leaf"]]]);
   const folded = value.model.entity!;
   assert.deepEqual(folded.bodies.map(({ link, body }) => [link, body?.centerOfMass?.x]), [["hinge", scene.body!.centerOfMass!.x], ["hinge", 0.75]]);
@@ -723,7 +723,7 @@ test("the links of a supplied entity come in any order, and one that cannot move
   const loose = modelResult("model.supplied", (issues) => suppliedModel({ ...scene, affordances: [], entity: {
     ...entity, joints: [...entity.joints, { parent: "absent", child: "latch", frame: at(0), motion: swings }],
     bodies: [...entity.bodies, { link: "latch", body: null, parts: [], shapes: [] }],
-  } }, digestTestContent, false, issues));
+  } }, false, issues));
   assert.ok(!loose.success);
   assert.deepEqual(loose.errors.map(({ segments }) => segments), [["entity", "joints", 2, "parent"], ["entity", "bodies", 2, "link"]]);
   assert.deepEqual(loose.value?.joints.map(({ id }) => id), ["hinge"]);
@@ -1116,7 +1116,7 @@ test("an authored joint carries its colliders, sites and mass in a single link f
 test("an end that folds bends its chain away from where the fold carries its site", (): void => {
   const reach = (rig: IAutoMovieModelRig) => modelResult("model.assembly", (issues) =>
     assembleModel({ ...panel, sites: [], rig }, (shape, physical, index) =>
-      issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), digestTestContent, issues));
+      issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), issues));
   const tip: IAutoMovieModelRig.ISite = { id: "tip", at: { part: "leaf", align: { x: "max" } } };
   for (const direction of [1, -1] as const) {
     const { success, value } = reach({ sites: [tip], ends: [{ id: "reach", from: "root", site: "tip", bend: { type: "fold", joint: "hinge", direction } }] });
@@ -1153,7 +1153,7 @@ test("a stated site stands on the link that carries its part, and on the root el
   assert.equal(fixed!.on.id, "root");
   const at = fixed!.on.frame.position;
   assert.ok(Math.hypot(at.x - 1, at.y, at.z - 3) < 1e-12);
-  assert.notEqual(compile(stated([edge])).key, record.key);
+  assert.notEqual(modelKey(compile(stated([edge]))), modelKey(record));
   assert.equal(modelProduct(compile(panel), { type: "statedRig" }), null);
   const twice = modelAttempt("model.assembly", () => compile(stated([edge, edge])));
   assert.ok(!twice.success);
@@ -1910,8 +1910,8 @@ test("a seated stone shares its support, mass and ray exit at every diameter", (
     assert.equal(modelProduct(record, { type: "surface", part: "stone" }), "stone");
     assert.ok(record.scene.body!.mass > 0);
   }
-  assert.equal(large.key, rock(1, seed.toUpperCase()).key);
-  assert.notEqual(large.key, rock(1, "0000000000000000").key);
+  assert.equal(modelKey(large), modelKey(rock(1, seed.toUpperCase())));
+  assert.notEqual(modelKey(large), modelKey(rock(1, "0000000000000000")));
   assert.throws(() => rock(1, "3ff"));
 });
 
@@ -2029,22 +2029,22 @@ test("a ball distinguishes the actual support from the bulk and declared ground"
   assert.deepEqual(modelProduct(model, pair), { static: 1, kinetic: 0.7,
     source: "https://openstax.org/books/university-physics-volume-1/pages/6-2-friction" });
   const unknown = compile({ ...ball, physics: { material: "composite", mass: 0.62 } });
-  assert.notEqual(unknown.key, model.key);
+  assert.notEqual(modelKey(unknown), modelKey(model));
   assert.throws(() => modelProduct(unknown, pair));
   const bound = compile({ ...ball, physics: { ...ball.physics!, ground: "concrete" } });
   assert.equal(bound.scene.body!.kineticFriction, 0.7);
   assert.throws(() => modelProduct(bound, { ...pair, against: "felt" }));
 });
 
-test("a model of another name has the same key, and one of another size has not", (): void => {
+test("a model of another id and name has the same key, and one of another size has not", (): void => {
   const record = compile(panel);
-  const named = compile({ ...panel, name: "gate" });
-  assert.equal(named.key, record.key);
+  const named = compile({ ...panel, id: "gate", name: "gate" });
+  assert.equal(modelKey(named), modelKey(record));
   assert.equal(named.model.name, "gate");
-  assert.notEqual(compile({ ...panel, parts: [{ id: "leaf", shape: { type: "box", width: 2, depth: 1, height: 4 } }] }).key, record.key);
-  const suppliedA = suppliedModel(record.scene, digestTestContent);
-  const suppliedB = suppliedModel({ ...record.scene, id: "other", name: "renamed" }, digestTestContent);
-  assert.equal(suppliedB.key, suppliedA.key);
+  assert.notEqual(modelKey(compile({ ...panel, parts: [{ id: "leaf", shape: { type: "box", width: 2, depth: 1, height: 4 } }] })), modelKey(record));
+  const suppliedA = suppliedModel(record.scene);
+  const suppliedB = suppliedModel({ ...record.scene, id: "other", name: "renamed" });
+  assert.equal(modelKey(suppliedB), modelKey(suppliedA));
   assert.equal(suppliedB.model.name, "renamed");
 });
 
@@ -2056,7 +2056,7 @@ test("a mass that the stated bound raises is told with both masses", (): void =>
         { id: "block", mass: 1, shape: { type: "box", width: 1, height: 1, depth: 1 } },
         { id: "pin", mass: 0.001, shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
       ],
-    }, (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), digestTestContent, issues));
+    }, (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), issues));
   const raised = pins(0.01);
   assert.equal(raised.value!.model.masses.pin, 0.01);
   const told = raised.warnings!.filter(({ producer }) => producer === "model.mass");
@@ -2074,7 +2074,7 @@ test("a mass that is stated on a part without a volume is told where it is state
           { id: "block", shape: { type: "box", width: 1, height: 1, depth: 1 } },
           { id: "sheet", shape: { type: "sheet", outline: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }] }, ...over },
         ],
-      }, (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), digestTestContent, issues));
+      }, (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), issues));
     assert.equal(value!.model.properties!.mass, 2, "the block alone is weighed");
     return warnings.filter(({ producer }) => producer === "model.mass").map(({ value: stated, segments }) => ({ stated, segments }));
   };
@@ -2091,7 +2091,7 @@ test("parts that are placed on each other in a ring are told with the closed pat
   const ring = modelResult("model.assembly", (issues) => assembleModel({
     ...panel, joints: [], sites: [], physics: null, connections: [on("a", "b"), on("b", "c"), on("c", "a")],
     parts: ["a", "b", "c"].map((id) => ({ id, drawn: true, shape: { type: "box", width: 1, height: 1, depth: 1 } })),
-  }, (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), digestTestContent, issues));
+  }, (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), issues));
   assert.ok(!ring.success);
   assert.deepEqual(ring.errors.filter(({ kind }) => kind === "cycle").map(({ reason }) => reason),
     ["Cyclic placement through a, b, c, a."]);
@@ -2149,7 +2149,6 @@ test("assembleModel preserves lights, outputs, and finding parity", (): void => 
     assembleModel(
       lit,
       (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
-      digestTestContent,
       issues,
     ),
   );

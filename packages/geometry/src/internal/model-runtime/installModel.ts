@@ -49,11 +49,11 @@ import { bindModel } from "./bindModel";
 import { contentProduct } from "./contentProduct";
 import { detachModelData } from "./detachModelData";
 import { detachParts } from "./detachParts";
-import { formDigests } from "./formDigests";
 import { freezeDrawings } from "./freezeDrawings";
 import { indexProviders } from "./indexProviders";
 import { isContentDemand } from "./isContentDemand";
 import { modelAttempt } from "./modelAttempt";
+import { modelKey } from "./modelKey";
 import { modelProduct } from "./modelProduct";
 import { modelReader } from "./modelReader";
 import { modelResult } from "./modelResult";
@@ -82,6 +82,8 @@ export function installModel(
     readonly record: IModelRecord;
     /** The frozen drawings of the record, behind a function since the record is charged for them. */
     readonly frozen: () => ReturnType<typeof freezeDrawings>;
+    /** The content key of the record, made at its first read and kept with the publication. */
+    readonly key: () => string;
   };
   const publicationSlot: symbol = Symbol("model.publication");
   const { kinds, archives } = indexProviders(registry, [
@@ -179,18 +181,7 @@ export function installModel(
     Parameters<typeof modelForms>[0], readonly IModelForm[], Finding, readonly IModelForm[] | null
   >({
     name: "model.form",
-    execute: (context, key) => {
-      const result = context.service("model.form", modelForms, key.input);
-      if (result.value === null) return result;
-      const hash = (value: unknown): string => context.digest(value);
-      const value: readonly IModelForm[] = result.value.map(
-        (item: IModelForm): IModelForm => ({
-          ...item,
-          digests: formDigests(item, hash),
-        }),
-      );
-      return result.success ? { ...result, value } : { ...result, value };
-    },
+    execute: (context, key) => context.service("model.form", modelForms, key.input),
   });
   const tangents = registry.register<IAutoMovieCompilerModel.ITangents, Float32Array, Finding>(
     {
@@ -202,12 +193,11 @@ export function installModel(
   const supplied = registry.register<Asset, IModelRecord, Finding, IModelRecord | null>(
     {
       name: "model.supplied",
-      execute: (context, { input }) =>
+      execute: (_context, { input }) =>
         modelResult("model.supplied", (issues) => {
           if (input.asset) admitModelAsset(input.scene, issues);
           return suppliedModel(
             input.scene,
-            (value: unknown): string => context.digest(value),
             !input.asset,
             issues,
           );
@@ -235,7 +225,7 @@ export function installModel(
             form(context, { input: { shape, physical: usesPhysical } }),
             ["parts", index, "shape"],
           );
-        }, (value: unknown): string => context.digest(value), issues);
+        }, issues);
         const hasRelations: boolean = (input.relations?.length ?? 0) > 0;
         if (record.joints.length > 0 || hasRelations) {
           // A relation is measured over the states of the joints, so the rest has to be one of them.
@@ -400,7 +390,16 @@ export function installModel(
     const result: Relative<IModelRecord> = load(context, target);
     if (result.value === null) return unanswered(result);
     const frozen: ReturnType<typeof freezeDrawings> = freezeDrawings(result.value.model.parts);
-    const value: Published = { record: result.value, frozen: () => frozen };
+    const record: IModelRecord = result.value;
+    let key: string | undefined;
+    const value: Published = {
+      record,
+      frozen: () => frozen,
+      key: () => {
+        key ??= modelKey(record);
+        return key;
+      },
+    };
     return result.success ? { ...result, value } : { ...result, value };
   }
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModel => {
@@ -419,9 +418,9 @@ export function installModel(
         // An opaque answer comes back uncopied; detach the public model so caller mutations
         // cannot corrupt the cached compiler record.
         if (result.value === null) return unanswered(result);
-        const { record, frozen }: Published = result.value;
+        const { record, frozen, key }: Published = result.value;
         const publication: IAutoMovieModelPublication = {
-          key: record.key,
+          get key(): string { return key(); },
           model: detachParts(record.model, frozen()),
         };
         Object.defineProperty(publication, publicationSlot, {
@@ -511,7 +510,8 @@ export function installModel(
         )
           ? (Reflect.get(source, publicationSlot) as Published)
           : undefined;
-        if (!published || published.record.key !== source.key) return { success: false, value: null, errors: [
+        // A copy does not carry the slot, so nothing but the publication itself is read here.
+        if (!published) return { success: false, value: null, errors: [
           familyFinding("model.publication", "reference", [], source.key,
             "Unknown model publication.", "Use the publication returned by this compiler."),
         ] };

@@ -26,7 +26,6 @@ import { foldEntity } from "./foldEntity";
  */
 export function suppliedModel(
   scene: IAutoMovieModel,
-  digest: (value: unknown) => string,
   rigOnly = false,
   issues?: ModelIssues,
 ): IModelRecord {
@@ -121,11 +120,9 @@ export function suppliedModel(
       figures: {},
     },
   };
-  const { id: _id, name: _name, ...content } = { ...scene, body };
   const couplings = scene.entity?.couplings ?? [];
   const ends = folded?.ends ?? [];
   return {
-    key: digest({ content }),
     scene: { ...scene, body, affordances },
     model,
     features,
