@@ -26,6 +26,7 @@ import { solveSecond } from "../target-solving/solveSecond";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanWork } from "./ISpanWork";
 import { easeInteriorNear } from "./easeInteriorNear";
+import { groupLockedSeconds } from "./groupLockedSeconds";
 import { joinSpan } from "./joinSpan";
 import { relevantCorrections } from "./relevantCorrections";
 
@@ -314,31 +315,15 @@ export function solveSpan(
 
   /** Solve the seconds that are asked first, those outside of every lock before the others. */
   function solveFirst(): IAutoMovieStagingResult<readonly ISolvedKnot[]> {
-    const locked: readonly ILocked[] = (below.locks ?? holdLocks(timed, below.pieces)).filter(
-      (one) =>
-        span.unknowns.some(
-          ({ body, coordinates }) => body === one.body && coordinates.includes(one.coordinate),
-        ),
-    );
-    /** The last begin of the locks in which a second lies. */
-    const begunAt = (second: number): number =>
-      Math.max(
-        -Infinity,
-        ...locked.filter(({ interval: { start, end } }) => start < second && second <= end).map((
-          { interval },
-        ) => interval.start),
-      );
-    const seconds: readonly number[] = [...span.seconds];
+    const groups = groupLockedSeconds(span, below.locks ?? holdLocks(timed, below.pieces));
+    if (groups.length === 1) return solve(groups[0]!, below, null);
     const done: ISolvedKnot[] = [];
-    for (
-      const begun of
-      [...new Set(seconds.map(begunAt))].sort((a, b) => a - b)
-    ) {
+    for (const seconds of groups) {
       const there: IAutoMovieStagingResult<IMovement> =
         done.length === 0 ? { success: true, value: below } : grow(join(done));
       if (!there.success) return there;
       const own: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve(
-        seconds.filter((second) => begunAt(second) === begun),
+        seconds,
         there.value,
         null,
         done,

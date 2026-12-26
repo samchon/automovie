@@ -10,6 +10,7 @@ import { describe, test } from "vitest";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
+import type { ILocked } from "../joint-keeping/ILocked";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
@@ -562,4 +563,89 @@ test("one unchanged solve order serves all the knots of its interval", (): void 
     results.push({ count, switches, orders: requests.length, distinct: new Set(requests).size });
   }
   assert.ok(results.every(({ switches, orders }) => orders <= (switches ? 2 : 1)), JSON.stringify(results));
+});
+
+test("cached corrections classify each lock once and join the exact open-left closed-right groups", (): void => {
+  const counts = [];
+  const regular = [4, 8].flatMap((size) => [false, true].map((together) => ({
+    starts: Array.from({ length: size }, (_, i) => together ? 1 : i + 1),
+    stops: Array.from({ length: size }, () => size + 1),
+    open: size,
+  })));
+  // Once the inner holds expire, the outer hold leads again. The final
+  // coordinate is outside the correction and cannot create another group.
+  const nested = { starts: [1, 2, 2, 4, 3], stops: [7, 5, 3, 6, 8], open: 4 };
+  for (const layout of [...regular, nested]) for (const density of [1, 2]) {
+    const { starts, stops, open } = layout;
+    const size: number = starts.length;
+    const indices = Array.from({ length: size }, (_, i) => i);
+    const stop: number = Math.max(...stops);
+    const end: number = stop + 1;
+    const rig = createReachRig("chain", indices.map((i) => i % 2 === 0 ? "x" : "y"), 0.25, 0);
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "holds", end: atMoment("end"), bodies: [placeBody("chain", rig, {}, true)],
+      statements: [
+        momentAt("begin", 0), ...starts.map((second, i) => momentAt("start" + i, second)),
+        ...stops.map((second, i) => momentAt("release" + i, second)), momentAt("end", end),
+        ...indices.map((i) => ({
+          type: "lock" as const, id: "held" + i,
+          coordinates: [{ body: "chain", of: "h" + i, axis: "turn" }],
+          during: spanOf(atMoment("start" + i), atMoment("release" + i)),
+        })),
+      ],
+    });
+    const movement = acceptStaged(playMovement(timed, {
+      ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+    }));
+    assert.equal(movement.locks?.length, size);
+    const seconds = Array.from({ length: density * end + 1 }, (_, i) => i / density);
+    const cached = makeCachedWork(seconds, { reads: 0 });
+    const interval = { start: 0, end };
+    const work: ISpanWork = {
+      ...cached,
+      span: {
+        ...cached.span, interval, violated: interval,
+        unknowns: [{ body: 0, root: false, coordinates: Int32Array.from(indices.slice(0, open)) }],
+      },
+      knots: cached.knots.map((knot) => ({
+        ...knot, pose: { bodies: knot.pose.bodies.map((body) => ({
+          ...body, values: new Float64Array(size), rates: new Float64Array(size),
+        })) },
+      })),
+    };
+    // The join before each group sees earlier groups alone. At a release
+    // the coordinate is still locked. At its opening it still moves freely.
+    const groups = [...new Set(starts), Infinity];
+    const expected = layout === nested
+      ? [
+        seconds.filter((t) => t <= 1 || t > 7),
+        seconds.filter((t) => t <= 2 || t > 6),
+        seconds.filter((t) => t <= 4 || t > 6),
+        seconds,
+      ]
+      : groups.map((next) => seconds.filter((t) => t <= next || t > stop));
+    for (const reverse of [false, true]) {
+      const joined: number[][] = [];
+      const measured: ITimed = { ...timed, passes: {
+        ...timed.passes,
+        joinPoses: (props) => {
+          joined.push(props.knots.map(({ second }) => second));
+          return timed.passes.joinPoses(props);
+        },
+      } };
+      let reads = 0;
+      const locks: ILocked[] = movement.locks!.map((lock) => ({
+        ...lock, interval: {
+          get start() { ++reads; return lock.interval.start; }, end: lock.interval.end,
+        },
+      }));
+      if (reverse) locks.reverse();
+      const result: ISpanWork = acceptStaged(solveSpan(measured, { ...movement, locks }, work, []));
+      assert.deepEqual(joined, expected);
+      assert.deepEqual(result.knots, work.knots);
+      assert.deepEqual(result.findings, []);
+      counts.push({ size, density, starts, open, reverse, reads });
+    }
+  }
+  assert.ok(counts.every(({ reads, open }) => reads <= open), JSON.stringify(counts));
 });
