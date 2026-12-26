@@ -18,6 +18,7 @@ import { growOpenSet } from "./growOpenSet";
 import { listBends } from "./listBends";
 import { meetsTime } from "./meetsTime";
 import { placedUnknowns } from "./placedUnknowns";
+import { reachEdge } from "./reachEdge";
 import { targetSeconds } from "./targetSeconds";
 
 /**
@@ -31,9 +32,10 @@ import { targetSeconds } from "./targetSeconds";
  */
 export function chooseSpans(
   props: AutoMovieKinematicsBaseChecking.IProps,
-  findings: readonly IFinding[],
+  missed: readonly IFinding[],
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedSpan[]> {
-  if (findings.length === 0) return { success: true, value: [] };
+  if (missed.length === 0) return { success: true, value: [] };
+  const findings: readonly IFinding[] = missed.map((one) => reachEdge(props, one));
   const { staging } = props;
   const roots: Int32Array = numberUnknowns(staging);
   const found = placedUnknowns(props, roots);
