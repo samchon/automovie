@@ -352,6 +352,7 @@ export async function prepare(
         ): THREE.Group => {
           const made: ISurfaceGraphicFeed[] = [];
           const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[][] = [];
+          const before: number = sheets.length;
           const built: ReturnType<typeof buildSurfaceGraphicKey> = buildSurfaceGraphicKey({
             graphic: key.graphic,
             path: `${path}.keys[${keyIndex}].graphic`,
@@ -407,6 +408,7 @@ export async function prepare(
           if (!built.success) errors.push(...built.errors);
           warnings.push(...(built.warnings ?? []));
           const group: THREE.Group = built.value;
+          for (const sheet of sheets.slice(before)) sheet.key = group;
           made.forEach((feed: ISurfaceGraphicFeed, index: number): void => {
             feed.meshes = meshes[index]!;
             feed.group = group;

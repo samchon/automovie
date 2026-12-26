@@ -16,7 +16,7 @@ interface IPrint {
 }
 
 /** A 1 by 0.5 m print on the middle of a cloth, placed away from the origin. */
-function print(cloth: THREE.Mesh): IPrint {
+function print(cloth: THREE.Mesh, key?: THREE.Object3D): IPrint {
   const source: THREE.Group = new THREE.Group();
   source.position.set(3, -2, 5);
   source.rotation.set(0.3, 0.7, -0.2);
@@ -29,7 +29,7 @@ function print(cloth: THREE.Mesh): IPrint {
   const sheet: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
     createSurfaceGraphicQuad(1, 0.5, SURFACE_GRAPHIC_FULL_BOX), cells, anchors,
   );
-  followSurfaceGraphic(root, cells, [{ geometry: sheet, anchors }]);
+  followSurfaceGraphic(root, cells, [{ geometry: sheet, anchors, ...(key === undefined ? {} : { key }) }]);
   source.updateMatrixWorld(true);
   return { source, sheet };
 }
@@ -73,6 +73,31 @@ describe("followSurfaceGraphic", (): void => {
     made.source.updateMatrixWorld();
     const back: ArrayLike<number> = made.sheet.getAttribute("position").array;
     rest.forEach((value: number, i: number): void => assert.ok(Math.abs(back[i]! - value) < 1e-6));
+  });
+
+  test("writes a print only while it shows and its posed cloth moves", (): void => {
+    const { geometry, bent } = cloth();
+    geometry.morphAttributes.position = [new THREE.Float32BufferAttribute(bent, 3)];
+    const mesh: THREE.Mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+    const key: THREE.Group = new THREE.Group();
+    const made: IPrint = print(mesh, key);
+    const position: THREE.BufferAttribute = made.sheet.getAttribute("position") as THREE.BufferAttribute;
+    const versions: number[] = [];
+    const update = (): void => {
+      made.source.updateMatrixWorld();
+      versions.push(position.version);
+    };
+    update();
+    update();
+    key.visible = false;
+    mesh.morphTargetInfluences![0] = 1;
+    update();
+    key.visible = true;
+    update();
+    update();
+    const first: number = versions[0]!;
+    assert.deepEqual(versions, [first, first, first, first + 1, first + 1]);
+    assertBent(made, Array.from(made.sheet.getAttribute("uv").array));
   });
 
   test("follows a cloth whose vertices are written anew, and leaves a still one alone", (): void => {
