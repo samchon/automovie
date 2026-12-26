@@ -120,10 +120,10 @@ export function shapeHumanEar(
     return wide * (edge + share * (Math.min(edge, bottom) - edge));
   };
 
-  const head: IHumanEar["head"] = (back, up) => {
+  const head: IHumanEar["head"] = (back, up, apply = place) => {
     let out: number = 0;
     for (let i: number = 0; i < ROUNDS; ++i) {
-      const [left, height, ahead] = place([back, up, out]);
+      const [left, height, ahead] = apply([back, up, out]);
       out += (side(height, ahead) - left) * cos;
     }
     return out;

@@ -28,8 +28,8 @@ export interface IHumanEar {
   /** Breadth of the helix, and how far the shell of the concha narrows for its way to the head. */
   readonly helix: number;
   readonly narrow: number;
-  /** How far the skin of the head stands out at a place of the plate. */
-  head(back: number, up: number): number;
+  /** Head height along the outward axis of the given plate placement. */
+  head(back: number, up: number, apply?: IHumanEar["place"]): number;
   /** The point on the person. */
   place(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple;
 }

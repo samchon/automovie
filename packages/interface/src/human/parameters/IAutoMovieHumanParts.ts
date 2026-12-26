@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanPair } from "../anatomy";
+import type { IAutoMovieHumanEarPlate } from "./IAutoMovieHumanEarPlate";
 
 /**
  * Independent construction choices on a measured person.
@@ -32,5 +33,7 @@ export namespace IAutoMovieHumanParts {
      * @minItems 3
      */
     readonly reach?: readonly number[];
+    /** Deform the selected shell and hollow together about the tragion. */
+    readonly plate?: IAutoMovieHumanEarPlate;
   }
 }
