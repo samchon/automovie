@@ -3,21 +3,10 @@ import { easedForm } from "../detail-forms/easedForm";
 import { edgedForm } from "../detail-forms/edgedForm";
 import { piecedForm } from "../detail-forms/piecedForm";
 import { ringForm } from "../detail-forms/ringForm";
+import { strapForm } from "../detail-forms/strapForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 
-const LEATHER: IDetailForm.Dress = easedForm(0.25);
-const AXES = ["x", "y", "z"] as const;
-
-/** A strap of doubled leather: a thinner middle between two folded edges that run along it. */
-const strap = (through: IDetailForm.Axis, run: IDetailForm.Axis): IDetailForm.Dress => {
-  const laid = (thick: number, long: number, wide: number) =>
-    AXES.map((axis) => axis === through ? thick : axis === run ? long : wide) as [number, number, number];
-  return piecedForm(
-    { dress: LEATHER, size: laid(0.6, 1, 1) },
-    { dress: LEATHER, size: laid(1, 1, 0.2), at: laid(0, 0, 0.4) },
-    { dress: LEATHER, size: laid(1, 1, 0.2), at: laid(0, 0, -0.4) },
-  );
-};
+const BAR: IDetailForm.Dress = easedForm(0.25);
 
 /** A row of tufts across a brush, spread at their tips. */
 const TUFTS: IDetailForm.Dress = edgedForm("y", "z", 0.3, [[0, 0.05], [0.12, 0], [0.7, 0.1], [1, 0.12]]);
@@ -26,14 +15,14 @@ const ROWS = 12;
 /** What high detail shows of the tack that is worn or held apart from the animal. */
 export const TACK_DRESSES = {
   halter: [
-    [/^(crown|noseband)-(dorsal|ventral)$/, strap("z", "x")],
-    [/^(crown|noseband)-(left|right)$/, strap("x", "z")],
-    [/^cheek-/, strap("x", "y")],
+    [/^(crown|noseband)-(dorsal|ventral)$/, strapForm("z", "x")],
+    [/^(crown|noseband)-(left|right)$/, strapForm("x", "z")],
+    [/^cheek-/, strapForm("x", "y")],
     // A frame of four bars with its tongue across it.
     [/^buckle$/, piecedForm(
-      ...[-0.4, 0.4].map((up): IDetailForm.IPiece => ({ dress: LEATHER, size: [1, 0.2, 0.7], at: [0, up, 0] })),
-      ...[-0.42, 0.42].map((out): IDetailForm.IPiece => ({ dress: LEATHER, size: [0.16, 1, 0.7], at: [out, 0, 0] })),
-      { dress: LEATHER, size: [0.94, 0.14, 1] },
+      ...[-0.4, 0.4].map((up): IDetailForm.IPiece => ({ dress: BAR, size: [1, 0.2, 0.7], at: [0, up, 0] })),
+      ...[-0.42, 0.42].map((out): IDetailForm.IPiece => ({ dress: BAR, size: [0.16, 1, 0.7], at: [out, 0, 0] })),
+      { dress: BAR, size: [0.94, 0.14, 1] },
     )],
   ],
   // A padded cuff under the strap that closes it.

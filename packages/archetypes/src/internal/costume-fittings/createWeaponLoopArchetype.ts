@@ -8,6 +8,8 @@ import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovi
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { figureOptions } from "../authored-measures/figureOptions";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { dressModel } from "../detail-forms/dressModel";
+import { CARRIER_DRESS } from "./CARRIER_DRESS";
 import { WEAPON_LOOP_FORMS } from "./WEAPON_LOOP_FORMS";
 import { WEAPON_LOOP_MODELS } from "./WEAPON_LOOP_MODELS";
 import { WEAPON_LOOP_UNITS } from "./WEAPON_LOOP_UNITS";
@@ -95,5 +97,5 @@ export function createWeaponLoopArchetype(
       },
     },
   };
-  return declareWeaponLoop(draw, params);
+  return dressModel(declareWeaponLoop(draw, params), params.detail, CARRIER_DRESS);
 }

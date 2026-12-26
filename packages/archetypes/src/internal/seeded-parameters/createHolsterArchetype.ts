@@ -1,11 +1,13 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { CARRIER_DRESS } from "../costume-fittings/CARRIER_DRESS";
 import { declareBladeCarrier } from "../costume-fittings/declareBladeCarrier";
 import { declareCartridgeBox } from "../costume-fittings/declareCartridgeBox";
 import { declareHolster } from "../costume-fittings/declareHolster";
 import { declareQuiver } from "../costume-fittings/declareQuiver";
 import { drawHolster } from "../costume-fittings/drawHolster";
+import { dressModel } from "../detail-forms/dressModel";
 
 /**
  * Declare a container worn on the body that a weapon or its ammunition is drawn
@@ -20,6 +22,13 @@ export function createHolsterArchetype(
   AutoMovieArchetypeHolster.Affordance,
   AutoMovieArchetypeHolster.Dimension
 > {
+  return dressModel(declareCarrier(params, seed), params.detail, CARRIER_DRESS);
+}
+
+function declareCarrier(
+  params: AutoMovieArchetypeHolster.IParams,
+  seed: number | undefined,
+): ReturnType<typeof createHolsterArchetype> {
   if (params.kind === "pouch") return declareCartridgeBox(params, seed);
   const draw = drawHolster(params.kind, params, seed);
   if (params.kind === "scabbard" || params.kind === "sheath")

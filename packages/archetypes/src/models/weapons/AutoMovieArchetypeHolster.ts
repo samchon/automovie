@@ -19,6 +19,7 @@ import { createHolsterArchetype } from "../../internal/seeded-parameters/createH
 import { HOLSTER_BANDS } from "../../internal/wearable-geometry/HOLSTER_BANDS";
 import { HOLSTER_BLADES } from "../../internal/wearable-geometry/HOLSTER_BLADES";
 import { HOLSTER_BLADE_BANDS } from "../../internal/wearable-geometry/HOLSTER_BLADE_BANDS";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares what carries a weapon or its ammunition on the body, also as a stage
@@ -521,7 +522,7 @@ export namespace AutoMovieArchetypeHolster {
    * The parameters every carrier shares: source location, scene id and
    * authored dimension values in their declared units.
    */
-  interface ISharedParams extends Partial<Record<Dimension, number>> {
+  interface ISharedParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

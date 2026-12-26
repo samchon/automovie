@@ -11,6 +11,7 @@ import { WEAPON_LOOP_KINDS } from "../../internal/costume-fittings/WEAPON_LOOP_K
 import { WEAPON_LOOP_MODELS } from "../../internal/costume-fittings/WEAPON_LOOP_MODELS";
 import { WEAPON_LOOP_UNITS } from "../../internal/costume-fittings/WEAPON_LOOP_UNITS";
 import { createWeaponLoopArchetype } from "../../internal/costume-fittings/createWeaponLoopArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a belt loop or a back sleeve that carries a club. */
 export namespace AutoMovieArchetypeWeaponLoop {
@@ -131,7 +132,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
-  > {
+  >, AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 
