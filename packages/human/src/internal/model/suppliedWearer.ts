@@ -27,7 +27,7 @@ export function suppliedWearer(
       ),
     );
   }
-  const { positions, indices, physicalVertices, joints, pairs, rings, frames, orientation } = input;
+  const { positions, indices, physicalVertices, joints, pairs, rings, frames, orientation, obstacles } = input;
   const count: number = positions.length / 3;
   if (!Number.isSafeInteger(count) || count < 3)
     invalid("positions", "XYZ triples");
@@ -45,6 +45,20 @@ export function suppliedWearer(
   for (const [i, row] of input.vertices?.entries() ?? [])
     if (!Number.isInteger(row) || row < 0 || row >= count)
       invalid("vertices", "an in-range vertex", i);
+  if (obstacles?.length) {
+    const names = new Set<string>();
+    for (const [i, { id, mesh }] of obstacles.entries()) {
+      if (!id.trim() || names.has(id))
+        invalid("obstacles", "a unique nonblank physical surface id", i);
+      names.add(id);
+      const rows = mesh.positions.length / 3;
+      if (!Number.isInteger(rows) || rows < 3 || (mesh.indices === null
+        ? rows % 3 !== 0
+        : !mesh.indices.length || mesh.indices.length % 3 !== 0 ||
+          mesh.indices.some((row) => !Number.isInteger(row) || row < 0 || row >= rows)))
+        invalid("obstacles", "triangles over complete XYZ rows of this surface", i);
+    }
+  }
   if (physicalVertices) {
     if (physicalVertices.vertices.length !== count)
       invalid("physicalVertices", "one reference per vertex");
@@ -148,6 +162,12 @@ export function suppliedWearer(
       positions: Float64Array.from(positions),
       indices: Uint32Array.from(indices),
       joints: structuredClone(joints),
+      ...(obstacles?.length && { obstacles: obstacles.map(({ id, closed, mesh }) => ({
+        id, closed, mesh: {
+          positions: mesh.positions.slice(), indices: mesh.indices?.slice() ?? null,
+          normals: null, uvs: null, skin: null,
+        },
+      })) }),
       ...(pairs ? { pairs: structuredClone(pairs) } : {}),
       ...(rings ? { rings: structuredClone(rings) } : {}),
       ...(frames ? { frames: structuredClone(frames) } : {}),

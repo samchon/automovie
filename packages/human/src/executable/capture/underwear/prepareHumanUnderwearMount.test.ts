@@ -23,8 +23,10 @@ import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSk
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { bindHumanTube } from "../../../internal/test/skin-rig/bindHumanTube";
 import { createHumanCaptureTubeFigure } from "../../../internal/test/skin-rig/createHumanCaptureTubeFigure";
+import { createHumanTubeConstruction } from "../../../internal/test/skin-rig/createHumanTubeConstruction";
 import { humanTestSharedStore } from "../../../internal/test/skin-rig/humanTestSharedStore";
 import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
+import { AutoMovieHumanPreparedSkin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureShot } from "../IHumanCaptureShot";
@@ -752,6 +754,30 @@ function refuse(
     template.dispose();
   }
 }
+
+it("requires each physical attachment before fitting even when the body is present", () => {
+  const skin = AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, {
+    contact: false,
+    branches: [{
+      id: "fin", anchor: "chest",
+      frame: { position: { x: 0, y: 0, z: -0.12 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      sections: [0, 0.1].map((at) => ({ at, outline: [
+        { x: 0.02, y: 0 }, { x: 0, y: 0.02 }, { x: -0.02, y: 0 },
+      ] })),
+    }],
+  }));
+  const template = AutoMovieRenderPreparedModel.prepare({
+    ...skin.model, parts: skin.model.parts.filter(({ id }) => id !== "branch/fin"),
+  });
+  const instance = template.instantiate();
+  try {
+    assert.throws(() => prepareHumanUnderwearMount(skin, instance, CHOICE), /branch\/fin/u);
+    assert.equal(instance.model.object.getObjectByName("underwear.bra"), undefined);
+  } finally {
+    instance.dispose();
+    template.dispose();
+  }
+});
 
 it("draws nothing on a body whose pelvis is open", (): void => {
   refuse(bindHumanTube(false).skin, CHOICE,

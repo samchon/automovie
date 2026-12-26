@@ -38,6 +38,17 @@ export function prepareHumanUnderwearMount(
     THREE.SkinnedMesh))
     throw new Error("Missing skinned wearer.");
   const revision: number = instance.shapeRevision;
+  // Separate physical meshes are rigidly bound and have no morph splits.
+  // Their source indices must still describe exactly the drawn triangles.
+  const surfaces = skin.model.rig?.rig.links.flatMap(({ solids }) => solids.flatMap((solid) => {
+    if (solid.kind !== "mesh") return [];
+    const part = instance.model.parts.get(solid.id);
+    if (!(part instanceof THREE.SkinnedMesh))
+      throw new Error(`Missing garment obstacle ${solid.id}.`);
+    return [{ solid, part, points: new Float64Array(solid.positions.length) }];
+  })) ?? [];
+  const obstacles = surfaces.length
+    ? new Map(surfaces.map(({ solid, points }) => [solid.id, points])) : undefined;
   const fit: IAutoMovieGarmentStretchFit = fitHumanUnderwear(skin, choice, compiler, required);
   const posed: Float64Array = new Float64Array(skin.coordinates.length);
   const pieces: THREE.SkinnedMesh[] = listHumanBodyPieces(body).filter(
@@ -129,7 +140,20 @@ export function prepareHumanUnderwearMount(
           if (index.getX(j) !== layer.indices[j])
             throw new Error("Changed garment triangle.");
       }
-      const report: IAutoMovieGarmentStretchFit.IReport = fit.update(posed, layers);
+      for (const { solid, part, points } of surfaces) {
+        const { index } = part.geometry;
+        if (instance.model.parts.get(solid.id) !== part || !part.parent ||
+            !part.matrixWorld.equals(instance.model.object.matrixWorld) ||
+            part.geometry.getAttribute("position").count * 3 !== points.length ||
+            !index || index.count !== solid.indices.length)
+          throw new Error(`Changed garment obstacle ${solid.id}.`);
+        for (let i = 0; i < index.count; ++i)
+          if (index.getX(i) !== solid.indices[i])
+            throw new Error(`Changed garment obstacle triangle on ${solid.id}.`);
+        for (let i = 0; i < points.length; i += 3)
+          part.getVertexPosition(i / 3, point).toArray(points, i);
+      }
+      const report: IAutoMovieGarmentStretchFit.IReport = fit.update(posed, layers, false, obstacles);
       if (!report.success) {
         const faults: string = `Garment coverage failed: ${describeHumanGarmentCoverage(report) || "no reason supplied"}.`;
         // Without regions the pass ended early, and the layers still lie as in another pose.

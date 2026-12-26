@@ -89,6 +89,69 @@ test("a head covering and both back layers name each branch crossing while remai
   assert.match(near.errors[0]!.reason, /branch\/near.*needs 0\.01 m/);
 });
 
+const flap = {
+  id: "branch/flap", closed: false,
+  mesh: {
+    positions: [0.2, 0.2, 1.75, 0.2, 0.2, 2.25, 0.6, 0.2, 2],
+    indices: [0, 1, 2], skin: null, uvs: null, normals: null,
+  },
+};
+
+test("a supplied wearer keeps independent obstacles through the public query and reports ambiguous names", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const supplied = (obstacles: readonly (typeof flap)[]) => compiler.model.product({
+      type: "dressing", id: "trial", layers: [], wearer: { type: "surface", ...surface, obstacles },
+    }, { type: "wearer" });
+    const result = supplied([flap]);
+    assert.ok(result.success);
+    assert.deepEqual(result.value.obstacles, [flap]);
+    const invalid = supplied([flap, flap, { ...flap, id: "other", mesh: { ...flap.mesh, indices: [0, 1, 3] } }]);
+    assert.ok(!invalid.success);
+    assert.deepEqual(invalid.errors.map(({ segments }) => segments.slice(-2)), [["obstacles", 1], ["obstacles", 2]]);
+    assert.deepEqual(supplied([]).value?.obstacles ?? [], []);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("a moving obstacle invalidates clearance alone on both resting and translated garments", () => {
+  const wearer = { ...surface, obstacles: [flap] };
+  const layers = [
+    { ...layer, color: "#ffffff" },
+    { ...layer, id: "outer", at: { x: 0, y: 0, z: 1.1 }, color: "#000000" },
+  ];
+  const placed = placeDressingLayers(wearer, layers, [cut, cut], {});
+  assert.ok(placed.success);
+  const fit = bindDressingFit(wearer, layers, placed.value, undefined);
+  assert.ok(fit.success);
+  const buffers = layers.map(() => new Float32Array(9));
+  const update: (skin: ArrayLike<number>, buffers: Float32Array[], contacts: boolean,
+    obstacles?: ReadonlyMap<string, number[]>) => ReturnType<typeof fit.value.update> = fit.value.update;
+  for (const dy of [0, 1, 0]) {
+    const skin = Array.from(surface.positions, (v, i) => i % 3 === 1 ? v + dy : v);
+    const points = flap.mesh.positions.map((v, i) => i % 3 === 1 ? v + dy : v);
+    const current = new Map([[flap.id, points]]);
+    const clear = update(skin, buffers, false, current);
+    assert.ok(clear.success);
+    const draw = buffers.map((buffer) => buffer.slice());
+    for (let j = 2; j < points.length; j += 3) points[j]! -= 1;
+    const crossed = update(skin, buffers, false, current);
+    assert.equal(crossed.success, false);
+    assert.deepEqual(crossed.findings, ["patch: The layer crosses branch/flap.", "outer: The layer crosses branch/flap."]);
+    assert.deepEqual(buffers, draw);
+    assert.deepEqual(update(skin, buffers, false, current), crossed);
+    for (const missing of [undefined, new Map([["other", points]]), new Map([[flap.id, points.slice(3)]])]) {
+      const result = update(skin, buffers, false, missing);
+      assert.ok(!result.success);
+      assert.match(result.findings!.join(), /branch\/flap/u);
+    }
+    for (let j = 2; j < points.length; j += 3) points[j]! += 1;
+    assert.deepEqual(update(skin, buffers, false, current), clear);
+    assert.deepEqual(buffers, draw);
+  }
+});
+
 test("a folded or closing piece goes to the shell solver", (): void => {
   const line = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }];
   const folded: IAutoMovieGarmentCut = {

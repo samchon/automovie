@@ -17,11 +17,16 @@ export interface IAutoMovieGarmentStretchFit {
    * @param contacts Also measure how the garments lie on each other and on the
    *   skin. It reads the whole skin again, so a drawing leaves it out and only a
    *   check asks for it. By default false.
+   * @param obstacles Posed XYZ metres by physical surface id, in the skin
+   *   frame and the vertex order used at fitting. Supply every surface even
+   *   when the skin stays still. Missing or incomplete positions leave its
+   *   clearance unverified and the report unsuccessful. Omit for skin alone.
    */
   readonly update: (
     skin: ArrayLike<number>,
     layers: readonly Float32Array[],
     contacts?: boolean,
+    obstacles?: ReadonlyMap<string, ArrayLike<number>>,
   ) => IAutoMovieGarmentStretchFit.IReport;
 }
 export namespace IAutoMovieGarmentStretchFit {

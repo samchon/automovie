@@ -264,8 +264,8 @@ export function installModelSkin(
       });
       let obstacles: Pick<IRegisteredWearer["neutral"], "obstacles"> = {};
       if (input.branches?.length) {
-        const extension = extendFigureRig({ type: "rig", id: input.identity, links: [] }, input.branches);
         const anchors = new Map(rig.skeleton.bones.map(({ bone }) => [bone, frames[bone]!]));
+        const extension = extendFigureRig({ type: "rig", id: input.identity, links: [] }, input.branches, undefined, anchors.keys());
         const pieces = new Map(bindFigureBranches(extension, anchors).map((piece) => [piece.name, piece.positions]));
         obstacles = figureBranchObstacles(extension.rig.links, (part) => pieces.get(part)!);
       }

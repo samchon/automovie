@@ -5,6 +5,7 @@ import type {
   IAutoMovieDressing,
   IAutoMovieGarmentSolver,
   IAutoMovieGarmentStretchFit,
+  IAutoMovieGarmentWearer,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
@@ -13,6 +14,7 @@ import type {
 
 import { garmentWearerRows } from "../garment-wearer/garmentWearerRows";
 import { bounds } from "./bounds";
+import { branchClearance } from "./branchClearance";
 import { garmentStretchAdmitted } from "./garmentStretchAdmitted";
 import { garmentSurfaceBinding } from "./garmentSurfaceBinding";
 import { humanFinding } from "./humanFinding";
@@ -191,17 +193,24 @@ export function bindDressingFit(
   const measureCoverage = requirements
     ? prepareDressingCoverage(neutral, topology, requirements, selected)
     : undefined;
-  let neutralReport: IAutoMovieGarmentStretchFit.IReport | undefined;
+  const obstacles = wearer.obstacles?.length && charts.length ? structuredClone(wearer.obstacles) : undefined;
+  const faces = obstacles && topology.map(({ indices }) => [...indices]);
+  interface IChecked {
+    report: IAutoMovieGarmentStretchFit.IReport;
+    boxes: readonly IAutoMovieSoftBounds[];
+    cleared?: readonly number[][];
+  }
+  let neutralReport: IChecked | undefined;
   // Keep only the last deformed pose in addition to the immutable rest.
   // Draw buffers belong to the caller, so neither their contents nor the
   // identity of a mutable skin array is evidence of an unchanged pose.
-  let posed: {
+  let posed: IChecked & {
     skin: Float64Array;
     draw: Float32Array[];
-    report: IAutoMovieGarmentStretchFit.IReport;
   } | undefined;
   function update(
-    skin: ArrayLike<number>, buffers: readonly Float32Array[], touching: boolean = false,
+    skin: ArrayLike<number>, buffers: readonly Float32Array[], touching?: boolean,
+    positions?: ReadonlyMap<string, ArrayLike<number>>,
   ): IAutoMovieGarmentStretchFit.IReport {
     const findings: string[] = [];
     /** Give up on this pose, with what was found before. */
@@ -239,6 +248,19 @@ export function bindDressingFit(
     }
     const used: Set<ArrayBufferLike> = new Set();
     if (ArrayBuffer.isView(skin)) used.add(skin.buffer);
+    const current: ArrayLike<number>[] = [];
+    if (obstacles) {
+      for (const { id, mesh } of obstacles) {
+        const points = positions?.get(id);
+        if (!points || points.length !== mesh.positions.length) {
+          findings.push(`${id}: expected ${mesh.positions.length} posed coordinates, received ${points?.length ?? 0}.`);
+          continue;
+        }
+        if (ArrayBuffer.isView(points)) used.add(points.buffer);
+        current.push(points);
+      }
+      if (findings.length) return refuse();
+    }
     for (const [index, buffer] of buffers.entries()) {
       if (used.has(buffer.buffer))
         return refuse(topology[index]!.name + ": its buffer shares its memory with another one.");
@@ -246,18 +268,43 @@ export function bindDressingFit(
         return refuse(`${topology[index]!.name}: its buffer has ${buffer.length} numbers in place of ${charts[index]!.length}.`);
       used.add(buffer.buffer);
     }
+    // A branch can move while every skin row stays fixed. Recheck just
+    // the separate surfaces against the same rounded drawing in that case.
+    function check(boxes: readonly IAutoMovieSoftBounds[], prior?: IChecked): number[][] | undefined {
+      if (!obstacles || prior?.cleared?.every((rows, i) =>
+        rows.every((value, row) => Object.is(value, current[i]![row])))) return undefined;
+      const snapshot = current.map((rows) => Array.from(rows));
+      const drawn = obstacles.map(({ id, closed, mesh }, i): IAutoMovieGarmentWearer.IObstacle => ({
+        id, closed, mesh: { ...mesh, positions: snapshot[i]! },
+      }));
+      const inspect = branchClearance(drawn);
+      for (const [i, layer] of topology.entries()) {
+        const reasons = inspect({
+          positions: buffers[i]!, indices: faces![i]!, normals: null, uvs: null, skin: null,
+        }, boxes[i]!, limits[i]!.clearance);
+        for (const reason of reasons) findings.push(layer.name + ": " + reason);
+      }
+      return snapshot;
+    }
+    function replay(prior: IChecked): IAutoMovieGarmentStretchFit.IReport {
+      const checked = check(prior.boxes, prior);
+      const report = structuredClone(prior.report);
+      if (findings.length) return { ...report, success: false, findings };
+      if (checked) prior.cleared = checked;
+      return report;
+    }
     if (repeated && posed && (!touching || posed.report.contacts)) {
       for (const [i, draw] of posed.draw.entries()) buffers[i]!.set(draw);
-      return structuredClone(posed.report);
+      return replay(posed);
     }
     // Reproduce the exact same Float32 draw from our private chart snapshot.
     // A nonzero translation can round differently and needs fresh evidence.
     const unchanged = !covered &&
       translation &&
       delta.every((value) => value === 0);
-    if (unchanged && neutralReport && (!touching || neutralReport.contacts)) {
+    if (unchanged && neutralReport && (!touching || neutralReport.report.contacts)) {
       for (const [i, chart] of charts.entries()) buffers[i]!.set(chart);
-      return structuredClone(neutralReport);
+      return replay(neutralReport);
     }
     // A skin that turns and moves as one piece carries its cloth along as it is.
     const motion: ReturnType<typeof readRigidMotion> = translation
@@ -407,6 +454,7 @@ export function bindDressingFit(
           beneath.push({ inner: outer, thickness, measure: solver.prepareGap({ inner: surface, solid: false }) });
       }
     }
+    const cleared = check(boxes);
     const covering = measureCoverage
       ? measureCoverage(skin, buffers, findings.length ? undefined : covered)
       : { success: true, regions: [] };
@@ -420,16 +468,18 @@ export function bindDressingFit(
         findings,
       };
     }
-    if (unchanged) neutralReport = structuredClone(report);
+    if (unchanged) neutralReport = { report: structuredClone(report), boxes, cleared };
     else if (!covered) {
       if (!posed) posed = {
         skin: Float64Array.from(skin), draw: buffers.map((buffer) => buffer.slice()),
-        report: structuredClone(report),
+        report: structuredClone(report), boxes, cleared,
       };
       else {
         posed.skin.set(skin);
         for (const [i, draw] of posed.draw.entries()) draw.set(buffers[i]!);
         posed.report = structuredClone(report);
+        posed.boxes = boxes;
+        posed.cleared = cleared;
       }
     }
     return report;

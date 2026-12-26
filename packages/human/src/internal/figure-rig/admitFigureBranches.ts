@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryBinary64Operations as Exact,
   AutoMovieGeometryMath as M,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
@@ -70,11 +71,17 @@ export function admitFigureBranches(
       if (membrane.edge.length !== sections.length)
         issue(i, ["membrane", "edge"], "one point per shell section", membrane.edge.length);
     }
+    let previous: readonly IAutoMovieVector2[] | undefined;
     for (const [j, { at, outline }] of sections.entries()) {
       if (j === 0 ? at !== 0 : at <= sections[j - 1]!.at)
         issue(i, ["sections", j, "at"], "increasing axial distances in metres starting at zero", at);
-      if (outline.length !== count || count < 3 || !convex(outline))
+      const valid = outline.length === count && count >= 3 && convex(outline);
+      if (!valid)
         issue(i, ["sections", j, "outline"], "corresponding strictly convex counterclockwise outlines");
+      else if (previous && at > sections[j - 1]!.at &&
+        (!clearStrip(previous, outline, 1) || !clearStrip(outline, previous, -1)))
+        issue(i, ["sections", j, "outline"], "corner correspondence without a folded or crossing side");
+      previous = valid ? outline : undefined;
       if (!membrane) continue;
       const point: IAutoMovieVector2 | undefined = membrane.edge[j];
       const corner: IAutoMovieVector2 | undefined = outline[membrane.corner];
@@ -159,7 +166,58 @@ function convex(outline: readonly IAutoMovieVector2[]): boolean {
       const left: number = dx * y;
       const right: number = dy * x;
       if (M.overflowsBinary64(left) || M.overflowsBinary64(right)) return false;
-      return left > right;
+      return Exact.orient2d(a.x, a.y, b.x, b.y, p.x, p.y) > 0;
     });
   });
+}
+
+/**
+ * Test the triangles with their base on one cap of the strip. The two
+ * passes use the same diagonal as buildFigureBranch, in opposite directions.
+ * Different strips meet only at a convex cap. Within a strip a wrong meeting
+ * must put a longitudinal edge or a diagonal on another triangle.
+ *
+ * At axial share t the triangle with base PQ and apex R cuts the plane in
+ * (1-t)PQ + tR. Thus rail AB meets it away from the caps precisely when
+ * the open ray A + u(B-R) meets PQ, where u = t/(1-t). The determinant
+ * below is (A-P) cross (B-R), with the two caps normalized to Z = 0, 1.
+ */
+function clearStrip(
+  base: readonly IAutoMovieVector2[], tip: readonly IAutoMovieVector2[], step: 1 | -1,
+): boolean {
+  const n = base.length;
+  for (let i = 0; i < n; ++i) {
+    const next = (i + 1) % n;
+    const p = base[i]!;
+    const q = base[next]!;
+    const apex = step === 1 ? i : next;
+    const r = tip[apex]!;
+    for (let j = 0; j < n; ++j) {
+      // Both rails ending at the apex bound this face.
+      if (j === apex) continue;
+      const b = tip[j]!;
+      const side = cross(p, q, r, b);
+      // Strict convexity places every A on or left of PQ.
+      if (side > 0) continue;
+      const k = (j + n + step) % n;
+      if (hits(base[j]!) || hits(base[k]!)) return false;
+
+      function hits(a: IAutoMovieVector2): boolean {
+        if (a === p || a === q) {
+          // A shared corner is allowed, a coplanar fold back along PQ is not.
+          if (side !== 0) return false;
+          const forward = p.x !== q.x ? (q.x > p.x) === (b.x > r.x) : (q.y > p.y) === (b.y > r.y);
+          return forward === (a === p);
+        }
+        return side < 0 && cross(p, a, r, b) <= 0 && cross(q, a, r, b) >= 0;
+      }
+    }
+  }
+  return true;
+}
+
+function cross(
+  p: IAutoMovieVector2, a: IAutoMovieVector2, r: IAutoMovieVector2, b: IAutoMovieVector2,
+): number {
+  return Exact.orient3d(p.x, p.y, 0, a.x, a.y, 0, r.x, r.y, 1, b.x, b.y, 1);
 }

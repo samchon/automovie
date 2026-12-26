@@ -58,6 +58,10 @@ const wing: IAutoMovieHumanBranch = {
   turns: [turn],
 };
 const parts: readonly IAutoMovieHumanBranch[] = [{ ...horn, pair: "crest" }, tip, wing, tail];
+const fins: readonly IAutoMovieHumanBranch[] = [
+  { ...tip, anchor: "finL", id: "lastL", pair: "lastR" },
+  { ...tail, anchor: "leftUpperArm", id: "finL", pair: "finR" },
+];
 
 function rigOf(compiler: AutoMovieCompiler, subject: IAutoMovieHumanInput): IAutoMovieRig {
   const result = compiler.model.product(subject, { type: "rig" });
@@ -126,6 +130,97 @@ test.each(["smallMan", "averageMan"] as const)("branches follow the adapted rig 
   } finally {
     compiler.close();
   }
+});
+
+test("paired branches follow opposite limbs and their own children during a unilateral turn", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const rig = rigOf(compiler, {
+      type: "human", id: "limbs", parameters: HUMAN_TEST_PEOPLE.averageMan.params, branches: fins,
+    });
+    const poser = Pose.prepareRigPoser({ rig, root });
+    const place = (angle: number) => new Map(Pose.linkBones(poser.rig, poser.pose({
+      root: null, values: [{ coordinate: { of: "leftUpperArm", axis: "y" }, value: angle }],
+    }).frames).map((bone) => [bone.bone, bone]));
+    const before = place(0);
+    const turned = place(-48);
+    for (const suffix of ["fin", "last"]) {
+      assert.notDeepEqual(turned.get("branch/" + suffix + "L"), before.get("branch/" + suffix + "L"));
+      assert.deepEqual(turned.get("branch/" + suffix + "R"), before.get("branch/" + suffix + "R"));
+    }
+    const opposite = new Map(rig.symmetries![0]!.parts.map(({ from, to }) => [from, to]));
+    const parents = new Map(rig.joints!.map(({ parent, child }) => [child, parent]));
+    for (const { id } of fins)
+      assert.equal(parents.get(opposite.get("branch/" + id)!), opposite.get(parents.get("branch/" + id)!));
+  } finally {
+    compiler.close();
+  }
+});
+
+test("paired branches place each polygon root on the matching anatomical pivot", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const person = { type: "human", id: "limbs", parameters: HUMAN_TEST_PEOPLE.smallMan.params, branches: fins } as const;
+    const figure = compiler.model.product(person, { type: "humanoid" });
+    const polygon = compiler.model.product(person, { type: "polygon" });
+    assert.ok(figure.success && polygon.success);
+    for (const [id, parent] of [["finL", "leftUpperArm"], ["finR", "rightUpperArm"]]) {
+      const part = polygon.value.parts.find((one) => one.id === "branch/" + id)!;
+      const joint = figure.value.joints.find(({ carrier }) => carrier === parent)!;
+      assert.ok(part.geometry.type === "mesh");
+      const points = part.geometry.mesh.positions;
+      // The root is a diamond about the declared frame, which has zero lateral shift.
+      assert.ok(Math.abs((points[0]! + points[6]!) / 2 - joint.position[0]) < 1e-12, id);
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("paired branches bind to opposite skin joints and retain that choice through storage", () => {
+  const input = createHumanTubeConstruction(1, { contact: false, branches: fins });
+  const skin = Skin.prepare(input);
+  const identity = Skin.identity(input);
+  const bytes = Skin.encode(skin, identity, 64 * 1024 * 1024);
+  for (const prepared of [skin, Skin.decode(bytes, identity, bytes.length)]) {
+    const instance = prepared.instantiate();
+    try {
+      const left = instance.partPositions("branch/lastL").slice();
+      const right = instance.partPositions("branch/lastR").slice();
+      assert.ok(instance.applyPose({ root: null, values: [
+        { coordinate: { of: "leftUpperArm", axis: "y" }, value: -48 },
+      ] }).success);
+      assert.notDeepEqual(instance.partPositions("branch/lastL"), left);
+      assert.deepEqual(instance.partPositions("branch/lastR"), right);
+    } finally {
+      instance.dispose();
+    }
+  }
+});
+
+test("branch outlines must correspond through the whole strip, preserving unrelated tapered and rotated shells", () => {
+  const { outline } = ring(1, 1);
+  // These four rails all pass through (0, 0, 0.5) even though both caps are convex.
+  const reversed = { at: 1, outline: [...outline.slice(2), ...outline.slice(0, 2)] };
+  const result = admitFigureBranches([
+    { ...tail, sections: [ring(0, 1), reversed] }, tip, horn,
+    { ...horn, id: "twisted", sections: [ring(0, 1), {
+      at: 1, outline: outline.map(({ x, y }) => ({ x: 2 + x / 2 - y / 4, y: y / 2 + x / 4 })),
+    }] },
+    { ...horn, id: "straight", sections: [ring(0, 1), ring(1, 1)] },
+    { ...horn, id: "quarter", sections: [ring(0, 1), {
+      at: 1, outline: [...outline.slice(1), outline[0]!],
+    }] },
+    // The four triangulation diagonals, rather than the corner rails, collapse here.
+    { ...horn, id: "fold", sections: [ring(0, 1), {
+      at: 1, outline: [outline[3]!, ...outline.slice(0, 3)],
+    }] },
+  ], new Set(["head", "hips"]), "human.rig");
+  assert.deepEqual(result.warnings.map(({ segments }) => segments), [
+    ["branches", 0, "sections", 1, "outline"], ["branches", 1, "anchor"],
+    ["branches", 6, "sections", 1, "outline"],
+  ]);
+  assert.deepEqual(result.value.map(({ id }) => id), ["crown", "quarter", "straight", "twisted"]);
 });
 
 test("branches preserve valid siblings and report every missing, duplicate and cyclic input", () => {

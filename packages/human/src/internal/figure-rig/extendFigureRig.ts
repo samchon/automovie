@@ -11,8 +11,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
 import { NO_MASS } from "./NO_MASS";
 import { buildFigureBranch } from "./buildFigureBranch";
+import { figureMirror } from "./figureMirror";
 
 /**
  * Add the same joints in the drawing and motion rigs.
@@ -26,6 +28,7 @@ export function extendFigureRig(
   rig: IAutoMovieRig,
   branches: readonly IAutoMovieHumanBranch[],
   inSkin?: (anchor: string) => IAutoMovieRigidTransform,
+  anchors?: Iterable<string>,
 ): { rig: IAutoMovieRig; surfaces: Map<string, readonly IAutoMovieRigSolidMesh[]> } {
   const links: IAutoMovieRigLink[] = [];
   const joints: IAutoMovieRigJoint[] = [];
@@ -33,6 +36,15 @@ export function extendFigureRig(
   const pairs: IAutoMovieRigSymmetry.IPart[] = [];
   const surfaces: Map<string, readonly IAutoMovieRigSolidMesh[]> = new Map();
   const opposite: Map<string, string> = new Map();
+  if (branches.some(({ pair }) => pair !== undefined)) {
+    // The skin and the rest drawing may have only the anatomical links.
+    // Use the same pairing as the motion rig before extending it.
+    const roots: Set<string> = new Set(anchors ?? rig.links.map(({ id }) => id));
+    const mirror = rig.symmetries?.find(({ id }) => id === AutoMovieHumanRigIds.MIRROR)
+      ?? figureMirror(roots, []);
+    for (const { from, to } of mirror.parts)
+      if (roots.has(from) && roots.has(to)) opposite.set(from, to);
+  }
   for (const branch of branches) {
     const first: string = "branch/" + branch.id;
     const second: string | undefined = branch.pair && "branch/" + branch.pair;

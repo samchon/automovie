@@ -831,7 +831,7 @@ export function installHumanModel(
               for (const { carrier, position: [x, y, z] } of person.value.joints)
                 if (!anchors.has(carrier)) anchors.set(carrier, { position: { x, y, z }, rotation: Q.identity() });
               const admitted = admitFigureBranches(branches, new Set(anchors.keys()), "human.polygon");
-              const extension = extendFigureRig({ type: "rig", id: member.id, links: [] }, admitted.value);
+              const extension = extendFigureRig({ type: "rig", id: member.id, links: [] }, admitted.value, undefined, anchors.keys());
               const pieces = bindFigureBranches(extension, anchors);
               return {
                 success: true,
@@ -873,7 +873,9 @@ export function installHumanModel(
                   binding.value?.layers.map(({ name }, i) => [name, buffers[i]!]),
                 );
                 if (!binding.success) errors.push(...binding.errors);
-                report = binding.value?.update(positions, buffers) ?? null;
+                const obstacles = neutral.value.obstacles;
+                report = binding.value?.update(positions, buffers, false, obstacles?.length
+                  ? new Map(obstacles.map(({ id, mesh }) => [id, mesh.positions])) : undefined) ?? null;
                 if (report && !report.success)
                   errors.push(humanFinding("human.dressed", "uncertain", ["coverage"], "fully covered skin regions",
                     [...report.findings ?? [], ...report.regions.filter((
