@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedStaging } from "@automovie/interface";
+import type { IAutoMovieResolvedLink, IAutoMovieResolvedStaging } from "@automovie/interface";
 
 import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { IBearingGroup } from "./IBearingGroup";
@@ -30,7 +30,8 @@ export function bearingGroups(
   );
   const groups: Map<string, IBearingGroup> = new Map();
   for (const [first, others] of bearers) {
-    if (bodies[first]!.rig.coordinates.length === 0 && others.length > 0)
+    // A channel may change a payload's weight but gives it no joint to balance with.
+    if (others.length > 0 && !bodies[first]!.rig.links.some(({ count }: IAutoMovieResolvedLink): boolean => count > 0))
       continue;
     // A set is read on while it grows, so what a carried body carries is reached too.
     const group: Set<number> = new Set([first]);

@@ -28,7 +28,7 @@ export function findTipped(
   before: readonly IMassAsked[],
 ): ITipped {
   const { staging, schedule, steps } = timed;
-  const led: readonly IMovement.ILed[] = findLed(timed);
+  let led: readonly IMovement.ILed[] | undefined;
   const now: readonly (IAutoMovieMotionInterval & { readonly body: number })[] = steps[step]!.stretches.map(
     ({ body, from, to }) => ({
       body,
@@ -50,10 +50,9 @@ export function findTipped(
       const own: readonly IAutoMovieMotionInterval[] = now.filter(
         (one) => one.body === body && overlapInTime(one, interval),
       );
-      if (
-        own.length === 0 ||
-        led.some((one) => one.body === body && overlapInTime(one.interval, interval))
-      )
+      if (own.length === 0) continue;
+      led ??= findLed(timed);
+      if (led.some((one: IMovement.ILed): boolean => one.body === body && overlapInTime(one.interval, interval)))
         continue;
       const within: IAutoMovieMotionInterval = {
         start: Math.min(...own.map(({ start }) => start)),
