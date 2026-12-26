@@ -140,11 +140,21 @@ export function fitCurve(props: {
         }
       }
     }
+    const middle: number = start + (end - start) / 2;
+    const canHalve: boolean = middle > start && middle < end;
+    if (!canHalve) {
+      // No strictly interior binary64 time exists to sample; treat a genuine endpoint jump
+      // exceeding `tolerance` as unmet while allowing smooth ULP-width spans.
+      for (let c: number = 0; c < width; ++c) {
+        const jump: number = Math.abs(to.values[c]! - from.values[c]!);
+        const jumpRatio: number =
+          tolerance > 0 ? jump / tolerance : jump > 0 ? Infinity : 0;
+        if (jumpRatio > worst) worst = jumpRatio;
+      }
+    }
     const isMet: boolean = worst <= 1;
     const nextStreak: number =
       depth > 0 && worst >= STALL * parentMiss ? stallStreak + 1 : 0;
-    const middle: number = start + (end - start) / 2;
-    const canHalve: boolean = middle > start && middle < end;
     // Stop at `shortest` once at least `SHORTEST_HALVINGS` halvings have run (or earlier if
     // halving stops reducing the miss), so smooth short input spans (< tolerance.time) converge
     // without letting longer spans subdivide C^1 kinks past `shortest`.
