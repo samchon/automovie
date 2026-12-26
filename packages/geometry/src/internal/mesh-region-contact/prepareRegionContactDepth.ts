@@ -3,6 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import type { INearestSurfacePoint } from "../mesh-nearest/INearestSurfacePoint";
 import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfacePoint";
+import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import type { IRegionContactFace } from "./IRegionContactFace";
 import type { IRegionContactDepth } from "./IRegionContactDepth";
@@ -14,11 +15,20 @@ import type { IRegionContactTopology } from "./IRegionContactTopology";
  * Prepare the depth reading of region contact: how deep the deepest vertex of
  * either region of a crossing pair lies inside the other.
  *
- * A region's vertices behind the other region form a pocket the crossing
- * triangles enclose. The pocket is flooded from the corners of the region's
- * crossing triangles that lie behind the triangle they cross, along the
- * region's edges, while a vertex's closest point on the other region faces
- * it from behind. A crossing triangle can have a corner owned by another
+ * A region's vertices on the wrong side of the other region form a pocket the
+ * crossing triangles enclose. The pocket is flooded from the corners of the
+ * region's crossing triangles, along the region's edges, while a vertex stays
+ * on that side of its closest point on the other region.
+ *
+ * The winding number just outside a vertex tells the wrong side where both
+ * surfaces bound a volume. It is zero where the vertex stands as it belongs, also
+ * behind the inner wall of a hollow whose outer wall it is part of. Above zero
+ * the vertex lies in material, so it is deep behind the other region. Below
+ * zero its wall has come through the opposite wall of the same material, so it is
+ * deep in front of that wall. A surface with an open edge bounds nothing, and
+ * behind it counts as the wrong side.
+ *
+ * A crossing triangle can have a corner owned by another
  * region. Both seeds and neighbours must belong to the region being
  * measured. A closest point on the other region's open rim cannot
  * establish an interior. Its lateral gap is not a depth. Within one region the
@@ -41,6 +51,9 @@ import type { IRegionContactTopology } from "./IRegionContactTopology";
  *
  * @reference [Open3D](https://github.com/isl-org/Open3D): the connected components of
  * triangles
+ * @reference [Zhou, Grinspun, Zorin and Jacobson 2016](https://doi.org/10.1145/2897824.2925901), as
+ * in [libigl](https://github.com/libigl/libigl/blob/main/include/igl/copyleft/cgal/propagate_winding_numbers.cpp):
+ * a face stands in its place where the winding number is zero outside it and one inside
  */
 export function prepareRegionContactDepth(
   input: IRegionContactTopology,
@@ -57,8 +70,11 @@ export function prepareRegionContactDepth(
     offsets,
     corners,
     regionTriangles,
+    closed,
   }: IRegionContactTopology = input;
   const vertexCount: number = representatives.length;
+  const solid: Uint32Array = Uint32Array.from(indices)
+    .filter((_: number, corner: number): boolean => closed[Math.floor(corner / 3)] === 1);
   const seen: Int32Array = new Int32Array(vertexCount);
   let stamp: number = 0;
   const share: Float64Array = new Float64Array(3);
@@ -227,6 +243,11 @@ export function prepareRegionContactDepth(
     }
   }
 
+  /** Does a vertex belong to a surface that bounds a volume? */
+  function isClosedAt(v: number): boolean {
+    return closed[Math.floor(corners[offsets[representatives[v]!]!]! / 3)] === 1;
+  }
+
   /** Does a vertex lie strictly behind a crossing plane? */
   function behind(
     positions: ArrayLike<number>,
@@ -287,10 +308,27 @@ export function prepareRegionContactDepth(
     return depth;
   }
 
-  /** Depth of region `inner`'s pocket behind region `outer`. */
+  /**
+   * Read the winding number just outside a vertex of a closed surface.
+   *
+   * At the vertex itself the solid angles of its own faces are missing, and what is
+   * left adds the share of the sphere that its material fills, between none and all.
+   */
+  function prepareOutside(positions: ArrayLike<number>): (v: number) => number {
+    let wind: ReturnType<typeof createMeshWindingQuery> | undefined;
+    return (v: number): number => {
+      wind ??= createMeshWindingQuery({
+        positions: Array.from(positions), normals: null, uvs: null, indices: solid, skin: null,
+      });
+      return Math.floor(wind([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]).winding);
+    };
+  }
+
+  /** Depth of region `inner`'s pocket on the wrong side of region `outer`. */
   function pocketDepth(
     positions: ArrayLike<number>,
     normalAt: ReturnType<typeof prepareNormals>,
+    outside: ReturnType<typeof prepareOutside>,
     regions: Map<number, ReturnType<typeof prepareNearestSurfacePoint>>,
     inner: number,
     outer: number,
@@ -308,21 +346,21 @@ export function prepareRegionContactDepth(
     }
     const find: ReturnType<typeof prepareNearestSurfacePoint> = nearest;
 
-    /** Closest distance signed at the feature shared by the tied faces. */
-    function reach(v: number): number {
+    /** How far a vertex lies on the wrong side, or null where it does not. */
+    function reach(v: number): number | null {
       const px: number = positions[3 * v]!;
       const py: number = positions[3 * v + 1]!;
       const pz: number = positions[3 * v + 2]!;
       // Of triangles at one distance the first is found, whatever the search meets first.
       const found: INearestSurfacePoint | null = find([px, py, pz]);
-      if (found === null) return Infinity;
+      if (found === null) return null;
       const t: number = regionTriangles[outer]![found.triangle]!;
       const mask: number = found.weights.reduce(
         (sum: number, weight: number, k: number): number => sum | (weight === 0 ? 1 << k : 0),
         0,
       );
       const normal: IAutoMovieVector3 | null = normalAt(t, mask);
-      if (!normal) return Infinity;
+      if (!normal) return null;
       // The nearest point shares its feature with every corner that weighs in it,
       // and the normal belongs to that feature.
       const near: number = 3 * indices[3 * t + (mask & 1 ? mask & 2 ? 2 : 1 : 0)]!;
@@ -330,7 +368,9 @@ export function prepareRegionContactDepth(
         (px - positions[near]!) * normal.x +
         (py - positions[near + 1]!) * normal.y +
         (pz - positions[near + 2]!) * normal.z;
-      return side < 0 ? -found.distance : found.distance;
+      if (side === 0) return null;
+      const turns: number = isClosedAt(v) && closed[t] === 1 ? outside(v) : 1;
+      return turns !== 0 && turns > 0 === side < 0 ? found.distance : null;
     }
 
     ++stamp;
@@ -350,11 +390,11 @@ export function prepareRegionContactDepth(
     for (const seed of seeds) enqueue(seed);
     while (pending.length > 0) {
       const v: number = pending.pop()!;
-      const signed: number = reach(v);
-      if (!(signed < 0)) continue;
-      if (-signed > depth || (-signed === depth && v < vertex)) {
+      const reached: number | null = reach(v);
+      if (reached === null) continue;
+      if (reached > depth || (reached === depth && v < vertex)) {
         vertex = v;
-        depth = -signed;
+        depth = reached;
       }
       const r: number = representatives[v]!;
       for (let at: number = offsets[r]!; at < offsets[r + 1]!; ++at)
@@ -371,6 +411,7 @@ export function prepareRegionContactDepth(
     face: (t: number) => IRegionContactFace,
   ): IRegionContactDepthQuery => {
     const regions: Map<number, ReturnType<typeof prepareNearestSurfacePoint>> = new Map();
+    const outside: ReturnType<typeof prepareOutside> = prepareOutside(positions);
     let normals: ReturnType<typeof prepareNormals> | undefined;
     return (
       low: number,
@@ -387,17 +428,18 @@ export function prepareRegionContactDepth(
         const o: number = crossings[at + 1]!;
         const firstPlane: IRegionContactFace = face(t);
         const secondPlane: IRegionContactFace = face(o);
+        const either: boolean = closed[t] === 1 && closed[o] === 1;
         for (let corner: number = 0; corner < 3; ++corner) {
           const tv: number = indices[3 * t + corner]!;
           if (
             vertexRegions[tv] === low &&
-            behind(positions, tv, o, secondPlane)
+            (either || behind(positions, tv, o, secondPlane))
           )
             lowSeeds.push(tv);
           const ov: number = indices[3 * o + corner]!;
           if (
             vertexRegions[ov] === high &&
-            behind(positions, ov, t, firstPlane)
+            (either || behind(positions, ov, t, firstPlane))
           )
             highSeeds.push(ov);
         }
@@ -407,9 +449,9 @@ export function prepareRegionContactDepth(
       const normalAt: ReturnType<typeof prepareNormals> =
         normals ??= prepareNormals(positions, face);
       const first: IRegionContactPocket | null =
-        pocketDepth(positions, normalAt, regions, low, high, lowSeeds);
+        pocketDepth(positions, normalAt, outside, regions, low, high, lowSeeds);
       const second: IRegionContactPocket | null =
-        pocketDepth(positions, normalAt, regions, high, low, highSeeds);
+        pocketDepth(positions, normalAt, outside, regions, high, low, highSeeds);
       return {
         depth: first === null && second === null
           ? null

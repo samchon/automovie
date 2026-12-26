@@ -3,6 +3,7 @@ import { describe, it } from "vitest";
 
 import { throwsError } from "@automovie/config";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type { IRegionContactMeasurement } from "./IRegionContactMeasurement";
 import type { IRegionContactPocket } from "./IRegionContactPocket";
 import type { IMeshRegionSurface } from "./IMeshRegionSurface";
@@ -360,7 +361,7 @@ describe("prepareMeshRegionContact", (): void => {
     const path: number[][] = [];
     for (let k: number = 0; k <= 10; ++k) path.push([-apart / 2, 0.03 * k, 0]);
     for (let k: number = 1; k < 8; ++k) path.push([
-      (-apart / 2) * Math.cos((Math.PI * k) / 8), 0.3 + (apart / 2) * Math.sin((Math.PI * k) / 8), (Math.PI * k) / 8,
+      (-apart / 2) * AutoMovieGeometryMath.cos((Math.PI * k) / 8), 0.3 + (apart / 2) * AutoMovieGeometryMath.sin((Math.PI * k) / 8), (Math.PI * k) / 8,
     ]);
     for (let k: number = 10; k >= 0; --k) path.push([apart / 2, 0.03 * k, Math.PI]);
     const { positions, indices } = tube(path, radius);
@@ -396,6 +397,52 @@ describe("prepareMeshRegionContact", (): void => {
       }
       const depth: number = aside + arm - sleeve;
       assert.ok(Math.abs(pairs[0]!.pockets![1]!.depth - depth) <= 0.01 * depth, String(pairs[0]!.pockets![1]!.depth));
+    }
+  });
+
+  it("reads how far the outer wall of a hollow comes through its inner wall, whatever the size of the hollow", (): void => {
+    for (const size of [0.03, 0.3]) {
+      const surface: IMeshRegionSurface = thickCup(size, 0.005, 0.001);
+      const [pair]: IRegionContactMeasurement["pairs"] =
+        prepareMeshRegionContact(surface, MARGIN / 10).measure(surface.positions).pairs
+          .filter(({ crossings }): boolean => crossings > 0);
+      assert.deepEqual(pair!.regions, ["outer", "inner"]);
+      assert.equal(pair!.pockets![0]?.vertex, DENT);
+      assert.ok(Math.abs(pair!.depth! - 0.001) < 1e-12, String(pair!.depth));
+    }
+  });
+
+  it("reads a rod through the floor of a hollow only where the rod lies in the floor", (): void => {
+    const [size, wall]: [number, number] = [0.03, 0.005];
+    const cup: IMeshRegionSurface = thickCup(size, wall, -0.002);
+    // Rings of the rod below the floor, in it and in the hollow above it.
+    const rings: readonly number[] = [-0.001, 0.4 * wall, size];
+    const first: number = cup.positions.length / 3;
+    const positions: number[] = Array.from(cup.positions);
+    const indices: number[] = Array.from(cup.indices);
+    for (const z of rings)
+      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const)
+        positions.push(0.002 * x, 0.002 * y, z);
+    const quad = (a: number, b: number, c: number, d: number): void => {
+      indices.push(first + a, first + b, first + c, first + a, first + c, first + d);
+    };
+    quad(0, 3, 2, 1);
+    quad(8, 9, 10, 11);
+    for (let ring: number = 0; ring < 8; ring += 4)
+      for (let k: number = 0; k < 4; ++k)
+        quad(ring + k, ring + (k + 1) % 4, ring + 4 + (k + 1) % 4, ring + 4 + k);
+    const { pairs } = prepareMeshRegionContact({
+      positions,
+      indices,
+      regions: ["outer", "inner", "rod"],
+      vertexRegions: Int32Array.from(
+        { length: positions.length / 3 },
+        (_, v): number => cup.vertexRegions[v] ?? 2,
+      ),
+    }, MARGIN / 10).measure(positions);
+    for (const [region, depth] of [["outer", 0.4 * wall], ["inner", 0.6 * wall]] as const) {
+      const pair = pairs.find(({ regions }): boolean => regions[0] === region && regions[1] === "rod")!;
+      assert.ok(Math.abs(pair.pockets![1]!.depth - depth) < 1e-12, `${region} ${pair.pockets![1]!.depth}`);
     }
   });
 
@@ -436,8 +483,8 @@ function tube(path: readonly number[][], radius: number): Omit<IPiece, "region">
   path.forEach(([x, y, turn]: number[], ring: number): void => {
     for (let k: number = 0; k < SIDES; ++k) {
       const angle: number = (2 * Math.PI * k) / SIDES;
-      const side: number = radius * Math.cos(angle);
-      positions.push(x! + side * Math.cos(turn!), y! - side * Math.sin(turn!), radius * Math.sin(angle));
+      const side: number = radius * AutoMovieGeometryMath.cos(angle);
+      positions.push(x! + side * AutoMovieGeometryMath.cos(turn!), y! - side * AutoMovieGeometryMath.sin(turn!), radius * AutoMovieGeometryMath.sin(angle));
       if (ring === 0) continue;
       const a: number = SIDES * (ring - 1) + k;
       const b: number = SIDES * (ring - 1) + ((k + 1) % SIDES);
@@ -488,8 +535,8 @@ function cone(
   for (let k: number = 0; k < sides; ++k) {
     const angle: number = (2 * Math.PI * k) / sides;
     positions.push(
-      axis[0] + radius * Math.cos(angle),
-      axis[1] + radius * Math.sin(angle),
+      axis[0] + radius * AutoMovieGeometryMath.cos(angle),
+      axis[1] + radius * AutoMovieGeometryMath.sin(angle),
       ring,
     );
   }
@@ -518,8 +565,8 @@ function cup(
     for (let k: number = 0; k < sides; ++k) {
       const angle: number = (2 * Math.PI * k) / sides;
       positions.push(
-        0.004 + radius * Math.cos(angle),
-        0.006 + radius * Math.sin(angle),
+        0.004 + radius * AutoMovieGeometryMath.cos(angle),
+        0.006 + radius * AutoMovieGeometryMath.sin(angle),
         z,
       );
     }
@@ -531,6 +578,37 @@ function cup(
     indices.push(1 + k, 1 + sides + next, 1 + sides + k);
   }
   return { positions, indices };
+}
+
+/** The vertex of a cup that its dented wall brings nearest to the hollow. */
+const DENT: number = 16;
+
+/**
+ * Closed square cup, open at the top: `size` is half its width and half its height,
+ * and the middle of its outer wall on +X is dented until it stands `past` beyond the
+ * inner wall, in the hollow. Regions `outer` and `inner`, wound out of the material.
+ */
+function thickCup(size: number, wall: number, past: number): IMeshRegionSurface {
+  const positions: number[] = [];
+  for (const inset of [0, wall])
+    for (const z of [inset, 2 * size])
+      for (const y of [inset - size, size - inset])
+        for (const x of [inset - size, size - inset]) positions.push(x, y, z);
+  positions.push(size - wall - past, 0, size);
+  const quads: readonly (readonly number[])[] = [
+    [0, 2, 3, 1], [0, 4, 6, 2], [0, 1, 5, 4], [2, 6, 7, 3],
+    [9, 11, 10, 8], [10, 14, 12, 8], [13, 15, 11, 9], [12, 13, 9, 8], [11, 15, 14, 10],
+    [4, 5, 13, 12], [5, 7, 15, 13], [7, 6, 14, 15], [6, 4, 12, 14],
+  ];
+  return {
+    positions,
+    indices: [
+      ...quads.flatMap(([a, b, c, d]): number[] => [a!, b!, c!, a!, c!, d!]),
+      ...[1, 3, 3, 7, 7, 5, 5, 1].flatMap((v: number, k: number): number[] => k % 2 === 0 ? [v] : [v, DENT]),
+    ],
+    regions: ["outer", "inner"],
+    vertexRegions: Int32Array.from({ length: 17 }, (_, v): number => v >= 8 && v < DENT ? 1 : 0),
+  };
 }
 
 /** One surface of the pieces, regions `sheet` and `cone`. */

@@ -14,6 +14,7 @@ import type { IMeshRegionSurface } from "./IMeshRegionSurface";
 import type { IMeshRegionContact } from "./IMeshRegionContact";
 import type { IRegionContactTopology } from "./IRegionContactTopology";
 import { inspectRegionContactFace } from "./inspectRegionContactFace";
+import { markClosedContactFaces } from "./markClosedContactFaces";
 import { prepareRegionContactDepth } from "./prepareRegionContactDepth";
 
 /**
@@ -29,9 +30,10 @@ import { prepareRegionContactDepth } from "./prepareRegionContactDepth";
  * triangles, and contact area is half the area of the distinct triangles
  * crossing or facing, one side's worth of both.
  *
- * Depth needs a surface that closes round what lies behind it. An open tube
- * such as a sleeve holds what is in it, so there the pocket of the tube in the
- * other region tells how far that region comes through.
+ * A vertex of a closed surface is deep where it lies in the material of another
+ * part, or where the wall it belongs to has come through the wall behind it. An
+ * open tube such as a sleeve bounds no material and holds what is in it, so there
+ * the pocket of the tube in the other region tells how far that region comes through.
  *
  * @param surface The mesh at rest and the region of each vertex.
  * @param margin Metres within which two faces that face each other touch.
@@ -144,6 +146,7 @@ export function prepareMeshRegionContact(
     offsets,
     corners,
     regionTriangles,
+    closed: markClosedContactFaces({ indices, representatives, offsets, corners }),
   };
   const bindDepth: ReturnType<typeof prepareRegionContactDepth> =
     prepareRegionContactDepth(topology);
