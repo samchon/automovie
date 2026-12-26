@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
@@ -22,8 +22,8 @@ import { placeOfAsk } from "./placeOfAsk";
  *
  * A turn carries along everything that hangs behind it, so the second derivative of a place by two
  * unknowns is the turn of the first one across the way that the second one gives. An unknown that also
- * moves the frame in whose axes the place counts has no such row, and neither has one whose turn the
- * pull drives on instead of holding it.
+ * moves the frame in whose axes the place counts has no such row, and neither has a way of the unknowns along
+ * which the pull drives on instead of holding.
  *
  * @param pulls The pull of each row in its tolerances: above 0 toward a smaller value.
  * @reference [Pfeiffer, Escande, Gergondet and Kheddar 2023](https://arxiv.org/abs/2303.04428): equation 15, the residuals of a rank and the loads of all stronger ones times the second derivatives of their rows, beside the square of the slopes.
@@ -101,26 +101,33 @@ function addCurve(
   }
 }
 
-/** Rows whose square is the curve, over all unknowns that it holds. */
+/**
+ * Rows whose square is the part of the curve that holds, over all unknowns.
+ *
+ * A pull holds along some ways and drives on along others. Taken out unknown by unknown, a way that hardly holds
+ * would get a row as long as what drives on beside it, and the step could not go along it any more.
+ *
+ * @reference [Higham 1988](https://doi.org/10.1016/0024-3795(88)90223-6): the nearest positive semidefinite matrix keeps the values above 0 with their ways.
+ */
 function factorCurve(matrix: readonly Float64Array[]): readonly Float64Array[] {
   const size: number = matrix.length;
-  const least: number = SHORT * matrix.reduce((most: number, row, unknown): number => Math.max(most, row[unknown]!), 0);
-  const factor: Float64Array[] = [];
-  for (let unknown: number = 0; unknown < size; ++unknown) {
-    const pivot: number = matrix[unknown]![unknown]!;
-    if (pivot <= least) continue;
+  const bent: readonly number[] = [...matrix.keys()].filter((unknown) => matrix[unknown]!.some((bend) => bend !== 0));
+  if (bent.length === 0) return [];
+  // Shifted by a bound of its own values, the curve has singular values that are those plus the shift.
+  const shift: number = bent.reduce((most: number, unknown): number =>
+    Math.max(most, matrix[unknown]!.reduce((sum: number, bend): number => sum + Math.abs(bend), 0)), 0);
+  const { singularValues, rightColumns } = AutoMovieGeometryMath.decomposeSingularMatrix(
+    bent.map((one) => bent.map((other) => matrix[one]![other]! + (one === other ? shift : 0))),
+    { maxEntries: bent.length * bent.length, maxSweeps: 64 },
+  );
+  return singularValues.flatMap((value, index): readonly Float64Array[] => {
+    const holds: number = value - shift;
+    if (holds <= SHORT * shift) return [];
     const row: Float64Array = new Float64Array(size);
-    const root: number = Math.sqrt(pivot);
-    for (let other: number = unknown; other < size; ++other) row[other] = matrix[unknown]![other]! / root;
-    for (let one: number = unknown + 1; one < size; ++one) {
-      const share: number = row[one]!;
-      if (share === 0) continue;
-      const own: Float64Array = matrix[one]!;
-      for (let other: number = one; other < size; ++other) own[other] = own[other]! - share * row[other]!;
-    }
-    factor.push(row);
-  }
-  return factor;
+    const root: number = Math.sqrt(holds);
+    for (const [place, unknown] of bent.entries()) row[unknown] = root * rightColumns[index]![place]!;
+    return [row];
+  });
 }
 
 /** Part of the greatest curve below which one holds nothing. Its row would be a thousandth as long. */

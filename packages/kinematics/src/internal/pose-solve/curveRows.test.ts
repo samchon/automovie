@@ -27,6 +27,34 @@ const armOf = (id: string): IAutoMovieRig => drawChain(id, [
   { length: 0.2 }, { length: 0.4 },
 ]);
 
+// The shoulder of an angled arm hardly holds a pull across the way to the tip, and the elbow beside it does.
+test("no turn is held by more than what pulls at the tip", (): void => {
+  const open = { type: "open" } as const;
+  const stated: stateBodies.IStated = stateBodies({
+    bodies: [{ rig: drawChain("angled", [{ length: 0.3 }, { length: 0.4 }, { length: 0.4 }]), fixed: true, values: [{ of: "joint-2", value: 90 }] }],
+    statements: [{
+      type: "relation", id: "held", meet: "frames", during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+      a: { type: "world" }, b: onBody("angled", "tip"), hold: { turnX: open, turnY: open, turnZ: open },
+    }],
+  });
+  const problem: IPoseProblem = stateProblem(askPose(stated));
+  const here: IPoseState = readState(problem, problem.props.near);
+  const rows = here.rows[problem.ranks.findIndex(({ phase }) => phase === 1)]!.filter(({ part }) => part === "y" || part === "z");
+  assert.equal(rows.length, 2);
+  // The shoulder is the first one that moves the tip both up and ahead. Its way of the tip goes across the arm.
+  const shoulder: number = problem.freedoms.findIndex((_, unknown) => rows.every(({ change }) => Math.abs(change[unknown]!) > 1));
+  assert.ok(shoulder >= 0);
+  const [up, ahead] = rows.map(({ change }) => change[shoulder]!) as [number, number];
+  for (const along of [1e-5, -1e-5]) {
+    const pulls: readonly number[] = [up + along * ahead, ahead - along * up];
+    const curves: readonly Float64Array[] = curveRows(problem, here, rows.map((row, index) => [row, pulls[index]!] as const));
+    assert.ok(curves.length > 0);
+    const most: number = (Math.sqrt(pulls[0]! * pulls[0]! + pulls[1]! * pulls[1]!) / rows[0]!.tolerance) * 1.1 * problem.freedoms.length;
+    for (const unknown of problem.freedoms.keys())
+      assert.ok(curves.reduce((sum, row) => sum + row[unknown]! * row[unknown]!, 0) <= most, `${unknown} at ${along}`);
+  }
+});
+
 test("the curve of what two hands miss of each other is the change of its slope", (): void => {
   const open = { type: "open" } as const;
   const stated: stateBodies.IStated = stateBodies({
