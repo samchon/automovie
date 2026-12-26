@@ -155,6 +155,15 @@ describe("planRenderCapture", (): void => {
     );
   });
 
+  test("takes a view by its angles although no subject lists it", (): void => {
+    assert.deepEqual(
+      plan("at=1&views=az-90-el0;viewpoint/az30-el-15-roll90@ortho").cells.map(({ view }): string => view),
+      ["az-90-el0", "viewpoint/az30-el-15-roll90@ortho"],
+    );
+    for (const view of ["az-90", "az0-el91", "scene/az30-el-15"])
+      assert.match(captureRefusalReason(requestPlan(`at=1&views=${view}`, SHED)), /has no view/u, view);
+  });
+
   test("labels the planned second nearest to a named instant at the frame rate's digits", (): void => {
     const walk: IAutoMovieCaptureSubject = {
       name: "walk",

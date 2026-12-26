@@ -13,6 +13,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { findNamedViewpoint } from "../camera-inspection/findNamedViewpoint";
 import { planCaptureFrames } from "../capture-layout/planCaptureFrames";
 import { planCaptureLayout } from "../capture-layout/planCaptureLayout";
 import { portableFileNames } from "../capture-layout/portableFileNames";
@@ -115,11 +116,16 @@ export function planRenderCapture(
       return { ...read, errors: read.errors.map((error) => ({ ...error, path: `request.views[${index}]` })) };
     warnings.push(...(read.warnings ?? []));
     const parsed = read.value;
-    if (parsed.type === "named" && !subject.views.includes(parsed.name))
+    // A viewpoint by its angles is fitted to any subject, so no subject lists it.
+    if (
+      parsed.type === "named" &&
+      !subject.views.includes(parsed.name) &&
+      (parsed.from === "scene" || findNamedViewpoint(parsed.name) === undefined)
+    )
       return refuseCaptureAdmission(
         "selection", `request.views[${index}]`, view,
-        "A subject view, the film camera, or a camera by coordinates.",
-        `Subject ${subject.name} has no view "${parsed.name}"; it offers ${subject.views.join(", ")}, film, or a camera by coordinates`,
+        "A subject view, the film camera, a view by its angles, or a camera by coordinates.",
+        `Subject ${subject.name} has no view "${parsed.name}"; it offers ${subject.views.join(", ")}, film, az<degrees>-el<degrees>, or a camera by coordinates`,
         "Choose an offered view or specify a camera.",
       );
   }
