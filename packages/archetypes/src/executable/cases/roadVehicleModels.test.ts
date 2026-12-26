@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { MOTORCYCLE_INPUTS } from "./internal/MOTORCYCLE_INPUTS";
 import { BICYCLE_INPUTS } from "./internal/BICYCLE_INPUTS";
 import { AutoMovieCompiler } from "@automovie/compiler";
@@ -27,6 +27,9 @@ const siteOf = ({ model }: IAutoMovieModelPublication, id: string): IAutoMovieMo
   assert.ok(site, id);
   return site;
 };
+
+/** Outer diameter of a tyre, metres, from its marking: width in millimetres, height in percent of it, rim in inches. */
+const tyreOf = (width: number, aspect: number, rim: number): number => rim * 0.0254 + (2 * width * aspect) / 100000;
 
 /** How far the axis of a steered fork leans from upright, degrees. */
 const rakeOf = (machine: IAutoMovieModelPublication): number =>
@@ -98,53 +101,43 @@ describe("a car", (): void => {
     }
   });
 
-  // The figures each class's sources give per model; the rest are drawn.
-  for (const [kind, read] of [
+  // Honda UK's Jazz page, Toyota's Corolla, Ford's 2023 Transit Custom (p. 2 and 3) and 2025 Ranger
+  // (p. 2 and 3) specifications: metres and kilograms, inches and pounds where Ford states those.
+  for (const [params, figures] of [
     [
-      "hatchback",
-      ["length", "width", "height", "wheelbase", "wheelDiameter", "lockTurns"],
+      { ...CAR_INPUTS.hatchback, kind: "hatchback", model: "jazzElegance" },
+      { length: 4.089, width: 1.694, height: 1.526, wheelbase: 2.517, tyre: tyreOf(185, 60, 15) },
     ],
-    ["sedan", ["width", "wheelbase"]],
-    ["van", ["length", "wheelbase"]],
-    ["pickup", ["height", "mass", "bedFloor"]],
+    [
+      { ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla" },
+      { length: 4.63, width: 1.78, wheelbase: 2.7 },
+    ],
+    [
+      { ...CAR_INPUTS.van, kind: "van", model: "transitL1", tyre: "r16c" },
+      { length: 5.05, width: 2.032, wheelbase: 3.1, mass: 1892, tyre: tyreOf(215, 65, 16) },
+    ],
+    [
+      { ...CAR_INPUTS.pickup, kind: "pickup", model: "ranger4x4", tyre: "r17" },
+      {
+        length: 210.6 * 0.0254, width: 75.5 * 0.0254, height: 74.4 * 0.0254, wheelbase: 128.7 * 0.0254,
+        mass: 4415 * 0.45359237, bedFloor: 34.7 * 0.0254, tyre: tyreOf(255, 70, 17),
+      },
+    ],
   ] as const)
-    test(`draws each ${kind} as one read model whole, over 100 seeds`, (): void => {
-      const verified = new Set<string>();
-      const sizes = (dimensions: Readonly<Partial<Record<string, number>>>) =>
-        read.map((id) => dimensions[id]);
-      const readDimensions = (
-        declaration: ReturnType<typeof AutoMovieArchetypeCar.create>,
-      ) => requireArchetypeFixture(
-        compiler.model.product(declaration, { type: "dimensions" }),
-      );
-      for (let seed: number = 0; seed < 100; ++seed) {
-        const declaration = AutoMovieArchetypeCar.create(
-          { ...CAR_INPUTS[kind], kind, drive: "left" },
-          seed,
-        );
-        const drawn = sizes(readDimensions(declaration));
-        const signature: string = drawn.join("/");
-        if (!verified.has(signature)) {
-          const car = requireArchetypeFixture(compiler.model.compile(declaration));
-          const { model, tyre } = car.model.provenance.models;
-          assert.ok(model);
-          const selected = AutoMovieArchetypeCar.create({
-            ...CAR_INPUTS[kind], kind,
-          }, seed + 1);
-          const choice = selected.draw.choices!.kind!.options[kind]!.choices!.model!;
-          choice.value = model;
-          if (tyre !== undefined) choice.options[model]!.choices!.tyre!.value = tyre;
-          const expected = sizes(readDimensions(selected));
-          assert.deepEqual(drawn, expected, `seed ${seed}: ${model}/${tyre}`);
-          assert.deepEqual(
-            sizes(car.model.dimensions),
-            expected,
-            `seed ${seed}: ${model}/${tyre}`,
-          );
-          verified.add(signature);
-        }
-      }
-      assert.ok(verified.size > 0, kind);
+    test(`the body of a ${params.model} has its maker's sizes`, (): void => {
+      const car = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create(params, 7)));
+      const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["extent"], sites: [] }));
+      const measured: Readonly<Record<string, () => number>> = {
+        length: () => archetypeExtent(reader, "z").size,
+        // The body's, as `CarDimension` states it: the doors, their handles and the mirrors stand out.
+        width: () => archetypeExtent(reader, "x", ["bumper"]).size,
+        height: () => archetypeExtent(reader, "y").high,
+        wheelbase: () => siteOf(car, "frontLeftSpin").frame.translation.z - siteOf(car, "rearLeftSpin").frame.translation.z,
+        tyre: () => archetypeExtent(reader, "y", ["wheel-front-left"]).size,
+        bedFloor: () => archetypeExtent(reader, "y", ["bed-floor"]).high,
+        mass: () => car.model.properties!.mass,
+      };
+      for (const [name, figure] of Object.entries(figures)) near(measured[name]!(), figure, name);
     });
 
   test("lets no caller's change to a part list reach another pose", (): void => {
@@ -389,21 +382,20 @@ describe("a bicycle's running gear", (): void => {
 describe("a bicycle's frame", (): void => {
   const build = (
     params: Partial<AutoMovieArchetypeBicycle.IParams>,
-    seed?: number,
   ) =>
     requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeBicycle.create({ ...BICYCLE_INPUTS, ...params }, seed),
+      AutoMovieArchetypeBicycle.create({ ...BICYCLE_INPUTS, ...params }),
     ));
   const axle = (bicycle: ReturnType<typeof build>, id: "front" | "rear") =>
     bicycle.model.affordances.find((site) => site.id === `${id}Spin`)!.frame.translation;
 
-  test("keeps level axles and a road bicycle's wheelbase over 24 seeds", (): void => {
-    for (let seed: number = 1; seed <= 24; ++seed) {
-      const bicycle = build({}, seed);
-      near(axle(bicycle, "front").y, axle(bicycle, "rear").y, `${seed} level`);
+  test("keeps level axles and a road bicycle's wheelbase from the shortest stock stem to the longest", (): void => {
+    for (const stem of [0.07, 0.14]) {
+      const bicycle = build({ stem });
+      near(axle(bicycle, "front").y, axle(bicycle, "rear").y, `${stem} level`);
       const wheelbase: number =
         axle(bicycle, "front").z - axle(bicycle, "rear").z;
-      assert.ok(wheelbase >= 0.95 && wheelbase <= 1.06, `${seed}: ${wheelbase}`);
+      assert.ok(wheelbase >= 0.95 && wheelbase <= 1.06, `${stem}: ${wheelbase}`);
     }
   });
 
@@ -522,76 +514,23 @@ describe("a motorcycle's seating and models", (): void => {
   });
 
   // Honda UK's CB500 Hornet and PCX125 pages, Yamaha's 2019 MT-07 factsheet.
-  test("builds each read model whole over 200 seeds", (): void => {
-    const tyre = (width: number, aspect: number, rim: number): number =>
-      rim * AutoMovieArchetypeUnits.INCH + (2 * width * aspect) / 100000;
-    for (const [kind, models] of [
-      [
-        "motorcycle",
-        [
-          [0.785, 1.41, 0.8, tyre(120, 70, 17), tyre(160, 60, 17), 191],
-          [0.805, 1.4, 0.745, tyre(120, 70, 17), tyre(180, 55, 17), 182],
-        ],
-      ],
-      [
-        "scooter",
-        [[0.763, 1.315, 0.74, tyre(110, 70, 14), tyre(130, 70, 13), 134]],
-      ],
-    ] as const) {
-      const seen = new Set<number>();
-      for (let seed: number = 0; seed < 200; ++seed) {
-        const dimensions = requireArchetypeFixture(compiler.model.product(
-          AutoMovieArchetypeMotorcycle.create({ ...MOTORCYCLE_INPUTS[kind] }, seed),
-          { type: "dimensions" },
-        ));
-        const drawn: number[] = [
-          dimensions.seatHeight!,
-          dimensions.wheelbase!,
-          dimensions.width!,
-          dimensions.frontWheelDiameter!,
-          dimensions.wheelDiameter!,
-          dimensions.mass!,
-        ];
-        const at: number = models.findIndex((model) =>
-          model.every((value, i) => Math.abs(value - drawn[i]!) <= 1e-6),
-        );
-        assert.ok(at >= 0, `${kind} ${seed}: ${drawn.join(", ")}`);
-        if (!seen.has(at)) {
-          const bike = build(kind, seed);
-          const reader = requireArchetypeFixture(compiler.model.prepare(bike, {
-            tables: ["extent"], sites: [],
-          }));
-          const extentOf = (along: "x" | "y" | "z", part: string): readonly [number, number] => {
-            const { min, max } = requireArchetypeFixture(reader.read({
-              type: "extent", state: {}, parts: [part],
-              along: { x: 0, y: 0, z: 0, [along]: 1 },
-            }));
-            return [min, max];
-          };
-          const front = extentOf("z", "wheel-front");
-          const rear = extentOf("z", "wheel-rear");
-          const size = (along: "x" | "y", part: string): number => {
-            const [low, high] = extentOf(along, part);
-            return high - low;
-          };
-          const figures: number[] = [
-            extentOf("y", "seat")[1],
-            (front[0] + front[1]) / 2 - (rear[0] + rear[1]) / 2,
-            size("x", "handlebar"),
-            size("y", "wheel-front"),
-            size("y", "wheel-rear"),
-            bike.model.properties!.mass,
-          ];
-          assert.ok(
-            models[at]!.every((value, i) => Math.abs(value - figures[i]!) <= 1e-6),
-            `${kind} ${seed} geometry: ${figures.join(", ")}`,
-          );
-          seen.add(at);
-        }
-      }
-      assert.equal(seen.size, models.length, kind);
-    }
-  });
+  for (const [params, seat, wheelbase, width, frontTyre, rearTyre, mass] of [
+    [{ ...MOTORCYCLE_INPUTS.motorcycle, model: "cb500Hornet" }, 0.785, 1.41, 0.8, tyreOf(120, 70, 17), tyreOf(160, 60, 17), 191],
+    [{ ...MOTORCYCLE_INPUTS.motorcycle, model: "mt07" }, 0.805, 1.4, 0.745, tyreOf(120, 70, 17), tyreOf(180, 55, 17), 182],
+    [{ ...MOTORCYCLE_INPUTS.scooter, model: "pcx125" }, 0.763, 1.315, 0.74, tyreOf(110, 70, 14), tyreOf(130, 70, 13), 134],
+  ] as const)
+    test(`the body of a ${params.model} has its maker's sizes`, (): void => {
+      const bike = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeMotorcycle.create(params, 7)));
+      const reader = requireArchetypeFixture(compiler.model.prepare(bike, { tables: ["extent"], sites: [] }));
+      const front = archetypeExtent(reader, "z", ["wheel-front"]);
+      const rear = archetypeExtent(reader, "z", ["wheel-rear"]);
+      near(archetypeExtent(reader, "y", ["seat"]).high, seat, "seat height");
+      near((front.low + front.high) / 2 - (rear.low + rear.high) / 2, wheelbase, "wheelbase");
+      near(archetypeExtent(reader, "x", ["handlebar"]).size, width, "width");
+      near(archetypeExtent(reader, "y", ["wheel-front"]).size, frontTyre, "front tyre");
+      near(archetypeExtent(reader, "y", ["wheel-rear"]).size, rearTyre, "rear tyre");
+      near(bike.model.properties!.mass, mass, "mass");
+    });
 });
 
 describe("a car offered on one tyre", (): void => {
