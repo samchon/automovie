@@ -40,8 +40,8 @@ import { planDrawPicture } from "../internal/draw-session/planDrawPicture";
 import { prepareDrawInspectionMarks } from "../internal/draw-session/prepareDrawInspectionMarks";
 import { prepareDrawPicture } from "../internal/draw-session/prepareDrawPicture";
 import { preparePlacedScene as preparePlacedSceneInternal } from "../internal/draw-session/preparePlacedScene";
+import { preparePlayedTrails } from "../internal/draw-session/preparePlayedTrails";
 import { readMixedSources } from "../internal/draw-session/readMixedSources";
-import { samplePlayedTrails as samplePlayedTrailsInternal } from "../internal/draw-session/samplePlayedTrails";
 import { selectDrawSubject } from "../internal/draw-session/selectDrawSubject";
 import { readRequestEffects } from "../internal/inspection-identity/readRequestEffects";
 import { readStagedMarks } from "../internal/production-admission/readStagedMarks";
@@ -343,7 +343,29 @@ export namespace AutoMovieRenderDraw {
     seconds: number,
     current?: () => boolean,
   ): Promise<IAutoMovieInspectionTrail[]> {
-    return samplePlayedTrailsInternal(name, scene, request, seconds, current);
+    return prepareTrails(name, scene)(request, seconds, current);
+  }
+
+  /** Samples the trails of one subject around a drawn second, as `samplePlayedTrails` does. */
+  export interface ITrailSampler {
+    (
+      request: IAutoMovieInspectionRequest,
+      seconds: number,
+      current?: () => boolean,
+    ): Promise<IAutoMovieInspectionTrail[]>;
+  }
+
+  /**
+   * Prepare a subject's trails for several drawn seconds. The sampler keeps what
+   * it read inside the window, so the next drawn second places only itself and
+   * the samples that enter the window. Prepare it anew when the subject's motion
+   * changes in any other way than by its `production`.
+   */
+  export function prepareTrails(
+    name: string,
+    scene: IAutoMovieRenderDrawScene<never>,
+  ): ITrailSampler {
+    return preparePlayedTrails(name, scene);
   }
 
   /**

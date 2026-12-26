@@ -50,7 +50,7 @@ test("separates a hard cut, restores the present frame and shares one placement 
     request,
     2,
   );
-  expectSeeks(calls, [2, 1.5, 2, 2.5]);
+  expectSeeks(calls, [2, 1.5, 2.5]);
   assert.deepEqual(segments.map(({ path, stationary }) => [path, stationary]),
     [
       ["hero", true],
@@ -87,7 +87,7 @@ test("separates a hard cut, restores the present frame and shares one placement 
   );
   calls.length = 0;
   const handle = await draw.inspect(request, 2);
-  expectSeeks(calls, [2, 1.5, 2, 2.5, 2]);
+  expectSeeks(calls, [2, 1.5, 2.5, 2]);
   assert.equal(sensor.position.x, 4);
   assert.equal(handle.bounds(null)?.max.x, 5);
   draw.restore();
@@ -116,6 +116,35 @@ test("separates a hard cut, restores the present frame and shares one placement 
   await draw.inspect(empty, 2);
   expectSeeks(calls, [2]);
   draw.restore();
+});
+
+/*
+ * The window of 0.5 s at four ticks a second holds the ticks 1.75 to 2.5 about
+ * 2.0625 s and about 2.125 s, and 1.75 to 2.75 about 2.25 s. A picture of
+ * another shape projects every sample anew.
+ */
+test("places only itself and the entering ticks for the next drawn second", async (): Promise<void> => {
+  const { subject, calls } = createRecordedFilmSubject({
+    transition: null,
+    seekShot: true,
+    optics: false,
+  });
+  const request = InspectionScene.ask({ trail: ["hero"], reach: 0.5, ticks: 4 });
+  const sample = AutoMovieRenderDraw.prepareTrails("two shots", subject);
+  for (const [seconds, seeks] of [
+    [2.0625, [2.0625, 1.75, 2, 2.25, 2.5]],
+    [2.125, [2.125]],
+    [2.25, [2.25, 2.75]],
+  ] as const) {
+    calls.length = 0;
+    const kept = await sample(request, seconds);
+    expectSeeks(calls, seeks);
+    assert.deepEqual(kept, await AutoMovieRenderDraw.samplePlayedTrails("two shots", subject, request, seconds));
+  }
+  calls.length = 0;
+  subject.width *= 2;
+  await sample(request, 2.25);
+  expectSeeks(calls, [2.25, 1.75, 2, 2.5, 2.75]);
 });
 
 /** Every call is a seek, at the expected seconds within rounding. */
@@ -474,7 +503,7 @@ async function checkAuthoredBoundaries(): Promise<void> {
       calls
         .filter(({ name }) => name === "seek")
         .map(({ numbers }) => numbers[0]),
-      cut ? [2, 1.75, 2, 2.25] : [0.5, ...grid],
+      cut ? [2, 1.75, 2.25] : [0.5, 0, 0.25, 0.75, 1],
     );
     assert(
       trails.every(

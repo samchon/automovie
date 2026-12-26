@@ -5,6 +5,7 @@ import type {
   IAutoMovieMark,
 } from "@automovie/interface";
 import type {
+  AutoMovieRenderDraw,
   AutoMovieRenderInspection,
   AutoMovieRenderInspectionCamera,
   IAutoMovieRenderDrawScene,
@@ -123,6 +124,9 @@ export interface IInspectorLive {
 
   /** The canvas drawn on, in device pixels. */
   raster: IInspectorRaster | undefined;
+
+  /** Samples the subject's trails, keeping what neighbouring pictures share. */
+  readonly sampleTrails: AutoMovieRenderDraw.ITrailSampler;
 
   /** The trails of the standing picture with their request, once sampled. */
   traced: IInspectorTraced | undefined;

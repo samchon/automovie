@@ -21,10 +21,6 @@ test("tracks the outermost match of each pattern once", () => {
   const tracks: ITrack[] = selectTracks(scene, ["hero", "hero/hand", "door"]);
   assert.deepEqual(tracks.map((track: ITrack): string => track.path), ["hero", "hero/hand", "door"]);
   assert.equal(tracks[0]!.object, hero);
-  assert.deepEqual(
-    [tracks[0]!.active, tracks[0]!.parents, tracks[0]!.placed, tracks[0]!.previous, tracks[0]!.segments],
-    [undefined, [], undefined, undefined, []],
-  );
   // A pattern matching both the hero and its hand keeps only the hero.
   assert.deepEqual(selectTracks(scene, ["h*"]).map((track: ITrack): string => track.path), ["hero"]);
 });

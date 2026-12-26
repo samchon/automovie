@@ -360,6 +360,7 @@ export function mountInspectorScene(
         size: undefined,
         drawing: undefined,
         raster: undefined,
+        sampleTrails: AutoMovieRenderDraw.prepareTrails(props.name, instance),
         traced: undefined,
         dirty: true,
         seeking: false,
@@ -512,6 +513,13 @@ export function mountInspectorScene(
     const fine: boolean = coarse !== null;
     const cells: readonly IInspectorCell[] =
       coarse === null ? now.cells : [coarse];
+    const request: IAutoMovieCapturePlanRequest = wanted;
+    // The trails of a standing picture were sampled for it, and neither its checks nor its size change them.
+    const kept: IInspectorLive["traced"] =
+      fine || (snapshot === now.drawn && now.traced?.request === request)
+        ? now.traced
+        : undefined;
+    now.traced = kept;
     now.dirty = false;
     unfinished = false;
     now.drawn = snapshot;
@@ -520,10 +528,6 @@ export function mountInspectorScene(
       cell.refined = fine;
       cell.error = null;
     }
-    const request: IAutoMovieCapturePlanRequest = wanted;
-    // The trails of a standing picture were sampled for it.
-    const kept: IInspectorLive["traced"] = fine ? now.traced : undefined;
-    if (!fine) now.traced = undefined;
     // Trails are sampled once the rest of their request is on the canvas.
     const sampling: boolean =
       kept === undefined &&
@@ -615,9 +619,7 @@ export function mountInspectorScene(
     /** Sample the trails, or refuse them alone and give null. */
     async function sampleTrails(): Promise<IAutoMovieInspectionTrail[] | null> {
       try {
-        return await AutoMovieRenderDraw.samplePlayedTrails(
-          props.name,
-          now.instance,
+        return await now.sampleTrails(
           request.inspection,
           snapshot.seconds,
           current,
@@ -634,6 +636,7 @@ export function mountInspectorScene(
       if (
         sampling ||
         fine ||
+        kept !== undefined ||
         (request !== now.applied &&
           writeInspectorInspection(request) !==
             writeInspectorInspection(now.applied)) ||

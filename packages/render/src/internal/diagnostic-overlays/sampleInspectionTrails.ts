@@ -1,23 +1,22 @@
 import type { IAutoMovieInspectionTrail } from "@automovie/interface";
-import * as THREE from "three";
 
-import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
-import type { IInspectionTrailRead } from "./IInspectionTrailRead";
+import type { IInspectionTrailSegment } from "./IInspectionTrailSegment";
+import type { IKeptTrailMoments } from "./IKeptTrailMoments";
 import type { ISampleInspectionTrailsProps } from "./ISampleInspectionTrailsProps";
 import type { ITrack } from "./ITrack";
+import type { ITrailMoment } from "./ITrailMoment";
 import { TRAIL_STILL_DISTANCE } from "./TRAIL_STILL_DISTANCE";
-import { ancestors } from "./ancestors";
 import { collectTrailChannels } from "./collectTrailChannels";
-import { compatibleRemount } from "./compatibleRemount";
-import { sameAncestors } from "./sameAncestors";
+import { cutTrailSegments } from "./cutTrailSegments";
+import { readTrailMoment } from "./readTrailMoment";
 import { selectTracks } from "./selectTracks";
-import { stillPlacedAtPath } from "./stillPlacedAtPath";
 
 /**
  * Read the selected paths after each awaited placement. The seek may return
  * the actual playback occurrence. Occurrence, object and ancestor changes
  * and missing samples end the current segment. An explicit supported remount
- * can continue inside one uninterrupted occurrence.
+ * can continue inside one uninterrupted occurrence. A second whose moment is
+ * kept from an earlier sampling is not placed again.
  */
 export async function sampleInspectionTrails(
   props: ISampleInspectionTrailsProps,
@@ -27,103 +26,55 @@ export async function sampleInspectionTrails(
     throw new Error("Trail times must be one or more nonnegative seconds");
   const times: number[] = [...props.times].sort((a, b) => a - b);
   const tracks: ITrack[] = selectTracks(props.scene, props.patterns);
-  const at: THREE.Vector3 = new THREE.Vector3();
-  let scope: number | null = null;
-  let previousSecond: number | undefined;
-  for (const seconds of times) {
-    if (props.current?.() === false) return [];
-    const nextScope: number | null = await props.seek(seconds);
-    if (props.current?.() === false) return [];
-    props.scene.updateMatrixWorld(true);
-    const boundary: boolean =
-      scope !== nextScope ||
-      (previousSecond !== undefined &&
-        props.interrupted?.(previousSecond, seconds) === true);
-    let missing: Map<string, ITrack> | undefined;
-    for (const track of tracks) {
-      if (
-        track.object !== undefined &&
-        stillPlacedAtPath(props.scene, track.object, track.path)
-      )
-        continue;
-      track.object = undefined;
-      (missing ??= new Map()).set(track.path, track);
-    }
-    scope = nextScope;
-    previousSecond = seconds;
-    if (missing !== undefined)
-      props.scene.traverse((object: THREE.Object3D): void => {
-        if (missing.size === 0) return;
-        const path: string = readRenderInspectionPath({
-          root: props.scene,
-          object,
-        });
-        const track: ITrack | undefined = missing.get(path);
-        if (track === undefined) return;
-        track.object = object;
-        missing.delete(path);
-      });
-    for (const track of tracks) {
-      if (track.object === undefined) {
-        track.active = undefined;
-        track.previous = undefined;
-        track.placed = undefined;
-        continue;
-      }
-      at.setFromMatrixPosition(track.object.matrixWorld);
-      const reading: IInspectionTrailRead | undefined = props.inspect?.(
-        track.path,
-        track.object,
-        at,
-      );
-      const remounted: boolean =
-        track.placed !== track.object ||
-        !sameAncestors(track.object, track.parents);
-      if (
-        track.active !== undefined &&
-        (boundary ||
-          track.previous?.segment !== reading?.segment ||
-          track.previous?.supportFrame !== reading?.supportFrame ||
-          (remounted &&
-            (nextScope === null ||
-              !compatibleRemount(
-                track.active.positions,
-                at,
-                track.previous,
-                reading,
-              ))))
-      )
-        track.active = undefined;
-      if (track.active === undefined) {
-        track.active = { times: [], positions: [], reads: [] };
-        track.segments.push(track.active);
-      }
-      if (remounted) track.parents = ancestors(track.object);
-      track.placed = track.object;
-      track.previous = reading;
-      track.active.times.push(seconds);
-      track.active.positions.push(at.x, at.y, at.z);
-      if (reading !== undefined) track.active.reads.push(reading);
-    }
+  const paths: string = JSON.stringify(tracks.map(({ path }) => path));
+  const kept: IKeptTrailMoments = props.kept ?? { paths, moments: new Map() };
+  const moments: Map<number, ITrailMoment> = kept.moments;
+  if (kept.paths !== paths) {
+    kept.paths = paths;
+    moments.clear();
   }
-  return tracks.flatMap(({ path, segments }) =>
-    segments.map(({ times, positions, reads }): IAutoMovieInspectionTrail => {
-      const source: Pick<IAutoMovieInspectionTrail, "samples" | "channels"> = {
-        ...(reads.length === 0
-          ? {}
-          : { samples: reads.map(({ sample }) => sample) }),
-        channels: collectTrailChannels(reads.map(({ channels }) => channels)),
-      };
-      for (let k: number = 3; k < positions.length; k += 3)
-        if (
-          Math.hypot(
-            positions[k]! - positions[0]!,
-            positions[k + 1]! - positions[1]!,
-            positions[k + 2]! - positions[2]!,
-          ) > TRAIL_STILL_DISTANCE
-        )
-          return { path, times, positions, stationary: false, ...source };
-      return { path, times, positions, stationary: true, ...source };
-    }),
+  const wanted: ReadonlySet<number> = new Set(times);
+  for (const seconds of moments.keys())
+    if (!wanted.has(seconds)) moments.delete(seconds);
+  if (props.placed !== undefined)
+    moments.set(
+      props.placed.seconds,
+      readTrailMoment(props, tracks, props.placed.scope),
+    );
+  for (const seconds of wanted) {
+    if (props.current?.() === false) return [];
+    if (moments.has(seconds)) continue;
+    const scope: number | null = await props.seek(seconds);
+    if (props.current?.() === false) return [];
+    moments.set(seconds, readTrailMoment(props, tracks, scope));
+  }
+  const ordered: ITrailMoment[] = times.map((seconds) => moments.get(seconds)!);
+  const breaks: boolean[] = ordered.map(
+    ({ scope }, k): boolean =>
+      k > 0 &&
+      (scope !== ordered[k - 1]!.scope ||
+        props.interrupted?.(times[k - 1]!, times[k]!) === true),
+  );
+  return tracks.flatMap(({ path }) =>
+    cutTrailSegments(path, times, ordered, breaks).map(
+      ({ times, positions, reads }: IInspectionTrailSegment): IAutoMovieInspectionTrail => {
+        const source: Pick<IAutoMovieInspectionTrail, "samples" | "channels"> = {
+          ...(reads.length === 0
+            ? {}
+            : { samples: reads.map(({ sample }) => sample) }),
+          channels: collectTrailChannels(reads.map(({ channels }) => channels)),
+        };
+        for (let k: number = 3; k < positions.length; k += 3)
+          if (
+            Math.hypot(
+              positions[k]! - positions[0]!,
+              positions[k + 1]! - positions[1]!,
+              positions[k + 2]! - positions[2]!,
+            ) > TRAIL_STILL_DISTANCE
+          )
+            return { path, times, positions, stationary: false, ...source };
+        return { path, times, positions, stationary: true, ...source };
+      },
+    ),
   );
 }

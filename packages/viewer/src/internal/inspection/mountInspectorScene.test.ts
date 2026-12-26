@@ -831,7 +831,7 @@ describe("scene mount motion trails", () => {
     let hold: Promise<void> | undefined;
     subject.seek = async (seconds: number): Promise<void> => {
       await seek(seconds);
-      if (seconds === 1.5) await hold;
+      if (seconds === 1) await hold;
     };
     let release: () => void = (): void => {};
     const held: Promise<void> = new Promise<void>((resolve: () => void): void => {
@@ -901,14 +901,14 @@ describe("scene mount motion trails", () => {
       assert.deepEqual(legend, []);
       frame!(16);
       await settle();
-      assert.ok(nrows(positions(), [[2], [1.5], [2], [2.5], [2]], ulps(4, 4)), "sampled origins");
+      assert.ok(nrows(positions(), [[2], [1.5], [2.5], [2]], ulps(4, 4)), "sampled origins");
       assert.equal(playhead.getSnapshot().seconds, 2);
       assert.equal(paints, 2);
       assert.deepEqual(legend.map(({ label, count }) => [label, count]), [
         ["trail", 2],
         ["trail at the drawn second", 1],
       ]);
-      assert.ok(nrows([reads], [[1.5, 2, 2.5]], ulps(4, 4)), "source reads");
+      assert.ok(nrows([reads], [[2, 1.5, 2.5]], ulps(4, 4)), "source reads");
       assert.equal(reports.length, 1);
       assert.equal(reports[0]!.seconds, 2);
       assert.equal(reports[0]!.paints, 2);
@@ -950,7 +950,8 @@ describe("scene mount motion trails", () => {
       mounted.apply(readInspectorAddress("at=2&trail=hero&reach=1&ticks=2&marks=trail,trail/now"));
       frame!(100);
       await settle();
-      assert.ok(nrows(positions(), [[2], [1], [1.5]], ulps(4, 4)), "late origins");
+      // The wider window keeps 1.5, 2 and 2.5 and starts with its own first second.
+      assert.ok(nrows(positions(), [[2], [1]], ulps(4, 4)), "late origins");
       mounted.apply(readInspectorAddress("at=3"));
       release();
       await settle();
@@ -970,7 +971,7 @@ describe("scene mount motion trails", () => {
       assert.equal(paints, 4);
       assert.ok(nrows(positions(), [[3.25]], ulps(4, 4)), "played origin");
       assert.deepEqual(reports.slice(1), [{ trails: [], seconds: 2, paints: 2 }]);
-      assert.ok(nrows([reads], [[1.5, 2, 2.5, 1]], ulps(4, 4)), "all source reads");
+      assert.ok(nrows([reads], [[2, 1.5, 2.5, 2]], ulps(4, 4)), "all source reads");
       assert.deepEqual(errors, []);
     } finally {
       release();

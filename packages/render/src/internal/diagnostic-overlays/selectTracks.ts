@@ -36,16 +36,7 @@ export function selectTracks(
         )
       )
         continue;
-      if (!selected.has(path))
-        selected.set(path, {
-          path,
-          object,
-          active: undefined,
-          parents: [],
-          placed: undefined,
-          previous: undefined,
-          segments: [],
-        });
+      if (!selected.has(path)) selected.set(path, { path, object });
     }
     if (!matches)
       setDrawFault(scene, {

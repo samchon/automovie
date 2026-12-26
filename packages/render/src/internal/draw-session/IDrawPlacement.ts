@@ -4,6 +4,7 @@ import type { IAutoMovieRenderSectionRenderer } from "../../scene/inspection/IAu
 import type { IDrawFraming } from "./IDrawFraming";
 import type { IDrawMarkSelection } from "./IDrawMarkSelection";
 import type { IDrawSettledPlacement } from "./IDrawSettledPlacement";
+import type { preparePlayedTrails } from "./preparePlayedTrails";
 
 /**
  * The draw page's placement of its subject: the current inspection and the framing
@@ -28,6 +29,9 @@ export interface IDrawPlacement {
 
   /** Framing boxes by view text, one per selection and span of seconds. */
   readonly framings: Map<string, IDrawFraming[]>;
+
+  /** Samples the subject's trails for every pass and second of this placement. */
+  readonly trails: ReturnType<typeof preparePlayedTrails>;
 
   /** One bound selector, never the marks of a previous placement. */
   markSelection?: IDrawMarkSelection;

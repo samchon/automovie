@@ -112,8 +112,8 @@ export interface IAutoMovieInspectionRequest {
   reach: number;
 
   /**
-   * Trail samples per second, positive: one tick per sample, on a grid through
-   * the drawn second.
+   * Trail samples per second, positive: one sample on each whole tick of the
+   * subject's clock, and one at the drawn second.
    *
    * @exclusiveMinimum 0
    */
