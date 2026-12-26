@@ -7,5 +7,6 @@ export function netOpening({ pitch, twine }: {
   readonly pitch: number;
   readonly twine: number;
 }): number {
-  return (1 - twine / pitch) ** 2;
+  const open: number = 1 - twine / pitch;
+  return open * open;
 }

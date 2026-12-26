@@ -13,9 +13,6 @@ import { drawAppliance } from "./drawAppliance";
 /** The flat sides of the drum; one lies underneath and carries a bundle. */
 const SIDES: number = 8;
 
-/** A regular polygon's corner, from its axis, over the way square to a side. */
-const CORNER: number = 1 / Math.cos(Math.PI / SIDES);
-
 /**
  * A front-loading washing machine with a hinged round door, a hollow drum that
  * turns in its tub and a worktop.
@@ -66,13 +63,13 @@ export function createWashingMachineArchetype(
     left: { operator: "-", left: depth, right: door + lip },
     right: well,
   } as const;
-  const inside = { operator: "*", left: CORNER, right: drumFlat } as const;
-  const shell = {
-    operator: "*",
-    left: CORNER,
-    right: { operator: "+", left: drumFlat, right: sheet },
+  const shell = { operator: "+", left: drumFlat, right: sheet } as const;
+  // The tub clears the corners between the drum's sides.
+  const tub = {
+    operator: "+",
+    left: { operator: "/", left: shell, right: { function: "cos", of: 180 / SIDES } },
+    right: gap,
   } as const;
-  const tub = { operator: "+", left: shell, right: gap } as const;
   const hole = {
     operator: "-",
     left: { operator: "-", left: half("height", 1), right: radius },
@@ -112,14 +109,15 @@ export function createWashingMachineArchetype(
   ];
   // A flat lies underneath at rest, which carries a folded bundle.
   const octagon = (
-    corner: typeof inside | typeof shell,
+    flat: typeof drumFlat | typeof shell,
   ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, ApplianceDimension>[] => [
     {
       center: { x: 0, y: 0 },
-      radii: { x: corner, y: corner },
+      radii: { x: flat, y: flat },
       from: 180 / SIDES,
       to: 360 + 180 / SIDES,
       segments: SIDES,
+      touch: "face",
     },
   ];
   const rear = half("depth", -1);
@@ -160,7 +158,7 @@ export function createWashingMachineArchetype(
         shape: {
           type: "extrusion",
           outer: octagon(shell),
-          holes: [octagon(inside)],
+          holes: [octagon(drumFlat)],
           depth: drumDepth,
         },
         color: colors.metal,

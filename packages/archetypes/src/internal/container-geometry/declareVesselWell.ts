@@ -129,10 +129,12 @@ export function declareVesselWell(
         },
         materialPart: "wall",
         width: wall,
-        depth: scaled(
-          2 * Math.sin((turn * Math.PI) / 360) * (foot + (1 - foot) * (1 - cut)),
-          radius,
-        ),
+        // The chord across the notch.
+        depth: {
+          operator: "*",
+          left: { function: "sin", of: turn / 2 },
+          right: scaled(2 * (foot + (1 - foot) * (1 - cut)), radius),
+        },
       }),
     ),
   };
