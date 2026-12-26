@@ -63,7 +63,7 @@ describe("Additions on frames over a finished movement", (): void => {
       parts: [{
         interval, keys, ramp: RAMP,
         part: { statements: new Int32Array(), unknowns, after: new Int32Array() },
-        costs: new Float64Array(LINKS + (fixed ? 0 : 6)).fill(1),
+        costs: new Float64Array(unknowns.reduce((sum, { root, coordinates }) => sum + (root ? 6 : 0) + coordinates.length, 0)).fill(1),
         moved: () => [{
           statement: numbers.get("sways")!, target: 0, shift: true, turn: false,
           at: { position: { ...position, y: position.y + LIFT }, rotation }, velocity: { linear: nothing, angular: nothing },
@@ -224,8 +224,12 @@ describe("Additions on frames over a finished movement", (): void => {
     }
   });
 
-  test("a body that nothing can move for the addition gets no curves", (): void => {
+  test("a body that nothing can move for the addition gets no curves, and the whole lift is told as missing", (): void => {
     const stated = build(true);
-    assert.deepEqual(raise({ ...stated, unknowns: [] }, []), { success: true, value: [] });
+    const raised = raise({ ...stated, unknowns: [] }, []);
+    assert.ok(raised.success);
+    assert.deepEqual(raised.value, []);
+    assert.deepEqual((raised.warnings ?? []).map(({ segments, kind }) => [segments, kind]), [[["statements", stated.numbers.get("sways")], "conflict"]]);
+    near(raised.warnings![0]!.value as number, LIFT, stated.staging.staging.tolerance.distance, "missing lift");
   });
 });

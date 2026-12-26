@@ -7,6 +7,7 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
@@ -57,6 +58,63 @@ const ARM_RIG: IAutoMovieRig = {
 };
 
 describe("Open unknowns and held links for frame additions", (): void => {
+  test.each([
+    { given: "base", part: undefined, moves: true },
+    { given: "base", part: "palm", moves: false },
+    { given: "path", part: undefined, moves: false },
+    { given: "path", part: "palm", moves: false },
+  ] as const)("a root placed by a $given moves for an addition over $part: $moves", ({ given, part, moves }): void => {
+    const during = spanOf(atMoment("begin"), atMoment("end"));
+    const ahead = { x: 0, y: 0, z: 1 };
+    withTimed({
+      ...TRIAL_SETTING,
+      id: "layered",
+      end: atMoment("end"),
+      bodies: [placeBody("arm", ARM_RIG)],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("end", 2),
+        given === "base"
+          ? baseOf("travels", "arm", during, [], {
+              root: {
+                in: TRIAL_WORLD,
+                keys: [
+                  { at: atMoment("begin"), place: TRIAL_ORIGIN },
+                  { at: atMoment("end"), place: { ...TRIAL_ORIGIN, position: ahead } },
+                ],
+              },
+            })
+          : {
+              type: "path",
+              id: "travels",
+              during,
+              pace: { type: "eased" },
+              course: {
+                type: "points",
+                frame: onBody("arm"),
+                in: TRIAL_WORLD,
+                attitude: { type: "keyed", keys: [{ at: atMoment("begin"), rotation: TRIAL_ORIGIN.rotation }] },
+                points: [{ place: TRIAL_ORIGIN.position }, { place: ahead }],
+              },
+            },
+        {
+          type: "addition",
+          id: "sinks",
+          during,
+          ramp: 0,
+          law: { type: "wave", period: 2, sines: [{ amplitude: 0.03, phase: 0 }] },
+          on: [{ type: "frame", frame: onBody("arm", part), in: TRIAL_WORLD, move: { x: 0, y: 1, z: 0 } }],
+        },
+      ],
+    }, (timed) => {
+      const addition: number = timed.staging.statements.findIndex(({ statement }) => statement.type === "addition");
+      const { part: { unknowns } } = openForRaise(timed, [], [addition], new Set([0]), { start: 0, end: 2 });
+      assert.equal(unknowns.some(({ root }) => root), moves);
+      // The hand still follows with the joint that leads to it.
+      if (part === "palm") assert.deepEqual(unknowns.map(({ coordinates }) => [...coordinates]), [[1]]);
+    });
+  });
+
   test("a tied link directly targeted by a frame addition is not locked in held, while other tied links remain held", (): void => {
     const staging = {
       ...TRIAL_SETTING,

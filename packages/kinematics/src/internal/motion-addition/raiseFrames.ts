@@ -44,7 +44,6 @@ export function raiseFrames(
   const raised: IAutoMovieResolvedPieces[] = [];
   for (const one of props.parts) {
     const { unknowns } = one.part;
-    if (unknowns.length === 0) continue;
     const held: AutoMovieKinematicsMotionAddition.IRaising["held"] = props.held.filter(
       ({ body }) => unknowns.some((other) => other.body === body),
     );
@@ -98,7 +97,8 @@ export function raiseFrames(
         if (right !== null || left !== null)
           knots.push({ second, before: right === null ? null : left, after: (right ?? left)! });
       }
-      if (knots.length === 0) continue;
+      // Where nothing may move, the poses only tell how much of the addition is missing.
+      if (knots.length === 0 || unknowns.length === 0) continue;
       raised.push(
         ...takeStaged(
           AutoMovieKinematicsPoseJoining.join({
