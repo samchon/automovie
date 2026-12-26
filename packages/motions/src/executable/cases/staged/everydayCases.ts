@@ -243,7 +243,7 @@ function laughs(): IStagedCase {
     does: () => [
       propAct.takes({
         id: "picks", from: BEGIN, thing: "load", grip: barGrip.join("right", { on: onPart("load", "rightGrip"), radius: 0.018 }), lies: tableAt.spot(), clear: 0.08, arrives: 0.4, loads: 0.2,
-        closes: { side: "right", ...propAct.WHOLE_HAND }, carry: comesTo(load, worldAt({ ...place, y: 0.95 }), 0.55), stays: null,
+        closes: { side: "right", radius: 0.018, ...propAct.WHOLE_HAND }, carry: comesTo(load, worldAt({ ...place, y: 0.95 }), 0.55), stays: null,
       }),
       playRows("laughs", 1.5, [...pulsed({ "chest.flexion": 0, ...shoulders({}) }, [{ "chest.flexion": 8, ...shoulders({ up: 8 }) }], { count: 4, seconds: 0.3 })]), playRows.once("grins", 1.3, FACES.grin, [0.3, 1, 0.4]),
       seen.bent("chest", "laughs/key1", 6, 10),

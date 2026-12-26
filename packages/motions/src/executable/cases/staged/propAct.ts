@@ -47,7 +47,7 @@ export namespace propAct {
     readonly loads?: number;
 
     /** The hand and the digits that close. The first three digits of the right hand when absent. */
-    readonly closes?: Pick<graspOf.IHand, "side" | "digits" | "open">;
+    readonly closes?: Pick<graspOf.IHand, "side" | "digits" | "open" | "radius">;
 
     /** Until when it is held. `null`, to the end. */
     readonly holds?: AutoMovieMotionWhen | null;

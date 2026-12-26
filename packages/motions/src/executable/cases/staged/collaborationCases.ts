@@ -76,7 +76,7 @@ function passedAlong(): IStagedCase {
   const [first, last] = [-0.2, -1.25];
   const near = 0.4;
   const takes = (person: string, side: AutoMovieBodySide, handle: string): { readonly grip: IAutoMovieMotionJoin; readonly closes: AutoMovieMotionClosing.IGrasp } => {
-    return { grip: propAct.worked(barGrip.join(side, { on: onPart("pail", handle), radius: HANDLE, person, hold: "firm" })), closes: graspOf({ person, side, on: "pail" }) };
+    return { grip: propAct.worked(barGrip.join(side, { on: onPart("pail", handle), radius: HANDLE, person, hold: "firm" })), closes: graspOf({ person, side, on: "pail", radius: HANDLE }) };
   };
   const offered = (x: number, degrees: number) => comesTo(onPart("pail"), shifted(worldAt({ x, y: 1, z: 0.42 }), undefined, turnedBy("y", degrees)), 0.9);
   const stand = (id: string, x: number) => tableAt({ x, y: STAND, z: near }, { id, x: 0.2, z: 0.2, kind: "counter" });

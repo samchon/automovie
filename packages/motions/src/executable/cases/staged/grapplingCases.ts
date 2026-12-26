@@ -186,7 +186,7 @@ function disarmed(taken: boolean): IStagedCase {
       }),
       // The new hand comes to what sticks out of the old one.
       ...(taken ? [AutoMovieMotionHandling.takeFromCarrier({
-        id: "takes", location: here(), from: at("struggles/leaves"), grip: barGrip.join("right", { on: onPart("knife", "grip"), radius: GRIP, x: -0.05 }), closes: graspOf({ on: "knife" }), arrives: 0.35, loads: 0.15, holds: null, stance: UNSTATED,
+        id: "takes", location: here(), from: at("struggles/leaves"), grip: barGrip.join("right", { on: onPart("knife", "grip"), radius: GRIP, x: -0.05 }), closes: graspOf({ on: "knife", radius: GRIP }), arrives: 0.35, loads: 0.15, holds: null, stance: UNSTATED,
       })] : []),
       seen.apart(onPart("knife", "grip"), onPart(taken ? "a" : "b", "rightPalm"), "disarms/end", { most: 0.09 }),
     ],

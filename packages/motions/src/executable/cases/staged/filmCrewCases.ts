@@ -123,7 +123,7 @@ function boomed(): IStagedCase {
   const lies: IAutoMovieVector3 = { x: 0.15, y: 0.9, z: 0.45 };
   const middle: IAutoMovieVector3 = { x: 0, y: 2, z: 0.24 };
   const boom = onPart("boom");
-  const grip = (side: AutoMovieBodySide) => ({ grip: has(side), closes: graspOf({ side, on: "boom" }) });
+  const grip = (side: AutoMovieBodySide) => ({ grip: has(side), closes: graspOf({ side, on: "boom", radius: POLE }) });
   return companyCase("film-crew-boom-stand", {
     seconds: 7.6, tables: [tableAt(lies, { x: 0.6, z: 0.12, kind: "counter" })], things: () => [pole(lies)],
     does: () => [

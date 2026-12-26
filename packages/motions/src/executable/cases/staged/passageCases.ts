@@ -77,7 +77,7 @@ function stays(lasts: Parameters<typeof inHand.holds>[2]): IAutoMovieStagingGrou
 /** The hand closes on the grip, whose thumb end looks up. */
 function takes(loads: number, holds: Parameters<typeof AutoMovieMotionHandling.takeFromCarrier>[0]["holds"]): IAutoMovieStagingGroup {
   return AutoMovieMotionHandling.takeFromCarrier({
-    id: "takes", location: here(), from: BEGIN, grip: barGrip.join("right", { on: onPart("knife", "grip"), radius: GRIP, turn: 180, hold: "firm" }), arrives: 0.4, loads, holds, closes: graspOf({ on: "knife" }), stance: UNSTATED,
+    id: "takes", location: here(), from: BEGIN, grip: barGrip.join("right", { on: onPart("knife", "grip"), radius: GRIP, turn: 180, hold: "firm" }), arrives: 0.4, loads, holds, closes: graspOf({ on: "knife", radius: GRIP }), stance: UNSTATED,
   });
 }
 

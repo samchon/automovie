@@ -117,11 +117,11 @@ function hoisted(): IStagedCase {
     does: () => [
       standsUntil("a", at("steps in/begin")), jointKept("bin", "doorHinge", BIN.doorTravel), jointKept("suitcase", "telescope", 0),
       AutoMovieMotionGrappling.hold({
-        id: "holds too", location: here(), from: BEGIN, holds: [{ grip: take("left"), closes: graspOf({ side: "left", on: "suitcase" }) }], arrives: at("lifts/contact"), loads: at("lifts/lifts"), lasts: at("sets in/leaves"), stance: UNSTATED, returns: [goesHome({ side: "left", arrives: 0.8 })],
+        id: "holds too", location: here(), from: BEGIN, holds: [{ grip: take("left"), closes: graspOf({ side: "left", on: "suitcase", radius: BAR }) }], arrives: at("lifts/contact"), loads: at("lifts/lifts"), lasts: at("sets in/leaves"), stance: UNSTATED, returns: [goesHome({ side: "left", arrives: 0.8 })],
       }),
       AutoMovieMotionHandling.pickUp({
         id: "lifts", location: here(), from: BEGIN, support: { a: worldAt({ x: 0, y: 0, z: 0.42 }), b: facing(onPart("suitcase")), clear: 0.04 },
-        grip: take("right"), closes: graspOf({ side: "right", on: "suitcase" }),
+        grip: take("right"), closes: graspOf({ side: "right", on: "suitcase", radius: BAR }),
         arrives: 0.9, loads: 0.2, holds: at("sets in/leaves"), carry: comesTo(onPart("suitcase"), lying({ x: 0.275, y: 1.2, z: 0.45 }), 1), stays: 0,
         // The hips go down for it.
         stance: { ...UNSTATED, root: { frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: limbs.legs({ y: -0.269 }), spread: { distance: 0.06, angle: 40 } } },

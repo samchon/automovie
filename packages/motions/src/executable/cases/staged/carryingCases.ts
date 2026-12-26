@@ -196,7 +196,7 @@ function hangs(walks: boolean): IStagedCase {
       standsUntil("a", at("hangs/begin")),
       ...sides.map((side) => AutoMovieMotionHandling.pickUp({
         id: `takes ${side}`, location: here(), from: BEGIN, support: { a: tableAt.spot({}, 90, `${side} stand`), b: facing(onPart(`${side} bell`)), clear: 0.04 },
-        grip: barGrip.join(side, { on: onPart(`${side} bell`, "grip"), radius: 0.0175, turn: side === "right" ? 180 : 0 }), closes: graspOf({ side, on: `${side} bell` }),
+        grip: barGrip.join(side, { on: onPart(`${side} bell`, "grip"), radius: 0.0175, turn: side === "right" ? 180 : 0 }), closes: graspOf({ side, on: `${side} bell`, radius: 0.0175 }),
         arrives: 0.6, loads: 0.3, holds: null, stays: 0, stance: UNSTATED, carry: { end: onPart(`${side} bell`), target: worldAt({ ...place(side), y: 0.5 }), arrives: 0.4, stance: UNSTATED },
       })),
       AutoMovieMotionCarrying.carryHang({

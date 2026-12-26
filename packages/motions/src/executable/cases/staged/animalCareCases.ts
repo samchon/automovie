@@ -133,7 +133,7 @@ function scoopsAndServes(): IStagedCase {
       propAct.takes({
         id: "takes scoop", from: BEGIN, thing: "scoop", lies: bowlAt(lies), arrives: 0.7, holds: at("puts scoop/leaves"), stays: null,
         grip: barGrip.join("right", { on: shifted(onPart("scoop"), { y: cupDepth - handleThickness / 2, z: cupDiameter / 2 + handleLength / 2 }, turnedBy("y", 90)), radius: handleThickness / 2, hold: "firm" }),
-        closes: propAct.WHOLE_HAND,
+        closes: { ...propAct.WHOLE_HAND, radius: handleThickness / 2 },
       }),
       propAct.passes("scoops", at("takes scoop/lifts"), strokes),
       // The scoop comes up out of the food with its cup full.

@@ -249,7 +249,7 @@ function moved(name: string, seconds: number, moves: (from: IAutoMovieInstantRef
     does: () => [
       propAct.takes({
         id: "takes", from: BEGIN, thing: "pan", grip: barGrip.join("right", { on: onPart("pan", "grip"), radius: HANDLE, hold: "firm" }), lies: workBench.spot(HOB.x, HOB.z, 180), arrives: 0.8, holds: at("puts/leaves"),
-        closes: propAct.WHOLE_HAND,
+        closes: { ...propAct.WHOLE_HAND, radius: HANDLE },
       }),
       ...moves(at("takes/end")), propAct.puts({ id: "puts", from: at(last), thing: "pan", on: workBench.spot(HOB.x, HOB.z, 180), arrives: 0.6 }), seen.moved(onPart("pan"), "takes/contact", "puts/leaves", { most: 0.004 }),
     ],
