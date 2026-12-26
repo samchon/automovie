@@ -32,7 +32,7 @@ export function bentByShare<D extends string>(bent: {
     ...(start === undefined ? {} : { start, length }),
     about,
     sag,
-    longest: { operator: "*", left: 1 / 2 ** HALVINGS, right: length },
+    longest: { operator: "*", left: 1 / (1 << HALVINGS), right: length },
     halvings: HALVINGS,
     held,
     by: { coordinate: { of: name }, full: 1 },

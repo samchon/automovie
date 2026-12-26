@@ -1,9 +1,7 @@
 import {
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
-import type { IAutoMovieResolvedBone, IAutoMovieTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -11,15 +9,9 @@ import { EQUID_INPUTS } from "../../executable/cases/internal/EQUID_INPUTS";
 import { AutoMovieArchetypeQuadrupedBody as Body } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeEquid as Equid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import { measureArchetypeJoin } from "../test/archetypes/measureArchetypeJoin";
+import { posedSkin } from "../test/archetypes/posedSkin";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
-
-/** A coat binds to independently placed bars in model space. */
-function frame(bone: string, transform: IAutoMovieTransform): IAutoMovieResolvedBone {
-  const { scale, translation, rotation } = transform;
-  assert.deepEqual(scale, { x: 1, y: 1, z: 1 });
-  return { bone, localRotation: rotation, worldPosition: translation, worldRotation: rotation };
-}
 
 for (const detail of ["low", "high"] as const)
   for (const size of ["horse", "pony"] as const) {
@@ -28,13 +20,8 @@ for (const detail of ["low", "high"] as const)
         ...EQUID_INPUTS[size], detail,
       }, 17), { tables: ["pose", "gap"] });
       const coat = model.parts.find(({ id }) => id === "skin");
-      assert.ok(coat?.geometry.type === "mesh");
-      const mesh = coat.geometry.mesh;
-      assert.ok(mesh.skin?.binds && mesh.indices);
-      const { binds, ...skin } = mesh.skin;
-      const deform = AutoMovieGeometrySkinning.prepareSkinMesh(
-        { ...mesh, skin }, skin.joints.map((id, i) => frame(id, binds[i]!)),
-      );
+      assert.ok(coat);
+      const drape = posedSkin(coat);
       const legs = Body.LIMBS.map((limb) => {
         const [, , cannon, pastern] = Body.BONES[limb];
         const joint = reader.joints.find(({ id }) => id === pastern);
@@ -50,10 +37,8 @@ for (const detail of ["low", "high"] as const)
         ]));
         const pose = requireArchetypeFixture(reader.read({ type: "pose", state }));
         const parts = new Map(pose.parts.map((part) => [part.id, part]));
-        const drawn = deform(skin.joints.map((id) => frame(id, parts.get(id)!.transform!)));
-        const nearest = AutoMovieGeometryMeshInspectionOperations.prepareNearestSurfacePoint(
-          drawn, mesh.indices,
-        );
+        const { positions, indices } = drape(pose.parts);
+        const nearest = AutoMovieGeometryMeshInspectionOperations.prepareNearestSurfacePoint(positions, indices!);
         for (const { pastern, cannon } of legs) {
           const gap = requireArchetypeFixture(reader.read({
             type: "gap", state, from: [cannon], to: [pastern],

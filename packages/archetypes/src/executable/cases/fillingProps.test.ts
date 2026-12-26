@@ -78,7 +78,7 @@ describe("what vessels hold", () => {
       });
     const part = pail({ mass: 12, depth: 0.17 });
     near(full(part), 0.17 / 0.359);
-    near(dense(part)! * Math.PI * 0.1495 ** 2 * 0.17, 12);
+    near(dense(part)! * Math.PI * 0.1495 * 0.1495 * 0.17, 12);
     near(full(pail({ mass: 25 })), 1);
   });
 
@@ -190,11 +190,13 @@ test("the holes of a shower head stand on one ring under it and let the water st
   const holes = Array.from({ length: 6 }, (_, hole) => place(`water-${hole}`));
   for (const [i, { translation, rotation }] of holes.entries()) {
     const next = holes[(i + 1) % 6]!.translation;
+    const apart = ({ x, z }: typeof translation): number =>
+      Math.sqrt((translation.x - x) * (translation.x - x) + (translation.z - z) * (translation.z - z));
     near(translation.y, shower.threshold + shower.sprayHeight);
     // Six even places on a circle lie as far from each other as from its middle.
-    near(Math.hypot(translation.x - head.x, translation.z - head.z), ring * shower.headRadius);
-    near(Math.hypot(translation.x - next.x, translation.z - next.z), ring * shower.headRadius);
-    near(1 - 2 * (rotation.x ** 2 + rotation.z ** 2), -1);
+    near(apart(head), ring * shower.headRadius);
+    near(apart(next), ring * shower.headRadius);
+    near(1 - 2 * (rotation.x * rotation.x + rotation.z * rotation.z), -1);
   }
 });
 
