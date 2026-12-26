@@ -11,6 +11,7 @@ import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import { readPose } from "../frame-moving/readPose";
 import { relationsRead } from "../frame-moving/relationsRead";
 import { relativeTo } from "../frame-moving/relativeTo";
+import { bodiesRead } from "../frame-owners/bodiesRead";
 import type { ITimed } from "../leg-solving/ITimed";
 import { EASED_PRODUCT } from "./EASED_PRODUCT";
 import type { IPosedTarget } from "./IPosedTarget";
@@ -33,15 +34,6 @@ export function productAtEnd(
   begin: number,
 ): IAutoMovieStagingResult<number> {
   const { passes, staging, schedule } = timed;
-  const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-    passes,
-    staging,
-    pieces,
-    bodies: staging.bodies.keys(),
-    second: begin,
-    side: "right",
-  });
-  if (!before.success) return before;
   let product: number = 0;
   for (const number of statements) {
     const speed: number = speedAsked(timed, number, second) ?? 0;
@@ -51,17 +43,10 @@ export function productAtEnd(
     const pair = statement.type === "path"
       ? [frames[1]!, frames[0]!]
       : [frames[0]!, frames[1]!];
-    const poseAt: Parameters<typeof keptFrames>[4] = (at, side) =>
-      at === second
-        ? { success: true, value: knot.pose }
-        : readPose({
-            passes,
-            staging,
-            pieces,
-            bodies: staging.bodies.keys(),
-            second: at,
-            side,
-          });
+    const bodies: readonly number[] = pair.flatMap((frame) => bodiesRead(staging, frame));
+    const read: Parameters<typeof keptFrames>[4] = (at, side) =>
+      readPose({ passes, staging, pieces, bodies, second: at, side });
+    const poseAt: typeof read = (at, side) => (at === second ? { success: true, value: knot.pose } : read(at, side));
     const kept: ReturnType<typeof keptFrames> = keptFrames(
       timed,
       pair,
@@ -96,6 +81,8 @@ export function productAtEnd(
         value: relativeTo(placed.value[0]!.at, placed.value[1]!.at).position,
       };
     };
+    const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(begin, "right");
+    if (!before.success) return before;
     // The first entry of a frame counts. One that nobody reads at the begin stands there as at the end.
     const from: IAutoMovieStagingResult<IAutoMovieVector3> = placeIn(
       before.value,
