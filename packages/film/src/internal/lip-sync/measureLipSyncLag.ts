@@ -31,10 +31,10 @@ export function measureLipSyncLag(
     length - 1,
     lipSyncWindowFrames(props.fps, props.windowSeconds),
   );
-  const channel: Float64Array | null = standardizeSeries(props.channel);
+  const gaps: Uint8Array = new Uint8Array(length);
+  const channel: Float64Array | null = standardizeSeries(props.channel, gaps);
   const level: Float64Array | null = standardizeSeries(props.level);
-  let unread: number = 0;
-  for (let t: number = 0; t < length; ++t) if (props.channel[t] === null) ++unread;
+  const unread: number = gaps.reduce((sum, gap) => sum + gap, 0);
   if (channel === null || level === null)
     return {
       lagFrames: 0,
@@ -60,7 +60,7 @@ export function measureLipSyncLag(
         t < Math.min(length, length - lag);
         ++t
       ) {
-        if (Number.isNaN(channel[t]!)) continue;
+        if (gaps[t]) continue;
         sum += channel[t]! * level[t + lag]!;
         ++count;
       }

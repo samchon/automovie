@@ -164,11 +164,26 @@ export function masterProductionSound(
     analysis,
     loudness: { ...loudness, master: { mixLufs, gainDb, limiterGainDb } },
   };
+  if (mixLufs === null)
+    return {
+      success: true,
+      value,
+      warnings: [{
+        ...productionSoundFinding(
+          "range",
+          "$input.rendered.loudness.intent.integratedLufs",
+          null,
+          `${loudness.intent.integratedLufs} LUFS within ${loudness.intent.toleranceLu} LU.`,
+          "No sound cleared the absolute loudness gate. The master retains the mix at its original gain.",
+          "Keep the silence if intended, or add sustained sound above the gate.",
+        ),
+        severity: "warning",
+      }],
+    };
   if (
-    mixLufs === null ||
-    (analysis.integratedLoudness !== null &&
-      Math.abs(analysis.integratedLoudness - loudness.intent.integratedLufs) <=
-        loudness.intent.toleranceLu)
+    analysis.integratedLoudness !== null &&
+    Math.abs(analysis.integratedLoudness - loudness.intent.integratedLufs) <=
+      loudness.intent.toleranceLu
   )
     return { success: true, value };
   return {

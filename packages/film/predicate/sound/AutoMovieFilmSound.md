@@ -8,13 +8,13 @@ Only the samples, the sample rate and the declared room's size, surfaces and abs
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Jot and Chaigne (1991), Smith ("Physical Audio Signal Processing" — FDN order and mean free path) and Eyring are cited at `src/internal/interior-acoustics/prepareLateTail.ts`, documenting `MINIMUM_DELAY_LINES = 16` and the `4:1` (`0.5x..2x`) mean-free-path spread with their units and valid room sizes (`>= ~0.35 m` mean free path).
+`src/internal/interior-acoustics/prepareLateTail.ts` cites Jot and Chaigne for feedback networks and Smith for delay lines and allpass filters. The 16 lines double to fit independent channel rows. Delays span half to twice the mean path before coprime rounding. Input weights use the shortest path as their unit so the normalization survives vanishing feedback. The first and last bands set the filter endpoints. Intermediate times are not individually fitted.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.applyInteriorAcousticResponse` through the public root over mono/stereo rooms of unrelated reverberation times and ratios, asserting both the incomplete-frame throw and the refused zero-RT response.
+`src/sound/AutoMovieFilmSound.test.ts` checks mono and stereo rooms, incomplete frames, zero reverberation time, silent and impulse inputs below one sample of decay across one, two and six channels, either endpoint gain vanishing and the first two returns across the seven-to-eight-channel network change.
 
 - satisfied: true
 
@@ -34,7 +34,7 @@ Input validation; no method and no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.assertRasterInput` through the public root, asserting accepted mono/stereo/empty buffers and thrown refusals for incomplete frames, non-positive dimensions and zero channels.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.assertRasterInput` through the public root, asserting accepted mono/stereo/empty buffers and thrown refusals for incomplete frames, non-positive dimensions and zero, negative or fractional channel counts.
 
 - satisfied: true
 
@@ -114,7 +114,7 @@ The limiter constants are documented alongside `SILENCE_PEAK_FLOOR = 1e-5` (`-10
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.masterProductionSound` through the public root with a 1 kHz stereo mix brought to `-16 LUFS` and an unachievable `+6 LUFS` / `-20 dBTP` policy returning a refusal finding.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.masterProductionSound` through the public root with a 1 kHz stereo mix brought to `-16 LUFS` and an unachievable `+6 LUFS` / `-20 dBTP` policy returning a refusal finding. Both silence and quiet nonzero PCM below the absolute gate retain their samples and report one warning.
 
 - satisfied: true
 
@@ -148,13 +148,13 @@ Only the two caller series, the frame rate and the tolerance decide the lag; the
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Normalized cross-correlation cites Lewis (1995) and the A/V sync window cites ITU-R BT.1359-1 at `src/internal/lip-sync/measureLipSyncLag.ts`, and `CONSTANT_VARIANCE_LIMIT = 1e-24` (squared dimensionless share units, returning `null` / `"inconclusive"`) is documented at `src/internal/lip-sync/standardizeSeries.ts`.
+Normalized cross-correlation cites Lewis (1995) and the A/V sync window cites ITU-R BT.1359-1 at `src/internal/lip-sync/measureLipSyncLag.ts`. The positive affine normalization in `src/internal/lip-sync/standardizeSeries.ts` bounds samples before calculating variance. Only an empty or constant observed series lacks variance.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.measureLipSyncLag` through the public root with zero-lag (`pass`), 6-frame lag (`fail`) and constant-channel (`inconclusive`) series across 24 and 30 fps.
+`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.measureLipSyncLag` through the public root with zero-lag (`pass`), 6-frame lag (`fail`) and constant-channel (`inconclusive`) series across 24 and 30 fps. A shifted pulse at 8 fps retains its full result, including one gap, at scales from `Number.MIN_VALUE` to `1e200`.
 
 - satisfied: true
 
@@ -268,13 +268,13 @@ Only the clock, the start frame and the sample count decide the end frame. No ac
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Exact sample ticks against the rational frame clock; the correction loop is bounded as documented.
+`src/internal/sound-mixing/speechEndFrame.ts` inverts nearest rounding directly. It takes the exact rational ceiling of the frame at the requested end tick minus half a sample, including an exact tie.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-`src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.speechEndFrame` through the public root over 24 fps and exact rational `30000/1001` fps at exact and cross-boundary sample counts (`4000`, `3203`, `3204`).
+`src/sound/AutoMovieFilmSound.test.ts` checks 24 and `30000/1001` fps at exact and cross-boundary sample counts (`4000`, `3203`, `3204`). At 8 fps and 1 Hz it checks both neighbouring ticks near the last safe frame. Sample-rate reads stay at one through 16,384 fps.
 
 - satisfied: true
 

@@ -18,8 +18,8 @@ export namespace IAutoMovieApplyInteriorAcousticResponse {
      */
     samples: Float32Array<ArrayBufferLike>;
     /**
-     * Positive integer channel count per sample frame. Each delay preserves
-     * channel positions without cross-channel mixing.
+     * Positive integer channel count per sample frame. The direct sound stays
+     * in its own channels. The diffuse tail spreads across the output channels.
      *
      * @exclusiveMinimum 0
      */

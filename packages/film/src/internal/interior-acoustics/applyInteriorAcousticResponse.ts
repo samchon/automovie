@@ -21,8 +21,8 @@ import { prepareLateTail } from "./prepareLateTail";
 export function applyInteriorAcousticResponse(
   { channels, sampleRate, samples, response }: IAutoMovieApplyInteriorAcousticResponse.IProps,
 ): IAutoMovieResult<Float32Array<ArrayBufferLike>, IAutoMovieConstraintError> {
-  if (channels <= 0)
-    throw new Error("acoustic response channels must be positive");
+  if (!Number.isSafeInteger(channels) || channels <= 0)
+    throw new Error("acoustic response channels must be positive integers");
   if (sampleRate <= 0)
     throw new Error("acoustic response sample rate must be positive");
   if (samples.length % channels !== 0)

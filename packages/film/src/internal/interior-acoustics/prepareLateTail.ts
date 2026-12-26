@@ -9,11 +9,9 @@ import type { ILateTail } from "./ILateTail";
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /**
- * Minimum feedback-delay-network order (16 delay lines, unit: count, doubled to
- * the next power of two >= `2 * (channels + 1)`): meets Jot & Chaigne's and
- * Smith's 8-16-line floor for dense modal overlap without metallic ringing
- * while supplying orthogonal Hadamard entry and exit rows up to 7.1 surround
- * across rooms from small booths (~0.35 m mean free path) to concert halls.
+ * Initial network order in delay lines. Smith illustrates a 16-line network.
+ * Here 16 leaves separate Hadamard entry and exit rows through seven channels
+ * even with the constant entry row omitted. Double until all channels fit.
  */
 const MINIMUM_DELAY_LINES: number = 16;
 
@@ -34,9 +32,9 @@ const DELAY_SPAN_RATIO: number = 4;
  * that the echoes grow dense without a common period. Channels enter and leave
  * with orthogonal signs.
  *
- * A filter of one pole in each delay gives low tones the time of the first band
- * and tones at the centre of the last band the time of that one. What lies
- * between follows the filter.
+ * Complementary filters in each delay give low tones the time of the first
+ * band and the centre of the last band its own time. Intermediate frequencies
+ * follow the filter.
  *
  * The energy of the tail is that of its source, reckoned as if every delay held
  * the same share. A band that sounds longer holds more by itself.
@@ -44,7 +42,9 @@ const DELAY_SPAN_RATIO: number = 4;
  * @reference [Jot and Chaigne, "Digital Delay Networks for Designing Artificial Reverberators"](https://www.aes.org/e-lib/browse.cfm?elib=5663):
  *   the network and its filters.
  * @reference [Smith, "Physical Audio Signal Processing"](https://ccrma.stanford.edu/~jos/pasp/Feedback_Delay_Networks_FDN.html):
- *   16-line Hadamard FDN order and mutually prime delay lengths spanning the mean free path.
+ *   feedback networks and delay lengths.
+ * @reference [Smith, "Allpass Filter Sections"](https://www.dsprelated.com/freebooks/filters/Allpass_Filter_Sections.html):
+ *   first-order allpass with one additional sample of delay.
  * @param reverberationSeconds Time until the level has fallen by 60 dB.
  * @param bands The same time of each band, by rising frequency. Absent, one time
  *   for all tones.
@@ -85,34 +85,42 @@ export function prepareLateTail(
     }
     lengths[i] = length;
   }
-  /** What one pass through a delay leaves of a tone that sounds for some seconds. */
-  function left(length: number, seconds: number): number {
-    return powBinary64(10, (-3 * length) / (sampleRate * seconds));
+  // One pass of length d leaves g(d) = 10^(-3d / (rate T)). Under
+  // uniform scattering the injected squared norm must replace the lost
+  // share 1 - sum(g²) / count. Weight the injection in proportion to g
+  // relative to the shortest path, which always has relative weight one,
+  // even when every absolute feedback coefficient rounds to zero.
+  function weights(seconds: number): [Float64Array, Float64Array] {
+    const feedback: Float64Array = new Float64Array(count);
+    const entry: Float64Array = new Float64Array(count);
+    const first: number = lengths[0]!;
+    const frames: number = sampleRate * seconds;
+    const earliest: number = powBinary64(10, (-3 * first) / frames);
+    let squared: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const weight: number = i === 0
+        ? 1
+        : powBinary64(10, (-3 * (lengths[i]! - first)) / frames);
+      feedback[i] = earliest * weight;
+      entry[i] = weight;
+      squared += weight * weight;
+    }
+    const lost: number = 1 - (earliest * earliest * squared) / count;
+    const amplitude: number = Math.sqrt(
+      (seconds / reverberationSeconds) * lost / (squared * channels),
+    );
+    for (let i: number = 0; i < count; ++i) entry[i] = entry[i]! * amplitude;
+    return [feedback, entry];
   }
   const low: number = bands?.[0]?.reverberationTimeSeconds ?? reverberationSeconds;
   const { hz = 0, reverberationTimeSeconds: high = low } = bands?.at(-1) ?? {};
-  const cosBand: number = AutoMovieGeometryMath.cos(
+  const [feedback, entry] = weights(low);
+  const upper = high === low ? null : weights(high);
+  const cosine: number = upper === null ? 0 : AutoMovieGeometryMath.cos(
     (2 * Math.PI * Math.min(hz, sampleRate / 2)) / sampleRate,
   );
-  const poles: Float64Array = new Float64Array(count);
-  const gains: Float64Array = new Float64Array(count);
-  let kept: number = 0;
-  for (let i: number = 0; i < count; ++i) {
-    const length: number = lengths[i]!;
-    const lowLeft: number = left(length, low);
-    const pole: number = poleOf(lowLeft, left(length, high), cosBand);
-    poles[i] = pole;
-    gains[i] = lowLeft * (1 - pole);
-    const revLeft: number = left(length, reverberationSeconds);
-    kept += revLeft * revLeft;
-  }
   const frames: number = Math.ceil(Math.max(low, high) * sampleRate) + lengths[0]!;
-
-  // An impulse gives each delay the energy `e`, and each takes the mean of what
-  // leaves them all: `P = sum(g²) (e + P / count)`. Every channel hears `P`.
-  const entry: number = Math.sqrt((1 - kept / count) / (kept * channels));
-  const entries: readonly Float64Array[] = Array.from({ length: channels }, (_, c): Float64Array =>
-    signs(count, 1 + c).map((sign): number => sign * entry));
+  const entries: readonly Float64Array[] = Array.from({ length: channels }, (_, c): Float64Array => signs(count, 1 + c));
   const exits: readonly Float64Array[] = Array.from({ length: channels }, (_, c): Float64Array => signs(count, count / 2 + c));
   return {
     frames,
@@ -121,16 +129,14 @@ export function prepareLateTail(
       for (let i: number = 0; i < count; ++i)
         lines[i] = new Float64Array(lengths[i]!);
       const places: Int32Array = new Int32Array(count);
-      const passed: Float64Array = new Float64Array(count);
+      const previous: Float64Array = new Float64Array(upper ? count : 0);
+      const older: Float64Array = new Float64Array(upper ? count : 0);
+      const source: Float64Array = new Float64Array(count);
       const state: Float64Array = new Float64Array(count);
       const end: number = Math.min(last + frames, output.length / channels - 1);
       for (let frame: number = first; frame <= end; ++frame) {
-        for (let i: number = 0; i < count; ++i) {
-          const filtered: number =
-            lines[i]![places[i]!]! * gains[i]! + passed[i]! * poles[i]!;
-          passed[i] = filtered;
-          state[i] = filtered;
-        }
+        for (let i: number = 0; i < count; ++i)
+          state[i] = lines[i]![places[i]!]!;
         for (let c: number = 0; c < channels; ++c) {
           const exit: Float64Array = exits[c]!;
           let sum: number = 0;
@@ -139,40 +145,35 @@ export function prepareLateTail(
           output[at] = output[at]! + sum * gain;
         }
         mix(state, invSqrt);
-        if (frame <= last)
+        if (frame <= last) {
+          source.fill(0);
           for (let c: number = 0; c < channels; ++c) {
             const sample: number = samples[frame * channels + c]!;
             const signed: Float64Array = entries[c]!;
             for (let i: number = 0; i < count; ++i)
-              state[i] = state[i]! + signed[i]! * sample;
+              source[i] = source[i]! + signed[i]! * sample;
           }
+        } else if (frame === last + 1) source.fill(0);
         for (let i: number = 0; i < count; ++i) {
           const place: number = places[i]!;
-          lines[i]![place] = state[i]!;
+          const lower: number = feedback[i]! * state[i]! + entry[i]! * source[i]!;
+          if (upper === null) lines[i]![place] = lower;
+          else {
+            // A = z^-1 (z^-1 - c) / (1 - c z^-1) has unit magnitude,
+            // +1 at DC and -1 at the upper centre. Mixing (L+H)/2 with
+            // A (L-H)/2 bounds feedback by max(L,H), even if one is zero.
+            const higher: number = upper[0][i]! * state[i]! + upper[1][i]! * source[i]!;
+            const shifted: number = older[i]! - cosine * previous[i]!;
+            older[i] = previous[i]! + cosine * shifted;
+            previous[i] = (lower - higher) / 2;
+            lines[i]![place] = (lower + higher) / 2 + shifted;
+          }
           const nextPlace: number = place + 1;
           places[i] = nextPlace === lengths[i]! ? 0 : nextPlace;
         }
       }
     },
   };
-}
-
-/**
- * Pole of the filter `y = low (1 - p) x + p y` that leaves `high` of the tone
- * whose angle for each sample has this cosine.
- *
- * Where high tones outlast the low ones, the highest tone of all is held to twice
- * the time of the low ones, so that the network never grows louder.
- */
-function poleOf(low: number, high: number, cosine: number): number {
-  if (high === low) return 0;
-  const square: number = (high / low) ** 2;
-  const half: number = (1 - square * cosine) / (1 - square);
-  const root: number = Math.sqrt(Math.max(0, half * half - 1));
-  if (square < 1) return half - root;
-  const most: number = 1 / Math.sqrt(low);
-  const limit: number = (1 - most) / (1 + most);
-  return half < -1 ? Math.max(limit, half + root) : limit;
 }
 
 /** A row of the Hadamard matrix. */
