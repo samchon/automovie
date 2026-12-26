@@ -181,12 +181,26 @@ export function readSources(
       for (const atom of atoms)
         if (atom.type === "frame") addNamed(openSource(sources.named), atom);
       break;
-    case "meeting":
-      if (statement.law.type !== "clear") break;
-      for (const set of sets)
-        addSetEnds(staging, sources.carried, sources.compared[0] ?? openSource(sources.compared), set);
-      sources.lets = "all";
+    case "meeting": {
+      const { law } = statement;
+      if (law.type !== "clear" && law.type !== "solid") break;
+      // The gap depends on both sides. A solid contact can stop only the side
+      // named by moves, even when the bodies occur in the opposite order.
+      const moves = law.type === "solid" ? law.moves : undefined;
+      const source = openSource(sources.compared);
+      addSetEnds(staging, sources.carried, source, sets[0]!);
+      const split = source.ends.length;
+      addSetEnds(staging, sources.carried, source, sets[1]!);
+      if (moves === undefined) sources.lets = "all";
+      else if (moves !== "none") {
+        sources.lets = "moved";
+        sources.moved = {
+          ends: moves === "a" ? source.ends.slice(0, split) : source.ends.slice(split),
+          unknowns: [], world: false,
+        };
+      }
       break;
+    }
     case "cut":
     case "instant":
     case "manner":
