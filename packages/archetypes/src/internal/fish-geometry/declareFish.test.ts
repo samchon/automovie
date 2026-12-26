@@ -63,6 +63,28 @@ for (const detail of ["low", "high"] as const)
     }
   });
 
+for (const detail of ["low", "high"] as const)
+  test(`the ${detail} fish at rest shows a closed body wherever its links lie`, () => {
+    const { body, site } = prepareFish(detail);
+    const visible = body({});
+    for (const mesh of visible) {
+      const { watertight, volume } = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(mesh);
+      assert.ok(watertight && volume > 0);
+    }
+    const step = site("segment1").z - site("segment2").z;
+    const { sections } = CHAIN_INPUTS.fish;
+    for (const i of [1, 2, 3, 4, 5] as const) {
+      // Halfway along a link, a tenth of its half width and half depth under its own surface.
+      const { x, y, z } = site(`segment${i}`);
+      const wide = 0.9 * (sections[i].width + sections[i + 1]!.width) / 4;
+      const deep = 0.9 * (sections[i].depth + sections[i + 1]!.depth) / 4;
+      for (const [across, up] of [[0, 0], [wide, 0], [-wide, 0], [0, deep], [0, -deep]] as const) {
+        const point = [x + across, y + up, z - step / 2];
+        assert.ok(visible.some((mesh) => covers(mesh, point)), `segment-${i} is bare at ${point.join(", ")}`);
+      }
+    }
+  });
+
 test("a detailed trout draws its head and a forked tail fin, and keeps its other parts", () => {
   const { base, detailed } = assertDetailSelection(
     (options) => Fish.create({ ...CHAIN_INPUTS.fish, ...options }, 13),
