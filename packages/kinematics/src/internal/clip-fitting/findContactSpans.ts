@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IClipFrame } from "./IClipFrame";
+import type { IClipNeighbour } from "./IClipNeighbour";
 import { findClipNeighbours } from "./findClipNeighbours";
 import { measureClipRate } from "./measureClipRate";
 
@@ -23,7 +24,6 @@ import { measureClipRate } from "./measureClipRate";
  * @reference [Motion-Matching](https://github.com/orangeduck/Motion-Matching): contact detection by speed below a threshold.
  * @reference [Momentum](https://github.com/facebookresearch/momentum): support contact detection by distance to a plane.
  * @reference [Boost.Math](https://github.com/boostorg/math/blob/boost-1.88.0/include/boost/math/tools/roots.hpp): bisection ends when its midpoint is an endpoint.
- * @reference [Goualard](https://frederic.goualard.net/publications/how-do-you-compute-the-midpoint-of-an-interval_goualard_toms2014.pdf): halve before adding only when the sum overflows.
  * @param seen The point seen from its support at each sample, `+Y` along the normal.
  * @param read The same at any second, for a recording whose keys state their rates. Its
  *   speed is then read beside each second. Else it is `null`, and the speed comes from
@@ -52,27 +52,22 @@ export function findContactSpans(
         : [-step, step];
     const rows: readonly Float64Array[] = [
       centre,
-      ...beside.map((seconds) => read!(second + seconds)),
+      ...beside.map((seconds: number): Float64Array => read!(second + seconds)),
     ];
     return slow(measureClipRate(
-      (at) => rows[at]!,
+      (at: number): Float64Array => rows[at]!,
       3,
-      beside.map((seconds, order) => ({ index: order + 1, from: 0, seconds })),
+      beside.map((seconds: number, order: number): IClipNeighbour => ({ index: order + 1, from: 0, seconds })),
     ));
   };
   // Only the fitted pieces need rates at both ends, including the end far from the support.
-  const rates: readonly Float64Array[] | null = read ? null : frames.map((_, index) =>
-    measureClipRate((at) => seen[at]!, 3, findClipNeighbours(frames, index, false)),
+  const rates: readonly Float64Array[] | null = read ? null : frames.map((_: IClipFrame, index: number): Float64Array =>
+    measureClipRate((at: number): Float64Array => seen[at]!, 3, findClipNeighbours(frames, index, false)),
   );
-  const near: readonly boolean[] = frames.map((frame, index) =>
+  const near: readonly boolean[] = frames.map((frame: IClipFrame, index: number): boolean =>
     rates ? close(seen[index]![1]!) && slow(rates[index]!) : recorded(frame.time, seen[index]!),
   );
 
-  const midpoint = (left: number, right: number): number => {
-    const sum: number = left + right;
-    // Detect overflow of the sum of two nonnegative times.
-    return sum === Infinity ? left / 2 + right / 2 : sum / 2;
-  };
   const edge = (index: number): number => {
     const from: IClipFrame = frames[index]!;
     const to: IClipFrame = frames[index + 1]!;
@@ -86,7 +81,7 @@ export function findContactSpans(
     let left: number = 0;
     let right: number = seconds;
     while (right - left > time) {
-      const middle: number = midpoint(left, right);
+      const middle: number = (left + right) / 2;
       const second: number = from.time + middle;
       // A local offset can still advance when the recording's clock cannot.
       if (second === from.time + left || second === from.time + right) {
@@ -104,7 +99,7 @@ export function findContactSpans(
       if (inside === near[index]) left = middle;
       else right = middle;
     }
-    return from.time + midpoint(left, right);
+    return from.time + (left + right) / 2;
   };
 
   const spans: { start: number; end: number }[] = [];

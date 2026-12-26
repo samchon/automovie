@@ -6,6 +6,7 @@ import type {
   IAutoMovieClipFit,
   IAutoMovieClipFitReport,
   IAutoMovieDirections,
+  IAutoMovieMotionInterval,
   IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
   IAutoMovieStagingStatement,
@@ -201,8 +202,8 @@ export function fitClip(
   const spans: readonly IClipSpan[] = touches.flatMap((touch, contact) => {
     const { when } = touch.entry;
     const read = rated ? (second: number): Float64Array => seeAt(touch, readFrame(second, false)) : null;
-    const intervals = when.type === "found"
-      ? findContactSpans(when, first, see(touch, first), tolerance.time, read, (before, after) => {
+    const intervals: readonly IAutoMovieMotionInterval[] = when.type === "found"
+      ? findContactSpans(when, first, see(touch, first), tolerance.time, read, (before: number, after: number): void => {
           tell([clipFinding("warning", {
             kind: "undecided",
             segments: ["map", "contacts", contact, "when"],
@@ -213,7 +214,7 @@ export function fitClip(
           })]);
         })
       : when.spans;
-    return intervals.map(({ start, end }) => ({ contact, during: { start: snap(start), end: snap(end) } }));
+    return intervals.map(({ start, end }: IAutoMovieMotionInterval): IClipSpan => ({ contact, during: { start: snap(start), end: snap(end) } }));
   });
   const frames: readonly IClipFrame[] = addClipSeconds(
     readFrame,
