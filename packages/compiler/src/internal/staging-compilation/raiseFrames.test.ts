@@ -111,6 +111,9 @@ describe("A frame that an addition moves", (): void => {
     // Once with the shift behind what turns its axes, and once before it and called off in the middle.
     check([spin, a!, tip], 0.2);
     check([tip, a!, b!], 0.2, "half");
+    // Without a fade: two frames alone, and one that is called off before it begins.
+    check([tip, spin], 0);
+    check([tip], 0, "begin");
   });
 
   test("one of no size changes nothing", (): void => {
