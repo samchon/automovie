@@ -139,9 +139,12 @@ function findNearest(
     ],
   };
   const surfaced: ITimed["staging"] = passes.prepareSurfaces(staging);
-  const misses: readonly IMiss[] = listPlaces(staging, resolved).map((
-    turned,
-  ): IMiss => {
+  const { statement } = resolved;
+  const { angle, distance } = {
+    ...staging.staging.tolerance,
+    ...(statement.type === "relation" ? statement.tolerance : {}),
+  };
+  const missOfPlace = (turned: Turned): IMiss => {
     const statements: readonly IAutoMovieResolvedStatement[] = staging.statements.map((
       one,
       index,
@@ -156,12 +159,12 @@ function findNearest(
     const missOf = (unit: "deg" | "m"): number =>
       Math.sqrt(rows.reduce((sum, { value, unit: own, least, most }) => (own === unit ? sum + Math.max(0, least - value, value - most) ** 2 : sum), 0));
     return { turned, angle: missOf("deg"), distance: missOf("m") };
-  });
-  const { statement } = resolved;
-  const { angle, distance } = {
-    ...staging.staging.tolerance,
-    ...(statement.type === "relation" ? statement.tolerance : {}),
   };
+  const [first, ...others]: readonly Turned[] = listPlaces(staging, resolved);
+  const drawn: IMiss = missOfPlace(first!);
+  // No miss is below 0, so the lowest place wins at once when it lies within both tolerances.
+  if (drawn.angle <= angle && drawn.distance <= distance) return { success: true, value: drawn.turned };
+  const misses: readonly IMiss[] = [drawn, ...others.map(missOfPlace)];
   const leastAngle: number = Math.min(...misses.map((one) => one.angle));
   const turnedLeast: readonly IMiss[] = misses.filter(
     (one) => one.angle <= leastAngle + angle,
