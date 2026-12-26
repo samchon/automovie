@@ -1,5 +1,6 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieCompilerFilm } from "@automovie/interface";
+import { AutoMovieRenderSceneRenderMode } from "@automovie/render";
 
 import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
 import { planAudioPlayback } from "./planAudioPlayback";
@@ -47,7 +48,9 @@ export function playAudioCues(
           // A source that already ended has nothing to stop.
         }
       }
-      for (const node of nodes) node.disconnect();
+      AutoMovieRenderSceneRenderMode.restoreState(
+        nodes.map((node: AudioNode): (() => void) => (): void => node.disconnect()),
+      );
     }
     try {
       for (const start of starts) {
@@ -67,8 +70,7 @@ export function playAudioCues(
       }
       return stop;
     } catch (error) {
-      stop();
-      throw error;
+      return AutoMovieRenderSceneRenderMode.restoreState([stop], { error });
     }
   }
 }

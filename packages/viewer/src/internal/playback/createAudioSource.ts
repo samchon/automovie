@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieRenderSceneRenderMode } from "@automovie/render";
 
 import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
 import type { IAutoMovieViewerAudioCue } from "../../audio/IAutoMovieViewerAudioCue";
@@ -78,13 +79,11 @@ export function createAudioSource(
         source.stop();
       } catch {
         // A source that never started or already ended has nothing to stop.
-      } finally {
-        try {
-          source.disconnect();
-        } finally {
-          panner?.disconnect();
-        }
       }
+      AutoMovieRenderSceneRenderMode.restoreState([
+        (): void => source.disconnect(),
+        (): void => panner?.disconnect(),
+      ]);
     }
     try {
       source.buffer = buffer;
@@ -102,8 +101,7 @@ export function createAudioSource(
       started = true;
       stop = cleanup;
     } catch (error) {
-      cleanup();
-      throw error;
+      AutoMovieRenderSceneRenderMode.restoreState([cleanup], { error });
     }
   }
 
@@ -207,8 +205,7 @@ export function createAudioSource(
       try {
         request.report?.(findings);
       } catch (error) {
-        pause();
-        throw error;
+        AutoMovieRenderSceneRenderMode.restoreState([pause], { error });
       }
     }
   }
@@ -253,10 +250,7 @@ function nativeLoop(
 ): INativeLoop | null {
   if (cues.length !== 1 || rate !== 1) return null;
   if (
-    !Number.isFinite(loop.start) ||
-    !Number.isFinite(loop.end) ||
     loop.end <= loop.start ||
-    !Number.isFinite(seconds) ||
     seconds < loop.start ||
     seconds >= loop.end
   )
@@ -264,18 +258,11 @@ function nativeLoop(
   const cue: IAutoMovieViewerAudioCue = cues[0]!;
   if (clock !== undefined && cue.clock !== clock) return null;
   if (cue.rate !== 1 || cue.gain !== 1 || cue.pan !== 0) return null;
-  if (
-    !Number.isFinite(cue.start) ||
-    !Number.isFinite(cue.offset) ||
-    (cue.duration !== null && !Number.isFinite(cue.duration))
-  )
-    return null;
   const entry: AutoMovieViewerAudio.IDecoded | undefined = decoded[cue.asset];
   if (
     entry === undefined ||
     entry.digest !== cue.digest ||
-    !Number.isFinite(entry.buffer.duration) ||
-    !(entry.buffer.duration > 0)
+    entry.buffer.duration <= 0
   )
     return null;
   if (

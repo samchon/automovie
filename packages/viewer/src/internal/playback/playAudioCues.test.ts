@@ -1,8 +1,51 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AudioRecording } from "../test/playback/AudioRecording";
 import { playAudioCues } from "./playAudioCues";
 
 describe("playAudioCues", (): void => {
+  /** Two cues of one asset that sound together. */
+  function sound(device: AudioRecording.Context): ReturnType<typeof playAudioCues> {
+    return playAudioCues({
+      context: device.context,
+      decoded: { a: { buffer: AudioRecording.buffer(10), digest: "one" } },
+      cues: ["first", "second"].map((id) => ({
+        id, clock: "film", digest: "one", asset: "a", start: 0, gain: 1, offset: 0, duration: null, rate: 1, pan: 0,
+      })),
+      clock: {
+        clock: "film", interval: [0, 20], second: 2, rate: 1,
+        grid: null, mode: "once", playing: true,
+      },
+    });
+  }
+
+  test("disconnects every node although one of them refuses", (): void => {
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    const { value: stop } = sound(device);
+    const refusal: Error = new Error("already disconnected");
+    Object.assign(device.sources[0]!, { disconnect: (): never => { throw refusal; } });
+    assert.throws((): void => stop!(), (error: unknown): boolean => error === refusal);
+    assert.deepEqual(device.sources.map(({ stopped }): number => stopped), [1, 1]);
+    assert.equal(device.sources[1]!.disconnected, 1);
+    assert.deepEqual(device.panners.map(({ disconnected }): number => disconnected), [1, 1]);
+  });
+
+  test("names the refused start before a refused cleanup", (): void => {
+    const [start, cleanup]: Error[] = ["no start", "no disconnection"].map((text) => new Error(text));
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    const create: () => object = device.createBufferSource.bind(device);
+    device.createBufferSource = (): object => Object.assign(create(), {
+      start: (): never => { throw start; },
+      disconnect: (): never => { throw cleanup; },
+    });
+    assert.throws((): unknown => sound(device), (error: unknown): boolean => {
+      assert.ok(error instanceof AggregateError);
+      assert.deepEqual(error.errors, [start, cleanup]);
+      return true;
+    });
+    assert.deepEqual(device.panners.map(({ disconnected }): number => disconnected), [1]);
+  });
+
   test("wires each active cue through gain and panner with exact start parameters and stops idempotently", (): void => {
     interface IStarted {
       buffer: AudioBuffer | null;

@@ -148,4 +148,35 @@ describe("createInspectorSound", (): void => {
     sound.dispose();
     assert.deepEqual([device.sources[0]!.stopped, device.closed], [1, 1]);
   });
+
+  test("closes the device although its sound cannot be disconnected", async (): Promise<void> => {
+    const { device, playhead, sound } = mount();
+    sound.turn(true);
+    await settle();
+    playhead.play();
+    sound.advance(0);
+    await settle();
+    const refusal: Error = new Error("no disconnection");
+    Object.assign(device.sources[0]!, { disconnect: (): never => { throw refusal; } });
+    assert.throws((): void => sound.dispose(), (error: unknown): boolean => error === refusal);
+    assert.equal(device.closed, 1);
+  });
+
+  test("leaves no refusal of a closing device unheard", async (): Promise<void> => {
+    const { device, sound } = mount();
+    sound.turn(true);
+    await settle();
+    let heard: number = 0;
+    const closing: Promise<void> = Promise.reject(new Error("already closed"));
+    const listen: Promise<void>["then"] = closing.then.bind(closing);
+    // The test hears it too, so that an unheard one fails here and not in the process.
+    void listen(undefined, (): void => {});
+    closing.then = ((done, refused) => {
+      if (typeof refused === "function") ++heard;
+      return listen(done, refused);
+    }) as Promise<void>["then"];
+    device.close = (): Promise<void> => closing;
+    sound.dispose();
+    assert.equal(heard, 1);
+  });
 });
