@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { bodyOfLink } from "../frame-owners/bodyOfLink";
+import type { indexPairs } from "./indexPairs";
 
 /**
  * Leave of some solids the pairs that one of some bodies belongs to, or `null` when there are none.
@@ -49,8 +50,21 @@ export function solidsOf(
     const local: number = globalLink - start;
     return local >= 0 && local < entry.length && entry[local] === 1;
   };
+  /** The pairs of the links that the part moves and of the statements that it answers. No other one can count. */
+  const listed = (index: ReturnType<typeof indexPairs>): NonNullable<Solids>["pairs"] => {
+    const numbers: Set<number> = new Set();
+    const add = (own: readonly number[] | undefined): void => own?.forEach((number) => numbers.add(number));
+    for (const [body, mask] of movedFor(null)) {
+      if (all[body]! < 0) continue;
+      const { length } = scope!.staging.bodies[body]!.rig.links;
+      for (let link: number = 0; link < length; ++link)
+        if (mask === null || mask[link] === 1) add(index.byLink.get(all[body]! + link));
+    }
+    for (const statement of required) add(index.byStatement.get(statement));
+    return [...numbers].sort((a, b) => a - b).map((number) => solids.pairs[number]!);
+  };
   const read: Set<number> = new Set();
-  const pairs: NonNullable<Solids>["pairs"] = solids.pairs.filter((
+  const pairs: NonNullable<Solids>["pairs"] = (scope?.index === undefined ? solids.pairs : listed(scope.index)).filter((
     { pair, statement },
   ) => {
     if (
@@ -122,6 +136,8 @@ interface ISolidsScope {
   readonly staging: Pick<IAutoMovieResolvedStaging, "bodies" | "statements">;
   readonly reads: Pick<IAutoMovieResolvedReads, "statements">;
   readonly unknowns: readonly IAutoMovieResolvedPart.IUnknown[];
+  /** Where each link and statement has its pairs, for solids that several parts ask for. */
+  readonly index?: ReturnType<typeof indexPairs>;
 }
 
 type Solids = AutoMovieKinematicsPoseSolve.IProps["solids"];

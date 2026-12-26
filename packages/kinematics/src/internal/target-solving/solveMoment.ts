@@ -22,6 +22,7 @@ import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import type { IPoseSolids } from "./IPoseSolids";
 import type { IRigWeight } from "./IRigWeight";
 import type { RepeatsAnswer } from "./RepeatsAnswer";
+import { indexPairs } from "./indexPairs";
 import { narrowPose } from "./narrowPose";
 import { solidsOf } from "./solidsOf";
 import { weighUnknowns } from "./weighUnknowns";
@@ -73,6 +74,10 @@ export function solveMoment(
   };
 
   let pose: IAutoMovieResolvedPose = props.near;
+  // A single part looks at the pairs once anyway.
+  const index: ReturnType<typeof indexPairs> | null = props.solids === null || order.parts.length < 2
+    ? null
+    : indexPairs(props.solids.solids.pairs);
   const parts: AutoMovieKinematicsPoseSolve.ISolved[] = [];
   /** What has moved since the loads were placed, or `null` before that. Setting a single joint reads none of them. */
   let moved: IAutoMovieResolvedPart.IUnknown[] | null = null;
@@ -116,7 +121,7 @@ export function solveMoment(
           new Set(bodies),
           new Set(),
           new Set(part.statements),
-          { staging, reads, unknowns: part.unknowns },
+          { staging, reads, unknowns: part.unknowns, ...(index && { index }) },
         );
     const known: AutoMovieKinematicsPoseSolve.ISolved | null = masses.length === 0 && solids === null
       ? settleJoint({ staging, part, second: props.second, side: props.side, seconds: props.seconds, near: pose, ...weights })
