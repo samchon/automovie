@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMeshInspectionOperations,
-  AutoMovieGeometrySolidVector as V,
-} from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieDrivenCurve,
@@ -11,6 +8,7 @@ import type {
 
 import type { IHumanRestAngles } from "../humanoid-rom/IHumanRestAngles";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
+import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { HUMAN_CALF_BELLIES } from "./HUMAN_CALF_BELLIES";
 import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
 import { liftHumanMuscleBelly } from "./liftHumanMuscleBelly";
@@ -42,6 +40,7 @@ const [ANKLE, KNEE]: readonly [number, number] = [0.085, 0.94];
  * @param skin The rest skin, its joints and optional clinical rest angles, in
  *   metres, +Z to the wearer's right, and the greatest error of a point that
  *   is allowed, metres.
+ * @param shape The target reader of this rest surface.
  * @returns The targets, none on a leg without skin round its shin.
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the binding of the lower leg
  *   and the fibres of the calf. Here each target is balanced by itself and carries the lift of
@@ -54,15 +53,16 @@ export function prepareHumanCalfTargets(skin: {
   jointPositions: ReadonlyMap<string, AutoMovieVector3Tuple>;
   restFrames?: Readonly<Partial<Record<string, IHumanRestAngles>>>;
   accuracy: number;
-}): IAutoMovieMeshMorphTarget[] {
+}, shape: ReturnType<typeof prepareHumanTargetShape> = prepareHumanTargetShape(skin)): IAutoMovieMeshMorphTarget[] {
   return (["left", "right"] as const).flatMap(
-    (side: "left" | "right"): IAutoMovieMeshMorphTarget[] => legOf(skin, side),
+    (side: "left" | "right"): IAutoMovieMeshMorphTarget[] => legOf(skin, side, shape),
   );
 }
 
 function legOf(
   skin: Parameters<typeof prepareHumanCalfTargets>[0],
   side: "left" | "right",
+  shape: ReturnType<typeof prepareHumanTargetShape>,
 ): IAutoMovieMeshMorphTarget[] {
   const { positions, indices, jointPositions }: typeof skin = skin;
   const sign: number = side === "right" ? 1 : -1;
@@ -183,8 +183,6 @@ function legOf(
   }
   if (whole <= 0) return [];
 
-  const shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape> =
-    AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(skin);
   const shift: Float64Array = new Float64Array(positions.length);
   const leastShift: number = leastHumanShift(skin.accuracy);
   const ankleRest: number = skin.restFrames?.[`${side}Foot`]?.flexion?.neutral ?? 0;

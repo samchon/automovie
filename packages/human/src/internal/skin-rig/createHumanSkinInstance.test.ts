@@ -76,6 +76,63 @@ test("self-contact appends eye and tooth triangles in the same order at rest and
   }
 });
 
+test("only the first body read of each instance prepares its influence rows", (): void => {
+  const base: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
+  const skin = base.bodyMesh.skin!;
+  const copies = { indices: 0, weights: 0 };
+  function counted(values: ArrayLike<number>, key: keyof typeof copies): number[] {
+    const rows: number[] = Array.from(values);
+    Object.defineProperty(rows, Symbol.iterator, {
+      value(): ArrayIterator<number> {
+        ++copies[key];
+        return rows.values();
+      },
+    });
+    return rows;
+  }
+  const prepared: IAutoMovieHumanPreparedSkin = restoreHumanSkin({
+    ...base,
+    bodyMesh: { ...base.bodyMesh, skin: {
+      ...skin,
+      weights: counted(skin.weights, "weights"),
+      boneIndices: counted(skin.boneIndices, "indices"),
+    } },
+  });
+  const a = prepared.instantiate();
+  const b = prepared.instantiate();
+  const control = base.instantiate();
+  try {
+    for (const instance of [a, b]) {
+      assert.deepEqual(instance.resolvedBones(), control.resolvedBones());
+      assert.deepEqual(instance.morphWeights(), control.morphWeights());
+      assert.deepEqual(instance.partPositions("eye.globe"), control.partPositions("eye.globe"));
+    }
+    assert.deepEqual(copies, { indices: 0, weights: 0 });
+    for (const [i, value] of [1, 0.5, 0, 0.5, 1].entries()) {
+      const pose = { root: null, values: stateHumanValues({ jawOpen: value }) };
+      const single = base.instantiate();
+      try {
+        assert.deepEqual(a.applyPose(pose).warnings, single.applyPose(pose).warnings);
+        assert.deepEqual(a.resolvedBones(), single.resolvedBones());
+        const expected: Float64Array = single.positions().slice();
+        assert.deepEqual(a.positions(), expected);
+        assert.deepEqual(copies, { indices: i === 0 ? 1 : 2, weights: i === 0 ? 1 : 2 });
+        assert.ok(b.applyPose(pose).success);
+        assert.deepEqual(b.positions(), expected);
+        assert.notEqual(a.positions(), b.positions());
+        assert.deepEqual(a.positions(), expected);
+        assert.deepEqual(copies, { indices: 2, weights: 2 });
+      } finally {
+        single.dispose();
+      }
+    }
+  } finally {
+    control.dispose();
+    a.dispose();
+    b.dispose();
+  }
+});
+
 test("a mouth part stands the same whether or not the body was read before it", (): void => {
   const prepared: IAutoMovieHumanPreparedSkin = prepareJawSkin();
   const [alone, after] = [prepared.instantiate(), prepared.instantiate()];

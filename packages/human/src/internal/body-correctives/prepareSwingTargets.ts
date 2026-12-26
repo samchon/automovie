@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometrySkinning,
   AutoMovieGeometryUnitStepOperations as U,
@@ -23,6 +22,7 @@ import type {
 import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
+import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { listSwingVertices } from "./listSwingVertices";
 
 /**
@@ -45,6 +45,7 @@ import { listSwingVertices } from "./listSwingVertices";
  * @param rig The rig that the skin follows.
  * @param lines The straight pieces of bone that the joints carry.
  * @param accuracy The greatest error of a point that is allowed, metres.
+ * @param reader The target reader of this rest surface.
  * @returns The shapes, none for a side to which no point leaves its bones by more than `SEEN`.
  */
 export function prepareSwingTargets(
@@ -52,6 +53,7 @@ export function prepareSwingTargets(
   rig: IAutoMovieSkinRig,
   lines: readonly AutoMovieGeometrySkinning.ISkinBone[],
   accuracy: number,
+  reader?: ReturnType<typeof prepareHumanTargetShape>,
 ): IAutoMovieMeshMorphTarget[] {
   const { skin, positions, normals, indices } = mesh;
   const balls: readonly (IAutoMovieRigJoint & { readonly motion: IAutoMovieRigJointBall })[] =
@@ -74,8 +76,8 @@ export function prepareSwingTargets(
     ...fold,
     passes: Math.round(fold.passes * WIDER),
   }));
-  const shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape> =
-    AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ positions, normals, indices });
+  const shape: ReturnType<typeof prepareHumanTargetShape> =
+    reader ?? prepareHumanTargetShape({ positions, normals, indices });
   const least: number = leastHumanShift(accuracy);
   const support: Int32Array = least > 0
     ? listSwingVertices(meshSkin, movedAll)

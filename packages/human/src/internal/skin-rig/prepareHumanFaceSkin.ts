@@ -47,6 +47,7 @@ import { prepareHumanLipSeal } from "./prepareHumanLipSeal";
 import { prepareHumanMixTargets } from "./prepareHumanMixTargets";
 import { prepareHumanMouthTargets } from "./prepareHumanMouthTargets";
 import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
+import type { prepareHumanTargetShape } from "./prepareHumanTargetShape";
 import { readHumanGain } from "./readHumanGain";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 import { stateHumanSkinRig } from "./stateHumanSkinRig";
@@ -61,6 +62,7 @@ import { stateHumanSkinRig } from "./stateHumanSkinRig";
 export function prepareHumanFaceSkin(
   input: IHumanFaceSkinInput,
   { lap, onSubStage: emitSubStage }: IHumanSkinStageObserver,
+  shape: ReturnType<typeof prepareHumanTargetShape>,
 ): IHumanFaceSkin {
   const {
     accuracy, mesh, normals, rig, helpers, correctives, eyeMeshes,
@@ -336,7 +338,6 @@ export function prepareHumanFaceSkin(
     channels: carried.map(({ name }): string => name),
   });
   const skinPoser: IHumanSkinPoser = prepareHumanSkinPoser(skinRig);
-  const tShapeFan: number = emitSubStage === undefined ? 0 : performance.now();
   const jawPalette: number = paletteIndex.get("jaw")!;
   const jawWeights: Float64Array = new Float64Array(vertexCount);
   for (let v: number = 0; v < vertexCount; ++v) {
@@ -344,16 +345,6 @@ export function prepareHumanFaceSkin(
     for (let k: number = 0; k < stride; ++k)
       if (boneIndices[off + k] === jawPalette)
         jawWeights[v] = jawWeights[v]! + weights[off + k]!;
-  }
-  const shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape> =
-    AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ positions, normals, indices });
-  if (emitSubStage !== undefined) {
-    emitSubStage({
-      stage: "faceUnits",
-      subStage: "targetShapeFan",
-      milliseconds: performance.now() - tShapeFan,
-      counts: { fanVertices: vertexCount },
-    });
   }
   // The lids' and the gaze's motion is the lid helpers' and their
   // correctives; the lid channels' targets keep the face beyond the lids.

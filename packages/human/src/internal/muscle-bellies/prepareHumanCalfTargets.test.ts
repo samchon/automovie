@@ -90,6 +90,37 @@ test("a shorter belly keeps its volume, thins nowhere and runs out at its ends",
   }
 });
 
+test.each([1, 2])("both calves share one surface fan at scale %s", (scale: number): void => {
+  const skin: ReturnType<typeof legs> = legs(scale);
+  const sides: string[] = ["left", "right"];
+  function measure(active: readonly string[]) {
+    const jointPositions = new Map<string, AutoMovieVector3Tuple>();
+    for (const [name, [x, y, z]] of skin.jointPositions)
+      jointPositions.set(name, [x, active.some((side) => name.startsWith(side)) ? y : y + scale, z]);
+    let reads: number = 0;
+    const indices: ArrayLike<number> = { length: skin.indices.length };
+    for (let i: number = 0; i < indices.length; ++i)
+      Object.defineProperty(indices, i, {
+        get(): number {
+          ++reads;
+          return skin.indices[i]!;
+        },
+      });
+    const targets = prepareHumanCalfTargets({ ...skin, jointPositions, indices });
+    return { targets, reads };
+  }
+  const both = measure(sides);
+  const singles = sides.map((side) => measure([side]));
+  const empty = measure([]);
+  assert.deepEqual(empty, { targets: [], reads: 0 });
+  assert.deepEqual(both.targets, singles.flatMap(({ targets }) => targets));
+  assert.equal(both.targets.length, 6);
+  // Each active leg integrates its own flux. Only the topology is shared.
+  const count: number = skin.indices.length;
+  assert.deepEqual(singles.map(({ reads }) => reads), [2 * count, 2 * count]);
+  assert.equal(both.reads, 3 * count);
+});
+
 test("the raised heel thickens the back of the calf and adds no volume", (): void => {
   const skin: ReturnType<typeof legs> = legs(1);
   const targets: IAutoMovieMeshMorphTarget[] = prepareHumanCalfTargets(skin);

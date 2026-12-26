@@ -65,6 +65,7 @@ import { leastHumanShift } from "./leastHumanShift";
 import { placeHumanBones } from "./placeHumanBones";
 import { prepareHumanFaceSkin } from "./prepareHumanFaceSkin";
 import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
+import { prepareHumanTargetShape } from "./prepareHumanTargetShape";
 import { restoreHumanSkin } from "./restoreHumanSkin";
 import { smoothSkinNormals } from "./smoothSkinNormals";
 import { splitHumanMouthLining } from "./splitHumanMouthLining";
@@ -347,12 +348,14 @@ export function prepareHumanSkin(
   );
   lap("eyes");
 
+  const shape: ReturnType<typeof prepareHumanTargetShape> =
+    prepareHumanTargetShape({ positions, normals, indices }, emitSubStage);
   const {
     palette: joints, boneIndices, weights, rig: skinRig, targets: faceTargets,
     notes: faceNotes,
   }: IHumanFaceSkin = keep(
     "face",
-    (input: IHumanFaceSkinInput): IHumanFaceSkin => prepareHumanFaceSkin(input, observer),
+    (input: IHumanFaceSkinInput): IHumanFaceSkin => prepareHumanFaceSkin(input, observer, shape),
     {
       accuracy,
       mesh: { positions, indices, coordinates: mesh.coordinates, owners: mesh.owners },
@@ -429,12 +432,13 @@ export function prepareHumanSkin(
       jointPositions: rig.jointPositions,
       restFrames: rig.restFrames,
       accuracy,
-    }),
+    }, shape),
     ...prepareBoneEndTargets(
       { positions, normals, indices, accuracy },
       restBones,
       { axes: rig.jointAxes, rests: rig.restFrames },
       options.boneEnds ?? [],
+      shape,
     ),
     ...prepareSwingTargets(
       boundMesh,
@@ -448,6 +452,7 @@ export function prepareHumanSkin(
         branches,
       }),
       accuracy,
+      shape,
     ),
   ];
   lap("faceUnits");
