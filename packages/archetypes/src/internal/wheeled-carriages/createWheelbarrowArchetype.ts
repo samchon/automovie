@@ -185,7 +185,7 @@ function declareWheelbarrow(): ICartForm {
               ...steel,
             },
             {
-              id: `shaft-${side}`,
+              id: `handle-${side}`,
               radius: rail,
               from: knee,
               to: { part: `grip-${side}`, align: { y: "max" } },
@@ -232,7 +232,7 @@ function declareWheelbarrow(): ICartForm {
         parts: [
           "axle", "trayWalls",
           ...CART_SIDES.flatMap(({ side }) =>
-            ["rail", "shaft", "grip", "leg", "stay", "brace"].map((bar) => `${bar}-${side}`),
+            ["rail", "handle", "grip", "leg", "stay", "brace"].map((bar) => `${bar}-${side}`),
           ),
         ],
         depth: rail,
@@ -287,7 +287,7 @@ function declareWheelbarrow(): ICartForm {
         things: ["wheel"],
         from: ["tray", "trayWalls", "rail-left", "rail-right", "brace-left", "brace-right"],
       },
-      { type: "apart", things: ["trayWalls"], from: ["shaft-left", "shaft-right"] },
+      { type: "apart", things: ["trayWalls"], from: ["handle-left", "handle-right"] },
     ],
   };
 }

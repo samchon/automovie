@@ -57,7 +57,8 @@ const DRESSED: Readonly<Record<string, IDressed>> = {
       "floor", "dash", "seat-box", "cushion", "backrest", "bolster-front", "pole",
     ],
     limit: 0.05,
-    states: [{ frontAxle: [10] }],
+    // Its floor fills the width between the hubs, so a front wheel meets it after six degrees.
+    states: [{ frontAxle: [5] }],
   },
   carriage: {
     create: (options) =>
