@@ -26,12 +26,13 @@ import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart"
 
 /**
  * Characterization harness for the construction-realization hot loops: it pins
- * the exact realized skin bytes, lengths, owners and diagnostics of small
+ * the realized skin, lengths, owners and diagnostics of small
  * constructions that exercise the mesh ledger across faces, periodic grid
  * meshing with trims and domain authorities, accepted and refused fairing
  * regions, datum and anchored fills, and the split/compose skin cut. Internal
  * rewrites of the ledger keys, the grid's authority keys, the fairing scans
- * and the skin emission must reproduce these arrays bit for bit.
+ * and the skin emission must reproduce these skins. The arrays are pinned bit
+ * for bit, except those of the split, whose cut lies at searched roots.
  */
 describe("realizeConstruction identity", (): void => {
   /** The stable byte digest of one flat number array as 64-bit lanes. */
@@ -292,23 +293,34 @@ describe("realizeConstruction identity", (): void => {
         { chord: 1e-3 },
       );
     checkFill(probe, real);
-    assert.deepEqual(identity(real), {
-      positions: [
-        6444,
-        "56ac552637fa7e71daff3ca4a5365dc0c1411fce453cee9c22999000d3a32a4d",
-      ],
+    // The cut lies where a residual changes its sign, and that sign holds to the residual's rounding,
+    // about 1e-14 mm. Which of the numbers within it a search ends on is not a property of the cut, so
+    // each vertex is held to its own surface instead, within a billionth of a finger's radius.
+    assert.deepEqual(
+      ConstructionChecks.same(probe.mesh, ConstructionRead.surfaces(probe), 1e-9 * 0.009, 1e-3),
+      [],
+    );
+    const { indices, owners, diagnostics } = identity(real);
+    assert.equal(real.mesh.positions.length, 6444);
+    assert.deepEqual({ indices, owners, diagnostics }, {
       indices: [
         12036,
         "236a4eb8595fa7d862c8a301acb3c9dc1bc02dfabeb23f2fd8bdb2efb6f3e52d",
-      ],
-      coordinates: [
-        6444,
-        "89399ab0118ff7b5bca242bf97ca896e700c469e56675a70abc2e0960c6e40de",
       ],
       owners: ["trunk", "band.f.0", "band.f.1", "f.0", "f.1", "f.2"],
       diagnostics:
         "939870f1c55c5ff6ef0141178be5d64e9a2f4fdcdc76ae95e3253de2d0199704",
     });
+    // The fill smooths the skin round its point and nothing else.
+    const centre: AutoMovieVector3Tuple = middle(probe);
+    let moved: number = 0;
+    for (let i: number = 0; i < 6444; i += 3) {
+      const [before, after] = [probe, real].map(({ mesh }) => mesh.positions.slice(i, i + 3));
+      if (before!.every((value, k) => value === after![k])) continue;
+      ++moved;
+      assert.ok(Math.sqrt(before!.reduce((sum, value, k) => sum + (value - centre[k]!) * (value - centre[k]!), 0)) <= 0.004);
+    }
+    assert.ok(moved > 0);
   });
 
   /** Synthetic periodic barrel part with optional non-uniform declared phases. */
