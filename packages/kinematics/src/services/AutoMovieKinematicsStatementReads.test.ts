@@ -66,6 +66,21 @@ describe("What a statement reads", (): void => {
     assert.equal(found[0]?.coordinates.length, 3);
   });
 
+  test("a solid meeting moves the joints that carry what it names, and all of them where it names none", (): void => {
+    const during = { type: "interval" as const, from: { type: "instant" as const, id: "start" }, to: null };
+    const moves = (type: "pass" | "solid", part: string | null): readonly (readonly number[])[] => reads({
+      ...EXCAVATOR_DIGS_STAGING,
+      statements: [...EXCAVATOR_DIGS_STAGING.statements, {
+        type: "meeting", id: "strikes", during, law: { type }, a: { bodies: ["ground"] },
+        b: { bodies: ["excavator"], ...(part === null ? {} : { only: [{ body: "excavator", part }] }) },
+      }],
+    }, "strikes").may.filter(({ body }) => body === 1).map(({ coordinates }) => Array.from(coordinates));
+    // The slew and the boom carry the boom. The stick and the bucket hang on it and cannot bring it anywhere.
+    assert.deepEqual(moves("solid", "boom"), [[0, 1]]);
+    assert.deepEqual(moves("solid", null), [[0, 1, 2, 3]]);
+    assert.deepEqual(moves("pass", null), []);
+  });
+
   test("a common centre of mass reads every coordinate of every body", (): void => {
     const found = reads(PERSON_LIFTS_STAGING, "stands").unknowns;
     assert.deepEqual(found.map((one) => [one.body, one.root, one.coordinates.length]), [[1, true, 18], [2, true, 0]]);
