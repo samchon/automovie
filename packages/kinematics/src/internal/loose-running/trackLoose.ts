@@ -14,6 +14,7 @@ import { tellAt } from "../finding-placing/tellAt";
 import { WORLD } from "../frame-moving/WORLD";
 import { relativeMotion } from "../frame-moving/relativeMotion";
 import { bendsOf } from "../frame-owners/bendsOf";
+import { prepareUnmoved } from "../frame-owners/prepareUnmoved";
 import type { ILook } from "../leg-solving/ILook";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -29,8 +30,8 @@ import { listLooseReads } from "./listLooseReads";
  * Each is written over the whole time in which the movement knows it. One without a place somewhere
  * in that time gets no curves, and what reads it is told as untested.
  *
- * @param last The last look with the same staging and times, or `null`. While no run came and no
- *   body moved otherwise since then, its curves stand.
+ * @param last The last look with the same staging and times, or `null`. While no run came and none of
+ *   the bodies on which such a frame lies moved otherwise since then, its curves stand.
  */
 export function trackLoose(
   timed: ITimed,
@@ -51,11 +52,7 @@ export function trackLoose(
   if (
     last !== null &&
     last.runs === runs &&
-    last.pieces.length === pieces.length &&
-    last.pieces.every((
-    one,
-    index,
-  ) => one === pieces[index])
+    prepareUnmoved(staging, last.pieces, pieces)(reads.map(({ frame }) => frame.body))
   )
     return last.followed;
   const followed: IAutoMovieStagingResult<ILooseFollowed> = followLoose(

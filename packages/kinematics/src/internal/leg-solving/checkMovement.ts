@@ -7,7 +7,7 @@ import type { IMovedFrame } from "../frame-adding/IMovedFrame";
 import { simulatedIn } from "../loose-running/simulatedIn";
 import { trackLoose } from "../loose-running/trackLoose";
 import { forcesOfPhases } from "../outside-influence/forcesOfPhases";
-import { wantedWays } from "../way-playing/wantedWays";
+import { followWays } from "../way-playing/followWays";
 import type { ILook } from "./ILook";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
@@ -37,27 +37,27 @@ export function checkMovement(
   known: ILook["distances"] | null = null,
 ): IAutoMovieStagingResult<ILook> {
   const { passes, staging, reads, schedule } = timed;
-  // Curves of loose frames are taken over only as they are, so nothing may have changed beside the movement.
-  const alike: ILook | null = last?.staging === staging && last.schedule === schedule ? last : null;
+  // What hangs on the staging and its seconds is taken over only where nothing changed beside the movement.
+  const alike: ILook | null = last?.staging === staging && last.schedule === schedule &&
+    timed.tracks.every((one, index): boolean => one === last.tracks[index])
+    ? last
+    : null;
   const { pieces, masses, outside, runs } = movement;
-  const ways: IAutoMovieStagingResult<readonly AutoMovieKinematicsBaseChecking.IWanted[]> = wantedWays(
-    timed,
-    pieces,
-  );
+  const ways: ReturnType<typeof followWays> = followWays(timed, pieces, alike);
   if (!ways.success) return ways;
   const wanted: readonly AutoMovieKinematicsBaseChecking.IWanted[] = [
-    ...ways.value,
+    ...ways.value.map((one) => one.wanted),
     ...moved.flatMap((one) => one.wanted),
   ];
-  const forces: readonly AutoMovieKinematicsBaseChecking.IForces[] = forcesOfPhases(
-    timed,
-    outside,
-  );
+  const forces: ILook["forces"] = alike?.outside === outside ? alike.forces : forcesOfPhases(timed, outside);
+  const told: Parameters<ITimed["passes"]["tell"]>[] = [];
   const followed: ILook["followed"] = trackLoose(
-    timed,
+    { ...timed, passes: { ...passes, tell: (...one) => told.push(one) } },
     { pieces, masses, runs },
     alike,
   );
+  const heard: ILook["heard"] = alike?.followed === followed ? alike.heard : told;
+  heard.forEach((one) => passes.tell(...one));
   const tracks: ILook["tracks"] = [...timed.tracks, ...followed];
   const distances: ReturnType<typeof measureClearance> = measureClearance(
     timed,
@@ -65,7 +65,7 @@ export function checkMovement(
     step,
     known ?? (last?.staging === staging ? last.distances : null),
   );
-  const loose: ReturnType<typeof simulatedIn> = simulatedIn(timed);
+  const loose: ILook["loose"] = alike?.requests === timed.requests ? alike.loose : simulatedIn(timed);
   const interval: IAutoMovieMotionInterval = {
     start: schedule.seconds[timed.begin]!,
     end: Math.min(until, schedule.seconds[1]!),
@@ -110,8 +110,12 @@ export function checkMovement(
         ? checked.value
         : { ...checked.value, violations: timing.measured },
       distances: distances.value!,
+      ways: ways.value,
+      outside,
+      requests: timed.requests,
       runs,
       followed,
+      heard,
     },
   };
 }
