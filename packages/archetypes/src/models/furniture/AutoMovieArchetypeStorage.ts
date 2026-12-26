@@ -10,6 +10,7 @@ import { STORAGE_FORMS } from "../../internal/storage-mechanisms/STORAGE_FORMS";
 import { STORAGE_REFERENCE } from "../../internal/storage-mechanisms/STORAGE_REFERENCE";
 import { STORAGE_UNITS } from "../../internal/storage-mechanisms/STORAGE_UNITS";
 import { createStorageArchetype } from "../../internal/storage-mechanisms/createStorageArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeBookcase } from "./AutoMovieArchetypeBookcase";
 import { AutoMovieArchetypeDrawerUnit } from "./AutoMovieArchetypeDrawerUnit";
 import { AutoMovieArchetypeHingedCabinet } from "./AutoMovieArchetypeHingedCabinet";
@@ -394,7 +395,8 @@ export namespace AutoMovieArchetypeStorage {
    * A piece of storage by its own parts. It has no reference sizes, so each size
    * its parts need is stated, or taken from {@link REFERENCE} by its author.
    */
-  export interface IFormedParams extends Partial<Record<Dimension, number>> {
+  export interface IFormedParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 
@@ -421,9 +423,8 @@ export namespace AutoMovieArchetypeStorage {
   }
 
   /** One kind's recipe, offering only the catalogue names that kind reads. */
-  export interface IKindParams<K extends Kind> extends Partial<
-    Record<Dimension, number>
-  > {
+  export interface IKindParams<K extends Kind>
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
     /** Chooses the parts, the catalogue and the sizes that apply. */
     kind: K;

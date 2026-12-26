@@ -1,0 +1,61 @@
+import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import type { ICellDress } from "../detail-forms/ICellDress";
+import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { JOINERY_DRESSES as JOINERY } from "../detail-forms/JOINERY_DRESSES";
+import { block } from "../detail-forms/block";
+import { bodies } from "../detail-forms/bodies";
+import { pocket } from "../detail-forms/pocket";
+import { slab } from "../detail-forms/slab";
+import { slabForm } from "../detail-forms/slabForm";
+
+/**
+ * A sheet door with six louvres at both ends, folded edges and three knuckles on the side of
+ * its hinge, as the single tier locker of the Lyon sheet in {@link STORAGE_MODELS} has them.
+ */
+const louvred = (hinge: 1 | -1): IDetailForm.Dress => bodies(
+  slab("z", [[-0.5, 0.15], [-0.35, 0], [0.35, 0], [0.5, 0.15]], [1, -1].flatMap((end) =>
+    Array.from({ length: 6 }, (_, i) => {
+      const at: number = end * (0.44 - 0.014 * i);
+      return pocket(0.1, 0.5, [-0.25, 0.25], [at - 0.003, at + 0.003]);
+    }))),
+  ...[-0.38, 0, 0.36].map((at): ICellDress.IBody =>
+    ({ stud: [[0.3, 0], [0.3, 4]], toward: "y", at: [[0.5 * hinge, -0.3 * hinge], at, 0.5] })),
+);
+
+/** A sheet front with folded edges and a frame for its label over the pull. */
+const labelled: IDetailForm.Dress = bodies(
+  slab("z", [[-0.5, 0.15], [-0.35, 0], [0.35, 0], [0.5, 0.15]]),
+  { ...block([[-0.12, 0.12], [0.24, 0.42], [0.4, 0.6]], "z"), openings: [pocket(0.5, 0.6, [-0.105, 0.105], [0.27, 0.39])] },
+);
+
+/** An angle of folded sheet up Y whose corner stands at that of the case. */
+const angle = (x: 1 | -1, z: 1 | -1): IDetailForm.Dress => {
+  const outline = ([[1, 1], [-1, 1], [-1, 0.76], [0.76, 0.76], [0.76, -1], [1, -1]] as const)
+    .map(([u, v]) => [z * u, x * v] as const);
+  return slabForm("y", x * z > 0 ? outline : [...outline].reverse(), [[0, 1], [1, 1]]);
+};
+
+const SHARED: readonly IDetailForm.Row[] = [
+  [/^pull(-(left|right))?-foot-\d$/, JOINERY.rose],
+  [/^pull(-(left|right))?$/, JOINERY.pull],
+  [/^(trackLeft|runnerRight)$/, JOINERY.channelLeft],
+  [/^(trackRight|runnerLeft)$/, JOINERY.channelRight],
+  [/^leg-1$/, angle(1, 1)],
+  [/^leg-2$/, angle(-1, 1)],
+  [/^leg-3$/, angle(1, -1)],
+  [/^leg-4$/, angle(-1, -1)],
+  [/^(side-(left|right)|back|roof|bottom|plinth|shelf|box.*)$/, JOINERY.board],
+];
+
+/** What each part of a piece of storage shows in high detail, by what it is made of. */
+export const STORAGE_DRESS: Readonly<Record<
+  NonNullable<AutoMovieArchetypeStorage.IForm["matter"]>, readonly IDetailForm.Row[]
+>> = {
+  wood: [...SHARED, [/^(door(-(left|right))?|front)$/, JOINERY.leaf]],
+  steel: [
+    ...SHARED,
+    [/^door-left$/, louvred(1)],
+    [/^door(-right)?$/, louvred(-1)],
+    [/^front$/, labelled],
+  ],
+};

@@ -10,6 +10,7 @@ import { SHOWCASE_COLORS } from "../../internal/storage-mechanisms/SHOWCASE_COLO
 import { SHOWCASE_REFERENCE } from "../../internal/storage-mechanisms/SHOWCASE_REFERENCE";
 import { SHOWCASE_UNITS } from "../../internal/storage-mechanisms/SHOWCASE_UNITS";
 import { createShowcaseArchetype } from "../../internal/storage-mechanisms/createShowcaseArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Constructs a glass display counter that the clerk opens from behind. */
 export namespace AutoMovieArchetypeShowcase {
@@ -141,7 +142,8 @@ export namespace AutoMovieArchetypeShowcase {
     | "rightPull";
 
   /** Source location, the model and what the author states otherwise. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

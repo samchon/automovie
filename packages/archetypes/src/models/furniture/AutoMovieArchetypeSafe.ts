@@ -9,6 +9,7 @@ import { SAFE_COLORS } from "../../internal/storage-mechanisms/SAFE_COLORS";
 import { SAFE_REFERENCE } from "../../internal/storage-mechanisms/SAFE_REFERENCE";
 import { SAFE_UNITS } from "../../internal/storage-mechanisms/SAFE_UNITS";
 import { createSafeArchetype } from "../../internal/storage-mechanisms/createSafeArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Constructs a hollow steel safe with a door, a lever and a dial. */
 export namespace AutoMovieArchetypeSafe {
@@ -122,7 +123,8 @@ export namespace AutoMovieArchetypeSafe {
     SAFE_UNITS;
 
   /** Source location, the hinge side, and what the author states otherwise. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

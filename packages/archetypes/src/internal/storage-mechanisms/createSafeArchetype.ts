@@ -6,17 +6,19 @@ import type {
 import type { AutoMovieArchetypeSafe } from "../../models/furniture/AutoMovieArchetypeSafe";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { withReference } from "../authored-measures/withReference";
+import { dressModel } from "../detail-forms/dressModel";
 import { SAFE_FITS } from "./SAFE_FITS";
 import { SAFE_REFERENCE } from "./SAFE_REFERENCE";
 import { SAFE_UNITS } from "./SAFE_UNITS";
 import { declareSafe } from "./declareSafe";
+import { safeDress } from "./safeDress";
 
 /** A steel safe whose door opens. */
 export function createSafeArchetype(
-  params: AutoMovieArchetypeSafe.IParams,
+  { detail, ...params }: AutoMovieArchetypeSafe.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSafe.Affordance, Dimension> {
-  return declareSafe(
+  return dressModel(declareSafe(
     params,
     withReference<Dimension>(
       {
@@ -32,7 +34,7 @@ export function createSafeArchetype(
       },
       SAFE_REFERENCE,
     ),
-  );
+  ), detail, safeDress(params.hinge === "right" ? 1 : -1));
 }
 
 type Dimension = AutoMovieArchetypeSafe.Dimension;

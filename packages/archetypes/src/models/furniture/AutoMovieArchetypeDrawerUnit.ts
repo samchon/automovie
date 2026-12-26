@@ -92,7 +92,7 @@ export namespace AutoMovieArchetypeDrawerUnit {
   /** Optional scene ID, count of drawers and every size of the unit. */
   export type IBaseParams = Pick<
     AutoMovieArchetypeStorage.IParams,
-    "location" | "id" | "colors" | "drawers" | Dimension
+    "location" | "id" | "colors" | "detail" | "drawers" | Dimension
   >;
 
   /**
