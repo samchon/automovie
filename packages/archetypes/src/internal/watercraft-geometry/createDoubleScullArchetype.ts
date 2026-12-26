@@ -109,6 +109,7 @@ export function createDoubleScullArchetype(
       form: smoothHull<Dimension>(
         sections.map(({ z, outer }) => around<Dimension>(z, outer)),
         sections.map(({ z, inner }) => around<Dimension>(z, inner)),
+        2,
       ),
     },
     ...ends.map(([end, list]) => ({

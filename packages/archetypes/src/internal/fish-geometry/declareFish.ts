@@ -326,12 +326,16 @@ export function declareFish(
       point: [i * x, j * z] as const,
     })));
   });
-  // Across the tail fin, from its leading edge at the root to the fork.
+  // Across the tail fin, from its leading edge at the root to the fork. It is thickest in its ridge.
   const blade = (y: number, share: number): Sketch.ISection<Dimension> => Sketch.section<Dimension>(y, [
     { point: [scaled(share, tail), 0], corner: true },
-    { point: [scaled(0.4 * share, tail), thickness / 2] },
+    { point: [scaled(0.7 * share, tail), 0.4 * thickness] },
+    { point: [scaled(0.4 * share, tail), thickness / 2], corner: true },
+    { point: [scaled(0.2 * share, tail), 0.4 * thickness] },
     { point: [0, 0], corner: true },
-    { point: [scaled(0.4 * share, tail), -thickness / 2] },
+    { point: [scaled(0.2 * share, tail), -0.4 * thickness] },
+    { point: [scaled(0.4 * share, tail), -thickness / 2], corner: true },
+    { point: [scaled(0.7 * share, tail), -0.4 * thickness] },
   ]);
   const tip = (y: number): Sketch.ISection<Dimension> => Sketch.section<Dimension>(y, [{ point: [tail, 0] }]);
   const upper: number = params.caudalSpread - lower;

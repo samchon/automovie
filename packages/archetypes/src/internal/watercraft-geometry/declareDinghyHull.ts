@@ -183,7 +183,7 @@ export function declareDinghyHull({
   const drawings = (): Drawing[] => ([1, -1] as const).map((sign) => ({
     part: sign > 0 ? "shell-left" : "shell-right",
     form: Sketch.group<Dimension>([
-      { form: smoothHull<Dimension>(run.map((at) => outer(sign, at)), run.map((at) => inner(sign, at))) },
+      { form: smoothHull<Dimension>(run.map((at) => outer(sign, at)), run.map((at) => inner(sign, at)), sign < 0 ? 2 : 0) },
       {
         form: Sketch.loft<Dimension>(
           run.map(({ z, half }) => Sketch.section<Dimension>(z, STRAKE.map(([out, up]) => ({

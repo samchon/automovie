@@ -133,6 +133,7 @@ export function createKayakArchetype(
       form: smoothHull<Dimension>(
         sections.map(({ z, outer }) => around<Dimension>(z, outer)),
         sections.map(({ z, inner }) => around<Dimension>(z, inner)),
+        2,
       ),
     },
     ...sides.map(([side, sign]) => ({

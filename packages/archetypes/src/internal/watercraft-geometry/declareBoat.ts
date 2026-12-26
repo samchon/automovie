@@ -350,8 +350,10 @@ export function declareBoat({
         { point: [keel, inside] as const, corner: true },
         { point: [top, inside] as const, corner: true },
         { point: [top, outside] as const, corner: true },
-        { point: [up(0.65), across(1.1)] as const },
-        { point: [up(0.25), across(1)] as const },
+        { point: [up(0.8), across(0.95)] as const },
+        // The widest place of the strake.
+        { point: [up(0.55), across(1.1)] as const, corner: true },
+        { point: [up(0.25), across(0.95)] as const },
         { point: [keel, outside] as const, corner: true },
       ];
       return Sketch.section<Dimension>(z, sign === 1 ? outline : outline.reverse());

@@ -325,10 +325,10 @@ function bumper(half: Bind<number>, height: Bind<number>, depth: number) {
       { point: [scaled(-1, half), rear], corner: true },
       { point: [half, rear], corner: true },
       { point: [half, 0], corner: true },
-      { point: [scaled(0.9, half), 0.72 * front] },
+      { point: [scaled(0.9, half), 0.66 * front] },
       { point: [scaled(0.72, half), front], corner: true },
       { point: [scaled(-0.72, half), front], corner: true },
-      { point: [scaled(-0.9, half), 0.72 * front] },
+      { point: [scaled(-0.9, half), 0.66 * front] },
       { point: [scaled(-1, half), 0], corner: true },
     ]);
   };
