@@ -9,11 +9,18 @@ import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import { standCurve } from "../curve-writing/standCurve";
+import type { ITimed } from "../leg-solving/ITimed";
 import { playSteps } from "../leg-solving/playSteps";
 import { layBase } from "../root-carrying/layBase";
 import { setTimes } from "../schedule-setting/setTimes";
 import { readDeclaration } from "../staging-opening/readDeclaration";
 import { bindPasses } from "../test/bindPasses";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { momentAt } from "../test/trial/momentAt";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { timeStaging } from "../test/trial/timeStaging";
 import { layWays } from "../way-playing/layWays";
 import { solidsAt } from "./solidsAt";
 import { solveSecond } from "./solveSecond";
@@ -109,6 +116,39 @@ const BLOCK: IAutoMovieRig = {
 };
 
 describe("solidsAt", (): void => {
+  test("a pair that a goal keeps apart behind its touch is left to that goal, and any other pair stays", (): void => {
+    // The jaw stands 1 cm before the block and before the post. The goal lasts from 1 s to 2 s.
+    const steady = (id: string, rig: IAutoMovieRig, x: number) => placeBody(id, rig, { place: { position: { x, y: 0, z: 0 }, rotation: STILL } }, true);
+    const timed: ITimed = timeStaging({
+      ...TRIAL_SETTING, id: "kept", clearance: { margin: 0.05 }, end: atMoment("end"),
+      bodies: [steady("vice", VICE, 0), steady("block", BLOCK, 0.13), steady("post", { ...BLOCK, id: "post" }, -0.13)],
+      statements: [
+        momentAt("begin", 0), momentAt("touched", 1), momentAt("back", 2), momentAt("end", 3),
+        { type: "meeting", id: "solid", during: spanOf(atMoment("begin")), a: { bodies: ["vice"] }, b: { bodies: ["block", "post"] }, law: { type: "solid" } },
+        {
+          type: "goal", id: "outside", when: spanOf(atMoment("touched"), atMoment("back")),
+          aim: { type: "measure", measure: { type: "coordinate", coordinate: { body: "vice", of: "left" } }, within: { least: 0 } },
+        },
+      ],
+    });
+    const [meeting, outside] = [4, 5];
+    const frame = (body: number, link: number) => ({ type: "fixed" as const, body, link, site: -1, transform: { position: ORIGIN, rotation: STILL } });
+    const base = layBase(timed);
+    assert.ok(base.success);
+    const pairsAt = (touches: ITimed["touches"], second: number): readonly string[] => {
+      const found = solidsAt({ ...timed, ...(touches === undefined ? {} : { touches }) }, base.value.pieces, [])(
+        second, "right", [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+      );
+      return (found?.solids.pairs ?? []).map(({ pair: { a, b } }) => [a, b].sort((one, other) => one - other).join("-")).sort();
+    };
+    // The vice has the links 0 to 2, the block 3 and the post 4.
+    const all: readonly string[] = pairsAt(undefined, 1.5);
+    assert.ok(all.includes("1-3") && all.includes("2-4"), all.join(" "));
+    const touches: ITimed["touches"] = [{ meeting, relation: -1, outside, second: 1, a: frame(0, 1), b: frame(1, 0) }];
+    for (const [second, isLeft] of [[0.5, false], [1, true], [1.5, true], [2, true], [2.5, false]] as const)
+      assert.deepEqual(pairsAt(touches, second), isLeft ? all.filter((one) => one !== "1-3") : all, `at ${second} s`);
+  });
+
   test("explicit clearance goal closes a jaw to the surface of a solid block", (): void => {
     const staging: IAutoMovieStaging = {
       type: "staging",

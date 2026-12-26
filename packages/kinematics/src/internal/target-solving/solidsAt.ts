@@ -16,6 +16,7 @@ import { linksOfPart } from "../frame-owners/linksOfPart";
 import type { ITimed } from "../leg-solving/ITimed";
 import { laterStretches } from "../leg-solving/laterStretches";
 import { stretchesOf } from "../leg-solving/stretchesOf";
+import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IPoseSolids } from "./IPoseSolids";
 import { solidsOf } from "./solidsOf";
 
@@ -23,7 +24,8 @@ import { solidsOf } from "./solidsOf";
  * Prepare to tell which solids a pose of a movement has to keep apart, for any second of it.
  *
  * A pair counts where something of it may move. One with a body whose movement a later step finds is
- * left to that step, because the place at which it stands now is not the one that is played.
+ * left to that step, because the place at which it stands now is not the one that is played. A pair
+ * that a goal keeps outside of each other behind their touch is asked by that goal alone.
  *
  * @param gaps Pairs that came too near before, with the gaps that they are asked to keep.
  */
@@ -115,8 +117,19 @@ export function solidsAt(
       named.push({ a: linkOf(pair.a), b: linkOf(pair.b), gap: -Infinity });
     const { findings, ...base } = reader.at({ second, side, named });
     for (const finding of findings) passes.tell(finding, second);
+    // A touch that lasts states on which side the pair stays. Its shapes alone would part it on the nearer one.
+    const kept: readonly (readonly [number, number])[] = (timed.touches ?? []).flatMap((
+      { outside, a, b },
+    ): readonly (readonly [number, number])[] =>
+      outside !== undefined && isNow({ interval: statementInterval(staging, schedule.seconds, outside) })
+        ? [[first[a.body]! + a.link, first[b.body]! + b.link]]
+        : []);
+    const pairs: AutoMovieKinematicsStatementMeasuring.ISolids["pairs"] = kept.length === 0
+      ? base.pairs
+      : base.pairs.filter(({ pair }) => !kept.some(([one, other]) =>
+          (pair.a === one && pair.b === other) || (pair.a === other && pair.b === one)));
     const merged: AutoMovieKinematicsStatementMeasuring.ISolids =
-      extra.length === 0 ? base : { ...base, pairs: [...base.pairs, ...extra] };
+      extra.length === 0 && pairs === base.pairs ? base : { ...base, pairs: [...pairs, ...extra] };
     const solids = solidsOf(merged, first, moves, later, required);
     return solids === null ? null : { solids, first };
   };
