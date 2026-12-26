@@ -11,6 +11,9 @@ import { WALL_FORMS } from "./WALL_FORMS";
 import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";
 import { WALL_UNITS } from "./WALL_UNITS";
 
+/** What a chipped corner takes from each end of a masonry block's edges, by the edge. A design choice. */
+const CHIP = 0.06;
+
 /**
  * A slab of wall on the floor. One with a breach is laid in half-bond masonry,
  * and each block whose centre lies in the breach breaks off by itself.
@@ -141,14 +144,16 @@ export function createWallArchetype(
         : { outcome: { fracture: { dimension: "fractureEnergy" } as const } }),
     },
   };
-  // A coursed wall has individually breakable cells, no single rigid slab.
-  if (params.detail !== "high" || breach !== undefined) return model;
+  if (params.detail !== "high") return model;
   const dim = quantity<AutoMovieArchetypeWall.Dimension>;
   return Detail.apply(model, {
     detail: params.detail,
     drawings: [{
       part: "wall",
-      form: roundedPanel(dim("length"), dim("height"), dim("thickness"), 0.08),
+      // Every block of a coursed wall has its own chipped corners, for each may break away alone.
+      form: breach === undefined
+        ? roundedPanel(dim("length"), dim("height"), dim("thickness"), 0.08)
+        : { type: "truncate", share: CHIP },
     }],
   });
 }
