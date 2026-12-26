@@ -1,8 +1,10 @@
+import { readEveryOrder } from "@automovie/config";
 import type {
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
+  IAutoMovieCompilerSharedStore,
   IAutoMovieDeclaration,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieModelDeclaration,
@@ -13,6 +15,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerExecution } from "../../session";
 import { box } from "../test/box";
 import { play } from "../test/play";
@@ -427,6 +430,91 @@ test("a call that is repeated is written down once", (): void => {
   assert.equal(read(db, (context) => repeat(context, "a")), 96);
   assert.deepEqual(names, ["leaf", "repeat"]);
   assert.equal(recordOf(db, "leaf").readers, 1);
+});
+
+test("runs, written reads and made answers go by the unique inputs, whatever the count of calls and consumers", (): void => {
+  const { db, names }: ReturnType<typeof observed> = observed();
+  const ids: readonly string[] = ["a", "b", "c"];
+  assert.ok(db.submit("", ids.map((id) => sequence(id, id.toUpperCase()))).success);
+  const made: Set<object> = new Set();
+  let calls: number = 0;
+  const leaf: ReturnType<typeof query<{ readonly name: string }>> = query(db, "leaf", (context, id) => ({ name: nameOf(context, id)! }));
+  const consumers = ["first", "second", "third", "fourth"].map((name) => query(db, name, (context) => {
+    let text: string = "";
+    for (let time: number = 0; time < 8; ++time)
+      for (const id of ids) {
+        const answer: { readonly name: string } = leaf(context, id);
+        ++calls;
+        made.add(answer);
+        text += answer.name;
+      }
+    return text;
+  }));
+  for (let time: number = 0; time < 5; ++time)
+    for (const consumer of consumers) assert.equal(read(db, (context) => consumer(context, "")), "ABC".repeat(8));
+  // Four consumers ask three names eight times each, and each of them runs once.
+  assert.equal(calls, 96);
+  assert.equal(names.filter((name) => name === "leaf").length, ids.length);
+  assert.equal(names.length, ids.length + consumers.length);
+  assert.equal(made.size, ids.length);
+  const records: readonly IRecord[] = [...db.store.records.values()];
+  assert.equal(records.length, ids.length + consumers.length);
+  for (const record of records) {
+    const isLeaf: boolean = record.query.name === "leaf";
+    assert.equal(record.readers, isLeaf ? consumers.length : 0);
+    if (!isLeaf) assert.equal(record.edges.length, ids.length);
+  }
+});
+
+test.each([undefined, 0])("the order of the questions changes no answer of a database with a capacity of %s", (capacity): void => {
+  const names: readonly string[] = ["one", "two", "three"];
+  const { kept, fresh } = readEveryOrder(
+    () => {
+      const db: IDatabase = createDatabase(capacity === undefined ? {} : { capacity });
+      assert.ok(db.submit("", names.map((id) => sequence(id, id.toUpperCase()))).success);
+      const label: ReturnType<typeof query<Float64Array>> = query(db, "label", (context, id) =>
+        Float64Array.from(nameOf(context, id)!, (letter) => 1 / letter.charCodeAt(0)));
+      const sum: ReturnType<typeof query<number>> = query(db, "sum", (context, input) =>
+        input.split(",").reduce((whole, id) => label(context, id).reduce((part, one) => part + one, whole), 0));
+      return (input) => read(db, (context) => sum(context, input));
+    },
+    [...names, "one,two", "two,one", "one,two,three"],
+  );
+  assert.deepEqual(kept, fresh);
+});
+
+test("the order in which two sessions ask one shared store changes no answer, and each input runs once", (): void => {
+  const runs: number[] = [];
+  const inputs: readonly number[] = [0, -0, 0.1, 3];
+  const open = (): ((question: { readonly session: number; readonly input: number }) => number) => {
+    const shared: IAutoMovieCompilerSharedStore = AutoMovieCompiler.createSharedStore({ version: "one" });
+    const sessions = [0, 1].map(() => {
+      const db: IDatabase = createDatabase({
+        shared,
+        identity: () => ({ productionDigest: "p", compilerDigest: "c", runtime: "node", platform: "any", architecture: "any" }),
+      });
+      const share = db.register<number, number, never>({
+        name: "share",
+        execute(_context, { input }) {
+          runs.push(input);
+          return { success: true, value: input / 3 };
+        },
+      });
+      return (input: number): number => {
+        const result = read(db, (context) => share(context, { input }));
+        assert.ok(result.success);
+        return result.value;
+      };
+    });
+    return ({ session, input }) => sessions[session]!(input);
+  };
+  const questions = [0, 1].flatMap((session) => inputs.map((input) => ({ session, input })));
+  const { kept, fresh } = readEveryOrder(open, questions);
+  assert.deepEqual(kept, fresh);
+  runs.length = 0;
+  const ask = open();
+  for (const question of [...questions, ...questions]) ask(question);
+  assert.deepEqual(runs, inputs);
 });
 
 test("another source with an equal answer is read from then on, and the reader stays", (): void => {
