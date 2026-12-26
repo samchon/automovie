@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsFindingPlacing } from "@automovie/kinematics";
 
+import { judgeAnswer } from "../diagnostics/judgeAnswer";
 import { roundIdentity } from "../diagnostics/roundIdentity";
 
 /**
@@ -17,12 +18,12 @@ import { roundIdentity } from "../diagnostics/roundIdentity";
  *
  * It reads the report and no solve, because only the finished motion says what was reached.
  * Each statement, limit of a rig and pair of bodies is told once for each kind and unit of
- * its misses, where it is missed most, also when it holds in many passes or parts. A demand is
- * an error. Anything else is a warning, because a wish and a hold may yield to what is
- * stronger, and the motion is what was found nearest to all of them.
+ * its misses, where it is missed most, also when it holds in many passes or parts. A miss is
+ * an error by {@link judgeAnswer}, also where something stronger held it back, and a warning
+ * for a wish alone.
  *
- * What nobody could test is told by whoever left it out. Only a demand is named for that here,
- * because one that nothing tested is no success either.
+ * What nobody decided is a warning, and what nobody could test is told by whoever left it out.
+ * Only a demand is an error for either, because one that nothing decided is no success.
  */
 export function tellMissed(props: {
   readonly staging: IAutoMovieResolvedStaging;
@@ -53,7 +54,12 @@ export function tellMissed(props: {
       address,
     );
     gather(
-      { segments: isDemand ? [...at, "required"] : at, isDemand, subject: "It" },
+      {
+        segments: isDemand ? [...at, "required"] : at,
+        isDemand,
+        isWish: report.statements[number]?.wish === true,
+        subject: `The ${statement.type} ${address.path.join("/")}`,
+      },
       report.statements[number]?.answers ?? [],
     );
   });
@@ -62,6 +68,7 @@ export function tellMissed(props: {
       {
         segments: ["bodies", bodyNumber(limit.body)],
         isDemand: false,
+        isWish: false,
         subject: `The limit \`${limit.field}\` of ${limit.part}, ${limit.limit.value} ${limit.limit.unit},`,
       },
       [answer],
@@ -71,6 +78,7 @@ export function tellMissed(props: {
       {
         segments: ["bodies", bodyNumber(a)],
         isDemand: false,
+        isWish: false,
         subject: a === b ? `The distance between parts of ${a}` : `The distance between ${a} and ${b}`,
       },
       [answer],
@@ -98,7 +106,12 @@ type IFinding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind
 /** What was missed at one place that the author can change. */
 interface IPlace {
   readonly segments: readonly (string | number)[];
+
+  /** Whether the author required it, so that an answer that is left open is an error as well. */
   readonly isDemand: boolean;
+
+  /** Whether a miss of it is no fault. */
+  readonly isWish: boolean;
 
   /** What was asked, as the subject of a sentence. */
   readonly subject: string;
@@ -107,7 +120,7 @@ interface IPlace {
 
 /** One finding for each kind and unit of the misses at one place. */
 function tellPlace(
-  { segments, isDemand, subject, answers }: IPlace,
+  { segments, isDemand, isWish, subject, answers }: IPlace,
 ): readonly IFinding[] {
   const worst: Map<string, IAutoMovieStagingAnswer> = new Map();
   for (const answer of answers) {
@@ -116,15 +129,14 @@ function tellPlace(
     if (before === undefined || missOf(answer.outcome) > missOf(before.outcome))
       worst.set(name, answer);
   }
-  return Array.from(worst.values(), (
-    { outcome, part, interval, worst: second },
-  ) =>
-    AutoMovieKinematicsFindingPlacing.write({
+  return Array.from(worst.values(), (answer) => {
+    const { outcome, part, interval, worst: second } = answer;
+    return AutoMovieKinematicsFindingPlacing.write({
       kind: kindOf(outcome),
-      severity: isDemand ? "error" : "warning",
+      severity: isDemand || judgeAnswer(answer, isWish) === "failed" ? "error" : "warning",
       segments,
       value: "remains" in outcome && !isEndless(outcome.remains) ? outcome.remains.value : null,
-      expected: isDemand ? "A demand that the played motion meets" : "What the played motion reaches",
+      expected: isWish ? "A wish that the played motion reaches" : "What has to hold in the played motion",
       reason: [
         `${subject} ${reasonOf(outcome)}`,
         `This concerns ${part ?? "the whole"} from ${interval.start} s to ${interval.end} s${second === null ? "" : `, most at ${second} s`}.`,
@@ -135,8 +147,8 @@ function tellPlace(
         : isDemand
           ? "Give it more time or a nearer aim, let the statements against it yield, or make it a wish."
           : "Give it more time or a nearer aim, or let what stands against it yield.",
-    }),
-  );
+    });
+  });
 }
 
 function kindOf(

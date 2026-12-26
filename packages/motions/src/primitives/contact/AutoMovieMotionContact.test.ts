@@ -27,6 +27,8 @@ useStageCompiler();
 const STILL = { x: 0, y: 0, z: 0, w: 1 };
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
 const tip = onPart("arm", "tip");
+/** The underside of a body whose root stands upright on its ground. It looks down, as a site that bears does. */
+const underside = (body: string) => ({ type: "offset" as const, from: onPart(body), by: { position: ORIGIN, rotation: turnedBy("z", 180) } });
 const table: IAutoMovieStagingBody = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
 const cube = (at: IAutoMovieVector3): IAutoMovieStagingBody => placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at });
 const LIES: IAutoMovieVector3 = { x: 0.15, y: 0.64, z: 0.6 };
@@ -333,7 +335,7 @@ describe("Frames that meet and stay together", (): void => {
         }),
         AutoMovieMotionContact.bear({
           id: "machineRest", from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED,
-          ends: [{ a: worldAt({ x: 3, y: 0, z: 0 }), b: onPart("machine") }],
+          ends: [{ a: worldAt({ x: 3, y: 0, z: 0 }), b: underside("machine") }],
         }),
       ],
     });
@@ -409,11 +411,11 @@ describe("Frames that meet and stay together", (): void => {
       statements: [
         AutoMovieMotionContact.bear({
           id: "rests", from: STAGE_START, lasts: { type: "instant", id: "holds/contact" },
-          ends: [{ a: worldAt(ORIGIN), b: onPart("crane") }], balanced: [], pose: UNSTATED,
+          ends: [{ a: worldAt(ORIGIN), b: underside("crane") }], balanced: [], pose: UNSTATED,
         }),
         AutoMovieMotionContact.bear({
           id: "holds", from: STAGE_START, arrives: 0.5, lasts: null,
-          ends: [{ a: worldAt(ORIGIN), b: onPart("crane") }], balanced: [],
+          ends: [{ a: worldAt(ORIGIN), b: underside("crane") }], balanced: [],
           pose: {
             ...UNSTATED,
             joints: [{ body: "crane", ramp: 0.4, pace: { type: "keyed" }, keys: [{ before: 0, values: [{ of: "boom", value: before - change }] }] }],
@@ -425,12 +427,15 @@ describe("Frames that meet and stay together", (): void => {
     const boom = [0, 0.2, 0.4, 0.5, arrival].map((second) => played.value("crane", "boom", second));
     const limits = played.report.limits.filter(({ limit }) => limit.body === "crane" && limit.part.includes("boom"));
     const evidence: string = JSON.stringify({ change, arrival, boom, limits, rounds: played.report.rounds });
-    assert.deepEqual(errors, [], evidence);
+    // Even at its greatest speed the hinge cannot cover more than 6.4 degrees in the fixed 0.4 s.
+    const isTooFar: boolean = change > 16 * 0.4;
+    assert.deepEqual(errors.filter(({ kind }) => kind !== "missed"), [], evidence);
+    assert.equal(errors.length > 0, isTooFar, JSON.stringify(errors));
+    for (const { reason } of errors) assert.match(reason, /^The limit `\w+` of [^ ]*boom/, evidence);
     assertNear(boom[0]!, before, evidence, 0.5);
     assertNear(boom[2]!, before - change, evidence, 0.5);
     assertNear(boom[4]!, before - change, evidence, 0.5);
-    // Even at its greatest speed the hinge cannot cover more than 6.4 degrees in the fixed 0.4 s.
-    if (change > 16 * 0.4) assert.ok(limits.some(({ answer }) => answer.outcome.type !== "met"), evidence);
+    if (isTooFar) assert.ok(limits.some(({ answer }) => answer.outcome.type !== "met"), evidence);
     assertNear(arrival, 0.5, evidence);
   });
 
