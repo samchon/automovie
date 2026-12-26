@@ -1,0 +1,109 @@
+import type {
+  IAutoMovieConstructionAxis,
+  IAutoMovieConstructionOutline,
+  IAutoMovieModelDrawing,
+  IAutoMovieSweepSection,
+} from "@automovie/interface";
+
+import { MODEL_PART_PATH_FIELD } from "./MODEL_PART_PATH_FIELD";
+import { MODEL_PLACE } from "./MODEL_PLACE";
+import type { ModelField } from "./ModelField";
+import { modelAxesField } from "./modelAxesField";
+import { modelPlaneField } from "./modelPlaneField";
+
+const { metres, ratio, word, fixed } = MODEL_PLACE;
+const point = modelAxesField("m");
+const direction = modelAxesField(null);
+const plane = modelPlaneField();
+
+function outline(value: typeof metres | typeof ratio): ModelField.IRecord<IAutoMovieConstructionOutline> {
+  return {
+    fields: {
+      knots: { list: { fields: {
+        site: word, station: metres, value, jet: { fields: { first: value, second: value } },
+      } } },
+      parameter: { fields: { type: fixed, bottom: metres, top: metres, pole: metres, end: fixed } },
+      range: { fields: { minimum: value, maximum: value } },
+    },
+  };
+}
+
+const length = outline(metres);
+const share = outline(ratio);
+const pair = { fields: { positive: length, negative: length } };
+const axis: ModelField.IUnion<IAutoMovieConstructionAxis> = {
+  types: {
+    level: { type: fixed, origin: { fields: { x: length, z: length } } },
+    parallel: { type: fixed, origin: { fields: { x: length, y: length, z: length } }, u: direction, v: direction },
+    straight: { type: fixed, origin: point, u: direction, v: direction },
+    curved: { type: fixed, knots: { list: { fields: { station: metres, point } } }, u: direction, step: metres },
+    jointed: {
+      type: fixed, centres: { list: point }, halves: { list: metres }, up: direction,
+      roll: { fields: { from: metres, to: metres, up: direction } },
+    },
+  },
+};
+const section: ModelField.IRecord<IAutoMovieSweepSection> = {
+  fields: {
+    type: fixed, points: { list: plane }, radii: { list: metres },
+    right: metres, left: metres, up: metres, down: metres, centre: plane,
+    exponents: { fields: { upperRight: ratio, upperLeft: ratio, lowerRight: ratio, lowerLeft: ratio } },
+    parameterization: fixed,
+    segments: { list: { fields: {
+      kind: fixed, p0: plane, p1: plane, p2: plane, p3: plane, weight: ratio, startSharpness: ratio,
+    } } },
+  },
+};
+
+/** Only the first name of a part path follows a repeat. Sketch labels stay local. */
+export const MODEL_DRAWING_FIELD: ModelField.IRecord<IAutoMovieModelDrawing> = {
+  fields: {
+    part: { text: "part", fields: MODEL_PART_PATH_FIELD.fields },
+    copy: fixed,
+    form: {
+      types: {
+        loft: {
+          type: fixed, name: word, axis,
+          loops: { list: { fields: {
+            name: word, hole: fixed,
+            sections: { list: { fields: {
+              station: metres,
+              outline: { list: { fields: { point: { list: metres }, corner: fixed, mark: word } } },
+            } } },
+            guides: { list: { fields: {
+              mark: word, points: { list: { fields: { station: metres, point: { list: metres } } } },
+            } } },
+          } } },
+        },
+        view: {
+          type: fixed, name: word, axis, stations: { list: metres }, front: pair, side: pair,
+          fullness: { fields: {
+            type: fixed, shoulder: share, shoulders: { list: share }, girth: length, departures: { list: share },
+          } },
+          pole: fixed, order: ratio, samples: ratio,
+        },
+        sweep: {
+          type: fixed, sweep: { fields: {
+            correspondence: fixed, orientation: fixed,
+            spine: { fields: {
+              points: { list: point }, normal: direction, tangents: { fields: { start: direction, end: direction } },
+            } },
+            stations: { list: { fields: {
+              at: ratio, section, holes: { list: section },
+              rotation: { fields: { x: ratio, y: ratio, z: ratio, w: ratio } },
+            } } },
+            scale: { list: { fields: { at: ratio, value: ratio } } },
+            guides: { list: { fields: { angle: ratio, radii: { list: { fields: { at: ratio, value: metres } } } } } },
+            features: { list: { fields: {
+              type: fixed, width: metres,
+              points: { list: { fields: { at: ratio, angle: ratio, radius: metres, offset: metres } } },
+            } } },
+          } },
+        },
+        revolve: { type: fixed, profile: { list: plane } },
+        bevel: { type: fixed, width: metres, height: metres, depth: metres, inset: metres },
+        mesh: { type: fixed, mesh: { record: "whole" } },
+      },
+    },
+  },
+};

@@ -18,6 +18,7 @@ import type { IAutoMovieModelBend } from "./IAutoMovieModelBend";
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
 import type { IAutoMovieModelDistance } from "./IAutoMovieModelDistance";
 import type { IAutoMovieModelDraw } from "./IAutoMovieModelDraw";
+import type { IAutoMovieModelDrawing } from "./IAutoMovieModelDrawing";
 import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
 import type { IAutoMovieModelEquation } from "./IAutoMovieModelEquation";
 import type { IAutoMovieModelForming } from "./IAutoMovieModelForming";
@@ -61,6 +62,9 @@ export interface IAutoMovieModelDeclaration<
 
   /** The parts, in the order the model lists them. */
   parts: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[];
+
+  /** One visual replacement per rigid piece. Absent or empty keeps every part as drawn. */
+  drawings?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>[];
 
   /** Authored material definitions. Absent or empty means no named materials. */
   materials?: readonly IAutoMovieMaterial[];

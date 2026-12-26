@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelBend,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
   IAutoMovieModelElement,
   IAutoMovieModelEquation,
   IAutoMovieModelFit,
@@ -34,11 +35,13 @@ export interface IModelInput extends IModelDraw {
   readonly name: string;
   readonly family: string;
   readonly parts: readonly IAutoMovieModelElement[];
+  readonly drawings?: readonly IAutoMovieModelDrawing[];
   readonly partIndices?: readonly number[];
   /** Declaration ordinals of the entries kept in each list that lost some. */
   readonly indices?: Readonly<Partial<Record<
     | "bends"
     | "connections"
+    | "drawings"
     | "equations"
     | "fits"
     | "formings"

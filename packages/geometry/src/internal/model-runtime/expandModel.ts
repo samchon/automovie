@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelCoupling,
+  IAutoMovieModelDrawing,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelRepeat,
@@ -13,6 +14,7 @@ import type { IModelField } from "../model-fields/IModelField";
 import { MODEL_ANCHOR_FIELD } from "../model-fields/MODEL_ANCHOR_FIELD";
 import { MODEL_BEND_FIELD } from "../model-fields/MODEL_BEND_FIELD";
 import { MODEL_CONNECTION_FIELD } from "../model-fields/MODEL_CONNECTION_FIELD";
+import { MODEL_DRAWING_FIELD } from "../model-fields/MODEL_DRAWING_FIELD";
 import { MODEL_ELEMENT_FIELD } from "../model-fields/MODEL_ELEMENT_FIELD";
 import { MODEL_EQUATION_FIELD } from "../model-fields/MODEL_EQUATION_FIELD";
 import { MODEL_FIT_FIELD } from "../model-fields/MODEL_FIT_FIELD";
@@ -63,6 +65,9 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     path: Path;
   }
   const paths: Map<object, Path> = new Map();
+  if (input.drawings?.length)
+    for (const [i, node] of input.drawings.entries())
+      paths.set(node, ["drawings", input.indices?.drawings?.[i] ?? i]);
   for (
     const field of
     ["bends", "connections", "equations", "fits", "formings", "fragments", "joints", "lights", "lines", "outputs", "sites", "unknowns"] as const
@@ -200,6 +205,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       parts: made.flat(),
       partIndices: made.flatMap((copies, i) => copies.map(() => indexOfPart(i))),
       connections,
+      ...(input.drawings?.length && { drawings: input.drawings.flatMap(expandDrawing) }),
       sites,
       joints,
       physics,
@@ -223,6 +229,25 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
 
   function indexOfPart(i: number): number {
     return input.partIndices?.[i] ?? i;
+  }
+
+  function expandDrawing(drawing: IAutoMovieModelDrawing): IAutoMovieModelDrawing[] {
+    const { part, copy } = drawing;
+    const name: string = typeof part === "string" ? part : part.path[0];
+    const row: Row | undefined = owners.get(name);
+    if (!row || copy) return externals([drawing], MODEL_DRAWING_FIELD);
+    const result: IAutoMovieModelDrawing[] = [];
+    for (let k: number = 0; k < row.course.count; ++k) {
+      const id: string = partName(row, name, k);
+      if (skipped.has(id)) continue;
+      const node: IAutoMovieModelDrawing = {
+        ...drawing,
+        part: typeof part === "string" ? id : { ...part, path: [id, ...part.path.slice(1)] },
+      };
+      paths.set(node, path(drawing));
+      result.push(node);
+    }
+    return result;
   }
 
   /** Whether an error was told since there were `from` of them. */

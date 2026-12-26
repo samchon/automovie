@@ -44,6 +44,7 @@ import type { IModelRecord } from "./IModelRecord";
 import type { INestedRig } from "./INestedRig";
 import { LeftOut } from "./LeftOut";
 import type { ModelIssues } from "./ModelIssues";
+import { applyModelDrawings } from "./applyModelDrawings";
 import { assemblyKey } from "./assemblyKey";
 import { bendIndex } from "./bendIndex";
 import { checkModelLooks } from "./checkModelLooks";
@@ -245,7 +246,7 @@ export function assembleModel(
   /** The pieces of one source path, all of them and by feature. */
   type Source = { group: IModelPiece[]; features: Map<string | number, IModelPiece> };
   const byPath: IPathTree<string, Source> = { next: new Map() };
-  if (input.sites.length || input.lines.length || input.lights?.length) {
+  if (input.sites.length || input.lines.length || input.lights?.length || input.drawings?.length) {
     const byId = new Map(pieces.map((piece) => [piece.part.id, piece]));
     for (const { source, partId } of features) {
       const piece = byId.get(partId)!;
@@ -585,6 +586,7 @@ export function assembleModel(
     masses,
   );
   const drag = physics?.drag;
+  const dragRadius: number = drag && typeof drag.area !== "number" ? drag.area.diameter / 2 : 0;
   const acoustic = physics?.acoustic ?? made(physics?.material)?.acoustic;
   const contact = physics?.rests ? { rests: physics.rests } : {};
   // An unknown material is told where the model names it. A common one goes on by its
@@ -644,7 +646,7 @@ export function assembleModel(
           coefficient: drag.coefficient,
           area: typeof drag.area === "number"
             ? drag.area
-            : Math.PI * (drag.area.diameter / 2) ** 2,
+            : Math.PI * (dragRadius * dragRadius),
           ...(drag.out && { out: drag.out }),
         },
     spans,
@@ -677,6 +679,8 @@ export function assembleModel(
         ...(model.drag ? { drag: model.drag } : {}),
         ...(model.contact ? { contact: model.contact } : {}),
       };
+  if (input.drawings?.length)
+    applyModelDrawings(input.drawings, parts, byPath, layout.path, issues);
   const scene: IAutoMovieModel = {
     id: model.id,
     name: model.name,
