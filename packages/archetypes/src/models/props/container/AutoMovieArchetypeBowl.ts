@@ -18,6 +18,7 @@ export namespace AutoMovieArchetypeBowl {
    *
    * The upward `edge` is the opening height. The `inside` rectangle lies on the
    * round floor, and the two-hand `body` grips from underneath.
+   * Use `detail: "high"` for its foot ring, its swelling side and its rounded lip.
    *
    * @param params Optional scene ID, a complete bowl catalogue model or a
    *   specimen's own sizes, and build. The default ID is `bowl`.

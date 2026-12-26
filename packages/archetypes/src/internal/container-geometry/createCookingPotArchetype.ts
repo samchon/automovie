@@ -6,11 +6,18 @@ import type {
 import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { dressModel } from "../detail-forms/dressModel";
+import { turnedForm } from "../detail-forms/turnedForm";
+import { easedRound } from "../detail-forms/easedRound";
 import type { IVesselInputs } from "./IVesselInputs";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
 import { VESSEL_COLORS } from "./VESSEL_COLORS";
+import { VESSEL_LID_DRESS } from "./VESSEL_LID_DRESS";
 import { declareVesselLid } from "./declareVesselLid";
 import { declareVesselWell } from "./declareVesselWell";
+import { detailVesselLid } from "./detailVesselLid";
+import { detailVesselWell } from "./detailVesselWell";
 import { drawVessel } from "./drawVessel";
 
 type Model = IAutoMovieModelDeclaration<
@@ -48,7 +55,7 @@ export function createCookingPotArchetype(
   ];
   const lid =
     params.lid === true ? declareVesselLid(build.lid, build.wall, colors) : undefined;
-  return {
+  const model: Model = {
     type: "model",
     location: params.location,
     id: params.id ?? params.kind,
@@ -94,7 +101,25 @@ export function createCookingPotArchetype(
         }),
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
+  return dressModel(model, params.detail, [
+    ...POT_DRESS,
+    ...VESSEL_LID_DRESS,
+  ], () => [
+    ...detailVesselWell(build, { bead: 0.4 * build.wall }),
+    ...(params.lid === true ? detailVesselLid(build.lid, build.wall) : []),
+  ]);
 }
+
+const POT_DRESS: readonly IDetailForm.Row[] = [
+  // The pressed bottom turns up into the wall.
+  [/^floor$/, turnedForm([[0.94, 0], [0.97, 0.1], [0.99, 0.3], [1, 0.6], [1, 1]])],
+  // Waisted where it leaves the pot, with a rounded butt.
+  [/^handle$/, turnedForm([
+    [0.62, 0], [0.66, 0.06], [0.8, 0.14], [0.95, 0.22], [1, 0.3],
+    [1, 0.92], [0.94, 0.96], [0.75, 0.985], [0.4, 1],
+  ])],
+  [/^(left|right)Handle$/, easedRound(0.9)],
+];
 
 /** One rod rooted in the wall and running straight out, a grip below the rim. */
 function declareLongHandle(

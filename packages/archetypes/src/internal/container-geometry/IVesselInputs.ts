@@ -1,9 +1,10 @@
 import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { VESSEL_MODELS } from "./VESSEL_MODELS";
 
 /** What every vessel's declaration takes: its sizes and whose they are. */
-export interface IVesselInputs extends Partial<
+export interface IVesselInputs extends AutoMovieArchetypeDetail.IOptions, Partial<
   Record<IVesselInputs.Dimension, number>
 > {
   location?: IAutoMovieCompilerLocation;
@@ -47,7 +48,7 @@ export namespace IVesselInputs {
   export type Model = IKindModels[Kind];
 
   /** One kind's parameters, offering only the models that kind reads. */
-  export interface IKindParams<K extends Kind> extends Partial<
+  export interface IKindParams<K extends Kind> extends AutoMovieArchetypeDetail.IOptions, Partial<
     Record<Dimension, number>
   > {
     /** Source position of the authored model declaration. */

@@ -18,6 +18,7 @@ export namespace AutoMovieArchetypeVase {
    *
    * The round `body` grip faces `-X` at half height. Both opening `edge` and the
    * supported inside floor point toward `+Y`.
+   * Use `detail: "high"` for its hollowed foot and its beaded lip.
    *
    * @param params Optional scene ID and finite outside span and height in
    *   metres or mass in kilograms. The ID defaults to `vase`.
