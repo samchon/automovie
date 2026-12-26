@@ -254,7 +254,7 @@ export function createBelt(
               longest: {
                 operator: "/",
                 left: difference(east, west),
-                right: 2 ** HALVINGS,
+                right: 1 << HALVINGS,
               },
               halvings: HALVINGS,
               held: "last",
