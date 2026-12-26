@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
@@ -120,7 +119,7 @@ export function readMassCourses(
         const end: number = cuts[part + 1]!;
         const middle: number = (begin + end) / 2;
         const holders: readonly number[] = holdersAt(number, middle);
-        const wanted: boolean = ((group.end !== null || group.repeats !== undefined) && end === to) || wants.some(
+        const wanted: boolean = (group.end !== null && end === to) || wants.some(
           ({ second }) => begin <= second && second <= end,
         );
         stretches.push({
@@ -138,19 +137,10 @@ export function readMassCourses(
         });
       }
     }
-    const turnBy = (degrees: number): ((vector: Vector) => Vector) => {
-      const angle: number = AutoMovieGeometryMath.radians(degrees);
-      const [c, s]: readonly [number, number] = [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
-      return ({ x, y, z }) => ({ x: c * x + s * z, y, z: c * z - s * x });
-    };
-    const { repeats } = group;
     return {
       stretches,
       start,
-      repeats: repeats
-        ? { turn: turnBy(repeats.turn), back: turnBy(-repeats.turn), shift: enter(repeats.shift) }
-        : null,
-      end: !group.end || repeats ? null : {
+      end: group.end && {
         place: enter(group.end.centre),
         rate: enter(group.end.velocity),
       },

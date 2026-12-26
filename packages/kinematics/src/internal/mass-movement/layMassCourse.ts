@@ -81,9 +81,9 @@ export function layMassCourse(
    * over a level way without a lean first, because that way counts for it only by the reach of the chains.
    */
   function rises(): boolean {
-    const { start, end, repeats, wants } = course;
+    const { start, end, wants } = course;
     return stretches.some(({ law, source: { contacts } }) => law === "borne" && contacts.length > 0) && (
-      start.rate.y !== 0 || (end?.place ?? start.place).y !== start.place.y || Boolean(repeats?.shift.y) ||
+      start.rate.y !== 0 || (end?.place ?? start.place).y !== start.place.y ||
       wants.some(({ along }) => along.some(({ direction }) => direction.y !== 0)) ||
       stretches.some(({ law, joins, pushes, source: { reaches, rise } }, index) =>
         law === "free" || leads[index]!.length > 0 || joins.length > 0 || pushes.length > 0 || Boolean(reaches?.length) || Boolean(rise))

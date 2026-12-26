@@ -53,7 +53,7 @@ const BEGUN: number = 1e8;
  * @returns For each stretch its way, or `null` where the way of the bodies is borne or keys lead.
  */
 export function leanBase(
-  { stretches, start, end, repeats }: IMassCourse,
+  { stretches, start, end }: IMassCourse,
   base: NonNullable<IMassCourse["base"]>,
   world: IMassWorld,
   burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => readonly IMassBurden[],
@@ -74,7 +74,7 @@ export function leanBase(
       if (grounds[next] !== null) after = next + 1;
       else if (stretches[next]!.law !== "free" || stretches[next]!.pushes.length > 0) break;
     }
-    if (!repeats || (first === 0 && after === stretches.length)) leadRun(first, after, run++);
+    leadRun(first, after, run++);
     first = after - 1;
   }
   return found;
@@ -98,7 +98,7 @@ export function leanBase(
     const begun = baseAt(pieces[0]!.begin, "right");
     const ended = baseAt(stretches[after - 1]!.end, "left");
     const last: IPiece = pieces[pieces.length - 1]!;
-    const isStart: boolean = first === 0 && !repeats;
+    const isStart: boolean = first === 0;
     const from: Vector = isStart ? level(V.subtract(start.place, begun.place)) : NONE;
     /** Where the load goes beside that of the base, at both ends of each piece. */
     let loads: readonly (readonly [Vector, Vector])[] = pieces.map(({ ends: [one, other] }) => [one.aside, other.aside]);
@@ -151,8 +151,6 @@ export function leanBase(
         own === pieces && end && after === stretches.length
           ? level(V.addScaled(V.subtract(end.place, ended.place), V.subtract(end.rate, ended.rate), 1 / (last.speed || 1)))
           : closing,
-        repeats && own === pieces ? { turn: repeats.turn, back: repeats.back, shift: NONE } : null,
-        close,
       );
     }
 

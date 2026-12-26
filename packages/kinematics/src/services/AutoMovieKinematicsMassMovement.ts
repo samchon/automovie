@@ -74,23 +74,6 @@ export namespace AutoMovieKinematicsMassMovement {
      * what they ask for, from some time before they would lose it.
      */
     readonly base?: IAutoMovieStagedCurve;
-
-    /**
-     * Metres and degrees about the vertical by which the last phase lies further
-     * than the first one, for a movement that repeats. The speeds of `start` and `end` then
-     * count for nothing, and the state at the end is that at the begin moved on. Absent, it
-     * does not repeat.
-     */
-    readonly repeats?: IRepeat;
-  }
-
-  /** The step from one pass to the next. */
-  export interface IRepeat {
-    /** Metres in the world. */
-    readonly shift: IAutoMovieVector3;
-
-    /** Degrees about the direction against the weight. */
-    readonly turn: number;
   }
 
   /** One phase with everything that acts in it. */

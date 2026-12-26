@@ -162,47 +162,31 @@ describe("Movement of a common mass", (): void => {
 
   test("points that take turns are passed as an inverted pendulum does, at any size", (): void => {
     for (const [aside, seconds, height] of [[0.1, 0.5, 0.9], [0.05, 0.3, 0.4], [1, 1.2, 6]] as const) {
+      const rate: number = Math.sqrt(FALL / height);
+      // At the end it goes on as it began.
+      const state: IState = { centre: { x: 0, y: height, z: 0 }, velocity: { x: aside * rate * Math.tanh((rate * seconds) / 2), y: 0, z: 0 } };
       const { masses } = alone({
-        bodies: Int32Array.of(0), wishes: [], end: null, start: rest(0, height), repeats: { shift: still, turn: 0 },
+        bodies: Int32Array.of(0), wishes: [], start: state, end: state,
         phases: [phase(0, 0, seconds, 72, [point(0, aside, 0, up)]), phase(1, seconds, 2 * seconds, 72, [point(1, -aside, 0, up)])],
       });
-      const rate: number = Math.sqrt(FALL / height);
       for (const part of [0.1, 0.4, 0.8])
         near(read(masses, part * seconds)[0], aside * (1 - Math.cosh(rate * seconds * (part - 0.5)) / Math.cosh((rate * seconds) / 2)), 1e-3 * aside, "place");
     }
   });
 
-  test("a forward cycle over points passes from one to the next at the speed of its law", (): void => {
+  test("a mass that goes on over points passes from one to the next at the speed of its law", (): void => {
     const height: number = 0.9;
     for (const [step, seconds] of [[0.3, 0.7], [0.6, 0.5], [0.75, 0.35]] as const) {
-      const { masses } = alone({
-        bodies: Int32Array.of(0), wishes: [], end: null, repeats: { shift: { x: 2 * step, y: 0, z: 0 }, turn: 0 },
-        phases: [phase(0, 0, seconds, 72, [point(0, 0, 0, up)]), phase(1, seconds, 2 * seconds, 72, [point(1, step, 0, up)])],
-        start: { centre: { x: -step / 2, y: height, z: 0 }, velocity: { x: step / seconds, y: 0, z: 0 } },
-      });
       const rate: number = Math.sqrt(FALL / height);
       const law: number = ((step / 2) * rate) / Math.tanh((rate * seconds) / 2);
+      const at = (x: number): IState => ({ centre: { x, y: height, z: 0 }, velocity: { x: law, y: 0, z: 0 } });
+      const { masses } = alone({
+        bodies: Int32Array.of(0), wishes: [], start: at(-step / 2), end: at(1.5 * step),
+        phases: [phase(0, 0, seconds, 72, [point(0, 0, 0, up)]), phase(1, seconds, 2 * seconds, 72, [point(1, step, 0, up)])],
+      });
+      near(read(masses, seconds)[0], step / 2, 1e-3 * step, "place between the points");
       for (const second of [0, seconds, 2 * seconds]) near(read(masses, second, 1)[0], law, 1e-3 * law, "speed");
-      near(read(masses, 2 * seconds)[0]! - read(masses, 0)[0]!, 2 * step, 1e-5, "shift");
     }
-  });
-
-  test("two pairs of sites take turns with flights between them, and one pass closes", (): void => {
-    const [stance, air, far] = [0.25, 0.05, 0.9];
-    const half: number = stance + air;
-    const pair = (relation: number, x: number, side: number): readonly IContact[] =>
-      [-1, 1].map((end, index) => region(relation + index, x + 0.6 * end, 0.04, 0, 0.25 * side * end));
-    const { masses } = alone({
-      bodies: Int32Array.of(0), wishes: [], end: null, repeats: { shift: { x: 2 * far, y: 0, z: 0 }, turn: 0 },
-      phases: [phase(0, 0, stance, 500, pair(0, 0, 1)), phase(1, stance, half, 500, []), phase(2, half, half + stance, 500, pair(2, far, -1)), phase(3, half + stance, 2 * half, 500, [])],
-      start: { centre: { x: -0.375, y: 1.3, z: 0 }, velocity: { x: far / half, y: 0, z: 0 } },
-    });
-    balance(masses);
-    assert.deepEqual(masses.map(({ load }) => load === null), [false, true, false, true]);
-    [2 * far, 0, 0].forEach((shift, axis) => {
-      near(read(masses, 2 * half)[axis]! - read(masses, 0)[axis]!, shift, 1e-5, `place ${axis}`);
-      near(read(masses, 2 * half, 1)[axis], read(masses, 0, 1)[axis]!, 1e-3, `speed ${axis}`);
-    });
   });
 
   test("a mass that hangs from one point swings", (): void => {

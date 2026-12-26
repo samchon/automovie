@@ -88,7 +88,7 @@ const AXES: readonly Vector[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x
  * @returns For each stretch its way, or `null` where keys lead.
  */
 export function leanMass(
-  { stretches, start, end, wants, repeats }: IMassCourse,
+  { stretches, start, end, wants }: IMassCourse,
   world: IMassWorld,
   burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => readonly IMassBurden[],
   rising: IMassTrack | null = null,
@@ -96,9 +96,7 @@ export function leanMass(
   const { frame, fall, close, near } = world;
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
-  const last: Vector = repeats
-    ? V.add(repeats.turn(start.place), repeats.shift)
-    : (end ?? start).place;
+  const last: Vector = (end ?? start).place;
   const heightAt = (second: number): number =>
     start.place.y + ((second - from) / (to - from)) * (last.y - start.place.y);
   const level = ({ x, z }: Vector): Vector => ({ x, y: 0, z });
@@ -149,7 +147,7 @@ export function leanMass(
       if (own.length)
         found.push([second, level(pullMassPlace({ ...before, y: heightAt(second) }, own))]);
     }
-    if (end ?? repeats) found.push([to, level(last)]);
+    if (end) found.push([to, level(last)]);
     return found;
   }
 
@@ -166,11 +164,10 @@ export function leanMass(
 
   function leadRun(first: number, after: number, number: number): void {
     const own: readonly number[] = Array.from({ length: after - first }, (_, index) => first + index);
-    const cycle: IMassCourse.IRepeat | null = repeats && first === 0 && after === stretches.length ? repeats : null;
-    const laid: ILoads = placeLoads(own, cycle);
-    let way: IWay = followLoads(own, laid, cycle);
-    const aimed: ILoads | null = repeats ? null : aimLoads(own, laid, way);
-    if (aimed) way = followLoads(own, aimed, cycle);
+    const laid: ILoads = placeLoads(own);
+    let way: IWay = followLoads(own, laid);
+    const aimed: ILoads | null = aimLoads(own, laid, way);
+    if (aimed) way = followLoads(own, aimed);
     for (const index of own) {
       const mine: IWay = way.filter(({ stretch }) => stretch === index);
       const { end: until } = stretches[index]!;
@@ -189,7 +186,7 @@ export function leanMass(
   }
 
   /** How the mass goes over a load in a run. */
-  function followLoads(own: readonly number[], nodes: ILoads, cycle: IMassCourse.IRepeat | null): IWay {
+  function followLoads(own: readonly number[], nodes: ILoads): IWay {
     const [first, after]: readonly [number, number] = [own[0]!, own[own.length - 1]! + 1];
     const pieces: Parameters<typeof solveMassLean>[0][number][] = [];
     const owners: { readonly stretch: number; readonly begin: number }[] = [];
@@ -265,15 +262,12 @@ export function leanMass(
     }
     const tail: IMassStretch = stretches[after - 1]!;
     const { speed } = pieces[pieces.length - 1]!;
-    const stop: Vector = terminal();
     const written = solveMassLean(
       pieces,
-      first === 0 && !cycle
+      first === 0
         ? level(start.place)
         : comeTo(first, readNode(nodes.get(first)!, stretches[first]!.begin)),
-      stop,
-      cycle,
-      close,
+      terminal(),
     );
     return owners.map((owner, piece) => ({ ...owner, read: written[piece]! }));
 
@@ -288,7 +282,7 @@ export function leanMass(
       if (after === stretches.length && end)
         return V.addScaled(level(end.place), level(end.rate), 1 / speed);
       const support: Vector = readNode(nodes.get(after - 1)!, tail.end);
-      if (after !== stretches.length || repeats) return support;
+      if (after !== stretches.length) return support;
       const closing: readonly IMassWant[] = wants.filter(
         ({ second }: IMassWant): boolean => Math.abs(second - to) <= near,
       );
@@ -409,7 +403,7 @@ export function leanMass(
           kept: 1 - joined / mass,
           shift: NONE,
         };
-      }), NONE, NONE, null, close);
+      }), NONE, NONE);
       const led: IWay = written.map((read, span) => ({ stretch: felt[span]!.stretch, begin: felt[span]!.begin, read }));
       for (const [row, { second }] of wished.entries()) {
         const at: number = second ?? from;
@@ -462,7 +456,7 @@ export function leanMass(
   function comeTo(first: number, load: Vector): Vector {
     let known: number = first;
     while (known > 0 && !heights[known - 1] && stretches[known - 1]!.law === "borne") --known;
-    if (known === first || repeats || (known > 0 && !heights[known - 1])) return load;
+    if (known === first || (known > 0 && !heights[known - 1])) return load;
     const since: number = stretches[known]!.begin;
     const until: number = stretches[first]!.begin;
     const share: number = (until - since) / (TAKEN * Math.sqrt(heights[first]! / fall));
@@ -495,12 +489,8 @@ export function leanMass(
   }
 
   /** The nodes of the load in each stretch that has supports. */
-  function placeLoads(
-    own: readonly number[],
-    cycle: IMassCourse.IRepeat | null,
-  ): ReadonlyMap<number, readonly (readonly [number, Vector])[]> {
+  function placeLoads(own: readonly number[]): ILoads {
     const [first, final]: readonly [number, number] = [own[0]!, own[own.length - 1]!];
-    const [initial, closing]: readonly [number, number] = [stretches[first]!.begin, stretches[final]!.end];
     const placed: Map<number, (readonly [number, Vector])[]> = new Map();
     for (const index of own) {
       if (!heights[index]) continue;
@@ -509,11 +499,9 @@ export function leanMass(
       const nodes: (readonly [number, Vector])[] = [
         [begin, before && takes(index, begin, "right", joined(index, before[before.length - 1]![1]))
           ? joined(index, before[before.length - 1]![1])
-          : begin === initial && cycle
-            ? beginCycle(cycle, final)
-            : begin === from && !cycle
-              ? place(index, begin, "right", level(start.place), "wished")
-              : place(index, begin, "right", lineAt(begin), "inner")],
+          : begin === from
+            ? place(index, begin, "right", level(start.place), "wished")
+            : place(index, begin, "right", lineAt(begin), "inner")],
       ];
       for (const [second, wanted] of lines)
         if (second > begin + near && second < until - near)
@@ -521,15 +509,10 @@ export function leanMass(
       nodes.push([until, endOf(index, until)]);
       placed.set(index, nodes);
     }
-    const closed: Vector | null = cycle && placed.has(first)
-      ? V.add(cycle.turn(placed.get(first)![0]![1]), cycle.shift)
-      : null;
-    if (closed && placed.has(final) && takes(final, closing, "left", closed))
-      placed.get(final)!.splice(-1, 1, [closing, closed]);
     return placed;
 
     function endOf(index: number, second: number): Vector {
-      if (second === to && !cycle)
+      if (second === to)
         return place(index, second, "left", lineAt(second), end || wantedAt(second) ? "wished" : "kept");
       const rule = wantedAt(second) ? "wished" : "inner";
       if (index === final || !heights[index + 1] || stretches[index + 1]!.joins.length)
@@ -562,32 +545,6 @@ export function leanMass(
   ): boolean {
     const region: Region | null = regionOf(index, second, side);
     return !region || measureRegionReserve(region.whole, at, close).reserve >= -close;
-  }
-
-  /**
-   * A cycle begins where its first and its last supports bear it, or, where they have no place in
-   * common, over its first ones.
-   */
-  function beginCycle(
-    { back, shift, turn }: IMassCourse.IRepeat,
-    final: number,
-  ): Vector {
-    const own = regionOf(0, from, "right");
-    const other = outlineAt(final, to, "left", V.add(turn(start.place), shift));
-    const turned = (region: Region["whole"]): Region["whole"] => ({
-      corners: region.corners.map(({ x, z }) => back({ x: x - shift.x, y: 0, z: z - shift.z })),
-      sides: region.sides.map(({ x, z, most }) => {
-        const side: Vector = back({ x, y: 0, z });
-        return { x: side.x, z: side.z, most: most - x * shift.x - z * shift.z };
-      }),
-    });
-    const shared: Vector = clampBy(level(start.place), [
-      own,
-      other && { whole: turned(other.whole), habit: other.habit && turned(other.habit) },
-    ], "inner");
-    return takes(0, from, "right", shared)
-      ? shared
-      : place(0, from, "right", level(start.place), "inner");
   }
 
   function place(

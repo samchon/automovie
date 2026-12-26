@@ -74,7 +74,6 @@ function makeCourse(inner: IAutoMovieStagedCurve): IMassCourse {
     start: { place: { x: 0, y: 1, z: 0 }, rate: ZERO },
     end: { place: { x: 0, y: 1, z: 0 }, rate: ZERO },
     wants: [],
-    repeats: null,
     base: null,
   };
 }
