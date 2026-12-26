@@ -95,6 +95,17 @@ describe("The nearest allowed place in a plane", (): void => {
     assert.deepEqual(corner && [corner.x, corner.z], [1, 1]);
   });
 
+  test("an allowed place is told after one test of each shape", (): void => {
+    let reads: number = 0;
+    const count = (shape: IPlaceShape): IPlaceShape => ({ ...shape, get type() { reads += 1; return shape.type; } });
+    const sides: readonly IPlaceShape[] = Array.from({ length: 40 }, (_, index) => {
+      const angle: number = AutoMovieGeometryMath.radians(9 * index);
+      return count({ type: "edge", x: AutoMovieGeometryMath.cos(angle), z: AutoMovieGeometryMath.sin(angle), size: 1, by: named("border") });
+    });
+    assert.equal(nearestPlace({ x: 0.2, z: 0.1 }, sides, aside)?.moved, 0);
+    assert.equal(reads, sides.length);
+  });
+
   test("a place at the centre of a hole goes to the stated side", (): void => {
     const hole: IPlaceShape = { type: "outside", x: 3, z: 4, size: 0.5, by: named("hole") };
     const found: INearestPlace | null = nearestPlace({ x: 3, z: 4 }, [hole], { x: 0, z: 1 });

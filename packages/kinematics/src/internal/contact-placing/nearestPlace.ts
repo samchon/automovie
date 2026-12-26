@@ -26,9 +26,14 @@ export function nearestPlace(
     (most, { x, z, size }) => Math.max(most, Math.abs(x), Math.abs(z), Math.abs(size)),
     Math.max(Math.abs(wanted.x), Math.abs(wanted.z)),
   );
-  const candidates: ICandidate[] = [
-    { x: wanted.x, z: wanted.z, moved: 0, on: [] },
-  ];
+  const isAllowed = (place: IPlanePoint): boolean =>
+    shapes.every((shape) => excessOver(shape, place) <= slack) &&
+    taken.every((area) => farthest(area, place) >= -slack);
+  // Nothing is nearer than the wanted place itself, so the others are listed only without it.
+  if (isAllowed(wanted))
+    return { x: wanted.x, z: wanted.z, moved: 0, by: null };
+
+  const candidates: ICandidate[] = [];
   const fromWanted = ({ x, z }: IPlanePoint): number => {
     const [dx, dz] = [wanted.x - x, wanted.z - z];
     return Math.sqrt(dx * dx + dz * dz);
@@ -83,9 +88,7 @@ export function nearestPlace(
   });
   const found: ICandidate | undefined = candidates
     .sort((a, b) => a.moved - b.moved)
-    .find((place) => shapes.every((shape) => excessOver(shape, place) <= slack) && taken.every((
-      area,
-    ) => farthest(area, place) >= -slack));
+    .find(isAllowed);
   if (!found) return null;
   const most: IBroken | null = found.on.reduce<IBroken | null>(
     (best, one) => (best && best.excess >= one.excess ? best : one),
