@@ -12,6 +12,7 @@ import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import type { IFinishCell } from "./IFinishCell";
 import { finishMesh } from "./finishMesh";
+import { finishUnit } from "./finishUnit";
 
 type Form = IAutoMovieModelDrawingFinish.IForm;
 type Axis = IAutoMovieModelDrawingFinish.Axis;
@@ -185,6 +186,56 @@ test("a vessel's wall may swell beyond the straight flare of its tube", (): void
   near(Math.max(...radiiAt(mesh, 0)), 0.1 + 0.8 * 0.1);
   near(Math.min(...radiiAt(mesh, 0)), 0.09 + 0.8 * 0.08);
   near(Math.max(...radiiAt(mesh, 0.1)), 0.2);
+});
+
+test("a band in the wall of an oval dome follows both of its surfaces to the crown", (): void => {
+  const radii: IAutoMovieVector3 = { x: 0.1, y: 0.12, z: 0.13 };
+  const foot: number = radii.y * Math.sin(-10 * Math.PI / 180);
+  const bowl: IFinishCell = {
+    middle: { x: 0, y: (radii.y + foot) / 2, z: 0 }, half: { ...radii, y: (radii.y - foot) / 2 },
+    shape: { type: "dome", radii, wall: 0.005, latitude: { from: -10, to: 90 } },
+  };
+  near(finishUnit("wall", bowl), 0.0025);
+  const band = one({ type: "turned", wall: true, meridian: [[1, 0], [1, 1], [0, 1], [0, 0], [1, 0]] });
+  const mesh = finishMesh(band, bowl);
+  const { max } = read(mesh);
+  near(max.x, radii.x);
+  near(max.z, radii.z);
+  // One for a point on the outside. The inside is the same ellipsoid, as much smaller as its shortest axis is.
+  const least: number = 1 - 0.005 / radii.x;
+  const levels: readonly number[] = Array.from({ length: mesh.positions.length / 3 }, (_, i) => Math.hypot(
+    mesh.positions[3 * i]! / radii.x, (mesh.positions[3 * i + 1]! + bowl.middle.y) / radii.y, mesh.positions[3 * i + 2]! / radii.z));
+  for (const [i, level] of levels.entries())
+    // The foot lies on the chord between two rows of points.
+    if (mesh.positions[3 * i + 1]! + bowl.middle.y > foot + 1e-9)
+      assert.ok(Math.abs(level - 1) <= 1e-9 || Math.abs(level - least) <= 1e-9, `${level}`);
+    else near(Math.min(Math.abs(level - 1), Math.abs(level - least)) * radii.z, 0, DRAWN_DEVIATION);
+  // No face lies further within its surface than a chord round the axis and one up the meridian leave it.
+  const triangles: ArrayLike<number> = mesh.indices!;
+  for (let i: number = 0; i < triangles.length; i += 3) {
+    const corners: readonly number[] = [triangles[i]!, triangles[i + 1]!, triangles[i + 2]!];
+    if (!corners.every((k) => Math.abs(levels[k]! - 1) <= 1e-9)) continue;
+    const [x, y, z] = AXES.map((_, axis) => corners.reduce((sum, k) => sum + mesh.positions[3 * k + axis]!, 0) / 3);
+    const level: number = Math.hypot(x! / radii.x, (y! + bowl.middle.y) / radii.y, z! / radii.z);
+    assert.ok((1 - level) * radii.z <= 2 * DRAWN_DEVIATION, `${level}`);
+  }
+});
+
+test("a meridian bends with a tube between its points and is straight beside a flare of its own", (): void => {
+  const shape: IAutoMovieModelShapeTube = { type: "tube", stations: [
+    { y: 0, outer: 0.1, inner: 0.08 }, { y: 0.1, outer: 0.05, inner: 0.03 }, { y: 0.2, outer: 0.1, inner: 0.08 },
+  ] };
+  const waist: IFinishCell = { middle: { x: 0, y: 0.1, z: 0 }, half: { x: 0.1, y: 0.1, z: 0.1 }, shape };
+  const followed: readonly number[] = radiiAt(finishMesh(one({
+    type: "turned", wall: true, meridian: [[1, 0], [1, 1], [0, 1], [0, 0], [1, 0]],
+  }), waist), 0);
+  near(Math.max(...followed), 0.05);
+  near(Math.min(...followed), 0.03);
+  const straight: IAutoMovieMesh = finishMesh(one({
+    type: "turned", wall: true, meridian: [[1, 0], [1, 1, 1], [0, 1, 1], [0, 0], [1, 0]],
+  }), waist);
+  read(straight);
+  assert.deepEqual(radiiAt(straight, 0), []);
 });
 
 test("an outline may run round in either direction", (): void => {

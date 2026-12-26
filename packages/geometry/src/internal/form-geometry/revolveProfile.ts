@@ -10,6 +10,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { meshOf } from "../mesh-building/meshOf";
 import type { IFormBudget } from "./IFormBudget";
+import type { ITurnedPoint } from "./ITurnedPoint";
 import { finishFormMesh } from "./finishFormMesh";
 import { formCapacityFailure } from "./formCapacityFailure";
 import { formDirections } from "./formDirections";
@@ -24,7 +25,7 @@ import { formDirections } from "./formDirections";
  * profile
  */
 export function revolveProfile(
-  { profile, segments }: IAutoMovieRevolveProfile.IProps,
+  { profile, segments }: Omit<IAutoMovieRevolveProfile.IProps, "profile"> & { readonly profile: readonly ITurnedPoint[] },
   budget: IFormBudget,
 ): IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, null> {
   if (!Number.isSafeInteger(segments) || segments < 3)
@@ -72,7 +73,7 @@ export function revolveProfile(
       const circumference: number = 2 * Math.PI * point.x;
       for (let k: number = 0; k <= segments; ++k) {
         const d: IAutoMovieVector2 = directions.value[k % segments]!;
-        positions.push(point.x * d.x, point.y, point.x * d.y);
+        positions.push(point.x * d.x, point.y, (point.z ?? point.x) * d.y);
         uvs.push(circumference * ((segments - k) / segments), length);
       }
       groups.push([base, base + segments]);

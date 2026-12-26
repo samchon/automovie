@@ -1,19 +1,19 @@
 import type {
   IAutoMovieMesh,
   IAutoMovieModelDrawingFinish,
-  IAutoMovieModelShapeTube,
 } from "@automovie/interface";
 
 import { radialDirections } from "../model-form/radialDirections";
 import { roundSegments } from "../model-form/roundSegments";
 import type { IFinishCell } from "./IFinishCell";
 import type { IFinishRuler } from "./IFinishRuler";
+import type { IRoundWall } from "./IRoundWall";
 import type { ISectionLoop } from "./ISectionLoop";
+import { cellWall } from "./cellWall";
 import { loopsMesh } from "./loopsMesh";
+import { roundRadiiAt } from "./roundRadiiAt";
 import { sectionRings } from "./sectionRings";
 import { smoothRows } from "./smoothRows";
-import { tubeRound } from "./tubeRound";
-import { tubeWallAt } from "./tubeWallAt";
 
 const WHOLE = [1, 1] as const;
 
@@ -44,17 +44,18 @@ export function finishDrawn(
     return { rows: ends.map((at) => ({ at, ring: ring! })) };
   });
   if (bored) {
-    if (axis !== "y") throw new RangeError("The bore of a tube runs along its Y.");
-    const tube: IAutoMovieModelShapeTube | undefined = tubeRound(cell);
+    if (axis !== "y") throw new RangeError("The bore of a part runs along its Y.");
+    const bore: readonly IRoundWall.IRow[] = cellWall(cell)?.inner ?? [];
     const { y: height } = cell.middle;
-    const heights: number[] = [low, high, ...(tube?.stations ?? [])
+    const heights: number[] = [low, high, ...bore
       .map(({ y }) => y - height).filter((at) => at > low && at < high)].sort((a, b) => a - b);
-    const bores = tube ? heights.map((at) => ({ at, radius: tubeWallAt(tube, height + at).inner })) : [];
-    const largest: number = Math.max(0, ...bores.map(({ radius }) => radius));
+    const bores = bore.length ? heights.map((at) => ({ at, ...roundRadiiAt(bore, height + at) })) : [];
+    const largest: number = Math.max(0, ...bores.flatMap(({ x, z }) => [x, z]));
     if (largest > 0) {
       const round = radialDirections(roundSegments(largest, 360));
-      loops.push({ rows: bores.map(({ at, radius }) =>
-        ({ at, ring: round.map(({ x, y }) => ({ x: radius * x, y: radius * y })) })) });
+      // The first axis of a section along Y is Z, and the second X.
+      loops.push({ rows: bores.map(({ at, x, z }) =>
+        ({ at, ring: round.map((d) => ({ x: z * d.x, y: x * d.y })) })) });
     }
   }
   return loopsMesh(axis, { rows: smooth ? smoothRows(rows) : rows }, loops);

@@ -1,18 +1,20 @@
 import type {
   IAutoMovieMesh,
   IAutoMovieModelDrawingFinish,
-  IAutoMovieModelShapeTube,
   IAutoMovieQuaternion,
-  IAutoMovieVector2,
 } from "@automovie/interface";
 
+import type { ITurnedPoint } from "../form-geometry/ITurnedPoint";
+import { creaseMesh } from "../mesh-building/creaseMesh";
 import { transformMesh } from "../mesh-building/transformMesh";
 import { modelDrawingMesh } from "../model-form/modelDrawingMesh";
+import { turnMeridian } from "../model-form/turnMeridian";
 import type { IFinishCell } from "./IFinishCell";
 import type { IFinishRuler } from "./IFinishRuler";
+import type { IRoundWall } from "./IRoundWall";
 import { SECTION_AXES } from "./SECTION_AXES";
-import { tubeRound } from "./tubeRound";
-import { tubeWallAt } from "./tubeWallAt";
+import { cellWall } from "./cellWall";
+import { followRoundWall } from "./followRoundWall";
 
 /** The turns that bring local Y to an axis and local X to the second axis of its sections. */
 const TURNS: Readonly<Record<IAutoMovieModelDrawingFinish.Axis, IAutoMovieQuaternion>> = {
@@ -23,34 +25,30 @@ const TURNS: Readonly<Record<IAutoMovieModelDrawingFinish.Axis, IAutoMovieQuater
 
 /** A meridian about an axis of the body's cell. */
 export function finishTurned(
-  { axis = "y", meridian, wall, arc }: IAutoMovieModelDrawingFinish.ITurned,
+  { axis = "y", meridian, wall, arc: own }: IAutoMovieModelDrawingFinish.ITurned,
   ruler: IFinishRuler,
   cell: IFinishCell,
 ): IAutoMovieMesh {
-  const tube: IAutoMovieModelShapeTube | undefined = wall && axis === "y" ? tubeRound(cell) : undefined;
+  const round: IRoundWall | undefined = wall && axis === "y" ? cellWall(cell) : undefined;
   const [first, second] = SECTION_AXES[axis];
-  const profile = meridian.map(([radius, height, flare]): IAutoMovieVector2 => {
-    const y: number = ruler.along(height, axis);
-    if (!tube) {
-      if (flare !== undefined) throw new RangeError("Only a meridian told in the wall of a tube follows its flare.");
-      return { x: ruler.across(radius, second), y };
-    }
-    const { inner, outer } = tubeWallAt(tube, cell.middle.y + y, flare);
-    const [share, units] = typeof radius === "number" ? [radius, 0] : radius;
-    return { x: inner + share * (outer - inner) + units * ruler.unit, y };
-  });
-  const mesh: IAutoMovieMesh = modelDrawingMesh(
-    { type: "revolve", profile: wall ? openedAtAxis(profile) : profile, ...(arc && { arc }) });
-  const oval: number = tube ? 1 : ruler.half[first] / ruler.half[second];
-  return axis === "y" && oval === 1 ? mesh
-    : transformMesh(mesh, { rotation: TURNS[axis], scale: { x: 1, y: 1, z: oval } });
+  const profile: readonly ITurnedPoint[] = round
+    ? followRoundWall(round, meridian, ruler, cell.middle.y)
+    : meridian.map(([radius, height, flare]): ITurnedPoint => {
+      if (flare !== undefined)
+        throw new RangeError("Only a meridian told in a wall round the part's own axis follows its flare.");
+      const x: number = ruler.across(radius, second);
+      return { x, y: ruler.along(height, axis), z: x * (ruler.half[first] / ruler.half[second]) };
+    });
+  const mesh: IAutoMovieMesh = creaseMesh(modelDrawingMesh(
+    { type: "mesh", mesh: turnMeridian(wall ? openedAtAxis(profile) : profile, own ?? round?.arc) }));
+  return axis === "y" ? mesh : transformMesh(mesh, { rotation: TURNS[axis] });
 }
 
 /** A ring whose inside lies on the axis is a solid that runs from the axis back to it. */
-function openedAtAxis(profile: readonly IAutoMovieVector2[]): readonly IAutoMovieVector2[] {
+function openedAtAxis(profile: readonly ITurnedPoint[]): readonly ITurnedPoint[] {
   const [first, last] = [profile[0]!, profile.at(-1)!];
   if (first.x !== last.x || first.y !== last.y) return profile;
-  const ring: readonly IAutoMovieVector2[] = profile.slice(1);
+  const ring: readonly ITurnedPoint[] = profile.slice(1);
   const start: number = ring.findIndex(({ x }, k) => x === 0 && ring.at(k - 1)!.x === 0);
   return start < 0 ? profile : [...ring.slice(start), ...ring.slice(0, start)];
 }

@@ -9,6 +9,8 @@ import type { IModelRecord } from "./IModelRecord";
 
 export interface IModelPlacement {
   readonly element: IAutoMovieModelElement;
+  /** Thickness of the wall that an extrusion states, which its shape has as rings by now. */
+  readonly wall?: number;
   readonly forms: readonly IModelForm[];
   readonly nested?: IModelRecord;
   readonly bend?: IBentPart;

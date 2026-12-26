@@ -143,7 +143,7 @@ export function assembleModel(
   );
   const mounts: ReturnType<typeof placeAssembly>[] = [];
   for (const [name, placement] of layout.placed) {
-    const { element, frame, nested, bend } = placement;
+    const { element, wall, frame, nested, bend } = placement;
     const rawForms = bend?.forms ?? placement.forms;
     const forms =
       fillTargets.has(name) && element.drawn && rawForms.length > 1
@@ -206,7 +206,7 @@ export function assembleModel(
         material,
         attachedBone: null,
       };
-      pieces.push({ element, part, frame: transform, form });
+      pieces.push({ element, ...(wall !== undefined && { wall }), part, frame: transform, form });
       if (physics && !element.drawn && form.solid) {
         if (form.cell) cells.set(id, form.cell);
         solids.set(id, [

@@ -33,8 +33,9 @@ export namespace IAutoMovieModelDrawingFinish {
 
   /**
    * Half the size of the cell along one axis or along its shortest one, or half the thickness
-   * of the part's own wall where that is thinnest. A solid part is all wall from its axis Y out
-   * to the nearer side.
+   * of the part's own wall where that is thinnest: of a tube, a dome, a loft of round sections
+   * with `inner`, or an extrusion that states a `wall`. Any other part is all wall from its
+   * axis Y out to the nearer side.
    */
   export type Unit = Axis | "shortest" | "wall";
 
@@ -119,8 +120,9 @@ export namespace IAutoMovieModelDrawingFinish {
 
     /**
      * Radius across and height along the axis, from the lower end up. With `wall` a point may
-     * also state how much of the way from the radii of the tube's foot, 0, to those of its rim,
-     * 1, the wall has come there. As much as the tube itself has at that height when absent.
+     * also state how much of the way from the radii of the part's foot, 0, to those of its rim,
+     * 1, the wall has come there, and the meridian is straight on both sides of it. Between two
+     * points without one it bends as the wall does.
      *
      * @minItems 2
      */
@@ -128,12 +130,17 @@ export namespace IAutoMovieModelDrawingFinish {
 
     /**
      * Counts the share of a radius within the part's own wall at that height, from its bore, 0,
-     * to its outside, 1, so that a flared vessel keeps its flare. A solid part has no bore, nor
-     * has a body that is turned or stands beside the axis: the share there is one of its radius.
+     * to its outside, 1, so that a flared vessel keeps its flare and a bowl its round. Read from
+     * a tube, a dome, or a loft that goes up by round sections with `inner`, each as oval as it
+     * is. A solid part has no bore, nor has a body that is turned or stands beside the axis: the
+     * share there is one of its radius.
      */
     readonly wall?: true;
 
-    /** Part of the circle that it covers, closed by a flat face at each end. */
+    /**
+     * Part of the circle that it covers, closed by a flat face at each end. With `wall` that of
+     * the part when absent, else the whole circle.
+     */
     readonly arc?: IAutoMovieModelShapeTube.IArc;
   }
 

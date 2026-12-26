@@ -319,6 +319,46 @@ test("a finish of a tube is seen as one wall and tells what its part cannot give
   assert.deepEqual(result.value.model.parts, assembleTestModel(panel).model.parts);
 });
 
+test("a finish follows the wall that an oval loft or an extrusion states", (): void => {
+  const drawn = (shape: IAutoMovieModelShape, form: IAutoMovieModelDrawingFinish): readonly IAutoMovieVector3[] => {
+    const { parts }: IModelRecord["model"] = assembleTestModel({
+      ...panel, joints: [], sites: [], connections: [], parts: [{ id: "one", shape }], drawings: [{ part: "one", form }],
+    }).model;
+    const { geometry }: IAutoMovieModelPart = parts[0]!;
+    assert.ok(geometry.type === "mesh");
+    const { positions }: IAutoMovieMesh = geometry.mesh;
+    return Array.from({ length: positions.length / 3 }, (_, i) =>
+      ({ x: positions[3 * i]!, y: positions[3 * i + 1]!, z: positions[3 * i + 2]! }));
+  };
+  const arc = { from: 30, to: 150 };
+  // Outside and bore at the foot and at the rim. Their ovals differ, so no one scale gives them all.
+  const [foot, rim] = [[[0.05, 0.04], [0.045, 0.038]], [[0.06, 0.06], [0.056, 0.055]]] as const;
+  const sections = (k: 0 | 1) => ([[0, foot], [0.2, rim]] as const).map(([y, radii]) =>
+    ({ y, arc, radius: { x: radii[k][0], z: radii[k][1] } }));
+  const guard = drawn({ type: "loft", outer: sections(0), inner: sections(1) }, { type: "finish", bodies: [{ form: {
+    type: "turned", wall: true, meridian: [[1, 0], [1, 1], [0, 1], [0, 0], [1, 0]],
+  } }] });
+  const seen: Set<string> = new Set();
+  for (const { x, y, z } of guard) {
+    const k: number = (y < 0.1 ? foot : rim).findIndex(([a, b]) => Math.abs(Math.hypot(x / a, z / b) - 1) <= 1e-9);
+    assert.ok(k >= 0 && Math.min(Math.abs(y), Math.abs(y - 0.2)) <= 1e-9, `${x} ${y} ${z}`);
+    const [a, b] = (y < 0.1 ? foot : rim)[k]!;
+    const angle: number = Math.atan2(z / b, x / a) * 180 / Math.PI;
+    assert.ok(angle >= 30 - 1e-9 && angle <= 150 + 1e-9, `${angle}`);
+    seen.add(`${y < 0.1} ${k}`);
+  }
+  assert.equal(seen.size, 4);
+
+  const sheath = drawn({
+    type: "extrusion", depth: 0.02, wall: { thickness: 0.003 },
+    outer: [[-0.02, -0.035], [0.02, -0.035], [0.02, 0.035], [-0.02, 0.035]].map(([x, y]) => ({ x: x!, y: y! })),
+  }, { type: "finish", unit: "wall", bodies: [{ form: { type: "edge", round: 3, stations: [[0, 0], [1, 0]] } }] });
+  // Three halves of the wall round each corner, about a point 4.5 mm within both of its sides.
+  const corner = sheath.filter(({ x, y }) => x > 0.0155 + 1e-9 && y > 0.0305 + 1e-9);
+  const reach: number = Math.max(...corner.map(({ x, y }) => Math.hypot(x - 0.0155, y - 0.0305)));
+  assert.ok(Math.abs(reach - 0.0045) <= 1e-9, `${reach}`);
+});
+
 test("cells that break away one by one need a feature each and keep their sibling", (): void => {
   const input: IModelInput = {
     ...panel, joints: [], sites: [], connections: [],

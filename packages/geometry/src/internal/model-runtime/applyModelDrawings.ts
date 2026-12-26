@@ -108,7 +108,7 @@ export function applyModelDrawings(
     // A cut depends on the original hull. Only other forms can share the
     // same mesh across pieces. Publish all replacements together.
     const replacements: IAutoMovieModelPart[] = [];
-    for (const { element, part, form: original } of targets) {
+    for (const { element, wall, part, form: original } of targets) {
       if (whole && replacements.length) {
         replacements.push({ ...part, material: undrawn() });
         continue;
@@ -116,13 +116,15 @@ export function applyModelDrawings(
       const mesh: IAutoMovieMesh | undefined = issues.attempt("model.drawing", [...at, "form"], (): IAutoMovieMesh => {
         if (form.type === "truncate") return modelDrawingMesh(form, original.cell!.hull);
         if (form.type !== "finish") return shared(form, "", () => modelDrawingMesh(form));
+        const all: boolean = !apart && targets!.length === source!.group.length;
         const cell: IFinishCell = measureFinishCell(
           whole ? targets!.map((target) => ({ geometry: target.form.geometry, transform: target.form.frame }))
             : [{ geometry: original.geometry, transform: null }],
-          !apart && targets!.length === source!.group.length ? element.shape : undefined,
+          all ? element.shape : undefined,
+          all ? wall : undefined,
         );
         const { half, middle, shape } = cell;
-        return shared(form, JSON.stringify([half, middle, readsPartShape(form) ? shape : null]), (): IAutoMovieMesh => {
+        return shared(form, JSON.stringify([half, middle, readsPartShape(form) ? [shape, wall] : null]), (): IAutoMovieMesh => {
           const mesh: IAutoMovieMesh = finishMesh(form, cell);
           return middle.x || middle.y || middle.z ? transformMesh(mesh, { translation: middle }) : mesh;
         });

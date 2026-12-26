@@ -35,16 +35,17 @@ export function finishMesh(
 ): IAutoMovieMesh {
   if (!finish.bodies.length) throw new RangeError("A finish needs a body.");
   const whole: IFinishRuler = finishRuler(
-    cell.half, finish.unit === undefined ? metres : finishUnit(finish.unit, cell.half, cell.shape));
+    cell.half, finish.unit === undefined ? metres : finishUnit(finish.unit, cell));
   let work: number = 0;
   const meshes: IAutoMovieMesh[] = finish.bodies.flatMap(({ form, size = {}, at = {}, turn, repeat }): IAutoMovieMesh[] => {
     const half: IAutoMovieVector3 = vector((axis) => whole.across(size[axis] ?? 1, axis));
     if (half.x <= 0 || half.y <= 0 || half.z <= 0) throw new RangeError("A body needs a positive size along every axis.");
     const offset: IAutoMovieVector3 = vector((axis) => whole.across(at[axis] ?? 0, axis));
     // A turned body has left the frame that the part's shape is told in.
-    const { shape } = turn ? {} as Partial<IFinishCell> : cell;
-    const mesh: IAutoMovieMesh = draw(
-      form, { half, middle: add(cell.middle, offset), ...(shape && { shape }) }, whole.unit);
+    const { shape, wall } = turn ? {} as Partial<IFinishCell> : cell;
+    const mesh: IAutoMovieMesh = draw(form, {
+      half, middle: add(cell.middle, offset), ...(shape && { shape }), ...(wall !== undefined && { wall }),
+    }, whole.unit);
     const count: number = repeat?.count ?? 1;
     if (!Number.isSafeInteger(count) || count < 1) throw new RangeError("A repeat needs a whole positive count.");
     work += count * Math.max(mesh.positions.length / 3, (mesh.indices?.length ?? 0) / 6);
@@ -73,7 +74,7 @@ function vector(read: (axis: Axis) => number): IAutoMovieVector3 {
 function draw(form: IAutoMovieModelDrawingFinish.IForm, cell: IFinishCell, metres: number): IAutoMovieMesh {
   if (form.type === "finish") return finishMesh(form, cell, metres);
   const ruler: IFinishRuler = finishRuler(
-    cell.half, form.unit === undefined ? metres : finishUnit(form.unit, cell.half, cell.shape));
+    cell.half, form.unit === undefined ? metres : finishUnit(form.unit, cell));
   switch (form.type) {
     case "turned":
       return finishTurned(form, ruler, cell);

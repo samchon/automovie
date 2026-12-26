@@ -1,24 +1,18 @@
-import type {
-  IAutoMovieModelDrawingFinish,
-  IAutoMovieModelShape,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieModelDrawingFinish } from "@automovie/interface";
+
+import type { IFinishCell } from "./IFinishCell";
+import { roundWall } from "./roundWall";
 
 /** Metres of one unit in a cell. */
 export function finishUnit(
-  unit: IAutoMovieModelDrawingFinish.Unit | undefined,
-  half: IAutoMovieVector3,
-  shape: IAutoMovieModelShape | undefined,
+  unit: IAutoMovieModelDrawingFinish.Unit,
+  { half, shape, wall }: IFinishCell,
 ): number {
   switch (unit) {
-    case undefined:
-      return 1;
     case "shortest":
       return Math.min(half.x, half.y, half.z);
     case "wall":
-      if (shape?.type === "tube")
-        return Math.min(...shape.stations.map(({ outer, inner = 0 }) => outer - inner)) / 2;
-      return shape?.type === "extrusion" && shape.wall ? shape.wall.thickness / 2 : Math.min(half.x, half.z) / 2;
+      return (wall ?? (shape && roundWall(shape)?.thickness) ?? Math.min(half.x, half.z)) / 2;
     case "x":
     case "y":
     case "z":

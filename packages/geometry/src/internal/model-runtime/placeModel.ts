@@ -592,6 +592,7 @@ export function placeModel(
       ...(formed && { formed: true }),
       ...(nested && { nested }),
       element: shape === element.shape ? element : { ...element, shape },
+      ...(element.shape.type === "extrusion" && element.shape.wall && { wall: element.shape.wall.thickness }),
       forms: formed ?? forms,
       frame: identity(),
     };

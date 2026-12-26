@@ -9,4 +9,7 @@ export interface IFinishCell {
 
   /** The part's shape, when the drawing takes the place of the whole part in its frame. */
   readonly shape?: IAutoMovieModelShape;
+
+  /** Thickness of the wall that an extrusion states, which its shape has as rings by now. */
+  readonly wall?: number;
 }
