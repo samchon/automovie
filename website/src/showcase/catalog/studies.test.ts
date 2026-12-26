@@ -53,6 +53,6 @@ describe("Motion studies", (): void => {
       const bodies = staging.bodies.map((body) => body.id);
       assert.equal(new Set(bodies).size, bodies.length, id);
     }
-    assert.deepEqual(studies.map(({ id }) => id), manifest.filter(({ wave }) => wave <= 100).map(({ id }) => id));
+    assert.deepEqual(studies.map(({ id }) => id), manifest.map(({ id }) => id));
   });
 });
