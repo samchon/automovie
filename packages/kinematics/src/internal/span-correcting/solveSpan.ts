@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { holdOf } from "../contact-resting/holdOf";
 import { isEdge } from "../frame-moving/isEdge";
 import { readPose } from "../frame-moving/readPose";
 import type { ILocked } from "../joint-keeping/ILocked";
@@ -36,9 +37,10 @@ import { relevantCorrections } from "./relevantCorrections";
  * The targets come first, each near the movement that is there without this span, so no
  * target depends on another one. A second between them begins at the movement with the
  * correction that the targets give. From the bare movement it would fall back there and
- * squeeze the correction to nothing. When a joint limit has required a split under the same
- * holds throughout, the last correction guides further splits. The targets alone could take
- * the joint back past its limit. While the movement below is the same only new seconds are
+ * squeeze the correction to nothing. Under uninterrupted holds a repaired joint limit or a
+ * fixed contact point needs the last correction to guide further splits. The targets alone
+ * could take the joint past its limit or lead a limb back to another fold of the same contact.
+ * While the movement below is the same only new seconds are
  * solved, each independently of the others in the same round.
  *
  * A pose that a wish has already got is no second question. Where the movement goes through it and
@@ -288,7 +290,6 @@ export function solveSpan(
   if (!first.success) return first;
   let knots: readonly ISolvedKnot[] = first.value;
   const keep: boolean =
-    work.jointLimited === true &&
     isSame &&
     !work.copied &&
     work.between.length > 0 &&
@@ -336,11 +337,28 @@ export function solveSpan(
 
   /** A correction for one set of contacts must not guide a different set. */
   function sameHolds(): boolean {
+    const repaired: boolean = work.jointLimited === true;
+    if (
+      !repaired && (work.knots.length <= span.seconds.length ||
+        !span.unknowns.some(({ coordinates }) => coordinates.length > 0))
+    ) return false;
     let held: boolean = false;
     for (const number of span.statements) {
-      if (staging.statements[number]!.statement.type !== "relation") continue;
+      const { statement, cuts } = staging.statements[number]!;
+      if (statement.type !== "relation") continue;
       const { start, end } = statementInterval(staging, schedule.seconds, number);
       if (start > span.interval.start || end < span.interval.end) return false;
+      if (!repaired) {
+        // A sliding surface or an open direction gives no fixed point to follow.
+        if (statement.meet !== "frames" || cuts.some((cut) => schedule.seconds[cut]! < span.interval.end))
+          return false;
+        const hold = holdOf(staging, number);
+        for (const axis of ["x", "y", "z"] as const) {
+          const direction = hold[axis];
+          if (direction === undefined || direction.type === "kept") continue;
+          if (direction.type !== "held" || typeof direction.value !== "number") return false;
+        }
+      }
       held = true;
     }
     return held;

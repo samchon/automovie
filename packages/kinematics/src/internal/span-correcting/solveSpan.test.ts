@@ -10,6 +10,7 @@ import { describe, test } from "vitest";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
+import { readPose } from "../frame-moving/readPose";
 import type { ILocked } from "../joint-keeping/ILocked";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -362,6 +363,76 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
         }
       }
     }
+  });
+
+  test("a fixed tip stays planted between different folds of one uninterrupted contact", (): void => {
+    const open = { type: "open" } as const;
+    const length: number = 0.15;
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "folds", end: atMoment("end"),
+      bodies: [placeBody("leg", createReachRig("leg", ["x", "x", "x"], length, 0), {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 2),
+        {
+          type: "relation", id: "plant", meet: "frames",
+          a: { type: "world" }, b: onBody("leg", "tip"), during: spanOf(atMoment("begin")),
+          hold: {
+            x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 2 * length },
+            turnX: open, turnY: open, turnZ: open,
+          },
+        },
+      ],
+    });
+    const below = acceptStaged(playMovement(timed, {
+      ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+    }));
+    const plant = timed.staging.statements.findIndex((one) => one.statement.id === "plant");
+    const frames = timed.staging.statements[plant]!.frames.filter((frame) => frame.type === "fixed" && frame.body === 0);
+    const interval = { start: 0, end: 2 };
+    const span: IAutoMovieResolvedSpan = {
+      interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.of(plant),
+      worst: 1, seconds: Float64Array.of(0, 2), price: 1,
+      unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1, 2) }],
+    };
+    // Each pose has the same three link directions, in a different order.
+    // Both knees bend the same way. The middle pose is an earlier split.
+    const knots: ISolvedKnot[] = [0, 1, 2].map((second) => ({
+      second, asked: [], parts: [],
+      pose: { bodies: [{
+        body: 0, root: TRIAL_ORIGIN,
+        values: second === 1 ? Float64Array.of(-60, 120, -60) : Float64Array.of(0, 60, -120),
+        rates: new Float64Array(3), velocity: { linear: TRIAL_ORIGIN.position, angular: TRIAL_ORIGIN.position },
+      }] },
+    }));
+    const prior = joinSpan(timed, span, below.pieces, knots, below);
+    const results = [];
+    for (const jointLimited of [false, true]) {
+      let work: ISpanWork = { ...prior, span, knots, between: [1], halved: [interval], under: [], jointLimited };
+      for (const count of [4, 8]) {
+        const between = Array.from({ length: count - 1 }, (_, index) => 2 * (index + 1) / count);
+        work = acceptStaged(solveSpan(timed, below, { ...work, between }, []));
+        assert.deepEqual(work.knots.map(({ second }) => second), [0, ...between, 2]);
+        for (const knot of knots) assert.equal(work.knots.find((one) => one.second === knot.second), knot);
+        assert.deepEqual(work.findings, []);
+      }
+      const { pieces } = acceptStaged(playMovement(timed, { ...below, corrections: work.corrections }));
+      const gaps = Array.from({ length: 65 }, (_, i) => {
+        const second = i / 32;
+        const pose = acceptStaged(readPose({ ...timed, pieces, bodies: [0], second, side: i === 64 ? "left" : "right" }));
+        for (const [index, value] of pose.bodies[0]!.values.entries()) {
+          const { least, most } = timed.staging.bodies[0]!.rig.coordinates[index]!;
+          assert.ok(least <= value && value <= most);
+        }
+        const tip = acceptStaged(placeFramesIn({ ...timed, pose, frames, relations: [] }))[0]!.at.position;
+        return Math.hypot(tip.x, tip.y, tip.z - 2 * length);
+      });
+      results.push({
+        jointLimited, atKnots: Math.max(...gaps.filter((_, i) => i % 8 === 0)), between: Math.max(...gaps),
+        folds: work.knots.map(({ pose }) => Array.from(pose.bodies[0]!.values)),
+      });
+    }
+    assert.ok(results.every(({ between }) => between <= TRIAL_SETTING.tolerance.distance), JSON.stringify(results));
+    assert.deepEqual(results[0]!.folds, results[1]!.folds);
   });
 
   test("a reused target keeps the tip on its mark when small joint turns add up", (): void => {
