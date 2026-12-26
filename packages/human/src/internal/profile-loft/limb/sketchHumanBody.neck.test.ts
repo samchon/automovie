@@ -98,6 +98,13 @@ function joinOf(node: IHumanSkinNode): IHumanSkinNode.IBlend | null {
   return node.children.reduce<IHumanSkinNode.IBlend | null>((found, child) => found ?? joinOf(child), null);
 }
 
+/** Radius over which the skins of the trunk and the head pass into each other, in millimetres. */
+function widthOf(head: IHumanSkinSketch): number {
+  const { radius } = joinOf(HUMAN_SKIN_ASSEMBLY)!;
+  assert.ok(typeof radius !== "number" && radius.of.join() === "head");
+  return radius.share * head.half!;
+}
+
 /** How far a section of one part lies to the left, and behind and before on the median line. */
 function extentOf(cut: readonly (readonly [side: number, forward: number])[]): IExtent | null {
   if (!cut.length) return null;
@@ -251,9 +258,9 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
 
   test("runs the throat straight up from the notch", (): void => {
     const neck: INeck = drawOnce();
-    const { joints: { neck: root, atlas }, body: { suprasternaleHeight: low }, cervical } = neck;
-    // The throat ends at the middle of the neck, or below it where the floor under the chin begins.
-    const high: number = Math.min(placeHumanNeckMiddle(root!, atlas!)[1], cervical);
+    const { joints: { neck: root, atlas }, body: { suprasternaleHeight: low }, cervical, head } = neck;
+    // The throat ends at the middle of the neck, or below it where the join begins to round the corner to the floor under the chin.
+    const high: number = Math.min(placeHumanNeckMiddle(root!, atlas!)[1], cervical - widthOf(head));
     const [from, to]: [number, number] = [around(neck, low).front, around(neck, high).front];
     const off: string[] = levelsOf(low, high, 24).flatMap((level) => {
       const { front } = around(neck, level);
@@ -266,10 +273,8 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
 
   test("buries each end of the join more than two of its radii deep", (): void => {
     const { trunk, head } = drawOnce();
-    const { radius } = joinOf(HUMAN_SKIN_ASSEMBLY)!;
-    assert.ok(typeof radius !== "number" && radius.of.join() === "head");
     // The two skins pass into each other over one radius on either side. A shallower end would show in the seam.
-    const asked: number = 2 * radius.share * head.half!;
+    const asked: number = 2 * widthOf(head);
     const shallow: string[] = ([["trunk", trunk.rows.at(-1)!, head.rows], ["head", head.rows[0]!, trunk.rows]] as const).flatMap(([part, ring, rows]) => {
       const least: number = Math.min(...ring.map((point) => wayTo(point, rows)));
       return least > asked ? [] : [`${part} ${least.toFixed(1)}`];

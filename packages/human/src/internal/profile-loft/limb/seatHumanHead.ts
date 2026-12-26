@@ -30,9 +30,10 @@ const SLOPE: readonly [place: number, turn: number] = [1e-3, 0.5];
 export function seatHumanHead(
   rows: readonly (readonly AutoMovieVector3Tuple[])[], trunk: ITrunk, girdle: number,
 ): AutoMovieVector3Tuple[][] {
-  const { to, tip = to } = trunk.reach;
-  const { near, ...reach } = HUMAN_HEAD_REACH;
-  const seat: Pick<IHumanLimbTube, "reach" | "girdle"> = { reach: { ...reach, root: tip, to, band: { from: tip, to, near } }, girdle };
+  const { near, over, from, depth } = HUMAN_HEAD_REACH;
+  const { tip = trunk.reach.to - over } = trunk.reach;
+  const to: number = tip + over;
+  const seat: Pick<IHumanLimbTube, "reach" | "girdle"> = { reach: { from, depth, root: tip, to, band: { from: tip, to, near } }, girdle };
   return rows.map((row) => row.map((point) => {
     const place: number | null = trunk.placeOf(point);
     if (place === null || place >= to) return point;

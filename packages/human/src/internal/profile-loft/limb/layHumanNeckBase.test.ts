@@ -4,11 +4,13 @@ import { describe, test } from "vitest";
 
 import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { layHumanNeckBase } from "./layHumanNeckBase";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
+import { sinkHumanLimb } from "./sinkHumanLimb";
 import { tapeHumanNeckBase } from "./tapeHumanNeckBase";
 
 /** An upright trunk, so that a level of the body is a section of it. */
@@ -91,6 +93,15 @@ describe("layHumanNeckBase", (): void => {
   test("lets the trunk dive into the head only above the ring of the base", (): void => {
     const { form } = lay();
     assert.ok(form.reach.tip! >= placeOf(form, "cervicale") && form.reach.to > form.reach.tip!);
+  });
+
+  test("sinks the trunk to the depth of the join where the head leaves the neck, and on up to the atlas", (): void => {
+    const { body, form: { reach: { tip, to } }, tube } = lay();
+    const deep: number = HUMAN_HEAD_REACH.depth * body.neckCircumference / (2 * Math.PI);
+    const [first, leave, end]: number[] = [tip!, tip! + HUMAN_HEAD_REACH.over, to].map((place) => sinkHumanLimb(tube, place, 0));
+    assert.equal(first, 0);
+    assert.ok(Math.abs(leave! - deep) < CALLIPER, `${leave} for ${deep}`);
+    assert.ok(to === HUMAN_HEAD_REACH.end && end! > leave!);
   });
 
   test("narrows the sides from the shoulders into the neck without widening again", (): void => {

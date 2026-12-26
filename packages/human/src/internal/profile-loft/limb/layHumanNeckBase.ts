@@ -101,10 +101,11 @@ export function layHumanNeckBase(
   const levels: Readonly<Record<IHumanLimbForm.Level, number>> = { suprasternale, sideNeck, cervicale };
   const swellings: IHumanLimbForm["swellings"] = Object.fromEntries(Object.entries(form.swellings).map(([name, swelling]) =>
     [name, swelling.level ? { ...swelling, place: levels[swelling.level] } : swelling]));
-  const { tip = cervicale, to: end }: IHumanLimbForm.IReach = form.reach;
   // The person's neck girth is that of the trunk's own skin, so the trunk dives into the head above it alone.
-  // It dives as deep as the head's root in the trunk. A shallow end would lie along the skin of a narrower head and stand out of it.
-  const reach: IHumanLimbForm.IReach = { ...form.reach, tip: first.place, tipDepth: HUMAN_HEAD_REACH.depth, to: first.place + end - tip };
+  // It dives as deep as the head's root in the trunk, and on up to its end. A shallow end would lie along the skin of a narrower head and stand out of it.
+  const { depth, over: dive, end } = HUMAN_HEAD_REACH;
+  const steps: number = (end - first.place) / dive;
+  const reach: IHumanLimbForm.IReach = { ...form.reach, tip: first.place, tipDepth: depth * steps * steps, to: end };
   const radius: number = body.neckCircumference / (2 * Math.PI);
   // The middle of the neck, where the way ends, halves the bones between the root of the neck and the atlas.
   const [root, middle] = way.slice(-2) as [AutoMovieVector3Tuple, AutoMovieVector3Tuple];
