@@ -6,14 +6,17 @@ import { statementInterval } from "../schedule-setting/statementInterval";
 
 /**
  * Numbers of the bodies whose speed may change at once at a second, because a relation begins or
- * ends there.
+ * ends there or because something strikes them.
  *
  * What strikes one body goes on through every other relation that holds then, but not through
  * a body that stands fixed.
+ *
+ * @param met Bodies that strike each other there without a relation.
  */
 export function strikeBodies(
   { staging, schedule }: Pick<ITimed, "staging" | "schedule">,
   second: number,
+  met: readonly number[] = [],
 ): ReadonlySet<number> {
   const here = staging.statements.flatMap(({ statement, frames }, number) => {
     if (statement.type !== "relation") return [];
@@ -30,9 +33,10 @@ export function strikeBodies(
     return [{ ends, changes: start === second || end === second }];
   });
   // The set is read on while it grows, so all that hangs together is reached.
-  const struck: Set<number> = new Set(
-    here.filter(({ changes }) => changes).flatMap(({ ends }) => ends),
-  );
+  const struck: Set<number> = new Set([
+    ...met,
+    ...here.filter(({ changes }) => changes).flatMap(({ ends }) => ends),
+  ]);
   for (const body of struck)
     if (!staging.bodies[body]!.fixed)
       for (const { ends } of here)

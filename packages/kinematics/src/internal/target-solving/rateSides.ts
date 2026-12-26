@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { activeAt } from "../frame-moving/activeAt";
+import { bodyOfLink } from "../frame-owners/bodyOfLink";
 import { readPose } from "../frame-moving/readPose";
 import type { IStated } from "../joint-keeping/IStated";
 import { statedBy } from "../joint-keeping/statedBy";
@@ -18,8 +19,10 @@ import { countsOnSide } from "../schedule-setting/countsOnSide";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { holdsRootWhole } from "../solve-order/holdsRootWhole";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import { blowsAt } from "../strike-resolving/blowsAt";
 import { strikeBodies } from "../strike-resolving/strikeBodies";
 import { waysOfRoot } from "../way-playing/waysOfRoot";
+import { solidsAt } from "./solidsAt";
 import { solveSecond } from "./solveSecond";
 
 /**
@@ -29,7 +32,8 @@ import { solveSecond } from "./solveSecond";
  * as long as they can agree. So a foot is set down at rest and a hand takes a moving thing at the
  * speed of that. Only where something is met or let go may the speed of a body change at once.
  * There each side is asked by itself, and the rate goes from the common one no farther than that
- * side needs: a blow arrives with its stated speed and stands behind it.
+ * side needs: a blow arrives with its stated speed and stands behind it. One whose speed nobody states
+ * comes with that of the movement below, because the thing that it strikes stops nothing before the touch.
  *
  * A rate that jumps in the movement below jumps by as much here, so a correction smooths no blow
  * that was played already. Where a second rigid holder has already taken hold, its uncorrected
@@ -135,6 +139,43 @@ export function rateSides(
       });
     },
   );
+  const rate = (
+    near: IAutoMovieResolvedPose,
+    side: AutoMovieCompilerSide,
+    bodies: ReadonlySet<number>,
+    solids?: ReturnType<typeof solidsAt>,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
+    // A jump below can change the incoming rates even at the same pose.
+    if (props.replay?.rated === side && near === knot.pose)
+      return { success: true, value: near };
+    const one: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
+      ...props,
+      unit: `${props.unit}/${side}`,
+      second,
+      near,
+      stated: () => true,
+      rated: side,
+      ...(solids && { solids }),
+    });
+    return one.success
+      ? { success: true, value: takeRates(near, one.value.pose, bodies) }
+      : one;
+  };
+  const blows: readonly (readonly [number, number])[] = blowsAt(timed, active, second);
+  if (blows.length > 0) {
+    const met: ReadonlySet<number> = strikeBodies(timed, second, blows.flat());
+    const comes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(
+      takeRates(before, below.value, met),
+      "left",
+      met,
+      withoutBlows(solidsAt(timed, props.pieces, []), blows),
+    );
+    if (!comes.success) return comes;
+    const goes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(knot.pose, "right", met);
+    return goes.success
+      ? { success: true, value: { ...knot, pose: goes.value, before: comes.value } }
+      : goes;
+  }
   if (struck.size === 0 || (!differ && !isMet)) {
     const common: ISolvedKnot = before === knot.pose ? knot : { ...knot, before };
     if (struck.size === 0 || (ending.length === 0 && starting.length === 0))
@@ -200,37 +241,36 @@ export function rateSides(
     };
   }
 
-  const rate = (
-    near: IAutoMovieResolvedPose,
-    side: AutoMovieCompilerSide,
-  ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
-    // A jump below can change the incoming rates even at the same pose.
-    if (props.replay?.rated === side && near === knot.pose)
-      return { success: true, value: near };
-    const one: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
-      ...props,
-      unit: `${props.unit}/${side}`,
-      second,
-      near,
-      stated: () => true,
-      rated: side,
-    });
-    return one.success
-      ? { success: true, value: takeRates(near, one.value.pose, struck) }
-      : one;
-  };
   const arrives: IAutoMovieStagingResult<IAutoMovieResolvedPose> = differ
-    ? rate(before, "left")
+    ? rate(before, "left", struck)
     : { success: true, value: takeRates(knot.pose, below.value, struck) };
   if (!arrives.success) return arrives;
   const leaves: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(
     knot.pose,
     "right",
+    struck,
   );
   if (!leaves.success) return leaves;
   return {
     success: true,
     value: { ...knot, pose: leaves.value, before: arrives.value },
+  };
+}
+
+/** The solids to keep apart without those of the bodies that are about to strike each other. */
+function withoutBlows(
+  solidsOf: ReturnType<typeof solidsAt>,
+  blows: readonly (readonly [number, number])[],
+): ReturnType<typeof solidsAt> {
+  return (second, side, open) => {
+    const found = solidsOf(second, side, open);
+    if (found === null) return null;
+    const { solids, first } = found;
+    const pairs = solids.pairs.filter(({ pair }) => {
+      const [a, b] = [bodyOfLink(first, pair.a), bodyOfLink(first, pair.b)];
+      return !blows.some(([one, other]) => (a === one && b === other) || (a === other && b === one));
+    });
+    return { solids: { ...solids, pairs }, first };
   };
 }
 
