@@ -25,6 +25,10 @@ const UPPER_ARM: IHumanJointLimits = ballConstraint(
   range(-110, 135),
 );
 
+/** How far each arm swings. Both share their clinical axes. */
+const SHOULDER_BORDER: ReturnType<typeof measureShoulderBorder> =
+  measureShoulderBorder(HUMANOID_JOINT_AXES.leftUpperArm!);
+
 /**
  * The girdle of a shoulder from where it hangs, whether the arm takes it along or not: 45 up and 10
  * down, as a textbook of kinesiology states for the joint at the breastbone.
@@ -135,12 +139,12 @@ export const HUMAN_JOINT_LIMITS: Partial<
   leftUpperArm: stateGate(
     "leftUpperArm",
     UPPER_ARM,
-    measureShoulderBorder(HUMANOID_JOINT_AXES.leftUpperArm!, "left"),
+    SHOULDER_BORDER.left,
   ),
   rightUpperArm: stateGate(
     "rightUpperArm",
     UPPER_ARM,
-    measureShoulderBorder(HUMANOID_JOINT_AXES.rightUpperArm!, "right"),
+    SHOULDER_BORDER.right,
   ),
   leftLowerArm: constraint(
     range(0, 150),
