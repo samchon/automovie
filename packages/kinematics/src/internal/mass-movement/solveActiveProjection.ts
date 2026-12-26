@@ -46,15 +46,17 @@ export function solveActiveProjection(
   const { columns, rows, start, index } = matrix;
   if (columns < 2 || state.prevX.length !== columns) return null;
   const active: Int8Array = new Int8Array(rows);
+  const sizes: IRowSizes = measureRows(matrix);
   function attempt(base: Float64Array, fixed: Uint8Array | null) {
     const { x, rows, sides, bounds, dual } = projectContactBlocks(
       system, matrix, base, targetX, targetZ, active, fixed,
     );
+    const ax: Float64Array = multiply(matrix, x);
     const result: IBoundedProjection | null = verifyFiveChecks(
-      question, line, about, length, targetX, targetZ, system, matrix,
-      x, rows, sides, bounds, dual,
+      question, line, about, length, targetX, targetZ, system, matrix, sizes,
+      x, ax, rows, sides, bounds, dual,
     );
-    return { x, hit: result && { result, nextState: { ...state, prevX: x } } };
+    return { x, ax, hit: result && { result, nextState: { ...state, prevX: x } } };
   }
 
   if (!state.interior) {
@@ -92,12 +94,11 @@ export function solveActiveProjection(
   }
 
   let base: Float64Array = state.prevX;
-  let full: Float64Array | null = null;
+  let full: { readonly x: Float64Array; readonly ax: Float64Array } | null = null;
   for (let pass: number = 0; pass < 6 && frozen < system.corners.length; ++pass) {
-    const { x, hit } = attempt(base, fixed);
+    const { x, ax, hit } = attempt(base, fixed);
     if (hit) return hit;
-    if (frozen === 0) full = x;
-    const ax: Float64Array = multiply(matrix, x);
+    if (frozen === 0) full = { x, ax };
     const before: number = frozen;
     for (let i: number = 0; i < system.corners.length; ++i) {
       const { first, normal } = system.corners[i]!;
@@ -125,23 +126,45 @@ export function solveActiveProjection(
 
   fixed.fill(0);
   if (full === null) {
-    const { x, hit } = attempt(state.prevX, fixed);
+    const { x, ax, hit } = attempt(state.prevX, fixed);
     if (hit) return hit;
-    full = x;
+    full = { x, ax };
   }
   // Polish only inequalities missed within the interior-point rounding band.
-  const ax: Float64Array = multiply(matrix, full);
   let polish: boolean = false;
   for (let r: number = 0; r < rows; ++r) {
     const lo: number = system.lower[r]!;
     const hi: number = system.upper[r]!;
     if (lo === hi) continue;
-    const v: number = ax[r]!;
+    const v: number = full.ax[r]!;
     if (v < lo && lo - v <= 1e-6 * Math.max(1, Math.abs(lo))) active[r] = -1;
     if (v > hi && v - hi <= 1e-6 * Math.max(1, Math.abs(hi))) active[r] = 1;
     if (active[r]) polish = true;
   }
-  return polish ? attempt(full, fixed).hit : null;
+  return polish ? attempt(full.x, fixed).hit : null;
+}
+
+/** The greatest entry of each row, and its length. */
+interface IRowSizes {
+  readonly most: Float64Array;
+  readonly length: Float64Array;
+}
+
+/** Measure the rows of a matrix, which every attempt on it shares. */
+function measureRows({ rows, columns, start, index, value }: Quadratic.IMatrix): IRowSizes {
+  const most: Float64Array = new Float64Array(rows);
+  const end: number = start[columns]!;
+  for (let at: number = 0; at < end; ++at)
+    most[index[at]!] = Math.max(most[index[at]!]!, Math.abs(value[at]!));
+  const length: Float64Array = new Float64Array(rows);
+  for (let at: number = 0; at < end; ++at) {
+    const row: number = index[at]!;
+    if (most[row] === 0) continue;
+    const share: number = value[at]! / most[row]!;
+    length[row] = length[row]! + share * share;
+  }
+  for (let row: number = 0; row < rows; ++row) length[row] = most[row]! * Math.sqrt(length[row]!);
+  return { most, length };
 }
 
 function multiply(
@@ -174,7 +197,9 @@ function verifyFiveChecks(
   targetZ: number,
   system: IBoundedValues,
   matrix: Quadratic.IMatrix,
+  sizes: IRowSizes,
   x: Float64Array,
+  ax: Float64Array,
   basisRows: readonly number[],
   basisSides: readonly (-1 | 0 | 1)[],
   basisBounds: readonly number[],
@@ -187,37 +212,15 @@ function verifyFiveChecks(
   // Check 1a: Full row-normalized primal feasibility across all `m` original rows
   // (including every equality row omitted by row-rank filtering — catches augmented RHS
   // inconsistencies and near-singular rows without masking residual behind a `1` floor).
-  const ax: Float64Array = new Float64Array(m);
-  const rowMax: Float64Array = new Float64Array(m);
   const { start, index, value } = matrix;
-  for (let col: number = 0; col < n; ++col) {
-    const xVal: number = x[col]!;
-    if (!(Math.abs(xVal) < Infinity)) return null;
-    for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
-      const r: number = index[at]!;
-      const a: number = value[at]!;
-      const absA: number = Math.abs(a);
-      if (absA > rowMax[r]!) rowMax[r] = absA;
-      if (xVal !== 0) ax[r] = ax[r]! + a * xVal;
-    }
-  }
-  const rowNormSq: Float64Array = new Float64Array(m);
-  for (let col: number = 0; col < n; ++col) {
-    for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
-      const r: number = index[at]!;
-      const mVal: number = rowMax[r]!;
-      if (mVal > 0) {
-        const s: number = value[at]! / mVal;
-        rowNormSq[r] = rowNormSq[r]! + s * s;
-      }
-    }
-  }
+  for (let col: number = 0; col < n; ++col)
+    if (!(Math.abs(x[col]!) < Infinity)) return null;
   let rowViolSum: number = 0;
   for (let r: number = 0; r < m; ++r) {
     const v: number = ax[r]!;
     const lo: number = system.lower[r]!;
     const hi: number = system.upper[r]!;
-    const mVal: number = rowMax[r]!;
+    const mVal: number = sizes.most[r]!;
     const boundScale: number = Math.max(
       lo > -Infinity ? Math.abs(lo) : 0,
       hi < Infinity ? Math.abs(hi) : 0,
@@ -229,7 +232,7 @@ function verifyFiveChecks(
     }
     // IEEE 754 binary64 subnormal safety floor (`1e-290`) preventing underflow in `rowNorm`.
     if (mVal < 1e-290) return null;
-    const rowNorm: number = mVal * Math.sqrt(rowNormSq[r]!);
+    const rowNorm: number = sizes.length[r]!;
     const geomScale: number = Math.max(rowNorm, boundScale);
     // Dimensionless binary64 active-set primal feasibility ceiling (1e-9 of scaled row/bound norm).
     const tol: number = 1e-9 * geomScale;
