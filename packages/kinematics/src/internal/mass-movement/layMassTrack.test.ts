@@ -46,6 +46,44 @@ test.each([[0.3, 0.3], [1, 0.3], [1, -0.05]])("a mass wanted at %s s %s m ahead 
     assert.ok(time < second || way * at(time) >= way * there - tolerance, `${at(time)} m at ${time} s after ${there}`);
 });
 
+test("a mass that sets off for its first step and gets lower presses inside its soles", (): void => {
+  const [height, tolerance]: readonly [number, number] = [0.52, 1e-3];
+  const sole = (relation: number, x: number, z: number): Movement.IContact => ({
+    moves: null,
+    at: {
+      relation, normal: { x: 0, y: 1, z: 0 }, friction: 1, most: null, share: null, force: null, habit: null, pull: null,
+      corners: [-0.06, 0.06].flatMap((ahead) => [-0.03, 0.03].map((aside) => ({ x: x + aside, y: 0, z: z + ahead }))),
+    },
+  });
+  const [left, right, landed] = [sole(0, 0.1, 0), sole(1, -0.1, 0), sole(2, -0.1, 0.32)];
+  const plan: readonly (readonly [end: number, ...contacts: Movement.IContact[]])[] = [[0.35, left, right], [0.74, left], [1.045, left, landed], [1.5, landed]];
+  const { value } = Movement.move({
+    gravity: { x: 0, y: -9.81, z: 0 }, tolerance, holds: [],
+    groups: [{
+      bodies: Int32Array.of(0), end: null, start: { centre: { x: 0, y: height, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
+      phases: plan.map(([end, ...contacts], phase) => ({
+        phase, interval: { start: plan[phase - 1]?.[0] ?? 0, end }, mass: 20, applied: [], inner: null, contacts,
+      })),
+      wishes: [{ second: 1.045, statement: 0, rank: 1000, weight: 1, along: [{ direction: { x: 0, y: 1, z: 0 }, place: 0.499 }, { direction: { x: 0, y: 0, z: 1 }, place: 0.16 }] }],
+    }],
+  });
+  const { masses } = value.groups[0]!;
+  const beyond: readonly (readonly [second: number, x: number, z: number])[] = Array.from({ length: 149 }, (_, index) => (index + 0.5) / 100).flatMap((second) => {
+    const { load, centre } = masses.find(({ interval }) => second <= interval.end)!;
+    const [place, force]: readonly (readonly number[])[] = [centre, load!.force].map((curve) => evaluateStagedCurve(curve, second));
+    const [x, z] = [0, 2].map((axis) => place![axis]! - (place![1]! * force![axis]!) / force![1]!);
+    const own = plan.find(([end]) => second <= end)!.slice(1).flatMap((one) => (one as Movement.IContact).at.corners);
+    // Seen from above, soles one behind the other span no more than the box around them. Between them it is wider than what bears.
+    const isInside: boolean = (["x", "z"] as const).every((axis) => {
+      const places: readonly number[] = own.map((corner) => corner[axis]);
+      const at: number = axis === "x" ? x! : z!;
+      return at >= Math.min(...places) - 2 * tolerance && at <= Math.max(...places) + 2 * tolerance;
+    });
+    return isInside ? [] : [[second, x!, z!] as const];
+  });
+  assert.deepEqual(beyond, []);
+});
+
 test("an untargeted release integrates only the departing trajectory", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
   const up = { x: 0, y: 1, z: 0 };
