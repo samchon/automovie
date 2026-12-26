@@ -6,6 +6,9 @@ import type {
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { completeHumanMeasures } from "../model/completeHumanMeasures";
+import { admitHumanParameters } from "./admitHumanParameters";
+import { humanMeasuredLimbs } from "./humanMeasuredLimbs";
 import { resolveHumanDesign } from "./resolveHumanDesign";
 
 /** Apply a matching survey result while retaining the original author document. */
@@ -20,11 +23,28 @@ export function applyHumanEstimate(
     ...author.parameters,
     body: Object.freeze({ ...author.parameters.body, anatomy: Object.freeze(anatomy) }),
   });
-  const result = parameters.design ? resolveHumanDesign(parameters, findings) : { parameters };
+  const result = parameters.design
+    ? resolveHumanDesign(complete(parameters, estimate.observed), findings)
+    : { parameters };
   return Object.freeze({
     author,
     ...result,
     estimate,
     measures: Object.freeze(humanBodyAnatomyResolve(result.parameters)),
   });
+}
+
+/** Use the same neutral limb and landmark completion as registered construction. */
+function complete(
+  source: IAutoMovieHumanParameters,
+  observed: IAutoMovieHumanBodyAnatomy,
+): IAutoMovieHumanParameters {
+  if (!source.design?.base?.length && !source.design?.targets?.length) return source;
+  const anatomy = { ...source.body.anatomy };
+  const sides = humanMeasuredLimbs(source.extremities);
+  for (const name of Object.keys(sides) as (keyof typeof sides)[])
+    if (observed[name] === undefined && sides[name] !== undefined) delete anatomy[name];
+  const input = { ...source, body: { ...source.body, anatomy } };
+  const complete = admitHumanParameters({ ...input, ...completeHumanMeasures(input) });
+  return complete.value?.parameters ?? source;
 }

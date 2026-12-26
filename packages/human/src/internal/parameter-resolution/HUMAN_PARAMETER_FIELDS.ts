@@ -347,9 +347,9 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
   },
   design: {
     type: "group", optional: true, omitEmpty: true, fields: {
-      base: { type: "record", optional: true, read: readHumanDesignTargets },
-      targets: { type: "record", optional: true, read: readHumanDesignTargets },
-      pins: { type: "record", optional: true, read: readHumanDesignTargets },
+      base: { type: "record", optional: true, independent: true, read: readHumanDesignTargets },
+      targets: { type: "record", optional: true, independent: true, read: readHumanDesignTargets },
+      pins: { type: "record", optional: true, independent: true, read: readHumanDesignTargets },
       parts: {
         type: "group", optional: true, omitEmpty: true, fields: {
           ears: {

@@ -69,8 +69,7 @@ export function humanDesignTargets(
     for (const node of each(pin)) node.pin = "$.design.pins." + i;
   });
 
-  // These dependent lengths share their parent's scale until independently
-  // stated. Inseam scales the distance above the ankle, not the ankle itself.
+  // Dependent lengths share their parent's scale until independently stated.
   const stack: INode[] = [];
   function resolve(node: INode): number {
     if (node.achieved !== undefined) return node.achieved;
@@ -111,7 +110,19 @@ export function humanDesignTargets(
     stack.pop();
     if (!(result > 0 && result < Infinity))
       node.conflict = "The resulting length is outside the positive finite range.";
-    if (rule && !node.conflict) node.requested = result;
+    if (rule && !node.conflict) {
+      node.requested = result;
+      // Landmark closure uses squared distances. Reject an unrepresentable
+      // chord here so an unrelated limb can still be constructed.
+      if (!(result * result > 0 && result * result < Infinity))
+        node.conflict = "The squared length is outside the range of the landmark construction.";
+      else if (name === "headHeight" && result >= stature)
+        node.conflict = "Menton must stand above the floor at the fixed stature.";
+      else if (name === "trunkLength" && result >= stature)
+        node.conflict = "Cervicale and the crotch must both fit below the crown.";
+      else if ((name === "inseam" || name === "midpatellaHeight") && result >= stature)
+        node.conflict = "The leg landmarks must fit below the crown.";
+    }
     if (node.achieved === undefined) node.achieved = node.conflict ? original : result;
     if (node.achieved !== result && !node.conflict)
       node.conflict = "The neutral length is fixed by " + (node.pin ?? "the measured skeleton") + ".";
@@ -121,7 +132,10 @@ export function humanDesignTargets(
     for (const node of each({ name })) {
       const value = resolve(node);
       if (node.side) lengths[node.side][name] = value;
-      else lengths.left[name] = lengths.right[name] = value;
+      else {
+        lengths.right[name] = value;
+        lengths.left[name] = value;
+      }
     }
   const proportions: AutoMovieHumanParameters.IProportion[] = [];
   for (const node of [...sites.values()].filter((item) => item.rule)

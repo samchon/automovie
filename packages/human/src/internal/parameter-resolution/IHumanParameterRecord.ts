@@ -10,5 +10,7 @@ export interface IHumanParameterRecord<Optional extends boolean = boolean> {
     path: string,
     errors: IAutoMovieHumanError[],
   ) => unknown;
+  /** A reader that can recover individual rows returns the valid siblings. */
+  readonly independent?: boolean;
   readonly optional?: Optional;
 }

@@ -119,3 +119,24 @@ test("Human design names both cycle paths and keeps the independent eye", (): vo
   assert.deepEqual(invalid.errors.map(({ path }) => path),
     ["$.design.targets.0.side", "$.design.targets.0.mm", "$.design.targets.1"]);
 });
+
+test("Human design keeps legal siblings of invalid and impossible lengths", (): void => {
+  const { parameters } = Human.fromRecord({ sex: "female", measures: { stature: 1620 } });
+  const design = { targets: [
+    { name: "headHeight", mm: 2000 },
+    { name: "faceHeight", mm: 9e307 },
+    { name: "footLength", side: "left", mm: 240 },
+    { name: "eyeOpening", side: "right", mm: 12 },
+    { name: "handLength", side: "left", mm: 0 },
+  ] } as const;
+  const result = Human.resolve({ ...parameters, design }, prior);
+  assert.ok(!result.success && result.value);
+  assert.deepEqual(result.errors.map(({ path }) => path),
+    ["$.design.targets.4.mm", "$.design.targets.0", "$.design.targets.1"]);
+  const { value } = result;
+  assert.equal(value.parameters.head.height, parameters.head.height);
+  assert.equal(value.parameters.head.faceHeight, parameters.head.faceHeight);
+  assert.equal(value.parameters.head.face.eyePair.right.palpebralFissureHeight, 12);
+  assert.equal(value.parameters.extremities?.feet?.left.footLength, 240);
+  assert.deepEqual(Human.replay(value.author.identity, value.estimate.identity).value, value);
+});

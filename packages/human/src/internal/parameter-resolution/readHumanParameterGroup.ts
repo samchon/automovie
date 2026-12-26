@@ -207,7 +207,8 @@ function readField(
     case "record": {
       const before: number = errors.length;
       const read: unknown = rule.read(value, field, errors);
-      return errors.length > before ? UNREAD : alike(read);
+      if (errors.length === before) return alike(read);
+      return rule.independent ? { stated: undefined, mended: read } : UNREAD;
     }
     case "color":
       if (

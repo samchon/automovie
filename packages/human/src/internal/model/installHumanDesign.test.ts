@@ -80,3 +80,37 @@ test("Human design drives both registrations and partial reads without observing
     compiler.close();
   }
 });
+
+test.each([
+  ["female", 1540, 55],
+  ["male", 1860, 85],
+] as const)("Human design resolves a sparse %s observation once for both sides", (sex, stature, massKg) => {
+  const compiler = new AutoMovieCompiler();
+  const { head } = Human.fromRecord({ sex, measures: { stature } }).parameters;
+  const prior = { type: "mass", ageYears: 34, massKg } as const;
+  const parameters = {
+    head, body: { anatomy: { sex, stature } },
+    extremities: { arms: { left: { upperArmLength: 310 }, right: {} } },
+    design: { targets: [
+      { name: "forearmLength", side: "right", reference: "upperArmLength", ratio: 0.78 },
+    ] },
+  } as const;
+  try {
+    const publicResult = Human.resolve(parameters, prior);
+    assert.ok(publicResult.success);
+    const { value } = publicResult;
+    assert.equal(value.estimate.observed.upperArmLength, undefined);
+    assert.deepEqual(value.author.parameters.extremities, parameters.extremities);
+    assert.equal(value.parameters.extremities?.arms?.right.forearmLength, 310 * 0.78);
+    const result = compiler.model.product({
+      type: "skin", id: "skin", detail: "draw",
+      human: { type: "human", id: "actor", parameters, prior, massKg },
+    }, { type: "skinPreparation" });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    assert.deepEqual(result.value.parameters.extremities, value.parameters.extremities);
+    const replay = Human.replay(value.author.identity, value.estimate.identity);
+    assert.deepEqual(replay.value, value);
+  } finally {
+    compiler.close();
+  }
+});

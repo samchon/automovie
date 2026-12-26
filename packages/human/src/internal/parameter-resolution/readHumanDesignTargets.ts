@@ -12,15 +12,24 @@ export function readHumanDesignTargets(
   errors: IAutoMovieHumanError[],
 ): unknown {
   const pins: boolean = path.endsWith(".pins");
-  const before: number = errors.length;
-  const rows: unknown = copyHumanParameterForm(input, pins ? PINS : TARGETS, path, errors);
-  if (before !== errors.length) return undefined;
-  (rows as readonly IRow[]).forEach((row, index): void => {
+  if (!Array.isArray(input)) {
+    errors.push(humanParameterError("syntax", path, "a list of sites", "Invalid design rows."));
+    return undefined;
+  }
+  const rows: IRow[] = [];
+  input.forEach((value: unknown, index: number): void => {
+    const before: number = errors.length;
     const at: string = path + "." + index;
+    const read: unknown = copyHumanParameterForm(value, pins ? PINS : TARGETS, at, errors);
+    if (before !== errors.length) return;
+    const row = read as IRow;
     if (row.side !== undefined && !HUMAN_DESIGN_SITES[row.name])
       errors.push(humanParameterError("constraint", at + ".side", "an unpaired site",
         "This dimension belongs to the whole person."));
-    if (pins) return;
+    if (pins) {
+      if (errors.length === before) rows.push(row);
+      return;
+    }
     const absolute: boolean = row.mm !== undefined;
     if (absolute === (row.ratio !== undefined) || absolute === (row.reference !== undefined))
       errors.push(humanParameterError("syntax", at, "mm or a ratio and reference",
@@ -31,8 +40,9 @@ export function readHumanDesignTargets(
         errors.push(humanParameterError("measurement", at + "." + key, "a positive finite value",
           "This target cannot define a length.", value));
     }
+    if (errors.length === before) rows.push(row);
   });
-  return rows;
+  return rows.length ? Object.freeze(rows) : undefined;
 }
 
 interface IRow extends IAutoMovieHumanDesign.ISite {
@@ -45,12 +55,12 @@ const SITE = {
   name: Object.keys(HUMAN_DESIGN_SITES),
   side: { optional: ["left", "right"] },
 } as const;
-const PINS: HumanParameterForm = { list: { fields: SITE } };
+const PINS: HumanParameterForm = { fields: SITE };
 const TARGETS: HumanParameterForm = {
-  list: { fields: {
+  fields: {
     ...SITE,
     mm: { optional: "number" },
     reference: { optional: ["stature", "neutral", ...SITE.name] },
     ratio: { optional: "number" },
-  } },
+  },
 };

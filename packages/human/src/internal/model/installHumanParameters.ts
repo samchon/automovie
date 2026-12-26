@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { admitHumanParameters } from "../parameter-resolution/admitHumanParameters";
+import { humanMeasuredLimbs } from "../parameter-resolution/humanMeasuredLimbs";
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
 import { noteHumanMassOfFat } from "../parameter-resolution/noteHumanMassOfFat";
 import { resolveHumanDesign } from "../parameter-resolution/resolveHumanDesign";
@@ -166,13 +167,7 @@ function withoutEstimatedLimbs(
   anatomy: IAutoMovieModelProducts.IAnthropometry,
   extremities: IAutoMovieHumanInput.IParameters["extremities"],
 ): IAutoMovieModelProducts.IAnthropometry {
-  const { arms, legs } = extremities ?? {};
-  const measured = {
-    upperArmLength: arms?.left?.upperArmLength ?? arms?.right?.upperArmLength,
-    forearmLength: arms?.left?.forearmLength ?? arms?.right?.forearmLength,
-    inseam: legs?.left?.inseam ?? legs?.right?.inseam,
-    midpatellaHeight: legs?.left?.midpatellaHeight ?? legs?.right?.midpatellaHeight,
-  };
+  const measured = humanMeasuredLimbs(extremities);
   const reason: string = "The arms or the legs state it.";
   return {
     ...anatomy,
