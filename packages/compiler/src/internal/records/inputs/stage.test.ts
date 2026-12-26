@@ -294,18 +294,23 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
   assert.equal(swappedRoot.locations.get(swappedPayload.get(1)!)?.line, 20);
   assert.equal(swappedRoot.locations.get(swappedPayload.get(2)!)?.line, 10);
 
-  // Distinct NaN bit payloads in Float64Array must share field identity (canonical NaN).
-  const nanA = new Float64Array(1);
-  const nanB = new Float64Array(1);
-  new DataView(nanA.buffer).setBigUint64(0, 0x7ff8000000000001n, true);
-  new DataView(nanB.buffer).setBigUint64(0, 0x7ff8000000000002n, true);
-  const f1 = stage(emptyForest(DECLARATION_KINDS, 1), [{ ...sequence, data: nanA } as IAutoMovieSequence], 2);
-  const f2 = stage(f1.value, [{ ...sequence, data: nanB } as IAutoMovieSequence], 3);
-  assert.ok(f1.success && f2.success);
-  assert.equal(
-    [...f2.value.roots.values()][0]!.node.fields.get("data"),
-    [...f1.value.roots.values()][0]!.node.fields.get("data"),
-  );
+  // A view is what it shows: another offset in other backing bytes keeps the field,
+  // while another element or another sign of zero makes a new one.
+  const shown = (data: Float64Array): IAutoMovieSequence =>
+    ({ ...sequence, data }) as IAutoMovieSequence;
+  const f1 = stage(emptyForest(DECLARATION_KINDS, 1), [shown(Float64Array.of(7, 0, 1.5).subarray(1))], 2);
+  assert.ok(f1.success);
+  const dataOf = ({ roots }: typeof f1.value): unknown => [...roots.values()][0]!.node.fields.get("data");
+  for (const [elements, kept] of [[[0, 1.5], true], [[0, 2.5], false], [[-0, 1.5], false]] as const) {
+    const view = Float64Array.of(8, 9, ...elements, 10).subarray(2, 4);
+    // The second name changes the root, so its fields are compared one by one.
+    for (const name of [sequence.name, "renamed"]) {
+      const f2 = stage(f1.value, [{ ...shown(view), name }], 3);
+      assert.ok(f2.success);
+      assert.equal(dataOf(f2.value) === dataOf(f1.value), kept, `${elements.join(", ")} of ${name}`);
+      assert.equal(f2.value === f1.value, kept && name === sequence.name);
+    }
+  }
 
   // Detached empty typed arrays and ArrayBuffers (even with shadowed `.detached = false`
   // or originating from another realm) must not fast-match attached empty ones.
