@@ -37,9 +37,18 @@ describe("openHumanLids", () => {
     const own: IHumanLidOpening = open();
     for (const [tilt, opening] of [[6.4, own], [0, open({ canthalTilt: 0 })], [-5, open({ canthalTilt: -5 })], [15, open({ canthalTilt: 15 })]] as const) {
       const [inner, outer] = [opening.margin(0, "upper"), opening.margin(1, "upper")];
-      assert.ok(Math.abs(outer[1] - inner[1] - LENGTH * Math.tan(tilt * Math.PI / 180)) < 1e-9, `${tilt}`);
+      assert.ok(Math.abs(outer[1] - inner[1] - (outer[0] - inner[0]) * Math.tan(tilt * Math.PI / 180)) < 1e-9, `${tilt}`);
       assert.ok(Math.abs(inner[1] + outer[1] - 2 * own.middle[1]) < 1e-9, `${tilt}`);
-      assert.equal(outer[0] - inner[0], LENGTH);
+    }
+  });
+
+  test("sets the corners as far apart in space as the person's fissure is long", () => {
+    for (const eye of [{}, { canthalTilt: 15 }, { palpebralFissureLength: 24 }, { palpebralFissureLength: 34 }]) {
+      const { margin } = open(eye);
+      const [inner, outer] = [margin(0, "upper"), margin(1, "upper")];
+      const length: number = Math.hypot(outer[0] - inner[0], outer[1] - inner[1], outer[2] - inner[2]);
+      // A thousandth of a millimetre lies far below the finest cell of the lids, 0.28 mm.
+      assert.ok(Math.abs(length - (eye.palpebralFissureLength ?? LENGTH)) < 1e-3, `${JSON.stringify(eye)}: ${length}`);
     }
   });
 
