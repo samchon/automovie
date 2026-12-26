@@ -19,6 +19,9 @@ import { containsUnit } from "./containsUnit";
  * The shared clearance speaks of the drawn surfaces where both links state how far these stand out.
  * It does not count between the links of one body, which overlap as their rig was built.
  *
+ * A distance counts as kept until it is missed by the whole tolerance that is declared for it. A solve and a
+ * way around aim half of it further out, so that what lies between two solved seconds still counts.
+ *
  * Another way is looked for where a distance is to be kept, and around a touch, which itself stays.
  * What is stated to be solid, to stick or to be passed through is led nowhere.
  *
@@ -31,7 +34,9 @@ export function pairLaw(
   b: ISolidUnit,
 ): IPairLaw | string | null {
   const { clearance, tolerance } = staging.staging;
-  const slack: number = (clearance?.tolerance ?? tolerance.distance) / 2;
+  const allowed: number = clearance?.tolerance ?? tolerance.distance;
+  // Solids that may touch share the tolerance: one half is the depth of the touch, and the other one is the miss.
+  const slack: number = allowed / 2;
   const isFirst = (
     rule: AutoMovieKinematicsClearanceMeasuring.IRule,
   ): boolean => holds(rule.a, a) && holds(rule.b, b);
@@ -72,7 +77,7 @@ export function pairLaw(
     type: "clear",
     isFirstInside: false,
     gap: margin + drawnOut(drawn, a, b),
-    slack,
+    slack: allowed,
     statement,
     away: true,
     yields,
@@ -139,7 +144,7 @@ export function pairLaw(
       type: rule.type === "apart" ? "clear" : "inside",
       isFirstInside: isFirst(rule),
       gap: rule.gap,
-      slack: rule.tolerance / 2,
+      slack: rule.tolerance,
       statement: -1,
       away: true,
       yields: null,
