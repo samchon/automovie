@@ -8,9 +8,9 @@ Search `@automovie/archetypes` in the [installed SDK](../development/sdk.md) for
 
 ## Choose model detail
 
-<!-- @reference AutoMovieArchetypeDetail.apply in @automovie/archetypes. -->
+<!-- @reference AutoMovieArchetypeDetail.IOptions, AutoMovieArchetypeDetail.apply and the published construction skill in @automovie/archetypes. -->
 
-Use `AutoMovieArchetypeDetail.apply` with `"low"` to stage the original surfaces without building meshes from `drawings`. Choose `"high"` when the shot needs the drawn surfaces. Use the same seed and parameters for both.
+Stage the original surfaces at the default `"low"` detail. When the shot needs the drawn surfaces, set `detail: "high"` on a family that offers it. Keep the same seed and dimensions. For custom drawings, supply the full list to `AutoMovieArchetypeDetail.apply(model, { detail: "high", drawings })`.
 
 [Measure](inspection.md#measures) clearance and contact through the same joint travel in both modes. Compare seeks into holds and back with continuous playback.
 
@@ -18,9 +18,9 @@ Use `AutoMovieArchetypeDetail.apply` with `"low"` to stage the original surfaces
 
 <!-- @reference AutoMovieArchetypeDressing.layer and AutoMovieArchetypeDressing.draft in @automovie/archetypes and the published garments skill. -->
 
-Include each covering that affects the action in coarse staging. Treat a patch, wrap or drape used to conceal a prop as a layer alongside the clothing. Use `AutoMovieArchetypeDressing.layer` for each independently worn item. Combine inner, middle and outer layers on one wearer with `AutoMovieArchetypeDressing.draft`.
+Include each covering that affects the action in coarse staging. Give each independently worn item its own cut and layer id with `AutoMovieArchetypeDressing.layer`. For example, a sling over a coat can use `AutoMovieArchetypeDrape.draft` as its cut. List the layers on one wearer from the skin outward in `AutoMovieArchetypeDressing.draft`.
 
-Follow the garments skill in `node_modules/@automovie/archetypes/AGENTS.md` to declare supports, openings, clearance and combined coverage. Check the whole dressing in each pose and fastening state the shot shows. Verify that every intended reveal remains visible.
+Follow the garments skill in `node_modules/@automovie/archetypes/AGENTS.md` to declare supports, openings and clearance. Request combined coverage on the dressing with the layer ids that may conceal each region. Check the whole dressing in each pose and fastening state the shot shows. Verify that every intended reveal remains visible.
 
 ## Write a model
 

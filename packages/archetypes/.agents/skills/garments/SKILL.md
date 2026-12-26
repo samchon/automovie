@@ -11,8 +11,9 @@ Use a [family](../construction/family.md) of cloth pieces for clothing or any ot
 
 Combine pieces that stay sewn together in one cut with `AutoMovieArchetypeGarment.draft`. Give independently worn items separate [layers](#combine-layers).
 
-- Use `AutoMovieArchetypeGarment.panel` for an unlisted shape. Name the edges that form each free opening. Join matching stitch runs with `AutoMovieArchetypeGarment.join`.
-- Give each repeated component its own names with `AutoMovieArchetypeGarment.block`.
+- Use `AutoMovieArchetypeGarment.panel` for an unlisted shape. Name the edges that form each free opening.
+- Give each repeated component a distinct id with `AutoMovieArchetypeGarment.block`. Use the returned block directly in `parts`. Wrapping it again as `{ id, part }` would prefix its local names twice. Keep port keys and references to other components unchanged.
+- Give `AutoMovieArchetypeGarment.join` the matching ports from the scoped blocks in their stitch-loop directions. It reverses the second port, including the order of its spans. Include the join alongside both blocks in `parts`.
 - Choose a covering by how it fits. Use `AutoMovieArchetypePatch.patch` for a local outline, `AutoMovieArchetypeWrap.wrap` for turns around a ring or `AutoMovieArchetypeDrape.sling` for a suspended panel.
 - Give the sources for the fabric's stiffness, density, thickness and limits. When starting from a preset in `AutoMovieArchetypeGarmentFabric.declare`, replace estimates with measurements of the chosen cloth as they become available.
 
@@ -45,10 +46,10 @@ Declare where the item rests on a hanger, where it can be gripped and which regi
 
 Combine the items worn together on one wearer with `AutoMovieArchetypeDressing.draft`. Order garments and other coverings from the skin outward, including intermediate layers.
 
-- Give each occurrence of a cut a distinct layer id with `AutoMovieArchetypeDressing.layer`.
+- Give each occurrence of a cut a distinct layer id with `AutoMovieArchetypeDressing.layer`. Supply a complete garment declaration as `garment`. For example, use `AutoMovieArchetypePatch.draft` for a separate patch and `AutoMovieArchetypePatch.patch` for a block sewn into a larger cut.
 - State the cut reference, placement, supports, opening passages and fastened closures for that occurrence.
 - Declare the clearance from skin to cloth midplane for each layer. Allow for the thickness of intervening layers and the required gaps between them.
-- Define each required coverage region with its opening margins. Name the layers that may cover it together in `by`. State the permitted distance from the skin in `standoff`.
+- Request coverage explicitly on the dressing, including any regions specified with a patch. Omitting `coverage` requests no judgement. Define each required region with its opening margins. In `by`, list the layer ids that may cover it together. State the permitted distance from the skin in `standoff`.
 
 ## Check the fit
 

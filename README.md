@@ -30,7 +30,9 @@ From the production folder, run `pnpm run render --subject starter` to encode th
 
 A staging names bodies and describes what happens to them over time. An action can refer to a site on a body, such as the handle of a mug, and to an instant in another action, such as the first footfall of a walk.
 
-Motion primitives and templates let authors compose new movements. Archetypes serve the same purpose for objects, garments and environments. Authors can combine parts, dimensions, seams and contact sites beyond the supplied presets. The compiler resolves the geometry and fits the motion to the declared rig.
+Compose movements from motion primitives and templates. For objects and environments, start with an [archetype](packages/archetypes/README.md) or combine parts, dimensions and contact sites in your production. The compiler resolves the geometry and fits the motion to the declared rig.
+
+Stage a model at the default `"low"` detail. Where the shot needs a smoother outline, `"high"` uses the model's drawings while keeping its joints and contact sites. A coat and a shoulder sling can follow the same wearer as [separate layers](packages/archetypes/README.md#dress-a-wearer), so the sling can come off while the coat stays on.
 
 A compiler session tracks which inputs each calculation reads. After an edit it can reuse unaffected results. A result can include a playable motion even when a hand missed its target. Read the findings alongside the picture to distinguish a missed constraint from one the compiler could not check.
 
@@ -41,7 +43,7 @@ The [workspace](pnpm-workspace.yaml) has 16 product packages and three private m
 | Package | Responsibility | Direct dependencies |
 | --- | --- | --- |
 | [`@automovie/interface`](packages/interface/README.md) | Authoring types, query contracts, results and findings | None |
-| [`@automovie/archetypes`](packages/archetypes/README.md) | Parametric models, garments and environments | interface |
+| [`@automovie/archetypes`](packages/archetypes/README.md) | Parametric models, garments, other coverings and environments | interface |
 | [`@automovie/motions`](packages/motions/README.md) | Motion primitives and action templates | interface |
 | [`@automovie/geometry`](packages/geometry/README.md) | Numerical operations, shape construction and static spatial queries | interface |
 | [`@automovie/human`](packages/human/README.md) | Realistic parametric figures, skeletons, skin and hair | geometry, interface |

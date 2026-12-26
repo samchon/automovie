@@ -21,10 +21,10 @@ Define each measure by its landmarks, path, units and reference pose, with expli
 
 ## Visual detail
 
-Use `AutoMovieArchetypeDetail.apply` to select the visible surfaces of one parametric model. Keep its dimensions, physical cells, joint axes, contact sites, masses and inertia identical in both modes.
+Expose `detail` on the family and default to `"low"`. Keep its dimensions, physical cells, joint axes, contact sites, masses and inertia identical in both modes.
 
-- In `"low"`, keep the original part surfaces without building meshes from `drawings`.
-- In `"high"`, target each replacement in `drawings` at a rigid part or feature in its local frame.
+- In `"low"`, return the original part surfaces before constructing any drawings.
+- In `"high"`, target each replacement at a rigid part or feature in its local frame. Supply the complete list to `AutoMovieArchetypeDetail.apply(model, { detail, drawings })`. An empty list selects the original surfaces even in high detail.
 
 For a smooth surface, sketch 2D profiles with `AutoMovieArchetypeSketch.section` at successive positions along the part. Bind the profiles to the dimensions that locate the part's joints and contacts. Declare the loft with `AutoMovieArchetypeSketch.loft`. Leave curve interpolation and mesh generation to the compiler.
 
