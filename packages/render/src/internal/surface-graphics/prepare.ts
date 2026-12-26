@@ -45,6 +45,7 @@ import { bindSurfaceGraphicReadingFrame } from "./bindSurfaceGraphicReadingFrame
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { decodeSurfaceFeedPatch } from "./decodeSurfaceFeedPatch";
+import { findSeen } from "./findSeen";
 import { followSurfaceGraphic } from "./followSurfaceGraphic";
 import { loadSurfaceGraphicImage } from "./loadSurfaceGraphicImage";
 import { readSurfaceRelief } from "./readSurfaceRelief";
@@ -457,10 +458,14 @@ export async function prepare(
       scene: THREE.Scene,
       camera: (id: string) => THREE.Camera | undefined,
       response?: { optics: IAutoMovieFilmOptics; seconds: number },
+      viewer?: THREE.Camera,
     ): void => {
+      const seen: ((mesh: THREE.Mesh) => boolean) | undefined =
+        viewer === undefined ? undefined : findSeen(viewer);
       const shown: ISurfaceGraphicFeed[] = feeds.filter(
         (feed: ISurfaceGraphicFeed): boolean =>
-          feed.group.visible && feed.group.parent?.visible === true,
+          feed.group.visible && feed.group.parent?.visible === true &&
+          (seen === undefined || feed.meshes.some(seen)),
       );
       if (shown.length === 0) return;
       encoded.value = response === undefined ? 0 : 1;

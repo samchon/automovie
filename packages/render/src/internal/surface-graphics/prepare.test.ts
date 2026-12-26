@@ -196,7 +196,28 @@ describe("prepare", (): void => {
     assert.deepEqual([lobby.aspect, host.getRenderTarget()], [0.5, null]);
   });
 
-  test("names an unbuilt feed camera, draws nothing through it and restores the render target", async (): Promise<void> => {
+  test("draws a feed only while its screen is in the view of the frame's camera", async (): Promise<void> => {
+    const [props, prop] = setup([{ time: 0, graphic: fed }]);
+    const graphics: IAutoMovieRenderSurfaceGraphicsObject = await mounted(props);
+    graphics.apply({ shotId: "test", surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic: fed }] });
+    let drawn: number = 0;
+    const host: IAutoMovieRenderFilmResponseRenderer = renderer((): void => void ++drawn);
+    const viewer: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    viewer.position.set(0, 0, 10);
+    const feeds = (): number => {
+      drawn = 0;
+      graphics.renderFeeds(host, new THREE.Scene(), (): THREE.Camera => new THREE.PerspectiveCamera(), undefined, viewer);
+      return drawn;
+    };
+    assert.equal(feeds(), 1);
+    // Half a turn puts the prop behind the camera.
+    viewer.rotation.y = Math.PI;
+    assert.equal(feeds(), 0);
+    prop.object.position.z = 20;
+    assert.equal(feeds(), 1);
+  });
+
+  test("names an unbuilt feed camera, draws nothing through it and restores the render target",async (): Promise<void> => {
     const [props, prop] = setup([{ time: 0, graphic: fed }]);
     const graphics: IAutoMovieRenderSurfaceGraphicsObject = await mounted(props);
     graphics.apply({ shotId: "test", surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic: fed }] });
