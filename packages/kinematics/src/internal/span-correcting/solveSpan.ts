@@ -2,6 +2,7 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
+  IAutoMovieResolvedSpan,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -38,8 +39,8 @@ import { relevantCorrections } from "./relevantCorrections";
  * that are new are solved.
  *
  * A pose that a wish has already got is no second question. Where the movement goes through it and
- * the masses that were moved behind it are borne in it and at their places, it is taken as it is
- * if what it reads at other moments also stayed the same.
+ * the masses that were moved behind it are borne in it and at their places, its solved joint
+ * values are used again if what it reads at other moments also stayed the same.
  * Otherwise it is asked again. That solve begins at the pose, but its departure counts from where
  * that of the first solve did. From the pose itself each solve would add a departure of its own.
  *
@@ -141,10 +142,6 @@ export function solveSpan(
         const isHeard: boolean =
           masses.value.every(({ edges }) => edges.length === 0) ||
           target.knot.parts.some(({ answers }) => answers.some(isEdge));
-        const fits: IAutoMovieStagingResult<boolean> = isHeard
-          ? fitsMasses(timed, there.value, masses.value)
-          : { success: true, value: false };
-        if (!fits.success) return fits;
         const isAnswered: boolean = span.statements.every(
           (statement) =>
             !holdsAt(statement, second) ||
@@ -158,15 +155,20 @@ export function solveSpan(
                 ),
               )),
         );
-        if (
-          isAnswered &&
-          fits.value &&
+        const replay: IAutoMovieResolvedPose | null =
+          isHeard && isAnswered &&
           isSamePose(staging, target.knot.pose, there.value) &&
           sameSources(target.knot)
-        ) {
+            ? takeJoints(target.knot, there.value, span, movementLocks)
+            : null;
+        const fits: IAutoMovieStagingResult<boolean> = isHeard
+          ? fitsMasses(timed, replay ?? there.value, masses.value)
+          : { success: true, value: false };
+        if (!fits.success) return fits;
+        if (replay !== null && fits.value) {
           const taken: IAutoMovieStagingResult<ISolvedKnot> = add(unit, {
             ...target.knot,
-            pose: there.value,
+            pose: replay,
           });
           if (!taken.success) return taken;
           continue;
@@ -333,6 +335,39 @@ export function solveSpan(
     );
     return start <= second && second <= end;
   }
+}
+
+/**
+ * Keep the current roots and rates, but use the joint values that met the target.
+ * Small turns within each joint's tolerance can add up to a large miss at the tip.
+ * If a changed coordinate cannot be written by both solves, ask again.
+ */
+function takeJoints(
+  { second, pose, asked }: ISolvedKnot,
+  there: IAutoMovieResolvedPose,
+  span: IAutoMovieResolvedSpan,
+  locks: readonly ILocked[],
+): IAutoMovieResolvedPose | null {
+  let bodies: IAutoMovieResolvedPose.IBody[] | undefined;
+  for (const [index, current] of there.bodies.entries()) {
+    const { body } = current;
+    const solved = pose.bodies.find((one) => one.body === body);
+    if (solved === undefined) return null;
+    if (solved.values.every((value, i) => value === current.values[i])) continue;
+    const open = span.unknowns.find((one) => one.body === body);
+    if (open === undefined) return null;
+    for (const [i, value] of solved.values.entries()) {
+      if (value === current.values[i]) continue;
+      if (
+        !open.coordinates.includes(i) ||
+        !asked.some((part) => part.unknowns.some((one) => one.body === body && one.coordinates.includes(i))) ||
+        locks.some((one) => one.body === body && one.coordinate === i && one.interval.start < second && second <= one.interval.end)
+      ) return null;
+    }
+    bodies ??= [...there.bodies];
+    bodies[index] = { ...current, values: solved.values };
+  }
+  return bodies === undefined ? there : { bodies };
 }
 
 /** The movement with what the target gave a value put back to where that solve counted from. */

@@ -7,6 +7,7 @@ import { describe, test } from "vitest";
 
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
+import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
@@ -17,6 +18,8 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { createReachRig } from "../test/trial/createReachRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
@@ -127,6 +130,59 @@ function makeCachedWork(seconds: readonly number[], getterCounter: { reads: numb
 }
 
 describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
+  test("a reused target keeps the tip on its mark when small joint turns add up", (): void => {
+    const arm = createReachRig("arm", ["y", "y"], 1, 0);
+    const timed = timeStaging({
+      ...TRIAL_SETTING,
+      id: "reach",
+      end: atMoment("end"),
+      bodies: [placeBody("arm", arm, {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 2),
+        goalOnPlace("mark", atMoment("end"), onBody("arm", "tip"), { x: 0, y: 0, z: 2 }),
+      ],
+    });
+    const first = acceptStaged(playMovement(timed, {
+      ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+    }));
+    const mark = timed.staging.statements.findIndex((one) => one.statement.id === "mark");
+    const open = [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }];
+    const target = acceptStaged(poseTarget(
+      timed, first, { second: 2, statements: [mark], open, roots: [] }, [], [], [],
+    ))!;
+    const work: ISpanWork = {
+      span: {
+        interval: { start: 0, end: 2 }, violated: { start: 2, end: 2 },
+        violations: new Int32Array(0), statements: Int32Array.of(mark),
+        worst: 2, seconds: Float64Array.of(2), price: 1, unknowns: open,
+      },
+      between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+    };
+    // A quarter degree is within the angle tolerance. Over two links the
+    // two turns move the tip by more than a centimetre.
+    for (const angle of [0, 0.25, -0.25]) {
+      const pieces = first.pieces.map((one) => ({
+        ...one, still: Float64Array.of(angle, angle), coordinates: [null, null],
+      }));
+      for (const locked of [false, true]) {
+        const locks = locked ? [{
+          statement: mark, body: 0, coordinate: 0, interval: work.span.interval, value: angle, rate: 0,
+        }] : [];
+        const result = acceptStaged(solveSpan(timed, { ...first, pieces, locks }, work, [target]));
+        const knot = result.knots[0]!;
+        const tip = acceptStaged(placeFramesIn({
+          passes: timed.passes, staging: timed.staging, pose: knot.pose,
+          frames: timed.staging.statements[mark]!.frames.filter((frame) => frame.type === "fixed" && frame.body === 0),
+          relations: [],
+        }))[0]!.at.position;
+        near(tip.x, 0, TRIAL_SETTING.tolerance.distance, "reach along x");
+        near(tip.z, 2, TRIAL_SETTING.tolerance.distance, "reach along z");
+        if (locked) assert.equal(knot.pose.bodies[0]!.values[0], angle);
+        assert.equal(knot.parts === target.knot.parts, !locked || angle === 0);
+      }
+    }
+  });
+
   test("a kept direction reads the changed opening even when the closing pose is unchanged", (): void => {
     const block = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
     const timed: ITimed = timeStaging({
