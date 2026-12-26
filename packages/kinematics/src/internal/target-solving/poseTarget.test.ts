@@ -71,6 +71,49 @@ test("a late hold keeps its own solved posture until release, across an unrelate
   assert.equal(calls, 3, "one pose solve per target");
 });
 
+test("a hold does not carry on an angle that a contact which has ended had decided", (): void => {
+  // "stay" leaves the angle free. "lift" asks for the height sin(40 deg) until the middle, on this arm or on another one.
+  const readings: { lifted: string; together: number; alone: number }[] = ["arm", "other"].map((lifted: string): { lifted: string; together: number; alone: number } => {
+    const timed: ITimed = timeStaging({
+      ...TRIAL_SETTING, id: "shared", end: atMoment("end"),
+      bodies: ["arm", "other"].map((id: string): ReturnType<typeof placeBody> => placeBody(id, createReachRig(id, ["x"], 1, 0),
+        { values: [{ of: "h0", axis: "turn", value: 30 }] }, true)),
+      statements: [
+        momentAt("begin", 0), momentAt("take", 1), momentAt("middle", 1.5), momentAt("release", 2), momentAt("end", 3),
+        {
+          type: "relation", id: "stay", during: spanOf(atMoment("take"), atMoment("release")),
+          a: TRIAL_WORLD, b: onBody("arm", "tip"), meet: "frames",
+          hold: { x: { type: "held", value: 0 }, y: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+        },
+        {
+          type: "relation", id: "lift", during: spanOf(atMoment("take"), atMoment("middle")),
+          a: TRIAL_WORLD, b: onBody(lifted, "tip"), meet: "frames",
+          hold: { x: OPEN, y: { type: "held", value: 0.6427876096865393 }, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+        },
+      ],
+    });
+    const base: Pick<IMovement, "pieces" | "added"> = acceptStaged(layBase(timed));
+    const numberOf = (id: string): number =>
+      timed.staging.statements.findIndex(({ statement }: IAutoMovieResolvedStatement): boolean => statement.id === id);
+    const open: IAutoMovieResolvedPart.IUnknown[] = [0, 1].map((body: number): IAutoMovieResolvedPart.IUnknown => ({ body, root: false, coordinates: Int32Array.of(0) }));
+    const angleAt = (second: number, statements: readonly number[], solved: readonly ISolvedKnot[]): readonly [number, ISolvedKnot] => {
+      const answer: IPosedTarget | null = acceptStaged(poseTarget(timed, base, { second, statements, open, roots: [] }, [], solved, []));
+      assert.ok(answer);
+      return [answer.knot.pose.bodies.find(({ body }): boolean => body === 0)!.values[0]!, answer.knot];
+    };
+    const [together, knot]: readonly [number, ISolvedKnot] = angleAt(1, [numberOf("stay"), numberOf("lift")], []);
+    const [alone]: readonly [number, ISolvedKnot] = angleAt(2, [numberOf("stay")], [knot]);
+    return { lifted, together, alone };
+  });
+  const detail: string = JSON.stringify(readings);
+  const [shared, apart] = readings;
+  near(shared!.together, -40, TRIAL_SETTING.tolerance.angle, detail);
+  near(shared!.alone, 0, TRIAL_SETTING.tolerance.angle, detail);
+  // A contact of another chain decides nothing here, so the hold keeps its own opening.
+  near(apart!.together, 30, TRIAL_SETTING.tolerance.angle, detail);
+  near(apart!.alone, 30, TRIAL_SETTING.tolerance.angle, detail);
+});
+
 test("a held chain keeps its stated opening and a posture at the opposite end", (): void => {
   for (const axis of ["x", "y"] as const) {
     const hold: IAutoMovieDirections = {

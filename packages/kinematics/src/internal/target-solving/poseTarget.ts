@@ -271,7 +271,9 @@ export function poseTarget(
 type ICounted = Pick<IPosedTarget, "knot" | "near" | "stated">;
 
 /**
- * Continue a held chain from its last solved posture. Within a hold, a coordinate
+ * Continue a held chain from its last solved posture when no other relation shared it.
+ * Relations solved together also decide what one of them leaves open, and that lasts no
+ * longer than they do. Within a hold, a coordinate
  * wish at either end gives a starting value when the ends agree. Neither adds a constraint.
  */
 function heldPosture(
@@ -283,13 +285,31 @@ function heldPosture(
 ): ReadonlyMap<number, ReadonlyMap<number, number>> {
   const result: Map<number, Map<number, number>> = new Map();
   const ends: Map<number, readonly IAutoMovieResolvedStatement[]> = new Map();
+  const shares: Map<IAutoMovieResolvedPart, boolean> = new Map();
+  /** Whether several relations decided a part, or another one that holds now reads an unknown of it. */
+  const isShared = (part: IAutoMovieResolvedPart): boolean => {
+    let shared: boolean | undefined = shares.get(part);
+    if (shared === undefined) {
+      const own: readonly number[] = Array.from(part.statements).filter((index: number): boolean =>
+        staging.statements[index]!.statement.type === "relation");
+      shared = own.length > 1 || staging.statements.some(({ statement }: IAutoMovieResolvedStatement, index: number): boolean => {
+        if (statement.type !== "relation" || own.includes(index)) return false;
+        const { start, end } = statementInterval(staging, seconds, index);
+        return start <= second && second <= end && reads.statements[index]!.unknowns.some((read: IAutoMovieResolvedPart.IUnknown): boolean =>
+          part.unknowns.some((one: IAutoMovieResolvedPart.IUnknown): boolean => one.body === read.body &&
+            ((one.root && read.root) || one.coordinates.some((coordinate: number): boolean => read.coordinates.includes(coordinate)))));
+      });
+      shares.set(part, shared);
+    }
+    return shared;
+  };
   for (const { body, coordinates } of open) {
     const { start: initial, from, rig } = staging.bodies[body]!;
     for (const coordinate of coordinates) {
       if (written(body, coordinate) || wishedValue(here, seconds, second, body, coordinate) !== null) continue;
       let hint: number | null = null;
       let conflict: boolean = false;
-      let prior: ISolvedKnot | undefined;
+      let prior: { readonly knot: ISolvedKnot; readonly part: IAutoMovieResolvedPart } | undefined;
       let entering: boolean = false;
       // A lower clearance bound at entry leaves an already clear posture
       // alone. Starting instead at rest can put the link across the obstacle.
@@ -317,10 +337,13 @@ function heldPosture(
         // An unrelated knot can contain the same body at its unsolved rest.
         if (start === second) entering = true;
         for (const knot of solved) {
-          if (knot.second < start || knot.second >= second || (prior && knot.second <= prior.second)) continue;
-          if (knot.asked.some((part: IAutoMovieResolvedPart): boolean => part.statements.includes(index) && part.unknowns.some(
-            (one: IAutoMovieResolvedPart.IUnknown): boolean => one.body === body && one.coordinates.includes(coordinate),
-          ))) prior = knot;
+          if (knot.second < start || knot.second >= second || (prior && knot.second <= prior.knot.second)) continue;
+          const part: IAutoMovieResolvedPart | undefined = knot.asked.find((one: IAutoMovieResolvedPart): boolean =>
+            one.statements.includes(index) && one.unknowns.some(
+              (unknown: IAutoMovieResolvedPart.IUnknown): boolean => unknown.body === body && unknown.coordinates.includes(coordinate),
+            ));
+          // The latest solve counts even where contacts shared it. An older one of this hold alone is out of date.
+          if (part !== undefined) prior = { knot, part };
         }
         for (const at of [start, end]) {
           if (at === second) continue;
@@ -336,8 +359,8 @@ function heldPosture(
         }
       }
       if (conflict) continue;
-      if (hint === null && prior)
-        hint = prior.pose.bodies.find((one: IAutoMovieResolvedPose.IBody): boolean => one.body === body)?.values[coordinate] ?? null;
+      if (hint === null && prior && !isShared(prior.part))
+        hint = prior.knot.pose.bodies.find((one: IAutoMovieResolvedPose.IBody): boolean => one.body === body)?.values[coordinate] ?? null;
       if (hint === null && entering && initial && initial.values[coordinate] !== rig.coordinates[coordinate]!.rest &&
         !solved.some((knot: ISolvedKnot): boolean => knot.second < second && knot.asked.some((part: IAutoMovieResolvedPart): boolean =>
           part.unknowns.some((one: IAutoMovieResolvedPart.IUnknown): boolean => one.body === body && one.coordinates.includes(coordinate)))))
