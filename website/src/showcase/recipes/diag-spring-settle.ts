@@ -30,7 +30,7 @@ export function recipe(seed: number): ISceneRecipe {
       stand(id),
       AutoMovieMotionContact.hold({
         id: id + "Collar", from: START, lasts: null, stance: FREE,
-        a: frame(id, "neck"), b: frame(id + "Scarf", "wear"), lead: 0,
+        a: frame(id, "neck"), b: frame(id + "Scarf", "wear"), lead: 1,
       }),
       AutoMovieMotionPosture.play({
         id: id + "Turn", body: id, from: START, pace: { type: "keyed" },
