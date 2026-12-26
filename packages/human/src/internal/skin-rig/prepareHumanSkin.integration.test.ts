@@ -1,0 +1,89 @@
+import type { IAutoMovieHumanPreparedSkin, IAutoMovieHumanSkinInstance } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { beforeAll, describe, test } from "vitest";
+
+import type { IHumanSelfContact } from "../self-contact/IHumanSelfContact";
+import type { IHumanSelfContactVerdict } from "../self-contact/IHumanSelfContactVerdict";
+import { judgeHumanSelfContact } from "../self-contact/judgeHumanSelfContact";
+import { prepareHumanSelfContact } from "../self-contact/prepareHumanSelfContact";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
+import { prepareHumanMasterPackedSurface } from "../test/skin-rig/prepareHumanMasterPackedSurface";
+import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
+import { useHumanTestSharedStore } from "../test/skin-rig/useHumanTestSharedStore";
+import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
+import { bindRegisteredHumanSkin } from "./bindRegisteredHumanSkin";
+
+const { averageWoman, heavyMan } = HUMAN_TEST_PEOPLE;
+
+/** Usual positions of one region each, inside the ranges of the joints. */
+const POSES: Readonly<Record<string, Parameters<typeof stateHumanValues>[0]>> = {
+  blink: { eyeBlinkLeft: 1, eyeBlinkRight: 1 },
+  smile: { mouthSmileLeft: 1, mouthSmileRight: 1 },
+  openJaw: { jawOpen: 1 },
+  neckTurn: { neck: { twist: 25 }, head: { twist: 45 } },
+  neckDown: { neck: { flexion: 30 }, head: { flexion: 25 } },
+  neckBack: { neck: { flexion: -30 }, head: { flexion: -20 } },
+  armForward: { rightUpperArm: { x: 90 } },
+  armAside: { rightUpperArm: { y: 90 } },
+  elbowBent: { rightLowerArm: { flexion: 140 } },
+  forearmTurned: { rightLowerArm: { twist: 80 } },
+  wristDown: { rightHand: { flexion: 60 } },
+  wristUp: { rightHand: { flexion: -60 } },
+  seated: { rightUpperLeg: { flexion: 90 }, rightLowerLeg: { flexion: 90 } },
+  kneeBent: { rightLowerLeg: { flexion: 130 } },
+  toesDown: { rightFoot: { flexion: -40 } },
+  trunkBent: { spine: { flexion: 40 }, chest: { flexion: 25 }, upperChest: { flexion: 15 } },
+};
+
+useHumanTestSharedStore();
+
+describe.each(Object.entries({ averageWoman, heavyMan }))("the finished skin of the %s", (_name, person): void => {
+  let skin: IAutoMovieHumanPreparedSkin;
+
+  beforeAll((): void => {
+    const surface: ReturnType<typeof prepareHumanMasterPackedSurface> = prepareHumanMasterPackedSurface(person);
+    skin = bindRegisteredHumanSkin(
+      { ...surface, options: { ...surface.options, contact: true } }, "human-realistic",
+    ).prepared;
+  }, 900_000);
+
+  test("bends with no part deeper in another than its tissue gives way, and returns to rest", (): void => {
+    const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
+    try {
+      const contact: IHumanSelfContact = prepareHumanSelfContact(skin);
+      const rest: Float64Array = contact.place(instance);
+      const defectsOf = (): IHumanSelfContactVerdict[] => {
+        const inspection: ReturnType<IHumanSelfContact["inspect"]> = contact.inspect(instance);
+        assert.ok(inspection.kind === "placed");
+        return judgeHumanSelfContact(
+          inspection.measurement.pairs, [], (pair) => contact.tissue(pair, inspection.positions),
+        ).filter(({ verdict }) => verdict === "defect");
+      };
+      // What is as deep at rest is a fault of the form and not of the pose.
+      const formed: ReadonlyMap<string, number | null> = new Map(
+        defectsOf().map(({ regions, pair }): [string, number | null] => [regions.join(), pair!.depth]),
+      );
+      const faults: unknown[] = [];
+      for (const [pose, angles] of Object.entries(POSES)) {
+        const { warnings = [] } = instance.applyPose({ root: null, values: stateHumanValues(angles) });
+        const defects = defectsOf().flatMap(({ regions, pair, places, limit }) => {
+          const { crossings, depth } = pair!;
+          const before: number | null | undefined = formed.get(regions.join());
+          if (typeof before === "number" && depth !== null && depth <= before + HUMAN_SKIN_ACCURACY) return [];
+          const vertex: number | undefined = places?.[0].vertex;
+          return [{
+            regions, crossings, depth, limit, before,
+            at: vertex === undefined ? null : Array.from(rest.subarray(3 * vertex, 3 * vertex + 3)),
+          }];
+        });
+        const missed: ReturnType<IAutoMovieHumanSkinInstance["missed"]> = instance.missed();
+        if (warnings.length || defects.length || missed.length) faults.push({ pose, warnings, missed, defects });
+      }
+      instance.applyPose({ root: null, values: [] });
+      assert.deepEqual(contact.place(instance), rest);
+      assert.equal(faults.length, 0, JSON.stringify(faults));
+    } finally {
+      instance.dispose();
+    }
+  }, 900_000);
+});
