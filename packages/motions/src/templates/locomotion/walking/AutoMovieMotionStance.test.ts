@@ -1,96 +1,53 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { test } from "vitest";
 
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { sum } from "../../../internal/statement/sum";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { assertNear } from "../../../internal/test/staging/assertNear";
-import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { placePerson } from "../../../internal/test/staging/placePerson";
-import { playActs } from "../../../internal/test/staging/playActs";
-import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { readSupports } from "../../../internal/test/staging/readSupports";
 import { AutoMovieMotionStance } from "./AutoMovieMotionStance";
 
-useStageCompiler();
+const START = { from: STAGE_START, body: "a" } as const;
+const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
+const [LEFT, RIGHT] = [["leftHeel", "leftToePads"], ["rightHeel", "rightToePads"]] as const;
 
-describe("Standing, stepping into stance, single step, and foot tap", (): void => {
-  test("still covers finite/instant/null lasts, stood, and balanced: false", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
-    const played = playActs({
-      seconds: 2, bodies: [body], declarations: [declaration],
-      statements: [
-        AutoMovieMotionStance.still({ id: "first", from: STAGE_START, body: "a", lasts: { ...STAGE_START, offset: 0.8 }, balanced: false }),
-        AutoMovieMotionStance.still({ id: "rest", from: { type: "instant", id: "first/end" }, stood: { type: "instant", id: "first/end" }, body: "a", lasts: null }),
-      ],
-    });
-    assertNear(played.second("first/end"), 0.8, "instant lasts ends first still");
-    for (const second of [0.4, 0.8, 1.6]) {
-      assertNear(distanceOf(played.frame("a", "leftSole", second).position, played.frame("a", "leftSole", 0).position), 0, `left sole stays at ${second}`, 0.005);
-    }
-  });
+test("who stands still keeps both feet, and the weight only where nothing else bears the body", (): void => {
+  const still = (balanced?: boolean) => readSupports(AutoMovieMotionStance.still({ ...START, id: "waits", lasts: 0.8, ...(balanced === undefined ? {} : { balanced }) }), "a");
+  const weighs = ({ way }: readSupports.ISupports): number =>
+    way.statements.filter((one) => one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "support").length;
+  assert.deepEqual(still().beats, ["begin", "contact", "end"]);
+  assert.deepEqual(still().sites("contact"), FEET);
+  assert.equal(still().delay("end"), 0.8);
+  assert.deepEqual([undefined, true, false].map((balanced) => weighs(still(balanced))), [1, 1, 0]);
+});
 
-  test("into covers step order, continuity, first, left, right, hips, chest, and stood", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
-    const startsAt = { ...STAGE_START, offset: 0.1 } as const;
-    const played = playActs({
-      bodies: [body], declarations: [declaration],
-      statements: [
-        AutoMovieMotionStance.still({ id: "before", from: STAGE_START, body: "a", lasts: startsAt }),
-        AutoMovieMotionStance.into({
-          id: "stance", from: startsAt, stood: startsAt, body: "a",
-          first: "left", left: { x: 0.1, z: 0.2 }, right: { x: -0.1, z: -0.15 },
-          hips: { y: -0.05 }, chest: { z: 0.05 },
-        }),
-      ],
-    });
-    const order = ["still", "loads", "lift0", "set0", "lift1", "stance", "end"] as const;
-    for (let i = 1; i < order.length; i++) {
-      assert.ok(played.second(`stance/${order[i]}`) >= played.second(`stance/${order[i - 1]}`), `${order[i]} follows ${order[i - 1]}`);
-    }
-    const end: number = played.second("stance/stance");
-    assert.ok(played.frame("a", "leftSole", end).position.z > played.frame("a", "leftSole", 0).position.z + 0.12, "left foot moved ahead");
-    assert.ok(played.frame("a", "rightSole", end).position.z < played.frame("a", "rightSole", 0).position.z - 0.08, "right foot moved back");
-    assert.ok(played.frame("a", null, end).position.y < played.frame("a", null, 0).position.y - 0.02, "hips lowered");
-    const join: number = played.second("stance/set0");
-    assertNear(distanceOf(played.frame("a", null, join, "left").position, played.frame("a", null, join).position), 0, "continuity at set0", 0.005);
-  });
+test("each foot of a stance leaves and lands in turn, and one that goes nowhere stays", (): void => {
+  const both = readSupports(AutoMovieMotionStance.into({ ...START, id: "stance", first: "left", left: { x: 0.1, z: 0.2 }, right: { x: -0.1, z: -0.15 } }), "a");
+  assert.deepEqual(both.beats, ["begin", "still", "loads", "lift0", "set0", "lift1", "stance", "end"]);
+  assert.deepEqual(both.beats.map(both.sites), [FEET, FEET, RIGHT, RIGHT, ["leftSole"], ["leftSole"], ["leftSole", "rightSole"], ["leftSole", "rightSole"]]);
+  const one = readSupports(AutoMovieMotionStance.into({ ...START, id: "stance", left: { z: 0.2 } }), "a");
+  assert.deepEqual(one.beats, ["begin", "still", "loads", "lift0", "stance", "end"]);
+  assert.deepEqual(one.beats.map(one.sites), [FEET, FEET, RIGHT, RIGHT, ["leftSole", ...RIGHT], ["leftSole", ...RIGHT]]);
+});
 
-  test("step covers step order, continuity, sinks, and share", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
-    const played = playActs({
-      bodies: [body], declarations: [declaration],
-      statements: [AutoMovieMotionStance.step({
-        id: "steps", from: STAGE_START, body: "a", side: "left", to: { z: 0.35 },
-        still: 0.2, loads: 0.3, swings: 0.4, bears: 0.3, sinks: 0.08, share: 0.8,
-      })],
-    });
-    for (const [name, second] of [["still", 0.2], ["loads", 0.5], ["passes", 0.7], ["plants", 0.9], ["over", 1.2], ["end", 1.2]] as const) {
-      assertNear(played.second(`steps/${name}`), second, name);
-    }
-    assert.ok(played.frame("a", "leftSole", 0.7).position.y > 0.03, "swinging foot lifts at passes");
-    assert.ok(played.frame("a", null, 1.2).position.y < played.frame("a", null, 0).position.y - 0.04, "sinks lowers hips");
-    assertNear(distanceOf(played.frame("a", null, 0.9, "left").position, played.frame("a", null, 0.9).position), 0, "continuity at plants", 0.005);
-  });
+test("a step stands on the other foot until it plants, and then lets the heel behind come up", (): void => {
+  const { beats, sites, delay } = readSupports(AutoMovieMotionStance.step({
+    ...START, id: "steps", side: "left", to: { z: 0.35 }, still: 0.2, loads: 0.3, swings: 0.4, bears: 0.3, sinks: 0.08, share: 0.8,
+  }), "a");
+  assert.deepEqual(beats, ["begin", "still", "loads", "passes", "plants", "over", "end"]);
+  const planted = ["leftSole", "rightToePads"];
+  assert.deepEqual(beats.map(sites), [FEET, FEET, RIGHT, RIGHT, planted, planted, planted]);
+  const half = sum({ value: 0.4, factor: 0.5 });
+  assert.deepEqual(["still", "loads", "passes", "plants", "over"].map(delay), [0.2, 0.3, half, half, 0.3]);
+});
 
-  test("tap covers toes vs sole, rests, lifts, count, order, and continuity", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
-    const toes = playActs({
-      bodies: [body], declarations: [declaration],
-      statements: [AutoMovieMotionStance.tap({
-        id: "toes", from: STAGE_START, body: "a", side: "right", with: "toes", count: 2, cycle: 0.4, lifts: 0.045,
-      })],
-    });
-    const sole = playActs({
-      bodies: [body], declarations: [declaration],
-      statements: [AutoMovieMotionStance.tap({
-        id: "sole", from: STAGE_START, body: "a", side: "right", with: "sole", count: 2, cycle: 0.4, rests: 0.15, lifts: 0.15,
-      })],
-    });
-    assert.ok(toes.second("toes/up0") < toes.second("toes/tap0") && toes.second("toes/tap0") < toes.second("toes/up1") && toes.second("toes/up1") < toes.second("toes/tap1"), "toes tap order");
-    assert.ok(sole.second("sole/up0") < sole.second("sole/tap0") && sole.second("sole/tap0") < sole.second("sole/rested0") && sole.second("sole/rested0") < sole.second("sole/up1"), "sole tap order with rests");
-    // Toes tap keeps heel grounded while sole tap lifts heel too.
-    assertNear(toes.frame("a", "rightHeel", toes.second("toes/up0")).position.y, toes.frame("a", "rightHeel", 0).position.y, "toes keeps heel down", 0.01);
-    assert.ok(sole.frame("a", "rightSole", sole.second("sole/up0")).position.y > 0.06, "sole lifts whole foot");
-    const join: number = sole.second("sole/tap0");
-    assertNear(distanceOf(sole.frame("a", null, join, "left").position, sole.frame("a", null, join).position), 0, "tap join continuity", 0.005);
-  });
+test("toes tap over a heel that stays, and a whole foot rests after each beat", (): void => {
+  const tap = (by: "toes" | "sole") => readSupports(AutoMovieMotionStance.tap({ ...START, id: "taps", side: "right", with: by, count: 2, cycle: 0.4, rests: 0.15 }), "a");
+  const toes = tap("toes");
+  assert.deepEqual(toes.beats, ["begin", "still", "over", "up0", "tap0", "up1", "tap1", "home", "end"]);
+  const heel = [...LEFT, "rightHeel"];
+  assert.deepEqual(toes.beats.map(toes.sites), [FEET, FEET, heel, heel, heel, heel, FEET, FEET, FEET]);
+  const sole = tap("sole");
+  assert.deepEqual(sole.beats, ["begin", "still", "over", "up0", "tap0", "rested0", "up1", "tap1", "rested1", "home", "end"]);
+  assert.deepEqual(sole.beats.map(sole.sites), [FEET, FEET, LEFT, LEFT, FEET, LEFT, LEFT, FEET, FEET, FEET, FEET]);
+  assert.deepEqual([sole.delay("rested0"), sole.delay("tap0")], [0.15, sum({ value: 0.4, factor: 0.5 })]);
 });

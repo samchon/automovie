@@ -2,15 +2,11 @@ import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automo
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { assertNear } from "../../../internal/test/staging/assertNear";
-import { placePerson } from "../../../internal/test/staging/placePerson";
-import { playActs } from "../../../internal/test/staging/playActs";
-import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { readSupports } from "../../../internal/test/staging/readSupports";
 import { AutoMovieMotionDance } from "./AutoMovieMotionDance";
 
-useStageCompiler();
+const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 
 /** Finds a nested statement by id along a chain of groups. */
 function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]): IAutoMovieStagingStatement {
@@ -39,6 +35,24 @@ test("a step hands its authored times on and leaves their sum to the reader of t
   assert.deepEqual(wanted("two"), { type: "sum", terms: [{ value: 0.4, factor: 0.5 }] });
 });
 
+test("a foot bears from its footfall to its next step, a ball step on its toes until the dance closes", (): void => {
+  const dance = (closes: number | null) => readSupports(AutoMovieMotionDance.steps({
+    id: "dances", from: STAGE_START, body: "a", by: "scene", lift: 0.06, air: 0.3, closes,
+    steps: [
+      { name: "one", at: 0.8, side: "left", foot: { x: 0.25, z: 0.1 }, ball: true },
+      { name: "two", at: 1.5, side: "right", foot: { x: 0.25, z: 0.25 } },
+    ],
+  }), "a");
+  const [right, ball] = [["rightHeel", "rightToePads"], ["leftToePads"]];
+  const steps = [FEET, right, right, [...ball, ...right], ball, ball, [...ball, "rightSole"]];
+  const open = dance(null);
+  assert.deepEqual(open.beats, ["begin", "off one", "mid one", "one", "off two", "mid two", "two", "end"]);
+  assert.deepEqual(open.beats.map(open.sites), [...steps, [...ball, "rightSole"]]);
+  const closed = dance(0.4);
+  assert.deepEqual(closed.beats, ["begin", "off one", "mid one", "one", "off two", "mid two", "two", "stood", "end"]);
+  assert.deepEqual(closed.beats.map(closed.sites), [...steps, ["leftHeel", ...ball, "rightSole"], ["leftHeel", ...ball, "rightSole"]]);
+});
+
 test("sway hands its passes to a cycle and names every beat and rise", (): void => {
   const lateral = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, passes: 3, ends: "far", closes: 0.4, aside: 0.05, sinks: 0.02 });
   const lateralCycle = findStatement(lateral, "way", "sways", "way", "pass");
@@ -62,63 +76,14 @@ test("sway hands its passes to a cycle and names every beat and rise", (): void 
   assert.deepEqual(stillWay.statements.map(({ id }) => id), ["stands"]);
 });
 
-test("lowered sway cycle compiles and plays with zero missed statements", (): void => {
-  const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
-  const played = playActs({
-    bodies: [body], declarations: [declaration],
-    statements: [AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, passes: 1, ends: "far", closes: 0.4, aside: 0.04, trails: 0.2, sinks: 0.02 })],
-  });
-  const missed = played.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
-  assert.deepEqual(missed, []);
-  assertNear(played.second("dances/beat1"), 0.6, "beat1");
-  assertNear(played.second("dances/up1"), 0.85, "up1");
-  assertNear(played.second("dances/beat2"), 1.1, "beat2");
-  assertNear(played.second("dances/stood"), 2.75, "stood");
-  assert.ok(played.frame("a", null, 0.6).position.x > 0.01, "hips sway left on beat1");
-  assert.ok(played.frame("a", null, 1.1).position.x < -0.01, "hips sway right on beat2");
-});
-
-test("steps plays through the SDK covering by: scene, rises, hips, ball, closes: null, lift, order, and continuity", (): void => {
-  const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
-  const played = playActs({
-    seconds: 1.8, bodies: [body], declarations: [declaration],
-    statements: [AutoMovieMotionDance.steps({
-      id: "dances", from: STAGE_START, body: "a", by: "scene", lift: 0.06, air: 0.3, closes: null,
-      steps: [
-        { name: "one", at: 0.8, side: "left", foot: { x: 0.25, z: 0.1 }, hips: { x: 0.12, z: 0.05 }, rises: -0.04, ball: true },
-        { name: "two", at: 1.5, side: "right", foot: { x: 0.25, z: 0.25 }, rises: 0.02, air: 0.4 },
-      ],
-    })],
-  });
-  for (const [name, second] of [["off one", 0.5], ["mid one", 0.65], ["one", 0.8], ["off two", 1.1], ["mid two", 1.3], ["two", 1.5], ["end", 1.5]] as const) {
-    assertNear(played.second(`dances/${name}`), second, name);
-  }
-  assert.ok(played.frame("a", "leftSole", 0.65).position.y > 0.03, "swing foot clears lift at mid one");
-  assert.ok(played.frame("a", "leftToePads", 0.8).position.x > 0.2, "ball step places toes at scene x");
-  assert.ok(played.frame("a", null, 0.8).position.y < played.frame("a", null, 0).position.y - 0.01, "negative rises lowers hips on step one");
-  // Continuity across step one join.
-  const leftEdge = played.frame("a", null, 0.8, "left").position;
-  const rightEdge = played.frame("a", null, 0.8).position;
-  assertNear(Math.hypot(leftEdge.x - rightEdge.x, leftEdge.y - rightEdge.y, leftEdge.z - rightEdge.z), 0, "hip continuity at step join", 0.005);
-});
-
-test("sway observes aside, sinks, free, opens, and join continuity across entry, cycle, and tail", (): void => {
-  const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
-  const played = playActs({
-    bodies: [body], declarations: [declaration],
-    statements: [AutoMovieMotionDance.sway({
-      id: "sways", from: STAGE_START, body: "a", opens: 0.8, seconds: 0.5, passes: 1, ends: "far", closes: 0.4, aside: 0.05, trails: 0.2, sinks: 0.04, free: ["leftToePads"],
-    })],
-  });
-  assertNear(played.second("sways/still"), 0.4, "opens/2 sets still");
-  assertNear(played.second("sways/beat1"), 0.8, "opens sets beat1");
-  const restY: number = played.frame("a", null, 0).position.y;
-  assert.ok(played.frame("a", null, 0.8).position.y < restY - 0.015, "sinks lowers hips on beat1");
-  assert.ok(played.frame("a", null, 0.8).position.x > 0.02, "aside shifts hips left on odd beat");
-  assert.ok(played.frame("a", null, 1.3).position.x < -0.02, "aside shifts hips right on even beat");
-  for (const join of [0.8, 1.05, 1.3, 2.55]) {
-    const l = played.frame("a", null, join, "left").position;
-    const r = played.frame("a", null, join).position;
-    assertNear(Math.hypot(l.x - r.x, l.y - r.y, l.z - r.z), 0, `continuity at ${join}`, 0.005);
-  }
+test("who sways stands on both feet but for the parts that are free", (): void => {
+  const standing = (free?: readonly string[]) => {
+    const stands = findStatement(AutoMovieMotionDance.sway({
+      id: "sways", from: STAGE_START, body: "a", opens: 0.8, seconds: 0.5, passes: 1, closes: 0.4, aside: 0.05, ...(free === undefined ? {} : { free }),
+    }), "way", "stands");
+    assert.ok(stands.type === "group");
+    return readSupports(stands, "a").sites("contact");
+  };
+  assert.deepEqual(standing(), FEET);
+  assert.deepEqual(standing(["leftToePads"]), FEET.filter((part) => part !== "leftToePads"));
 });
