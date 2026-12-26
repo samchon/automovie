@@ -88,4 +88,25 @@ describe("The rates on both sides of a second", (): void => {
     near(before![0]!, 20, 1e-9, "the rate before the blow");
     near(after![0]!, -10, 1e-9, "the rate behind it");
   });
+
+  test("an asymmetric contact release into a continuing base resets the free side to the base rate without bending the pose", (): void => {
+    const base: IAutoMovieStagingStatement = {
+      type: "base",
+      id: "swing",
+      body: "arm",
+      during: spanOf(atMoment("begin"), atMoment("end")),
+      keys: [
+        { at: atMoment("begin"), values: [{ of: "h0", axis: "turn", value: -30 }] },
+        { at: atMoment("end"), values: [{ of: "h0", axis: "turn", value: -30 }] },
+      ],
+      pace: { type: "keyed" },
+    };
+    const knot: ISolvedKnot = solve([GOES, base], [0, 0]);
+    const [before, after] = ratesOf(knot);
+    near(before![0]!, speed, exact, "stance side keeps contact velocity");
+    near(before![1]!, 0, exact, "stance side keeps second hinge velocity");
+    near(after![0]!, 0, exact, "released side follows continuing base rate");
+    near(after![1]!, 0, exact, "released side second hinge follows base rate");
+    assert.deepEqual(knot.before!.bodies[0]!.values, knot.pose.bodies[0]!.values);
+  });
 });

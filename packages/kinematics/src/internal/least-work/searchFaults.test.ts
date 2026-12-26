@@ -37,7 +37,7 @@ describe("Where something that is asked does not hold", (): void => {
 
   test("a miss between two knots is found and reaches to the readings that hold", (): void => {
     // Above 1.1 from 0.4 to 0.6 seconds, with its greatest value in the middle.
-    const { found, seconds } = ask((second) => 1.3 - 20 * (second - 0.5) ** 2, [[0, 1, false]]);
+    const { found, seconds } = ask((second) => 1.3 - 20 * ((second - 0.5) * (second - 0.5)), [[0, 1, false]]);
     assert.ok(seconds.every((second, index) => index === 0 || second - seconds[index - 1]! <= AutoMovieGeometryMotionSampling.FRAME_STEP + 1e-12));
     const [miss, ...others] = found.faults;
     assert.ok(miss !== undefined && others.length === 0);
@@ -57,6 +57,51 @@ describe("Where something that is asked does not hold", (): void => {
     const { found } = ask((second) => (second < 1 ? "No place." : 2), [[0, 1, false], [1, 2, true]]);
     assert.equal(found.missing, "No place.");
     assert.deepEqual(found.faults.map(({ interval }) => interval), [{ start: 1, end: 2 }]);
+  });
+
+  test.each([1, -1])("a held point can slip between the middle and either end (%d)", (sign): void => {
+    // Each axis peaks at 4/27 of 5.2 mm. Together they exceed 1 mm there but not at halfway.
+    const seen: number[] = [];
+    const found = searchFaults({
+      parts: [{ start: 0, end: 0.02, still: false }],
+      side: "left",
+      held: true,
+      time: 0.0001,
+      read: (second) => {
+        seen.push(second);
+        const u: number = sign === 1 ? second / 0.02 : 1 - second / 0.02;
+        const value: number = 0.0052 * u * (1 - u) * (1 - u);
+        const change: number = sign * 0.26 * (1 - u) * (1 - 3 * u);
+        return weighRows(second, ["x", "z"].map((part) => ({
+          ...sizeRow(part, "m", value, [0, 0], 0.001), change,
+        })));
+      },
+    });
+    assert.equal(found.faults.length, 1);
+    const peak: number = (sign === 1 ? 1 : 2) * 0.02 / 3;
+    assert.ok(Math.abs(found.faults[0]!.worst - peak) < 1e-12);
+    assert.ok(seen.includes(0.01));
+  });
+
+  test("a fixed contact can slip between two positions inside its tolerance", (): void => {
+    const search = (held: boolean): IFaults => searchFaults({
+      parts: [{ start: 0, end: 0.02, still: false }, { start: 0.02, end: 0.04, still: false }],
+      side: "left",
+      held,
+      read: (second) => {
+        const offset: number = second === 0.01 ? 0.00045 : second === 0.03 ? -0.00035 : 0;
+        return weighRows(second, [
+          sizeRow("x", "m", offset, [0, 0], 0.001),
+          sizeRow("z", "m", offset, [0, 0], 0.001),
+          sizeRow("turnX", "deg", second === 0 ? 0.9 : 0, [0, 0], 1),
+        ]);
+      },
+    });
+    assert.deepEqual(search(false).faults, []);
+    const { faults } = search(true);
+    assert.equal(faults.length, 1);
+    assert.equal(faults[0]!.worst, 0.01);
+    assert.ok(Math.abs(faults[0]!.weight - 0.8 * Math.SQRT2) < 1e-12);
   });
 
   test("weighRows evaluates 3D positional axes by Euclidean distance", (): void => {

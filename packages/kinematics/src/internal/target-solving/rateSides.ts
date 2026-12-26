@@ -9,7 +9,10 @@ import type {
 
 import { activeAt } from "../frame-moving/activeAt";
 import { readPose } from "../frame-moving/readPose";
+import type { IStated } from "../joint-keeping/IStated";
+import { statedBy } from "../joint-keeping/statedBy";
 import type { ITimed } from "../leg-solving/ITimed";
+import { basesAt } from "../root-carrying/basesAt";
 import { countsOnSide } from "../schedule-setting/countsOnSide";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
@@ -28,6 +31,8 @@ import { solveSecond } from "./solveSecond";
  * A rate that jumps in the movement below jumps by as much here, so a correction smooths no blow
  * that was played already.
  *
+ * A freedom released to a base takes its rate there from the movement below. The contact
+ * keeps its solved rate on its own side, and both sides keep the same pose.
  * Nothing is asked again where one side has no statement of its own. Two bodies that stick together
  * where they happen to touch are such a case with a jump all the same: they come with the speeds of
  * their movement, and only what holds behind the touch is asked for one speed.
@@ -78,16 +83,65 @@ export function rateSides(
     active.filter((one) => countsOnSide(timed, one, second, side)),
   );
   const struck: ReadonlySet<number> = strikeBodies(timed, second);
-  const differ: boolean = left!.some((one) => !right!.includes(one)) &&
-    right!.some((
-    one,
-  ) => !left!.includes(one));
+  const ending: number[] = left!.filter((one) => !right!.includes(one));
+  const starting: number[] = right!.filter((one) => !left!.includes(one));
+  const differ: boolean = ending.length > 0 && starting.length > 0;
   const isMet: boolean = (timed.touches ?? []).some(
     ({ relation }) => relation !== -1 && statementInterval(staging, seconds, relation).start === second,
   );
-  if (struck.size === 0 || (!differ &&
-    !isMet))
-    return { success: true, value: before === knot.pose ? knot : { ...knot, before } };
+  if (struck.size === 0 || (!differ && !isMet)) {
+    const common: ISolvedKnot = before === knot.pose ? knot : { ...knot, before };
+    if (struck.size === 0 || (ending.length === 0 && starting.length === 0))
+      return { success: true, value: common };
+    const releasing: boolean = ending.length > 0;
+    const side: AutoMovieCompilerSide = releasing ? "right" : "left";
+    const bases: readonly number[] = basesAt(staging, seconds, second).filter(
+      (number) => countsOnSide(timed, number, second, side),
+    );
+    if (bases.length === 0) return { success: true, value: common };
+    const changing: readonly number[] = (releasing ? ending : starting).filter(
+      (number) => staging.statements[number]!.statement.type === "relation",
+    );
+    if (changing.length === 0) return { success: true, value: common };
+    const mentions = (statements: readonly number[]): IStated =>
+      (body, freedom) => statements.some((number) =>
+        timed.reads.statements[number]!.unknowns.some((one) =>
+          one.body === body && (freedom === "root" ? one.root : one.coordinates.includes(freedom)),
+        ),
+      );
+    const contact: IStated = mentions(changing);
+    const held: IStated = mentions(releasing ? right! : left!);
+    const stated: IStated = statedBy(staging, bases);
+    const free: IStated = (body, freedom) =>
+      stated(body, freedom) && contact(body, freedom) && !held(body, freedom);
+    const pose: IAutoMovieResolvedPose = releasing ? knot.pose : before;
+    const base: IAutoMovieResolvedPose = releasing ? behind.value : below.value;
+    let changed: boolean = false;
+    const bodies = pose.bodies.map((one): IAutoMovieResolvedPose.IBody => {
+      const { body } = one;
+      if (!struck.has(body)) return one;
+      const open = props.open.find((entry) => entry.body === body);
+      const other = base.bodies.find((entry) => entry.body === body);
+      if (open === undefined || other === undefined) return one;
+      const root: boolean = open.root && free(body, "root");
+      let rates: Float64Array | null = null;
+      if (one.rates && other.rates)
+        for (const coordinate of open.coordinates)
+          if (free(body, coordinate)) {
+            rates ??= one.rates.slice();
+            rates[coordinate] = other.rates[coordinate]!;
+          }
+      if (!root && rates === null) return one;
+      changed = true;
+      return { ...one, velocity: root ? other.velocity : one.velocity, rates: rates ?? one.rates };
+    });
+    return {
+      success: true,
+      value: !changed ? common : releasing
+        ? { ...knot, before, pose: { bodies } }
+        : { ...knot, before: { bodies } },
+    };
+  }
 
   const rate = (
     near: IAutoMovieResolvedPose,

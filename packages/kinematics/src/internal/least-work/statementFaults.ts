@@ -35,6 +35,7 @@ export function statementFaults(
     rolled: followRound(props, number),
   };
   return searchFaults({
+    held: one.statement.type === "relation",
     parts: movementParts(
       props,
       one,
