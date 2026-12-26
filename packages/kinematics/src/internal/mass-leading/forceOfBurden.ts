@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import { fitCurve } from "../curve-writing/fitCurve";
 import { fitTurning } from "../curve-writing/fitTurning";
+import { joinInstants } from "../curve-writing/joinInstants";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IMassState } from "./IMassState";
 
@@ -36,7 +37,8 @@ export function forceOfBurden(props: {
   readonly shortest?: number;
   readonly tell: IPasses["tell"];
 }): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IApplied> {
-  const { relation, seconds, read, gravity, fall, tolerance, shortest = 0, tell } = props;
+  const { relation, gravity, fall, tolerance, shortest = 0, tell } = props;
+  const { seconds, read } = joinInstants(props.seconds, props.read);
   const first: IAutoMovieStagingResult<IMassState> = read(seconds[0]!, "right");
   if (!first.success) return first;
   const { mass } = first.value;

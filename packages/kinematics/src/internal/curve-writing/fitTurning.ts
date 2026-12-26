@@ -9,6 +9,8 @@ import type {
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IMassState } from "../mass-leading/IMassState";
+import { isOneSecond } from "./isOneSecond";
+import { joinInstants } from "./joinInstants";
 
 /** Halvings of one piece after which no curve is found. */
 const HALVINGS: number = 16;
@@ -39,13 +41,6 @@ const STALL_DEPTH: number = 8;
 const SHORTEST_HALVINGS: number = 4;
 
 /**
- * Minimum piece width, in binary64 time ULPs, for which 4-point cubic fitting (`throughFour`)
- * places interior `1/3` and `2/3` knots accurately without `1/length^3` rounding blowup.
- * Shorter sub-nanosecond spans use exact linear interpolation and still verify interior looks.
- */
-const LINEAR_ULPS: number = 1e6;
-
-/**
  * Write the angular momentum of some bodies about their common centre over time.
  *
  * Its rate is what enters a balance, and nobody knows that rate at one second. So each piece
@@ -54,16 +49,16 @@ const LINEAR_ULPS: number = 1e6;
  * contacts by less than the tolerance. Where no halving brings it there, the nearest curve counts
  * and is told once.
  *
- * @param seconds Seconds at which the movement may bend, rising, with its begin and end.
- * @param read Reads the mass. At a second at which it bends both sides are asked.
+ * @param bends Seconds at which the movement may bend, rising, with its begin and end.
+ * @param readAt Reads the mass. At a second at which it bends both sides are asked.
  * @param fall Size of the free fall, metres per second squared.
  * @param tolerance Greatest shift of the load, metres.
  * @param tell Takes a finding without a place.
  * @param shortest Seconds below which a piece is no longer halved.
  */
 export function fitTurning(
-  seconds: readonly number[],
-  read: (
+  bends: readonly number[],
+  readAt: (
     second: number,
     side: AutoMovieCompilerSide,
   ) => IAutoMovieStagingResult<IMassState>,
@@ -72,6 +67,7 @@ export function fitTurning(
   tell: IPasses["tell"],
   shortest: number = 0,
 ): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
+  const { seconds, read } = joinInstants(bends, readAt);
   const times: number[] = [seconds[0]!];
   const coefficients: number[] = [];
   let unmet: number = 0;
@@ -86,9 +82,8 @@ export function fitTurning(
     stallStreak: number,
   ): IAutoMovieStagingResult<null> => {
     const length: number = end - start;
-    const timeUlp: number =
-      Math.max(1, Math.abs(start), Math.abs(end)) * Number.EPSILON;
-    const linear: boolean = length <= LINEAR_ULPS * timeUlp;
+    // Four equal steps within one instant are lost in the rounding of their seconds.
+    const linear: boolean = isOneSecond(start, end);
     const readInside = (
       sampleTime: number,
     ): IAutoMovieStagingResult<IMassState> => {

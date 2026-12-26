@@ -6,6 +6,7 @@ import type {
 
 import { chainCurves } from "../curve-writing/chainCurves";
 import { fitCurve } from "../curve-writing/fitCurve";
+import { joinInstants } from "../curve-writing/joinInstants";
 import { bendsOf } from "../frame-owners/bendsOf";
 import type { ITimed } from "../leg-solving/ITimed";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
@@ -22,10 +23,14 @@ export function wayOfMass(
   const { staging } = timed;
   const curves: IAutoMovieStagedCurve[] = [];
   for (const { interval, bodies } of phases) {
-    const read: ReturnType<typeof massOver> = massOver(timed, pieces, bodies);
+    // Whoever bears the mass reads its acceleration from this way.
+    const { seconds, read } = joinInstants(
+      secondsWithin(interval, bendsOf(staging, pieces, bodies)),
+      massOver(timed, pieces, bodies),
+    );
     const curve: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitCurve({
       kind: "place",
-      seconds: secondsWithin(interval, bendsOf(staging, pieces, bodies)),
+      seconds,
       read: (second, side) => {
         const state: IAutoMovieStagingResult<IMassState> = read(second, side);
         if (!state.success) return state;

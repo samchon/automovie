@@ -1,0 +1,69 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { fitTurning } from "./fitTurning";
+
+/** What the angular momentum grows by each second, and what two solves of one pose disagree by. */
+const [GROWTH, APART]: readonly [number, number] = [0.2, 0.001];
+
+describe("The angular momentum of bodies whose pose was solved at two neighbouring seconds", (): void => {
+  test("two solves of one second leave no moment between them", (): void => {
+    const [first, second] = [0.4, 0.4 + 5e-14];
+    const curve: IAutoMovieStagedCurve = fitStep(first, second);
+    for (const [time, side] of [[first, "left"], [first, "right"], [second, "left"], [second, "right"]] as const) {
+      const { value, rate } = readX(curve, time, side);
+      assert.ok(Math.abs(rate - GROWTH) <= 1e-9, `a moment of ${rate} N m at ${time} s from the ${side}`);
+      assert.ok(Math.abs(value - GROWTH * time) <= APART + 1e-9, `${value} at ${time} s`);
+    }
+    // Behind both, the later solve counts.
+    assert.ok(Math.abs(readX(curve, 0.7, "right").value - (GROWTH * 0.7 + APART)) <= 1e-9);
+    assert.deepEqual([curve.times[0], curve.times.at(-1)], [0, 1]);
+  });
+
+  test("a blow at one second stays a jump", (): void => {
+    const [first, second] = [0.4, 0.4 + 5e-14];
+    const curve: IAutoMovieStagedCurve = fitStep(first, second, 2);
+    assert.ok(Math.abs(readX(curve, first, "left").value - GROWTH * 0.4) <= 1e-9);
+    assert.ok(Math.abs(readX(curve, second, "right").value - (GROWTH * 0.4 + 2)) <= 1e-9);
+  });
+
+  test("the same change within a millisecond is a moment", (): void => {
+    const curve: IAutoMovieStagedCurve = fitStep(0.4, 0.401);
+    assert.ok(Math.abs(readX(curve, 0.4005, "right").rate - (GROWTH + 1)) <= 1e-6);
+  });
+
+  test("two solves beside the begin and the end leave both where they are", (): void => {
+    for (const [first, second] of [[0, 5e-15], [1 - 5e-15, 1]] as const) {
+      const curve: IAutoMovieStagedCurve = fitStep(first, second);
+      assert.deepEqual([curve.times[0], curve.times.at(-1)], [0, 1]);
+      for (const [time, side] of [[0, "right"], [0.5, "right"], [1, "left"]] as const)
+        assert.ok(Math.abs(readX(curve, time, side).rate - GROWTH) <= 1e-9, `${first} to ${second} s, read at ${time} s`);
+    }
+  });
+});
+
+/** An angular momentum about X that grows evenly and by a little more between two seconds. */
+function fitStep(first: number, second: number, apart: number = APART): IAutoMovieStagedCurve {
+  const { x, y, z } = { x: 0, y: 0, z: 0 };
+  const fitted = fitTurning(
+    [...new Set([0, first, second, 1])],
+    (time) => ({
+      success: true,
+      value: {
+        mass: 10, centre: { x, y, z }, velocity: { x, y, z },
+        turning: { x: GROWTH * time + apart * Math.min(1, Math.max(0, (time - first) / (second - first))), y, z },
+      },
+    }),
+    9.81, 0.001, ({ reason }) => assert.fail(reason), 0.001,
+  );
+  assert.ok(fitted.success);
+  return fitted.value;
+}
+
+function readX(curve: IAutoMovieStagedCurve, time: number, side: AutoMovieCompilerSide): { readonly value: number; readonly rate: number } {
+  const [value, rate]: readonly [Float64Array, Float64Array] = [new Float64Array(3), new Float64Array(3)];
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, time, side, value, rate);
+  return { value: value[0]!, rate: rate[0]! };
+}
