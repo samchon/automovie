@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
 
 describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and linear cost guards", (): void => {
@@ -210,5 +211,42 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     }
     assert.equal(visits[1]!, 2 * visits[0]!);
     assert.equal(visits[2]!, 2 * visits[1]!);
+  });
+
+  test("a box that passes another one evenly without a turn is proven from both ends and the middle, however far it goes", (): void => {
+    const box = (id: string): AutoMoviePhysicsClearancePreparing.ILink => ({
+      parent: -1, line: null, solids: [{
+        kind: "box", id, material: "wood", halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      }],
+    });
+    const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({ links: [box("still"), box("passes")] });
+    /** Let the second box pass 0.03 m over the first one, with half of its way on each side. */
+    const pass = (half: number, acceleration: number) => {
+      let placed: number = 0;
+      const { value } = AutoMoviePhysicsClearanceProof.prove({
+        bodies, pairs: [{ type: "apart", a: 0, b: 1, gap: 0.02 }],
+        domain: [{ from: 0, to: 1 }], resolution: Float64Array.of(0.001), slack: 0.001, until: "whole", most: 1000,
+        place: ([at], out) => {
+          ++placed;
+          out.set(stationaryPlaces(2));
+          out[7] = (2 * at! - 1) * half;
+          out[8] = 0.23;
+        },
+        vary: ([from], [to], out) => {
+          out.fill(0);
+          out[3] = 2 * half * (to! - from!);
+        },
+        bend: (_from, _to, out) => {
+          out.fill(0);
+          out.set([2 * half, acceleration], 4);
+        },
+      });
+      assert.equal(value[0]!.type, "clear");
+      return placed;
+    };
+    assert.deepEqual([1, 100].map((half) => pass(half, 0)), [3, 3]);
+    // One that may leave its even way has to be looked at more often.
+    assert.ok(pass(1, 1) > 3);
   });
 });
