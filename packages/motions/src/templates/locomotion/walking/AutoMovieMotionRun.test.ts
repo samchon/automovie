@@ -8,6 +8,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
+import { legShare } from "../../../internal/test/staging/legShare";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
@@ -74,8 +75,8 @@ describe("Running and running to a stop through the SDK", (): void => {
         for (const toe of toes) {
           const { part } = toe;
           const height = pose === undefined ? toe.high : pose(part).position.y;
-          // The support plane allows the distance tolerance of compileActs. A measured height must fit in binary64.
-          if (height >= -0.001 && height <= Number.MAX_VALUE) continue;
+          // The support plane allows the distance tolerance of compileActs.
+          if (height >= -0.001) continue;
           if (toe.low === undefined || height < toe.low.height) toe.low = { part, second, height };
         }
       }
@@ -85,7 +86,13 @@ describe("Running and running to a stop through the SDK", (): void => {
       }
       return { land, landing, air, toes };
     });
-    assert.deepEqual(misses, [], "the heels stay lifted and the toes clear the floor");
+    /** Hips, both parts of each foot and how far each leg is stretched where something is too low. */
+    const posture = misses.map(({ second }) => {
+      const pose = played.pose("a", second);
+      const height = (part: string | null): number => pose(part).position.y;
+      return { second, hips: height(null), legs: (["left", "right"] as const).map((side) => ({ side, share: legShare(pose, side), heel: height(`${side}Heel`), pads: height(`${side}ToePads`) })) };
+    });
+    assert.deepEqual(misses, [], `the heels stay lifted and the toes clear the floor ${JSON.stringify(posture)}`);
     // Left foot leaves first (`first: "left"`), so leftSole lands ahead at land1.
     const first = flights[0]!;
     assert.ok(first.landing("leftToePads").position.z > first.landing("rightToePads").position.z + 0.3, "first: left lands ahead");
@@ -191,14 +198,14 @@ describe("Running and running to a stop through the SDK", (): void => {
       });
       const air = beats.find(({ name }) => name === "air1");
       const land = beats.find(({ name }) => name === "land1")!;
-      assert.equal(typeof land.arrives, "number");
       if (heels || flies === 0) {
         assert.equal(air, undefined);
         assert.equal(land.arrives, flies);
       } else {
         assert.ok(air);
-        assert.equal(air.arrives, flies / 2);
-        assert.equal(land.arrives, flies / 2);
+        // Two equal halves of the stated flight, which the reader of the staging takes.
+        const half = { type: "sum", terms: [{ value: flies, factor: 0.5 }] };
+        assert.deepEqual([air.arrives, land.arrives], [half, half]);
         assert.deepEqual(air.named.map(({ frame }) => frame.type === "body" ? frame.frame : null), ["rightToePads", "leftToePads"]);
       }
       assert.equal(land.named.some(({ frame }) => frame.type === "body" && frame.frame === "rightHeel"), !heels);

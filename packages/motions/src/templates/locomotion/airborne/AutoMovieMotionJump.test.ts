@@ -8,6 +8,7 @@ import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { legShare } from "../../../internal/test/staging/legShare";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
@@ -135,7 +136,11 @@ test("a one-foot jump launches from the bearing contact and lands after the free
   const air = played.second("hop/air");
   const land = played.second("hop/land");
   assertNear(land - takeoff, 0.4, "duration off the ground");
-  assertNear(played.frame("a", "rightToePads", takeoff).position.y, 0, "the right foot pushes off");
+  const posture = (["low", "takeoff"] as const).map((name) => {
+    const pose = played.pose("a", played.second(`hop/${name}`), "left");
+    return { name, hips: pose(null).position, legs: (["left", "right"] as const).map((side) => ({ side, share: legShare(pose, side), heel: pose(`${side}Heel`).position, pads: pose(`${side}ToePads`).position })) };
+  });
+  assertNear(played.frame("a", "rightToePads", takeoff).position.y, 0, `the right foot pushes off ${JSON.stringify(posture)}`);
   assert.ok(played.frame("a", "leftSole", takeoff).position.y > 0, "the other leg has already lifted");
   assert.ok(played.frame("a", "leftSole", air).position.y > played.frame("a", "rightSole", air).position.y);
   assert.ok(played.frame("a", null, air).position.y > played.frame("a", null, takeoff).position.y);
@@ -159,7 +164,8 @@ test("a jump cut before takeoff preserves the two sides of the cut on repeated p
   const right = played.frame("a", null, 0.6);
   assertNear(distanceOf(left.position, right.position), 0, "continuous cut", 0.005);
   assert.ok(played.frame("a", null, 1.1).position.z < 0.2, "no travel to the canceled landing");
-  assert.ok(played.frame("a", null, 1.1).position.y < right.position.y, "no launch after the cut");
+  const way = [0.5, 0.55, 0.6, 0.65, 0.7, 0.8, 0.9, 1.1, 2].map((second) => ({ second, hips: played.frame("a", null, second).position, heel: played.frame("a", "leftHeel", second).position.y, pads: played.frame("a", "leftToePads", second).position.y }));
+  assert.ok(played.frame("a", null, 1.1).position.y < right.position.y, `no launch after the cut ${JSON.stringify(way)}`);
   assert.deepEqual(played.frame("a", null, 0.6), right);
   assert.deepEqual(played.frame("a", null, 0.6, "left"), left);
 });
