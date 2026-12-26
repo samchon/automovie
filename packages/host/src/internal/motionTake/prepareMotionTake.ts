@@ -11,6 +11,8 @@ import { realpath } from "node:fs/promises";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
+import type { InstalledFileHash } from "../file/InstalledFileHash";
+import { createInstalledFileHash } from "../file/createInstalledFileHash";
 import type { IMotionTakeArtifact } from "./IMotionTakeArtifact";
 import type { IMotionTakeSelection } from "./IMotionTakeSelection";
 import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
@@ -64,8 +66,9 @@ async function prepare(
     ? await readMotionTakeArtifact(root, props.artifact, current.film)
     : undefined;
   const saved: IAutoMovieMotionTake | undefined = artifact?.take;
+  const hash: InstalledFileHash = createInstalledFileHash();
   const { source, recipe, provenance, changes }: IMotionTakeSourceRecord =
-    await readMotionTakeSource(root, props.source, saved);
+    await readMotionTakeSource(root, props.source, saved, hash);
   const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerFinding)[] = [
     ...changes,
   ];
@@ -101,6 +104,7 @@ async function prepare(
       root,
       recipe.branch.source,
       original.take,
+      hash,
     );
     isExplained ||= originalInputs.changes.length !== 0;
     warnings.push(
