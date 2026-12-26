@@ -1,6 +1,7 @@
 import { IS_LITTLE_ENDIAN } from "../array-archive/IS_LITTLE_ENDIAN";
 import { digestSha256Bytes } from "../picture-encoding/digestSha256Bytes";
 
+import type { IKnownPart } from "./IKnownPart";
 import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
 import type { IPlainBufferKind } from "./IPlainBufferKind";
 import type { IPlainEncoding } from "./IPlainEncoding";
@@ -19,7 +20,8 @@ import { placeInPlainContent } from "./placeInPlainContent";
  * With `kept` the bytes only name the value and cannot be decoded. The value itself is
  * written in full, and each object in it that is large by its own bytes as the digest of
  * them. So the content alone decides the form, and what is known of a part by `kept` only
- * saves writing it. A `null` there says that the part is not large.
+ * saves writing it. A `null` there says that the part is not large. With the bytes of such
+ * a part beside it, the part is not read again.
  *
  * @reference [LLVM](https://github.com/llvm/llvm-project): data of variable length is
  *   framed before it is joined.
@@ -27,7 +29,7 @@ import { placeInPlainContent } from "./placeInPlainContent";
 export function encodePlainContent(
   value: unknown,
   handles?: WeakSet<object>,
-  kept?: { get(item: object): { readonly digest: string | null } | undefined },
+  kept?: { get(item: object): IKnownPart | undefined },
 ): IPlainEncoding {
   // A start and no limit: the buffer doubles whenever it is full.
   let bytes: Uint8Array = new Uint8Array(256);
@@ -167,10 +169,15 @@ export function encodePlainContent(
     if (handles?.has(item))
       throw new Error("A handle escaped its owner");
     // Nothing encloses the value itself.
-    const known: string | null | undefined = active.size > 0
-      ? kept?.get(item)?.digest
+    const known: IKnownPart | undefined = active.size > 0
+      ? kept?.get(item)
       : undefined;
-    if (known) return name(known);
+    if (known?.digest) return name(known.digest);
+    if (known?.bytes) {
+      const at: number = reserve(known.bytes.length);
+      bytes.set(known.bytes, at);
+      return;
+    }
     const [start, paid]: readonly [number, number] = [offset, payload];
     content(item);
     if (!kept || active.size === 0 || offset - start < PLAIN_LARGE) return;

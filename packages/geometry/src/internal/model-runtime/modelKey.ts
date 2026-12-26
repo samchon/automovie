@@ -1,7 +1,8 @@
 import type { IAutoMoviePhysicalHullFaces } from "@automovie/interface";
 
 import { digestSha256Bytes } from "../picture-encoding/digestSha256Bytes";
-import { digestPlainPart } from "../plain-content/digestPlainPart";
+import type { IKnownPart } from "../plain-content/IKnownPart";
+import { PLAIN_LARGE } from "../plain-content/PLAIN_LARGE";
 import { encodePlainContent } from "../plain-content/encodePlainContent";
 import type { IModelRecord } from "./IModelRecord";
 
@@ -13,9 +14,14 @@ import type { IModelRecord } from "./IModelRecord";
  */
 export function modelKey(record: IModelRecord): string {
   const { model, scene, ...tables } = record;
-  const kept: Map<object, { readonly digest: string | null }> = new Map();
+  const kept: Map<object, IKnownPart> = new Map();
   const keep = (item: object, content: object = item): void => {
-    if (!kept.has(item)) kept.set(item, { digest: digestPlainPart(content, kept) });
+    if (kept.has(item)) return;
+    const { bytes } = encodePlainContent(content, undefined, kept);
+    // Large columns within it already stand by their digests, so a mesh itself is often small.
+    kept.set(item, bytes.length < PLAIN_LARGE
+      ? { digest: null, bytes: bytes.slice() }
+      : { digest: digestSha256Bytes(bytes) });
   };
   // The flat form and the edges of a hull follow from its faces and may not be built yet.
   const keepHull = (hull: IAutoMoviePhysicalHullFaces.IHull): void => {
