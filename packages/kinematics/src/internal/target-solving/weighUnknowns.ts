@@ -16,6 +16,10 @@ import { weighRig } from "./weighRig";
  * Where a base states values, all freedoms cost alike, except where the base states a cost
  * itself. A freedom that nobody states has the comfort of its rig as its cost, which
  * the solve adds, and only the least cost beside it.
+ *
+ * Bodies that are solved together count by one measure. A turn has it by itself, and a metre costs each of
+ * them as much as the one of the greatest reach. By its own reach a metre of a small thing would cost so much
+ * more that the arm that pushes it would yield instead.
  */
 export function weighUnknowns(props: {
   readonly staging: IAutoMovieResolvedStaging;
@@ -31,9 +35,14 @@ export function weighUnknowns(props: {
   const costs: number[] = [];
   const habits: number[] = [];
   const eased: number[] = [];
-  for (const { body, root, coordinates } of props.part.unknowns) {
+  const rigs: readonly IRigWeight[] = props.part.unknowns.map(({ body }) => {
     const { rig } = props.staging.bodies[body]!;
-    const { turn, shift, coordinates: own }: IRigWeight = props.weights?.get(rig) ?? weighRig(rig);
+    return props.weights?.get(rig) ?? weighRig(rig);
+  });
+  const metre: number = Math.min(...rigs.map(({ shift }) => shift));
+  for (const [index, { body, root, coordinates }] of props.part.unknowns.entries()) {
+    const { rig } = props.staging.bodies[body]!;
+    const { turn, shift, coordinates: own } = rigs[index]!;
     if (root) {
       const isCarried: boolean = props.carried?.has(body) === true;
       if (isCarried || !props.stated(body, "root")) {
@@ -43,7 +52,7 @@ export function weighUnknowns(props: {
         habits.push(...range);
         if (isCarried) eased.push(...range);
       }
-      costs.push(shift, shift, shift, turn, turn, turn);
+      costs.push(metre, metre, metre, turn, turn, turn);
     }
     const asked: ReadonlyMap<number, number> = statedCosts(
       props.staging,
@@ -56,7 +65,7 @@ export function weighUnknowns(props: {
         if (comfortOf(rig, coordinate) !== null) eased.push(costs.length);
       }
       const stated: number | undefined = asked.get(coordinate);
-      costs.push(stated === undefined ? own[coordinate]! : stated);
+      costs.push(stated ?? own[coordinate]! * (rig.coordinates[coordinate]!.unit === "deg" ? 1 : metre / shift));
     }
   }
   // Below a millionth of the greatest cost the sums of the solve lose the small ones.
