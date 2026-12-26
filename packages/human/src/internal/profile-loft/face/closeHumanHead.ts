@@ -60,6 +60,8 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
   const narrow: number = Math.min(1, tragion[0] / half);
   const beside: number = narrow * half;
   const drop: number = up - tragion[1];
+  /** Height of the angle of the jaw on the form. The map takes it to the person's own height, so the side has the breadth of the jaw there already. */
+  const angle: number = skin(jaw.place, jaw.direction)[1];
   const breadth = (height: number, [low, wide]: readonly [height: number, half: number]): number => {
     if (height >= tragion[1]) {
       const down: number = Math.max(0, up - height) / drop;
@@ -97,7 +99,7 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
     const [wide, height]: AutoMovieVector3Tuple = side;
     // The vault closes to a point, which has no breadth to share.
     if (wide <= 0) return 1;
-    const ratio: number = (height >= up ? close(side)[0] : breadth(height, [gonion[1], gonion[0]])) / wide;
+    const ratio: number = (height >= up ? close(side)[0] : breadth(height, [angle, gonion[0]])) / wide;
     return 1 + (ratio - 1) * (1 - U.smoothstepBetween(0, BEFORE, direction));
   };
   /** Skin behind the ears by the height of a point. */
