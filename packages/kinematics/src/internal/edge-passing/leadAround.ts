@@ -5,6 +5,7 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
 import type { IKeptGap } from "./IKeptGap";
+import type { ILedAround } from "./ILedAround";
 import { findDepartures } from "./findDepartures";
 import { listPairs } from "./listPairs";
 import { measureClearance } from "./measureClearance";
@@ -19,22 +20,25 @@ import { measureClearance } from "./measureClearance";
  *
  * @param start The movement without any way around.
  * @param known Pairs that were too near before, and that keep what they were asked for.
+ * @param last The last distances at the same staging and seconds, or `null`.
  */
 export function leadAround(
   timed: ITimed,
   start: IMovement,
   step: number,
   known: readonly IKeptGap[],
-): IAutoMovieStagingResult<IMovement> {
+  last: ILedAround["distances"],
+): IAutoMovieStagingResult<ILedAround> {
   const below: ReturnType<typeof measureClearance> = measureClearance(
     timed,
     start,
     step,
-    null,
+    last,
   );
   findingsOf(below).forEach((finding) => timed.passes.tell(finding));
-  const { measured } = below.value!;
-  const { gaps }: ReturnType<typeof listPairs> = listPairs(timed, known, below.value!, false);
+  const distances: NonNullable<ILedAround["distances"]> = below.value!;
+  const { measured } = distances;
+  const { gaps }: ReturnType<typeof listPairs> = listPairs(timed, known, distances, false);
   const ways: ReturnType<typeof findDepartures> = findDepartures(
     timed,
     start,
@@ -42,11 +46,14 @@ export function leadAround(
     measured,
   );
   findingsOf(ways).forEach((finding) => timed.passes.tell(finding));
-  return ways.value.length === 0
-    ? { success: true, value: { ...start, gaps } }
-    : playMovement(timed, {
-        ...start,
-        gaps,
-        corrections: [...start.corrections, ...ways.value],
-      });
+  if (ways.value.length === 0)
+    return { success: true, value: { movement: { ...start, gaps }, distances } };
+  const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
+    ...start,
+    gaps,
+    corrections: [...start.corrections, ...ways.value],
+  });
+  return played.success
+    ? { ...played, value: { movement: played.value, distances } }
+    : played;
 }

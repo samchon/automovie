@@ -10,6 +10,7 @@ import { describe, test } from "vitest";
 import { readPose } from "../frame-moving/readPose";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { settleStep } from "../leg-solving/settleStep";
 import { layBase } from "../root-carrying/layBase";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -90,7 +91,7 @@ const lead = (staging: IAutoMovieStaging, work: (led: ILed) => void): void =>
     const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));
     work({
       before,
-      after: valueOf(leadAround(timed, before, step, [])),
+      after: valueOf(leadAround(timed, before, step, [], null)).movement,
       breaches: (movement) =>
         measureClearance(timed, movement, step, null).value!.measured.filter(({ away, clearance }) => away && clearance.answer === "below").length,
       slides: ({ pieces }, second) =>
@@ -120,6 +121,30 @@ describe("The way around what comes too near", (): void => {
       assert.deepEqual(after.corrections, []);
     });
   });
+
+  for (const [name, to, more] of [["that needs no way is not measured", -0.5, 0], ["that was led around is measured", 1, 1]] as const)
+    test(`a movement ${name} again before its first correction`, (): void => {
+      withTimed(stage(to, { margin: GAP }), (declared: ITimed) => {
+        let measured: number = 0;
+        const timed: ITimed = {
+          ...declared, passes: {
+            ...declared.passes, measureClearances: (unit, props) => {
+              ++measured;
+              return declared.passes.measureClearances(unit, props);
+            },
+          },
+        };
+        const before: IMovement = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
+        const body: number = timed.staging.bodies.findIndex(({ id }) => id === "gantry");
+        const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));
+        const { movement, distances } = valueOf(leadAround(timed, before, step, [], null));
+        assert.equal(measured, 1);
+        const settled = valueOf(settleStep(timed, before, movement, step, [], () => ({ next: null, rounds: [] }), null, distances));
+        assert.ok(settled.type === "settled");
+        assert.equal(measured, 1 + more);
+        assert.deepEqual(settled.look.distances.measured, measureClearance(timed, settled.movement, step, null).value!.measured);
+      });
+    });
 
   test("where the pose that is asked for lies too near, no way leads around it", (): void => {
     lead(stage(0, { margin: GAP }), ({ before, after, breaches }) => {

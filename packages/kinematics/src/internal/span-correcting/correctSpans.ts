@@ -43,7 +43,7 @@ export function correctSpans(
   start: IMovement,
   step: number,
   targets: readonly IPosedTarget[],
-  { growths, known, previous = null }: IFrom,
+  { growths, known, previous = null, distances = null }: IFrom,
   play: typeof playMovement = playMovement,
 ): IAutoMovieStagingResult<ICorrected> {
   const ids: readonly string[] = timed.staging.bodies.map(({ id }) => id);
@@ -51,16 +51,21 @@ export function correctSpans(
   let works: readonly ISpanWork[] = [];
   let movement: IMovement = start;
   let last: ILook | null = previous;
+  let measured: ILook["distances"] | null = distances ?? previous?.distances ?? null;
   for (let grown: number = 0; ; ) {
     const looked: ReturnType<typeof checkMovement> = checkMovement(
       timed,
       movement,
       step,
       last,
+      [],
+      Infinity,
+      measured,
     );
     if (!looked.success) return looked;
     const look: ILook = looked.value;
     last = look;
+    measured = look.distances;
     const { checked } = look;
     const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(
       timed,
@@ -170,6 +175,9 @@ interface IFrom {
 
   /** A check of the same declarations and times, before this step moved anything. */
   readonly previous?: ILook | null;
+
+  /** Distances measured on the way to the start at the same declarations and times. */
+  readonly distances?: ILook["distances"] | null;
 }
 
 function correctionsOf(

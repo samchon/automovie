@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IKeptGap } from "../edge-passing/IKeptGap";
+import type { ILedAround } from "../edge-passing/ILedAround";
 import { leadAround } from "../edge-passing/leadAround";
 import { listPairs } from "../edge-passing/listPairs";
 import { raiseFrames } from "../frame-adding/raiseFrames";
@@ -57,6 +58,7 @@ import { valueOrBefore } from "./valueOrBefore";
  * @param led The same movement with the ways around what comes too near.
  * @param stretch Asks for the time that the step still lacks.
  * @param previous The preceding step's last check and the times it checked.
+ * @param distances What was measured on the way to `led`.
  */
 export function settleStep(
   declared: ITimed,
@@ -68,6 +70,7 @@ export function settleStep(
     violations: readonly AutoMovieKinematicsBaseChecking.IViolation[],
   ) => IRetiming,
   previous: { readonly timed: ITimed; readonly look: ILook } | null = null,
+  distances: ILedAround["distances"] = null,
 ): IAutoMovieStagingResult<ISettled | IRetimed> {
   let played: number = 0;
   const settled: IAutoMovieStagingResult<
@@ -134,14 +137,15 @@ export function settleStep(
       ),
       { movement: begin, held: [] },
     );
-    const around: IMovement =
+    const near: ILedAround["distances"] = best?.corrected.look.distances ?? distances;
+    const { movement: around, distances: measured }: ILedAround =
       best === null && moved.movement === begin
-        ? { ...led, outside }
+        ? { movement: { ...led, outside }, distances }
         : valueOrBefore(
             timed.passes,
             place,
-            leadAround(timed, moved.movement, step, lists.gaps),
-            moved.movement,
+            leadAround(timed, moved.movement, step, lists.gaps, near),
+            { movement: moved.movement, distances: near },
           );
     const corrected: IAutoMovieStagingResult<ICorrected> = correctSpans(
       timed,
@@ -151,6 +155,7 @@ export function settleStep(
       {
         growths: SPAN_GROWTHS - lists.grown,
         known: lists.spans,
+        distances: measured,
         // Start from the preceding check only while its clocks, reads and
         // opened locks stand. Loose motion and loads can change between steps.
         previous: best === null && previous?.timed === declared &&
@@ -164,7 +169,7 @@ export function settleStep(
       },
     );
     if (!corrected.success) return corrected;
-    const { movement, look: { checked, distances, timing }, larger, grown } = corrected.value;
+    const { movement, look: { checked, distances: heard, timing }, larger, grown } = corrected.value;
     const stretched: IRetiming = stretch(timing.violations);
     if (stretched.next !== null)
       return { success: true, value: stretched.next };
@@ -191,7 +196,7 @@ export function settleStep(
     const pairs: ReturnType<typeof listPairs> = listPairs(
       timed,
       around.gaps ?? lists.gaps,
-      distances,
+      heard,
       true,
     );
     return {

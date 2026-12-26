@@ -7,12 +7,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
+import { bindClearances } from "../clearance-measuring/bindClearances";
 import { holdSunk } from "../contact-resting/holdSunk";
 import { keepRests } from "../contact-resting/keepRests";
 import { listRests } from "../contact-resting/listRests";
 import { meetContacts } from "../contact-resting/meetContacts";
 import { placeRests } from "../contact-resting/placeRests";
 import { sinkContacts } from "../contact-resting/sinkContacts";
+import type { ILedAround } from "../edge-passing/ILedAround";
 import { leadAround } from "../edge-passing/leadAround";
 import { liftOverEdges } from "../edge-passing/liftOverEdges";
 import { measureClearance } from "../edge-passing/measureClearance";
@@ -35,8 +37,10 @@ import { layBase } from "../root-carrying/layBase";
 import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
 import { boundApproaches } from "../schedule-setting/boundApproaches";
 import { stretchTimes } from "../schedule-setting/stretchTimes";
+import { bindOrder } from "../solve-order/bindOrder";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { nameSwings } from "../span-correcting/nameSwings";
+import { bindPoses } from "../target-solving/bindPoses";
 import { leadTargets } from "../target-solving/leadTargets";
 import type { ICorrected } from "./ICorrected";
 import type { ILegAsked } from "./ILegAsked";
@@ -110,7 +114,14 @@ export function playSteps(
   solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
   asked: Pick<ILegAsked, "open" | "ends"> | null = null,
 ): IPlayedSteps | IRetimed {
-  let timed: ITimed = { ...declared, tracks: groundTracks(declared) };
+  // All steps speak of one staging at one set of seconds, so what hangs on these alone is prepared once.
+  let timed: ITimed = {
+    ...declared,
+    passes: {
+      ...declared.passes, ...bindClearances(declared.passes), ...bindPoses(declared.passes), orderSolve: bindOrder(),
+    },
+  };
+  timed = { ...timed, tracks: groundTracks(timed) };
   let begun: ITimed = timed;
   const laid: ReturnType<typeof layBase> = layBase(timed);
   if (!laid.success) laid.errors.forEach(tellAt(timed.passes, []));
@@ -534,10 +545,10 @@ export function playSteps(
               }),
               led.movement,
             );
-      const around: IMovement = madeOr(
+      const { movement: around, distances: near }: ILedAround = madeOr<ILedAround>(
         step,
-        leadAround(timed, lifted, step, []),
-        lifted,
+        leadAround(timed, lifted, step, [], null),
+        { movement: lifted, distances: null },
       );
       // Without its corrections a step plays the ways through its targets.
       const corrected: IStepEnd | IRetimed = madeOr<IStepEnd | IRetimed>(
@@ -550,6 +561,7 @@ export function playSteps(
           targets,
           (violations) => stretchTimes(timed, state, step, violations, solve),
           look === null ? null : { timed: beforeTimed, look },
+          near,
         ),
         {
           type: "settled",
@@ -628,7 +640,7 @@ export function playSteps(
     held.sort((a, b) => a.second - b.second || a.statement - b.statement);
     const played: IPlayedSteps = {
       type: "played",
-      timed: begun,
+      timed: { ...begun, passes: declared.passes },
       movement: { ...movement, rests: listRests(begun.staging, timed.staging), sunk },
       tracks: timed.tracks,
       checked,

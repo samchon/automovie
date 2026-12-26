@@ -24,6 +24,7 @@ import { retimeCorrections } from "./retimeCorrections";
  *   these additions count as untested.
  * @param until The second up to which it is played, when a leg ends before the staging does. The last look
  *   may reach further, but never less far.
+ * @param known Distances measured since the last look at the same staging and seconds, or those of that look.
  * @returns The look with what it was asked of, so that the next one can begin at it.
  */
 export function checkMovement(
@@ -33,6 +34,7 @@ export function checkMovement(
   last: ILook | null,
   moved: readonly IMovedFrame[] = [],
   until: number = Infinity,
+  known: ILook["distances"] | null = last?.distances ?? null,
 ): IAutoMovieStagingResult<ILook> {
   const { passes, staging, reads, schedule } = timed;
   const { pieces, masses, outside, runs } = movement;
@@ -59,7 +61,7 @@ export function checkMovement(
     timed,
     { pieces },
     step,
-    last?.distances ?? null,
+    known,
   );
   findingsOf(distances).forEach((finding) => passes.tell(finding));
   const checked: IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.IChecked> = passes.checkBase(

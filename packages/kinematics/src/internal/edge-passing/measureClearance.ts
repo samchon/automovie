@@ -17,7 +17,8 @@ import { prepareSolids } from "./prepareSolids";
  * found yet waits for the step that finds it, so each pair is looked at when both ways are known.
  *
  * @param step Number of the step, or `null` for all bodies over their whole time.
- * @param last An earlier look at the same staging and seconds, or `null`.
+ * @param last An earlier look at the same staging and seconds, or `null`. One at this very movement and
+ *   these bodies is the answer.
  */
 export function measureClearance(
   timed: ITimed,
@@ -45,6 +46,8 @@ export function measureClearance(
   const later: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = step === null
     ? []
     : laterStretches(timed, step);
+  if (last !== null && last.pieces === pieces && isSame(last.moving, moving) && isSame(last.later, later))
+    return { success: true, value: last };
   const measured = passes.measureClearances(staging.staging.id, {
     staging,
     schedule,
@@ -58,4 +61,15 @@ export function measureClearance(
     { pieces, moving, later, measured: measured.value ?? [] },
     findingsOf(measured),
   );
+}
+
+/** Whether two looks ask for the same bodies over the same times. */
+function isSame(
+  before: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[],
+  now: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[],
+): boolean {
+  return before.length === now.length && before.every(({ body, interval }, index) => {
+    const other: AutoMovieKinematicsClearanceMeasuring.ISpan = now[index]!;
+    return body === other.body && interval.start === other.interval.start && interval.end === other.interval.end;
+  });
 }
