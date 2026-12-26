@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
+import { HUMAN_MEDIAN_CORNER } from "./HUMAN_MEDIAN_CORNER";
 import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import { HUMAN_WALL_CORNER } from "./HUMAN_WALL_CORNER";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
@@ -17,12 +18,6 @@ import { roundHumanSection } from "./roundHumanSection";
 const EASE: number = 0.06;
 /** A swelling is nothing beyond this many of its spans: exp(-16) of a height is below a thousandth of a micrometre per millimetre. */
 const SPANS: number = 4;
-/**
- * ESTIMATE: a corner of the median lies between the two heads of the collar bones, 35 mm apart on a neck of 57 mm of depth
- * before its middle. So many degrees beside it 1/e of the corner is left. Farther beside the skin lies over the bones and turns
- * over this share of a bone on either side, some 20 mm.
- */
-const CORNER: { readonly width: number; readonly way: number } = { width: 17, way: 0.15 };
 /** Way over which the slopes beside a corner are read, in bones. */
 const SLOPE: number = 1e-4;
 
@@ -86,8 +81,8 @@ export function shapeHumanLimb(
     if (at === undefined) return () => 0;
     const turn: number = (read(at + SLOPE) - 2 * read(at) + read(at - SLOPE)) / SLOPE;
     return (place) => {
-      const left: number = Math.max(0, CORNER.way - Math.abs(place - at));
-      return turn * left * left / (4 * CORNER.way);
+      const left: number = Math.max(0, HUMAN_MEDIAN_CORNER.way - Math.abs(place - at));
+      return turn * left * left / (4 * HUMAN_MEDIAN_CORNER.way);
     };
   };
   const [overFront, overBehind]: ((place: number) => number)[] = [over("front", ahead), over("behind", behind)];
@@ -157,7 +152,7 @@ export function shapeHumanLimb(
     let deep: number = sinTurn < 0 ? cachedBehind : cachedDepth;
     const filled: number = sinTurn < 0 ? cachedOverBehind : cachedOverFront;
     if (filled !== 0) {
-      const aside: number = AutoMovieGeometryMath.shortestDegrees(direction - (sinTurn < 0 ? 270 : 90)) / CORNER.width;
+      const aside: number = AutoMovieGeometryMath.shortestDegrees(direction - (sinTurn < 0 ? 270 : 90)) / HUMAN_MEDIAN_CORNER.width;
       deep += filled * (1 - AutoMovieGeometryMath.exp(-aside * aside));
     }
     let radius: number = (sinTurn < 0 ? cachedRound : cachedRoundAhead)(cosTurn / cachedBreadth, sinTurn / deep, wave);
