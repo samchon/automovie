@@ -1,0 +1,91 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { standCurve } from "../curve-writing/standCurve";
+import { placeFramesIn } from "../frame-moving/placeFramesIn";
+import { readPose } from "../frame-moving/readPose";
+import type { IMovement } from "../leg-solving/IMovement";
+import { playMovement } from "../leg-solving/playMovement";
+import { layBase } from "../root-carrying/layBase";
+import { acceptStaged } from "../test/acceptStaged";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { createReachRig } from "../test/trial/createReachRig";
+import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { timeStaging } from "../test/trial/timeStaging";
+import { solveSpan } from "./solveSpan";
+
+const END: number = 0.25;
+
+/** Degrees in a second with which a swing still turns a joint below the correction. */
+const SWINGS: number = 47;
+
+/** Share of a link by which the root sinks in a squared second, and by which it slows down in a cubed one. */
+const [SINKS, SLOWS] = [2.6, 1.7] as const;
+
+// A leg that starts to sink over its foot from its full length, the boom of a crane, both on their way up to it, and
+// both at rest there while the movement below still has the rate of a swing.
+for (const [name, length] of [["a leg", 0.4375], ["a boom", 3]] as const)
+  for (const way of ["leaves", "reaches", "stays at"] as const)
+    test(`${name} that ${way} its full length keeps its foot between two solves`, (): void => {
+      const open = { type: "open" } as const;
+      const [leaves, stays] = [way === "leaves", way === "stays at"];
+      const overAt = (second: number): number => (stays ? 0 : leaves ? second : END - second);
+      const highAt = (second: number): number => {
+        const over: number = overAt(second);
+        return length * (2 - over * over * (SINKS - SLOWS * over));
+      };
+      const speedAt = (second: number): number => {
+        const over: number = overAt(second);
+        return (leaves ? -1 : 1) * length * over * (2 * SINKS - 3 * SLOWS * over);
+      };
+      const swings: Float64Array = new Float64Array(4);
+      Cubic.writeCubicPiece(swings, 0, END, 0, SWINGS, 0, SWINGS);
+      const timed = timeStaging({
+        ...TRIAL_SETTING, id: "stretched", end: atMoment("end"),
+        bodies: [placeBody("limb", createReachRig("limb", ["x", "x"], length, 0), {}, true)],
+        statements: [momentAt("begin", 0), momentAt("end", END), {
+          type: "relation", id: "plant", meet: "frames", a: { type: "world" }, b: onBody("limb", "tip"), during: spanOf(atMoment("begin")),
+          hold: { turnX: open, turnY: open, turnZ: open },
+        }],
+      });
+      const base: IMovement = acceptStaged(layBase(timed));
+      const coefficients: Float64Array = new Float64Array(12);
+      Cubic.writeCubicPiece(coefficients, 8, END, -highAt(0), -speedAt(0), -highAt(END), -speedAt(END));
+      const interval = { start: 0, end: END };
+      const below: IMovement = acceptStaged(playMovement(timed, {
+        ...base, led: [{ body: 0, interval }], corrections: [], masses: [],
+        stated: base.stated.map((one) => ({
+          ...one,
+          place: { kind: "place", width: 3, times: Float64Array.of(0, END), coefficients },
+          attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+          ...(stays ? { coordinates: [0, 1].map(() => ({ kind: "scalar" as const, width: 1, times: Float64Array.of(0, END), coefficients: swings })) } : {}),
+        })),
+      }));
+      const plant: number = timed.staging.statements.findIndex((one) => one.statement.id === "plant");
+      const work = acceptStaged(solveSpan(timed, below, {
+        span: {
+          interval, violated: interval, violations: new Int32Array(0), worst: 1, seconds: Float64Array.of(0, END),
+          statements: Int32Array.of(plant), unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+        },
+        between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+      }, []));
+      const { pieces } = acceptStaged(playMovement(timed, { ...below, corrections: work.corrections }));
+      const bodyAt = (second: number) => acceptStaged(readPose({ ...timed, pieces, bodies: [0], second, side: second === END ? "left" : "right" }));
+
+      // Near its full length the limb is shorter by a quarter of a link for each squared radian of its bend.
+      const turns: number = stays ? 0 : AutoMovieGeometryMath.degrees(2 * Math.sqrt(SINKS));
+      const straight: number = Math.abs(bodyAt(leaves ? 0 : END).bodies[0]!.rates![1]!);
+      const facts: string = JSON.stringify({ straight, turns, knots: work.knots.map(({ second, pose, yields }) => ({ second, pose: pose.bodies[0], yields })) });
+      assert.ok(Math.abs(straight - turns) <= 0.02 * turns + 1e-9, facts);
+      const frames = timed.staging.statements[plant]!.frames.filter((frame) => frame.type === "fixed" && frame.body === 0);
+      for (let share: number = 0; share <= 16; ++share) {
+        const pose = bodyAt((END * share) / 16);
+        const { x, y, z } = acceptStaged(placeFramesIn({ ...timed, pose, frames, relations: [] }))[0]!.at.position;
+        assert.ok(Math.sqrt(x * x + y * y + z * z) <= 1e-4 * 2 * length, `${share}/16: ${x} ${y} ${z} ${facts}`);
+      }
+    });

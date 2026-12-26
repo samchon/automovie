@@ -35,6 +35,7 @@ import type { IHeldSource } from "./IHeldSource";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanReach } from "./ISpanReach";
 import type { ISpanWork } from "./ISpanWork";
+import { bendStretched } from "./bendStretched";
 import { carryDifference } from "./carryDifference";
 import { easeInteriorNear } from "./easeInteriorNear";
 import { findHeldSources } from "./findHeldSources";
@@ -68,7 +69,7 @@ import { withContactRates } from "./withContactRates";
  * that of the first solve did. From the pose itself each solve would add a departure of its own.
  *
  * What is met or let go at a second may change the rates there at once. Then the second has a rate for
- * each side.
+ * each side. A stretched chain gets its rate from the second beside it once all are solved.
  *
  * A second inside of a lock comes behind those up to its begin, because the span itself may lead the
  * coordinate to the value at which it stands. So there is one more laying for each begin of a lock at most.
@@ -361,13 +362,10 @@ export function solveSpan(
     return { success: true, value: carryDifference(staging, source.unknowns, there.value, from.pose, here.value) };
   }
 
-  const join = (all: readonly ISolvedKnot[]): ReturnType<typeof joinSpan> => joinSpan(
-    timed,
-    span,
-    below.pieces,
-    all,
-    below,
-  );
+  const join = (all: readonly ISolvedKnot[]): IAutoMovieStagingResult<ReturnType<typeof joinSpan>> => {
+    const bent: ReturnType<typeof bendStretched> = bendStretched(timed, below, span, all);
+    return bent.success ? { success: true, value: joinSpan(timed, span, below.pieces, bent.value, below) } : bent;
+  };
 
   const grow = (
     all: ReturnType<typeof joinSpan>,
@@ -385,9 +383,10 @@ export function solveSpan(
     work.between.length > 0 &&
     work.corrections.length > 0 &&
     ((work.jointLimited === true && sameHolds()) || fixedBetweenKnots());
-  let joined: ReturnType<typeof joinSpan> = keep ? work : join(knots);
+  let joined: ReturnType<typeof join> = keep ? { success: true, value: work } : join(knots);
+  if (!joined.success) return joined;
   if (work.between.length > 0) {
-    const grown: IAutoMovieStagingResult<IMovement> = grow(joined);
+    const grown: IAutoMovieStagingResult<IMovement> = grow(joined.value);
     if (!grown.success) return grown;
     const others: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve(
       work.between,
@@ -398,10 +397,11 @@ export function solveSpan(
     knots =
       [...first.value, ...others.value].sort((a, b) => a.second - b.second);
     joined = join(knots);
+    if (!joined.success) return joined;
   }
   return {
     success: true,
-    value: { ...work, ...joined, knots, under: relevantUnder },
+    value: { ...work, ...joined.value, knots, under: relevantUnder },
   };
 
   /** Solve the seconds that are asked first, those outside of every lock before the others. */
@@ -413,8 +413,9 @@ export function solveSpan(
     ]);
     const done: ISolvedKnot[] = [];
     for (const seconds of groups) {
-      const there: IAutoMovieStagingResult<IMovement> =
-        done.length === 0 ? { success: true, value: below } : grow(join(done));
+      const led: ReturnType<typeof join> | null = done.length === 0 ? null : join(done);
+      if (led?.success === false) return led;
+      const there: IAutoMovieStagingResult<IMovement> = led === null ? { success: true, value: below } : grow(led.value);
       if (!there.success) return there;
       const own: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve(
         seconds,
