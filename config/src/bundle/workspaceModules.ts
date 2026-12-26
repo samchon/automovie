@@ -16,7 +16,7 @@ import type { IWorkspaceModule } from "./IWorkspaceModule";
  * @returns The names, sorted.
  */
 export function workspaceModules(root: string): IWorkspaceModule[] {
-  return workspacePackages(root, false)
+  return workspacePackages(root, "none")
     .flatMap(({ folder, manifest }: IWorkspacePackage): IWorkspaceModule[] =>
       [...exportedSources(manifest)].map((
         [at, source]: [string, string],
