@@ -93,8 +93,8 @@ export function proveClearance(
     },
   );
   const { bend, ...rest } = asked;
-  if (domain.length !== 1 && asked.until === "first")
-    refuse("unsupported", ["until"], domain.length, "One parameter", `The first breach is asked over ${domain.length} parameters, and only one of them has an order. The whole domain is answered.`, "Ask for the whole domain.");
+  if (domain.length !== 1 && asked.until !== "whole")
+    refuse("unsupported", ["until"], domain.length, "One parameter", `The ${asked.until === "first" ? "first" : "deepest place of each"} breach is asked over ${domain.length} parameters, and only one of them has an order. The whole domain is answered.`, "Ask for the whole domain.");
   if (domain.length !== 1 && bend !== undefined)
     refuse("unsupported", ["bend"], domain.length, "One parameter that is time", `Speeds are given over ${domain.length} parameters, so they are not read.`, "Leave out the speeds.");
   const until: AutoMoviePhysicsClearanceProof.IProps["until"] = domain.length === 1
@@ -153,7 +153,7 @@ export function proveClearance(
     met: false,
   };
   const enough: boolean = tested.length === 0 ||
-    (domain.length === 1 && (walk.closed.length === 0 || until === "first") ? proveOverTime(walk) : proveOverBox(walk));
+    (domain.length === 1 && (walk.closed.length === 0 || until !== "whole") ? proveOverTime(walk) : proveOverBox(walk));
   const value: readonly AutoMoviePhysicsClearanceProof.IAnswer[] = pairs.map((
     _,
     number,
@@ -261,9 +261,7 @@ export function proveClearance(
       type,
       least: least + gap,
       spans: domain.length === 1
-        ? joinUnproven(
-            [...spans].sort((one, other) => one.from[0]! - other.from[0]!),
-          )
+        ? joinUnproven(spans)
         : spans,
       reason: reasonOf(type, whole),
     };

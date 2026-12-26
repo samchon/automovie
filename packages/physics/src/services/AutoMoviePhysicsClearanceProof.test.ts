@@ -478,7 +478,7 @@ describe("The distance of solids over time", (): void => {
     // The two balls stand 0.8 m apart all the time.
     const two = { domain: [{ from: 0, to: 1 }, { from: 0, to: 1 }], resolution: Float64Array.of(1, 1) };
     for (const [more, segment] of [
-      [{ slack: 0 }, "slack"], [{ domain: [{ from: 1, to: 0 }] }, "domain"], [{ resolution: Float64Array.of(0) }, "resolution"], [{ ...two, until: "first" }, "until"],
+      [{ slack: 0 }, "slack"], [{ domain: [{ from: 1, to: 0 }] }, "domain"], [{ resolution: Float64Array.of(0) }, "resolution"], [{ ...two, until: "first" }, "until"], [{ ...two, until: "each" }, "until"],
     ] as const) assert.deepEqual(tell(more, segment).map(({ type }) => type), ["clear"]);
     // A pair that names nothing is untested, and the one beside it is proven.
     assert.deepEqual(tell({ pairs: [{ ...apart, b: 7 }, apart] }, "pairs").map(({ type }) => type), ["untested", "clear"]);
@@ -604,5 +604,51 @@ describe("The distance of solids over time", (): void => {
     assert.equal(ansSecond.spans.length, 1);
     assert.ok(ansSecond.spans[0]!.from[0]! >= 0.7 && ansSecond.spans[0]!.to[0]! <= 0.8, `second span [${ansSecond.spans[0]!.from[0]}, ${ansSecond.spans[0]!.to[0]}]`);
     assert.ok(ansSecond.spans[0]!.worst !== null && ansSecond.spans[0]!.worst.distance < 0);
+  });
+
+  describe("two breaches of different depth", (): void => {
+    const [SPEED, SLACK] = [0.9, 0.001];
+    /** Two balls of 0.1 m come near each other at 1.1 s and at 3.1 s, and part at one speed. */
+    const dips = (depths: readonly [number, number], domain: AutoMoviePhysicsClearanceProof.IRange): AutoMoviePhysicsClearanceProof.IAnswer => one({
+      bodies: prepare([ball(0.1), ball(0.1)]), pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }], domain: [domain], slack: SLACK,
+      resolution: Float64Array.of(0.0001), until: "each", most: 10_000,
+      place: (time, out) => lay(out, [[0, 0, 0], [0.2 + Math.min(...depths.map((depth, k) => SPEED * Math.abs(time[0]! - NEAREST[k]!) - depth)), 0, 0]]),
+      vary: (from, to, out) => out.set([0, 0, 0, SPEED * (to[0]! - from[0]!), 0, 0]),
+    });
+    const NEAREST = [1.1, 3.1] as const;
+
+    test.each([[[0.15, 0.03]], [[0.03, 0.15]]] as const)("each is told with its own deepest place and its borders: %j", (depths): void => {
+      const { type, spans } = dips(depths, { from: 0, to: 4 });
+      assert.equal(type, "below");
+      assert.equal(spans.length, 2);
+      for (const [k, { from, to, least, worst, missed }] of spans.entries()) {
+        const depth: number = depths[k]!;
+        assert.ok(worst !== null);
+        // What is read lies above the true depth, and what is proven below it. The slack is all that parts them.
+        assert.ok(worst.distance >= -depth - 1e-9 && worst.distance <= -depth + SLACK, `read ${worst.distance} of ${-depth}`);
+        assert.ok(least <= -depth + 1e-9 && least >= -depth - SLACK, `proven ${least} of ${-depth}`);
+        assert.ok(Math.abs(worst.at[0]! - NEAREST[k]!) <= SLACK / SPEED);
+        // The gap is missed by more than the slack this long before and after.
+        const reach: number = (depth - SLACK) / SPEED;
+        for (const [border, side] of [[from[0]!, -1], [to[0]!, 1]] as const) {
+          const beyond: number = side * (border - NEAREST[k]!) - reach;
+          assert.ok(beyond >= 0 && beyond <= SLACK / SPEED + 0.0001, `border ${border}`);
+        }
+        assert.deepEqual(missed, { from: null, to: null });
+      }
+    });
+
+    test("a cut through a breach shows on both of its sides that the breach goes on", (): void => {
+      const [cut] = NEAREST;
+      const before = dips([0.15, 0.03], { from: 0, to: cut });
+      const behind = dips([0.15, 0.03], { from: cut, to: 4 });
+      const cornersOf = ({ spans }: AutoMoviePhysicsClearanceProof.IAnswer) => spans.map(({ missed: { from, to } }) =>
+        [from, to].map((breach) => breach && breach.at[0]));
+      assert.deepEqual(cornersOf(before), [[null, cut]]);
+      assert.deepEqual(cornersOf(behind), [[cut, null], [null, null]]);
+      // The pose at the cut is the deepest one of both sides.
+      for (const breach of [before.spans[0]!.missed.to, behind.spans[0]!.missed.from])
+        assert.ok(Math.abs(breach!.distance + 0.15) <= 1e-9);
+    });
   });
 });

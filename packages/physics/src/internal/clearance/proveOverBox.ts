@@ -1,3 +1,4 @@
+import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
 import type { IClearanceEnd } from "./IClearanceEnd";
 import type { IClearanceFinding } from "./IClearanceFinding";
 import type { IClearancePair } from "./IClearancePair";
@@ -104,7 +105,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
         if (finding.done) continue;
         finding.admitted = true;
         finding.least = -Infinity;
-        finding.spans.push({ from: box.from, to: box.to, worst: null });
+        finding.spans.push({ from: box.from, to: box.to, least: -Infinity, worst: null, missed: UNREAD });
         finding.done = true;
       }
       continue;
@@ -172,7 +173,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       const finding: IClearanceFinding = findings[index]!;
       if (finding.done) continue;
       if (unknown) finding.least = -Infinity;
-      finding.spans.push({ from, to, worst: witness(index, from, to) });
+      finding.spans.push({ from, to, least: -Infinity, worst: witness(index, from, to), missed: UNREAD });
     }
   }
 
@@ -210,7 +211,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       rooms[index] = 0;
       finding.admitted = true;
       finding.least = -Infinity;
-      finding.spans.push({ from, to, worst: null });
+      finding.spans.push({ from, to, least: -Infinity, worst: null, missed: UNREAD });
       finding.done = true;
       return true;
     }
@@ -234,7 +235,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     if (!fine && travel > rooms[index]!) return false;
     finding.least = Math.min(finding.least, low);
     if (low < -slack)
-      finding.spans.push({ from, to, worst: witness(index, from, to) ?? breach });
+      finding.spans.push({ from, to, least: low + pairs[index]!.gap, worst: witness(index, from, to) ?? breach, missed: UNREAD });
     return true;
   }
 
@@ -332,6 +333,9 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       halves[0][at]!;
   }
 }
+
+/** The corners of a box are not read. */
+const UNREAD: AutoMoviePhysicsClearanceProof.ISpan["missed"] = { from: null, to: null };
 
 /** A box of the domain that is still open for some pairs. */
 interface IBox {

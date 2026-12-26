@@ -9,6 +9,7 @@ import { boundPairBend } from "./boundPairBend";
 import { boundPairTravel } from "./boundPairTravel";
 import { boundPairWidth } from "./boundPairWidth";
 import { deeperBreach } from "./deeperBreach";
+import { joinUnproven } from "./joinUnproven";
 import { placeClearancePose } from "./placeClearancePose";
 import { readClearanceEnd } from "./readClearanceEnd";
 
@@ -20,7 +21,8 @@ import { readClearanceEnd } from "./readClearanceEnd";
  * below `(a + b - L) / 2`. A point leaves the straight line between its two places by at
  * most `h² K / 8` when its acceleration stays below `K`, which gives a second bound for
  * two parts that slide past each other. A span that neither of them clears is halved,
- * the earlier half first.
+ * the earlier half first. Where the deepest place of each breach is asked, every breach but
+ * the deepest one is walked again on its own.
  *
  * @reference [hpp-core](https://github.com/humanoid-path-planner/hpp-core): the margin
  *   test of a continuous validation
@@ -38,6 +40,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   let placed: number = 0;
   let variedFrom: number = NaN;
   let variedTo: number = NaN;
+  /** Where the walk writes what it finds of each pair. */
+  const found: IClearanceFinding[] = [...findings];
   const loopCache: Map<IClearancePose, Float64Array> = new Map();
 
   if (most < 1) {
@@ -47,7 +51,9 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       finding.spans.push({
         from: Float64Array.of(from),
         to: Float64Array.of(to),
+        least: -Infinity,
         worst: null,
+        missed: { from: null, to: null },
       });
     }
     return false;
@@ -56,121 +62,167 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   if (to > from && placed >= most) {
     for (let index: number = 0; index < pairs.length; ++index) {
       const finding: IClearanceFinding = findings[index]!;
-      const reading: IClearanceEnd = read(index, start, 0);
+      const { breach }: IClearanceEnd = read(index, start, 0);
       finding.admitted = true;
       finding.least = -Infinity;
       finding.spans.push({
         from: Float64Array.of(from),
         to: Float64Array.of(to),
-        worst: reading.breach,
+        least: -Infinity,
+        worst: breach,
+        missed: { from: breach, to: null },
       });
     }
     return false;
   }
-  const end: IClearancePose = to > from ? place(to) : start;
-  vary(start, end);
-  const stack: ISpan[] = [
-    {
-      from: start,
-      to: end,
-      pairs: pairs.map((_, index) => {
-        const enough: number = travelOf(index, start, end);
-        const first: IClearanceEnd = read(index, start, enough);
-        return {
-          index,
-          first,
-          last: end === start ? first : read(index, end, enough),
-        };
-      }),
-    },
-  ];
-  while (stack.length > 0) {
-    const span: ISpan = stack.pop()!;
-    const [one, other]: readonly [number, number] = [
-      span.from.at[0]!,
-      span.to.at[0]!,
+  const enough: boolean = walkBetween(start, to > from ? place(to) : start, pairs.map((_, index) => index));
+  if (enough && until === "each")
+    for (const index of pairs.keys()) deepen(index);
+  return enough;
+
+  /** Settle pairs between two poses. Returns whether the poses were enough. */
+  function walkBetween(start: IClearancePose, end: IClearancePose, asked: readonly number[]): boolean {
+    vary(start, end);
+    const stack: ISpan[] = [
+      {
+        from: start,
+        to: end,
+        pairs: asked.map((index) => {
+          const enough: number = travelOf(index, start, end);
+          const first: IClearanceEnd = read(index, start, enough);
+          return {
+            index,
+            first,
+            last: end === start ? first : read(index, end, enough),
+          };
+        }),
+      },
     ];
-    if (empty !== undefined && empty(span.from.at, span.to.at)) continue;
-    vary(span.from, span.to);
-    const loopState: "invalid" | "open" | "closed" = checkLoops(span);
-    if (loopState === "invalid") {
-      for (const { index } of span.pairs) {
-        const finding: IClearanceFinding = findings[index]!;
-        if (finding.done) continue;
-        finding.admitted = true;
-        finding.least = -Infinity;
-        finding.spans.push({
-          from: span.from.at,
-          to: span.to.at,
-          worst: null,
-        });
-        finding.done = true;
+    while (stack.length > 0) {
+      const span: ISpan = stack.pop()!;
+      const [one, other]: readonly [number, number] = [
+        span.from.at[0]!,
+        span.to.at[0]!,
+      ];
+      if (empty !== undefined && empty(span.from.at, span.to.at)) continue;
+      vary(span.from, span.to);
+      const loopState: "invalid" | "open" | "closed" = checkLoops(span);
+      if (loopState === "invalid") {
+        for (const open of span.pairs) {
+          const finding: IClearanceFinding = found[open.index]!;
+          if (finding.done) continue;
+          leave(finding, span, { ...open, worst: null });
+          finding.done = true;
+        }
+        continue;
       }
-      continue;
+      if (loopState === "open") continue;
+      const middle: number = one + (other - one) / 2;
+      /** No number lies between the two ends. */
+      const last: boolean = middle <= one || middle >= other;
+      const fine: boolean = last || other - one <= resolution;
+      const bends: { known: boolean } = { known: false };
+      const kept: IClearanceOpen[] = span.pairs.filter(
+        (open) => !settles(open, span, fine, last, bends),
+      );
+      if (kept.length === 0) continue;
+      if (placed >= most) {
+        stack.push({ ...span, pairs: kept });
+        break;
+      }
+      const between: IClearancePose = place(middle);
+      // What reaches beyond the travel of the whole span clears both halves.
+      const readings: readonly IClearanceEnd[] = kept.map(({ index }) =>
+        read(index, between, travelOf(index, span.from, span.to)),
+      );
+      stack.push(
+        {
+          from: between,
+          to: span.to,
+          pairs: kept.map(({ index, last: end }, i) => ({
+            index,
+            first: readings[i]!,
+            last: end,
+          })),
+        },
+        {
+          from: span.from,
+          to: between,
+          pairs: kept.map(({ index, first }, i) => ({
+            index,
+            first,
+            last: readings[i]!,
+          })),
+        },
+      );
     }
-    if (loopState === "open") continue;
-    const middle: number = one + (other - one) / 2;
-    /** No number lies between the two ends. */
-    const last: boolean = middle <= one || middle >= other;
-    const fine: boolean = last || other - one <= resolution;
-    const bends: { known: boolean } = { known: false };
-    const kept: IClearanceOpen[] = span.pairs.filter(
-      (open) => !settles(open, span, fine, last, bends),
-    );
-    if (kept.length === 0) continue;
-    if (placed >= most) {
-      stack.push({ ...span, pairs: kept });
-      break;
-    }
-    const between: IClearancePose = place(middle);
-    // What reaches beyond the travel of the whole span clears both halves.
-    const readings: readonly IClearanceEnd[] = kept.map(({ index }) =>
-      read(index, between, travelOf(index, span.from, span.to)),
-    );
-    stack.push(
-      {
-        from: between,
-        to: span.to,
-        pairs: kept.map(({ index, last: end }, i) => ({
-          index,
-          first: readings[i]!,
-          last: end,
-        })),
-      },
-      {
-        from: span.from,
-        to: between,
-        pairs: kept.map(({ index, first }, i) => ({
-          index,
-          first,
-          last: readings[i]!,
-        })),
-      },
-    );
+    for (const span of [...stack].reverse())
+      for (const open of span.pairs) {
+        const finding: IClearanceFinding = found[open.index]!;
+        if (finding.done) continue;
+        leave(finding, span, { ...open, worst: deeperBreach(open.first.breach, open.last.breach) });
+      }
+    return stack.length === 0;
   }
-  for (const span of [...stack].reverse())
-    for (const { index, first, last } of span.pairs) {
-      const finding: IClearanceFinding = findings[index]!;
-      if (finding.done) continue;
-      finding.admitted = true;
-      finding.least = -Infinity;
-      finding.spans.push({
-        from: span.from.at,
-        to: span.to.at,
-        worst: deeperBreach(first.breach, last.breach),
-      });
+
+  /** Nothing is known of how near a pair comes in a span but what was read at its ends. */
+  function leave(
+    finding: IClearanceFinding,
+    span: ISpan,
+    { first, last, worst }: IClearanceOpen & Pick<AutoMoviePhysicsClearanceProof.ISpan, "worst">,
+  ): void {
+    finding.admitted = true;
+    finding.least = -Infinity;
+    finding.spans.push({
+      from: span.from.at,
+      to: span.to.at,
+      least: -Infinity,
+      worst,
+      missed: { from: first.breach, to: last.breach },
+    });
+  }
+
+  /**
+   * Look for the deepest place of each breach of a pair. The walk over the whole has gone after
+   * the deepest of all, so any other one is walked again on its own. One for which the poses do
+   * not last keeps what the walk has read of it.
+   */
+  function deepen(index: number): void {
+    const { spans, unbound }: IClearanceFinding = findings[index]!;
+    if (unbound) return;
+    const breaches: readonly AutoMoviePhysicsClearanceProof.ISpan[] = joinUnproven(spans);
+    if (breaches.length < 2) return;
+    const { gap }: IClearancePair = pairs[index]!;
+    spans.length = 0;
+    for (const breach of breaches) {
+      const { least, worst } = breach;
+      if (worst === null || least >= worst.distance - slack || placed + 2 > most) {
+        spans.push(breach);
+        continue;
+      }
+      const alone: IClearanceFinding = { least: Infinity, admitted: false, done: false, unbound: false, deepest: worst.distance - gap, spans: [] };
+      found[index] = alone;
+      const settled: boolean = walkBetween(place(breach.from[0]!), place(breach.to[0]!), [index]);
+      found[index] = findings[index]!;
+      if (!settled || alone.spans.length === 0) spans.push(breach);
+      // Only what is deeper than the known place was looked for, so that place still counts.
+      else spans.push(...joinUnproven(alone.spans).map((span) =>
+        span.from[0]! <= worst.at[0]! && worst.at[0]! <= span.to[0]!
+          ? { ...span, worst: deeperBreach(worst, span.worst) }
+          : span));
     }
-  return stack.length === 0;
+  }
 
   /** Close a pair over a span when it is clear there, or when halving would tell no more. */
   function settles(
-    { index, first, last: second }: IClearanceOpen,
+    open: IClearanceOpen,
     span: ISpan,
     fine: boolean,
     last: boolean,
     bends: { known: boolean },
   ): boolean {
-    const finding: IClearanceFinding = findings[index]!;
+    const { index, first, last: second }: IClearanceOpen = open;
+    const finding: IClearanceFinding = found[index]!;
     if (finding.done) return true;
     const travel: number = travelOf(index, span.from, span.to);
     if (Number.isNaN(travel)) {
@@ -189,13 +241,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       Number.isNaN(first.far) ||
       Number.isNaN(second.far)
     ) {
-      finding.admitted = true;
-      finding.least = -Infinity;
-      finding.spans.push({
-        from: span.from.at,
-        to: span.to.at,
-        worst: null,
-      });
+      leave(finding, span, { ...open, worst: null });
       finding.done = true;
       return true;
     }
@@ -221,7 +267,9 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       finding.spans.push({
         from: span.from.at,
         to: span.to.at,
+        least: low + pairs[index]!.gap,
         worst: deeperBreach(first.breach, second.breach),
+        missed: { from: first.breach, to: second.breach },
       });
       if (until === "first" && breached) {
         // Nothing is known of what follows the first breach.
@@ -244,6 +292,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     bends: { known: boolean },
   ): number {
     const pair: IClearancePair = pairs[index]!;
+    const finding: IClearanceFinding = found[index]!;
     if (bend === undefined || pair.type !== "apart") return -Infinity;
     const [one, other]: readonly [Float64Array, Float64Array] = [
       span.from.places,
@@ -251,7 +300,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     ];
     const width: number = Math.max(boundPairWidth(pair, first.normal, one, other, scratch), boundPairWidth(pair, second.normal, other, one, scratch)) -
       pair.gap;
-    if (width < -slack) return -Infinity;
+    // Below what still settles something the rates need not be asked.
+    if (width < (until === "first" ? -slack : finding.deepest - slack)) return -Infinity;
     if (!bends.known) bend(span.from.at[0]!, span.to.at[0]!, rates);
     bends.known = true;
     const time: number = span.to.at[0]! - span.from.at[0]!;
@@ -300,7 +350,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       slack + gape,
       work,
     );
-    const finding: IClearanceFinding = findings[index]!;
+    const finding: IClearanceFinding = found[index]!;
     if (reading.breach !== null)
       finding.deepest = Math.min(finding.deepest, reading.far);
     return reading;

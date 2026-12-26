@@ -81,8 +81,14 @@ export namespace AutoMoviePhysicsClearanceProof {
     /** Width of each parameter below which the end of a breach is not refined. */
     readonly resolution: Float64Array;
 
-    /** Whether a pair stops at its first breach. Only with one parameter. */
-    readonly until: "first" | "whole";
+    /**
+     * How much is asked of the breaches of a pair. `first` and `each` only with one parameter.
+     *
+     * - `first`: the pair stops at its first breach.
+     * - `whole`: all of its breaches, and the deepest place of them all.
+     * - `each`: all of its breaches, and the deepest place of each.
+     */
+    readonly until: "first" | "whole" | "each";
 
     /**
      * Greatest number of poses that are placed.
@@ -218,8 +224,22 @@ export namespace AutoMoviePhysicsClearanceProof {
     /** The greatest corner of it. */
     readonly to: Float64Array;
 
-    /** The deepest breach that was read, or `null` when none was found. */
+    /** Proven least distance over this part, metres. Negative infinity if unknown. */
+    readonly least: number;
+
+    /**
+     * The deepest breach that was read, or `null` when none was found. As far as the poses last
+     * and the solids tell, the deepest one there is lies within the slack of it: over the whole
+     * domain for `whole`, and in every part of one parameter for `each`.
+     */
     readonly worst: IWorst | null;
+
+    /**
+     * The breach that the pose at the least and at the greatest corner itself is, or `null` when
+     * that pose keeps the gap. A breach goes on over a cut of the domain only where both sides
+     * of the cut are one. With several parameters the corners are not read, and both are `null`.
+     */
+    readonly missed: { readonly from: IWorst | null; readonly to: IWorst | null };
   }
 
   /** One pose that misses the gap. */
