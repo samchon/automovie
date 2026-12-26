@@ -7,6 +7,7 @@ import type {
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { roomOf } from "../rig-room/roomOf";
+import type { IFollowerOrder } from "./IFollowerOrder";
 import type { INumberedRig } from "./INumberedRig";
 import type { IRigPoseFault } from "./IRigPoseFault";
 import { settleRigValues } from "./settleRigValues";
@@ -22,8 +23,9 @@ export function inspectRigPose(
   rig: INumberedRig,
   pose: Pick<IAutoMovieRigPose, "values"> & Partial<Pick<IAutoMovieRigPose, "root">>,
   numberOf: (name: IAutoMovieRigCoordinate) => number,
+  orderOf?: (stated: ReadonlySet<number>) => IFollowerOrder,
 ): ISettledPose {
-  const values: Float64Array = settleRigValues(rig, pose, numberOf);
+  const values: Float64Array = settleRigValues(rig, pose, numberOf, orderOf);
   const last: Map<number, number> = new Map();
   const numbers: readonly number[] = pose.values.map(({ coordinate }, index): number => {
     const number: number = numberOf(coordinate);

@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { inverse, multiply } from "../rotation/quaternion";
+import type { IFollowerOrder } from "./IFollowerOrder";
 import type { INumberedRig } from "./INumberedRig";
 import type { IPosedRig } from "./IPosedRig";
 import type { IPreparedRigPoser } from "./IPreparedRigPoser";
@@ -18,6 +19,7 @@ import { inspectRigPose } from "./inspectRigPose";
 import { linkTurn } from "./linkTurn";
 import { numberRig } from "./numberRig";
 import { placeLinks } from "./placeLinks";
+import { prepareFollowerOrder } from "./prepareFollowerOrder";
 import { prepareRigFloor } from "./prepareRigFloor";
 import { prepareRigNumbers } from "./prepareRigNumbers";
 import { prepareRigTwist } from "./prepareRigTwist";
@@ -39,6 +41,7 @@ export function prepareRigPoser(
   // Keep the same joint table for numbering, readings and every placement.
   const rig: INumberedRig = numberRig({ ...declared });
   const numberOf: (name: IAutoMovieRigCoordinate) => number = prepareRigNumbers(rig.coordinates);
+  const orderOf: (stated: ReadonlySet<number>) => IFollowerOrder = prepareFollowerOrder(rig);
   const last: number = rig.links.length - 1;
 
   // Pre-index value readers once at prepare time for O(1) lookup.
@@ -90,7 +93,7 @@ export function prepareRigPoser(
     placeLinks(rig, values, frames, 0, last, null, held);
     return { values, frames };
   };
-  const rest: IPosedRig = lay(settleRigValues(rig, STILL, numberOf), root, null);
+  const rest: IPosedRig = lay(settleRigValues(rig, STILL, numberOf, orderOf), root, null);
   const twists: readonly IRigTwist[] = spread.flatMap((one) => {
     const read: IRigTwist | null = prepareRigTwist(rig, rest.frames, one, numberOf);
     return read ? [read] : [];
@@ -122,13 +125,13 @@ export function prepareRigPoser(
   return {
     rig, rest, numberOf,
     pose: (pose, held): IPosedRig => {
-      const values: Float64Array = settleRigValues(rig, pose, numberOf);
+      const values: Float64Array = settleRigValues(rig, pose, numberOf, orderOf);
       const stated: Set<number> | null = twists.length ? new Set() : null;
       if (stated) for (const entry of pose.values) stated.add(numberOf(entry.coordinate));
       return place(values, pose.root ?? root, stated, held ?? null);
     },
     inspect: (pose): IRigPoseInspection => {
-      const { values, faults, last } = inspectRigPose(rig, pose, numberOf);
+      const { values, faults, last } = inspectRigPose(rig, pose, numberOf, orderOf);
       const { position, rotation } = pose.root ?? root;
       const origin: IAutoMovieRigidTransform = { position: { ...position }, rotation: { ...rotation } };
       return {

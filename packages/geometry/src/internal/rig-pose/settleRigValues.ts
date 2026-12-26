@@ -7,18 +7,12 @@ import type {
 import { ballOf } from "../rig-room/ballOf";
 import { followerOf } from "../rig-room/followerOf";
 import { holdSwing } from "../rig-room/holdSwing";
-import { leadersOf } from "../rig-room/leadersOf";
 import { roomOf } from "../rig-room/roomOf";
+import type { IFollowerOrder } from "./IFollowerOrder";
 import type { INumberedRig } from "./INumberedRig";
 import { giveSumsBack } from "./giveSumsBack";
-import { listRigFollowers } from "./listRigFollowers";
-import { orderFollowers } from "./orderFollowers";
+import { prepareFollowerOrder } from "./prepareFollowerOrder";
 import { prepareRigNumbers } from "./prepareRigNumbers";
-
-interface IFollowerOrder {
-  readonly order: readonly number[];
-  readonly cyclic: boolean;
-}
 
 /**
  * Give every coordinate of a rig its value in a pose, within what the rig admits.
@@ -31,13 +25,15 @@ interface IFollowerOrder {
  * A name that the rig does not have is left out here. `checkRigPose` tells it, and all that was cut.
  *
  * @param numberOf The reader of the names of this rig. Whoever settles many poses hands it on.
+ * @param orderOf The order in which its couplings give their values, handed on alike.
  */
 export function settleRigValues(
   rig: INumberedRig,
   pose: Pick<IAutoMovieRigPose, "values">,
   numberOf: (name: IAutoMovieRigCoordinate) => number = prepareRigNumbers(rig.coordinates),
+  orderOf: (stated: ReadonlySet<number>) => IFollowerOrder = prepareFollowerOrder(rig),
 ): Float64Array {
-  const { links, coordinates, couplings } = rig;
+  const { coordinates, couplings } = rig;
   const values: Float64Array = Float64Array.from(coordinates, ({ rest }) => rest);
   const stated: Set<number> = new Set();
   for (const { coordinate, value } of pose.values) {
@@ -46,8 +42,7 @@ export function settleRigValues(
     values[number] = value;
     stated.add(number);
   }
-  const followers: readonly number[] = listRigFollowers(rig, stated);
-  const { order, cyclic } = orderCouplings();
+  const { followers, order, cyclic }: IFollowerOrder = orderOf(stated);
   // The range of one can depend on another one, whose own range depends on a third one.
   for (let pass: number = 0; pass <= stated.size; ++pass) {
     let changed: boolean = false;
@@ -75,31 +70,6 @@ export function settleRigValues(
       const bounds = { x: roomOf(rig, x, values), y: roomOf(rig, x + 1, values) };
       values.set(holdSwing(ballOf(rig, x), bounds, values[x]!, values[x + 1]!), x);
     });
-  }
-
-  /**
-   * The couplings that give a value, each behind those that give what it or the range of its
-   * follower reads. Those that read each other in a ring come last, as they are stated.
-   */
-  function orderCouplings(): IFollowerOrder {
-    const led: ReadonlySet<number> = new Set(followers.filter((one) => one >= 0));
-    const waits: readonly (ReadonlySet<number> | null)[] = couplings.map((coupling, index) => {
-      const follower: number = followers[index]!;
-      if (follower < 0) return null;
-      const { by, motion, link } = coordinates[follower]!;
-      const read: readonly number[] = [
-        ...leadersOf(coupling, follower),
-        ...(by ? [by.coordinate] : []),
-        ...(motion === "twist" ? [links[link]!.first, links[link]!.first + 1] : []),
-      ];
-      return new Set(read.filter((one) => led.has(one)));
-    });
-    const reached: Set<number> = new Set(orderFollowers(followers, waits));
-    const ordered: number = reached.size;
-    waits.forEach((open, index): void => {
-      if (open) reached.add(index);
-    });
-    return { order: [...reached], cyclic: reached.size !== ordered };
   }
 
   /**
