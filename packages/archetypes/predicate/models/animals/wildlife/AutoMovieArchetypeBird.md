@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Omitting `detail` keeps the original surfaces. `detail: "high"` selects rigid lofts. The bill tapers along its strut. The inner and outer wings have separate profiles in the shoulder and wrist frames.
+The default and low wings share the same folding envelope. With `detail: "high"` the bill tapers along its strut. The arched feather sections have flat faces in a common plane through the wrist.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Wing sections use the declared span, chord and bone lengths. The compiler interpolates the feathers and builds each mesh.
+The primary feathers share the arm's available reach after allowing for the shoulder's height above the belly. The compiler evaluates the bound measurements and lofts the sections. An arm that falls short of the design clearance keeps its stated chord. The draw reports the shortfall when full fold and downstroke travel are present.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/models/animals/wildlife/AutoMovieArchetypeBird.test.ts` compares wingtip span, shoulder and wrist travel in both modes. The shared checks cover poses, sites, mass properties, solids, closed outward meshes and deterministic compilation. See also `src/executable/cases/birdModel.test.ts`, `src/executable/cases/wildlifeCases.ts`.
+`src/internal/bird-geometry/declareBird.test.ts` measures the gap between moving surfaces and projects the drawn wings onto their plane normal at both ends of the span range. It also checks the solid and drawn body clearances. `src/models/animals/wildlife/AutoMovieArchetypeBird.test.ts` compares span, travel, mass, solids and closed outward meshes. See also `src/executable/cases/birdModel.test.ts`.
 
 - satisfied: true

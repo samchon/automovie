@@ -4,7 +4,43 @@ import { test } from "vitest";
 import { CHAIN_INPUTS } from "../../executable/cases/internal/CHAIN_INPUTS";
 import { AutoMovieArchetypeFish as Fish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
 import { assertArchetypeDetail } from "../test/archetypes/assertArchetypeDetail";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
+import { measureArchetypeJoin } from "../test/archetypes/measureArchetypeJoin";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";
+import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
+
+for (const detail of ["low", "high"] as const)
+  test(`the ${detail} fins stay attached when the gills turn away`, () => {
+    for (const [widthScale, spread] of [[0.8, 0.06], [1, 0.076], [1.2, 0.09]] as const) {
+      const sections = CHAIN_INPUTS.fish.sections.map(({ width, depth }) => ({
+        width: width * widthScale, depth,
+      }));
+      const { publication, reader } = prepareArchetype(Fish.create({
+        ...CHAIN_INPUTS.fish, sections, caudalSpread: spread, detail,
+      }, 13));
+      const measure = measureArchetypeJoin(publication);
+      const tail = archetypeExtent(reader, "y", ["caudal-fin"]);
+      assert.ok(Math.abs(tail.size - spread) < 1e-10);
+      assert.ok(tail.low >= -1e-10, `tail at ${tail.low}`);
+      for (const turn of [-45, 0, 45]) {
+        const state = { leftPectoral: [turn], rightPectoral: [-turn], segment1: [turn] };
+        const pose = requireArchetypeFixture(reader.read({ type: "pose", state }));
+        for (const [fin, parent] of [
+          ["left-pectoral-fin", "segment-0"], ["right-pectoral-fin", "segment-0"],
+          ["caudal-fin", "segment-5"], ["dorsal-fin", "segment-2"],
+        ] as const) {
+          const label = `${fin} at ${turn}, width scale ${widthScale}`;
+          const gap = requireArchetypeFixture(reader.read({
+            type: "gap", from: [fin], to: [parent], state,
+          }));
+          assert.ok(gap.metres < 1e-10, `${label}: solid gap ${gap.metres}`);
+          const join = measure(pose, fin, parent);
+          assert.ok(join.gap < 1e-10, `${label}: surface gap ${join.gap}`);
+          assert.ok(archetypeExtent(reader, "y", [fin], state).low >= -1e-10, label);
+        }
+      }
+    }
+  });
 
 for (const [peduncle, scale, seed] of [[0.21, 0.8, 3], [0.3, 1.2, 19]] as const)
   test(`the fish profiles meet on each hinge up to the peduncle at ${peduncle} m`, () => {
@@ -39,4 +75,54 @@ for (const [peduncle, scale, seed] of [[0.21, 0.8, 3], [0.3, 1.2, 19]] as const)
           assert.ok(Math.abs(2 * halfDepth - sections[i + j]!.depth) < 1e-10);
       }
     }
+  });
+
+for (const detail of ["low", "high"] as const)
+  test(`the ${detail} pectoral blades keep an exposed face on the inside of the bend`, () => {
+    const buried: string[] = [];
+    let checked = 0;
+    for (const scale of [0.8, 1, 1.2]) {
+      const sections = CHAIN_INPUTS.fish.sections.map(({ width, depth }) => ({
+        width: width * scale, depth,
+      }));
+      const { publication, reader } = prepareArchetype(Fish.create({
+        ...CHAIN_INPUTS.fish, sections, detail,
+      }, 13), { tables: ["pose", "mesh"] });
+      const measure = measureArchetypeJoin(publication);
+      // Raking the leading ray keeps the product of hinge length and
+      // blade width, regardless of the body width.
+      const { pectoralLength } = CHAIN_INPUTS.fish;
+      for (const part of ["left-pectoral-fin", "right-pectoral-fin"]) {
+        const { mesh } = requireArchetypeFixture(reader.read({ type: "mesh", part, state: {} }));
+        const { positions, indices } = mesh;
+        const forward = positions.filter((_, i) => i % 3 === 2);
+        assert.ok(Math.max(...forward) <= 1e-10, `${part} extends ahead of the snout`);
+        let twiceArea = 0;
+        for (let i = 0; i < (indices?.length ?? positions.length / 3); i += 3) {
+          const a = 3 * (indices?.[i] ?? i);
+          const b = 3 * (indices?.[i + 1] ?? i + 1);
+          const c = 3 * (indices?.[i + 2] ?? i + 2);
+          const x = (j: number) => positions[j]! - positions[a]!;
+          const z = (j: number) => positions[j + 2]! - positions[a + 2]!;
+          // Count only upward faces of the closed blade.
+          twiceArea += Math.max(0, z(b) * x(c) - x(b) * z(c));
+        }
+        assert.ok(Math.abs(twiceArea - pectoralLength * pectoralLength) < 1e-10, part);
+      }
+      for (const turn of [-45, 0, 45])
+        for (const beat of [-45, 0, 45]) {
+          const state = { segment1: [turn], leftPectoral: [beat], rightPectoral: [-beat] };
+          const pose = requireArchetypeFixture(reader.read({ type: "pose", state }));
+          for (const side of ["left", "right"]) {
+            const fin = `${side}-pectoral-fin`;
+            const { inside } = measure(pose, fin, "segment-1");
+            const head = measure(pose, fin, "segment-0");
+            if (!(inside < 1 && head.inside < 1))
+              buried.push(`${side} at turn ${turn}, beat ${beat}, scale ${scale}`);
+            ++checked;
+          }
+        }
+    }
+    assert.equal(checked, 54);
+    assert.deepEqual(buried, []);
   });

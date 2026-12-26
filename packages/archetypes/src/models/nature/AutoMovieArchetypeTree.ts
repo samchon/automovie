@@ -222,6 +222,8 @@ export namespace AutoMovieArchetypeTree {
 
   /** How a tree is drawn, `#rrggbb` for its colors. */
   export interface IForm {
+    /** Estimated ground radius between buttresses' cardinal axes, as a multiple of bole radius. */
+    readonly root?: { readonly spread: number };
     readonly wood: Readonly<IWood>;
     readonly leaf: Readonly<ILeaf>;
     readonly colors: Readonly<Record<Colored, string>>;

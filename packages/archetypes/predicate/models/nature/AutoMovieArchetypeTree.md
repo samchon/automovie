@@ -8,7 +8,7 @@ Omitting `detail` keeps the original surfaces. `detail: "high"` selects rigid lo
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The compiler evaluates the species biomass laws and the branch constraints on the physical model. The root profile reads only the trunk length and radius.
+The compiler evaluates the biomass laws and branch constraints. The authored root spread tapers through two equal intervals to a straight bole. The trunk radius and crown height set the height of that transition.
 
 - satisfied: true
 

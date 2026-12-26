@@ -9,11 +9,13 @@ export const TREE_FORMS: Readonly<
   Record<AutoMovieArchetypeTree.Kind, AutoMovieArchetypeTree.IForm>
 > = {
   whiteOak: {
+    root: { spread: 0.98 * Math.SQRT2 },
     wood: TREE_OAK_WOOD,
     leaf: TREE_OAK_LEAF,
     colors: { bark: "#6b4a2b", leaf: "#4f6b3a" },
   },
   douglasFir: {
+    root: { spread: 0.88 * Math.SQRT2 },
     wood: TREE_FIR_WOOD,
     leaf: TREE_FIR_LEAF,
     colors: { bark: "#6b4a2b", leaf: "#35503a" },

@@ -277,7 +277,18 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
     ],
     unknowns: limbs.flatMap(({ unknowns }) => unknowns),
     equations: limbs.flatMap(({ equations }) => equations),
-    joints: declareQuadrupedJoints(props),
+    // The nostrils have no joint of their own. Carry the pieces fixed to
+    // the skull beside any headgear the caller attached.
+    joints: declareQuadrupedJoints({
+      ...props,
+      carried: {
+        ...props.carried,
+        head: [
+          ...(props.carried?.head ?? []),
+          ...(body.head.nostrils === undefined ? [] : ["leftNostril", "rightNostril"]),
+        ],
+      },
+    }),
     contacts: declareQuadrupedContacts(body, props.muzzleRadius),
     ...(mass === undefined
       ? {}

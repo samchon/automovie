@@ -21,23 +21,28 @@ export function drawQuadrupedHead(
     : withers * Math.sqrt(nose.drop * nose.drop + nose.ahead * nose.ahead);
   const radius: Length = measureQuadruped(head.radius, withers);
   const half: Length = sum(scaled(0.5, length), radius);
-  const cheek = (at: number, breadth: number, depth: number): Sketch.ISection =>
-    Sketch.section(scaled(at, half), [
+  const cheek = (station: Length, breadth: number, depth: number): Sketch.ISection =>
+    Sketch.section(station, [
       { point: [scaled(breadth, radius), 0] },
       { point: [0, scaled(depth, radius)] },
       { point: [scaled(-breadth, radius), 0] },
       { point: [0, scaled(-depth, radius)] },
     ]);
+  // Place the rims at the poll and nose themselves. The jaw and lip run
+  // along the full depth of the head between them. Roll the end profiles
+  // over the nostrils beyond the nose, independently of the bar length.
+  const rim = scaled(0.5, length);
+  const cap = sum(rim, scaled(0.5, radius));
   const drawings: Drawing[] = [{
     part: "head",
     form: Sketch.loft([
       Sketch.section(scaled(-1, half), [{ point: [0, 0] }]),
-      cheek(-0.86, 0.78, 0.76),
-      cheek(-0.62, 1.06, 1.05),
-      cheek(-0.25, 1, 1.04),
-      cheek(0.38, 0.73, 0.96),
-      cheek(0.7, 0.81, 1),
-      cheek(0.92, 0.6, 0.62),
+      cheek(scaled(-1, cap), 0.9, 0.9),
+      cheek(scaled(-1, rim), 1.06, 1.06),
+      cheek(scaled(-0.5, rim), 1, 1.06),
+      cheek(scaled(0.4, rim), 0.82, 1.04),
+      cheek(rim, 1, 1.06),
+      cheek(cap, 0.95, 0.95),
       Sketch.section(half, [{ point: [0, 0] }]),
     ]),
   }];
