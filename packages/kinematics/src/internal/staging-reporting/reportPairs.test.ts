@@ -399,6 +399,52 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
     }
   });
 
+  test("named passages preserve signed separation across scale and common translations", (): void => {
+    const faults: string[] = [];
+    for (const [origin, h] of [[0, 1], [18_014_398_509_481_984, 1], [0, 8.682651365176084e-165]] as const) {
+      const rig = (id: string, radius: number): IAutoMovieRig => {
+        const base = makeBoxRig(id, 2);
+        return {
+          ...base,
+          links: base.links.map(({ id: link, mass }) => ({
+            id: link, mass,
+            solids: [{
+              id: `ball-${link}`, material: "steel", kind: "sphere", radius,
+              transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            }],
+          })),
+        };
+      };
+      const context = toContext(playStated({
+        end: 1,
+        bodies: [
+          { id: "a", rig: rig("one", h * 1.5), place: [origin, 0, 0] },
+          { id: "b", rig: rig("two", h), place: [origin + 4 * h, 0, 0] },
+        ],
+        statements: [{
+          type: "meeting", id: "pass",
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+          a: { bodies: ["a"] }, b: { bodies: ["b"] }, law: { type: "pass" },
+        }],
+      }), null);
+      const passage = findPassages(context, findMeetings(context));
+      const combined = collectPairFindings(context, false, []);
+      const reported = reportPairs(context, false, []);
+      assert.deepEqual(combined.passages, passage);
+      assert.deepEqual(combined.findings, []);
+      assert.equal(passage.length, 1);
+      assert.equal(passage[0]!.outcome.type, "met");
+      assert.equal(passage[0]!.worst, 0);
+      assert.deepEqual(passage[0]!.interval, { start: 0, end: 1 });
+      assert.deepEqual(reported.map(({ least }) => least), [{ value: passage[0]!.least, unit: "m" }]);
+      // Both rows tie. The common translation cancels and the gap is
+      // (4 - 1.5 - 1) h, which is exactly representable in every case.
+      if (passage[0]!.least !== 1.5 * h)
+        faults.push(`${origin}/${h}: ${passage[0]!.least}`);
+    }
+    assert.deepEqual(faults, []);
+  });
+
   test("passages retain the earliest tie, a carried overlap and an absent measurement", (): void => {
     const during = { type: "interval", from: { type: "instant", id: "start" }, to: null } as const;
     const pass: IAutoMovieStagingStatement = {
