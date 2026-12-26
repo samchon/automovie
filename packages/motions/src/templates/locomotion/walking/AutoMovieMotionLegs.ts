@@ -75,17 +75,24 @@ export namespace AutoMovieMotionLegs {
       const [first, ...others] = stands.map(({ foot, phase, leaves }): AutoMovieMotionPassage.ISteps.IEnd => ({
         id: foot, phase, hangs: leaves === 0, limb: null,
         contacts: [{
-          a: legsHelpers.foothold({ body, foot, stood: start, goes: { x: sized.times(x, phase + 1 - duty / 2), z: sized.times(z, phase + 1 - duty / 2) } }), b: onPart(body, foot), hold: STANDS,
+          a: legsHelpers.foothold({ body, foot, stood: start, trunk, goes: { x: sized.times(x, phase + 1 - duty / 2), z: sized.times(z, phase + 1 - duty / 2) } }), b: onPart(body, foot), hold: STANDS,
           from: 1 - duty, to: 1, begin: { over: 0, clear: lift }, end: { over: 0, clear: lift },
         }],
       }));
+      const cruise: readonly IAutoMovieStagingCoursePoints.IPoint[] = Array.from(
+        { length: Math.max(0, Math.floor((far - 0.125) / 0.25)) },
+        (_, index) => {
+          const share: number = (index + 1) * 0.25;
+          return point(share, sinks, passesOn(share));
+        },
+      );
       return {
         moments: [after("end", at("way/steps/end"), 0)],
         way: [
           {
             type: "path" as const, id: "goes", during: during(start, at("end")), pace: { type: "keyed" as const }, tolerance: { ...(near === undefined ? {} : { distance: near }), angle: 4 },
             course: {
-              type: "points" as const, frame: trunk, in: held(trunk, start), points: [point(0, 0, start), point(0.25, sinks, passesOn(0.25)), point(far, sinks, at("end"))],
+              type: "points" as const, frame: trunk, in: held(trunk, start), points: [point(0, 0, start), ...cruise, point(far, sinks, at("end"))],
               attitude: { type: "keyed" as const, keys: [{ at: start, rotation: LEVEL }] },
             },
           },

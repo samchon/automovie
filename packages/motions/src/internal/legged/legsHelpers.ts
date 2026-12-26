@@ -24,13 +24,20 @@ export namespace legsHelpers {
     body,
     foot,
     stood,
+    trunk,
     goes = {},
   }: {
     readonly body: string;
     readonly foot: string;
     readonly stood: IAutoMovieInstantReference;
+    readonly trunk?: IAutoMovieFrameReference;
     readonly goes?: sized.IShift;
   }): IAutoMovieFrameReference {
-    return shifted(facing(held(onPart(body, foot), stood)), goes);
+    const atStart: IAutoMovieFrameReference = facing(held(onPart(body, foot), stood));
+    if (trunk === undefined || (goes.x === undefined && goes.y === undefined && goes.z === undefined)) {
+      return shifted(atStart, goes);
+    }
+    const base: IAutoMovieFrameReference = held(trunk, stood);
+    return { type: "carried", frame: atStart, from: base, to: shifted(base, goes) };
   }
 }

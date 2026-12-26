@@ -21,7 +21,6 @@ describe("Legged gaits through the SDK", (): void => {
     const stride: number = 0.16;
     const period: number = 2;
     const played = playActs({
-      seconds: 9,
       bodies: [ground, placeWalker({ id: "walker", legs: 4, height, speed: stride / period })],
       statements: [AutoMovieMotionLegs.go({
         id: "walks", from: STAGE_START, body: "walker", trunk: onPart("walker"),
@@ -35,9 +34,11 @@ describe("Legged gaits through the SDK", (): void => {
     assertNear(played.frame("walker", null, 2.75 * period).position.z, stride * 2.75, "trunk advances by stride * passes", 0.02);
     // Foot0 swings in [0..1-duty] of pass 1; midpoint clears ground by lift.
     const swingMid: number = period * (1 + (1 - duty) / 2);
-    assert.ok(played.frame("walker", "foot0", swingMid).position.y > 0.008, `foot0 lifts during swing at ${swingMid}`);
+    const foot0Y: number = played.frame("walker", "foot0", swingMid).position.y;
+    const foot2Y: number = played.frame("walker", "foot2", swingMid + 0.5 * period).position.y;
+    assert.ok(foot0Y > 0.008, `foot0 lifts during swing at ${swingMid} (y=${foot0Y}, foot2Y=${foot2Y})`);
     // Foot2 (phase 0.5) swings half a pass later than foot0.
-    assert.ok(played.frame("walker", "foot2", swingMid + 0.5 * period).position.y > 0.008, "foot2 swings in phase order");
+    assert.ok(foot2Y > 0.008, `foot2 swings in phase order (y=${foot2Y})`);
     // Continuity across pass boundary.
     const l = played.frame("walker", null, period, "left").position;
     const r = played.frame("walker", null, period).position;
