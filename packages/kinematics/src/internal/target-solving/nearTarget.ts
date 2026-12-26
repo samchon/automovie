@@ -12,7 +12,7 @@ import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import type { IStated } from "../joint-keeping/IStated";
 import { restNear } from "../joint-keeping/restNear";
 import type { ITimed } from "../leg-solving/ITimed";
-import { findPieces } from "../piece-joining/findPieces";
+import { findPieces } from "../pose-joining/findPieces";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import type { ITarget } from "./ITarget";
 import { wishedValue } from "./wishedValue";

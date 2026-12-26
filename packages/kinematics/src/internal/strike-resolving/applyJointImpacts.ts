@@ -15,7 +15,7 @@ import { statedBy } from "../joint-keeping/statedBy";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
-import { findPieces } from "../piece-joining/findPieces";
+import { findPieces } from "../pose-joining/findPieces";
 import { basesAt } from "../root-carrying/basesAt";
 import { countsOnSide } from "../schedule-setting/countsOnSide";
 import { statementInterval } from "../schedule-setting/statementInterval";

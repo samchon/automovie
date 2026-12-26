@@ -10,7 +10,7 @@ import {
   AutoMoviePhysicsImpact,
 } from "@automovie/physics";
 
-import { findPieces } from "../piece-joining/findPieces";
+import { findPieces } from "../pose-joining/findPieces";
 
 /**
  * Weigh each link of a body at a second, in the order of its resolved links.

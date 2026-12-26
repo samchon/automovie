@@ -10,7 +10,7 @@ import type {
 import { readFrameCurves } from "../curve-writing/readFrameCurves";
 import { holderLink } from "../frame-owners/holderLink";
 import type { IPasses } from "../leg-solving/IPasses";
-import { findPieces } from "../piece-joining/findPieces";
+import { findPieces } from "../pose-joining/findPieces";
 import type { IMoving } from "./IMoving";
 import { WORLD } from "./WORLD";
 import { carryMotion } from "./carryMotion";

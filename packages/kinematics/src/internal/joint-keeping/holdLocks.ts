@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ITimed } from "../leg-solving/ITimed";
-import { findPieces } from "../piece-joining/findPieces";
+import { findPieces } from "../pose-joining/findPieces";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { ILocked } from "./ILocked";
 import { tiedToLocked } from "./tiedToLocked";

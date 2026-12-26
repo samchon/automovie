@@ -13,7 +13,7 @@ import { readPose } from "../frame-moving/readPose";
 import { turnSite } from "../frame-moving/turnSite";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { followDelays } from "../frame-owners/followDelays";
-import { findPieces } from "../piece-joining/findPieces";
+import { findPieces } from "../pose-joining/findPieces";
 import { waysAt } from "../way-playing/waysAt";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";

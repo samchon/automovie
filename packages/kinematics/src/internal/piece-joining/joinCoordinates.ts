@@ -7,7 +7,7 @@ import type {
 import { standCurve } from "../curve-writing/standCurve";
 import type { ITimed } from "../leg-solving/ITimed";
 import { looseCoordinates } from "../loose-running/looseCoordinates";
-import { findPieces } from "./findPieces";
+import { findPieces } from "../pose-joining/findPieces";
 
 /**
  * The joints of a body over a time in which its holder may change.
