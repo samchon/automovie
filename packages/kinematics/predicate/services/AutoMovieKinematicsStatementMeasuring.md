@@ -36,9 +36,9 @@ The result is decided by one resolved statement, its tolerance and a pose or mov
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-It samples by an output frame rate: the call path reads FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) where the clause wants spacing derived from the motion and its tolerance.
+`internal/stated-ties/tieCuts.ts` sums each coordinate condition's piecewise cubics. It cuts at their knots, derivative roots and crossings of each finite condition bound. `cubicLevels.ts` brackets a crossing between successive extrema and interpolates the bisected bracket. `followTie.ts` prepares the prior state at each cut and looks up the state strictly before the requested second.
 
-Repair for the rate: derive the spacing from the curves and the declared tolerance.
+Directional turns and one-way catches still include picture samples. A continuous bound on all such changes remains unverified.
 
 - satisfied: false
 
@@ -46,12 +46,12 @@ Repair for the rate: derive the spacing from the curves and the declared toleran
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) is read by `followTie` (packages/kinematics/src/internal/stated-ties/followTie.ts). Repair: derive keys and checks from the motion and its tolerance.
+The prepared history is local to the movement. A one-shot request stops before evaluating later poses. The same coordinate cuts partition `tieFaults.ts`. Directional and one-way paths need separate work counts.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/internal/stated-ties/statedTies.test.ts` (4 cases). Since CI commit d7d2963f66, 3 files of the call path, such as `packages/kinematics/src/internal/motion-measuring/walkPredicate.ts` changed (compared to 89e1166bbc), and no finished CI run has reported on this source, so the promise is unverified. Repair: run unit (engine) on the head and judge again.
+The public short-engagement case in `internal/stated-ties/statedTies.test.ts` combines a 0.1 m hinge about X with a 3 m arm about Z and a second link. It covers a linear engagement and a quadratic release and return within one picture, a fixed root with a standing pose, and a missing start. Existing tests also exercise whole turns and reverse-order queries. Full engine CI remains pending.
 
 - satisfied: false

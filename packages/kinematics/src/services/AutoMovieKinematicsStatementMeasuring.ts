@@ -313,7 +313,8 @@ export namespace AutoMovieKinematicsStatementMeasuring {
   /**
    * Follow a stated tie through a movement, for a pose of one second.
    *
-   * The movement is read once for each picture from the begin of the tie to that second.
+   * A coordinate condition is followed through its cubic crossings and reversals.
+   * Directions and one-way catches are also sampled at picture times.
    * What the tie remembers there comes from the time before, so the pose of the second
    * itself is never bound by what it is.
    *

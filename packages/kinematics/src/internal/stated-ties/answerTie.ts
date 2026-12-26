@@ -9,7 +9,7 @@ export function answerTie(
   { statement, second, side, ...movement }: AutoMovieKinematicsStatementMeasuring.ITieProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsStatementMeasuring.ITied | null> {
   const tied: AutoMovieKinematicsStatementMeasuring.ITied | string | null =
-    followTie(movement, statement)?.(second, side) ?? null;
+    followTie(movement, statement, undefined, second)?.(second, side) ?? null;
   return typeof tied === "string"
     ? {
         success: false,
