@@ -42,11 +42,13 @@ function projectBust(ribs: Float64Array, mound: IHumanMound | undefined): Float6
 }
 
 /**
- * Interpolate cross-section aspect ratios for unconstrained intermediate stations lying strictly
- * between two named anthropometric section stations (e.g. high-hip between hip and waist,
- * underbust between waist and chest) so width-to-depth proportion flows smoothly without flaring.
+ * Carry the proportion and the squareness of the sections straight over the stations between
+ * two named ones, as the high hip between hip and waist or the ribs between waist and chest.
+ * The person's own measures set both at the named sections. A station that kept those of the
+ * form would put its girth into the breadth where its neighbours have it in the corners, and
+ * the side would swell and fall between them.
  */
-function interpolateIntermediateRatios(stations: IHumanLimbForm.IStation[]): void {
+function interpolateIntermediateSections(stations: IHumanLimbForm.IStation[]): void {
   const anchors: number[] = [];
   for (let i: number = 0; i < stations.length; ++i)
     if (stations[i]!.section !== undefined) anchors.push(i);
@@ -61,7 +63,7 @@ function interpolateIntermediateRatios(stations: IHumanLimbForm.IStation[]): voi
       const station: IHumanLimbForm.IStation = stations[j]!;
       if (station.section !== undefined) continue;
       const t: number = (station.place - from.place) / span;
-      stations[j] = { ...station, ratio: (1 - t) * from.ratio + t * to.ratio };
+      stations[j] = { ...station, ratio: (1 - t) * from.ratio + t * to.ratio, square: (1 - t) * from.square + t * to.square };
     }
   }
 }
@@ -92,7 +94,7 @@ export function fitHumanLimb(
 ): IHumanLimbSkin {
   const ribs: number = chest && form.breast ? form.stations.findIndex(({ section }) => section === "chest") : -1;
   const initialStations: IHumanLimbForm.IStation[] = [...form.stations];
-  interpolateIntermediateRatios(initialStations);
+  interpolateIntermediateSections(initialStations);
   let state: IState = {
     radii: girths.map((girth) => girth / (2 * Math.PI)), stations: initialStations, height: 0, before: null,
     held: girths.map((_, i) => i !== ribs && sections[i]?.every((span) => span !== undefined) !== true),
@@ -108,9 +110,12 @@ export function fitHumanLimb(
     const bare: IHumanLimbSkin = shapeHumanLimb({ ...form, stations, reach: open }, radii, swellings);
     const misses: IMiss[] = [];
     const next = { radii: [...radii], stations: [...stations], height, held: [...held], before: state.before };
-    form.stations.forEach(({ place, girth, section, calipers, level, median }, i) => {
-      // The breadth and the depth over the breasts size this one below.
-      if (i === ribs && !held[i]) return;
+    form.stations.forEach(({ place, girth, section, calipers, level, median, outside }, i) => {
+      if (outside !== undefined) {
+        const drawn: number = bare.radius(place, 180) - bare.middle(place)[0];
+        misses.push(weigh("the outer side", place, outside, drawn, CALLIPER));
+        next.stations[i] = { ...next.stations[i]!, side: stations[i]!.side - (outside - drawn) / radii[i]! };
+      }
       if (median) {
         const [, middle]: readonly [number, number] = bare.middle(place);
         const own: IHumanLimbForm.IStation = stations[i]!;
@@ -121,13 +126,15 @@ export function fitHumanLimb(
           return (asked - drawn) / radii[i]!;
         };
         next.stations[i] = {
-          ...own,
+          ...next.stations[i]!,
           ...(median.front !== undefined && { front: own.front + off("the median in front",median.front, middle + bare.radius(place, 90)) }),
           ...(typeof median.behind === "number" && { behind: behind - off("the median behind",median.behind, middle - bare.radius(place, 270)) }),
         };
         // Between two sides that the median sets, a tape has nothing left to size.
         if (median.front !== undefined && median.behind !== undefined) return;
       }
+      // The breadth and the depth over the breasts size this one below.
+      if (i === ribs && !held[i]) return;
       const own: readonly (number | undefined)[] | undefined = sections[i];
       const sampled: Float64Array | ((direction: number) => number) = own
         ? sampleSection(bare, place)
@@ -199,10 +206,10 @@ export function fitHumanLimb(
       uneven = Math.abs(proportion(drawn) - 1) / EVEN;
       // The section is sized under the breast that the next round has. Under the present one the two would chase each other.
       const [breadth, depth]: [number, number] = spans(projectBust(ribSection!, moundAt(bare, next.height)));
-      next.stations[ribs] = { ...stations[ribs]!, ratio: stations[ribs]!.ratio * proportion([breadth, depth]) };
+      next.stations[ribs] = { ...next.stations[ribs]!, ratio: stations[ribs]!.ratio * proportion([breadth, depth]) };
       if (!held[ribs]) next.radii[ribs] = radii[ribs]! + (chest[0] + chest[1] - breadth - depth) / 4;
     }
-    interpolateIntermediateRatios(next.stations);
+    interpolateIntermediateSections(next.stations);
     const worst: number = Math.max(uneven, ...misses.map(({ off, yields }) => (yields ? 0 : off)));
     if (!best || worst < best.worst) best = { state, misses, worst };
     if (worst <= 0.1) break;
