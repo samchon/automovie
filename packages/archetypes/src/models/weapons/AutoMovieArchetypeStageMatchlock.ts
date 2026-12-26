@@ -12,6 +12,7 @@ import { STAGE_MATCHLOCK_PROFILE } from "../../internal/stage-prop-geometry/STAG
 import type { StagePeriodGunConstructionContact }from "../../internal/stage-prop-geometry/StagePeriodGunConstructionContact";
 import type { StagePeriodGunConstructionDimension } from "../../internal/stage-prop-geometry/StagePeriodGunConstructionDimension";
 import { createStageMatchlockArchetype } from "../../internal/stage-prop-geometry/createStageMatchlockArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a gun whose serpentine lowers a glowing match. */
 export namespace AutoMovieArchetypeStageMatchlock {
@@ -108,7 +109,7 @@ export namespace AutoMovieArchetypeStageMatchlock {
   export const LOCK: Readonly<ILock> = MATCHLOCK_SIZES;
 
   /** The gun's sizes, its build and its lock, each of them optional. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

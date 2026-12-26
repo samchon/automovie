@@ -1,7 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
+import { dressModel } from "../detail-forms/dressModel";
 import { MATCHLOCK_SIZES } from "../firearm-geometry/MATCHLOCK_SIZES";
+import { PERIOD_GUN_DRESS } from "../firearm-geometry/PERIOD_GUN_DRESS";
 import { declareMatchlock } from "../firearm-geometry/declareMatchlock";
 import { declarePeriodGun } from "../firearm-geometry/declarePeriodGun";
 import { STAGE_MATCHLOCK_COLORS } from "./STAGE_MATCHLOCK_COLORS";
@@ -17,7 +19,7 @@ export function createStageMatchlockArchetype(
   const sizes = params.sizes ?? STAGE_MATCHLOCK_PROFILE.sizes;
   const build = { ...STAGE_MATCHLOCK_PROFILE.build, ...params.build };
   const colors = { ...STAGE_MATCHLOCK_COLORS, ...params.colors };
-  return declarePeriodGun(
+  return dressModel(declarePeriodGun(
     STAGE_MATCHLOCK_PROFILE.name,
     sizes,
     build,
@@ -30,5 +32,5 @@ export function createStageMatchlockArchetype(
     ),
     params.location,
     params.id ?? "stageMatchlock",
-  );
+  ), params.detail, PERIOD_GUN_DRESS);
 }
