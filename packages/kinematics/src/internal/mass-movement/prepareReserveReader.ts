@@ -17,11 +17,13 @@ import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKi
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IMovementPart } from "../least-work/IMovementPart";
 import type { IBearingReader } from "./IBearingReader";
+import type { IMassLoad } from "./IMassLoad";
 import type { IMassPart } from "./IMassPart";
 import type { IMassReading } from "./IMassReading";
 import type { IReserveReader } from "./IReserveReader";
 import { MASS_READING } from "./MASS_READING";
 import { bearWeight } from "./bearWeight";
+import { limitsOfLoad } from "./limitsOfLoad";
 import { listMassParts } from "./listMassParts";
 import { listMovementParts } from "./listMovementParts";
 import { placeContactAt } from "./placeContactAt";
@@ -71,10 +73,11 @@ export function prepareReserveReader(
     schedule.phases[phase]!.interval,
   );
   const supportSolver = prepareBoundedSupportSolver();
+  const still: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(({ at }) => at);
   const resting: IBearingReader | null = contacts.every(
     ({ moves, load, slides, passes }) => !moves && !load && !slides?.length && !passes,
   )
-    ? prepareBearingReader(contacts.map(({ at }) => at), gravity, tolerance, supportSolver)
+    ? prepareBearingReader(still, gravity, tolerance, supportSolver)
     : null;
   let lastPlaced: {
     readonly contacts: readonly AutoMovieKinematicsMassSupport.IContact[];
@@ -111,11 +114,11 @@ export function prepareReserveReader(
     );
     return { second, masses, found };
   };
-  const read = (
+  /** What is asked at a second and who bears it, or `null` where nothing has to be borne. */
+  const askAt = (
     second: number,
     side: AutoMovieCompilerSide,
-    exact: boolean = true,
-  ): IAutoMovieStagingResult<number> => {
+  ): IAutoMovieStagingResult<IAsked | null> => {
     const holds = ({ start, end }: IAutoMovieMotionInterval): boolean =>
       side === "right"
         ? start <= second && second < end
@@ -171,7 +174,7 @@ export function prepareReserveReader(
     );
     const isMoved: boolean = moved && !part.still;
     // Whoever moves something without weight leaves nothing for its contacts to bear.
-    if (isMoved && V.length(gravity) === 0) return { success: true, value: Infinity };
+    if (isMoved && V.length(gravity) === 0) return { success: true, value: null };
     let { force, moment }: Pick<typeof own, "force" | "moment"> = isMoved
       ? {
           force: V.scale(gravity, -masses.reduce((sum, { mass }) => sum + mass, 0)),
@@ -193,18 +196,21 @@ export function prepareReserveReader(
       if (twist) moment = V.subtract(moment, vectorOf(twist));
     }
     let bearing: IBearingReader;
+    let bearers: readonly AutoMovieKinematicsMassSupport.IContact[];
     if (isMoved) {
       const borne: readonly AutoMovieKinematicsMassSupport.IContact[] = bearWeight(
         contacts.map((contact) => placeContactAt(contact, part, second, from)),
         V.scale(gravity, -1 / V.length(gravity)),
       );
       // Whoever moves it bears it too where nothing lies under it.
-      if (borne.length === 0) return { success: true, value: Infinity };
+      if (borne.length === 0) return { success: true, value: null };
       if (lastPlaced === null || !sameSupportContacts(lastPlaced.contacts, borne))
         lastPlaced = { contacts: borne, reader: prepareBearingReader(borne, gravity, tolerance, supportSolver) };
       bearing = lastPlaced.reader;
+      bearers = borne;
     } else if (resting !== null) {
       bearing = resting;
+      bearers = still;
     } else {
       const placed: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
         (contact) => placeContactAt(contact, part, second, from),
@@ -215,10 +221,39 @@ export function prepareReserveReader(
         bearing = prepareBearingReader(placed, gravity, tolerance, supportSolver);
         lastPlaced = { contacts: placed, reader: bearing };
       }
+      bearers = placed;
     }
-    return bearing.read({ force, moment }, centre, exact);
+    return { success: true, value: { load: { force, moment }, centre, bearing, bearers } };
   };
-  return { success: true, value: { parts, read } };
+  return {
+    success: true,
+    value: {
+      parts,
+      read: (second, side, exact = true) => {
+        const asked: IAutoMovieStagingResult<IAsked | null> = askAt(second, side);
+        if (!asked.success) return asked;
+        return asked.value === null
+          ? { success: true, value: Infinity }
+          : asked.value.bearing.read(asked.value.load, asked.value.centre, exact);
+      },
+      limits: (second, side, named) => {
+        const asked: IAutoMovieStagingResult<IAsked | null> = askAt(second, side);
+        return asked.success && asked.value !== null
+          ? limitsOfLoad(asked.value.load, asked.value.centre, asked.value.bearers, named)
+          : [];
+      },
+    },
+  };
+}
+
+/** A load at a second with the contacts that have to give it. */
+interface IAsked {
+  readonly load: IMassLoad;
+
+  /** The place about which the moment is told. */
+  readonly centre: Vector;
+  readonly bearing: IBearingReader;
+  readonly bearers: readonly AutoMovieKinematicsMassSupport.IContact[];
 }
 
 /** What is asked, within one phase. */

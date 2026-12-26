@@ -24,4 +24,7 @@ export interface IAutoMovieResolvedViolation {
 
   /** What is missing there. */
   readonly remains: IAutoMovieQuantity;
+
+  /** Statements and limits that are known to hold it back there. Absent, none is known. */
+  readonly against?: readonly IAutoMovieStagingOpponent[];
 }
