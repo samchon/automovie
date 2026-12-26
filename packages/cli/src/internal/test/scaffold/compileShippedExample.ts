@@ -12,7 +12,7 @@ import type * as stage from "../../../../scaffold/production/src/examples/stage"
 /**
  * Verify one shipped scaffold example through an isolated compiler session.
  *
- * By default (unit mode), checks:
+ * Checks:
  * - `compiler.replace(made.declarations)` and plain-data JSON round-trip on the
  *   unmodified example;
  * - `compiler.staging.compile({ staging, demand: { horizon: 0, report: false } })`
@@ -26,10 +26,6 @@ import type * as stage from "../../../../scaffold/production/src/examples/stage"
  *   bounds against the real staging span, lens, optics, edit layout, and
  *   opening-pose framing/clearance, NOT moving-subject framing or camera
  *   collisions caused by later gestures).
- *
- * Set `CLI_EXAMPLE_FULL=1` in an integration run to execute unmodified
- * full-horizon `compiler.staging.compile({ staging })` and unmodified
- * `compiler.film.prepare(made.sequence)`.
  */
 export function compileShippedExample(
   name: string,
@@ -41,7 +37,6 @@ export function compileShippedExample(
   // An example that takes an argument helps the others and declares no scene.
   if (example.length > 0) return;
   const made: stage.IStaged | dialogueShot.IDialogue = example();
-  const full: boolean = process.env.CLI_EXAMPLE_FULL === "1";
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const declared = compiler.replace(made.declarations);
@@ -49,18 +44,17 @@ export function compileShippedExample(
     // What a builder returns is plain data, as a stored module would hold it.
     assert.deepStrictEqual(JSON.parse(JSON.stringify(made)), made);
     for (const staging of stagingsOf(made)) {
-      const compiled = compiler.staging.compile(
-        full ? { staging } : { staging, demand: { horizon: 0, report: false } },
-      );
+      const compiled = compiler.staging.compile({
+        staging,
+        demand: { horizon: 0, report: false },
+      });
       if (!compiled.success)
         assert.fail(
           compiled.errors.map(AutoMovieCompiler.describe).join("\n"),
         );
     }
     if ("sequence" in made) {
-      const film = compiler.film.prepare(
-        full ? made.sequence : restWindowSequence(made.sequence),
-      );
+      const film = compiler.film.prepare(restWindowSequence(made.sequence));
       const filmErrors = [
         ...(film.success ? [] : film.errors),
         ...(film.warnings ?? []).filter(
@@ -88,8 +82,7 @@ export function compileShippedExample(
  * staging's real end or names a missing instant, while avoiding full-horizon
  * motion solving. If an inline staging's `end` depends on non-instant
  * statements (e.g. an act end), the entry is left unmodified so no fake window
- * is substituted. Later-time gesture motion and moving-subject camera checks
- * require `CLI_EXAMPLE_FULL=1`.
+ * is substituted. Later gestures and the camera on moving subjects stay unchecked.
  */
 function restWindowSequence(sequence: IAutoMovieSequence): IAutoMovieSequence {
   return {

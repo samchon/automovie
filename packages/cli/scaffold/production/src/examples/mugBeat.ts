@@ -100,7 +100,7 @@ export function mugBeat(): IStaged {
         id: "walks",
         person: "ana",
         from: moment("start", 0.2),
-        places: ahead({ x: 0, z: -1.6, facing: 0 }, 0, 4),
+        places: ahead(1.6, 4),
         seconds: 0.75,
         first: "left",
         arms: { swings: 0.16 },
