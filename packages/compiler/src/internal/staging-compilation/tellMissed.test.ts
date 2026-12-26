@@ -83,6 +83,12 @@ describe("What the played motion does not reach", (): void => {
     assert.deepEqual([falls!.kind, falls!.value], ["missed", null]);
     assert.match(falls!.reason, /`support` of box, 0 m, is missed, and no amount would do\..* from 2 s to 3 s/);
   });
+
+  test("rounds that stopped before a meeting settled are told as undecided at its first body", (): void => {
+    const found = tell({ rounds: [{ work: "meeting", bodies: ["second", "first"], interval: { start: 0.25, end: 0.5 }, rounds: 4, remains: { value: 0.03, unit: "m" } }] });
+    assert.deepEqual(found.map(({ severity, kind, segments, value }) => [severity, kind, segments, value]), [["warning", "undecided", ["bodies", 1], 4]]);
+    assert.match(found[0]!.reason, /second, first stopped after 4 rounds from 0\.25 s to 0\.5 s with 0\.03 m remaining/);
+  });
 });
 
 function nearest(
@@ -102,7 +108,7 @@ function met(): IAutoMovieStagingAnswer {
 
 /** What a report with these answers and nothing else has told of it. */
 function tell(
-  given: Partial<Pick<IAutoMovieStagingReport, "limits" | "pairs">> & {
+  given: Partial<Pick<IAutoMovieStagingReport, "limits" | "pairs" | "rounds">> & {
     readonly statements?: Readonly<Record<number, readonly IAutoMovieStagingAnswer[]>>;
   },
   staging: IAutoMovieResolvedStaging = resolved,
@@ -110,7 +116,8 @@ function tell(
   return tellMissed({
     staging,
     report: {
-      type: "staging-report", staging: staging.staging.id, motion: "", asked: [], corrections: null, comfort: null, rounds: [],
+      type: "staging-report", staging: staging.staging.id, motion: "", asked: [], corrections: null, comfort: null,
+      rounds: given.rounds ?? [],
       limits: given.limits ?? [],
       pairs: given.pairs ?? [],
       statements: staging.statements.map(({ address, location }, number) => ({
