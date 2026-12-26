@@ -87,6 +87,7 @@ export function splitRegionEdges(
 
 /** Whether a point on the line of an edge lies on the edge. */
 function within({ from, to }: IRegionEdge, point: IRegionPoint): boolean {
+  if (point === from || point === to) return true;
   return (["x", "y"] as const).every(
     (axis: "x" | "y"): boolean =>
       compareRegionPlaces(from, point, axis) *

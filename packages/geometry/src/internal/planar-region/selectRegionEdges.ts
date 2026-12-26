@@ -44,6 +44,8 @@ export function selectRegionEdges(
       compareRegionPlaces(point, middle, across) > 0;
     const near: number[] = new Array<number>(regions).fill(0);
     for (const edge of edges) {
+      // The ray starts on the edges of the group, which count below.
+      if (group.includes(edge)) continue;
       const above: boolean = isAbove(edge.from);
       if (above === isAbove(edge.to)) continue;
       // An edge that rises across the ray has the start of the ray on its left.
