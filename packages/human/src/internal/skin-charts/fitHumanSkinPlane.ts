@@ -44,6 +44,6 @@ export function fitHumanSkinPlane(
     normal[1] * toward[1]! +
     normal[2] * toward[2]!;
   const length: number = (facing < 0 ? -1 : 1) *
-    Math.hypot(normal[0], normal[1], normal[2]);
+    Math.sqrt(normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]);
   return [normal[0] / length, normal[1] / length, normal[2] / length];
 }

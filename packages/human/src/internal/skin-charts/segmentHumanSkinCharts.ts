@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanSkinCharts } from "./IHumanSkinCharts";
 import type { IHumanSkinFacets } from "./IHumanSkinFacets";
 import { crossesHumanSkinBoundary } from "./crossesHumanSkinBoundary";
@@ -64,30 +66,28 @@ export function segmentHumanSkinCharts(
     .sort((a: number, b: number): number => area[b]! - area[a]! || a - b);
   let nextSeed: number = 0;
 
+  /** Least cosine between an axis and the triangles of some facets, or one that is less already. */
+  function facing(some: readonly number[], axis: readonly number[], least: number): number {
+    for (const f of some)
+      for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i) least = Math.min(least, dot(faces, 3 * triangles[i]!, axis));
+    return least;
+  }
+
   function admissible(
     chart: IChart,
     plane: readonly number[],
     added: number,
   ): boolean {
     // Widest angle between any triangle and the axis `chart.axis`.
-    let reach: number = chart.reach;
     const axis: readonly number[] = chart.axis;
-    for (let i: number = offsets[added]!; i < offsets[added + 1]!; ++i)
-      reach = Math.max(reach, angle(faces, 3 * triangles[i]!, axis));
-    if (reach + angle(plane, 6, axis) < GROWTH_ANGLE) {
-      chart.reach = reach;
+    const bound: number = Math.max(chart.reach, angleOf(facing([added], axis, 1)));
+    if (bound + angleOf(dot(plane, 6, axis)) < GROWTH_ANGLE) {
+      chart.reach = bound;
       return true;
     }
     // The bound is inconclusive, so measure every triangle and restart it.
-    reach = 0;
     const normal: readonly number[] = plane.slice(6, 9);
-    for (let fi: number = 0; fi < chart.facets.length; ++fi) {
-      const f: number = chart.facets[fi]!;
-      for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
-        reach = Math.max(reach, angle(faces, 3 * triangles[i]!, normal));
-    }
-    for (let i: number = offsets[added]!; i < offsets[added + 1]!; ++i)
-      reach = Math.max(reach, angle(faces, 3 * triangles[i]!, normal));
+    const reach: number = angleOf(facing([added], normal, facing(chart.facets, normal, 1)));
     if (reach >= GROWTH_ANGLE) return false;
     chart.axis = normal;
     chart.reach = reach;
@@ -194,10 +194,7 @@ export function segmentHumanSkinCharts(
       plane =
         frame([normals[3 * f]!, normals[3 * f + 1]!, normals[3 * f + 2]!]);
       chart.axis = plane.slice(6, 9);
-      chart.reach = 0;
-      for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
-        chart.reach =
-          Math.max(chart.reach, angle(faces, 3 * triangles[i]!, chart.axis));
+      chart.reach = angleOf(facing([f], chart.axis, 1));
       applyBoundary(chart, f);
     } else {
       const normal: number[] | null = fitHumanSkinPlane(
@@ -249,7 +246,9 @@ export function segmentHumanSkinCharts(
 
   function refresh(chart: IChart): void {
     const stamp: number = ++stampId;
-    chart.candidates.length = 0;
+    chart.costs.length = 0;
+    chart.options.length = 0;
+    chart.best = -1;
     for (const edge of chart.boundary) {
       const pair: number = opposite[edge]!;
       if (pair < 0) continue;
@@ -262,12 +261,43 @@ export function segmentHumanSkinCharts(
         continue;
       seenStamp[other] = stamp;
       const value: number = cost(chart, other);
-      if (value < Infinity) chart.candidates.push([value, other]);
+      if (value === Infinity) continue;
+      chart.costs.push(value);
+      chart.options.push(other);
+      if (before(chart, chart.costs.length - 1, chart.best)) chart.best = chart.costs.length - 1;
     }
-    // The cheapest candidate is last; equal costs pop the smallest facet.
-    chart.candidates.sort(
-      (a: [number, number], b: [number, number]): number => b[0] - a[0] || b[1] - a[1],
-    );
+  }
+
+  /** Whether one candidate goes before another: the cheaper one, and of equal ones the smaller facet. */
+  function before({ costs, options }: IChart, a: number, b: number): boolean {
+    return b < 0 || costs[a]! < costs[b]! || (costs[a] === costs[b] && options[a]! < options[b]!);
+  }
+
+  /** Cost of the cheapest candidate that no chart has taken. The accepted face changes them all, so they are never sorted. */
+  function cheapest(chart: IChart): number {
+    const { costs, options }: IChart = chart;
+    if (chart.best < 0 || owner[options[chart.best]!] !== -1) {
+      chart.best = -1;
+      for (let i: number = costs.length - 1; i >= 0; --i)
+        if (owner[options[i]!] !== -1) drop(chart, i);
+      for (let i: number = 0; i < costs.length; ++i) if (before(chart, i, chart.best)) chart.best = i;
+    }
+    return chart.best < 0 ? Infinity : costs[chart.best]!;
+  }
+
+  function drop({ costs, options }: IChart, i: number): void {
+    const [cost, option]: [number, number] = [costs.pop()!, options.pop()!];
+    if (i === costs.length) return;
+    costs[i] = cost;
+    options[i] = option;
+  }
+
+  /** Take the candidate that `cheapest` has found. */
+  function take(chart: IChart): number {
+    const f: number = chart.options[chart.best]!;
+    drop(chart, chart.best);
+    chart.best = -1;
+    return f;
   }
 
   function create(limit: number): void {
@@ -275,11 +305,8 @@ export function segmentHumanSkinCharts(
     const chart: IChart = empty(charts.length, bySize[nextSeed]!);
     charts.push(chart);
     add(chart, chart.seed);
-    while (
-      chart.candidates.length !== 0 &&
-      chart.candidates.at(-1)![0] <= limit
-    ) {
-      const f: number = chart.candidates.pop()![1];
+    while (cheapest(chart) <= limit) {
+      const f: number = take(chart);
       if (!add(chart, f)) chart.refused.add(f);
     }
   }
@@ -336,30 +363,22 @@ export function segmentHumanSkinCharts(
       }
       return [topCost, topChart];
     };
-    const topOf = (chart: IChart): number => {
-      while (
-        chart.candidates.length !== 0 &&
-        owner[chart.candidates.at(-1)![1]] !== -1
-      )
-        chart.candidates.pop();
-      return chart.candidates.length === 0 ? Infinity : chart.candidates.at(-1)![0];
-    };
 
     for (const chart of charts as IChart[]) {
-      const nextCost: number = topOf(chart);
+      const nextCost: number = cheapest(chart);
       if (nextCost <= MAX_COST) push(nextCost, chart);
     }
     while (left > 0 && heapCost.length > 0) {
       const [entryCost, best] = pop();
-      const current: number = topOf(best);
+      const current: number = cheapest(best);
       if (current > MAX_COST) continue;
       if (current > entryCost) {
         push(current, best);
         continue;
       }
-      const f: number = best.candidates.pop()![1];
+      const f: number = take(best);
       if (!add(best, f)) best.refused.add(f);
-      const nextCost: number = topOf(best);
+      const nextCost: number = cheapest(best);
       if (nextCost <= MAX_COST) push(nextCost, best);
     }
   }
@@ -375,7 +394,7 @@ export function segmentHumanSkinCharts(
     let best: number = chart.seed;
     let nearest: number = Infinity;
     for (const [, f] of fits.slice(0, 10)) {
-      const distance: number = Math.hypot(
+      const distance: number = AutoMovieGeometryMath.hypot(
         centroids[3 * f]! - chart.centroid[0]! / chart.triangles,
         centroids[3 * f + 1]! - chart.centroid[1]! / chart.triangles,
         centroids[3 * f + 2]! - chart.centroid[2]! / chart.triangles,
@@ -500,17 +519,7 @@ export function segmentHumanSkinCharts(
     );
     if (normal === null) return false;
     const plane: number[] = frame(normal);
-    let reach: number = 0;
-    for (let fi: number = 0; fi < chart.facets.length; ++fi) {
-      const f: number = chart.facets[fi]!;
-      for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
-        reach = Math.max(reach, angle(faces, 3 * triangles[i]!, normal));
-    }
-    for (let fi: number = 0; fi < other.facets.length; ++fi) {
-      const f: number = other.facets[fi]!;
-      for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
-        reach = Math.max(reach, angle(faces, 3 * triangles[i]!, normal));
-    }
+    const reach: number = angleOf(facing(other.facets, normal, facing(chart.facets, normal, 1)));
     if (reach >= GROWTH_ANGLE) return false;
     const boundary: number[] = [...chart.boundary, ...other.boundary].filter(
       (edge: number): boolean => {
@@ -585,7 +594,11 @@ interface IChart {
   readonly centroid: [number, number, number];
   readonly moments: Float64Array;
   boundary: number[];
-  readonly candidates: [cost: number, facet: number][];
+  /** Cost and facet of every candidate, in no order. */
+  readonly costs: number[];
+  readonly options: number[];
+  /** The cheapest of them, or -1 where it has to be found. */
+  best: number;
   readonly refused: Set<number>;
 }
 
@@ -605,7 +618,7 @@ const MAX_COST: number = 2;
 const NORMAL_LIMIT: number = 0.707;
 
 /** The angle between a triangle and its chart at {@link NORMAL_LIMIT}. */
-const GROWTH_ANGLE: number = Math.acos(1 - NORMAL_LIMIT);
+const GROWTH_ANGLE: number = AutoMovieGeometryMath.acos(1 - NORMAL_LIMIT);
 
 /** Least agreement of the normals of merged charts, `XA_MERGE_CHARTS_MIN_NORMAL_DEVIATION`. */
 const MERGE_FACING: number = 0.5;
@@ -624,15 +637,20 @@ function empty(id: number, seed: number): IChart {
     centroid: [0, 0, 0],
     moments: new Float64Array(10),
     boundary: [],
-    candidates: [],
+    costs: [],
+    options: [],
+    best: -1,
     refused: new Set(),
   };
 }
 
-/** Angle between the unit vectors `a[at..]` and `b`. */
-function angle(a: ArrayLike<number>, at: number, b: ArrayLike<number>): number {
-  const dot: number = a[at]! * b[0]! + a[at + 1]! * b[1]! + a[at + 2]! * b[2]!;
-  return Math.acos(Math.max(-1, Math.min(1, dot)));
+/** Cosine between the unit vectors `a[at..]` and `b`. */
+function dot(a: ArrayLike<number>, at: number, b: ArrayLike<number>): number {
+  return a[at]! * b[0]! + a[at + 1]! * b[1]! + a[at + 2]! * b[2]!;
+}
+
+function angleOf(cosine: number): number {
+  return AutoMovieGeometryMath.acos(Math.max(-1, Math.min(1, cosine)));
 }
 
 /** Tangent and bitangent of a normal, then the normal. */
@@ -659,7 +677,7 @@ function frame(n: readonly number[]): number[] {
     t1 = -n1 * n2;
     t2 = 1 - n2 * n2;
   }
-  const length: number = Math.hypot(t0, t1, t2);
+  const length: number = Math.sqrt(t0 * t0 + t1 * t1 + t2 * t2);
   t0 /= length;
   t1 /= length;
   t2 /= length;

@@ -39,16 +39,16 @@ export function prepareHumanSkinFacets(
     const e2x: number = positions[a]! - positions[c]!;
     const e2y: number = positions[a + 1]! - positions[c + 1]!;
     const e2z: number = positions[a + 2]! - positions[c + 2]!;
-    const l0: number = Math.hypot(e0x, e0y, e0z);
-    const l1: number = Math.hypot(e1x, e1y, e1z);
-    const l2: number = Math.hypot(e2x, e2y, e2z);
+    const l0: number = Math.sqrt(e0x * e0x + e0y * e0y + e0z * e0z);
+    const l1: number = Math.sqrt(e1x * e1x + e1y * e1y + e1z * e1z);
+    const l2: number = Math.sqrt(e2x * e2x + e2y * e2y + e2z * e2z);
     lengths[tri] = l0;
     lengths[tri + 1] = l1;
     lengths[tri + 2] = l2;
     const nx: number = e0y * e1z - e0z * e1y;
     const ny: number = e0z * e1x - e0x * e1z;
     const nz: number = e0x * e1y - e0y * e1x;
-    const double: number = Math.hypot(nx, ny, nz);
+    const double: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
     const longest: number = Math.max(l0, l1, l2);
     // Rounding alone can leave a collinear triangle a normal in any direction.
     if (double <= 1e-9 * longest * longest) continue;
@@ -123,11 +123,8 @@ export function prepareHumanSkinFacets(
         moments[mBase + 9]! += z * z;
       }
     }
-    const length: number = Math.hypot(
-      normals[3 * f]!,
-      normals[3 * f + 1]!,
-      normals[3 * f + 2]!,
-    );
+    const [nx, ny, nz]: [number, number, number] = [normals[fBase]!, normals[fBase + 1]!, normals[fBase + 2]!];
+    const length: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
     for (let k: number = 0; k < 3; ++k) {
       normals[3 * f + k]! /= length;
       centroids[3 * f + k] = moments[10 * f + 1 + k]! / moments[10 * f]!;
