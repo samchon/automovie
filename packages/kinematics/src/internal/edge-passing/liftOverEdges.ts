@@ -45,14 +45,14 @@ import { wishLifts } from "./wishLifts";
  */
 export function liftOverEdges(
   timed: ITimed,
-  movement: Pick<IMovement, "pieces" | "runs"> & Partial<IMovement>,
+  movement: (Pick<IMovement, "pieces" | "runs"> & Partial<Pick<IMovement, "led">>) | IMovement,
   step: number,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
   const { passes, staging, schedule: { seconds } } = timed;
   const { pieces } = movement;
+  // A laid base already has stated curves but no mass ranges or corrections to replay.
+  const fullMovement: IMovement | undefined = "masses" in movement ? movement : undefined;
   const led: readonly IMovement.ILed[] = movement.led ?? [];
-  const fullMovement: IMovement | undefined =
-    movement.stated !== undefined ? (movement as IMovement) : undefined;
   const lifts: ReturnType<typeof findEdgeLifts> = findEdgeLifts(
     timed,
     movement,
