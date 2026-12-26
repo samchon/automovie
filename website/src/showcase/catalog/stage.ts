@@ -28,6 +28,8 @@ export interface IActor {
 /** The model and the state in which the audience first sees it. */
 export interface IProp {
   readonly model: IAutoMovieModelDeclaration;
+  /** When the prop is present on stage. Outside it the model can neither draw nor make contact. */
+  readonly exists?: IAutoMovieStagingBody["exists"];
   readonly start?: IAutoMovieStagingBodyStart;
   readonly fixed?: boolean;
   readonly simulates?: readonly string[];
