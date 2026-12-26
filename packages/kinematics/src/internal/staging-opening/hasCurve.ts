@@ -5,5 +5,6 @@
 export function hasCurve(value: unknown): boolean {
   if (value === null || typeof value !== "object" || ArrayBuffer.isView(value))
     return false;
-  return "keys" in value || Object.values(value).some(hasCurve);
+  // An array inherits a keys method. Only a declared field names a curve.
+  return Object.hasOwn(value, "keys") || Object.values(value).some(hasCurve);
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingScalar } from "@automovie/interface";
+import type { IAutoMovieStagingGoal, IAutoMovieStagingScalar } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -18,7 +18,12 @@ import { narrowPose } from "./narrowPose";
 type IProps = AutoMovieKinematicsPoseSolve.IProps;
 
 /** A row of one hinge that is wanted at some degrees in the middle of a time. Its goal is the statement 3. */
-const createBend = (middle: number, end: number, least: IAutoMovieStagingScalar): ITimed => {
+const createBend = (
+  middle: number,
+  end: number,
+  least: IAutoMovieStagingScalar,
+  choices: Pick<IAutoMovieStagingGoal, "by" | "roots" | "approach"> = {},
+): ITimed => {
   const goal = goalOnValue({ id: "bends", at: atMoment("middle"), body: "row", of: "low", axis: "turn", value: 0, spread: 0 });
   assert.ok(goal.aim.type === "measure");
   return timeStaging({
@@ -26,7 +31,7 @@ const createBend = (middle: number, end: number, least: IAutoMovieStagingScalar)
     bodies: [placeBody("row", createRowRig("row", ["low"]), {}, true)],
     statements: [
       momentAt("begin", 0), momentAt("middle", middle), momentAt("end", end),
-      { ...goal, aim: { ...goal.aim, within: { least } } },
+      { ...goal, ...choices, aim: { ...goal.aim, within: { least } } },
     ],
   });
 };
@@ -48,6 +53,31 @@ describe("The question about one pose", (): void => {
 
   test("another angle asks something else", (): void => {
     assert.notDeepEqual(ask(createBend(1, 2, 20)), ask(createBend(1, 2, 21)));
+  });
+
+  const coordinate = { body: "row", of: "low", axis: "turn" };
+  for (const choices of [
+    { by: [coordinate] },
+    { roots: [] },
+    { approach: { own: [{ coordinate }] } },
+  ]) {
+    test(`a static goal with ${Object.keys(choices)[0]} reads only the order of its moments`, (): void => {
+      assert.deepEqual(
+        ask(createBend(1, 2, 20, choices)),
+        ask(createBend(1.7, 5.3, 20, choices)),
+      );
+    });
+  }
+
+  test("a curve in a goal with explicit freedoms still reads elapsed seconds", (): void => {
+    const rising: IAutoMovieStagingScalar = {
+      keys: [{ at: atMoment("begin"), value: 0 }, { at: atMoment("end"), value: 40 }],
+    };
+    const choices = { by: [coordinate], roots: [] };
+    const first: IProps = ask(createBend(1, 2, rising, choices));
+    const later: IProps = ask(createBend(1.5, 4, rising, choices));
+    assert.deepEqual([first.second, later.second], [1, 1.5]);
+    assert.deepEqual([Math.max(...first.seconds), Math.max(...later.seconds)], [2, 4]);
   });
 
   test("a wish that changes over time keeps its seconds, because its value hangs on them", (): void => {

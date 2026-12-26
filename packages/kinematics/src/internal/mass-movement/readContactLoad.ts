@@ -6,13 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinematicsNumberWriting";
+import { relationMomentStart } from "../staging-reading/relationMomentStart";
 import { changesDuring } from "./changesDuring";
 
 /**
  * Read the stated load of a relation over a phase.
- *
- * No field behind the load names a moment, so the last moments of the relation are those of its
- * keys.
  *
  * @param seconds The second of each moment, not a number for one that never comes.
  * @returns `undefined` where nothing is stated, and `null` where no key of it ever comes.
@@ -28,16 +26,14 @@ export function readContactLoad(
   const scalar = load.type === "share" ? load.share : load.normal;
   if (typeof scalar === "number")
     return { type: load.type, value: scalar, curve: null };
+  const first: number = relationMomentStart(statement, moments, "load");
   const { start, end }: IAutoMovieMotionInterval = interval;
   // A curve needs a length to be written, and in a still pose its first value is read.
   const curve: IAutoMovieStagedCurve | null = AutoMovieKinematicsNumberWriting.write(
     {
       scalar,
       interval: end > start ? interval : { start, end: start + 1 },
-      seconds: Array.from(
-        moments.subarray(moments.length - scalar.keys.length),
-        (moment) => seconds[moment]!,
-      ),
+      seconds: scalar.keys.map((_, key) => seconds[moments[first + key]!]!),
     },
   );
   if (!curve) return null;

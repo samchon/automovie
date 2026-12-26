@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
+  IAutoMovieResolvedStaging,
   IAutoMovieRig,
   IAutoMovieRigMaterial,
   IAutoMovieRigSite,
@@ -16,6 +17,7 @@ import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinem
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { relateBodies } from "../test/relateBodies";
+import { atMoment } from "../test/trial/atMoment";
 import { preparePhaseContacts } from "./preparePhaseContacts";
 import { readContactAt } from "./readContactAt";
 
@@ -142,6 +144,61 @@ const SITE = (body: number, site: number): IAutoMovieResolvedFrame => ({
   site,
   transform: ORIGIN,
 });
+
+for (const field of ["force", "share"] as const)
+  test(`prepared contacts read the ${field} clock independently of the cord clock`, (): void => {
+    const { staging, schedule } = relateBodies({
+      bodies: ["stand", "block"].map((name) => ({ rig: slab(name, { type: "point" }) })),
+      relations: [{ id: "grip", a: SITE(0, 0), b: SITE(1, 0), to: 4 }],
+      instants: { first: 0, middle: 2, end: 4 },
+      end: 4,
+    });
+    const [relation, first, middle, end] = staging.statements;
+    assert.ok(relation?.statement.type === "relation" && first && middle && end);
+    const declared = relation.statement;
+    const scalar = { keys: [{ at: atMoment("first"), value: 0 }, { at: atMoment("middle"), value: 1 }] };
+    const pieces = [0, 1].map((body) =>
+      makeSegmentedCurves(body, [0, 4], () => [0, 0, 0], () => [0, 0, 0]),
+    );
+    const read = (moving: boolean) => {
+      const active: IAutoMovieResolvedStaging = {
+        ...staging,
+        statements: [
+          {
+            ...relation,
+            moments: Int32Array.of(
+              relation.from, relation.to, first.from, middle.from,
+              ...(moving ? [middle.from, end.from] : []),
+            ),
+            statement: {
+              ...declared,
+              load: field === "share" ? { type: "share", share: scalar } : { type: "force", normal: scalar },
+              cord: { at: moving ? { keys: [{ at: atMoment("middle"), value: 1 }, { at: atMoment("end"), value: 0.5 }] } : 1 },
+            },
+          },
+          first, middle, end,
+        ],
+      };
+      // A point contact isolates the load from any change to the surface.
+      const reader = preparePhaseContacts({ staging: active, schedule, pieces, bodies: Int32Array.of(1), phase: 0 });
+      return [4, 1, 0, 2, 1].map((second) => {
+        const instant = reader.readInstant(second);
+        const full = reader.readAt(second);
+        assert.ok(instant.success && full.success);
+        assert.deepEqual(instant.warnings, full.warnings);
+        assert.deepEqual(instant.value, full.value.map(({ at }) => at));
+        return { instant, full };
+      });
+    };
+    const fixed = read(false);
+    const moving = read(true);
+    const expected: readonly number[] = [1, 0.5, 0, 1, 0.5];
+    for (const [index, { instant }] of fixed.entries()) {
+      const value = instant.value[0]![field];
+      assert.ok(value !== null && Math.abs(value - expected[index]!) <= Number.EPSILON);
+    }
+    assert.deepEqual(moving, fixed);
+  });
 
 describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", (): void => {
   test("32 and 64 outer x inner samples with two frictional patch contacts do 1 sweep per distinct (body, pose, side) and skip moves-only fitting in instant mode", (): void => {

@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingPaceEased,
 } from "@automovie/interface";
 
+import { relationMomentStart } from "../staging-reading/relationMomentStart";
 import type { IApproach } from "./IApproach";
 import { PLAIN_APPROACH } from "./PLAIN_APPROACH";
 
@@ -26,11 +27,9 @@ export function approachOf(
     lastCoordinate -= statement.by?.length ?? 0;
   } else if (statement.type === "relation") {
     approach = statement.begin?.approach;
+    if (approach === undefined) return null;
     const behind: Approach | undefined = statement.end?.approach;
-    lastMoment -= momentsOf(behind) + keysOf(statement.lead);
-    if (statement.load !== undefined)
-      lastMoment -=
-        keysOf(statement.load.type === "share" ? statement.load.share : statement.load.normal);
+    lastMoment = relationMomentStart(statement, moments, "lead") - momentsOf(behind);
     lastCoordinate -=
       (statement.end?.stiff?.length ??
       0) + (behind?.own?.length ??
@@ -90,11 +89,4 @@ function momentsOf(approach: Approach | undefined): number {
     (sum, own) => sum + (own.from === undefined ? 0 : 1) + 2 * (own.beside?.length ?? 0),
     approach.from === undefined ? 0 : 1,
   );
-}
-
-/** How many moments a value names that changes over time. */
-function keysOf(scalar: unknown): number {
-  return typeof scalar === "object" && scalar !== null && "keys" in scalar && Array.isArray(scalar.keys)
-    ? scalar.keys.length
-    : 0;
 }
