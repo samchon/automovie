@@ -44,6 +44,8 @@ const HELD: readonly number[] = [0, 0.35, 0.7];
 const ROUND: readonly number[] = [-30, 30, 90];
 /** Places of the neck above its middle, between which its front runs straight. */
 const THROAT: readonly [number, number] = [1, 1.5];
+/** Shares of the way from the menton to the throat at which the floor under the chin is held on its line. */
+const FLOOR: readonly number[] = [0.25, 0.5, 0.75];
 
 /** Nets from which the skin before a point of the face and beside a point of the ear is looked for. */
 const NET: INet = { from: 1.1, to: 2.7, step: 0.04, turns: [0, 90], turn: 4 };
@@ -118,12 +120,14 @@ export function layHumanHead(
   pairs.push([forehead, forehead, along(eurion.place, 90)]);
   // The floor under the chin runs straight between its ends, so the line of its inclination touches it all along.
   const { menton, cervical } = HUMAN_HEAD_SITES.landmarks;
-  const under: number = (menton.place + cervical.place) / 2;
-  const floor: AutoMovieVector3Tuple = tube.at(under, menton.direction);
-  const [ahead, behind]: [number, number] = [V.norm(V.sub(floor, own.menton)), V.norm(V.sub(own.cervical, floor))];
-  pairs.push([
-    floor, V.combine([[behind / (ahead + behind), goals.menton!], [ahead / (ahead + behind), goals.cervical!]]), along(under, menton.direction),
-  ]);
+  const under: number[] = [0, ...FLOOR, 1].map((share) => menton.place + share * (cervical.place - menton.place));
+  const floor: AutoMovieVector3Tuple[] = under.map((place) => tube.at(place, menton.direction));
+  const ways: number[] = [0];
+  for (let i: number = 1; i < floor.length; ++i) ways.push(ways[i - 1]! + V.norm(V.sub(floor[i]!, floor[i - 1]!)));
+  for (let i: number = 1; i <= FLOOR.length; ++i) {
+    const share: number = ways[i]! / ways.at(-1)!;
+    pairs.push([floor[i]!, V.combine([[1 - share, goals.menton!], [share, goals.cervical!]]), along(under[i]!, menton.direction)]);
+  }
 
   // The back of the form runs into the person's neck already, so these places hardly move.
   for (const share of [...HELD, 1]) {

@@ -39,7 +39,7 @@ test.each(["smallWoman", "largeMan"] as const)("the skin under the chin has the 
   const drawn: number[] = laid.map(inclination);
   // An angle of the profile is read on a person to about a degree, so nobody sees a smaller miss.
   assert.ok(Math.abs(drawn[0]! - 10) < 1 && Math.abs(drawn[1]! - 35) < 1,
-    `10 and 35 degrees stated, ${JSON.stringify(drawn)} drawn\n${laid.map(throat).join("\n")}`);
+    `10 and 35 degrees stated, ${JSON.stringify(drawn)} drawn\n${laid.map(floor).join("\n")}\n${laid.map(throat).join("\n")}`);
 });
 
 test.each(["averageWoman", "averageMan", "heavyMan"] as const)("the skin under the chin of %s runs back from the menton", (name: "averageWoman" | "averageMan" | "heavyMan"): void => {
@@ -317,15 +317,23 @@ function apart(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
 }
 
 /** Degrees below the Frankfort plane of the line from the menton that touches the skin before the throat. */
-function inclination({ head }: Laid): number {
+function inclination(face: Laid): number {
+  return Math.max(...under(face).map(({ fall }) => fall));
+}
+
+/** The skin from the menton to the throat: millimetres behind the menton, and how far each place falls, in degrees seen from there. */
+function under({ head }: Laid): { readonly back: number; readonly fall: number }[] {
   const { menton, cervical }: typeof HUMAN_HEAD_SITES.landmarks = HUMAN_HEAD_SITES.landmarks;
   const [, height, ahead] = head.landmarks.menton;
-  let most: number = -Infinity;
-  for (let i: number = 1; i <= 40; ++i) {
-    const [, y, z] = head.carry(head.tube.at(menton.place + (cervical.place - menton.place) * i / 40, menton.direction));
-    most = Math.max(most, AutoMovieGeometryMath.atan2(height - y, ahead - z) * 180 / Math.PI);
-  }
-  return most;
+  return Array.from({ length: 40 }, (_, i) => {
+    const [, y, z] = head.carry(head.tube.at(menton.place + (cervical.place - menton.place) * (i + 1) / 40, menton.direction));
+    return { back: ahead - z, fall: AutoMovieGeometryMath.atan2(height - y, ahead - z) * 180 / Math.PI };
+  });
+}
+
+/** Every fourth place under the chin and the first one, in the words of a failure. */
+function floor(face: Laid): string {
+  return under(face).filter((_, i) => i === 0 || i % 4 === 3).map(({ back, fall }) => `${back.toFixed(1)}:${fall.toFixed(1)}`).join(" ");
 }
 
 /** The back from the opisthocranion down: millimetres ahead of it and below it on the form, and how far the map takes each place ahead and up. */
