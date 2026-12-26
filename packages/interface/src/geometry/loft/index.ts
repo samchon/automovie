@@ -8,6 +8,5 @@ export type * from "./IAutoMovieLimitSubdivisionRing";
 export type * from "./IAutoMovieNearestContourIntervals64";
 export type * from "./IAutoMovieRealizeConvexSupportLoft";
 export type * from "./IAutoMovieRegionRing";
-export type * from "./IAutoMovieStationHermiteLoop";
 export type * from "./IAutoMovieSubdivisionRing";
 export type * from "./IAutoMovieSubdivisionRingEigenbasis";

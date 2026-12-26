@@ -94,7 +94,7 @@ test("a cut joins ends that lie on one point of a mesh whose corners are not sha
   assert.ok(!cut.flags.some((flag) => flag.startsWith("bridged") || flag.startsWith("unclosed")));
 });
 
-test("AutoMovieGeometryMeshExtract traces closed and open sections and keeps only significant profile points", (): void => {
+test("outline traces closed and open sections and flags what leaves its neighbours", (): void => {
   const positions: number[] = [];
   for (let c: number = 0; c < 8; c++)
     positions.push((c & 1) * 10, ((c >> 1) & 1) * 10, ((c >> 2) & 1) * 10);
@@ -152,43 +152,6 @@ test("AutoMovieGeometryMeshExtract traces closed and open sections and keeps onl
     "open flag",
   );
 
-  const line = AutoMovieGeometryMeshExtract.reduce(
-    [
-      [0, 0],
-      [1, 1],
-      [2, 2],
-      [3, 3],
-      [4, 4],
-    ],
-    0.01,
-  );
-  assert.deepStrictEqual(
-    line.knots.map((knot) => knot.index),
-    [0, 4],
-    "line knots",
-  );
-  assert.deepStrictEqual(
-    line.knots.map((knot) => knot.slope),
-    [1, 1],
-    "line slopes",
-  );
-  assert.deepStrictEqual(line.error, 0, "line error");
-  const tent = AutoMovieGeometryMeshExtract.reduce(
-    [
-      [0, 0],
-      [1, 1],
-      [2, 2],
-      [3, 1],
-      [4, 0],
-    ],
-    0.01,
-  );
-  assert.deepStrictEqual(
-    tent.knots.map((knot) => knot.index),
-    [0, 2, 4],
-    "tent knots",
-  );
-
   const prepared: ReturnType<typeof AutoMovieGeometryMeshExtract.prepareOutline> =
     AutoMovieGeometryMeshExtract.prepareOutline(triangle, world, 2);
   const batch: IAutoMovieMeshSectionCut[] = prepared([1, 2, 9], { directions: [[0, 1]], jump: 0.5 });
@@ -211,8 +174,8 @@ test("AutoMovieGeometryMeshExtract traces closed and open sections and keeps onl
   assert(batch[1]!.flags.includes("jump 0,1: -3.000 mm"), "batched jump");
 });
 
-test("prepareAlong, hermite, reduceLoop and profileCurve hold across axes, scales and refusals", (): void => {
-  // prepareAlong slicing a 2 m x 1 m x 1 m box along +X (second axis = +X).
+test("prepareAlong cuts across the second of its axes", (): void => {
+  // A box of 2 m by 1 m by 1 m, cut along +X.
   const boxPositions: number[] = [];
   for (let c: number = 0; c < 8; ++c)
     boxPositions.push((c & 1) * 2, (c >> 1) & 1, (c >> 2) & 1);
@@ -233,87 +196,4 @@ test("prepareAlong, hermite, reduceLoop and profileCurve hold across axes, scale
   const midCut: IAutoMovieMeshSectionCut = alongX.cut(1000, false);
   assert.equal(midCut.outer.length, 1);
   assert.ok(nclose(areaOf(midCut.outer[0]!.points), 1_000_000, 1e-3));
-
-  // hermite reproduces an exact cubic polynomial across scales.
-  for (const scale of [0.01, 1, 100]) {
-    const f = (s: number): number => (s / scale) * (s / scale) * (s / scale) - 2 * (s / scale) + 1;
-    const df = (s: number): number => (3 * (s / scale) * (s / scale) - 2) / scale;
-    const s0: number = -scale;
-    const s1: number = 2 * scale;
-    for (const s of [s0, 0, 0.5 * scale, s1]) {
-      const value: number = AutoMovieGeometryMeshExtract.hermite(
-        s0,
-        f(s0),
-        df(s0),
-        s1,
-        f(s1),
-        df(s1),
-        s,
-      );
-      assert.ok(Math.abs(value - f(s)) <= 1e-11);
-    }
-  }
-
-  // reduceLoop and profileCurve over a dense square loop at two stations.
-  const loopPoints = (r: number): [number, number][] => {
-    const pts: [number, number][] = [];
-    for (let i: number = 0; i < 4; ++i)
-      pts.push([r - (i * r) / 2, (i * r) / 2]);
-    for (let i: number = 0; i < 4; ++i)
-      pts.push([-r + (i * r) / 2, r - (i * r) / 2]);
-    return [
-      [r, 0],
-      [r / 2, r / 2],
-      [0, r],
-      [-r / 2, r / 2],
-      [-r, 0],
-      [-r / 2, -r / 2],
-      [0, -r],
-      [r / 2, -r / 2],
-    ];
-  };
-  const lowLoop = AutoMovieGeometryMeshExtract.reduceLoop(loopPoints(10), 0.1);
-  const highLoop = AutoMovieGeometryMeshExtract.reduceLoop(loopPoints(20), 0.1);
-  assert.ok(lowLoop.knots.length >= 4 && lowLoop.error <= 0.1 + 1e-9);
-  assert.ok(highLoop.knots.length >= 4 && highLoop.error <= 0.1 + 1e-9);
-  assert.throws(
-    () => AutoMovieGeometryMeshExtract.reduceLoop([[0, 0], [1, 0], [0, 1]], 0.1),
-    /at least four points/,
-  );
-
-  const curve = AutoMovieGeometryMeshExtract.profileCurve([
-    { station: 0, loop: lowLoop },
-    { station: 10, loop: highLoop },
-  ]);
-  const pt0 = curve.point(0, 0);
-  const ptMid = curve.point(5, 0);
-  assert.ok(curve.phase !== undefined);
-  const ph = curve.phase(5, 0.25);
-  const jt = curve.jet(5, 0.25);
-  assert.ok(pt0.success && ptMid.success && ph.success && jt.success);
-  assert.ok(nclose(pt0.value.u, 10, 1e-6));
-  assert.ok(nclose(ptMid.value.u, 15, 1e-6));
-  assert.ok(nclose(ph.value.p.u, jt.value.p.u, 1e-12));
-  assert.ok(nclose(ph.value.t.u, jt.value.t.u, 1e-12));
-
-  assert.throws(
-    () => AutoMovieGeometryMeshExtract.profileCurve([{ station: 0, loop: lowLoop }]),
-    /two stations/,
-  );
-  assert.throws(
-    () =>
-      AutoMovieGeometryMeshExtract.profileCurve([
-        { station: 10, loop: lowLoop },
-        { station: 10, loop: highLoop },
-      ]),
-    /strictly increasing/,
-  );
-  assert.throws(
-    () =>
-      AutoMovieGeometryMeshExtract.profileCurve([
-        { station: 10, loop: lowLoop },
-        { station: 0, loop: highLoop },
-      ]),
-    /strictly increasing/,
-  );
 });

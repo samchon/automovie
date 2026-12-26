@@ -18,7 +18,6 @@ export type * from "./IAutoMovieBicubicAtlasPlan64";
 export type * from "./IAutoMovieBicubicAtlasRegistry64";
 export type * from "./IAutoMovieBicubicAtlasVertex64";
 export type * from "./IAutoMovieHoldSurfaceGirths";
-export type * from "./IAutoMovieMeshPath";
 export type * from "./IAutoMoviePlanSurfaceRigPatches";
 export type * from "./IAutoMoviePlanSurfaceRigPatchesOutput";
 export type * from "./IAutoMoviePrepareSurfaceConstruction";
