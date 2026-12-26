@@ -60,10 +60,10 @@
   --am-room-danger-fg: #ff9a8f;
   --am-room-success: #6cc18b;
   --am-room-switch-bg: #2a1f0e;
-  --am-room-switch-line: #5c4320;
+  --am-room-switch-line: var(--am-room-lit);
   --am-room-switch-fg: #f2c27a;
   --am-room-alarm-bg: #2b1513;
-  --am-room-alarm-line: #6b3a35;
+  --am-room-alarm-line: var(--am-room-danger);
   --am-room-alarm-fg: #ffb3aa;
 
   /* The lift of a panel off the page. */

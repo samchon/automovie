@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SkipNavContent } from "nextra/components";
 import { type ReactElement, Suspense } from "react";
 
 import { ObjectsHead } from "../../../components/objects/ObjectsHead";
@@ -8,7 +9,7 @@ import ObjectsMovie from "../../../movies/ObjectsMovie";
 export const metadata: Metadata = {
   title: "Archetypes",
   description:
-    "Every archetype of @automovie/archetypes: the things people hold, use, sit on, ride and fight with, with their dimensions and contact points.",
+    "Explore parametric models from @automovie/archetypes. Inspect their dimensions, joints and contact sites.",
 };
 
 /**
@@ -20,17 +21,20 @@ export const metadata: Metadata = {
  */
 export default function ObjectsPage(): ReactElement {
   return (
-    <Suspense
-      fallback={
-        <main className="am-app">
-          <ObjectsHead />
-          <p className="am-status" role="status">
-            Loading the archetypes.
-          </p>
-        </main>
-      }
-    >
-      <ObjectsMovie catalogue={GalleryCatalogue.catalogue()} />
-    </Suspense>
+    <>
+      <SkipNavContent />
+      <Suspense
+        fallback={
+          <main className="am-app">
+            <ObjectsHead />
+            <p className="am-status" role="status">
+              Loading the archetypes.
+            </p>
+          </main>
+        }
+      >
+        <ObjectsMovie catalogue={GalleryCatalogue.catalogue()} />
+      </Suspense>
+    </>
   );
 }

@@ -11,10 +11,9 @@ export function ObjectsHead(): ReactElement {
     <header className="am-catalogue-head">
       <h1>Archetypes</h1>
       <p>
-        Coarse seeded models of what people act with. Each states where a body
-        meets it, a seat, a grip, a rest, so an action finds the contact
-        without a coordinate written by hand. Open one for its kinds,
-        dimensions and contact points.
+        Choose a model to inspect its dimensions, joints and contact sites.
+        Change the seed to compare forms. Use the named sites to place a hand
+        on a grip or a person on a seat.
       </p>
     </header>
   );

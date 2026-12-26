@@ -37,6 +37,23 @@ article h1 {
   letter-spacing: -0.01em;
 }
 
+@media (max-width: 640px) {
+  article table td,
+  article table th {
+    padding-inline: 0.5rem;
+  }
+
+  /* Nextra keeps identifiers together even when they exceed a column. */
+  article table td .nextra-code {
+    overflow-wrap: anywhere !important;
+  }
+
+  article pre code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
 .am-logo {
   display: inline-flex;
   align-items: center;

@@ -65,6 +65,13 @@ article:has(> main > .am-app) {
   gap: 0.6rem;
 }
 
+/* Production paths and citations can be longer than a phone screen. */
+.am-script-file,
+.am-panel-file,
+.am-doc {
+  overflow-wrap: anywhere;
+}
+
 /* The screenplay */
 .am-script-page {
   margin-top: clamp(2rem, 4vw, 3.25rem);
@@ -79,7 +86,7 @@ article:has(> main > .am-app) {
 }
 
 .am-script-page p,
-.am-script-page h3 {
+.am-script-page h2 {
   margin: 0;
 }
 

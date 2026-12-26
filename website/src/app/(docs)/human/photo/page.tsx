@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SkipNavContent } from "nextra/components";
 import type { ReactElement } from "react";
 
 import { PHOTO_PEOPLE } from "../../../../components/photo/PHOTO_PEOPLE";
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 
 export default function PhotoPage(): ReactElement {
   return <main className="am-app am-photo">
+    <SkipNavContent />
     <header>
       <p className="am-overline">Human · Measurements</p>
       <h1>Measure from photos</h1>

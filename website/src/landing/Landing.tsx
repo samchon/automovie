@@ -17,24 +17,27 @@ import { LANDING_FILM } from "./LANDING_FILM";
  */
 export function Landing(): ReactElement {
   return (
-    <main className="am-landing">
+    <div className="am-landing">
       {/* Hero */}
       <section className="am-hero" aria-labelledby="am-hero-title">
         <div className="am-hero-copy">
           <h1 id="am-hero-title">
-            A 3D film production tool
+            Stage a screenplay
             <br />
-            <em>for coding agents.</em>
+            <em>in 3D.</em>
           </h1>
           <div className="am-hero-side">
             <p className="am-hero-lede">
-              Tell your coding agent the story you want. It writes the
-              screenplay with you, stages it in 3D and renders it, then keeps
-              the render as the film or hands it to a video diffusion model.
+              Write the scene with your coding agent. AutoMovie computes each
+              frame from the staging, so you can render the same performance
+              as a film or as a motion hint for video diffusion.
             </p>
             <div className="am-hero-actions">
               <Link className="am-button am-button-primary" href="/docs/">
                 Read the docs
+              </Link>
+              <Link className="am-button" href="/docs/sdk/">
+                Explore the SDK
               </Link>
             </div>
             <CopyCommand command="npx automovie create my-film" />
@@ -47,20 +50,19 @@ export function Landing(): ReactElement {
       <section className="am-why" aria-labelledby="am-why-title">
         <Reveal className="am-why-inner">
           <h2 id="am-why-title" className="am-section-title">
-            A prompt alone leaves the motion
-            <br />to the video model.
+            When does Kai
+            <br />drop his guard?
           </h2>
           <div className="am-why-columns">
             <p>
-              A prompt can describe a fight. It cannot put a fist on a jaw at
-              4.2 seconds, keep both feet on the floor through the turn, or make
-              the next take match this one.
+              If Kai drops his guard before Ren feints, the ending changes.
+              Stage the feint, the reaction and the kick on one timeline.
+              Scrub through the exchange to check what Kai could see.
             </p>
             <p>
-              AutoMovie gives the model who is where, what they do, what they
-              touch and when. It renders a hint video and the control channels
-              the model takes (pose, depth, normal, outline and mask) from one
-              performance, aligned frame for frame.
+              Render the shot with the pose or depth guidance your video
+              model accepts. Compare the resulting take with the staged frames
+              to see whether the model kept the order of events.
             </p>
           </div>
         </Reveal>
@@ -75,8 +77,8 @@ export function Landing(): ReactElement {
             to a moving scene.
           </h2>
           <p>
-            A short starts with a brief. A series starts with settings, treatments
-            and scripts. Both lead to a screenplay whose beats become actions.{" "}
+            In this abridged example, a fighter’s stance in the brief
+            determines which hand he leads with in the ring.{" "}
             <Link
               className="am-text-link"
               href="/docs/screenplay/writing/"
@@ -106,9 +108,8 @@ export function Landing(): ReactElement {
               <span className="am-chain-number">2</span>
               <h3>Write</h3>
               <p>
-                One file per scene, one heading per beat, and each beat records
-                who is in it, what they intend, what comes of it and where the
-                camera stands.
+                Give each exchange a heading. The first beat cites the
+                decision behind Ren’s feint so a reviewer can check it.
               </p>
             </div>
             <div className="am-chain-panel">
@@ -123,8 +124,8 @@ export function Landing(): ReactElement {
               <span className="am-chain-number">3</span>
               <h3>Program</h3>
               <p>
-                The agent turns the beats into typed actions. If the performer
-                cannot reach a target, the engine explains why and suggests a fix.
+                Split the scene into two exchanges. This outline shows which
+                beats each TypeScript module stages.
               </p>
             </div>
             <div className="am-chain-panel">
@@ -145,9 +146,8 @@ export function Landing(): ReactElement {
               <span className="am-chain-number">4</span>
               <h3>Render</h3>
               <p>
-                The engine computes each frame from the code and a seed. A
-                defect is found on a still, fixed in the module that caused it
-                and recomputed at the same second.
+                Choose the guide passes for the shot. Each uses the same
+                camera and frame times as the picture.
               </p>
             </div>
             <div className="am-chain-panel am-chain-panel-hint">
@@ -178,7 +178,7 @@ export function Landing(): ReactElement {
               Where does each beat play?
             </h2>
             <p>
-              Follow a detail from the brief to the beat it shapes and the code
+              Follow a decision through this example to the beat and the code
               that plays it. Remove the final beat from the second module to
               see where the scene loses its ending.
             </p>
@@ -195,8 +195,8 @@ export function Landing(): ReactElement {
             <li>
               <h3>Reviews expire</h3>
               <p>
-                A review is tied to the text it read; edit a beat and its review
-                is stale until it is read again.
+                An edit to a beat or its sources calls for another reading
+                of the affected passages.
               </p>
             </li>
             <li>
@@ -220,41 +220,38 @@ export function Landing(): ReactElement {
       <section className="am-library" aria-labelledby="am-library-title">
         <header className="am-library-head">
           <h2 id="am-library-title" className="am-section-title">
-            Every action is a typed call.
+            Compose a new action.
           </h2>
           <p>
-            The engine solves the primitives: a hand reaching its target, a foot
-            planted, a grip closed, the balance kept, an instant timed to
-            another body. An action is a typed call over them, and one begins
-            at a moment of another. What the library lacks, a production adds as
-            an action of its own. The{" "}
+            Start with a walk, a turn or a reach. Combine motion templates
+            with your own paths and constraints. To have a fighter catch the
+            rope as he falls, name the hand, the point on the rope and the
+            moment they meet. Choose a prop from the{" "}
             <Link className="am-text-link" href="/archetypes/">
-              archetypes
+              archetype catalogue
             </Link>{" "}
-            are the coarse seeded objects whose contacts an action reads.
+            or declare one with the contact sites the scene needs.
           </p>
         </header>
       </section>
 
-      {/* Coarse models, detailed motion */}
+      {/* Staging and verification */}
       <section className="am-motion" aria-labelledby="am-motion-title">
         <h2 id="am-motion-title" className="am-section-title">
-          Simple figures,
+          Change the cast.
           <br />
-          exact motion.
+          Check the reach.
         </h2>
         <div className="am-motion-copy">
           <p>
-            People are block figures and sets are coarse models until the
-            motion is accepted. A video model or detailed 3D supplies the
-            surfaces later. A fist meets the struck region, each foot lands on
-            the floor at its step, both hands close on a grip, all scaled to
-            the body that performs it.
+            A taller opponent changes the distance to the target. Keep the
+            beat, change the body measurements and compile the scene again.
+            Inspect the reported contact errors alongside the picture.
           </p>
           <p>
-            One composition plays the same way every time. A seed changes the
-            detail of a performance, such as where each step falls, but not
-            what happens. A different body performs the same code.
+            Use polygon figures to judge timing and silhouettes. For a
+            detailed 3D shot, check the generated skin and clothing through
+            the turn, especially where the gloves pass the sleeves.
           </p>
           <Link className="am-text-link" href="/docs/film/staging/">
             Staging in 3D
@@ -269,9 +266,10 @@ export function Landing(): ReactElement {
         </h2>
         <ol className="am-start-steps">
           <li>
-            <p>Create it and install.</p>
+            <p>Create the folder and install its packages.</p>
             <CopyCommand command="npx automovie create my-film" />
-            <CopyCommand command="cd my-film && pnpm install" />
+            <CopyCommand command="cd my-film" />
+            <CopyCommand command="pnpm install" />
           </li>
           <li>
             <p>
@@ -285,9 +283,8 @@ export function Landing(): ReactElement {
           </li>
           <li>
             <p>
-              The agent asks which decisions you keep, records them in
-              PROJECT.md, writes the screenplay, stages the scenes and hands
-              you the film with what it verified.
+              Read the screenplay, watch the decisive exchange and review
+              the complete hint at normal speed.
             </p>
             <div className="am-hero-actions">
               <Link className="am-button am-button-primary" href="/docs/setup/">
@@ -300,6 +297,6 @@ export function Landing(): ReactElement {
           </li>
         </ol>
       </section>
-    </main>
+    </div>
   );
 }

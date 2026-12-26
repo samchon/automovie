@@ -20,6 +20,7 @@ import {
   type Browser,
   type BrowserContext,
   type ConsoleMessage,
+  type Locator,
   type Page,
   type Request,
 } from "playwright-core";
@@ -91,9 +92,17 @@ const CASES: readonly ICase[] = [
   {
     name: "landing shows its screenplay and its scene graph",
     path: "",
-    shows: [".am-hero h1", ".am-script-beats li", ".am-graph svg", 'a[href="/archetypes/"]'],
+    shows: [
+      ".am-hero h1",
+      ".am-script-beats li",
+      ".am-graph svg",
+      ".am-chain-step[data-reveal]",
+      'a[href="/archetypes/"]',
+      '.am-hero a[href="/docs/sdk/"]',
+    ],
     lacks: ["canvas"],
     contexts: 0,
+    check: checkLanding,
   },
   {
     name: "archetypes draw their cards",
@@ -101,6 +110,7 @@ const CASES: readonly ICase[] = [
     shows: [".am-object-card .am-object-view canvas", ".am-index-nav"],
     lacks: [".am-alert"],
     contexts: 1,
+    check: checkFamilies,
   },
   {
     name: "archetypes under reduced motion render as the server did",
@@ -108,6 +118,20 @@ const CASES: readonly ICase[] = [
     shows: [".am-object-card .am-object-view canvas"],
     lacks: [".am-alert"],
     reduced: true,
+  },
+  {
+    name: "archetypes draw only families with matching results in the index",
+    path: "archetypes/?q=table",
+    shows: [".am-index-category", ".am-index-shown:not(:empty)"],
+    lacks: [".am-alert", ".am-status"],
+    check: checkFamilies,
+  },
+  {
+    name: "archetypes draw an empty index when nothing matches",
+    path: "archetypes/?q=zzzxxyy",
+    shows: [".am-status"],
+    lacks: [".am-alert", ".am-index-category"],
+    check: checkFamilies,
   },
   ...archetypeSmokeCases(),
   {
@@ -122,6 +146,26 @@ const CASES: readonly ICase[] = [
     path: "docs/screenplay/review/",
     shows: ["article h1", "nav"],
     lacks: [],
+  },
+  {
+    name: "the SDK guide links to compiler sessions and the generated API",
+    path: "docs/sdk/",
+    shows: [
+      'article a[href="/docs/sdk/compiler/"]',
+      'article a[href$="/api/modules/_automovie_compiler.html"]',
+    ],
+    lacks: ["canvas"],
+    contexts: 0,
+  },
+  {
+    name: "the evidence guide shows the screenplay and source citations",
+    path: "docs/sdk/authoring/",
+    shows: [
+      'article pre:has-text("@evidence docs/body/brief/")',
+      'article pre:has-text("@evidence docs/body/screenplay/")',
+    ],
+    lacks: ["canvas"],
+    contexts: 0,
   },
   {
     name: "the API reference opens a function's entry",
@@ -182,6 +226,57 @@ async function checkContrastMeasure(page: Page): Promise<void> {
     )
   )
     throw new Error("The contrast measure missed a planted pale text");
+}
+
+/** Follow the graph by keyboard, then check the missing beat and its repair. */
+async function checkLanding(page: Page, problems: string[]): Promise<void> {
+  if ((await page.title()) !== "Stage a screenplay in 3D | AutoMovie")
+    problems.push(`Unexpected landing title: ${await page.title()}`);
+  if ((await page.locator("main").count()) !== 1)
+    problems.push("The landing page needs a single main landmark.");
+  if ((await page.locator(".am-script-page h2").count()) !== 1)
+    problems.push("The screenplay heading must follow the page heading.");
+
+  const nodes: Locator = page.locator(".am-graph-node");
+  if ((await nodes.count()) === 0)
+    problems.push("The scene graph has no nodes.");
+  const passage: Locator = page.locator(".am-graph-passage");
+  const hint: string = await passage.innerText();
+  for (const node of await nodes.all()) {
+    await node.focus();
+    if (
+      (await node.getAttribute("tabindex")) !== "0" ||
+      (await node.getAttribute("data-on")) !== "true" ||
+      (await passage.innerText()) === hint
+    )
+      problems.push(`No keyboard trace for ${await node.textContent()}`);
+  }
+  const toggle: Locator = page.locator(".am-graph-switch");
+  await toggle.press("Enter");
+  await page.locator('.am-terminal[data-failed="true"]').waitFor();
+  await checkContrast(page, problems);
+  await toggle.press("Space");
+  await page.locator('.am-terminal[data-failed="false"]').waitFor();
+  await page.evaluate((): void => window.scrollTo(0, 0));
+}
+
+/** Every family in the index must have a matching section in the same order. */
+async function checkFamilies(page: Page, problems: string[]): Promise<void> {
+  const links: string[] = await page.locator(".am-index-nav a").evaluateAll(
+    (items: Element[]): string[] =>
+      items.map((a: Element): string => a.getAttribute("href")!),
+  );
+  const sections: string[] = await page.locator(".am-index-category").evaluateAll(
+    (items: Element[]): string[] =>
+      items.map((section: Element): string => `#${section.id}`),
+  );
+  if (
+    links.length !== sections.length ||
+    links.some((href: string, i: number): boolean => href !== sections[i])
+  )
+    problems.push(
+      `The index links to ${links.join(", ")} for sections ${sections.join(", ")}.`,
+    );
 }
 
 async function main(): Promise<void> {
@@ -254,6 +349,11 @@ async function main(): Promise<void> {
       if (!measured.has(at) && !each.path.startsWith("api/"))
         try {
           if (measured.size === 0) await checkContrastMeasure(page);
+          if (
+            (await page.locator('a[href="#nextra-skip-nav"]').count()) > 0 &&
+            (await page.locator("#nextra-skip-nav").count()) !== 1
+          )
+            problems.push("The skip link needs one destination.");
           measured.add(at);
           await checkContrast(page, problems);
         } catch (error: unknown) {
