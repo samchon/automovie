@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieRigAxis, IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { turnedBy } from "../../statement/turnedBy";
@@ -27,7 +28,7 @@ export function placeWalker(props: { readonly id: string; readonly legs: number;
     solids: [{ kind: "capsule", id: `${name}Hull`, material: "rubber", radius: 0.015, halfLength: 0.12, transform: { position: { x: 0, y: -0.15, z: 0 }, rotation: level } }],
   });
   const hips: readonly IAutoMovieVector3[] = walkerHips(legs);
-  const rest: number = (Math.acos(height / 0.6) * 180) / Math.PI;
+  const rest: number = (AutoMovieGeometryMath.acos(height / 0.6) * 180) / Math.PI;
   return {
     id,
     start: {
