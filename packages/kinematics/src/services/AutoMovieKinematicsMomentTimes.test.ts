@@ -30,9 +30,9 @@ describe("Seconds of all moments", (): void => {
     AutoMovieKinematicsMomentTimes.solve({ moments, durations, tolerance: 1e-3, events, wanted, cuts: [] });
   const near = (actual: ArrayLike<number>, expected: readonly number[]): void =>
     expected.forEach((second, index) => assert.ok(index < actual.length && Math.abs(actual[index]! - second) < 1e-3, `${index}`));
-  /** The moments that come, each with its second. */
+  /** The moments that come at the begin of the staging or later, each with its second. */
   const come = (seconds: Float64Array): readonly (readonly [moment: number, second: number])[] =>
-    [...seconds.entries()].filter(([, second]) => second > -Infinity);
+    [...seconds.entries()].filter(([, second]) => second >= seconds[0]!);
   /** These moments do not come, and every other one does. */
   const gone = (seconds: Float64Array, which: readonly number[]): void =>
     assert.deepEqual(come(seconds).map(([at]) => at), [...seconds.keys()].filter((at) => !which.includes(at)));

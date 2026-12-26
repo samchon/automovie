@@ -13,6 +13,8 @@ import type { IPassState } from "../leg-solving/IPassState";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { readDeclaration } from "../staging-opening/readDeclaration";
+import { FOUR_LEGGED_RIG } from "../test/FOUR_LEGGED_RIG";
+import { TWO_LEGGED_RIG } from "../test/TWO_LEGGED_RIG";
 import { bindPasses } from "../test/bindPasses";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -217,32 +219,37 @@ describe("stretchPhases indexing and disjoint phase pruning", (): void => {
     assert.deepEqual(fromUnsorted, fromSorted);
   });
 
-  describe("a base that takes over in stated seconds", (): void => {
+  describe.each([
+    { who: "a machine", rig: createExcavatorRig(1), moves: { of: "boom" }, part: "boom", other: "stick", still: { of: "bucket", value: -20 } },
+    { who: "a person", rig: TWO_LEGGED_RIG, moves: { of: "left-shank" }, part: "left-shank", other: "forearm", still: { of: "right-shank", value: 20 } },
+    // One of two axes of a joint.
+    { who: "a horse", rig: FOUR_LEGGED_RIG, moves: { of: "loin", axis: "flex" }, part: "loin.flex", other: "loin.side", still: { of: "fore-left-lower", value: 20 } },
+  ])("a base that takes over a joint of $who in stated seconds", ({ rig, moves, part: moved, other, still }): void => {
     type Base = Extract<IAutoMovieStagingStatement, { readonly type: "base" }>;
-    /** A machine whose boom is taken over by a base within a staging of 1.5 seconds. */
+    /** What is asked where a base takes the joint over within a staging of 1.5 seconds. */
     const asked = (props: {
       readonly base?: Partial<Base>;
       readonly part?: string;
       readonly end?: number;
       readonly isLast?: boolean;
     }): readonly number[] => {
-      const { base, part = "boom", end = 0.4, isLast = false } = props;
+      const { base, part = moved, end = 0.4, isLast = false } = props;
       const during = spanOf(atMoment("begin"), atMoment("end"));
       const holds: Base = {
-        type: "base", id: "holds", body: "crane", during, pace: { type: "keyed" }, ramp: 0.4,
-        keys: [{ at: atMoment("begin"), values: [{ of: "boom", value: 9 }] }],
+        type: "base", id: "holds", body: "a", during, pace: { type: "keyed" }, ramp: 0.4,
+        keys: [{ at: atMoment("begin"), values: [{ ...moves, value: 9 }] }],
         ...base,
       };
       const beside: Base = {
-        type: "base", id: "beside", body: "crane", during, pace: { type: "keyed" },
-        keys: [{ at: atMoment("begin"), values: [{ of: "bucket", value: -20 }] }],
+        type: "base", id: "beside", body: "a", during, pace: { type: "keyed" },
+        keys: [{ at: atMoment("begin"), values: [still] }],
       };
       return withTimed({
         ...TRIAL_SETTING, id: "takes-over", end: atMoment("end"),
-        bodies: [placeBody("crane", createExcavatorRig(1), {}, true)],
+        bodies: [placeBody("a", rig, {}, true)],
         statements: [momentAt("begin", 0), momentAt("taken", 0.4), momentAt("end", 1.5), ...(isLast ? [beside, holds] : [holds, beside])],
       }, (timed) => stretchPhases(timed, [{
-        of: { type: "limit", body: "crane", part, field: "speed", limit: { value: 16, unit: "deg/s" } },
+        of: { type: "limit", body: "a", part, field: "speed", limit: { value: 16, unit: "deg/s" } },
         statement: -1, bodies: Int32Array.of(0), interval: { start: 0, end }, worst: 0.2,
         remains: { value: 16, unit: "deg/s" }, certain: 16,
       }], 0.001).map(({ bound }) => bound.least));
@@ -253,10 +260,10 @@ describe("stretchPhases indexing and disjoint phase pruning", (): void => {
     });
 
     test("twice the speed that a limit allows asks for twice the span everywhere else", (): void => {
-      // Another part of the machine, and a movement that goes on behind the ramp.
-      for (const props of [{ part: "stick" }, { end: 0.9 }]) assert.deepEqual(asked(props), [3]);
+      // Another part of the body, and a movement that goes on behind the ramp.
+      for (const props of [{ part: other }, { end: 0.9 }]) assert.deepEqual(asked(props), [3]);
       // A base that moves on during its ramp.
-      const keys: Base["keys"] = [["begin", 9], ["end", 30]].map(([id, value]) => ({ at: atMoment(`${id}`), values: [{ of: "boom", value: Number(value) }] }));
+      const keys: Base["keys"] = [{ at: atMoment("begin"), values: [{ ...moves, value: 9 }] }, { at: atMoment("end"), values: [{ ...moves, value: 14 }] }];
       assert.deepEqual(asked({ base: { keys } }), [3]);
       // A ramp up to a moment lasts as long as that moment lets it.
       assert.deepEqual(asked({ base: { ramp: atMoment("taken") } }), [0.8]);
