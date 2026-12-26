@@ -3,7 +3,6 @@ import { test } from "vitest";
 import type { IAutoMovieFluidDomain } from "@automovie/interface";
 
 import { sampleFluidDomain } from "./sampleFluidDomain";
-import { simulateFluidDomain } from "./simulateFluidDomain";
 
 const lake: IAutoMovieFluidDomain = {
   version: 1,
@@ -38,7 +37,7 @@ test("reads step zero before the clock's origin", () => {
   assert.equal(sampleFluidDomain(lake, -5).step, 0);
 });
 
-test("returns the simulated state of the step a moving domain's second snaps down to", () => {
+test("holds the state of a step until the next one", () => {
   const domain: IAutoMovieFluidDomain = {
     ...lake,
     grid: { ...lake.grid, columns: 2 },
@@ -46,8 +45,13 @@ test("returns the simulated state of the step a moving domain's second snaps dow
     depth: [1, 0.5],
     solid: [false, false],
   };
-  assert.deepEqual(sampleFluidDomain(domain, 0.1 * 4.75), simulateFluidDomain(domain, 4));
-  assert.notDeepEqual(simulateFluidDomain(domain, 4), simulateFluidDomain(domain, 5));
+  // The surface falls 0.5 m over 1 m, so step one runs with 0.1 * 10 * 0.5 = 0.5 m/s and takes 0.5 * 1 m * 0.1 = 0.05 m³.
+  // Step two adds the fall of 0.4 m that is left: 0.9 m/s, 0.9 * 0.95 m * 0.1 = 0.0855 m³.
+  for (const [time, step, speed, given] of [[0.099, 0, 0, 0], [0.1, 1, 0.5, 0.05], [0.199, 1, 0.5, 0.05], [0.2, 2, 0.9, 0.1355]] as const) {
+    const { step: read, velocityX, depth } = sampleFluidDomain(domain, time);
+    assert.equal(read, step);
+    assert.ok(Math.abs(velocityX[1]! - speed) < 1e-12 && Math.abs(depth[0]! - (1 - given)) < 1e-12 && Math.abs(depth[1]! - (0.5 + given)) < 1e-12);
+  }
 });
 
 test("stands as at its last step for a second behind it", () => {

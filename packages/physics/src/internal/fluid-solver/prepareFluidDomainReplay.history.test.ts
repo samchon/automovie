@@ -3,36 +3,54 @@ import { test } from "vitest";
 import type { IAutoMovieFluidDomain, IAutoMovieFluidState } from "@automovie/interface";
 
 import { prepareFluidDomainReplay } from "./prepareFluidDomainReplay";
-import { simulateFluidDomain } from "./simulateFluidDomain";
 
-/** A sloped 3 x 2 basin with a timed tap, a drain and an open east edge. */
+/** One cubic metre in a cell of 1 m that runs out over its east edge, with a drain in the first step and a tap in the second. */
 const basin: IAutoMovieFluidDomain = {
   version: 1,
   id: "basin",
   units: "meter",
-  grid: { columns: 3, rows: 2, cellX: 1, cellZ: 1, origin: { x: 0, y: 0, z: 0 } },
+  grid: { columns: 1, rows: 1, cellX: 1, cellZ: 1, origin: { x: 0, y: 0, z: 0 } },
   solver: {
-    fixedStepDuration: 0.05,
-    gravity: 10,
-    drag: 0.5,
-    dryDepth: 0.001,
+    fixedStepDuration: 0.25,
+    gravity: 4,
+    drag: 0,
+    dryDepth: 0,
     referenceDepth: 1,
-    maxSteps: 12,
+    maxSteps: 4,
   },
   boundaries: { xMin: "wall", xMax: "open", zMin: "wall", zMax: "wall" },
-  bed: [0.2, 0.1, 0, 0.3, 0.1, 0],
-  depth: [0.8, 0.2, 0, 0.5, 0, 0.1],
-  solid: [false, false, false, false, false, false],
-  sources: [{ id: "tap", column: 0, row: 1, flowRate: 0.4, start: 0.1, end: 0.3 }],
-  drains: [{ id: "plug", column: 1, row: 0, flowRate: 0.2, start: 0, end: null, sillLevel: 0.15 }],
+  bed: [0],
+  depth: [1],
+  solid: [false],
+  sources: [{ id: "tap", column: 0, row: 0, flowRate: 1, start: 0.25, end: 0.5 }],
+  drains: [{ id: "plug", column: 0, row: 0, flowRate: 0.5, start: 0, end: 0.25, sillLevel: 0 }],
   emitters: [],
 };
 
-test("reads steps in any order as replays from zero would", () => {
-  const read = prepareFluidDomainReplay(basin);
-  for (const step of [0, 3, 4, 12, 2, 2, 7, 0, 12])
-    assert.deepStrictEqual(read(step), simulateFluidDomain(basin, step));
-});
+/**
+ * The outflow speed and the depth of each step, worked out by hand.
+ *
+ * With dt g / dx = 1 the speed of a step is the one before and the depth, v' = v + d. A quarter of v' d runs out,
+ * the drain takes 1/8 in step one and the tap gives 1/4 in step two. All numbers are fractions of powers of two that
+ * binary64 holds, so each step is exact.
+ */
+const HAND: readonly (readonly [speed: number, depth: number])[] = [
+  [0, 1],
+  [1, 5 / 8],
+  [13 / 8, 159 / 256],
+  [575 / 256, 71_391 / 2 ** 18],
+  [660_191 / 2 ** 18, 27_727_193_535 / 2 ** 38],
+];
+
+/** The state of a step by the hand calculation. What ran out is what else is missing of the volume. */
+function expected(step: number): IAutoMovieFluidState {
+  const [speed, depth] = HAND[step]!;
+  const [sourceVolume, drainVolume] = [step < 2 ? 0 : 1 / 4, step < 1 ? 0 : 1 / 8];
+  return {
+    domain: "basin", step, time: step / 4, depth: [depth], velocityX: [0, speed], velocityZ: [0, 0],
+    volume: depth, sourceVolume, drainVolume, outflowVolume: 1 + sourceVolume - drainVolume - depth,
+  };
+}
 
 /** The basin with each step's one pass over its taps counted. */
 function counted(work: { advances: number }): IAutoMovieFluidDomain {
@@ -46,42 +64,42 @@ function counted(work: { advances: number }): IAutoMovieFluidDomain {
   return { ...basin, sources };
 }
 
-/** Assert two states equal elementwise, signed zero included. */
-function assertSame(actual: IAutoMovieFluidState, expected: IAutoMovieFluidState): void {
-  for (const key of ["depth", "velocityX", "velocityZ"] as const) {
-    assert.equal(actual[key].length, expected[key].length);
-    for (const [at, value] of expected[key].entries()) assert.ok(Object.is(actual[key][at], value), `${key}[${at}]`);
+test("reads steps in any order as the hand calculation gives them, and solves each of them once", () => {
+  const work: { advances: number } = { advances: 0 };
+  const read = prepareFluidDomainReplay(counted(work));
+  for (const [step, advances] of [[0, 0], [3, 3], [1, 3], [4, 4], [2, 4], [2, 4], [0, 4], [4, 4]] as const) {
+    assert.deepStrictEqual(read(step), expected(step));
+    assert.equal(work.advances, advances);
   }
-  for (const key of ["step", "time", "volume", "sourceVolume", "drainVolume", "outflowVolume"] as const)
-    assert.ok(Object.is(actual[key], expected[key]), key);
-}
+});
 
-for (const stride of [1, 4, 12])
+for (const stride of [1, 2, 3, 4])
   test(`replays less than one stride of ${stride} for an earlier step`, () => {
     const work: { advances: number } = { advances: 0 };
     const read = prepareFluidDomainReplay(counted(work), { stride });
-    for (let step: number = 0; step <= 12; ++step) assertSame(read(step), simulateFluidDomain(basin, step));
-    assert.equal(work.advances, 12);
-    for (const step of [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 9, 2, 12, 5, 7]) {
+    for (const step of HAND.keys()) assert.deepStrictEqual(read(step), expected(step));
+    assert.equal(work.advances, 4);
+    for (const step of [4, 3, 2, 1, 0, 3, 2, 4, 1, 3]) {
       const before: number = work.advances;
-      assertSame(read(step), simulateFluidDomain(basin, step));
+      assert.deepStrictEqual(read(step), expected(step));
       assert.ok(work.advances - before <= stride - 1);
     }
   });
 
 test("refuses a stride whose states exceed the byte budget before reading any", () => {
-  // Six depths, eight x faces, nine z faces and three ledgers: 208 bytes.
-  assert.throws(() => prepareFluidDomainReplay(basin, { stride: 4, bytes: 623 }), {
+  // One depth, two x faces, two z faces and three ledgers: 64 bytes.
+  assert.throws(() => prepareFluidDomainReplay(basin, { stride: 2, bytes: 127 }), {
     name: "RangeError",
     message:
-      'fluid domain "basin" keeps 3 states of 208 bytes every 4 steps through step 12: 624 bytes exceed the 623-byte budget',
+      'fluid domain "basin" keeps 2 states of 64 bytes every 2 steps through step 4: 128 bytes exceed the 127-byte budget',
   });
-  assertSame(prepareFluidDomainReplay(basin, { stride: 4, bytes: 624 })(12), simulateFluidDomain(basin, 12));
+  assert.deepStrictEqual(prepareFluidDomainReplay(basin, { stride: 2, bytes: 128 })(4), expected(4));
 });
 
 test("goes back from a step that it does not have", () => {
-  const read = prepareFluidDomainReplay(basin);
-  read(5);
-  assert.deepStrictEqual(read(13), simulateFluidDomain(basin, 12));
-  assert.deepStrictEqual(read(6), simulateFluidDomain(basin, 6));
+  for (const history of [{}, { stride: 3 }]) {
+    const read = prepareFluidDomainReplay(basin, history);
+    for (const [asked, given] of [[3, 3], [5, 4], [2, 2], [Infinity, 4], [-1, 0], [2.75, 2]] as const)
+      assert.deepStrictEqual(read(asked), expected(given));
+  }
 });
