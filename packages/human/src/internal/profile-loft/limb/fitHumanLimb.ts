@@ -233,7 +233,13 @@ export function fitHumanLimb(
     if (Math.max(...offs) <= 0.1) break;
     state = next;
   }
-  for (const { measure, place, asked, drawn, off } of best!.misses) if (off > 1) miss?.(measure, place, asked, drawn);
+  // One size that two stations ask for is told once, where the skin is farther from it.
+  const told: Map<string, IMiss> = new Map();
+  for (const one of best!.misses) {
+    const key: string = `${one.measure} ${one.asked}`;
+    if (one.off > Math.max(1, told.get(key)?.off ?? 0)) told.set(key, one);
+  }
+  for (const { measure, place, asked, drawn } of told.values()) miss?.(measure, place, asked, drawn);
   const { radii, stations, height }: IState = best!.state;
   const fitted: IHumanLimbForm = { ...form, stations };
   const skin: IHumanLimbSkin = shapeHumanLimb(fitted, radii, swellings);
