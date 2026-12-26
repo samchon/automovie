@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
 import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
-import { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
 import { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
 import { AutoMovieArchetypeQuadruped } from "../../models/animals/domestic/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
@@ -66,11 +65,6 @@ export function archetypeCaptureDetails(
     AutoMovieArchetypeCrab: {
       create: (options) => AutoMovieArchetypeCrab.create({
         ...AutoMovieArchetypeCrab.REFERENCE, ...options,
-      }, 1),
-    },
-    AutoMovieArchetypeJellyfish: {
-      create: (options) => AutoMovieArchetypeJellyfish.create({
-        ...AutoMovieArchetypeJellyfish.REFERENCE, ...options,
       }, 1),
     },
     AutoMovieArchetypeSquid: {
