@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { isDrawn } from "../three-kinds/isDrawn";
+import { applyAuxiliaryMaterial } from "./applyAuxiliaryMaterial";
 
 /**
  * Run a draw whose picture shows only some of a scene's materials, under the
@@ -42,25 +43,22 @@ export function drawChosenMaterials(
     object: THREE.Object3D & { material: THREE.Material | THREE.Material[] },
   ): void {
     const { material }: typeof object = object;
-    const kept: boolean[] = [material].flat().map(
+    if (!Array.isArray(material)) {
+      if (!shows(object, material)) hidden.push(applyAuxiliaryMaterial(object, null));
+      return;
+    }
+    const kept: boolean[] = material.map(
       (one: THREE.Material): boolean => shows(object, one),
     );
     if (!kept.includes(false)) return;
-    if (Array.isArray(material) && kept.includes(true)) {
-      hidden.push((): void => {
-        object.material = material;
-      });
-      object.material = material.map(
+    if (kept.includes(true)) {
+      hidden.push(applyAuxiliaryMaterial(object, material.map(
         (one: THREE.Material, i: number): THREE.Material =>
           kept[i]! ? one : HIDDEN,
-      );
+      )));
       return;
     }
-    const mask: number = object.layers.mask;
-    hidden.push((): void => {
-      object.layers.mask = mask;
-    });
-    object.layers.mask = 0;
+    hidden.push(applyAuxiliaryMaterial(object, null));
   }
 }
 

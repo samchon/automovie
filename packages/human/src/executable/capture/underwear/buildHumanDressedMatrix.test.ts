@@ -7,6 +7,9 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
+  AutoMovieRenderSceneResource,
+  AutoMovieRenderStrands,
+  AutoMovieRenderStyle,
   type IAutoMovieRenderModelInstance,
   type IAutoMovieRenderPreparedModel,
 } from "@automovie/render";
@@ -18,6 +21,7 @@ import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOu
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { bindHumanTube } from "../../../internal/test/skin-rig/bindHumanTube";
+import { HUMAN_CAPTURE_CARTOON } from "../HUMAN_CAPTURE_CARTOON";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureShot } from "../IHumanCaptureShot";
@@ -455,7 +459,7 @@ test("a dressed figure retains both a failed finish release and a failed figure 
   }
 });
 
-test("a required finish follows the same wearer through stale, detached and hidden attachments", async (): Promise<void> => {
+function requiredFinish() {
   const subject: IFigure = figure(bindHumanTube(false).skin);
   const { root, instance }: IFigure = subject;
   const before: ITemplateState = capture(instance);
@@ -487,6 +491,11 @@ test("a required finish follows the same wearer through stale, detached and hidd
       };
     },
   }, AUTHOR, true);
+  return { subject, root, instance, before, record, matrix };
+}
+
+test("a required finish follows the same wearer through stale, detached and hidden attachments", async (): Promise<void> => {
+  const { subject, root, instance, before, record, matrix } = requiredFinish();
   try {
     const hair = record.hair!;
     const head = hair.parent!;
@@ -519,6 +528,76 @@ test("a required finish follows the same wearer through stale, detached and hidd
     matrix.dispose();
     try {
       assert.deepEqual(record.disposed, ["garment", "lashes", "appearance", "paint"]);
+      restored(instance, before);
+    } finally {
+      instance.dispose();
+      subject.template.dispose();
+    }
+  }
+});
+
+test.each(["strands", "cartoon"])("a required finish checks the original and drawn %s slots", async (style): Promise<void> => {
+  const { subject, root, instance, before, record, matrix } = requiredFinish();
+  const { scene, camera } = matrix;
+  const hair: THREE.Mesh = record.hair!;
+  const source: THREE.Material = record.hair!.material;
+  hair.geometry.setAttribute(AutoMovieRenderStrands.OFFSET,
+    new THREE.BufferAttribute(new Float32Array(3 * hair.geometry.getAttribute("position").count), 3));
+  const binding = AutoMovieRenderStrands.bind(hair);
+  const calls: string[] = [];
+  let replace: boolean = false;
+  const renderer = {
+    clippingPlanes: [],
+    resetState: () => {},
+    dispose: () => {},
+    shadowMap: { autoUpdate: true },
+    getCurrentViewport: (out: THREE.Vector4) => out.set(0, 0, 128, 128),
+    getDrawingBufferSize: (out: THREE.Vector2) => out.set(128, 128),
+    getRenderTarget: () => null,
+    getActiveCubeFace: () => 0,
+    getActiveMipmapLevel: () => 0,
+    setRenderTarget: () => {},
+    getClearColor: (out: THREE.Color) => out,
+    getClearAlpha: () => 1,
+    setClearColor: () => {},
+    render: (drawn: THREE.Object3D): void => {
+      if (drawn !== scene) return;
+      const slot = hair.material;
+      calls.push(Array.isArray(slot) ? "pair" : slot.visible ? "paint" : "outline");
+      if (replace && calls.at(-1) !== "paint") hair.material = source;
+      scene.onBeforeRender(gl, scene, camera, hair.geometry, source, root);
+    },
+  };
+  const gl = renderer as unknown as THREE.WebGLRenderer;
+  if (style === "cartoon") {
+    source.transparent = true;
+    AutoMovieRenderStyle.bind(scene, HUMAN_CAPTURE_CARTOON);
+  }
+  const draw = (): void => AutoMovieRenderStyle.draw(gl, scene, camera);
+  try {
+    await matrix.seek(0);
+    draw();
+    assert.deepEqual(calls, style === "cartoon" ? ["paint", "outline"] : ["pair"]);
+    assert.equal(hair.material, source);
+    assert.equal(root.visible, true);
+    replace = true;
+    assert.throws(draw, /neutral.*scalp.cards/u);
+    assert.equal(root.visible, false);
+    replace = false;
+    await matrix.seek(0);
+    source.visible = false;
+    assert.throws(draw, /neutral.*scalp.cards/u);
+    assert.equal(root.visible, false);
+    source.visible = true;
+    await matrix.seek(0);
+    draw();
+    assert.equal(root.visible, true);
+  } finally {
+    AutoMovieRenderStyle.bind(scene, null);
+    AutoMovieRenderSceneResource.releaseRenderer(gl);
+    binding.dispose();
+    matrix.dispose();
+    try {
       restored(instance, before);
     } finally {
       instance.dispose();

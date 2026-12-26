@@ -39,6 +39,7 @@ import { placeInspectionLabels } from "../../internal/inspection-identity/placeI
 import { planInspectionTrailTimes } from "../../internal/inspection-identity/planInspectionTrailTimes";
 import { readInspectionTrailSamples } from "../../internal/inspection-identity/readInspectionTrailSamples";
 import { selectPlacedChecks as selectPlacedChecksImplementation } from "../../internal/inspection-identity/selectPlacedChecks";
+import { readVisibleMaterial } from "../../internal/raster-processing/readVisibleMaterial";
 import { prepareShadeDrawImplementation } from "../../internal/render-modes/prepareShadeDrawImplementation";
 import { markSectionLayers as markSectionLayersImplementation } from "../../internal/section-layers/markSectionLayers";
 import type { IAutoMovieRenderObservePlacedSceneProps } from "../assembly/IAutoMovieRenderObservePlacedSceneProps";
@@ -58,6 +59,22 @@ import type { IAutoMovieRenderSelectPlacedChecksProps } from "./IAutoMovieRender
 
 /** Public operations for Auto Movie Render Inspection. */
 export namespace AutoMovieRenderInspection {
+  /**
+   * Read a mesh's single visible material for the inspected camera.
+   *
+   * See through the temporary masks and material slots that draw strands,
+   * scattering, haze and outlines. A replaced draw slot fails the inspection.
+   * Return null for a hidden mesh, a camera layer mismatch, a hidden material
+   * or a mesh with material groups. The caller checks ancestors, scene overrides
+   * and geometric coverage separately.
+   */
+  export function visibleMaterial(
+    mesh: THREE.Mesh,
+    camera: THREE.Camera,
+  ): THREE.Material | null {
+    return readVisibleMaterial(mesh, camera);
+  }
+
   /** Props for observing renderer-confirmed work from one complete frame. */
   export interface IObserveRendererFrameProps<Output> {
     /** Renderer submission counters for the drawn frame. */

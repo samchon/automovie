@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type { IAutoMovieGarmentStretchFit } from "@automovie/interface";
+import { AutoMovieRenderInspection } from "@automovie/render";
 import * as THREE from "three";
 
 import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
@@ -48,8 +49,8 @@ export function prepareHumanOutfitInspection(
       throw new Error("The wearer no longer matches the fitted pose.");
     for (const { name, mesh, geometry, index, position, places, rows, version, triangles } of layers) {
       // The version alone cannot identify an attribute's backing array.
-      const bound: boolean = mesh.parent === model && mesh.name === name && mesh.visible &&
-          mesh.layers.test(view.layers) && mesh.matrixWorld.equals(model.matrixWorld) &&
+      const bound: boolean = mesh.parent === model && mesh.name === name &&
+          mesh.matrixWorld.equals(model.matrixWorld) &&
           mesh.geometry === geometry && geometry.getAttribute("position") === position &&
           position.array === places && position.version === version &&
           position.itemSize === 3 && !position.normalized &&
@@ -57,8 +58,8 @@ export function prepareHumanOutfitInspection(
           index.itemSize === 1 && !index.normalized &&
           geometry.drawRange.start === 0 && geometry.drawRange.count >= index.count;
       if (!bound) throw new Error(`Missing or changed layer ${name}.`);
-      const original: unknown = mesh.material;
-      if (!(original instanceof THREE.Material) || !original.visible)
+      const original: THREE.Material | null = AutoMovieRenderInspection.visibleMaterial(mesh, view);
+      if (!(original instanceof THREE.Material))
         throw new Error(`Hidden surface for ${name}.`);
       const material: THREE.Material = original.allowOverride ? scene.overrideMaterial ?? original : original;
       if (!(material instanceof THREE.Material) || !material.visible || !material.colorWrite ||
@@ -79,8 +80,8 @@ export function prepareHumanOutfitInspection(
     if (attachments !== undefined) for (const [piece, parent] of attachments) {
       let node: THREE.Object3D | null = piece;
       while (node !== null && node !== model && node.visible) node = node.parent;
-      if (node !== model || piece.parent !== parent || !piece.layers.test(view.layers) ||
-          !(piece.material instanceof THREE.Material) || !piece.material.visible)
+      if (node !== model || piece.parent !== parent ||
+          !(AutoMovieRenderInspection.visibleMaterial(piece, view) instanceof THREE.Material))
         throw new Error(`Missing or hidden attachment ${piece.name}.`);
     }
   }

@@ -5,6 +5,7 @@ import type {
 import * as THREE from "three";
 
 import type { startSurfaceDrawing } from "../draw-faults/startSurfaceDrawing";
+import { applyAuxiliaryMaterial } from "../raster-processing/applyAuxiliaryMaterial";
 import { isDrawn } from "../three-kinds/isDrawn";
 import { CARTOON_LINE_RULES } from "./CARTOON_LINE_RULES";
 import type { ICartoonStage } from "./ICartoonStage";
@@ -63,12 +64,9 @@ export function drawCartoonLines(
           const { material }: THREE.Mesh = mesh;
           const ink: THREE.DataTexture | null = stage.ink;
           numbers.set(mesh, ink === null ? id : Math.sign(id) * slot);
-          restore.push((): void => {
-            mesh.material = material;
-          });
-          mesh.material = Array.isArray(material)
-            ? material.map(body)
-            : body(material);
+          restore.push(applyAuxiliaryMaterial(
+            mesh, Array.isArray(material) ? material.map(body) : body(material),
+          ));
 
           function body(source: THREE.Material): THREE.Material {
             if (ink !== null) {
@@ -85,11 +83,7 @@ export function drawCartoonLines(
         }
     scene.traverseVisible((object: THREE.Object3D): void => {
       if (!isDrawn(object) || numbers.has(object)) return;
-      const mask: number = object.layers.mask;
-      restore.push((): void => {
-        object.layers.mask = mask;
-      });
-      object.layers.mask = 0;
+      restore.push(applyAuxiliaryMaterial(object, null));
     });
     scene.background = null;
     if (stage.ink !== null) {

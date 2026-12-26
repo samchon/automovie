@@ -148,6 +148,48 @@ describe("drawCartoonScene", (): void => {
     disposeCartoonStage(set.gl);
   });
 
+  test("inspects the selected surfaces during outlines and still sees omissions in colour", (): void => {
+    const set: ReturnType<typeof harness> = harness();
+    const { gl, scene, camera, body, crown, glass, twigs } = set;
+    const paint: THREE.Mesh["material"] = body.material;
+    const pane: THREE.Mesh["material"] = glass.material;
+    const leaves: THREE.Mesh["material"] = crown.material;
+    assert.ok(pane instanceof THREE.Material);
+    pane.transparent = true;
+    AutoMovieRenderStyle.describe(crown, { form: "ink" });
+    AutoMovieRenderStyle.bind(scene, STYLE);
+    let pass: number = 0;
+    gl.render = (drawn, view): void => {
+      if (drawn !== scene) return;
+      if (++pass === 1) {
+        assert.equal(AutoMovieRenderInspection.visibleMaterial(twigs, view), null);
+        assert.equal(AutoMovieRenderInspection.visibleMaterial(body, view), body.material);
+        return;
+      }
+      assert.equal(crown.layers.test(view.layers), false);
+      assert.notEqual(body.material, paint);
+      assert.equal(AutoMovieRenderInspection.visibleMaterial(body, view), paint);
+      assert.equal(AutoMovieRenderInspection.visibleMaterial(crown, view), leaves);
+      assert.equal(AutoMovieRenderInspection.visibleMaterial(glass, view), pane);
+      pane.visible = false;
+      assert.equal(AutoMovieRenderInspection.visibleMaterial(glass, view), null);
+      pane.visible = true;
+      throw new Error("lost outline");
+    };
+    try {
+      assert.throws(() => drawBeautyScene(gl, scene, camera), /lost outline/u);
+      assert.equal(pass, 2);
+      set.untouched();
+      body.material = [pane];
+      assert.equal(AutoMovieRenderInspection.visibleMaterial(body, camera), null);
+      crown.layers.disableAll();
+      assert.equal(AutoMovieRenderInspection.visibleMaterial(crown, camera), null);
+    } finally {
+      disposeCartoonStage(gl);
+      for (const material of set.own) material.dispose();
+    }
+  });
+
   test("fills the uniforms of a deformation and of a cutout before the bodies are drawn", (): void => {
     const set = harness();
     const map: THREE.Texture = new THREE.Texture();

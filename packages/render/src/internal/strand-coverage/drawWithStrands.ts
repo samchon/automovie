@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { DIRECT_FAULTS } from "../draw-faults/DIRECT_FAULTS";
 import { startSurfaceDrawing } from "../draw-faults/startSurfaceDrawing";
+import { applyAuxiliaryMaterial } from "../raster-processing/applyAuxiliaryMaterial";
 import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
 import type { IStrandLook } from "./IStrandLook";
 import type { IStrands } from "./IStrands";
@@ -56,14 +57,13 @@ export function drawWithStrands(scene: THREE.Scene, draw: () => void): void {
       (source: THREE.Material): IStrandLook =>
         prepareStrandLook(strands, source),
     );
+    const parts: THREE.Material[] = looks.flatMap(
+      ({ solid, thin }: IStrandLook): THREE.Material[] => [solid, thin],
+    );
+    restore.push(applyAuxiliaryMaterial(mesh, parts));
     restore.push((): void => {
-      mesh.material = material;
       geometry.groups = groups;
     });
-    mesh.material =
-      looks.flatMap((
-      { solid, thin }: IStrandLook,
-    ): THREE.Material[] => [solid, thin]);
     geometry.groups = own.flatMap(({ materialIndex = 0, ...range }) => [
       { ...range, materialIndex: 2 * materialIndex },
       { ...range, materialIndex: 2 * materialIndex + 1 },

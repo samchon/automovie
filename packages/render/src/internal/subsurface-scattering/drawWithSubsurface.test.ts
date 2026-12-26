@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { SUBSURFACE_UNIFORMS } from "./SUBSURFACE_UNIFORMS";
 import { applySubsurfaceShading } from "./applySubsurfaceShading";
 import { disposeSubsurfaceStage } from "./disposeSubsurfaceStage";
@@ -47,8 +48,36 @@ describe("drawWithSubsurface", (): void => {
       },
     };
     const gl: THREE.WebGLRenderer = renderer as unknown as THREE.WebGLRenderer;
-    return { scene, camera, ball, gl, renderer, passes, target: (): THREE.WebGLRenderTarget | null => target };
+    return { scene, camera, ball, wall, gl, renderer, passes, target: (): THREE.WebGLRenderTarget | null => target };
   }
+
+  test("reads the inspected layer during scattering and restores visibility after a failed draw", (): void => {
+    const set: ReturnType<typeof harness> = harness(0.01);
+    const { camera, scene, wall, gl } = set;
+    const material = wall.material as THREE.Material;
+    const read = (): THREE.Material | null => AutoMovieRenderInspection.visibleMaterial(wall, camera);
+    const failure: Error = new Error("lost draw");
+    set.renderer.render = (drawn: THREE.Object3D): void => {
+      if (drawn !== scene) return;
+      assert.equal(wall.layers.test(camera.layers), false);
+      assert.equal(read(), material);
+      camera.layers.set(1);
+      assert.equal(read(), null);
+      camera.layers.set(0);
+      material.visible = false;
+      assert.equal(read(), null);
+      material.visible = true;
+      throw failure;
+    };
+    try {
+      assert.throws(() => drawWithSubsurface(gl, scene, camera, () => {}), failure);
+      assert.equal(read(), material);
+      wall.layers.disableAll();
+      assert.equal(read(), null);
+    } finally {
+      disposeSubsurfaceStage(gl);
+    }
+  });
 
   test("draws the scattering surface alone under every shadow, then the scene with its spread light", (): void => {
     const set = harness(0.01);

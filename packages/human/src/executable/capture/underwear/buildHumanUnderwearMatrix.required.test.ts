@@ -7,6 +7,8 @@ import type {
 import {
   AutoMovieRenderInspection,
   AutoMovieRenderInspectionRequest,
+  AutoMovieRenderSceneResource,
+  AutoMovieRenderStyle,
   type IAutoMovieRenderInspectionHandle,
 } from "@automovie/render";
 import assert from "node:assert/strict";
@@ -422,6 +424,53 @@ test("a required outfit names missing measurements and retains the invalid repor
     await assert.rejects(matrix.seek(0), /coverage.*failed/u);
     assert.equal(f.root.visible, false);
   } finally {
+    f.dispose(matrix);
+  }
+});
+
+test("a required outfit survives the outline pass but never an omitted colour layer", async (): Promise<void> => {
+  const f: ReturnType<typeof fixture> = fixture();
+  const matrix: IHumanCaptureActionScene = f.build();
+  const { scene, camera }: IHumanCaptureFigure = f.figure;
+  const listed: boolean[] = [];
+  const renderer: THREE.WebGLRenderer = {
+    autoClear: true,
+    clippingPlanes: [],
+    shadowMap: { autoUpdate: false },
+    getCurrentViewport: (out: THREE.Vector4): THREE.Vector4 => out.set(0, 0, 128, 128),
+    getDrawingBufferSize: (out: THREE.Vector2): THREE.Vector2 => out.set(128, 128),
+    getRenderTarget: (): null => null,
+    getActiveCubeFace: (): number => 0,
+    getActiveMipmapLevel: (): number => 0,
+    setRenderTarget(): void {},
+    getClearColor: (out: THREE.Color): THREE.Color => out,
+    getClearAlpha: (): number => 1,
+    setClearColor(): void {},
+    dispose(): void {},
+    render(drawn: THREE.Object3D, view: THREE.Camera): void {
+      if (drawn !== scene) return;
+      scene.onBeforeRender(renderer, scene, view, f.top.geometry, f.top.material, f.root);
+      listed.push(f.top.layers.test(view.layers));
+    },
+  } as unknown as THREE.WebGLRenderer;
+  AutoMovieRenderStyle.bind(scene, {
+    type: "cartoon",
+    steps: 2,
+    shadow: { r: 0.5, g: 0.5, b: 0.5, a: null, hex: null },
+    line: { width: 0.002, stroke: 0.002, color: { r: 0, g: 0, b: 0, a: null, hex: null } },
+  });
+  try {
+    await matrix.seek(0);
+    AutoMovieRenderStyle.describe(f.top, { form: "ink" });
+    AutoMovieRenderStyle.draw(renderer, scene, camera);
+    assert.deepEqual(listed, [true, false]);
+    assert.equal(f.root.visible, true);
+    AutoMovieRenderStyle.describe(f.bottom, { form: "omit" });
+    assert.throws(() => AutoMovieRenderStyle.draw(renderer, scene, camera), /neutral.*boxerBriefs/u);
+    assert.equal(f.root.visible, false);
+    assert.equal(f.state.count, 1);
+  } finally {
+    AutoMovieRenderSceneResource.releaseRenderer(renderer);
     f.dispose(matrix);
   }
 });
