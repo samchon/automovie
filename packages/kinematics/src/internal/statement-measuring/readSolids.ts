@@ -106,16 +106,25 @@ export function readSolids(
 
   // Deduplicate identical directed `(type, a, b, gap)` clearance reads and scatter results and findings in original order.
   const uniquePairs: AutoMoviePhysicsClearanceReading.IProps["pairs"][number][] = [];
-  const keyToUnique: Map<string, number> = new Map();
+  /** The last unique read of two links, and for each unique read the one before it of the same links, or -1. */
+  const lastOfLinks: Map<number, number> = new Map();
+  const beforeUnique: number[] = [];
   const placedToUnique: Int32Array = new Int32Array(valid.length);
   const firstIndexOfUnique: number[] = [];
   for (let i: number = 0; i < valid.length; ++i) {
     const p = pairs[valid[i]!]!.pair;
-    const key: string = `${p.type}:${p.a}:${p.b}:${Object.is(p.gap, -0) ? "-0" : p.gap}`;
-    let u: number | undefined = keyToUnique.get(key);
-    if (u === undefined) {
+    const links: number = bodies.links.length * p.a + p.b;
+    const last: number = lastOfLinks.get(links) ?? -1;
+    let u: number = last;
+    while (u >= 0) {
+      const one = uniquePairs[u]!;
+      if (one.a === p.a && one.b === p.b && one.type === p.type && Object.is(one.gap, p.gap)) break;
+      u = beforeUnique[u]!;
+    }
+    if (u < 0) {
       u = uniquePairs.length;
-      keyToUnique.set(key, u);
+      beforeUnique.push(last);
+      lastOfLinks.set(links, u);
       uniquePairs.push(p);
       firstIndexOfUnique.push(i);
     }
