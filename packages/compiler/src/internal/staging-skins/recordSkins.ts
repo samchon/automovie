@@ -3,6 +3,7 @@ import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
+  IAutoMovieGarmentStretchFit,
   IAutoMovieSkinTrack,
   IAutoMovieStagedMotion,
   IAutoMovieStagingResult,
@@ -64,17 +65,21 @@ export function recordSkins(
     // The solvers of its skins are functions.
     opaque: true,
     compute(context, model) {
-      const drawn = context.request!.model.product(model, { type: "scene" });
+      const models = context.request!.model;
+      const drawn = models.product(model, { type: "scene" });
       // What is wrong with a model that can be drawn is told by its own compile.
-      return drawn.value === null
-        ? { success: false, value: null, ...queryFindings([drawn]) }
-        : {
-            success: true,
-            value: {
-              model: drawn.value,
-              prepared: AutoMovieGeometrySkinKeys.prepareModel(drawn.value),
-            },
-          };
+      if (drawn.value === null) return { success: false, value: null, ...queryFindings([drawn]) };
+      const prepared: AutoMovieGeometrySkinKeys.IModel = AutoMovieGeometrySkinKeys.prepareModel(drawn.value);
+      // The garments of a dressing settle on the skin that wears them.
+      const fit = typeof model === "object" && model.target === "dressing" ? models.product(model, { type: "fit" }).value : null;
+      return {
+        success: true,
+        value: {
+          model: drawn.value,
+          prepared: fit ? AutoMovieGeometrySkinKeys.dressModel(drawn.value, prepared, fit) : prepared,
+          ...(fit && { fit }),
+        },
+      };
     },
   });
   return records.record<
@@ -90,7 +95,8 @@ export function recordSkins(
         ? AutoMovieKinematicsSkinKeys.choose({
             motion: motion.value,
             body: 0,
-            ...drawn.value,
+            model: drawn.value.model,
+            prepared: drawn.value.prepared,
             interval: input.interval,
           })
         : drawn;
@@ -98,8 +104,10 @@ export function recordSkins(
   });
 }
 
-/** A model with what its skins are solved by. */
-type IDrawnModel = Required<Pick<AutoMovieKinematicsSkinKeys.IProps, "model" | "prepared">>;
+/** A model with what its skins are solved by. The fit lies here so that the session counts what it holds. */
+type IDrawnModel = Required<Pick<AutoMovieKinematicsSkinKeys.IProps, "model" | "prepared">> & {
+  readonly fit?: IAutoMovieGarmentStretchFit;
+};
 
 /** Name under which the session keeps the solved skins. */
 const NAME: string = "stagingCompilation.skins";

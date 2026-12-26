@@ -6,6 +6,7 @@ import type { IModelSkins } from "../internal/skin-keys/IModelSkins";
 import type { ISolvedSkin } from "../internal/skin-keys/ISolvedSkin";
 import { SKIN_TURN_STEPS } from "../internal/skin-keys/SKIN_TURN_STEPS";
 import { addSkinScaleTargets } from "../internal/skin-keys/addSkinScaleTargets";
+import { dressModelSkins } from "../internal/skin-keys/dressModelSkins";
 import { prepareModelSkins } from "../internal/skin-keys/prepareModelSkins";
 import { prepareSkinKeyMiss } from "../internal/skin-keys/prepareSkinKeyMiss";
 import { skinScaleTarget } from "../internal/skin-keys/skinScaleTarget";
@@ -26,6 +27,9 @@ export namespace AutoMovieGeometrySkinKeys {
 
   /** Prepare all skins of a model whose surface changes with the pose of its rig. */
   export const prepareModel: typeof prepareModelSkins = prepareModelSkins;
+
+  /** Add the garments that a model wears to its skins, so that each pose settles them on the skin. */
+  export const dressModel: typeof dressModelSkins = dressModelSkins;
 
   /** Give a skinned part the targets by which the outputs of its model scale it. */
   export const addScaleTargets: typeof addSkinScaleTargets = addSkinScaleTargets;

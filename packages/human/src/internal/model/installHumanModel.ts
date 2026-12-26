@@ -783,7 +783,12 @@ export function installHumanModel(
                 member.field("coverage")?.value, vertices, undefined, solver);
               if (declared.length > 0 && !fit.success && fit.value.layers.length === 0)
                 return passHumanFindings<IAutoMovieModelProducts["fit"]>(placed, null, fit);
-              return passHumanFindings(placed, fit.value, fit);
+              // A stated or lent surface has no rig that could move its clothes.
+              if (surfaceOfLender || surface()) return passHumanFindings(placed, fit.value, fit);
+              return passHumanFindings(placed, {
+                ...fit.value,
+                wearer: { skin: "body", obstacles: (neutral.value.obstacles ?? []).map(({ id }) => id) },
+              }, fit);
             },
             scene: (): IProjection<"scene"> => {
               if (typeof source !== "string" && (

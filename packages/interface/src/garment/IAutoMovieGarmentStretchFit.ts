@@ -7,6 +7,12 @@ export interface IAutoMovieGarmentStretchFit {
   readonly layers: readonly IAutoMovieGarmentStretchFit.ILayer[];
 
   /**
+   * Which parts of the wearer's model are the surfaces that `update` reads. Absent for a wearer
+   * that is a surface without a rig, which nothing moves.
+   */
+  readonly wearer?: IAutoMovieGarmentStretchFit.IWearer;
+
+  /**
    * Move every garment with a posed skin and measure what it then covers. Show
    * the garments only in a pose whose report succeeds. The report says nothing
    * about the motion between two poses.
@@ -30,6 +36,15 @@ export interface IAutoMovieGarmentStretchFit {
   ) => IAutoMovieGarmentStretchFit.IReport;
 }
 export namespace IAutoMovieGarmentStretchFit {
+  /** The wearer as parts of its model. */
+  export interface IWearer {
+    /** Id of the part whose vertices are the neutral skin, in the same order. */
+    readonly skin: string;
+
+    /** Ids of the parts that are the separate surfaces, each named as its surface. */
+    readonly obstacles: readonly string[];
+  }
+
   /** One garment on the neutral skin. */
   export interface ILayer {
     readonly name: string;

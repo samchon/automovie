@@ -79,7 +79,10 @@ export function chooseSkinKeys(
   const parts: readonly IPictures[] = cutSkinSteps({
     motion, body: 0, interval, longest: AutoMovieGeometryMotionSampling.FRAME_STEP,
   }).map(readPictures);
-  const tracks: readonly IAutoMovieSkinTrack[] = skins.map(solve);
+  const tracks: readonly IAutoMovieSkinTrack[] = skins.flatMap((skin) => {
+    const track: IAutoMovieSkinTrack = solve(skin);
+    return skin.split?.(track) ?? [track];
+  });
   return answerWith<readonly IAutoMovieSkinTrack[]>(
     tracks.filter(({ keys }) => keys.length > 0),
     findings,

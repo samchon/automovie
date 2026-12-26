@@ -2,6 +2,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieResolvedBone,
   IAutoMovieSkinSurface,
+  IAutoMovieSkinTrack,
 } from "@automovie/interface";
 
 import type { IFittedContact } from "../implicit-surface/IFittedContact";
@@ -25,8 +26,11 @@ export interface IModelSkin {
   /** The contact with the shape it was fitted to, or `null` without one. An edited shape carries it over. */
   readonly fitted: IFittedContact | null;
 
-  /** Numbers of the coordinates that the weights of its targets read. */
+  /** Numbers of the coordinates that its surface reads beside its folds, such as by the weights of its targets. */
   readonly reads: readonly number[];
+
+  /** Share a track of its surfaces out to its parts. Absent for a skin that is one part. */
+  readonly split?: (track: IAutoMovieSkinTrack) => readonly IAutoMovieSkinTrack[];
 
   /**
    * Solve the surface of a pose. It is not lit yet.
