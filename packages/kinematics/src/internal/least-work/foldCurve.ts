@@ -27,19 +27,13 @@ export function foldCurve(
   for (let piece: number = 1; piece < last; ++piece)
     if (!continues(curve, kept.at(-1)!, piece)) kept.push(piece);
 
-  const stands = (piece: number, end: number): boolean => {
-    const seconds: number = end - times[piece]!;
-    const size: number = pieceSize(
-      coefficients,
-      stride * piece,
-      stride,
-      seconds,
-    );
+  // A short piece can have measurable rates even when its travel rounds to zero.
+  const stands = (piece: number): boolean => {
     for (let at: number = stride * piece; at < stride * (piece + 1); at += 4)
       if (
-        terms(coefficients, at, seconds).slice(1).some((
-        term: number,
-      ): boolean => Math.abs(term) > CLOSENESS * size)
+        coefficients[at + 1] !== 0 ||
+        coefficients[at + 2] !== 0 ||
+        coefficients[at + 3] !== 0
       )
         return false;
     return true;
@@ -74,11 +68,11 @@ export function foldCurve(
 
   let begin: number = 0;
   let end: number = kept.length - 1;
-  while (begin < end && stands(kept[begin]!, endOf(begin)) && meets(begin))
+  while (begin < end && stands(kept[begin]!) && meets(begin))
     ++begin;
-  while (end > begin && stands(kept[end]!, endOf(end)) && meets(end - 1)) --end;
+  while (end > begin && stands(kept[end]!) && meets(end - 1)) --end;
   const pieces: number[] = kept.slice(begin, end + 1);
-  if (pieces.length === 1 && stands(pieces[0]!, endOf(begin)))
+  if (pieces.length === 1 && stands(pieces[0]!))
     return Float64Array.from({ length: width }, (
       _: unknown,
       c: number,
@@ -142,10 +136,23 @@ function continues(
       stride * from + c,
       before,
     );
-    const here: number[] = terms(coefficients, stride * piece + c, seconds);
+    const at: number = stride * piece + c;
+    const here: number[] = terms(coefficients, at, seconds);
     const there: number[] = terms(moved, 0, seconds);
     if (
       here.some((term: number, order: number): boolean => Math.abs(term - there[order]!) > CLOSENESS * size)
+    )
+      return false;
+    // Compare the rate polynomial on its own scale. Neither a distant origin nor
+    // a larger motion on another axis can make this component's rate negligible.
+    const speed: number = coefficients[at + 1]!;
+    const linear: number = coefficients[at + 2]! * seconds * 2;
+    const square: number = coefficients[at + 3]! * seconds * seconds * 3;
+    const allowance: number = CLOSENESS * Math.max(Math.abs(speed), Math.abs(linear), Math.abs(square));
+    if (
+      Math.abs(speed - moved[1]!) > allowance ||
+      Math.abs(linear - moved[2]! * seconds * 2) > allowance ||
+      Math.abs(square - moved[3]! * seconds * seconds * 3) > allowance
     )
       return false;
   }

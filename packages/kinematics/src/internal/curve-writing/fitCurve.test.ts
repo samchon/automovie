@@ -35,6 +35,35 @@ function missedBy(curve: IAutoMovieStagedCurve): number {
 }
 
 describe("A curve of a movement that is known at every second", (): void => {
+  test("rounding a tiny displacement cannot reverse or bend the fitted velocity", (): void => {
+    const start = 1;
+    const length = 4 * Number.EPSILON;
+    for (const [origin, linear, square] of [[1e9, 0, 0], [1, 0.25, 0], [1, 0, 1]] as const) {
+      const speed = (u: number): number => 0.25 + u * (linear + square * u);
+      const value = (u: number): number => origin + length * u * (0.25 + u * (linear / 2 + square * u / 3));
+      let reads = 0;
+      const fitted = fitCurve({
+        kind: "scalar", seconds: [start, start + length], tolerance: 1e-6, shortest: 0.001,
+        name: "A short movement", tell: ({ reason }) => assert.fail(reason),
+        read: (second) => {
+          ++reads;
+          const u = (second - start) / length;
+          return { success: true, value: { values: Float64Array.of(value(u)), rates: Float64Array.of(speed(u)) } };
+        },
+      });
+      assert.ok(fitted.success);
+      assert.equal(reads, 5);
+      assert.deepEqual(Array.from(fitted.value.times), [start, start + length]);
+      for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+        const place = new Float64Array(1);
+        const rate = new Float64Array(1);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(fitted.value, start + u * length, u === 1 ? "left" : "right", place, rate);
+        assert.equal(place[0], value(u));
+        assert.equal(rate[0], speed(u));
+      }
+    }
+  });
+
   test("a tremor below the error of a place is followed where its speed is asked for", (): void => {
     const [loose, rate]: readonly [IAutoMovieStagedCurve, number] = [fit(0.05), 0.002];
     assert.equal(loose.times.length, 2);

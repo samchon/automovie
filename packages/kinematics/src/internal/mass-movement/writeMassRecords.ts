@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { writeMotionPiece } from "../curve-writing/writeMotionPiece";
 import type { IWrench } from "../motion-measuring/IWrench";
 import type { IMassLaid } from "./IMassLaid";
 import type { IMassPoint } from "./IMassPoint";
@@ -30,7 +31,7 @@ export function writeMassRecords(
   bodies: Int32Array,
   stretches: readonly IMassStretch[],
   { seconds, read }: IMassLaid,
-  { frame: { leave }, gravity, near }: IMassWorld,
+  { frame: { leave }, gravity, near, tolerance }: IMassWorld,
   burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => IWrench,
 ): readonly IAutoMovieResolvedMass[] {
   return stretches.map(({ begin, end, law, source }): IAutoMovieResolvedMass => {
@@ -48,11 +49,20 @@ export function writeMassRecords(
       const [first, last]: readonly IMassPoint[] = [read(from, "right"), read(to, "left")].map(
         ({ place, rate }) => ({ place: leave(place), rate: leave(rate) }),
       );
-      for (const [axis, name] of AXES.entries())
-        Cubic.writeCubicPiece(centre, 4 * (3 * piece + axis), to - from, first!.place[name], first!.rate[name], last!.place[name], last!.rate[name]);
+      const middle: number = from + (to - from) / 2;
+      let middleRate: Vector | undefined;
+      for (const [axis, name] of AXES.entries()) {
+        const a: number = first!.place[name];
+        const b: number = last!.place[name];
+        writeMotionPiece(
+          centre, 4 * (3 * piece + axis), to - from, a, first!.rate[name], b, last!.rate[name],
+          middle - from, () => (middleRate ??= leave(read(middle, "right").rate))[name],
+          Math.min(tolerance, Number.EPSILON * (Math.abs(a) + Math.abs(b))),
+        );
+      }
       if (law === "free") continue;
       const [begun, ended]: readonly IWrench[] = [[from, "right"] as const, [to, "left"] as const].map(
-        ([second, side]) => loadAt(second, side, piece),
+        ([second, side]) => loadAt(second, side, piece, side === "left" ? last!.place : first!.place),
       );
       for (const [axis, name] of AXES.entries()) {
         const offset: number = 4 * (3 * piece + axis);
@@ -86,12 +96,12 @@ export function writeMassRecords(
       second: number,
       side: AutoMovieCompilerSide,
       piece: number,
+      place: Vector,
     ): IWrench {
       const at: number = side === "left" ? times[piece + 1]! - times[piece]! : 0;
       const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) =>
         Cubic.cubicAcceleration(centre, 4 * (3 * piece + axis), at),
       );
-      const place: Vector = leave(read(second, side).place);
       const given: IWrench = sumAppliedForces(applied, second, side, place);
       const laid: IWrench = burdens(second, side, place);
       return {
