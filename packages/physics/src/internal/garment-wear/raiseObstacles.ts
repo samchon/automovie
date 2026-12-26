@@ -61,7 +61,7 @@ export function raiseObstacles(
 
 /** Close a raised open manifold surface into a solid slab spanning `[0, by]` along its outward normals. */
 function extrudeOpenSlab(
-  base: readonly number[],
+  base: Float64Array,
   raised: IAutoMovieRigSolidMesh,
   incidence: IGarmentObstacle["incidence"],
 ): IAutoMovieRigSolidMesh | null {

@@ -20,73 +20,78 @@ export function raiseSurface(
   { positions, indices, incidence }: Pick<IGarmentObstacle, "positions" | "indices" | "incidence">,
   by: number,
   id: string,
-  close?: (surface: IAutoMovieRigSolidMesh, base: readonly number[]) => IAutoMovieRigSolidMesh | null,
+  close?: (surface: IAutoMovieRigSolidMesh, base: Float64Array) => IAutoMovieRigSolidMesh | null,
 ): IAutoMovieRigSolidMesh | null {
-  const numbers: Map<string | number, number> = new Map();
-  const places: number[] = [];
-  const corners: readonly number[] = Array.from(indices, (vertex) => {
-    const at: number = 3 * vertex;
-    const key: string | number = incidence === "indices"
-      ? vertex
-      : `${positions[at]},${positions[at + 1]},${positions[at + 2]}`;
-    const known: number | undefined = numbers.get(key);
-    if (known !== undefined) return known;
-    const corner: number = numbers.size;
-    numbers.set(key, corner);
-    places.push(positions[at]!, positions[at + 1]!, positions[at + 2]!);
-    return corner;
-  });
-  const kept: number[] = [];
-  const faces: (readonly number[])[] = [];
+  const { corners, places } = joinCorners(positions, indices, incidence);
+  const whole: number = corners.length - corners.length % 3;
+  /** The corners of the faces with an area, and three numbers for the normal of each. */
+  const kept: Uint32Array = new Uint32Array(whole);
+  const faces: Float64Array = new Float64Array(whole);
   const sums: Float64Array = new Float64Array(places.length);
-  for (let at: number = 0; at + 2 < corners.length; at += 3) {
-    const own: readonly number[] = corners.slice(at, at + 3);
-    const [a, b, c] = own.map((corner) => places.slice(3 * corner, 3 * corner + 3)) as [number[], number[], number[]];
-    const [u, v]: readonly (readonly number[])[] = [b, c].map((to) => to.map((value, axis) => value - a[axis]!));
-    const normal: readonly number[] = [
-      u![1]! * v![2]! - u![2]! * v![1]!,
-      u![2]! * v![0]! - u![0]! * v![2]!,
-      u![0]! * v![1]! - u![1]! * v![0]!,
-    ];
-    const length: number = normalLength(normal);
+  let end: number = 0;
+  for (let at: number = 0; at < whole; at += 3) {
+    const [a, b, c]: readonly number[] = [3 * corners[at]!, 3 * corners[at + 1]!, 3 * corners[at + 2]!];
+    const ux: number = places[b!]! - places[a!]!;
+    const uy: number = places[b! + 1]! - places[a! + 1]!;
+    const uz: number = places[b! + 2]! - places[a! + 2]!;
+    const vx: number = places[c!]! - places[a!]!;
+    const vy: number = places[c! + 1]! - places[a! + 1]!;
+    const vz: number = places[c! + 2]! - places[a! + 2]!;
+    const nx: number = uy * vz - uz * vy;
+    const ny: number = uz * vx - ux * vz;
+    const nz: number = ux * vy - uy * vx;
+    const length: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
     if (length === 0) continue;
-    kept.push(...own);
-    const unit: readonly number[] = normal.map((value) => value / length);
-    faces.push(unit);
+    faces[end] = nx / length;
+    faces[end + 1] = ny / length;
+    faces[end + 2] = nz / length;
     // Splitting a face by a diagonal splits its corner angle, leaving its contribution unchanged.
-    const vertices: readonly number[][] = [a, b, c];
-    for (const [i, corner] of own.entries()) {
-      const start: number[] = vertices[i]!;
-      const next: number[] = vertices[(i + 1) % 3]!;
-      const last: number[] = vertices[(i + 2) % 3]!;
-      const dot: number = start.reduce(
-        (sum, value, axis) => sum + (next[axis]! - value) * (last[axis]! - value),
-        0,
-      );
+    for (let i: number = 0; i < 3; ++i) {
+      const corner: number = corners[at + i]!;
+      kept[end + i] = corner;
+      const start: number = 3 * corner;
+      const next: number = 3 * corners[at + (i + 1) % 3]!;
+      const last: number = 3 * corners[at + (i + 2) % 3]!;
+      const dot: number =
+        (places[next]! - places[start]!) * (places[last]! - places[start]!) +
+        (places[next + 1]! - places[start + 1]!) * (places[last + 1]! - places[start + 1]!) +
+        (places[next + 2]! - places[start + 2]!) * (places[last + 2]! - places[start + 2]!);
       const angle: number = AutoMovieGeometryMath.atan2(length, dot);
-      for (let axis: number = 0; axis < 3; ++axis)
-        sums[3 * corner + axis]! += angle * unit[axis]!;
+      sums[start] = sums[start]! + angle * faces[end]!;
+      sums[start + 1] = sums[start + 1]! + angle * faces[end + 1]!;
+      sums[start + 2] = sums[start + 2]! + angle * faces[end + 2]!;
     }
+    end += 3;
   }
-  if (faces.length === 0) return null;
+  if (end === 0) return null;
+  for (let at: number = 0; at < sums.length; at += 3) {
+    const [x, y, z]: readonly number[] = [sums[at]!, sums[at + 1]!, sums[at + 2]!];
+    const length: number = Math.sqrt(x! * x! + y! * y! + z! * z!);
+    if (!(length > 0)) continue;
+    sums[at] = x! / length;
+    sums[at + 1] = y! / length;
+    sums[at + 2] = z! / length;
+  }
   /** The least share of a move along the mean that a face at the corner feels. */
-  const leans: Float64Array = new Float64Array(numbers.size).fill(1);
-  for (let corner: number = 0; corner < numbers.size; ++corner) {
-    const own: Float64Array = sums.subarray(3 * corner, 3 * corner + 3);
-    const length: number = normalLength(own);
-    if (length > 0) for (let axis: number = 0; axis < 3; ++axis) own[axis]! /= length;
+  const leans: Float64Array = new Float64Array(places.length / 3).fill(1);
+  for (let at: number = 0; at < end; ++at) {
+    const corner: number = kept[at]!;
+    const face: number = at - at % 3;
+    leans[corner] = Math.min(
+      leans[corner]!,
+      faces[face]! * sums[3 * corner]! + faces[face + 1]! * sums[3 * corner + 1]! + faces[face + 2]! * sums[3 * corner + 2]!,
+    );
   }
-  for (const [at, corner] of kept.entries()) {
-    const face: readonly number[] = faces[Math.floor(at / 3)]!;
-    leans[corner] = Math.min(leans[corner]!, [0, 1, 2].reduce((sum, axis) => sum + face[axis]! * sums[3 * corner + axis]!, 0));
-  }
+  const raised: Float64Array = new Float64Array(places.length);
+  for (let k: number = 0; k < raised.length; ++k)
+    raised[k] = places[k]! + (by * sums[k]!) / Math.max(SHARPEST, leans[(k - k % 3) / 3]!);
   const mesh: IAutoMovieRigSolidMesh = {
     kind: "mesh",
     id,
     material: "",
     transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    positions: Float64Array.from(places, (value, k) => value + (by * sums[k]!) / Math.max(SHARPEST, leans[Math.floor(k / 3)]!)),
-    indices: Uint32Array.from(kept),
+    positions: raised,
+    indices: kept.slice(0, end),
     closed: true,
   };
   if (surfaceFault(mesh, incidence) === null) return mesh;
@@ -94,12 +99,38 @@ export function raiseSurface(
   return by > 0 && close ? close(open, places) ?? open : open;
 }
 
+/** Number the corners in the order in which the faces name them, one for each place or each vertex. */
+function joinCorners(
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
+  incidence: IGarmentObstacle["incidence"],
+): { readonly corners: Uint32Array; readonly places: Float64Array } {
+  const corners: Uint32Array = new Uint32Array(indices.length);
+  const places: Float64Array = new Float64Array(positions.length);
+  /** The number of each vertex after the first use, counted from 1. */
+  const known: Uint32Array = new Uint32Array(positions.length / 3);
+  const spots: Map<string, number> = new Map();
+  let count: number = 0;
+  for (let i: number = 0; i < indices.length; ++i) {
+    const vertex: number = indices[i]!;
+    if (known[vertex] === 0) {
+      const at: number = 3 * vertex;
+      const spot: string | null = incidence === "indices"
+        ? null
+        : `${positions[at]},${positions[at + 1]},${positions[at + 2]}`;
+      const twin: number | undefined = spot === null ? undefined : spots.get(spot);
+      if (twin === undefined) {
+        places[3 * count] = positions[at]!;
+        places[3 * count + 1] = positions[at + 1]!;
+        places[3 * count + 2] = positions[at + 2]!;
+        if (spot !== null) spots.set(spot, count);
+        known[vertex] = ++count;
+      } else known[vertex] = twin + 1;
+    }
+    corners[i] = known[vertex]! - 1;
+  }
+  return { corners, places: places.slice(0, 3 * count) };
+}
+
 /** Least share by which a corner still goes farther. A guess: a sharper tip would become a spike, so it is blunted. */
 const SHARPEST: number = 1 / 2;
-
-function normalLength(normal: ArrayLike<number>): number {
-  const x: number = normal[0]!;
-  const y: number = normal[1]!;
-  const z: number = normal[2]!;
-  return Math.sqrt(x * x + y * y + z * z);
-}
