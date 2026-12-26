@@ -22,26 +22,24 @@ export function simplifySurfaceMotion(
   tolerance: number,
 ): ISurfaceMotion {
   const last: number = moments.length - 1;
-  const kept: Set<number> = new Set([0, last]);
-  const gaps: [number, number][] = [[0, last]];
+  const corners: number[] = tolerance === 0 ? bends() : [0, last];
+  const kept: Set<number> = new Set(corners);
+  const gaps: [number, number][] = corners
+    .slice(1)
+    .map((to: number, k: number): [number, number] => [corners[k]!, to]);
   let position: IWorst = { value: 0, moment: 0, entry: 0 };
   let normal: IWorst = { value: 0, moment: 0, entry: 0 };
   while (gaps.length) {
     const [from, to] = gaps.pop()!;
-    let worst: IWorst = { value: 0, moment: from, entry: 0 };
-    let tilt: IWorst = { value: 0, moment: from, entry: 0 };
-    for (let k: number = from + 1; k < to; ++k) {
-      const distance: IWorst = measure(from, to, k, "positions");
-      if (distance.value > worst.value) worst = distance;
-      const difference: IWorst = measure(from, to, k, "normals");
-      if (difference.value > tilt.value) tilt = difference;
-    }
+    const worst: IWorst = worstOf(from, to, "positions");
     if (worst.value > tolerance) {
       kept.add(worst.moment);
       gaps.push([from, worst.moment], [worst.moment, to]);
       continue;
     }
     if (worst.value > position.value) position = worst;
+    // Positions alone split a gap, so the normals of one that stays are measured.
+    const tilt: IWorst = worstOf(from, to, "normals");
     if (tilt.value > normal.value) normal = tilt;
   }
   const evidence: IAutoMovieExportObservation[] = [];
@@ -57,12 +55,40 @@ export function simplifySurfaceMotion(
     evidence,
   };
 
-  /** A distance for positions, the greatest component for normals. */
+  /**
+   * The samples at which a motion that keeps every exact sample bends: each one that
+   * does not lie straight between the last bend and the sample after it. The gaps
+   * between them are measured like any other.
+   */
+  function bends(): number[] {
+    const found: number[] = [0];
+    for (let to: number = 2; to <= last; ++to)
+      if (measure(found.at(-1)!, to, to - 1, "positions", 0).value > 0)
+        found.push(to - 1);
+    return last === 0 ? found : [...found, last];
+  }
+
+  /** The greatest difference of the samples inside a gap. */
+  function worstOf(from: number, to: number, stream: "positions" | "normals"): IWorst {
+    let worst: IWorst = { value: 0, moment: from, entry: 0 };
+    for (let k: number = from + 1; k < to; ++k) {
+      const one: IWorst = measure(from, to, k, stream);
+      if (one.value > worst.value) worst = one;
+    }
+    return worst;
+  }
+
+  /**
+   * A distance for positions, the greatest component for normals.
+   *
+   * @param enough The first difference beyond this one answers. Absent, the greatest is found.
+   */
   function measure(
     from: number,
     to: number,
     at: number,
     stream: "positions" | "normals",
+    enough: number = Infinity,
   ): IWorst {
     const a: ArrayLike<number> | null = moments[from]!.mesh[stream];
     const b: ArrayLike<number> | null = moments[to]!.mesh[stream];
@@ -83,6 +109,7 @@ export function simplifySurfaceMotion(
       if (value > result.value) {
         result.value = value;
         result.entry = i / 3;
+        if (value > enough) break;
       }
     }
     return result;

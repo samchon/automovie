@@ -13,8 +13,8 @@ import type { ISurfaceMoment } from "./ISurfaceMoment";
 import { sameRecord } from "./sameRecord";
 
 /**
- * Own the samples of a surface at the given seconds. The bytes of each are charged before
- * the next one is read. A span ends where the connections of the surface change, since
+ * Own the samples of a surface at the given seconds. The bytes copied of each are charged
+ * before the next one is read. A span ends where the connections of the surface change, since
  * morph targets move the vertices of one mesh and cannot change what connects them.
  *
  * A second without a sample is told and left out, so the surface moves straight between
@@ -88,12 +88,23 @@ export function captureSurface(
     const { mesh } = sample;
     if (mesh.skin || mesh.targets?.length || mesh.contact)
       deformed = true;
-    if (!charge(countMeshStreamBytes(mesh))) return false;
-    // A producer can reuse its arrays on the next read.
-    const moment: ISurfaceMoment = { time, mesh: copyMeshStreams(mesh) };
     const span: ISurfaceMoment[] | undefined = spans.at(-1);
-    if (span && sameTopology(span[0]!.mesh, mesh)) span.push(moment);
-    else spans.push([moment]);
+    const first: IAutoMovieMesh | undefined = span?.[0]?.mesh;
+    const same: boolean = first !== undefined && sameTopology(first, mesh);
+    // Later moments of a span share what cannot move with its first one.
+    const { positions, normals }: IAutoMovieMesh = mesh;
+    const streams: IAutoMovieMesh = same
+      ? { positions, normals, uvs: null, indices: null, skin: null }
+      : mesh;
+    if (!charge(countMeshStreamBytes(streams))) return false;
+    // A producer can reuse its arrays on the next read.
+    const copy: IAutoMovieMesh = copyMeshStreams(streams);
+    if (same)
+      span!.push({
+        time,
+        mesh: { ...first!, positions: copy.positions, normals: copy.normals },
+      });
+    else spans.push([{ time, mesh: copy }]);
     for (const outcome of sample.lost ?? [])
       if (!lost.some((entry: IAutoMovieExportOutcome): boolean =>
         entry.feature === outcome.feature && sameRecord(entry.source, outcome.source)))
