@@ -142,7 +142,7 @@ test("prepareProduction populates ProductionReader.cuts across a hard cut in the
   function binding(id: string, z: number): IBinding {
     return {
       scene: { target: "scene", id: "yard", scope: [] },
-      environment: null,
+      environment: { target: "environment", id: "court", scope: [] },
       range: source,
       staging: {
         selection: { target: "staging", id: "yard" },
@@ -190,7 +190,13 @@ test("prepareProduction populates ProductionReader.cuts across a hard cut in the
     } as unknown as IBinding;
   }
 
-  const request: IAutoMovieCompilerRequest = {} as IAutoMovieCompilerRequest;
+  let compiled: number = 0;
+  const request: IAutoMovieCompilerRequest = {
+    environment: { compile: () => {
+      ++compiled;
+      return { success: true, value: null };
+    } },
+  } as unknown as IAutoMovieCompilerRequest;
   const queries: ReturnType<typeof filmQueries> = {
     projection: (_req: unknown, lens: Parameters<typeof projection>[0]) => ({
       success: true,
@@ -219,6 +225,10 @@ test("prepareProduction populates ProductionReader.cuts across a hard cut in the
     },
   );
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+  // Both shots play one scene, so its environment and its motion are prepared once.
+  assert.equal(compiled, 1);
+  const [wide, close] = ["wide", "close"].map((id) => prepared.value.plays.get(id)!.staged.names);
+  assert.equal(wide, close);
   assert.equal(prepared.value.cuts.length, 1);
   const [cut] = prepared.value.cuts;
   assert.equal(cut!.outgoing, "wide");

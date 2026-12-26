@@ -25,6 +25,7 @@ import { editInstant } from "../reader/editInstant";
 import { gridSamples } from "../reader/gridSamples";
 import { preparePlay } from "../reader/preparePlay";
 import { standalone } from "../reader/standalone";
+import { prepareStages } from "../staged/prepareStages";
 import { inspectSample } from "./inspectSample";
 import { inspectionFindings } from "./inspectionFindings";
 
@@ -90,7 +91,7 @@ export function inspectFilm(
       return invalid();
     const play: IShotReader | null = gather(
       found,
-      preparePlay(request, queries, binding, edit, span, check),
+      preparePlay(request, prepareStages(request), queries, binding, edit, span, check),
       spanSegments(span),
     );
     if (!play) return nothing();
@@ -147,6 +148,9 @@ export function inspectFilm(
     gridSamples(grid ?? (occurrence ? { origin: 0, rate: occurrence.edit.display.rate } : FRAMES), interval, occurrence),
   );
   if (!times) return nothing();
+  // A camera that is pushed has told what is wrong with its surroundings when it was prepared.
+  if ((check.check === "clearance" || check.check === "visibility") && reader.binding.shot.clearance.type !== "push")
+    gather(found, reader.staged.links());
   for (const instant of times)
     samples.push(inspectSample(check, reader, instant));
   if (check.terminal) samples.push(inspectSample(check, reader,

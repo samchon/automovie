@@ -1,5 +1,5 @@
 import type { IAutoMovieWorldBounds } from "@automovie/interface";
-import type { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
+import type { AutoMoviePhysicsClearance } from "@automovie/physics";
 
 import type { looseCells } from "./looseCells";
 
@@ -11,11 +11,11 @@ import type { looseCells } from "./looseCells";
  * larger by the slack, so what touches none of them stays outside the true ball.
  */
 export interface ICameraLinks {
-  /** Number of the ball that keeps the camera's own radius free. */
-  readonly camera: number;
+  /** The ball that keeps the camera's own radius free. */
+  readonly camera: IBall;
 
-  /** Number of the ball that stands for a line of sight, as thick as the slack alone. */
-  readonly sight: number;
+  /** The ball that stands for a line of sight, as thick as the slack alone. */
+  readonly sight: IBall;
 
   /** Metres by which a ball is too large, and the shortest step of a sweep. */
   readonly slack: number;
@@ -49,6 +49,18 @@ export interface ICameraLinks {
     readonly part: number;
   })[];
 
-  /** The prepared solids of the whole list. */
-  readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
+  /** How many links stand in the list. */
+  readonly count: number;
+
+  /** Reads the asked pairs of a ball and a solid. */
+  readonly distances: AutoMoviePhysicsClearance.Reader;
+}
+
+/** One ball of the camera. */
+interface IBall {
+  /** Its number in the list of links. */
+  readonly link: number;
+
+  /** The pair of it with the first solid. The pairs with the further solids follow in order. */
+  readonly pair: number;
 }

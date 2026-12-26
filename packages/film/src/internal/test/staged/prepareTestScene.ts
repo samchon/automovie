@@ -1,10 +1,12 @@
-import type { IAutoMovieEnvironment, IAutoMovieEnvironmentCollisionWorld, IAutoMovieStagedMotion, IAutoMovieStagingBody, IAutoMovieTolerance } from "@automovie/interface";
+import type { IAutoMovieCompilerRequest, IAutoMovieEnvironment,IAutoMovieEnvironmentCollisionWorld, IAutoMovieStagedMotion, IAutoMovieStagingBody, IAutoMovieTolerance } from "@automovie/interface";
 
 import type { IBinding } from "../../binding/IBinding";
 import type { IFilmResult } from "../../binding/IFilmResult";
 import { frameInputs } from "../../camera/frameInputs";
+import { conclude } from "../../diagnostics/conclude";
 import type { IStagedScene } from "../../staged/IStagedScene";
 import { prepareStagedScene } from "../../staged/prepareStagedScene";
+import { prepareStages } from "../../staged/prepareStages";
 
 /**
  * Prepare a compiled motion as the staging of a scene, for a shot whose camera rests.
@@ -29,6 +31,8 @@ export function prepareTestScene(motion: IAutoMovieStagedMotion, options: {
   const selection: IBinding.IStaging["selection"] = { target: "staging", id: "yard" };
   const staging: IBinding.IPlayed = { selection, tolerance, replaces, grounds: new Set(),
     asked: { staging: selection }, compiled: { motion, report: { statements: [] } } as unknown as IBinding.IPlayed["compiled"] };
-  return prepareStagedScene({} as Parameters<typeof prepareStagedScene>[0], { shot, staging },
-    frameInputs(shot), placements as readonly IAutoMovieEnvironment.IPlacement[], radius === undefined ? null : { radius, world });
+  const request = {} as IAutoMovieCompilerRequest;
+  return prepareStagedScene(request, prepareStages(request), { shot, staging },
+    frameInputs(shot), placements as readonly IAutoMovieEnvironment.IPlacement[], radius === undefined ? null
+      : { radius, world: () => conclude(world, { errors: [], warnings: [] }) });
 }

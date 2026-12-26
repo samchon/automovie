@@ -1,0 +1,29 @@
+import type {
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerSelection,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
+import type {
+  AutoMovieKinematicsMotionNaming,
+  AutoMovieKinematicsMotionPlaying,
+} from "@automovie/kinematics";
+
+/** What the cuts of one scene have in common. Each part is prepared when first asked. */
+export interface IStages {
+  /** A compiled motion, ready to be named and read. */
+  motion(compiled: IAutoMovieStagedMotion): IStages.IMotion;
+
+  /** A compiled environment, with what its compiler tells. */
+  environment(
+    selection: IAutoMovieCompilerSelection<"environment">,
+  ): ReturnType<IAutoMovieCompilerEnvironment["compile"]>;
+}
+
+export namespace IStages {
+  export interface IMotion {
+    /** The motion with every link that a shot can name. */
+    readonly whole: IAutoMovieStagedMotion;
+    readonly names: ReturnType<typeof AutoMovieKinematicsMotionNaming.index>;
+    readonly player: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>;
+  }
+}

@@ -30,7 +30,7 @@ function list(motion: IAutoMovieStagedMotion, declared: readonly object[]): Retu
   };
   const edit: ReturnType<typeof layoutEdit> = layoutEdit(sequence, new Map([["a", range]]));
   assert.ok(edit.success);
-  return playEvents(...([{}, edit.value, edit.value.spans[0],
+  return playEvents(...([{}, {}, edit.value, edit.value.spans[0],
     { shot: { id: "shot", events: declared }, range }, { stage: null, staged: staged.value },
   ] as unknown as Parameters<typeof playEvents>));
 }

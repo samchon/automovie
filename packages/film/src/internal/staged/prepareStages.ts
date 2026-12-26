@@ -1,0 +1,50 @@
+import type {
+  IAutoMovieCompilerRequest,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
+import {
+  AutoMovieKinematicsMotionNaming,
+  AutoMovieKinematicsMotionPlaying,
+} from "@automovie/kinematics";
+
+import { eachOwner } from "../binding/eachOwner";
+import type { IStages } from "./IStages";
+
+/**
+ * Keep each motion and each environment that some shots of one request have in
+ * common, so that a cut within a scene prepares neither again.
+ *
+ * `compileScenes` gives the cuts of a scene one compiled motion, so the motion
+ * itself is its key. An environment is known by its place in the declarations.
+ */
+export function prepareStages(
+  request: Pick<IAutoMovieCompilerRequest, "environment">,
+): IStages {
+  const motions: Map<IAutoMovieStagedMotion, IStages.IMotion> = new Map();
+  const environments: Map<string, ReturnType<IStages["environment"]>> = new Map();
+  return {
+    motion: (compiled): IStages.IMotion => {
+      let known: IStages.IMotion | undefined = motions.get(compiled);
+      if (!known) {
+        // A shot can name and show links that the solve did without, because they only follow.
+        const motion: IAutoMovieStagedMotion = AutoMovieKinematicsMotionPlaying.whole({ motion: compiled });
+        known = {
+          whole: motion,
+          names: AutoMovieKinematicsMotionNaming.index({ motion }),
+          player: AutoMovieKinematicsMotionPlaying.prepare({ motion }),
+        };
+        motions.set(compiled, known);
+      }
+      return known;
+    },
+    environment: (selection): ReturnType<IStages["environment"]> => {
+      const key: string = JSON.stringify(eachOwner(selection));
+      let known: ReturnType<IStages["environment"]> | undefined = environments.get(key);
+      if (!known) {
+        known = request.environment.compile(selection);
+        environments.set(key, known);
+      }
+      return known;
+    },
+  };
+}

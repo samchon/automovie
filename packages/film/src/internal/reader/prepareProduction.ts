@@ -15,6 +15,8 @@ import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
 import type { ISpan } from "../edit-clock/ISpan";
 import { spanSegments } from "../edit-clock/spanSegments";
+import type { IStages } from "../staged/IStages";
+import { prepareStages } from "../staged/prepareStages";
 import type { IShotReader } from "./IShotReader";
 import { ProductionReader } from "./ProductionReader";
 import { continuity } from "./continuity";
@@ -40,6 +42,7 @@ export function prepareProduction(
   bound: IBoundEdit,
 ): IFilmResult<ProductionReader, ProductionReader | null> {
   const { edit, sequence } = bound;
+  const stages: IStages = prepareStages(request);
   const found: IFindings = { errors: [], warnings: [] };
   const plays: Map<string, IShotReader> = new Map();
   const events: IAutoMovieCompilerFilm.IEvent[] = [];
@@ -50,7 +53,7 @@ export function prepareProduction(
     const place: readonly (string | number)[] = spanSegments(span);
     const prepared: IShotReader | null = gather(
       found,
-      preparePlay(request, queries, bound.bindings.get(entryId)!, edit, span),
+      preparePlay(request, stages, queries, bound.bindings.get(entryId)!, edit, span),
       place,
     );
     if (prepared) plays.set(entryId, prepared);
@@ -66,7 +69,7 @@ export function prepareProduction(
     if (!play) continue;
     const place: readonly (string | number)[] = spanSegments(span);
     const visible: readonly IAutoMovieCompilerFilm.IEvent[] =
-      gather(found, playEvents(request, edit, span, play.binding, play), place) ??
+      gather(found, playEvents(request, stages, edit, span, play.binding, play), place) ??
         [];
     for (const event of visible) events.push(event);
     for (const [j, id] of (input.requiredEvents ?? []).entries())

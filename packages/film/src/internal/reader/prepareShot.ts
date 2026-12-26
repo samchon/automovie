@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentAnchor,
+  IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieFilmView,
   IAutoMovieModelPlace,
@@ -37,6 +38,7 @@ import { carryLights } from "../lighting/carryLights";
 import { flameFindings } from "../lighting/flameFindings";
 import { prepareFlames } from "../lighting/prepareFlames";
 import type { IStagedScene } from "../staged/IStagedScene";
+import type { IStages } from "../staged/IStages";
 import { carrySite } from "../staged/carrySite";
 import { isTouch } from "../staged/isTouch";
 import { namedBodies } from "../staged/namedBodies";
@@ -62,17 +64,16 @@ import { surfaceGraphics } from "./surfaceGraphics";
  */
 export function prepareShot(
   request: IAutoMovieCompilerRequest,
+  stages: IStages,
   queries: ReturnType<typeof filmQueries>,
   binding: IBinding,
   samples: readonly number[],
   interval: readonly [number, number],
   display: boolean,
   retainSource: boolean = false,
-  collision: boolean = true,
 ): IFilmResult<IShotReader, IShotReader | null> {
   const { shot, staging, environment, range } = binding;
   const { lens, clearance, placement, solve } = shot;
-  const physical: boolean = collision || clearance.type === "push";
   const start: number = displayTime(range.start);
   const end: number = displayTime(range.end);
   const found: IFindings = { errors: [], warnings: [] };
@@ -97,7 +98,7 @@ export function prepareShot(
   /** Take what a lower service gives, or tell the reason of each of its findings and what is drawn instead. */
   function take<Value>(field: string, instead: string, result: {
     readonly value: Value | null; readonly errors?: readonly IAutoMovieCompilerFinding[]; readonly warnings?: readonly IAutoMovieCompilerFinding[];
-  }): Value | null {
+  }, into: IFindings = found): Value | null {
     for (const cause of result.errors ?? []) {
       const told: IFilmFinding = causedFinding(
         "film.prepare",
@@ -106,14 +107,14 @@ export function prepareShot(
         shot.id,
         cause,
       );
-      found.errors.push(
+      into.errors.push(
         result.value === null
           ? { ...told, reason: `${told.reason} ${instead}` }
           : told,
       );
     }
     for (const cause of result.warnings ?? [])
-      found.warnings.push(causedFinding("film.prepare", "service", [field], shot.id, cause));
+      into.warnings.push(causedFinding("film.prepare", "service", [field], shot.id, cause));
     return result.value;
   }
   const projection: IAutoMovieFilmView.IProjection | null = gather(
@@ -132,17 +133,20 @@ export function prepareShot(
   const inputs: ReturnType<typeof frameInputs> = frameInputs(shot, start);
   const held: number | null = solve.type === "hold" ? solve.seconds : null;
   const stage: IAutoMovieFilmView["environment"] = environment &&
-    take("scene", "The scene is drawn without its environment.", request.environment.compile(environment));
-  const world = physical && stage
-    ? take(
-        "clearance",
-        "The camera is held clear of nothing that stands in the environment.",
-        request.environment.collisionWorld(stage),
-      )
-    : null;
-  const played: IStagedScene | null = gather(found, prepareStagedScene(request, { shot, staging }, inputs,
-    stage?.placements ?? [], physical ? { radius: clearance.radius, world } : null));
+    take("scene", "The scene is drawn without its environment.", stages.environment(environment));
+  function world(): IFilmResult<IAutoMovieEnvironmentCollisionWorld, IAutoMovieEnvironmentCollisionWorld | null> {
+    const told: IFindings = { errors: [], warnings: [] };
+    return conclude(stage && take(
+      "clearance",
+      "The camera is held clear of nothing that stands in the environment.",
+      request.environment.collisionWorld(stage),
+      told,
+    ), told);
+  }
+  const played: IStagedScene | null = gather(found, prepareStagedScene(request, stages, { shot, staging }, inputs,
+    stage?.placements ?? [], { radius: clearance.radius, world }));
   if (!played) return conclude<IShotReader | null>(null, found);
+  if (clearance.type === "push") gather(found, played.links());
   const { placed } = played;
   const scene: ISceneReader = stagedScene(played);
 

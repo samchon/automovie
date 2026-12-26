@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieKinematicsMotionNaming } from "@automovie/kinematics";
 
+import type { IFilmResult } from "../binding/IFilmResult";
 import type { ICameraSample } from "../camera/ICameraSample";
 import type { ICameraLinks } from "./ICameraLinks";
 
@@ -22,8 +23,11 @@ export interface IStagedScene {
   /** The placement of the environment that a body stands for, by the id of the body. */
   readonly placed: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>;
 
-  /** Null when the shot asks for no distance. */
-  readonly links: ICameraLinks | null;
+  /**
+   * What the camera and a line of sight can meet, with what is wrong with it. It is
+   * prepared when first asked. Null when the shot asks for no distance.
+   */
+  links(): IFilmResult<ICameraLinks, ICameraLinks | null>;
 
   /**
    * The places that the shot names, at a second. Only what carries them is computed.

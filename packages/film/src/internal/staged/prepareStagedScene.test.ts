@@ -1,6 +1,6 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  AutoMovieCompilerSide, IAutoMovieCompilerStaging, IAutoMovieFrameReference, IAutoMovieRigidTransform, IAutoMovieShotSpatialSelectorFeature,
+  AutoMovieCompilerSide, IAutoMovieCompilerRequest, IAutoMovieCompilerStaging, IAutoMovieFrameReference, IAutoMovieRigidTransform, IAutoMovieShotSpatialSelectorFeature,
   IAutoMovieStagedLoad, IAutoMovieStagedMotion, IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -8,9 +8,13 @@ import { test } from "vitest";
 
 import type { IBinding } from "../binding/IBinding";
 import { frameInputs } from "../camera/frameInputs";
+import type { IFilmFinding } from "../diagnostics/IFilmFinding";
+import { filmFinding } from "../diagnostics/filmFinding";
 import { postMotion } from "../test/staged/postMotion";
 import { prepareTestScene } from "../test/staged/prepareTestScene";
+import type { IStagedScene } from "./IStagedScene";
 import { prepareStagedScene } from "./prepareStagedScene";
+import { prepareStages } from "./prepareStages";
 import { stagedBody } from "./stagedBody";
 
 type IFinding = NonNullable<ReturnType<IAutoMovieCompilerStaging["loads"]>["warnings"]>[number];
@@ -105,8 +109,8 @@ test("the loads of a scene are prepared once, when first asked, and answer for i
           read: ({ second, side }: Pick<IAutoMovieCompilerStaging.ILoadRequest, "second" | "side">) => borne(second, side),
         } } : stale;
       },
-    } } as unknown as Parameters<typeof prepareStagedScene>[0];
-    const scene: ReturnType<typeof prepareStagedScene> = prepareStagedScene(request, { shot, staging: {
+    } } as unknown as IAutoMovieCompilerRequest;
+    const scene: ReturnType<typeof prepareStagedScene> = prepareStagedScene(request, prepareStages(request), { shot, staging: {
       selection: { target: "staging", id: "yard" }, tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 },
       replaces: new Map(), grounds: new Set(), asked: { staging: "yard" },
       compiled: { motion: moving(), report: { statements: [] } } as unknown as IBinding.IPlayed["compiled"],
@@ -122,6 +126,38 @@ test("the loads of a scene are prepared once, when first asked, and answer for i
     }
     assert.deepEqual(asked, ["prepareLoads"]);
   }
+});
+
+test("what is in the way is prepared once, when first asked, and tells what is wrong with it only then", (): void => {
+  const shot = {
+    id: "shot", subjects: [], focus: { type: "distance", metres: 4 }, clearance: { type: "refuse", radius: 0.1 },
+    placement: { type: "fixed", frame: FRAME },
+  } as unknown as IBinding["shot"];
+  const request = {} as IAutoMovieCompilerRequest;
+  let asked: number = 0;
+  const wrong: IFilmFinding = filmFinding("film.prepare", "service", ["clearance"], "yard", "A world", "The gate has no solid.", "Give it one.");
+  function prepare(room: Parameters<typeof prepareStagedScene>[5]): IStagedScene {
+    const scene: ReturnType<typeof prepareStagedScene> = prepareStagedScene(request, prepareStages(request), { shot, staging: {
+      selection: { target: "staging", id: "yard" }, tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 },
+      replaces: new Map(), grounds: new Set(), asked: { staging: "yard" },
+      compiled: { motion: moving(), report: { statements: [] } } as unknown as IBinding.IPlayed["compiled"],
+    } }, frameInputs(shot), [], room);
+    assert.ok(scene.success);
+    scene.value.read(1);
+    return scene.value;
+  }
+  const scene: IStagedScene = prepare({ radius: 0.1, world: () => {
+    ++asked;
+    return { success: false, value: null, errors: [wrong] };
+  } });
+  assert.equal(asked, 0);
+  const said: ReturnType<IStagedScene["links"]> = scene.links();
+  // The bodies of the staging are in the way still.
+  assert.ok(!said.success && said.value?.solids.some(({ id }): boolean => id === "post/post"));
+  assert.deepEqual(said.errors, [wrong]);
+  assert.equal(scene.links(), said);
+  assert.equal(asked, 1);
+  assert.equal(prepare(null).links().value, null);
 });
 
 test("a body is found by its own id and by that of the placement it stands for", (): void => {

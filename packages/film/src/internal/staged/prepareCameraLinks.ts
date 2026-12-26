@@ -4,7 +4,7 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieTolerance,
 } from "@automovie/interface";
-import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
+import { AutoMoviePhysicsClearance, AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { IFilmFinding } from "../diagnostics/IFilmFinding";
@@ -93,7 +93,14 @@ export function prepareCameraLinks(
       value, expected, `"${owner?.id ?? "camera"}": ${reason}`, fix);
   });
   return conclude<ICameraLinks>(
-    { camera, sight, slack, radius, first, solids, loose, bodies: prepared.value },
+    {
+      camera: { link: camera, pair: 0 }, sight: { link: sight, pair: solids.length },
+      slack, radius, first, solids, loose, count: links.length,
+      distances: AutoMoviePhysicsClearance.prepare({
+        bodies: prepared.value,
+        pairs: [camera, sight].flatMap((a) => solids.map(({ link }) => ({ type: "apart", a, b: link, gap: 0 }))),
+      }),
+    },
     { errors, warnings: [] },
   );
 }

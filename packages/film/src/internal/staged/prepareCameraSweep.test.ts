@@ -5,7 +5,7 @@ import { test } from "vitest";
 import { postMotion } from "../test/staged/postMotion";
 import type { ICameraLinks } from "./ICameraLinks";
 import { prepareCameraLinks } from "./prepareCameraLinks";
-import { sweepStagedCamera } from "./sweepStagedCamera";
+import { prepareCameraSweep } from "./prepareCameraSweep";
 
 /** The post stands 5 m along the way with a knob of 0.2 m, and the camera keeps 0.1 m free. */
 function sweep(way: {
@@ -20,7 +20,7 @@ function sweep(way: {
     { radius: 0.1, tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 }, obstacles: [], left: new Set() });
   assert.ok(links.success);
   const prepared: ICameraLinks = links.value;
-  return sweepStagedCamera(prepared, { bodies: [body] }, { from, to, ball, ...(excluded ? { excluded } : {}) });
+  return prepareCameraSweep(prepared, { bodies: [body] })({ from, to, ball, ...(excluded ? { excluded } : {}) });
 }
 
 function at(x: number, y: number): IAutoMovieVector3 {
@@ -64,8 +64,8 @@ test("a sheet, a cord and a volume before the lens stop it where their points ar
     // A tetrahedron with its first face across the way at 5 m, away from the post.
     const body: IAutoMovieStagedSampleBody = { ...standing(5), cells: [cells],
       loose: [Float32Array.of(5, 9, -1, 5, 9, 1, 5, 11, 0, 6, 10, 0)] } as IAutoMovieStagedSampleBody;
-    return sweepStagedCamera({ ...links.value!, loose: [{ ...part, id: "post/veil", of: 0, part: 0 }] },
-      { bodies: [body] }, { from: at(0, 10), to: at(10, 10), ball: "camera" });
+    return prepareCameraSweep({ ...links.value!, loose: [{ ...part, id: "post/veil", of: 0, part: 0 }] },
+      { bodies: [body] })({ from: at(0, 10), to: at(10, 10), ball: "camera" });
   }
   for (const [part, stop] of [
     [{ corners: 3, cells: Uint32Array.of(0, 1, 2), radius: 0.02 }, 4.88],
@@ -78,6 +78,20 @@ test("a sheet, a cord and a volume before the lens stop it where their points ar
     if (stop !== null) assert.ok(hit.safeFraction * 10 <= stop && hit.safeFraction * 10 > stop - 0.01, `${hit.safeFraction}`);
   }
   assert.deepEqual(meet({ corners: 3, cells: Uint32Array.of(0, 1, 2), radius: 0.02 }, new Uint32Array()), { type: "clear" });
+});
+
+test("the bodies are placed once for all lines of an instant", (): void => {
+  const links: ReturnType<typeof prepareCameraLinks> = prepareCameraLinks(postMotion(at(0, 0), at(0, 0)),
+    { radius: 0.1, tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 }, obstacles: [], left: new Set() });
+  assert.ok(links.success);
+  let placed: number = 0;
+  const post = standing(5) as Extract<IAutoMovieStagedSampleBody, { type: "present" }>;
+  const body: IAutoMovieStagedSampleBody = { ...post, get frames(): Float64Array { ++placed; return post.frames; } };
+  const past: ReturnType<typeof prepareCameraSweep> = prepareCameraSweep(links.value, { bodies: [body] });
+  // One line leaves no trace in the next: the ball of the sight has moved between two of the camera.
+  assert.deepEqual([past({ from: at(0, 0), to: at(10, 0), ball: "camera" }).type, past({ from: at(0, 0.25), to: at(10, 0.25), ball: "sight" }).type,
+    past({ from: at(0, 0.31), to: at(10, 0.31), ball: "camera" }).type], ["hit", "clear", "clear"]);
+  assert.equal(placed, 1);
 });
 
 test("a body that is absent or left out is not in the way", (): void => {

@@ -13,6 +13,7 @@ import type { IFindings } from "../diagnostics/IFindings";
 import { conclude } from "../diagnostics/conclude";
 import { gather } from "../diagnostics/gather";
 import { displayTime } from "../edit-clock/displayTime";
+import { prepareStages } from "../staged/prepareStages";
 import type { IShotReader } from "./IShotReader";
 import { gridSamples } from "./gridSamples";
 import { prepareShot } from "./prepareShot";
@@ -47,13 +48,12 @@ export function standalone(
       found,
       prepareShot(
         local,
+        prepareStages(local),
         queries,
         bound,
         samples,
         interval,
         !check,
-        false,
-        !check || check.check === "visibility" || check.check === "clearance",
       ),
     ),
     found,

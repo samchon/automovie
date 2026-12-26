@@ -5,15 +5,16 @@ import type {
   IAutoMovieStagedSample,
 } from "@automovie/interface";
 
+import type { ICameraLinks } from "../staged/ICameraLinks";
 import type { IStagedScene } from "../staged/IStagedScene";
 import { carrySite } from "../staged/carrySite";
 import { linkFrame } from "../staged/linkFrame";
-import { sweepStagedCamera } from "../staged/sweepStagedCamera";
+import { prepareCameraSweep } from "../staged/prepareCameraSweep";
 import type { ISceneReader } from "./ISceneReader";
 
 /** Read the bodies of a staging as what moves in a scene. */
 export function stagedScene(scene: IStagedScene): ISceneReader {
-  const { motion, names, placed, links } = scene;
+  const { motion, names, placed } = scene;
   const camera: ISceneReader["camera"] = (second, side) =>
     second < motion.interval.start || second > motion.interval.end
       ? null
@@ -42,9 +43,11 @@ export function stagedScene(scene: IStagedScene): ISceneReader {
       view: (): ReturnType<ISceneReader.ISample["view"]> => ({
         staged: { motion, sample: staged },
       }),
-      sweep: ({ from, to, excluded }): IAutoMovieCompilerFilm.ISweep | null =>
-        links && sweepStagedCamera(links, staged,
-          { from, to, ball: "camera", excluded: new Set([...excluded].flatMap((id) => names.bodies.get(id) ?? [])) }),
+      sweep: ({ from, to, excluded }): IAutoMovieCompilerFilm.ISweep | null => {
+        const links: ICameraLinks | null = scene.links().value;
+        return links && prepareCameraSweep(links, staged)(
+          { from, to, ball: "camera", excluded: new Set([...excluded].flatMap((id) => names.bodies.get(id) ?? [])) });
+      },
     };
   } };
 }
