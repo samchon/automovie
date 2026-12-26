@@ -11,6 +11,22 @@ import type { ISpanWork } from "./ISpanWork";
 import { halveSpan } from "./halveSpan";
 
 describe("Dividing the time between solved seconds", (): void => {
+  test("only a joint restriction changes the reference of later splits", (): void => {
+    const work = spanOf([0, 1]);
+    const miss = missOf(0, 1, 1);
+    for (const field of ["range", "swing", "border", "clearance", "support", "speed", "acceleration"]) {
+      const first = halveSpan(work, [{
+        ...miss, statement: -1,
+        of: { type: "limit", body: "b", part: "j", field, limit: { value: 1, unit: "share" } },
+      }], IDS).work;
+      const later = halveSpan({
+        ...first, knots: [0, 0.5, 1].map((second) => knotAt(second)),
+      }, [{ ...miss, worst: 0.25 }], IDS).work;
+      assert.equal(later.between.includes(0.25), true);
+      assert.equal(later.jointLimited === true, ["range", "swing", "border"].includes(field), field);
+    }
+  });
+
   test("a miss that falls with its time needs few solves and leaves nothing to tell", (): void => {
     // The error of a cubic falls with the fourth power, to 1/4096 after three halvings.
     const { solves, ended } = refine(spanOf([0, 1]), (start, end) => (end - start) ** 4);

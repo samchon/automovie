@@ -34,9 +34,10 @@ import { relevantCorrections } from "./relevantCorrections";
  * The targets come first, each near the movement that is there without this span, so no
  * target depends on another one. A second between them begins at the movement with the
  * correction that the targets give. From the bare movement it would fall back there and
- * squeeze the correction to nothing. It reads the targets and no other second between them, so
- * a further one changes none that is solved. While the movement below is the same, only those
- * that are new are solved.
+ * squeeze the correction to nothing. When a joint limit has required a split under the same
+ * holds throughout, the last correction guides further splits. The targets alone could take
+ * the joint back past its limit. While the movement below is the same only new seconds are
+ * solved, each independently of the others in the same round.
  *
  * A pose that a wish has already got is no second question. Where the movement goes through it and
  * the masses that were moved behind it are borne in it and at their places, its solved joint
@@ -271,7 +272,14 @@ export function solveSpan(
   const first: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solveFirst();
   if (!first.success) return first;
   let knots: readonly ISolvedKnot[] = first.value;
-  let joined: ReturnType<typeof joinSpan> = join(knots);
+  const keep: boolean =
+    work.jointLimited === true &&
+    isSame &&
+    !work.copied &&
+    work.between.length > 0 &&
+    work.corrections.length > 0 &&
+    sameHolds();
+  let joined: ReturnType<typeof joinSpan> = keep ? work : join(knots);
   if (work.between.length > 0) {
     const grown: IAutoMovieStagingResult<IMovement> = grow(joined);
     if (!grown.success) return grown;
@@ -325,6 +333,18 @@ export function solveSpan(
       done.push(...own.value);
     }
     return { success: true, value: done.sort((a, b) => a.second - b.second) };
+  }
+
+  /** A correction for one set of contacts must not guide a different set. */
+  function sameHolds(): boolean {
+    let held: boolean = false;
+    for (const number of span.statements) {
+      if (staging.statements[number]!.statement.type !== "relation") continue;
+      const { start, end } = statementInterval(staging, schedule.seconds, number);
+      if (start > span.interval.start || end < span.interval.end) return false;
+      held = true;
+    }
+    return held;
   }
 
   function holdsAt(statement: number, second: number): boolean {

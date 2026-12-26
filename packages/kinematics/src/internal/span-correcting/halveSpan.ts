@@ -58,6 +58,7 @@ export function halveSpan(
     }
   > = new Map();
   const ended: IAutoMovieStagingReportRound[] = [];
+  let jointLimited: boolean = work.jointLimited === true;
   for (const violation of violations) {
     const around: IAutoMovieMotionInterval | null = gapAround(
       solved,
@@ -83,6 +84,13 @@ export function halveSpan(
       });
       continue;
     }
+    // A later split can still need a joint correction after the limit itself is met.
+    if (
+      violation.of.type === "limit" &&
+      !isUnborne(violation) &&
+      violation.of.field !== "clearance" &&
+      !isRateLimit(violation)
+    ) jointLimited = true;
     const beside: boolean = around === null;
     const existing = chosen.get(start);
     if (existing !== undefined && (!existing.beside || beside)) continue;
@@ -101,6 +109,7 @@ export function halveSpan(
       ? work
       : {
           ...work,
+          jointLimited,
           halved: [...work.halved, ...halved],
           between: [...work.between, ...seconds].sort((a, b) => a - b),
         },

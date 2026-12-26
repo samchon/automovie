@@ -34,6 +34,9 @@ export interface ISpanWork {
   /** Times between its seconds that were divided. One that was divided twice lies in another one. */
   readonly halved: readonly IAutoMovieMotionInterval[];
 
+  /** Whether a joint limit has required a correction while dividing this span. */
+  readonly jointLimited?: boolean;
+
   /**
    * The corrections of the other spans on which its seconds were solved, or `null` before the
    * first solve. While they are the same, every solved second stands.

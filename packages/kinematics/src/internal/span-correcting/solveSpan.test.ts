@@ -28,6 +28,8 @@ import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanWork } from "./ISpanWork";
+import { halveSpan } from "./halveSpan";
+import { joinSpan } from "./joinSpan";
 import { solveSpan } from "./solveSpan";
 
 function makeFixture(): { readonly timed: ITimed; readonly movement: IMovement } {
@@ -130,6 +132,68 @@ function makeCachedWork(seconds: readonly number[], getterCounter: { reads: numb
 }
 
 describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
+  test("later splits keep a repaired joint path only through the same uninterrupted hold", (): void => {
+    const open = { type: "open" } as const;
+    for (const until of ["middle", "end"]) {
+      const timed = timeStaging({
+        ...TRIAL_SETTING, id: "guide", end: atMoment("end"),
+        bodies: [placeBody("arm", createReachRig("arm", ["y"], 1, 0), {}, true)],
+        statements: [
+          momentAt("begin", 0), momentAt("middle", 1), momentAt("end", 2),
+          {
+            type: "relation", id: "plane", meet: "frames",
+            a: { type: "world" }, b: onBody("arm", "tip"),
+            during: spanOf(atMoment("begin"), atMoment(until)),
+            hold: { x: open, y: { type: "held", value: 0 }, z: open, turnX: open, turnY: open, turnZ: open },
+          },
+        ],
+      });
+      const initial = acceptStaged(playMovement(timed, {
+        ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+      }));
+      const plane = timed.staging.statements.findIndex((one) => one.statement.id === "plane");
+      const interval = { start: 0, end: 2 };
+      const span: IAutoMovieResolvedSpan = {
+        interval, violated: interval, violations: new Int32Array(0),
+        statements: Int32Array.of(plane), worst: 1, seconds: Float64Array.of(0, 2), price: 1,
+        unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+      };
+      const knots: ISolvedKnot[] = [0, 1, 2].map((second) => ({
+        second, asked: [], parts: [],
+        pose: { bodies: [{
+          body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(second === 1 ? 20 : 0),
+          rates: Float64Array.of(0), velocity: { linear: TRIAL_ORIGIN.position, angular: TRIAL_ORIGIN.position },
+        }] },
+      }));
+      const prior = joinSpan(timed, span, initial.pieces, knots, initial);
+      const limit = {
+        of: { type: "limit", body: "arm", part: "h0", field: "range", limit: { value: 20, unit: "deg" } },
+        statement: -1, bodies: Int32Array.of(0), interval, worst: 1, remains: { value: 2, unit: "deg" },
+      } as const;
+      const miss = {
+        ...limit, statement: plane,
+        of: { type: "statement", statement: timed.staging.statements[plane]!.address },
+      } as const;
+      for (const repair of [false, true]) {
+        const first = halveSpan({
+          span, ...prior, knots: [knots[0]!, knots[2]!], between: [], halved: [], under: [],
+        }, [repair ? limit : miss], ["arm"]).work;
+        const next = halveSpan({ ...first, knots }, [{ ...miss, worst: 0.5 }], ["arm"]).work;
+        for (const same of [false, true]) {
+          const result = acceptStaged(solveSpan(timed, initial, same ? next : { ...next, under: null }, []));
+          assert.deepEqual(result.knots.map(({ second }) => second), [0, 0.5, 1, 2]);
+          assert.equal(result.knots.filter((one) => !knots.includes(one)).length, same ? 1 : 4, "new solves");
+          assert.deepEqual(result.findings, []);
+          const middle: ISolvedKnot = result.knots[1]!;
+          // Halfway up the zero-slope cubic from 0 to 20 the hinge is at 10 degrees.
+          const expected: number = same && repair && until === "end" ? 10 : 0;
+          near(middle.pose.bodies[0]!.values[0]!, expected, 1e-9, "interior reference");
+          if (same) assert.equal(result.knots[2], knots[1]);
+        }
+      }
+    }
+  });
+
   test("a reused target keeps the tip on its mark when small joint turns add up", (): void => {
     const arm = createReachRig("arm", ["y", "y"], 1, 0);
     const timed = timeStaging({
