@@ -5,15 +5,16 @@ import type { IAutoMovieRenderFormationClip } from "../../scene/formation/IAutoM
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import { followShadowPalette } from "./followShadowPalette";
 import { readFormationClipDeformation } from "./readFormationClipDeformation";
 
 /**
  * Create this cycle tier's owned shadow projections and palette selector.
  *
  * Both projections read the uniform cells and instance attributes that beauty
- * reads. Each palette material has one shadow program; repeated palette
- * references share it, and a temporary structural override adds none to the
- * tier's program cache.
+ * reads. Palette materials whose shadows look the same share one shadow
+ * program, each other material has its own, and a temporary structural
+ * override adds none to the tier's program cache.
  *
  * @param cycle The tier's resolved cycle.
  * @param palette The beauty materials of the tier's geometry groups.
@@ -44,7 +45,6 @@ export function createFormationClipShadowMaterials(
       );
       readFormationClipDeformation(cycle).install(depth);
       readFormationClipDeformation(cycle).install(distance);
-      const cycleProgramKey: string = depth.customProgramCacheKey();
       // Local ordinals let another LOD reuse the same shader program while its
       // distinct material object still owns its own table and uniform uploads.
       const identities: Map<
@@ -59,28 +59,22 @@ export function createFormationClipShadowMaterials(
             [material, index] as const,
         ),
       );
-      let paletteIdentity: number = 0;
-      function programKey(): string {
-        return `${cycleProgramKey}:shadow-palette:${paletteIdentity}`;
-      }
-      depth.customProgramCacheKey = programKey;
-      distance.customProgramCacheKey = programKey;
+      const projections: ReadonlyMap<
+        THREE.Material,
+        (paletteMaterial: THREE.Material) => void
+      > = new Map(
+        [depth, distance].map((projection) => [
+          projection,
+          followShadowPalette(projection, identities),
+        ]),
+      );
       return {
         depth,
         distance,
         beforeDraw: (
           material: THREE.Material,
           paletteMaterial: THREE.Material,
-        ): void => {
-          // Three copies the drawn group's alpha, side, clipping and
-          // displacement into a custom shadow material before each shadow
-          // draw, and a custom material bypasses its per-group variant cache.
-          // One program per palette material keeps the groups' uniform uploads
-          // apart even when their shader features match; the update flag makes
-          // Three select that program.
-          paletteIdentity = identities.get(paletteMaterial)!;
-          material.needsUpdate = true;
-        },
+        ): void => projections.get(material)!(paletteMaterial),
         dispose: (): void => {
           reportSceneRetirement([
             (): void => depth.dispose(),
