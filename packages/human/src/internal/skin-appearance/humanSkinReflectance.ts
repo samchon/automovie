@@ -121,11 +121,11 @@ function leave(a: number, s: number, b: number, r: number, d: number): number {
   const lower: number = 1 / (3 * w);
   const k: number = Math.sqrt(a / upper);
   const m: number = Math.sqrt(b / lower);
-  const passed: number = Math.exp(-t * d);
+  const passed: number = AutoMovieGeometryMath.exp(-t * d);
   const u: number = s / (a - upper * t * t);
   const v: number = (r * passed) / (b - lower * w * w);
   const rim: number = 2 * BOUNDARY * upper;
-  const grown: number = Math.exp(k * d);
+  const grown: number = AutoMovieGeometryMath.exp(k * d);
   const cosh: number = (grown + 1 / grown) / 2;
   const sinh: number = (grown - 1 / grown) / 2;
   const held: number = u * (1 + rim * t);
@@ -220,7 +220,7 @@ function prepareSpectrum(): ISpectrum {
     const lambda: number = 400 + 10 * i;
     eumelanin[i] = 6.6e10 * AutoMovieGeometryMath.pow(lambda, -3.33);
     pheomelanin[i] = 2.9e14 * AutoMovieGeometryMath.pow(lambda, -4.75);
-    baseline[i] = 0.0244 + 8.53 * Math.exp(-(lambda - 154) / 66.2);
+    baseline[i] = 0.0244 + 8.53 * AutoMovieGeometryMath.exp(-(lambda - 154) / 66.2);
     // Whole blood in 1/mm: ln(10) e 150 g/L / 64,500 g/mol per cm, a
     // tenth of it per mm.
     const held: number = (0.1 * Math.LN10 * 150) / 64500;
@@ -269,6 +269,6 @@ function lobe(
   below: number,
   above: number,
 ): number {
-  const width: number = lambda < mean ? below : above;
-  return Math.exp(-0.5 * ((lambda - mean) / width) ** 2);
+  const away: number = (lambda - mean) / (lambda < mean ? below : above);
+  return AutoMovieGeometryMath.exp(-0.5 * away * away);
 }
