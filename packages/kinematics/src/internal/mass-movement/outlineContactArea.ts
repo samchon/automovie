@@ -34,8 +34,8 @@ const hull: (points: readonly Vector[]) => Vector[] = AutoMovieGeometryMath.prep
  * hollow is cut into triangles before. The hull of all shares is the area, because the whole
  * force can lie anywhere between two places that press.
  *
- * A frame without a site states no border. A flat side that such a frame bears beside its own
- * origin, as one frame bears both feet, presses at the place of that side.
+ * A frame without a site and a solid states a plane without a border. A flat side presses on it with its
+ * whole outline wherever that side lies, as one frame bears both feet.
  *
  * @param tolerance Metres up to which two heights count as one.
  */
@@ -68,6 +68,9 @@ export function outlineContactArea(
 
   const other: ISitePlace = flat === bearer ? borne : bearer;
   const surface = flat.site!.surface;
+  const normal: Vector = Rigid.prepareDirection(flat.at)(UP);
+  if (surface.type === "patch" && !bearer.site && !bearer.solid)
+    return giveArea(surface.outline.map(({ x, z }) => ({ x, y: 0, z })), flat.at, V.scale(normal, -1), bearer, borne);
   const parts: readonly (readonly Vector[])[] = surface.type === "patch"
     ? cutConvex(surface.outline)
     : [];
@@ -80,19 +83,12 @@ export function outlineContactArea(
   const cut: readonly Vector[] = parts.flatMap((part) =>
     shapes.flatMap((shape) => cutShape(shape, part)),
   );
-  if (!cut.length && !bearer.site)
-    return {
-      corners: [borne.at.position],
-      habit: null,
-      normal: V.scale(Rigid.prepareDirection(flat.at)(UP), -1),
-    };
   if (!cut.length)
     return `${other.site?.id ?? "The other frame"} does not lie on ${flat.site!.id}, so no place of it can press there.`;
   const lowest: number = cut.reduce(
     (least, { y }) => Math.min(least, y),
     Infinity,
   );
-  const normal: Vector = Rigid.prepareDirection(flat.at)(UP);
   return giveArea(
     cut.filter(({ y }) => y <= lowest + tolerance),
     flat.at,
