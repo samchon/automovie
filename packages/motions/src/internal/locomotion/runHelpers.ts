@@ -7,7 +7,6 @@ import { AHEAD } from "../statement/AHEAD";
 import { ORIGIN } from "../statement/ORIGIN";
 import { UP } from "../statement/UP";
 import { bodyOf } from "../statement/bodyOf";
-import { facing } from "../statement/facing";
 import { held } from "../statement/held";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
@@ -18,6 +17,7 @@ import { SIDES } from "../whole-body/SIDES";
 import { armBends } from "../whole-body/armBends";
 import { beat } from "../whole-body/beat";
 import { foothold } from "../whole-body/foothold";
+import { levelAt } from "../whole-body/levelAt";
 import { limbsOf } from "../whole-body/limbsOf";
 import { outOf } from "../whole-body/outOf";
 import type { sized } from "../whole-body/sized";
@@ -53,6 +53,8 @@ export namespace runHelpers {
     const anyChest: boolean = (trunk?.chest ?? 0) !== 0 || steps.some((step) => (step.trunk?.chest ?? 0) !== 0);
     /** A place of the way from where a frame was at the begin. */
     const wayFrom = (frame: IAutoMovieFrameReference, place: sized.IPlace): IAutoMovieFrameReference => shifted(frame, limbs.ways(by, place));
+    /** Where a part of the body was at the begin, in the axes that the body then had. */
+    const level = (part: IAutoMovieFrameReference): IAutoMovieFrameReference => levelAt(held(part, stood), { body: person, stood });
     const footed = (index: number): AutoMovieBodySide => ((index % 2 === 1) === (first === "left") ? "left" : "right");
     const placeOf = (index: number): Required<Pick<AutoMovieMotionRun.IStep, "x" | "z" | "turn">> => {
       const { x = 0, z, turn = 0 } = index <= 0 ? { z: 0 } : steps[index - 1]!;
@@ -98,17 +100,18 @@ export namespace runHelpers {
     const passes = (index: number): IAutoMovieMotionPlacing => {
       const sole = onPart(person, `${footed(index + 1)}Sole`);
       const { x, z } = placeOf(index);
-      return { frame: sole, in: wayFrom(facing(held(sole, stood)), { x, z }), place: limbs.legs({ x: 0, y: lifts, z: -0.16 }), spread: spreads.swinging };
+      return { frame: sole, in: wayFrom(level(sole), { x, z }), place: limbs.legs({ x: 0, y: lifts, z: -0.16 }), spread: spreads.swinging };
     };
     /** The advancing foot is already clear as the other foot pushes off. */
     const lifted = (index: number): IAutoMovieMotionPlacing => {
       const sole = onPart(person, `${footed(index)}Sole`);
-      return { frame: facing(sole), in: facing(held(sole, stood)), place: { y: limbs.leg(lifts) }, leans: 0, spread: spreads.swinging };
+      const was = level(sole);
+      return { frame: { type: "carried", frame: was, from: held(sole, stood), to: sole }, in: was, place: { y: limbs.leg(lifts) }, leans: 0, spread: spreads.swinging };
     };
     /** Height alone leaves the foot free to travel and turn over the pads. */
     const raised = (part: string, height: sized.IShare): IAutoMovieMotionPlacing => {
       const frame = onPart(person, part);
-      return { frame, in: facing(held(frame, stood)), place: { y: limbs.leg(height) }, spread: spreads.sole };
+      return { frame, in: level(frame), place: { y: limbs.leg(height) }, spread: spreads.sole };
     };
     /** On the forefoot the heel stays halfway up while the pads bear. */
     const bearing = (index: number): readonly IAutoMovieMotionPlacing[] =>
@@ -116,7 +119,7 @@ export namespace runHelpers {
     /** On landing, the trailing foot is still aloft between the two footfalls. */
     const trails = (index: number): IAutoMovieMotionPlacing => {
       const sole = onPart(person, `${footed(index - 1)}Sole`);
-      const origin = facing(held(sole, stood));
+      const origin = level(sole);
       return {
         frame: sole,
         in: {

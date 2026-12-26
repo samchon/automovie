@@ -7,7 +7,6 @@ import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
-import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
@@ -17,6 +16,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
 import { beat } from "../../../internal/whole-body/beat";
 import { foothold } from "../../../internal/whole-body/foothold";
+import { levelAt } from "../../../internal/whole-body/levelAt";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import type { sized } from "../../../internal/whole-body/sized";
@@ -121,7 +121,7 @@ export namespace AutoMovieMotionDance {
         beat(`off ${name}`, sum(comes, { value: stepAir ?? air, factor: -1 }, { value: last, factor: -1 }), index === 0 ? { root: placed({}, undefined, true), named: [massOver({ [`${otherOf(side)}Sole`]: 1 })], sets: "begin" } : {}),
         beat(`mid ${name}`, rising, {
           sets: `off ${name}`,
-          named: [{ frame: sole, in: wayFrom(facing(held(sole, stood)), { x: between(before.x, to.x), z: between(before.z, to.z) }), place: { x: 0, y: leg(lift), z: 0 }, spread: spreads.sole }],
+          named: [{ frame: sole, in: wayFrom(levelAt(held(sole, stood), { body, stood }), { x: between(before.x, to.x), z: between(before.z, to.z) }), place: { x: 0, y: leg(lift), z: 0 }, spread: spreads.sole }],
         }),
         beat(name, rising, stated === undefined
           ? { root: placed({ turn: turnAfter(index + 1) }, rises, true), named: [massOver({ [`${side}Sole`]: 1 })] }

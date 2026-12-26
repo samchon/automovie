@@ -7,7 +7,6 @@ import { bodyOf } from "../../../internal/statement/bodyOf";
 import { foothold } from "../../../internal/whole-body/foothold";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { during } from "../../../internal/statement/during";
-import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { measured } from "../../../internal/statement/measured";
 import { onPart } from "../../../internal/statement/onPart";
@@ -109,8 +108,6 @@ export namespace AutoMovieMotionBow {
     const { legs } = limbsOf(body);
     const front: AutoMovieBodySide = otherOf(behind);
     const low = hipsAt(legs({ y: sum({ value: sinks, factor: -1 }) }));
-    // The outward normal of a sole looks down, so its +X goes to the right.
-    const toes = onPart(body, `${behind}ToePads`);
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
       beats: [
@@ -122,8 +119,8 @@ export namespace AutoMovieMotionBow {
         ...FOOT_PARTS.map((part) => footing(`${behind}${part}`, {}, { from: "begin", to: "still", sets: null })),
         // Behind it stands on its toes alone, and its heel may rise.
         {
-          a: facing(shifted(held(toes, stood), legs({ x: sum({ value: across, factor: outOf(behind) }), z: sum({ value: back, factor: -1 }) }))), b: toes,
-          hold: foothold.TUCKED, from: "placed", to: "risen", sets: "still",
+          ...footing(`${behind}ToePads`, legs({ x: sum({ value: across, factor: outOf(front) }), z: sum({ value: back, factor: -1 }) }), { from: "placed", to: "risen", sets: "still" }),
+          hold: foothold.TUCKED,
         },
         ...FOOT_PARTS.map((part) => footing(`${behind}${part}`, {}, { from: "home", to: null, sets: "risen" })),
       ],

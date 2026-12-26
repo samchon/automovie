@@ -10,6 +10,7 @@ import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
 import { spreadsOf } from "./spreadsOf";
 import { foothold } from "./foothold";
+import { levelAt } from "./levelAt";
 import type { sized } from "./sized";
 
 /**
@@ -44,7 +45,7 @@ export function standsOn({ body, stood }: standsOn.IStanding) {
     /** The sole of a foot in the air. An axis that is not stated is open. A second shift is added to it, such as the way to a rim that the body hangs under. */
     footRaised: (side: AutoMovieBodySide, place: sized.IShift, over?: sized.IShift): IAutoMovieMotionPlacing => {
       const sole = onPart(body, `${side}Sole`);
-      const was = facing(held(sole, stood));
+      const was = levelAt(held(sole, stood), { body, stood });
       return { frame: sole, in: over === undefined ? was : shifted(was, over), place, spread: spreads.sole };
     },
 
