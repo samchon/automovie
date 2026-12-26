@@ -102,7 +102,7 @@ export function moveRows(
     const p0Tol: number = m00 * least;
     const p1Tol: number = m11 * least;
     const p2Tol: number = m22 * least;
-    let r0: number = misses[0]!;
+    const r0: number = misses[0]!;
     let r1: number = misses[1]!;
     let r2: number = misses[2]!;
     let piv0: number = 0;
