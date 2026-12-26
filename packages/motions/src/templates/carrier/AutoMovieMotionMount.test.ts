@@ -33,6 +33,9 @@ import { AutoMovieMotionMount } from "./AutoMovieMotionMount";
 useStageCompiler();
 
 const SEAT: IAutoMovieFrameReference = onPart("horse", "seat");
+/** Metres from the front edge of the saddle's pan, which is the origin of its `seat`, back to where a rider sits on it. */
+const BACK: number = 0.09;
+const SITS: IAutoMovieFrameReference = shifted(SEAT, { z: -BACK });
 const STEP: IAutoMovieMotionJoin = { a: onPart("horse", "leftStirrup"), b: onPart("a", "leftToePads") };
 const RESTS: IAutoMovieMotionJoin = { a: onPart("horse", "rightStirrup"), b: onPart("a", "rightToePads") };
 const HOLDS: readonly IAutoMovieMotionJoin[] = [{ a: onPart("horse", "mane"), b: onPart("a", "leftPalm") }];
@@ -278,7 +281,7 @@ describe("Mounting and dismounting astride", (): void => {
       bodies: [ground, horse.body, besideRider],
       declarations: [horse.declaration, rider.declaration],
       statements: [AutoMovieMotionMount.mount({
-        id: "mounts", from: STAGE_START, body: "a", on: SEAT, side: "left",
+        id: "mounts", from: STAGE_START, body: "a", on: SITS, side: "left",
         holds: saddleHolds,
         step: { ...STEP, hold: tilted(35) }, rests: { ...RESTS, hold: tilted(35) },
         clears: 0.1, mount: "horse", seatHold: seatHoldOf("a"), times: STEP_MOUNT_TIMES,
@@ -289,7 +292,8 @@ describe("Mounting and dismounting astride", (): void => {
       assert.ok(played.second(`mounts/${order[i]}`) > played.second(`mounts/${order[i - 1]}`), `${order[i]} follows ${order[i - 1]}`);
     }
     const seated: number = played.second("mounts/seated");
-    assertNear(distanceOf(played.frame("a", "seat", seated).position, played.frame("horse", "seat", seated).position), 0, "seated on horse seat", 0.08);
+    const edge = played.frame("horse", "seat", seated).position;
+    assertNear(distanceOf(played.frame("a", "seat", seated).position, { ...edge, z: edge.z - BACK }), 0, "seated on horse seat", 0.08);
   });
 
   test("dismount plays through the SDK from seated start to standing on ground", (): void => {
@@ -311,7 +315,7 @@ describe("Mounting and dismounting astride", (): void => {
     const seatedRider = {
       ...rider.body,
       start: {
-        in: SEAT,
+        in: SITS,
         place: { position: { x: -under.x, y: -under.y, z: -under.z }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
         values: [
           { of: "leftUpperLeg", axis: "flexion", value: 45 }, { of: "rightUpperLeg", axis: "flexion", value: 45 },
@@ -331,13 +335,13 @@ describe("Mounting and dismounting astride", (): void => {
       bodies: [ground, horse.body, seatedRider],
       declarations: [horse.declaration, rider.declaration],
       statements: [
-        AutoMovieMotionContact.bear({ id: "sits", from: STAGE_START, lasts: { type: "instant", id: "holds/end" }, balanced: [], pose: UNSTATED, ends: [{ a: SEAT, b: onPart("a", "seat"), hold: seatHoldOf("a") }] }),
+        AutoMovieMotionContact.bear({ id: "sits", from: STAGE_START, lasts: { type: "instant", id: "holds/end" }, balanced: [], pose: UNSTATED, ends: [{ a: SITS, b: onPart("a", "seat"), hold: seatHoldOf("a") }] }),
         AutoMovieMotionPassage.ride({
           id: "holds", from: STAGE_START, arrives: 0.5, lasts: 0.1, balanced: [], pose: UNSTATED, carrier: null,
           seats: [saddleStep, saddleRests, ...saddleHolds],
         }),
         AutoMovieMotionMount.dismount({
-          id: "dismounts", from: { type: "instant", id: "holds/end" }, body: "a", on: SEAT, side: "left",
+          id: "dismounts", from: { type: "instant", id: "holds/end" }, body: "a", on: SITS, side: "left",
           holds: saddleHolds,
           step: saddleStep, rests: saddleRests, clears: 0.1, mount: "horse", seatHold: seatHoldOf("a"), footHold: footHoldOf("a"),
           onto: ["ground"], times: DISMOUNT_TIMES, landing: LANDING,
