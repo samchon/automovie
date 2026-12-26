@@ -4,6 +4,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { GROOMING_TOOL_DRESSES } from "../../../internal/handheld-accessories/GROOMING_TOOL_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { SPINNING_ROD_COLORS } from "../../../internal/handheld-accessories/SPINNING_ROD_COLORS";
 import { SPINNING_ROD_UNITS } from "../../../internal/handheld-accessories/SPINNING_ROD_UNITS";
 import { createSpinningRodArchetype } from "../../../internal/handheld-accessories/createSpinningRodArchetype";
@@ -33,13 +36,13 @@ export namespace AutoMovieArchetypeSpinningRod {
    * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeSpinningRod.IParams,
+    { detail, ...params }: AutoMovieArchetypeSpinningRod.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSpinningRod.Affordance,
     AutoMovieArchetypeSpinningRod.Dimension
   > {
-    return createSpinningRodArchetype(params, seed);
+    return dressModel(createSpinningRodArchetype(params, seed), detail, GROOMING_TOOL_DRESSES.spinningRod);
   }
 
   /**
@@ -128,6 +131,7 @@ export namespace AutoMovieArchetypeSpinningRod {
    */
   export interface IParams
     extends
+      AutoMovieArchetypeDetail.IOptions,
       Record<StatedDimension, number>,
       Partial<Record<BuildDimension, number>> {
     location?: IAutoMovieCompilerLocation;

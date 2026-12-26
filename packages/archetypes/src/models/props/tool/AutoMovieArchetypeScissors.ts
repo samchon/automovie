@@ -3,8 +3,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { GROOMING_TOOL_DRESSES } from "../../../internal/handheld-accessories/GROOMING_TOOL_DRESSES";
 import { SCISSORS_COLORS } from "../../../internal/handheld-accessories/SCISSORS_COLORS";
 import { createScissorsArchetype } from "../../../internal/handheld-accessories/createScissorsArchetype";
+import { detailScissors } from "../../../internal/handheld-accessories/detailScissors";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a pair of scissors on one pivot. */
 export namespace AutoMovieArchetypeScissors {
@@ -25,12 +29,13 @@ export namespace AutoMovieArchetypeScissors {
    * @returns The scissors declaration.
    */
   export function create(
-    params: AutoMovieArchetypeScissors.IParams,
+    { detail, ...params }: AutoMovieArchetypeScissors.IParams,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeScissors.Affordance,
     AutoMovieArchetypeScissors.Dimension
   > {
-    return createScissorsArchetype(params);
+    const model = createScissorsArchetype(params);
+    return dressModel(model, detail, GROOMING_TOOL_DRESSES.scissors, () => detailScissors(model));
   }
 
   /**
@@ -60,7 +65,7 @@ export namespace AutoMovieArchetypeScissors {
   export const COLORS: Readonly<Record<Colored, string>> = SCISSORS_COLORS;
 
   /** Source location, the author's own sizes, colours and scene id. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 
