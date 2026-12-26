@@ -54,6 +54,13 @@ describe("The attitude that a body states where its support ends", (): void => {
     });
 
   for (const jumping of JUMPING_BODIES)
+    test(`${jumping.name} gets every pose at the height to which its mass has moved it`, (): void => {
+      const pitches: IPitches = jump(jumping);
+      for (const { second, posed, played } of pitches.heights)
+        near(posed, played, TRIAL_SETTING.tolerance.distance, `${second} s ${JSON.stringify(pitches.heights)}`);
+    });
+
+  for (const jumping of JUMPING_BODIES)
     test(`${jumping.name} is told when its way begins no earlier than the takeoff`, (): void => {
       const pitches: IPitches = jump(jumping, "leave");
       // The ways of the root and of the joints are laid by themselves, and each tells of the one wish.
@@ -97,9 +104,10 @@ function jump({ rig, height, soles, yaw }: (typeof JUMPING_BODIES)[number], from
     const conflicts: readonly unknown[] = told.slice();
     const settled = acceptStaged(settleStep(declared, movement, movement, step, targets, () => ({ next: null, rounds: [] })));
     assert.equal(settled.type, "settled");
-    const pitchIn = ({ pieces }: Pick<IMovement, "pieces">, second: number = LEAVES): number => pitchOf(acceptStaged(readPose({
+    const rootIn = ({ pieces }: Pick<IMovement, "pieces">, second: number) => acceptStaged(readPose({
       passes: timed.passes, staging: timed.staging, bodies: [1], pieces, second, side: "left",
-    })).bodies[0]!.root.rotation);
+    })).bodies[0]!.root;
+    const pitchIn = (moved: Pick<IMovement, "pieces">, second: number = LEAVES): number => pitchOf(rootIn(moved, second).rotation);
     const target = targets.find(({ second }) => second === LEAVES);
     assert.ok(target !== undefined, "the takeoff has no pose of its own");
     return {
@@ -108,6 +116,9 @@ function jump({ rig, height, soles, yaw }: (typeof JUMPING_BODIES)[number], from
       settled: pitchIn(settled.movement),
       crouched: pitchIn(movement, LOW),
       conflicts,
+      heights: targets.map(({ second, knot }) => ({
+        second, posed: knot.pose.bodies.find(({ body }) => body === 1)!.root.position.y, played: rootIn(settled.movement, second).position.y,
+      })),
       lays: targets.map(({ second, roots, laid }) => ({ second, roots, laid: laid.some(({ root }) => root) })),
       ways: plans.filter(({ freedom }) => freedom === "root").map(({ start, until, meets }) => ({ start, until, meets: meets.map((one) => targets[one.target]!.second) })),
       sections: rootSections(timed, true).filter(({ body }) => body === 1).map(({ by, holder, interval }) => ({ by: typeof by === "object" ? "way" : by, holder, ...interval })),
@@ -144,6 +155,9 @@ interface IPitches {
 
   /** What `leadTargets` names as a conflict. */
   readonly conflicts: readonly unknown[];
+
+  /** Metres of the root over the ground in the pose of each target, and in the finished step. */
+  readonly heights: readonly { readonly second: number; readonly posed: number; readonly played: number }[];
 
   /** Which targets place the root. */
   readonly lays: readonly { readonly second: number; readonly roots: readonly number[]; readonly laid: boolean }[];

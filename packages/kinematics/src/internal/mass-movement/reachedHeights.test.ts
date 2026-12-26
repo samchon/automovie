@@ -30,6 +30,8 @@ describe("The heights that chains allow a mass over a level place", (): void => 
     assert.ok(heights);
     near(heights[1], 0.829, 5e-4, "The greatest height");
     near(heights[0], -0.829, 5e-4, "The least height");
+    // A hinge 0.125 m high under a straight leg of 0.875 m that leans 0.1648 m ahead: 0.125 + sqrt(0.875^2 - 0.1648^2).
+    near(heightsAt([reach(0.875, { x: 0, y: 0.125, z: -0.1648 })])![1], 0.98434, 5e-6, "A leaned leg");
     // The same distance along any level way asks for the same.
     assert.deepEqual(heightsAt([reach(1.016, { x: 0, y: 0, z: 0.588 })]), heights);
   });
