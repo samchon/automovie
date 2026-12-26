@@ -65,6 +65,34 @@ test("a one-way tie takes its follower along forward and leaves it there on the 
   for (const second of [2, 2.5, 3]) close(evaluateStagedCurve(pushed[1], second)[0]!, 20 + 2 * read(pieces, 0, second), `forward again at ${second}`);
 });
 
+test("a further joint scales what a table gives its follower", (): void => {
+  const rig: IAutoMovieRig = {
+    ...drawRig([-1, 0, 0, 0]),
+    couplings: [{
+      type: "sum", id: "scaled", range: { least: 0, most: 0 },
+      terms: [
+        { coordinate: { of: "j1" }, factor: 1, times: { of: "j2" }, table: { rows: [{ at: 0, value: 0 }, { at: 20, value: 5 }, { at: 40, value: 15 }] } },
+        { coordinate: { of: "j3" }, factor: -1 },
+      ],
+    }],
+  };
+  const { staging, schedule }: ReturnType<typeof stageBases> = stageBases([rig], [[{ of: "j2", value: 1 }]], [{
+    from: 0, to: 2, keys: [
+      [0, [{ of: "j1", value: 0 }, { of: "j2", value: 1 }]], [1, [{ of: "j1", value: 20 }]], [2, [{ of: "j1", value: 40 }, { of: "j2", value: 2 }]],
+    ],
+  }], 2);
+  const laid: ReturnType<typeof AutoMovieKinematicsBaseLaying.lay> = AutoMovieKinematicsBaseLaying.lay({ staging, schedule, carried: [] });
+  assert.ok(laid.success);
+  const read = (coordinate: number, second: number): number => evaluateStagedCurve(laid.value[0]!.coordinates[coordinate]!, second)[0]!;
+  for (const second of [0, 0.25, 0.5, 1, 1.25, 1.75, 2]) {
+    const [leader, scale, follower]: readonly number[] = [0, 1, 2].map((coordinate: number): number => read(coordinate, second));
+    // The table rises by 1/4 up to 20 degrees and by 1/2 behind them.
+    const wanted: number = scale! * (leader! <= 20 ? leader! / 4 : 5 + (leader! - 20) / 2);
+    assert.ok(nclose(follower!, wanted, staging.staging.tolerance.angle), `${follower} for ${wanted} at ${second}`);
+  }
+  assert.ok(nclose(read(2, 2), 30, 1e-6));
+});
+
 test("a chain of coupled hinges needs a standing leader only when no base leads it", (): void => {
   function read(count: number, moving: boolean, reverse: boolean = false): IChain {
     const parents: number[] = Array.from({ length: count + 2 }, (_: unknown, i: number): number => i === 0 ? -1 : moving ? i - 1 : 0);
