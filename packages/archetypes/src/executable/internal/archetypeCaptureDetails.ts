@@ -43,21 +43,21 @@ interface ISpecimen {
 
 /** Families, or kinds of them, whose high detail draws nothing that the plain form does not show. */
 const PLAIN: ReadonlySet<string> = new Set([
-  "AccessHardware", "Armour", "Atm", "Bag", "Ball/bowling", "Ball/fieldHockey", "Ball/golf", "Ball/lacrosse", "Ball/pool",
-  "Ball/squash", "Ball/tableTennis", "Bar", "Barrel", "Bathtub", "BeerTap", "BeverageSingleUse", "Blanket", "Board", "Bollard",
-  "CellFront", "ClayWorkpiece", "Cleaning", "ClinicalMedical/bandageRoll", "Cloth", "CompactMirror", "ComputerMouse",
-  "Control", "Cord", "DeskMonitor", "DesktopKeyboard", "DressGlove", "Earbuds", "Elevator", "Escalator", "FaceMask",
-  "FingerRing", "FireHydrant", "FloorCushion", "FloorHazardPatch", "Food", "FootballFlag", "Gamepad", "GarmentStorage",
-  "Gate", "HairClip/bobbyPin", "HairClip/headband", "HairTie", "Handcuffs", "Handhold",
-  "Handkerchief", "Hat", "Hatch", "Headphones", "Holster", "JerseyBarrier", "JewelrySmall/bracelet", "Kerb", "KitchenSink",
-  "Ladder", "LampPost", "Laptop", "LiddedCase", "Light/candle", "Light/fireTorch", "Light/lantern", "Light/pendant", "Load",
-  "Medal", "Microwave", "Mirror", "MoldedCrate", "MovingWalkway", "Necktie", "OverheadBin", "Paper",
-  "PayStation", "PaymentHardware", "PetBowl/foodBag", "Pillow", "PresentationTools", "ProductionGear", "Ramp", "Range",
-  "Refrigerator", "ResistanceBand/loop", "ResistanceBand/mini", "RetailCheckout", "RhythmicBall", "RitualProps",
-  "SaloonDoor", "Sandbag", "Scarf", "Shower", "SignPost", "Spectacles", "StageAtlatl", "StagePrimingWire", "StageSling",
-  "StageSpongeRammer", "StageTrailHandspike", "StageWorm", "Stairs", "Stylus", "Switch", "Tap", "ThrowingCircle/javelin",
-  "TissueBox", "Toilet", "Turnstile", "VacuumCleaner", "VaultingPole", "VendingMachine", "Wallet", "Washbasin",
-  "WashingMachine", "Watch", "WateringCan", "WeaponLoop", "Window", "WindowCovering",
+  "Armour/mail", "Bag", "Ball/bowling", "Ball/fieldHockey", "Ball/golf", "Ball/lacrosse", "Ball/pool",
+  "Ball/squash", "Ball/tableTennis", "BeverageSingleUse", "Blanket",
+  "ClayWorkpiece", "Cleaning", "ClinicalMedical/bandageRoll", "Cloth", "CompactMirror", "ComputerMouse",
+  "Cord", "DeskMonitor", "DesktopKeyboard", "DressGlove", "Earbuds", "FaceMask",
+  "FingerRing", "FloorCushion", "FloorHazardPatch", "Food", "FootballFlag", "Gamepad", "GarmentStorage/clothesHanger",
+  "HairClip/bobbyPin", "HairClip/headband", "HairTie", "Handcuffs",
+  "Handkerchief", "Hat", "Headphones", "JewelrySmall/bracelet",
+  "Laptop", "LiddedCase", "Light/candle", "Light/fireTorch", "Light/lantern", "Light/pendant", "Load/sack",
+  "Medal", "MoldedCrate", "Necktie", "Paper",
+  "PaymentHardware", "PetBowl/foodBag", "Pillow", "PresentationTools", "ProductionGear",
+  "ResistanceBand/loop", "ResistanceBand/mini", "RhythmicBall", "RitualProps",
+  "Sandbag", "Scarf", "Spectacles", "StageAtlatl", "StagePrimingWire", "StageSling",
+  "StageSpongeRammer", "StageTrailHandspike", "StageWorm", "Stylus", "ThrowingCircle/javelin",
+  "TissueBox", "VacuumCleaner", "VaultingPole", "Wallet",
+  "Watch", "WateringCan", "WindowCovering/curtainPanel",
 ].map((name) => `AutoMovieArchetype${name}`));
 
 /**
