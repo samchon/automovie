@@ -14,7 +14,7 @@ The function assembles the author's grips, shake, stamp and returns into primiti
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `pinkyPromise` covering hooking, stamping, `shake`, non-empty `closes`, `bearings`/`balanced`, returns, and join continuity through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionSocial.test.ts` plays `pinkyPromise` covering hooking, stamping, `shake`, non-empty `closes`, `bearings`/`balanced`, returns, and join continuity through the SDK.
 
 - satisfied: true
 
@@ -34,7 +34,7 @@ The number of beats, the signs and the places are the author's; the function onl
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `rockPaperScissors` covering two and three beats, unequal signs, stated `stance`, and `returns` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionSocial.test.ts` plays `rockPaperScissors` covering two and three beats, unequal signs, stated `stance`, and `returns` through the SDK.
 
 - satisfied: true
 
@@ -54,7 +54,7 @@ Every contact, its pose and its way back are inputs; the function adds no value 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `secretHandshake` covering draws, returns, a posed and gripping contact (`closes`), `loads`, and continuity between contacts through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionSocial.test.ts` plays `secretHandshake` covering draws, returns, a posed and gripping contact (`closes`), `loads`, and continuity between contacts through the SDK.
 
 - satisfied: true
 
@@ -74,7 +74,7 @@ Heights, times and meeting places are stated by the author; the function adds no
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `chestBump` covering `share: 0.5` and `share: 0.4`, `turns`, finite `lasts` and `lasts: null`, and multiple meetings through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionSocial.test.ts` plays `chestBump` covering `share: 0.5` and `share: 0.4`, `turns`, finite `lasts` and `lasts: null`, and multiple meetings through the SDK.
 
 - satisfied: true
 
@@ -94,7 +94,7 @@ The steps, gaps and poses are inputs and no route, clearance or avoidance is com
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `crowdNavigate` asserting kept gap clearance and `yields`, both with `shows`/`parts` and with empty `shows`/`parts` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionSocial.test.ts` plays `crowdNavigate` asserting kept gap clearance and `yields`, both with `shows`/`parts` and with empty `shows`/`parts` through the SDK.
 
 - satisfied: true
 
@@ -114,7 +114,7 @@ Facings, shares and times are the author's; the function computes no angle.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `turnToSpeaker` both with `pivot: null` and with a bearing pivot turn, asserting trunk yaw and `faced` timing through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionSocial.test.ts` plays `turnToSpeaker` both with `pivot: null` and with a bearing pivot turn, asserting trunk yaw and `faced` timing through the SDK.
 
 - satisfied: true
 
@@ -134,7 +134,7 @@ Looks, pauses and poses are stated by the author; the function only chains them.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `doubleTake` covering single and multiple looks per take, `shows`, and the finding for an unreachable look through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionSocial.test.ts` plays `doubleTake` covering single and multiple looks per take, `shows`, and the finding for an unreachable look through the SDK.
 
 - satisfied: true
 
@@ -154,6 +154,6 @@ The lean, the edge, the looks and the times are inputs with no default in the fu
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `peek` with `rests`/`returns` as well as with stated `stance` and empty `rests`/`returns` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionSocial.test.ts` plays `peek` with `rests`/`returns` as well as with stated `stance` and empty `rests`/`returns` through the SDK.
 
 - satisfied: true

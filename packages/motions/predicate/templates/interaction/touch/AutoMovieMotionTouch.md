@@ -14,7 +14,7 @@ It assembles the authored ends; nothing is computed.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionTouch.test.ts` observes strokes, taps, a miss, a slide, a shape, returns, stated `stance`, `rests` without strokes, a tap with return, and the finding for a place out of reach through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionTouch.test.ts` observes strokes, taps, a miss, a slide, a shape, returns, stated `stance`, `rests` without strokes, a tap with return, and the finding for a place out of reach through the SDK.
 
 - satisfied: true
 
@@ -34,7 +34,7 @@ It assembles the authored joins and places.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionTouch.test.ts` observes `highFive` with one pair and offers/returns, empty `offers` and `returns`, several pairs, stated `stance`, and the finding for partners out of reach through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionTouch.test.ts` observes `highFive` with one pair and offers/returns, empty `offers` and `returns`, several pairs, stated `stance`, and the finding for partners out of reach through the SDK.
 
 - satisfied: true
 
@@ -54,6 +54,6 @@ It assembles the authored parts.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionTouch.test.ts` observes `blownKiss` with `opens` and `returns` as well as `opens: null`, `returns: null`, and stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionTouch.test.ts` observes `blownKiss` with `opens` and `returns` as well as `opens: null`, `returns: null`, and stated `stance` through the SDK.
 
 - satisfied: true
