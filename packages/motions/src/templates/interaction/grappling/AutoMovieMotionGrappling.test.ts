@@ -78,8 +78,9 @@ describe("Ends that hold each other or a thing", (): void => {
   });
 
   test("a hold goes along with the steps of the one who is held", (): void => {
-    const [height, stride, legs] = [0.52, 0.18, 4];
-    const { steps, seconds: last } = walkerSteps({ legs, height, stride, passes: 2 });
+    // In 3.5 s the walker comes on by 0.49 m, which leaves it within the 0.9 m that the holder reaches.
+    const [height, speed, legs] = [0.52, 0.14, 4];
+    const { steps, seconds: last } = walkerSteps({ legs, height, speed, passes: 1 });
     const start: IAutoMovieVector3 = reacherTip(0.45, { turn: 0, lift: 40, bend: -80 });
     // The post stands 0.9 m beside the way and faces it, so its end is on the trunk from the begin on.
     const side: IAutoMovieVector3 = { x: 0.9 - start.z, y: start.y - height, z: 0 };
@@ -87,7 +88,7 @@ describe("Ends that hold each other or a thing", (): void => {
       seconds: last,
       bodies: [
         placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }),
-        placeWalker({ id: "walker", legs, height, speed: stride }), placeReacher({ id: "holder", length: 0.45, at: { x: 0.9, y: 0, z: 0 }, facing: -90 }),
+        placeWalker({ id: "walker", legs, height, speed }), placeReacher({ id: "holder", length: 0.45, at: { x: 0.9, y: 0, z: 0 }, facing: -90 }),
       ],
       statements: [
         AutoMovieMotionGrappling.hold({
@@ -100,7 +101,7 @@ describe("Ends that hold each other or a thing", (): void => {
     assertNear(played.second("leads/leaves"), last, "it ends with the steps");
     for (const second of [0, 0.6, 1.2, 1.9]) {
       const { x, y, z } = played.frame("walker", null, second).position;
-      assertNear(z, stride * second, `trunk at ${second}`, 0.003);
+      assertNear(z, speed * second, `trunk at ${second}`, 0.003);
       assertNear(distanceOf(played.frame("holder", "tip", second).position, { x: x + side.x, y: y + side.y, z: z + side.z }), 0, `hold at ${second}`);
     }
   });

@@ -18,7 +18,6 @@ import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { turnedBy } from "../../../internal/statement/turnedBy";
-import { walkerHips } from "../../../internal/test/staging/walkerHips";
 import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
@@ -95,6 +94,12 @@ function playActs(props: {
 
 const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
 
+/** The ground bears a cart and lets it glide along +Z until it is let go. Without it who pushes the cart would carry it. */
+const glides = AutoMovieMotionContact.rest({
+  id: "glides", from: STAGE_START, a: { type: "offset", from: onPart("ground", "top"), by: { position: { x: 0, y: 0, z: 0.6 }, rotation: LEVEL } }, b: onPart("cart", "bottom"),
+  hold: { z: { type: "open" } }, friction: 0, lasts: { type: "instant", id: "pushes/release" }, stance: UNSTATED,
+});
+
 describe("Things that are let go and loads that are worked against", (): void => {
   beforeAll((): void => {
     suiteCompiler = new AutoMovieCompiler();
@@ -143,20 +148,20 @@ describe("Things that are let go and loads that are worked against", (): void =>
   });
 
   test("a load goes its way, and what steps behind it goes along", (): void => {
-    const [height, stride, legs] = [0.52, 0.24, 4];
-    const { steps, seconds: last } = walkerSteps({ legs, height, stride, passes: 2 });
+    const [height, speed, legs] = [0.52, 0.24, 4];
+    const { steps, seconds: last } = walkerSteps({ legs, height, speed, passes: 1 });
     const ground = placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
-    const cart = placeBox({ id: "cart", half: { x: 0.15, y: 0.2, z: 0.1 }, mass: 5, at: { x: 0, y: 0.2, z: 0.6 }, velocity: { x: 0, y: 0, z: stride } });
+    const cart = placeBox({ id: "cart", half: { x: 0.15, y: 0.2, z: 0.1 }, mass: 5, at: { x: 0, y: 0.2, z: 0.6 }, velocity: { x: 0, y: 0, z: speed } });
     const played = playActs({
-      seconds: last, bodies: [ground, cart, placeWalker({ id: "walker", legs, height, speed: stride })],
-      statements: [AutoMovieMotionPropActs.pushPull({
+      seconds: last, bodies: [ground, cart, placeWalker({ id: "walker", legs, height, speed })],
+      statements: [glides, AutoMovieMotionPropActs.pushPull({
         id: "pushes", from: STAGE_START, arrives: 0, stance: UNSTATED, returns: [], recovers: 0,
         handles: [{ a: { type: "offset", from: onPart("cart"), by: { position: { x: 0, y: height - 0.2, z: -0.6 }, rotation: turnedBy("z", 180) } }, b: onPart("walker") }],
         work: {
           type: "travels",
           load: {
             pace: { type: "even", ramp: 0 },
-            course: { type: "points", frame: onPart("cart"), in: { type: "world" }, points: [{ place: { x: 0, y: 0.2, z: 0.6 + stride * last } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
+            course: { type: "points", frame: onPart("cart"), in: { type: "world" }, points: [{ place: { x: 0, y: 0.2, z: 0.6 + speed * last } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
           },
           steps: { ...steps, carrier: null },
         },
@@ -164,8 +169,8 @@ describe("Things that are let go and loads that are worked against", (): void =>
     });
     assertNear(played.second("pushes/release"), last, "release");
     for (const second of [0, 0.6, 1.2, 1.9]) {
-      assertNear(played.frame("cart", null, second).position.z, 0.6 + stride * second, `load at ${second}`, 0.003);
-      assertNear(played.frame("walker", null, second).position.z, stride * second, `trunk at ${second}`, 0.003);
+      assertNear(played.frame("cart", null, second).position.z, 0.6 + speed * second, `load at ${second}`, 0.003);
+      assertNear(played.frame("walker", null, second).position.z, speed * second, `trunk at ${second}`, 0.003);
     }
   });
 
@@ -209,19 +214,16 @@ describe("Things that are let go and loads that are worked against", (): void =>
     assertNear(distanceOf(twoHandles.frame("right", "tip", 0.9, "left").position, { x: 0.15, y: 0.6, z: 0.65 }), 0, "right handle presses");
 
     // Travelling load with return after release.
-    const [height, stride, legs] = [0.52, 0.24, 4];
-    const { steps, seconds: last } = walkerSteps({ legs, height, stride, passes: 2 });
+    const [height, speed, legs] = [0.52, 0.24, 4];
+    const { steps, seconds: last, stands } = walkerSteps({ legs, height, speed, passes: 1 });
     const ground = placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
-    const cart = placeBox({ id: "cart", half: { x: 0.15, y: 0.2, z: 0.1 }, mass: 5, at: { x: 0, y: 0.2, z: 0.6 }, velocity: { x: 0, y: 0, z: stride } });
+    const cart = placeBox({ id: "cart", half: { x: 0.15, y: 0.2, z: 0.1 }, mass: 5, at: { x: 0, y: 0.2, z: 0.6 }, velocity: { x: 0, y: 0, z: speed } });
     const helper = placeReacher({ id: "helper", length: 0.5, at: { x: 2, y: 0, z: 0 } });
     const back: IAutoMovieVector3 = { x: 2, y: 0.9, z: 0.5 };
-    const [firstFoot, ...otherFeet] = walkerHips(legs).map((hip, leg) => ({
-      a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z + stride * last }, rotation: LEVEL } },
-      b: onPart("walker", `foot${leg}`),
-    }));
     const travelled = playActs({
-      seconds: last + 0.5, bodies: [ground, cart, placeWalker({ id: "walker", legs, height, speed: stride }), helper],
+      seconds: last + 0.5, bodies: [ground, cart, placeWalker({ id: "walker", legs, height, speed }), helper],
       statements: [
+        glides,
         AutoMovieMotionPropActs.pushPull({
           id: "pushes", from: STAGE_START, arrives: 0, stance: UNSTATED, recovers: 0.5,
           returns: [{ end: onPart("helper", "tip"), target: worldAt(back), arrives: 0.5, stance: UNSTATED }],
@@ -230,19 +232,19 @@ describe("Things that are let go and loads that are worked against", (): void =>
             type: "travels",
             load: {
               pace: { type: "even", ramp: 0 },
-              course: { type: "points", frame: onPart("cart"), in: { type: "world" }, points: [{ place: { x: 0, y: 0.2, z: 0.6 + stride * last } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
+              course: { type: "points", frame: onPart("cart"), in: { type: "world" }, points: [{ place: { x: 0, y: 0.2, z: 0.6 + speed * last } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
             },
             steps: { ...steps, carrier: null },
           },
         }),
         AutoMovieMotionContact.rest({
           id: "parked", from: { type: "instant", id: "pushes/release" },
-          a: { type: "offset", from: onPart("ground", "top"), by: { position: { x: 0, y: 0, z: 0.6 + stride * last }, rotation: LEVEL } },
+          a: { type: "offset", from: onPart("ground", "top"), by: { position: { x: 0, y: 0, z: 0.6 + speed * last }, rotation: LEVEL } },
           b: onPart("cart", "bottom"), lasts: null, stance: UNSTATED,
         }),
         AutoMovieMotionContact.bear({
           id: "stands", from: { type: "instant", id: "pushes/release" },
-          ends: [firstFoot!, ...otherFeet],
+          ends: stands,
           lasts: null, balanced: [], pose: UNSTATED,
         }),
       ],

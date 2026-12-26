@@ -214,7 +214,7 @@ describe("What bodies do with each other in company", (): void => {
   }
 
   test("a body walks through while a joint makes it narrow and an end moves something aside", (): void => {
-    const { steps, seconds: last } = walkerSteps({ legs: 4, height: 0.52, stride: 0.24, passes: 2 });
+    const { steps, seconds: last } = walkerSteps({ legs: 4, height: 0.52, speed: 0.24, passes: 1 });
     const played = playActs({
       seconds: last,
       bodies: [
@@ -438,13 +438,13 @@ describe("What bodies do with each other in company", (): void => {
   });
 
   test.each([1, 2])("an isolated crowd path keeps its end velocity after %s passes", (passes): void => {
-    const stride = 0.24;
-    const { steps, seconds } = walkerSteps({ legs: 4, height: 0.52, stride, passes });
+    const speed = 0.24;
+    const { steps, seconds } = walkerSteps({ legs: 4, height: 0.52, speed, passes });
     const { played, errors } = drawActs({
       seconds,
       bodies: [
         placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }),
-        placeWalker({ id: "walker", legs: 4, height: 0.52, speed: stride }),
+        placeWalker({ id: "walker", legs: 4, height: 0.52, speed }),
       ],
       statements: [AutoMovieMotionSocial.crowdNavigate({ id: "lane", from: STAGE_START, steps, gaps: [], shows: [], parts: [] })],
     });
@@ -456,13 +456,13 @@ describe("What bodies do with each other in company", (): void => {
     assert.deepEqual(errors, [], evidence);
     assertNear(finish, seconds, evidence);
     for (const { left, right } of trace) {
-      assertNear(left, stride * seconds, evidence);
-      assertNear(right, stride * seconds, evidence);
+      assertNear(left, speed * seconds, evidence);
+      assertNear(right, speed * seconds, evidence);
     }
   });
 
   test("crowdNavigate asserts gap clearance and plays without shows or parts", (): void => {
-    const { steps, seconds: last } = walkerSteps({ legs: 4, height: 0.52, stride: 0.24, passes: 2 });
+    const { steps, seconds: last } = walkerSteps({ legs: 4, height: 0.52, speed: 0.24, passes: 1 });
     const played = playActs({
       seconds: last,
       bodies: [

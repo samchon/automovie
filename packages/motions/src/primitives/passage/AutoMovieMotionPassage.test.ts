@@ -15,6 +15,7 @@ import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
+import { walkerGait } from "../../internal/test/staging/walkerGait";
 import { walkerHips } from "../../internal/test/staging/walkerHips";
 import { walkerSteps } from "../../internal/test/staging/walkerSteps";
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
@@ -25,8 +26,7 @@ useStageCompiler();
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 };
 const HEIGHT: number = 0.52;
-const STRIDE: number = 0.24;
-const STANCE: number = 0.6;
+const SPEED: number = 0.24;
 const ground: IAutoMovieStagingBody = placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
 const spot = (x: number, z: number): IAutoMovieFrameOffset => ({ type: "offset", from: onPart("ground", "top"), by: { position: { x, y: 0, z }, rotation: STILL } });
 const PASSES: number = 3;
@@ -72,36 +72,44 @@ function flightClock(
   return JSON.stringify({ requested, beats, end, goals, limits, rounds });
 }
 
-/** Where a foot stands, so that the hip passes over it in the middle of its stance. */
-const footfall = (hip: IAutoMovieVector3, phase: number, pass: number): number => hip.z + STRIDE * (pass + phase + STANCE / 2);
-
 describe("A body that goes from place to place", (): void => {
-  test.each([2, 4, 6])("%d ends take turns at their places while the body goes evenly", (legs): void => {
+  test.each([
+    // One of two feet stands alone, so its sole has to reach below the trunk.
+    { legs: 2, sole: { x: 0.11, z: 0.06 }, end: 3.5 },
+    { legs: 4, sole: undefined, end: 7.5 },
+    { legs: 6, sole: undefined, end: 3.5 },
+  ])("$legs ends take turns at their places while the body goes evenly", ({ legs, sole, end }): void => {
     const hips: readonly IAutoMovieVector3[] = walkerHips(legs);
-    const { steps, seconds } = walkerSteps({ legs, height: HEIGHT, stride: STRIDE, passes: PASSES });
+    const { phases, stance, period } = walkerGait(legs);
+    const { steps, seconds } = walkerSteps({ legs, height: HEIGHT, speed: SPEED, passes: PASSES });
     const played = playActs({
-      seconds, bodies: [ground, placeWalker({ id: "walker", legs, height: HEIGHT, speed: STRIDE })],
+      seconds, bodies: [ground, placeWalker({ id: "walker", legs, height: HEIGHT, speed: SPEED, ...(sole ? { sole } : {}) })],
       statements: [AutoMovieMotionPassage.steps({ ...steps, id: "goes", from: STAGE_START })],
     });
-    // Three passes, and the last end runs later than they do by its phase.
-    assertNear(played.second("goes/end"), 3 + (legs - 1) / legs, "end");
-    for (const second of [0, 0.7, 1.4, 2.3]) assertNear(played.frame("walker", null, second).position.z, STRIDE * second, `trunk at ${second}`, 0.003);
+    // Three passes, and the last end runs later than they do by its phase, half a pass or three quarters.
+    assertNear(played.second("goes/end"), end, "end");
+    for (const second of [0, 0.7, 1.4, 2.3]) assertNear(played.frame("walker", null, second).position.z, SPEED * second, `trunk at ${second}`, 0.003);
     hips.forEach((hip, leg): void => {
+      const phase: number = phases[leg] ?? assert.fail(`phase of leg ${leg}`);
       for (let pass = 0; pass < PASSES; pass++) {
+        // The hip passes over the foot in the middle of its stance.
+        const place: IAutoMovieVector3 = { x: hip.x, y: 0, z: hip.z + SPEED * period * (pass + phase + stance / 2) };
         for (const share of [0.02, 0.3, 0.58]) {
-          const second: number = pass + leg / legs + share;
-          assertNear(distanceOf(played.frame("walker", `foot${leg}`, second).position, { x: hip.x, y: 0, z: footfall(hip, leg / legs, pass) }), 0, `foot ${leg} at ${second}`);
+          const second: number = period * (pass + phase + share);
+          assertNear(distanceOf(played.frame("walker", `foot${leg}`, second).position, place), 0, `foot ${leg} at ${second}`);
         }
-        const swing: number = pass + leg / legs + 0.8;
-        if (swing < 2.4) assert.ok(played.frame("walker", `foot${leg}`, swing).position.y > 0.005, `foot ${leg} drags at ${swing}`);
+        const swing: number = period * (pass + phase + (1 + stance) / 2);
+        const height: number = played.frame("walker", `foot${leg}`, swing).position.y;
+        if (swing < 2.4 * period) assert.ok(height > 0.005, `foot ${leg} drags at ${swing}: ${height}`);
       }
     });
   });
 
-  test("the trunk of a machine on four legs comes to rest at its stated moment, before the last leg has done its pass", (): void => {
-    const { steps: { carrier, ...steps }, seconds } = walkerSteps({ legs: 4, height: HEIGHT, stride: 0.08, passes: 2 });
+  // Three of six feet reach far enough ahead of the trunk to bear it while it brakes.
+  test("the trunk of a machine on six legs comes to rest at its stated moment, before the last legs have done their pass", (): void => {
+    const { steps: { carrier, ...steps }, seconds } = walkerSteps({ legs: 6, height: HEIGHT, speed: 0.08, passes: 2 });
     const played = playActs({
-      bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
+      bodies: [ground, placeWalker({ id: "walker", legs: 6, height: HEIGHT, speed: 0 })],
       statements: [AutoMovieMotionPassage.steps({
         ...steps, id: "goes", from: STAGE_START, carrier: { ...carrier!, pace: { type: "even", ramp: 0.5 } }, arrives: { type: "instant", id: "goes/end", offset: -0.25 },
       })],

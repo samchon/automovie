@@ -148,16 +148,16 @@ describe("Loads that several holders move", (): void => {
   });
 
   test.each(["carry", "carryHang"] as const)("%s: a load that hangs from a walker goes along and stays level", (act): void => {
-    const stride: number = 0.24;
-    const { steps, seconds } = walkerSteps({ legs: 4, height: HEIGHT, stride, passes: 2 });
+    const speed: number = 0.24;
+    const { steps, seconds } = walkerSteps({ legs: 4, height: HEIGHT, speed, passes: 1 });
     const start: IAutoMovieVector3 = { x: 0, y: HEIGHT + 0.21, z: 0.2 };
     const hung = { a: beside("walker", undefined, { x: 0, y: 0.25, z: 0.2 }), b: onPart("load", "top"), hold: OPEN, lead: 1 };
     const level = { end: onPart("load"), target: { type: "world" as const }, arrives: 0, stance: UNSTATED, hold: { ...LEVEL, x: { type: "open" as const }, y: { type: "open" as const }, z: { type: "open" as const } } };
     const base = { id: "goes", from: STAGE_START };
     const played = walkWithLoad({
       seconds, bodies: [
-        ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: stride }),
-        placeBox({ id: "load", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: start, velocity: { x: 0, y: 0, z: stride } }),
+        ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed }),
+        placeBox({ id: "load", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: start, velocity: { x: 0, y: 0, z: speed } }),
       ],
       statements: [act === "carry"
         ? AutoMovieMotionCarrying.carry({ ...base, grips: [hung], steps, keeps: level, arrival: null })
@@ -172,7 +172,7 @@ describe("Loads that several holders move", (): void => {
     });
     for (const second of [0, 0.7, 1.4, 2.2]) {
       const { position, rotation } = played.frame("load", null, second);
-      assertNear(distanceOf(position, { ...start, z: start.z + stride * second }), 0, `load at ${second}, ${detail}`, 0.003);
+      assertNear(distanceOf(position, { ...start, z: start.z + speed * second }), 0, `load at ${second}, ${detail}`, 0.003);
       assertNear(Math.abs(rotation.w), 1, `level at ${second}`, 1e-4);
     }
   });
@@ -263,16 +263,17 @@ describe("Loads that several holders move", (): void => {
   });
 
   test("carry covers stated arrival, keeps: null, and several holders", (): void => {
-    const stride: number = 0.24;
-    const { steps, seconds } = walkerSteps({ legs: 4, height: HEIGHT, stride, passes: 2 });
+    // In 3.5 s the load comes on by 0.49 m, which leaves it within the metre that the helper reaches.
+    const speed: number = 0.14;
+    const { steps, seconds } = walkerSteps({ legs: 4, height: HEIGHT, speed, passes: 1 });
     const start: IAutoMovieVector3 = { x: 0, y: HEIGHT + 0.21, z: 0.2 };
     const helperStart: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
-    const endMiddle: IAutoMovieVector3 = { x: 0, y: HEIGHT + 0.21, z: 0.2 + stride * seconds };
+    const endMiddle: IAutoMovieVector3 = { x: 0, y: HEIGHT + 0.21, z: 0.2 + speed * seconds };
     const played = walkWithLoad({
       seconds,
       bodies: [
-        ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: stride }),
-        placeBox({ id: "load", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: start, velocity: { x: 0, y: 0, z: stride } }),
+        ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed }),
+        placeBox({ id: "load", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: start, velocity: { x: 0, y: 0, z: speed } }),
         placeReacher({ id: "helper", length: 0.5, at: { x: helperStart.z, y: start.y - 0.04 - helperStart.y, z: 0.2 }, facing: -90 }),
       ],
       statements: [AutoMovieMotionCarrying.carry({
