@@ -14,3 +14,4 @@ export { logBinary64 } from "./logBinary64";
 export { powBinary64 } from "./powBinary64";
 export { sinBinary64 } from "./sinBinary64";
 export { tanBinary64 } from "./tanBinary64";
+export { writeSineCosine } from "./writeSineCosine";

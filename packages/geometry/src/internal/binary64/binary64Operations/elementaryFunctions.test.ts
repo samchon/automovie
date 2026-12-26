@@ -12,6 +12,7 @@ import { hypotBinary64 } from "./hypotBinary64";
 import { logBinary64 } from "./logBinary64";
 import { sinBinary64 } from "./sinBinary64";
 import { tanBinary64 } from "./tanBinary64";
+import { writeSineCosine } from "./writeSineCosine";
 
 /** Bits after the point of every exact number below. */
 const BITS: bigint = 1300n;
@@ -203,6 +204,15 @@ describe("sinBinary64 and cosBinary64", () => {
     assert.equal(cosBinary64(-0), 1);
     assert.equal(sinBinary64(Number.MIN_VALUE), Number.MIN_VALUE);
     for (const x of [Infinity, -Infinity, NaN]) assert.ok(Number.isNaN(sinBinary64(x)) && Number.isNaN(cosBinary64(x)));
+  });
+
+  test("have the same bits when one reduction serves both", (): void => {
+    const pair: Float64Array = new Float64Array(3);
+    for (const x of [...ANGLES, -0, Number.MIN_VALUE, Infinity, -Infinity]) {
+      writeSineCosine(x, pair, 1);
+      assert.ok(Object.is(pair[1], sinBinary64(x)) && Object.is(pair[2], cosBinary64(x)), `${x}`);
+    }
+    assert.equal(pair[0], 0);
   });
 });
 

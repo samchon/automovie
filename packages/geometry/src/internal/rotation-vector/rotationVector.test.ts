@@ -1,10 +1,22 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { inverseLeftJacobian } from "./inverseLeftJacobian";
 import { leftJacobian } from "./leftJacobian";
 import { turnOfVector } from "./turnOfVector";
 import { vectorOfTurn } from "./vectorOfTurn";
+
+/** The angles whose quarter turns were taken out. */
+const REDUCED: number[] = vi.hoisted(() => []);
+vi.mock(import("../binary64/binary64Operations/reduceAngle"), async (load) => {
+  const { reduceAngle } = await load();
+  return {
+    reduceAngle(x: number, out: Float64Array): number {
+      REDUCED.push(x);
+      return reduceAngle(x, out);
+    },
+  };
+});
 
 const AXES: readonly (readonly [number, number, number])[] = [[1, 0, 0], [0, -1, 0], [0.6, 0, 0.8], [2 / 7, -3 / 7, 6 / 7]];
 
@@ -19,6 +31,15 @@ describe("Turns as rotation vectors", (): void => {
 
   test("a quarter turn about z", (): void => {
     near(turn(0, 0, Math.PI / 2), [0, 0, Math.SQRT1_2, Math.SQRT1_2], 2e-16);
+  });
+
+  test("the sine and the cosine of the half angle come from one reduction", (): void => {
+    REDUCED.length = 0;
+    turn(0.4, -2.1, 1.2);
+    // A vector of the length 7, whose half is 3.5.
+    turn(2, -3, 6);
+    assert.equal(REDUCED.length, 2);
+    assert.equal(REDUCED[1], 3.5);
   });
 
   test("a vector comes back from its turn up to half a turn, and from its other sign", (): void => {
