@@ -10,6 +10,7 @@ import { visitMeshGap } from "./visitMeshGap";
 function leaf(z: number, reads: { count: number }): IAutoMovieMeshQueryHierarchy<IMeshGapTriangle> {
   const corners: Float64Array = new Float64Array([0, 0, z, 1, 0, z, 0, 1, z]);
   const triangle: IMeshGapTriangle = {
+    ordinal: 0,
     get corners(): Float64Array {
       ++reads.count;
       return corners;

@@ -18,6 +18,26 @@ Broken. No test calls `coarsen` through the public namespace. Only the declarati
 
 - satisfied: false
 
+# src/model/AutoMovieGeometryGarment.ts#AutoMovieGeometryGarment.heldParticles
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The public declaration and heldGarmentParticles depend on named openings and the garment cut type. Neither chooses a body, pose or asset. Moving the chart selection to the cut owner would leave a subject-independent segment query.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+heldGarmentParticles visits declared holds and their matching rim segments. measureOff uses the closest point on a finite segment from Ericson, Real-Time Collision Detection, section 5.1.2. segmentShare and clampUnitInterval restrict the projection to [0, 1], using the start for a span of zero square. The band includes points exactly at the declared depth in metres. hypotBinary64 uses the LAPACK norm scaling rule and fdlibm's exact scaling by 2 to the power of plus or minus 600. Outside the interval from 2 to the power of -450 to 2 to the power of 500, this keeps the largest finite component's square representable. powerOfTwo uses the eight bytes, upper word at byte four, 20 low mantissa bits in that word and exponent bias 1023 of IEEE 754 binary64. A length outside the range returns infinity. The method has no iteration limit. It compares each point on the named chart with each matching segment once per hold.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+src/model/AutoMovieGeometryGarment.test.ts calls heldParticles on disconnected triangles and a bent four-sided rim in 'holds both ends' and 'shares a band'. The tests vary identifiers, scale, axis orientation and the threshold at which another particle joins the band. With no holds no particle is constrained.
+
+- satisfied: true
+
 # src/model/AutoMovieGeometryGarment.ts#AutoMovieGeometryGarment.install
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
@@ -37,6 +57,26 @@ Unproven. The call closure of `install` holds 854 declarations (28163 lines) and
 Broken. No test calls `install` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/model/AutoMovieGeometryGarment.ts:24 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
 
 - satisfied: false
+
+# src/model/AutoMovieGeometryGarment.ts#AutoMovieGeometryGarment.measureThickness
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The signature and measureGarmentThickness read garment panels and fabric directly. The field interpolation needs only a triangle index, the source material value and an optional corner field. The cut owner could supply these without exposing garment types.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+measureGarmentThickness takes barycentric coordinates at the centroid (Ericson, Real-Time Collision Detection, section 3.4). The three dimensionless corner counts have equal weight 1/3. Absent counts mean one ply. If the sum overflows, dividing each term by four, the first power of two above three, keeps the sum finite. Restoring that factor after division leaves an infinite product visible if the finished thickness is beyond binary64. The operation builds one panel index, then reads each triangle once, without iteration limits or tolerances.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+src/model/AutoMovieGeometryGarment.test.ts calls measureThickness on two independent charts and on two adjacent triangles in 'measures full thickness', 'shares a band' and 'keeps a representable ply mean'. It varies scale, panel names, axis orientation, corner order, material and ply distribution. An empty index has only a nominal thickness. When no effective thickness differs from that value, a face table would repeat it everywhere.
+
+- satisfied: true
 
 # src/model/AutoMovieGeometryGarment.ts#AutoMovieGeometryGarment.namePart
 

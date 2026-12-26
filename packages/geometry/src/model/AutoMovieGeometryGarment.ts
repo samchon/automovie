@@ -2,6 +2,8 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieGarmentControl,
   IAutoMovieGarmentCut,
+  IAutoMovieGarmentPattern,
+  IAutoMovieGarmentSolver,
   IAutoMovieGarmentTopology,
   IAutoMovieGeometryError,
   IAutoMovieResult,
@@ -10,7 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import { coarsenGarment } from "../internal/garment-cut/coarsenGarment";
+import { heldGarmentParticles } from "../internal/garment-cut/heldGarmentParticles";
 import { installCut } from "../internal/garment-cut/installCut";
+import { measureGarmentThickness } from "../internal/garment-cut/measureGarmentThickness";
 import { nameGarmentPart } from "../internal/garment-cut/nameGarmentPart";
 import { placeGarmentSolids } from "../internal/garment-cut/placeGarmentSolids";
 import { readGarmentSite } from "../internal/garment-cut/readGarmentSite";
@@ -20,6 +24,27 @@ import { finishGarments } from "../internal/garment-finish/finishGarments";
 
 /** Flat garment construction shared with the dressing compiler. */
 export namespace AutoMovieGeometryGarment {
+  /**
+   * Measure each draw triangle's full thickness in metres, including its own
+   * material and plies. The maximum over an empty cut is the base thickness.
+   * For a ply field, stacks gives the mean ply count on each triangle.
+   */
+  export function measureThickness(
+    topology: Pick<IAutoMovieGarmentTopology, "panels" | "indices" | "plies">,
+    pattern: IAutoMovieGarmentPattern,
+    base: number,
+  ): IAutoMovieGarmentSolver.IThickness & { readonly maximum: number; readonly stacks?: Float64Array } {
+    return measureGarmentThickness(topology, pattern, base);
+  }
+
+  /** Held particles and their flat distance in metres below the held opening. */
+  export function heldParticles(
+    cut: Pick<IAutoMovieGarmentCut, "holds" | "pattern">,
+    topology: IAutoMovieGarmentTopology,
+  ): readonly { readonly particle: number; readonly below: number }[] {
+    return heldGarmentParticles(cut, topology);
+  }
+
   /** Register the cut once per database and return its request-scoped call. */
   export function install(
     registry: IAutoMovieCompilerRegistry,
