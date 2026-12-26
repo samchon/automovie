@@ -87,15 +87,17 @@ export function installModelSkin(
   }
   const bake = registry.register<IAppearanceInput, IAutoMovieModelProducts.IAppearance, IAutoMovieModelReader.Finding>({
     name: "human.appearance",
-    execute: (context, { input: { preparation, author, size } }) => {
+    execute: (context, { input: { preparation, author, size, installed } }) => {
       const result = bound(context, { input: preparation });
       if (!result.success) return result;
       const prepared = restore(result.value.data);
       try {
-        const { model, losses, findings } = dressHumanSkin(prepared, { ...author, head: preparation.parameters.head }, size);
+        const { model, losses, findings } = dressHumanSkin(prepared, { ...author, head: preparation.parameters.head }, size, factories);
         const warnings = findings.map(({ path, reason }) =>
-          notice(["human", "parameters"], "an appearance that can be drawn as it is", `${path}: ${reason}`, path));
-        const id = context.digest({ bind: preparation.identity, author, size });
+          notice(path.startsWith("$.appearance.attachments.")
+            ? ["human", "parameters", ...path.split(".").slice(1).map((key) => /^\d+$/u.test(key) ? Number(key) : key)]
+            : ["human", "parameters"], "an appearance that can be drawn as it is", `${path}: ${reason}`, path));
+        const id = context.digest({ bind: preparation.identity, author, size, ...(installed && { installed }) });
         return { success: true, value: { model: { ...model, id }, losses }, warnings };
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
@@ -140,8 +142,13 @@ export function installModelSkin(
     input = withCharts(context, input);
     const sized: boolean = Number.isSafeInteger(asked) && asked >= 1;
     const size: number = sized ? asked : IMAGE_EDGE;
+    const entries = factories?.attachments;
+    const installed = author.appearance?.attachments?.map(({ factory }) => {
+      const implementation = entries && Object.hasOwn(entries, factory) ? entries[factory] : undefined;
+      return implementation ? [implementation.region, implementation.revision] as const : null;
+    });
     const result = bake(context, {
-      input: { preparation: input, author, size },
+      input: { preparation: input, author, size, ...(installed?.length && { installed }) },
     });
     if (!result.success) return result;
     const warnings = [
@@ -390,6 +397,7 @@ interface IRegisteredBoundSkin
 }
 
 interface IAppearanceInput {
+  readonly installed?: readonly (readonly [string, string] | null)[];
   readonly preparation: IPreparation;
   readonly author: Parameters<typeof dressHumanSkin>[1];
   readonly size: number;

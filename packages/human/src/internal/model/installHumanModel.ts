@@ -653,7 +653,9 @@ export function installHumanModel(
                 const pigment = parameters.child("pigmentation")?.value;
                 if (pigment) author.pigmentation = pigment;
                 const surface = parameters.child("appearance");
+                const attachments = surface?.child("attachments")?.value;
                 if (surface) author.appearance = {
+                  ...(attachments && { attachments }),
                   skin: surface.child("skin")!.value,
                   hair: surface.child("hair")!.value,
                   browPair: surface.child("browPair")!.value,

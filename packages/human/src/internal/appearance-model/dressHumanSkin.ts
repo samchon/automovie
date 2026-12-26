@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanPreparedSkin,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import type { IHumanEyeGlobeSource } from "../head/eye-globe/IHumanEyeGlobeSource";
 import type { IHumanTexturedSkin } from "../skin-appearance/IHumanTexturedSkin";
 import { prepareHumanTexturedSkin } from "../skin-appearance/prepareHumanTexturedSkin";
@@ -28,13 +29,14 @@ export function dressHumanSkin(
   prepared: IAutoMovieHumanPreparedSkin,
   author: { appearance?: IHumanAppearanceSource; pigmentation?: IAutoMovieHumanPigmentation; head?: IHumanEyeGlobeSource },
   size?: number,
+  factories?: IAutoMovieHumanPartFactories,
 ): IHumanAppearanceModel {
   const bare: boolean =
     author.pigmentation === undefined && author.appearance?.skin === undefined;
   const body: Pick<IHumanTexturedSkin, "model"> & Partial<Pick<IHumanTexturedSkin, "findings">> = bare
     ? prepared
     : prepareHumanTexturedSkin(prepared, author, size);
-  const worn: IHumanAppearanceModel = prepareHumanAppearanceModel(prepared, body)(
+  const worn: IHumanAppearanceModel = prepareHumanAppearanceModel(prepared, body, factories)(
     author.appearance ?? {},
   );
   return { ...worn, findings: [...(body.findings ?? []), ...worn.findings] };

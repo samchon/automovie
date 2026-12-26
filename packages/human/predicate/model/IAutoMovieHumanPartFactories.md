@@ -1,3 +1,55 @@
+# src/model/IAutoMovieHumanPartFactories.ts#IAutoMovieHumanPartFactories.IAttachmentInput.anatomical
+
+## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
+
+The callback reads the current prepared skin, authored measurements and seed. A brow or lash request addresses just the selected side. The scalp uses the current head frame.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+This callback delegates to the existing scalp, brow and lash drawings. Its contract adds no length. The range of builds for the inherited empirical hair laws remains unproven.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
+
+The callback captures no global registry. The inherited hair and eyelid implementations still use inexact host operations.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
+
+The archived skin unit in `prepareHumanAppearanceHead.test.ts` requests the measured alternative on both averageWoman and averageMan. The full range of ages and proportions remains unverified.
+
+- satisfied: false
+
+# src/model/IAutoMovieHumanPartFactories.ts#IAutoMovieHumanPartFactories.IAttachmentBuilder.prepare
+
+## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
+
+The provider selects the same named builder and revision for any person. `prepareHumanAttachments` passes the current skin, side and strand controls. The selection contains no stored pose or mesh.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+A builder supplies prepared hair before binding. Its own geometric basis and range of valid inputs cannot be established from the registration contract alone.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
+
+The session records the selected revision. The assembly reports unavailable implementations, incompatible sides and a mismatched scalp generation. Purity of a supplied implementation and every geometric attachment still need independent evidence.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
+
+`prepareHumanAppearanceModel.test.ts` checks registered preparation, appearance selection, replay and invalid siblings. Binding and movement of independent attachment implementations remain unverified across unrelated ages and proportions.
+
+- satisfied: false
+
 # src/model/IAutoMovieHumanPartFactories.ts#IAutoMovieHumanPartFactories.ISections.prepare
 
 ## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person

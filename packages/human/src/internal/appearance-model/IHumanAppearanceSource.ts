@@ -6,5 +6,5 @@ import type { IAutoMovieHumanAppearance } from "@automovie/interface";
  * white. The finish itself and garments have their own layers.
  */
 export type IHumanAppearanceSource = Partial<
-  Pick<IAutoMovieHumanAppearance, "browPair" | "hair" | "lashPair" | "skin">
+  Pick<IAutoMovieHumanAppearance, "attachments" | "browPair" | "hair" | "lashPair" | "skin">
 >;

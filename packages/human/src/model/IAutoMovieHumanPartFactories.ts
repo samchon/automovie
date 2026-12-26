@@ -2,12 +2,17 @@ import type {
   AutoMovieBodySide,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanAppearance,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanEar,
   IAutoMovieHumanParts,
+  IAutoMovieHumanPreparedSkin,
 } from "@automovie/interface";
 
+import type { IHumanBrowSet } from "../internal/brow-appearance/IHumanBrowSet";
+import type { IHumanLashSet } from "../internal/eyelashes/IHumanLashSet";
 import type { IHumanEar } from "../internal/profile-loft/face/IHumanEar";
+import type { IHumanScalpHair } from "../internal/scalp-hair/IHumanScalpHair";
 
 /**
  * Independent builders available to one construction.
@@ -22,9 +27,47 @@ export interface IAutoMovieHumanPartFactories {
   readonly ears?: Readonly<Record<string, IAutoMovieHumanPartFactories.IEar>>;
   /** Builders for sections of a continuous trunk, limb or digit drawing. */
   readonly sections?: Readonly<Record<string, IAutoMovieHumanPartFactories.ISections>>;
+  /** Optional hair builders. These affect appearance only. */
+  readonly attachments?: Readonly<Record<string, IAutoMovieHumanPartFactories.IAttachment>>;
 }
 
 export namespace IAutoMovieHumanPartFactories {
+  /** Geometry prepared for the present skin, before joint and lid binding. */
+  export interface IAttachmentParts {
+    readonly scalp: IHumanScalpHair | null;
+    readonly brow: IHumanBrowSet | undefined;
+    readonly lash: IHumanLashSet | undefined;
+  }
+
+  /** The colour and drawing controls for the selected part. */
+  export interface IAttachmentSources {
+    readonly scalp: IAutoMovieHumanAppearance["hair"];
+    readonly brow: IAutoMovieHumanAppearance["browPair"]["left"];
+    readonly lash: IAutoMovieHumanAppearance["lashPair"]["left"];
+  }
+
+  /** Use the supplied rest skin and keep roots in the selected side's frame. */
+  export interface IAttachmentInput<K extends keyof IAttachmentParts> {
+    readonly skin: IAutoMovieHumanPreparedSkin;
+    readonly side: K extends "scalp" ? undefined : AutoMovieBodySide;
+    readonly seed?: number;
+    readonly source: IAttachmentSources[K];
+    /** Prepare this attachment alone with the built-in construction. */
+    readonly anatomical: (source?: IAttachmentSources[K]) => IAttachmentParts[K];
+  }
+
+  /** Draw one independent attachment. Name any missed controls in the result. */
+  export interface IAttachmentBuilder<K extends keyof IAttachmentParts> {
+    readonly region: K;
+    readonly revision: string;
+    readonly prepare: (input: IAttachmentInput<K>) => {
+      readonly part: IAttachmentParts[K];
+      readonly findings?: readonly { readonly path: string; readonly reason: string }[];
+    };
+  }
+
+  export type IAttachment = IAttachmentBuilder<"scalp"> | IAttachmentBuilder<"brow"> | IAttachmentBuilder<"lash">;
+
   /** An ellipse around a bone before fitting girths and applying relief. */
   export interface IStation {
     /** Bone index plus distance along that bone in bone lengths. Keep this address. */

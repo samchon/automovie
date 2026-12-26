@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanPartFactories } from "../../model";
 import { HUMAN_PARAMETER_FIELDS } from "./HUMAN_PARAMETER_FIELDS";
 import type { IHumanParameterRecord } from "./IHumanParameterRecord";
+import { readHumanAttachmentSelection } from "./readHumanAttachmentSelection";
 import { readHumanEarSelection } from "./readHumanEarSelection";
 import { readHumanSectionSelection } from "./readHumanSectionSelection";
 
@@ -8,7 +9,10 @@ import { readHumanSectionSelection } from "./readHumanSectionSelection";
 export function humanParameterFieldsFor(
   factories?: IAutoMovieHumanPartFactories,
 ): typeof HUMAN_PARAMETER_FIELDS {
-  if (!factories?.ears && !factories?.sections) return HUMAN_PARAMETER_FIELDS;
+  if (!factories?.ears && !factories?.sections && !factories?.attachments) return HUMAN_PARAMETER_FIELDS;
+  const { appearance } = HUMAN_PARAMETER_FIELDS;
+  const attach: IHumanParameterRecord["read"] = (input, path, errors) =>
+    readHumanAttachmentSelection(input, path, errors, factories);
   const { design } = HUMAN_PARAMETER_FIELDS;
   const { parts } = design.fields;
   const { ears } = parts.fields;
@@ -27,6 +31,9 @@ export function humanParameterFieldsFor(
   } };
   return {
     ...HUMAN_PARAMETER_FIELDS,
+    appearance: { ...appearance, fields: {
+      ...appearance.fields, attachments: { ...appearance.fields.attachments, read: attach },
+    } },
     design: { ...design, fields: { ...design.fields, parts: selected } },
   };
 }

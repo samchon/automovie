@@ -17,6 +17,7 @@ import { humanBodyParameterConstraints } from "./humanBodyParameterConstraints";
 import { humanDentitionParameterConstraints } from "./humanDentitionParameterConstraints";
 import { humanHeadParameterConstraints } from "./humanHeadParameterConstraints";
 import { humanParameterPair } from "./humanParameterPair";
+import { readHumanAttachmentSelection } from "./readHumanAttachmentSelection";
 import { readHumanDesignTargets } from "./readHumanDesignTargets";
 import { readHumanEarSelection } from "./readHumanEarSelection";
 import { readHumanJointRanges } from "./readHumanJointRanges";
@@ -269,6 +270,7 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
   },
   appearance: {
     type: "group", optional: true, fields: {
+      attachments: { type: "record", optional: true, independent: true, read: readHumanAttachmentSelection },
       skin: {
         type: "group", fields: {
           oiliness: { type: "range", min: 0, max: 1 },

@@ -46,7 +46,7 @@ Broken. The code it imports calls host math that is not exactly rounded at `src/
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
 
-Unproven. Test code that calls it: `packages/human/src/internal/appearance-model/prepareHumanAppearanceHead.test.ts`. I found none that states unrelated builds, sexes, ages and proportions (or unrelated shapes and sizes) as what it varies for this promise. Repair: add such a test through the export and name what it varies.
+Unproven. `prepareHumanAppearanceHead.test.ts` calls the public dressing method on averageWoman and averageMan, with and without the builders selected by the archived caller. The unrelated ages and proportions required for the whole promise remain unverified.
 
 - satisfied: false
 
