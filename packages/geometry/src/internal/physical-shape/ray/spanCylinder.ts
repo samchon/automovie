@@ -43,7 +43,7 @@ export function spanCylinder(
     // The endless cylinder is met where the line's shadow along the axis meets a disk.
     const disk: IPhysicalShapeRaySpan | undefined = spanSphere(
       beside,
-      scale(across, 1 / share),
+      { x: across.x / share, y: across.y / share, z: across.z / share },
       ZERO,
       radius,
     );
