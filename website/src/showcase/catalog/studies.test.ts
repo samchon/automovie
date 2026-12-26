@@ -53,7 +53,12 @@ describe("Motion studies", (): void => {
       assert.ok(received.checks.length > 0, id);
       const events = received.events.map((event) => event.id);
       assert.equal(new Set(events).size, events.length, id);
-      const { staging } = declare(id, received);
+      const { declarations, staging } = declare(id, received);
+      for (const [index, actor] of received.actors.entries()) {
+        const declaration = declarations[index];
+        assert.equal(declaration?.type, "human", id);
+        assert.equal(declaration.id, actor.id, id);
+      }
       const bodies = staging.bodies.map((body) => body.id);
       assert.equal(new Set(bodies).size, bodies.length, id);
     }

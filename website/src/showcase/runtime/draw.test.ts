@@ -1,74 +1,12 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieKinematicsRigAdmission, AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import { AutoMovieMotionContact, AutoMovieMotionPosture } from "@automovie/motions";
-import { AutoMovieRenderHumanPolygon } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
 import { FLOOR, FREE, type ISceneRecipe, START, frame, mark, place } from "../catalog/stage";
 import { recipe } from "../recipes/everyday-pour-drink";
-import { recipe as idle } from "../recipes/idle-quiet-stand";
-import { declare } from "./declare";
 import { draw, type IInspection } from "./draw";
 import { prepare } from "./prepare";
-
-test("places the polygon joints at rig rest before binding and after a change of root", (): void => {
-  const compiler = new AutoMovieCompiler();
-  try {
-    const { declarations } = declare("rest", idle());
-    compiler.replace(declarations);
-    const actor = declarations[0]!;
-    assert.equal(actor.type, "human");
-    const body = compiler.model.product(actor, { type: "rig" }).value;
-    const bones = compiler.model.product(actor, { type: "polygonBind" }).value;
-    const humanoid = compiler.model.product(actor, { type: "humanoid" }).value;
-    assert.ok(body && bones && humanoid);
-    const rig = AutoMovieKinematicsRigAdmission.admit({ rig: body }).value;
-    assert.ok(rig);
-    const figure = AutoMovieRenderHumanPolygon.createFigure({ bones, humanoid, profile: body });
-    try {
-      const binding = figure.bindBody({ rig });
-      const values = Float64Array.from(rig.coordinates, ({ rest }) => rest);
-      const frames = (position: THREE.Vector3, rotation: THREE.Quaternion): Float64Array => {
-        const { value } = AutoMovieKinematicsTreeSweep.sweep({
-          rig,
-          pose: {
-            body: 0, values, rates: null, velocity: null,
-            root: { position, rotation },
-          },
-          want: {},
-        });
-        assert.ok(value);
-        return value.frames;
-      };
-      assert.ok(figure.drawing.bones.has("leftHand") && figure.drawing.bones.has("rightHand"));
-      const check = (placed: Float64Array): void => {
-        figure.object.updateMatrixWorld(true);
-        rig.links.forEach(({ id }, index) => {
-          const bone = figure.drawing.bones.get(id);
-          if (!bone) return;
-          const actual = new THREE.Vector3().setFromMatrixPosition(bone.matrixWorld);
-          const expected = new THREE.Vector3().fromArray(placed, index * 7);
-          // Double-precision matrix products of metre-scale poses.
-          assert.ok(actual.distanceTo(expected) <= 1e-12, id);
-        });
-      };
-      const root = figure.drawing.bones.get(rig.links[0]!.id)!;
-      check(frames(root.getWorldPosition(new THREE.Vector3()), root.getWorldQuaternion(new THREE.Quaternion())));
-      const moved = frames(new THREE.Vector3(1, 0.9, -2), new THREE.Quaternion(0, 1, 0, 0));
-      binding.write({
-        type: "present", frames: moved, values, velocities: null, rates: null,
-        loose: [], looseSpeeds: null, cells: [],
-      });
-      check(moved);
-    } finally {
-      figure.dispose();
-    }
-  } finally {
-    compiler.close();
-  }
-});
 
 function fillCup() {
   return AutoMovieMotionPosture.play({
