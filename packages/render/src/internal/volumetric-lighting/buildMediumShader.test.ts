@@ -82,12 +82,13 @@ describe("buildMediumShader", (): void => {
     assert.doesNotMatch(point, /uCone1/u);
     assert.equal(shader.split("float window(").length, 2);
     assert.doesNotMatch(shader, /float panel\(/u);
-    assert.match(spot, /float visible = 1\.0;/u);
-    assert.match(point, /float visible = shadow1\(x\);/u);
+    assert.doesNotMatch(spot, /shadow\d\(/u);
+    assert.match(point, /shadow1\(x\)/u);
     assert.match(sun, /vec3 toward = -uDirection2;/u);
-    // A shadow's edge can hide between few samples.
-    assert.match(spot, /int count = 4;/u);
-    assert.match(point, /int count = 64;/u);
+    // A shadow's edge can hide between few samples, and so can a pattern's between seven.
+    assert.match(point, /n < 64;/u);
+    assert.match(spot, /int level = uDecay0 >= 4\.0 \? 1 : 0;/u);
+    assert.match(sun, /int level = 0;/u);
   });
 
   test("never indexes a sampler array, which GLSL ES 3.00 allows only with constant expressions", (): void => {

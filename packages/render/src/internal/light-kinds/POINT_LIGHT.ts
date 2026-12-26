@@ -7,6 +7,7 @@ import { EMPTY_LIGHT_PATTERN_UNIFORMS } from "./EMPTY_LIGHT_PATTERN_UNIFORMS";
 import type { ILightKind } from "./ILightKind";
 import type { ILightPatternStore } from "./ILightPatternStore";
 import { LIGHT_PATTERN_GLSL } from "./LIGHT_PATTERN_GLSL";
+import { LIGHT_PATTERN_TEST } from "./LIGHT_PATTERN_TEST";
 import { LIGHT_REACH_GLSL } from "./LIGHT_REACH_GLSL";
 import { LIGHT_WINDOW_GLSL } from "./LIGHT_WINDOW_GLSL";
 import { bindLightPattern } from "./bindLightPattern";
@@ -48,6 +49,7 @@ export const POINT_LIGHT: ILightKind<IAutoMoviePointLight, THREE.PointLight> = {
     },
     reach: "reachSphere(origin, ray, uPosition#, uRange#, near, far);",
     source: { centre: "uPosition#", spread: "0.1" },
+    edged: LIGHT_PATTERN_TEST,
     statements:
       "vec3 offset = uPosition# - x; float d2 = dot(offset, offset); vec3 toward = offset * inversesqrt(max(d2, 1e-12));" +
       " vec3 e = uColor# * window(sqrt(d2), uRange#) / max(d2, 0.01) * lightPattern(uDecay#, -1.0, -toward);",
