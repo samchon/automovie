@@ -12,6 +12,7 @@ import { rankRates } from "./rankRates";
 import { ratePose } from "./ratePose";
 import { rateRows } from "./rateRows";
 import { speedRows } from "./speedRows";
+import { yieldRates } from "./yieldRates";
 
 /**
  * Find the rates that keep a finished pose true while everything outside the part moves on.
@@ -137,7 +138,13 @@ export function rateOfPose(
         balance.repeats[index] === 1 &&
         Math.abs(along(change, pull) - right[index]!) > STILL &&
         change.some((value, unknown): boolean => value !== 0 && free[unknown] === 1),
-      )) return [rates, true];
+      )) {
+        const yielding: Float64Array | null = yieldRates(problem, kept, balance, right, bends, free);
+        return [
+          yielding === null ? rates : eased.map((rate: number, unknown: number): number => rate + yielding[unknown]!),
+          true,
+        ];
+      }
     }
     const program = takeStaged(rankRates(asked, bends, centre), findings);
     if (program === null) return [centre, false];
