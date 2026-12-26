@@ -75,6 +75,7 @@ export function correctSpans(
       grown < growths,
       ids,
       known,
+      targets,
     );
     const end = (): IAutoMovieStagingResult<ICorrected> => {
       works.forEach(({ findings }) =>

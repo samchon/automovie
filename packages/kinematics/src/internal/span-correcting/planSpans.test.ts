@@ -52,6 +52,55 @@ describe("Choosing the next solves of one step", (): void => {
     const plan = planSpans([solvedOf(spanAt(0, 1))], [spanAt(0, 1, 0)], checkedAt(1), true, IDS);
     assert.deepEqual(plan, { works: null, grown: false, ended: [] });
   });
+
+  // A later check can reach a hold that used to lie outside the missed
+  // interval. Its exact ends are independent of the worst point between them.
+  for (const mayGrow of [false, true])
+    for (const reverse of [false, true])
+      test(`a newly affected hold keeps both boundaries inside a known span (growth ${mayGrow}, reversed ${reverse})`, (): void => {
+        const known = solvedOf(spanAt(0, 1));
+        const [start, worst, end] = reverse ? [0.02, 0.04, 0.08] as const : [0.92, 0.96, 0.98] as const;
+        const found: IAutoMovieResolvedSpan = {
+          ...spanAt(0, 1, 0), violated: { start, end }, worst, seconds: Float64Array.of(start, end),
+        };
+        const checked = checkedAt(worst);
+        const plan = planSpans([known], [found], {
+          ...checked,
+          violations: checked.violations.map((one) => ({ ...one, interval: { start, end } })),
+        }, mayGrow, IDS);
+        assert.equal(plan.grown, false);
+        assert.deepEqual(plan.ended, []);
+        const next = plan.works?.[0];
+        assert.ok(next);
+        const seconds = [...next.span.seconds, ...next.between];
+        for (const edge of [0, start, end, 1])
+          assert.equal(seconds.filter((second) => second === edge).length, 1, JSON.stringify({ seconds, edge }));
+      });
+
+  for (const kind of ["moving worst", "target", "already solved", "other statement"] as const)
+    test(`a single worst second inside a known correction (${kind})`, (): void => {
+      const worst = 0.98;
+      const known = solvedOf({
+        ...spanAt(0, 1), seconds: Float64Array.from(kind === "already solved" ? [0, worst, 1] : [0, 1]),
+      });
+      const found = { ...spanAt(0, 1, 0), worst, seconds: Float64Array.of(worst), violated: { start: worst, end: worst } };
+      const targets = kind === "moving worst" ? [] : [{ second: worst, statements: [kind === "other statement" ? 1 : 0] }];
+      const plan = planSpans([known], [found], checkedAt(worst), false, IDS, [], targets);
+      assert.equal(plan.grown, false);
+      if (kind === "already solved") {
+        assert.equal(plan.works, null);
+        return;
+      }
+      const next = plan.works?.[0];
+      assert.ok(next);
+      if (kind === "target") {
+        assert.deepEqual([...next.span.seconds], [0, worst, 1]);
+        assert.deepEqual(next.halved, []);
+      } else {
+        assert.deepEqual([...next.span.seconds], [0, 1]);
+        assert.deepEqual(next.between, [0.75]);
+      }
+    });
 });
 
 const IDS: readonly string[] = ["a"];
