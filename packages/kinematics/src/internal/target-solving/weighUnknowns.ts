@@ -37,7 +37,8 @@ export function weighUnknowns(props: {
   for (const { body, root, coordinates } of props.part.unknowns) {
     const { rig } = props.staging.bodies[body]!;
     const turn: number = meanComfort(rig);
-    const shift: number = turn / reachOf(rig) ** 2;
+    const reach: number = reachOf(rig);
+    const shift: number = turn / (reach * reach);
     if (root) {
       const isCarried: boolean = props.carried?.has(body) === true;
       if (isCarried || !props.stated(body, "root")) {

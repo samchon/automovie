@@ -14,6 +14,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { basesAt } from "../root-carrying/basesAt";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import { sharesUnknown } from "../span-correcting/sharesUnknown";
 import { nameSecond } from "../staging-opening/nameSecond";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITarget } from "./ITarget";
@@ -295,9 +296,7 @@ function heldPosture(
       shared = own.length > 1 || staging.statements.some(({ statement }: IAutoMovieResolvedStatement, index: number): boolean => {
         if (statement.type !== "relation" || own.includes(index)) return false;
         const { start, end } = statementInterval(staging, seconds, index);
-        return start <= second && second <= end && reads.statements[index]!.unknowns.some((read: IAutoMovieResolvedPart.IUnknown): boolean =>
-          part.unknowns.some((one: IAutoMovieResolvedPart.IUnknown): boolean => one.body === read.body &&
-            ((one.root && read.root) || one.coordinates.some((coordinate: number): boolean => read.coordinates.includes(coordinate)))));
+        return start <= second && second <= end && sharesUnknown(reads.statements[index]!.unknowns, part.unknowns);
       });
       shares.set(part, shared);
     }

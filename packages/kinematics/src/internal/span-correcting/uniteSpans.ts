@@ -4,6 +4,8 @@ import type {
   IAutoMovieResolvedSpan,
 } from "@automovie/interface";
 
+import { sharesUnknown } from "./sharesUnknown";
+
 /**
  * Make one span of all that touch in time and share an unknown.
  *
@@ -20,7 +22,7 @@ export function uniteSpans(
   const links: [number, number][] = [];
   spans.forEach((one, a): void => {
     for (let b: number = 0; b < a; ++b)
-      if (touch(one, spans[b]!) && shareUnknown(one, spans[b]!))
+      if (touch(one, spans[b]!) && sharesUnknown(one.unknowns, spans[b]!.unknowns))
         links.push([a, b]);
   });
   const group: readonly number[] = AutoMovieGeometryDependency.group(
@@ -37,19 +39,6 @@ export function uniteSpans(
 function touch(a: IAutoMovieResolvedSpan, b: IAutoMovieResolvedSpan): boolean {
   return a.interval.start <= b.interval.end &&
     b.interval.start <= a.interval.end;
-}
-
-function shareUnknown(
-  a: IAutoMovieResolvedSpan,
-  b: IAutoMovieResolvedSpan,
-): boolean {
-  return a.unknowns.some((one) =>
-    b.unknowns.some(
-      (other) =>
-        one.body === other.body &&
-        ((one.root && other.root) || one.coordinates.some((coordinate) => other.coordinates.includes(coordinate))),
-    ),
-  );
 }
 
 function unite(
