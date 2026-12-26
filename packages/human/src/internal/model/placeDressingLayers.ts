@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryMeshReduction,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
@@ -253,7 +254,7 @@ export function placeDressingLayers(
       const id: number = topology.particles[row]!;
       const prior: IAutoMovieVector3 | undefined = particles.get(id);
       // Detects overflow of this operation's own placement arithmetic.
-      if (Math.hypot(p.x, p.y, p.z) === Infinity) {
+      if (AutoMovieGeometryMath.hypot(p.x, p.y, p.z) === Infinity) {
         refuse("range", "Nonfinite chart placement.");
         break;
       }
