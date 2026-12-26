@@ -38,6 +38,9 @@ describe("rateRows missed-row exclusion", (): void => {
             part: null,
             pair: -1,
             limit: null,
+            value: 0,
+            unit: "m",
+            tolerance: 0.001,
             change: Float64Array.of(1, 0),
             along: null,
             lower: 0,
@@ -53,6 +56,9 @@ describe("rateRows missed-row exclusion", (): void => {
             part: null,
             pair: -1,
             limit: null,
+            value: 0,
+            unit: "m",
+            tolerance: 0.001,
             // Missed equality (|rowError| = 10 > 1) with tiny 1e-4 projected slope in the nullspace {r0 = 0}
             // and nonzero drift = 1: keeping this row in rankRates divides drift by 1e-4 -> r1 = -10,000 rad/s!
             change: Float64Array.of(1, 1e-4),
