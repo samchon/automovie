@@ -5,16 +5,15 @@ import type {
 } from "@automovie/interface";
 import type { AutoMoviePhysicsWaySearch } from "@automovie/physics";
 
-import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { answerWith } from "../finding-placing/answerWith";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { bodyOfLink } from "../frame-owners/bodyOfLink";
-import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { basesAt } from "../root-carrying/basesAt";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import { weighUnknowns } from "../target-solving/weighUnknowns";
+import type { IBreach } from "./IBreach";
 import type { IDeparting } from "./IDeparting";
 import type { IKeptGap } from "./IKeptGap";
 import { groupGaps } from "./groupGaps";
@@ -23,8 +22,6 @@ import { prepareDeparture } from "./prepareDeparture";
 import { prepareSolids } from "./prepareSolids";
 import { prepareWayPoses } from "./prepareWayPoses";
 import { writeDeparture } from "./writeDeparture";
-
-type IMeasured = AutoMovieKinematicsClearanceMeasuring.IMeasured;
 
 /**
  * Lead the bodies around what they come too near to, as differences from the movement.
@@ -37,28 +34,16 @@ type IMeasured = AutoMovieKinematicsClearanceMeasuring.IMeasured;
  * everything does, or else the one after which least is missing. What remains is left to a solve at its
  * worst second, and the report names it.
  *
- * @param gaps The pairs that are known, with what they are asked to keep.
- * @param measured What was read of this very movement.
+ * @param look The movement with what was read of it.
+ * @param open The pairs that are too near in it, with what they are asked to keep.
  */
 export function findDepartures(
   timed: ITimed,
-  { pieces }: Pick<IMovement, "pieces">,
-  gaps: readonly IKeptGap[],
-  measured: readonly IMeasured[],
+  { pieces, measured }: NonNullable<IKeptGap["seen"]>,
+  open: readonly IBreach[],
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
   const { passes, staging, schedule } = timed;
   const { clearance, tolerance } = staging.staging;
-  // A pair that keeps its gap already is led nowhere.
-  const open: readonly IBreach[] = gaps.flatMap((gap): readonly IBreach[] => {
-    const found: readonly number[] = measured.flatMap(({ clearance: one }) =>
-      one.answer === "below" && isSamePair(one, gap) && overlapInTime(one.interval, gap.interval)
-        ? [one.least ?? one.gap]
-        : [],
-    );
-    return found.length === 0 ? [] : [{ ...gap, least: Math.min(...found) }];
-  });
-  if (open.length === 0) return { success: true, value: [] };
-
   const { prepared: { bodies, first, rules } } = prepareSolids(timed);
   const reader = passes.readClearances(
     { staging, schedule, pieces, prepared: { bodies, first, rules } },
@@ -212,18 +197,3 @@ function missingOf({ left }: AutoMoviePhysicsWaySearch.IWay): number {
   return left?.missing ?? 0;
 }
 
-/** A known pair with the breach that was read of it. */
-interface IBreach extends IKeptGap {
-  /** Least distance that was read, metres. */
-  readonly least: number;
-}
-
-function isSamePair(
-  one: Pick<IKeptGap, "a" | "b">,
-  other: Pick<IKeptGap, "a" | "b">,
-): boolean {
-  return one.a.body === other.a.body &&
-    one.a.link === other.a.link &&
-    one.b.body === other.b.body &&
-    one.b.link === other.b.link;
-}

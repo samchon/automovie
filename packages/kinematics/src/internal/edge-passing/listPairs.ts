@@ -23,14 +23,16 @@ import type { IKeptGap } from "./IKeptGap";
  * One that is found again on its way asks for what was missing beside its gap, because a way keeps the
  * gap at the poses that were read and not between them. It does so a counted number of times.
  *
- * @param isLed Whether the known pairs were led around each other in the movement that was read.
+ * @param isLed Whether the known pairs were led around each other in the movement that was read. A pair that is
+ *   new there was brought near by a correction, so its way begins at that movement.
  */
 export function listPairs(
   timed: ITimed,
   known: readonly IKeptGap[],
-  { moving, measured }: AutoMovieKinematicsClearanceMeasuring.ILast,
+  look: AutoMovieKinematicsClearanceMeasuring.ILast,
   isLed: boolean,
 ): IListed {
+  const { moving, measured } = look;
   const { staging } = timed;
   const { clearance, tolerance } = staging.staging;
   const slack: number = (clearance?.tolerance ?? tolerance.distance) / 2;
@@ -96,7 +98,7 @@ export function listPairs(
     );
     const before: IKeptGap | undefined = gaps[at];
     if (before === undefined)
-      gaps.push({ a, b, statement, interval, gap, found: 1, yields });
+      gaps.push({ a, b, statement, interval, gap, found: 1, yields, ...(isLed && { seen: look }) });
     else if (isLed && before.found < MOST)
       gaps[at] =
         { ...before, gap: before.gap + Math.max(gap - least, 0) + slack, found: before.found + 1 };

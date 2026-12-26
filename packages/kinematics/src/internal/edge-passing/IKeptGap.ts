@@ -3,6 +3,8 @@ import type {
   IAutoMovieResolvedClearance,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+
 /** Two links that came too near each other, with what is asked of them from then on. */
 export interface IKeptGap extends Pick<
   IAutoMovieResolvedClearance,
@@ -19,4 +21,7 @@ export interface IKeptGap extends Pick<
 
   /** Number of the body that leaves its way, or -1 when both do. */
   readonly yields: number;
+
+  /** The look at the corrected movement that first found the pair, where the look before the corrections did not. */
+  readonly seen?: Pick<AutoMovieKinematicsClearanceMeasuring.ILast, "pieces" | "measured">;
 }

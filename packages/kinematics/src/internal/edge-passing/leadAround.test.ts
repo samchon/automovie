@@ -23,6 +23,7 @@ import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import { leadAround } from "./leadAround";
+import { listPairs } from "./listPairs";
 import { measureClearance } from "./measureClearance";
 
 const HALF = { x: 0.1, y: 0.1, z: 0.1 };
@@ -53,10 +54,12 @@ const CLEAR: IAutoMovieStagingStatement = {
   a: { bodies: ["gantry"] }, b: { bodies: ["post"] }, law: { type: "clear", margin: GAP },
 };
 
-/** The pad is led from -1 m to a place past or at a post that stands at the origin. */
-const stage = (to: number, clearance: IAutoMovieStaging["clearance"], more: readonly IAutoMovieStagingStatement[] = []): IAutoMovieStaging => {
+/** The pad is led from -1 m to a place past or at a post that stands at the origin, beside its middle by `across`. */
+const stage = (
+  to: number, clearance: IAutoMovieStaging["clearance"], more: readonly IAutoMovieStagingStatement[] = [], across: number = 0.01,
+): IAutoMovieStaging => {
   const key = (at: string, along: number) =>
-    ({ at: atMoment(at), values: [{ of: "slide", axis: "along", value: along }, { of: "slide", axis: "across", value: 0.01 }] });
+    ({ at: atMoment(at), values: [{ of: "slide", axis: "along", value: along }, { of: "slide", axis: "across", value: across }] });
   return {
     ...TRIAL_SETTING, id: "passes", end: atMoment("end"), clearance,
     bodies: [placeBody("post", createBlockRig({ id: "post", half: HALF, mass: null, sites: [] }), {}, true), placeBody("gantry", GANTRY, {}, true)],
@@ -145,6 +148,28 @@ describe("The way around what comes too near", (): void => {
         assert.deepEqual(settled.look.distances.measured, measureClearance(timed, settled.movement, step, null).value!.measured);
       });
     });
+
+  test("a pair that only a correction brings near is led around in the next round", (): void => {
+    const [nearer, tolerance]: readonly [number, number] = [0.002, 0.001];
+    const at = (across: number): IAutoMovieStaging => stage(1, { margin: GAP, tolerance }, [], across);
+    const beside: number = 2 * HALF.x + GAP;
+    withTimed(at(beside), (timed: ITimed) => withTimed(at(beside - nearer), (other: ITimed) => {
+      const start: IMovement = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
+      const body: number = timed.staging.bodies.findIndex(({ id }) => id === "gantry");
+      const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));
+      const across = ({ pieces }: Pick<IMovement, "pieces">, second: number): number =>
+        valueOf(readPose({ passes: timed.passes, staging: timed.staging, pieces, bodies: [body], second, side: "left" })).bodies[0]!.values[1]!;
+      assert.deepEqual(valueOf(leadAround(timed, start, step, [], null)).movement.corrections, []);
+
+      const look = measureClearance(timed, valueOf(layBase(other)), step, null).value!;
+      const { gaps } = listPairs(timed, [], look, true);
+      const { movement } = valueOf(leadAround(timed, start, step, gaps, null));
+      const { worst } = look.measured.find(({ clearance }) => clearance.answer === "below")!.clearance;
+      const shift: number = across(movement, worst!) - across(start, worst!);
+      assert.ok(shift >= nearer - tolerance && shift <= 2 * nearer, `led away by ${shift} m`);
+      for (const second of [0, 4]) near(across(movement, second), across(start, second), 1e-9, `across at ${second} s`);
+    }));
+  });
 
   test("where the pose that is asked for lies too near, no way leads around it", (): void => {
     lead(stage(0, { margin: GAP }), ({ before, after, breaches }) => {
