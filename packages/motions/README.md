@@ -1,8 +1,8 @@
 # `@automovie/motions`
 
-Compose actions as statements for a staging. A statement can name a target, a contact, a path or a time relative to another action. The [compiler](../compiler/README.md) resolves those statements for the bodies in the scene.
+Compose actions as statements for a staging. A statement can name a target, a contact, a path or a time relative to another action. The [compiler](https://github.com/samchon/automovie/blob/master/packages/compiler/README.md) resolves those statements for the bodies in the scene.
 
-The package root exports [primitives](src/primitives/index.ts) for individual requirements and [templates](src/templates/index.ts) for actions such as walking or directing attention. A template can depend on particular sites and joints. `IAutoMovieMotionBody` lets you map those names to the parts of another rig.
+The package root exports [primitives](src/primitives/index.ts) for individual requirements and [templates](src/templates/index.ts) for actions such as walking or directing attention. A template can combine primitives and other templates by referring to their named moments. Keep calculations out of both kinds of declaration and their helpers. An action can depend on particular sites and joints. `IAutoMovieMotionBody` lets you map those names to the parts of another rig.
 
 ## Time an action to a footfall
 
@@ -42,4 +42,4 @@ export const notice = AutoMovieMotionAttention.attend({
 
 Put both groups in `staging.statements`. The landing positions are in metres from Ana's starting stance. Changing the step duration moves the start of Ben's action with the landing.
 
-The [complete greeting](../cli/scaffold/production/src/examples/greetingBeat.ts) also uses the end of the walk to start a nod. [Kinematics](../kinematics/README.md) computes the timing and poses.
+The [complete greeting](https://github.com/samchon/automovie/blob/master/packages/cli/scaffold/production/src/examples/greetingBeat.ts) also uses the end of the walk to start a nod. [Kinematics](https://github.com/samchon/automovie/blob/master/packages/kinematics/README.md) computes the timing and poses.

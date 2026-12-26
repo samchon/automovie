@@ -2,7 +2,7 @@
 
 Kinematics turns staging statements into continuous motion for a declared rig. It reads links, joints, limits, sites and channels from the rig. The same operations can move a person, a vehicle or an articulated prop.
 
-[Motion templates](../motions/README.md) describe actions. The [compiler](../compiler/README.md) resolves declarations and calls the [kinematics services](src/services/index.ts) to coordinate clocks, time paths, solve poses and check the resulting movement against the requested contacts, support and clearance.
+[Motion templates](https://github.com/samchon/automovie/blob/master/packages/motions/README.md) describe actions. The [compiler](https://github.com/samchon/automovie/blob/master/packages/compiler/README.md) resolves declarations and calls the [kinematics services](src/services/index.ts) to coordinate clocks, time paths, solve poses and check the resulting movement against the requested contacts, support and clearance.
 
 ## Read a compiled motion
 
@@ -23,4 +23,4 @@ At a discontinuity, the default reading takes the state on the right. Request th
 
 ## Fit an imported take
 
-[Exchange](../exchange/README.md) decodes the source and prepares a clip and its links. Pass them to `AutoMovieKinematicsClipFitting.fit` with the destination rig, body ID, starting instant, mapping and tolerance. The result describes the movement as staging statements.
+[Exchange](https://github.com/samchon/automovie/blob/master/packages/exchange/README.md) decodes the source and prepares a clip and its links. Pass them to `AutoMovieKinematicsClipFitting.fit` with the destination rig, body ID, starting instant, mapping and tolerance. The result describes the movement as staging statements.

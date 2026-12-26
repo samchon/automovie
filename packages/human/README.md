@@ -25,6 +25,6 @@ For a full parameter record with a head, use `AutoMovieHumanParameters.resolve`.
 
 ## Use the figure in a scene
 
-The [adult example](../cli/scaffold/production/src/examples/adult.ts) builds an `IAutoMovieHumanInput` for the [compiler](../compiler/README.md). `AutoMovieHumanModel` prepares rig and site data. The [package root](src/index.ts) also exports body generation, hair, anatomy and skeleton operations.
+The [adult example](https://github.com/samchon/automovie/blob/master/packages/cli/scaffold/production/src/examples/adult.ts) builds an `IAutoMovieHumanInput` for the [compiler](https://github.com/samchon/automovie/blob/master/packages/compiler/README.md). `AutoMovieHumanModel` prepares rig and site data. The [package root](src/index.ts) also exports body generation, hair, anatomy and skeleton operations.
 
-[Recovery](../recovery/README.md#choose-a-way) estimates inputs from confirmed photo marks. [Physics](../physics/README.md) fits cloth to the wearer. [Kinematics](../kinematics/README.md) solves the motion, and [render](../render/README.md) draws the posed figure.
+[Recovery](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way) estimates inputs from confirmed photo marks. [Physics](https://github.com/samchon/automovie/blob/master/packages/physics/README.md) fits cloth to the wearer. [Kinematics](https://github.com/samchon/automovie/blob/master/packages/kinematics/README.md) solves the motion, and [render](https://github.com/samchon/automovie/blob/master/packages/render/README.md) draws the posed figure.

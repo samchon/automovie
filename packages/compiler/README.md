@@ -4,7 +4,7 @@
 
 ## Compile a staging
 
-The [greeting example](../cli/scaffold/production/src/examples/greetingBeat.ts) returns the declarations of two people and a staging that refers to them. The following function accepts that pair.
+The [greeting example](https://github.com/samchon/automovie/blob/master/packages/cli/scaffold/production/src/examples/greetingBeat.ts) returns the declarations of two people and a staging that refers to them. The following function accepts that pair.
 
 ```ts
 import { AutoMovieCompiler } from "@automovie/compiler";
@@ -41,4 +41,4 @@ The session installs a query family on first use. Its database records dependenc
 
 Use `pin()` to retain a revision while editing. Release the pin when the reader no longer needs it. `AutoMovieCompiler.createSharedStore` creates a bounded store for invariant results that sessions can share. The caller owns the store and closes it after use.
 
-The [package root](src/index.ts) exports the session, family classes, services and session types. [Interface](../interface/README.md) defines the shared contracts. [Kinematics](../kinematics/README.md) computes the motion, and [film](../film/README.md) places it in the edit.
+The [package root](src/index.ts) exports the session, family classes, services and session types. [Interface](https://github.com/samchon/automovie/blob/master/packages/interface/README.md) defines the shared contracts. [Kinematics](https://github.com/samchon/automovie/blob/master/packages/kinematics/README.md) computes the motion, and [film](https://github.com/samchon/automovie/blob/master/packages/film/README.md) places it in the edit.

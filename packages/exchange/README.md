@@ -1,6 +1,6 @@
 # `@automovie/exchange`
 
-Decode external media and export generated assets in memory. Your application reads the input bytes, resolves external resources and saves the returned files. The [host](../host/README.md) provides a production command for writing a delivery to disk.
+Decode external media and export generated assets in memory. Your application reads the input bytes, resolves external resources and saves the returned files. The [host](https://github.com/samchon/automovie/blob/master/packages/host/README.md) provides a production command for writing a delivery to disk.
 
 ## Choose a reader
 
@@ -31,7 +31,7 @@ export function readTake(bytes: Uint8Array, take: string) {
 
 Check `source.reading.findings` for changes made during decoding and `prepared.findings` for selection problems. For BVH, pass `metersPerUnit` and `maxValues` to `readBvh`. Supply `basis` when the source axes need rotation. Use `AutoMovieIngestJoints.propose` to suggest correspondences from joint names and confirm the mapping against the target rig.
 
-Pass the prepared `clip` and `links` to [`AutoMovieKinematicsClipFitting.fit`](../kinematics/README.md#fit-an-imported-take) with the target rig, body ID, starting instant, mapping and tolerance. Use [recovery](../recovery/README.md#choose-a-way) to reconstruct editable geometry from observations.
+Pass the prepared `clip` and `links` to [`AutoMovieKinematicsClipFitting.fit`](https://github.com/samchon/automovie/blob/master/packages/kinematics/README.md#fit-an-imported-take) with the target rig, body ID, starting instant, mapping and tolerance. Use [recovery](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way) to reconstruct editable geometry from observations.
 
 ## Decode a sound
 
@@ -67,4 +67,4 @@ export async function deliver(props: AutoMovieExport.IProps) {
 
 Admission checks the request against the source. Preparation exposes the preview in `prepared.value.report`. If you stop after either successful step, call `dispose()` on the unconsumed value. On success, save `value.files` under their relative names and keep `value.report`. On failure, inspect the errors and the partial report.
 
-The [delivery guide](docs/export.md) covers glTF and GLB, supported animation, resource resolution and loss limits. [Render](../render/README.md) can prepare a staged performance. For an editing application, use [`AutoMovieExport.timeline`](docs/export.md#hand-the-cut-to-an-editing-application) to write an OpenTimelineIO cut.
+The [delivery guide](https://github.com/samchon/automovie/blob/master/packages/exchange/docs/export.md) covers glTF and GLB, supported animation, resource resolution and loss limits. [Render](https://github.com/samchon/automovie/blob/master/packages/render/README.md) can prepare a staged performance. For an editing application, use [`AutoMovieExport.timeline`](https://github.com/samchon/automovie/blob/master/packages/exchange/docs/export.md#hand-the-cut-to-an-editing-application) to write an OpenTimelineIO cut.
