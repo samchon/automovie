@@ -26,6 +26,7 @@ import { WAY_SHARE } from "./WAY_SHARE";
 import { countWayWork } from "./countWayWork";
 import { isSoft } from "./isSoft";
 import { listNearPairs } from "./listNearPairs";
+import { pressesWithin } from "./pressesWithin";
 import { readMomenta } from "./readMomenta";
 import { readMomentum } from "./readMomentum";
 import { readMover } from "./readMover";
@@ -336,7 +337,7 @@ function bearRide(
     (sum, { normal }) => Vector.add(sum, normal),
     { x: 0, y: 0, z: 0 },
   );
-  const region = prepareSupportRegion({ contacts, tolerance: distance });
+  let region: ReturnType<typeof prepareSupportRegion> | null = null;
 
   return (start, end) => {
     const state: Float64Array = read(end);
@@ -349,6 +350,8 @@ function bearRide(
     });
     for (const { force, point, twist } of [first, last]) {
       if (force.y <= 0) return null;
+      if (pressesWithin(contacts, { force, point, twist }, SETTLED * distance)) continue;
+      region ??= prepareSupportRegion({ contacts, tolerance: distance });
       const room = region(force, twist);
       if (
         !room.success ||
