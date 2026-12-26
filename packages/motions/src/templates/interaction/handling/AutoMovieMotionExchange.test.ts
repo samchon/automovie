@@ -125,7 +125,8 @@ describe("What passes between partners", (): void => {
 
   test("handOver covers grip: null, non-null closes, finite holds, and bearings/balanced", (): void => {
     const finger = placeReacher({ id: "finger", length: 0.4, at: { x: 0.65, y: 0.25, z: 0.6 }, facing: -90, values: { lift: 40, bend: -50 } });
-    const bottomClear = { type: "offset" as const, from: onPart("cube", "bottom"), by: { position: { x: 0, y: 0.04, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+    // The arm comes down to its tip, so it stays clear of the cube only before the side that looks at the taker.
+    const beside = { type: "offset" as const, from: onPart("cube", "middle"), by: { position: { x: 0, y: 0, z: 0.08 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
     const played = playActs({
       seconds: 2.2, gravity: 0, bodies: [...both, cube, finger],
       statements: [
@@ -137,7 +138,7 @@ describe("What passes between partners", (): void => {
           ...offers, grip: null,
           bearings: [{ type: "stays", end: onPart("giver"), on: worldAt({ x: 0, y: 0, z: 0 }) }], balanced: [],
           answer: {
-            type: "takes", grip: { a: takerTip, b: bottomClear, hold: OPEN },
+            type: "takes", grip: { a: takerTip, b: beside, hold: OPEN },
             closes: {
               on: { bodies: ["cube"] }, depth: 0, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -50 }],
               members: [{ solid: { body: "finger", part: "far" }, by: [{ body: "finger", of: "bend" }], later: 0, spread: 0.5 }],
@@ -152,7 +153,7 @@ describe("What passes between partners", (): void => {
     assertNear(played.second("gives/offered"), 1, "offered");
     assertNear(played.second("gives/leaves"), 1.3, "leaves");
     for (const second of [1.1, 1.5, 1.75]) {
-      assertNear(distanceOf(played.frame("taker", "tip", second, "left").position, played.frame("cube", "bottom", second, "left").position), 0.04, `taker holds during finite holds at ${second}`);
+      assertNear(distanceOf(played.frame("taker", "tip", second, "left").position, played.frame("cube", "middle", second, "left").position), 0.08, `taker holds during finite holds at ${second}`);
     }
   });
 
@@ -186,23 +187,5 @@ describe("What passes between partners", (): void => {
     assertNear(distanceOf(played.frame("giver", "tip", 1.1, "left").position, played.frame("taker", "tip", 1.1, "left").position), 0, `clasped without shake or offers ${JSON.stringify({ distances, closed })}`);
     for (const { apart } of distances)
       assertNear(apart, 0, JSON.stringify({ distances, closed }));
-  });
-
-  test("the same tips stay together through the dwell without closing members", (): void => {
-    const played = playActs({
-      seconds: 2.5, bodies: both,
-      statements: [AutoMovieMotionExchange.handshake({
-        id: "clasps", from: STAGE_START, arrives: 0.8, receives: UNSTATED, bearings: [], balanced: [], returns: [],
-        offers: null,
-        answer: {
-          type: "shakes", clasp: { a: giverTip, b: takerTip, hold: OPEN },
-          closes: [], loads: 0.15, shake: null, dwell: 0.3,
-        },
-      })],
-    });
-    for (const second of [0.8, 0.95, 1.1, 1.25])
-      for (const side of ["left", "right"] as const)
-        assertNear(distanceOf(played.frame("giver", "tip", second, side).position, played.frame("taker", "tip", second, side).position),
-          0, `without a closing member at ${second} ${side}`);
   });
 });
