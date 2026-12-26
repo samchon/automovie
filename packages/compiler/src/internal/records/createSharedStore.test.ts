@@ -7,6 +7,7 @@ import { box } from "../test/box";
 import { query } from "../test/query";
 import { read } from "../test/read";
 import { sequence } from "../test/sequence";
+import { SHARED_STORE } from "./SHARED_STORE";
 import { createDatabase } from "./createDatabase";
 import { createSharedStore } from "./createSharedStore";
 
@@ -158,6 +159,57 @@ describe("Caller-owned bounded shared invariant store", (): void => {
       db.close();
       shared.close();
     }
+  });
+
+  test("an array that several answers hold counts once, and until the last of them is gone", (): void => {
+    const chunk: number = 4096;
+    const shared = createSharedStore();
+    const db = createDatabase({ shared });
+    const ran: string[] = [];
+    const part = db.register<string, Uint8Array, never>({
+      name: "shared.part",
+      execute: (_context, { input }) => {
+        ran.push(input);
+        return { success: true, value: new Uint8Array(chunk) };
+      },
+    });
+    const whole = db.register<string, { readonly id: string; readonly part: Uint8Array }, never>({
+      name: "shared.whole",
+      execute: (context, { input }) => {
+        ran.push(input);
+        return { success: true, value: { id: input, part: part(context, { input: input[0]! }).value! } };
+      },
+    });
+    const ask = (id: string): readonly string[] => {
+      const { value } = read(db, (context) => whole(context, { input: id }));
+      assert.deepEqual([value?.id, value?.part.length], [id, chunk]);
+      return ran.splice(0);
+    };
+    try {
+      assert.deepEqual([ask("a1"), ask("a2"), ask("a3")], [["a1", "a"], ["a2"], ["a3"]]);
+      // Four answers hold the one array. What each has alone is far below another one.
+      assert.equal(shared.size, 4);
+      assert.ok(shared.bytes >= chunk && shared.bytes < chunk + chunk / 4, `${shared.bytes} bytes`);
+    } finally {
+      db.close();
+      shared.close();
+    }
+    const bounded = createSharedStore({ capacity: 100 });
+    const array: object = {};
+    const steps: readonly (readonly [size: number, alone: number, owner: object])[] = [
+      [1, 8, array], [2, 8, array], [3, 4, {}], [3, 8, {}], [3, 2, {}],
+    ];
+    // Bytes behind each write. The fourth drops one holder of the array and frees its 8 bytes alone.
+    // The fifth drops the other one, and the array goes with it.
+    const bytes: readonly number[] = steps.map(([size, alone, owner], index) => {
+      const shares: number = index === 3 ? 0 : 40;
+      bounded[SHARED_STORE].write("held", "", `${index}`, { success: true, value: null }, new Map([[owner, shares], [{}, alone]]));
+      assert.equal(bounded.size, size, `after write ${index}`);
+      return bounded.bytes;
+    });
+    assert.deepEqual(bytes, [48, 56, 100, 100, 94]);
+    bounded.close();
+    assert.equal(bounded.bytes, 0);
   });
 
   test("Salsa durability tiers validate untouched asset subgraphs in O(1) and invalidate on asset root reordering", (): void => {

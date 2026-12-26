@@ -8,8 +8,11 @@ export interface ISharedEntry {
   /** Stored answer. Plain answers are frozen or cloned on read; opaque answers are shareable. */
   readonly answer: IAnswer;
 
-  /** Estimated byte charge against the shared store's capacity. */
+  /** Bytes of the entry alone, which no other one can share. */
   readonly bytes: number;
+
+  /** The objects that hold the bytes of the answer. Several entries can hold one. */
+  readonly owners: ReadonlyMap<object, number>;
 
   /** SIEVE visited bit and doubly-linked queue pointers. */
   visited: boolean;

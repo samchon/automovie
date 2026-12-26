@@ -67,15 +67,13 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
     record.answer !== null &&
     (!record.query.opaque || record.query.shareable)
   ) {
-    let bytes: number = 0;
-    for (const size of record.owners.answer.values()) bytes += size;
     const codeVersion: string = store.codeVersion?.(place.entry) ?? "";
     store.shared[SHARED_STORE].write(
       record.query.name,
       codeVersion,
       record.version,
       record.answer,
-      bytes > 0 ? bytes : 1024,
+      record.owners.answer,
     );
   }
   return accepted;

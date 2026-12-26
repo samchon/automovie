@@ -48,6 +48,7 @@ export function createSharedStore(
     throw new RangeError("Expected a nonnegative byte capacity");
   const version: string = props.version ?? "";
   const entries: Map<string, ISharedEntry> = new Map();
+  const charges: Map<object, { readonly bytes: number; references: number }> = new Map();
   let bytes: number = 0;
   let closed: boolean = false;
   let newest: ISharedEntry | undefined;
@@ -92,7 +93,28 @@ export function createSharedStore(
     remove(cursor);
     entries.delete(cursor.key);
     bytes -= cursor.bytes;
+    release(cursor.owners);
     return true;
+  }
+
+  function retain(owners: ReadonlyMap<object, number>): void {
+    for (const [owner, size] of owners) {
+      const held = charges.get(owner);
+      if (held) ++held.references;
+      else {
+        charges.set(owner, { bytes: size, references: 1 });
+        bytes += size;
+      }
+    }
+  }
+
+  function release(owners: ReadonlyMap<object, number>): void {
+    for (const owner of owners.keys()) {
+      const held = charges.get(owner)!;
+      if (--held.references > 0) continue;
+      bytes -= held.bytes;
+      charges.delete(owner);
+    }
   }
 
   function read(
@@ -114,37 +136,42 @@ export function createSharedStore(
     codeVersion: string,
     inputVersion: string,
     answer: IAnswer,
-    chargeBytes: number,
+    owners: ReadonlyMap<object, number>,
   ): void {
     if (closed || capacity === 0) return;
     const key: string = compositeKey(name, codeVersion, inputVersion);
     const keyBytes: number = key.length > INLINE_KEY_LIMIT ? 2 * key.length : 0;
-    const size: number =
-      (chargeBytes > MIN_ENTRY_BYTES ? chargeBytes : MIN_ENTRY_BYTES) + keyBytes;
-    if (size > capacity) return;
+    let owned: number = 0;
+    for (const size of owners.values()) owned += size;
+    const own: number = (owned < MIN_ENTRY_BYTES ? MIN_ENTRY_BYTES - owned : 0) + keyBytes;
+    if (owned + own > capacity) return;
     const existing: ISharedEntry | undefined = entries.get(key);
     if (existing) {
       existing.visited = true;
       return;
     }
-    while (bytes + size > capacity && evictOne()) {
+    // The newcomer holds its owners before the sweep, so evicting another holder of one
+    // frees nothing that has to be charged again. Alone it fits, so the sweep always ends.
+    retain(owners);
+    bytes += own;
+    while (bytes > capacity && evictOne()) {
       // SIEVE sweep until within budget.
     }
-    if (bytes + size > capacity) return;
     const entry: ISharedEntry = {
       key,
       answer,
-      bytes: size,
+      bytes: own,
+      owners,
       visited: false,
     };
     entries.set(key, entry);
     insert(entry);
-    bytes += size;
   }
 
   function close(): void {
     closed = true;
     entries.clear();
+    charges.clear();
     newest = undefined;
     oldest = undefined;
     hand = undefined;
