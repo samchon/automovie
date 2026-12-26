@@ -115,6 +115,26 @@ describe("the skin of a trunk", (): void => {
     }
   });
 
+  test.each([
+    ["a man", undefined, 16], ["a man", -143, 16], ["a woman", undefined, 0], ["a woman", -143, 0],
+  ] as const)("has the breadth, the depth and the tape of the chest of %s at once, with its back at %s", (who, behind, pectoral): void => {
+    const [breadth, depth, tape] = [280, 239, 907];
+    const { skin, told } = fit({
+      girths: [900, 672, who === "a man" ? tape : 797], swellings: { pectoral },
+      ...(who === "a man" ? { sections: { 2: [breadth, depth] }, breast: undefined }
+        : { sections: undefined, chest: [breadth, depth] as const, breast: { width: 185, girth: tape } }),
+    }, {
+      ...FORM,
+      stations: FORM.stations.map((one, i) => (i === 2 && behind ? { ...one, median: { behind } } : one)),
+      swellings: { pectoral: { place: 2, direction: 58, height: 0, above: 0.3, below: 0.2, width: 32, paired: true } },
+    });
+    assert.deepEqual(told, []);
+    near(spanHumanSkin(at(skin, 2), 0), breadth, 0.1);
+    near(spanHumanSkin(at(skin, 2), 90), depth, 0.1);
+    near(tapeHumanSkin(at(skin, 2)), tape, 0.01);
+    if (behind) near(-skin.radius(2, 270), behind, 0.1);
+  });
+
   test("tells of a chest that is too large for the tape over the bust, and keeps the ribs of the form", (): void => {
     const { skin, told } = fit({ chest: [320, 260] });
     assert.deepEqual(told.map(([measure]) => measure), ["chestBreadth", "chestDepth"]);
@@ -137,8 +157,8 @@ describe("the skin of a trunk", (): void => {
   test.each([
     // The present breast and one a millimetre higher.
     ["the tape alone", {}, 2],
-    // That of the next round as well.
-    ["the breadth and the depth over them as well", { chest: [230, 170] }, 3],
+    // The present one over ribs with their own girth as well.
+    ["the breadth and the depth over them as well", { chest: [265, 235] }, 3],
     ["no breast", { breast: undefined }, 0],
   ] as const)("raises the breasts for whole sections and not for each direction of a tape, with %s", (_, more, sections): void => {
     let [rounds, raised]: [number, number] = [0, 0];

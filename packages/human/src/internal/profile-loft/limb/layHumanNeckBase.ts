@@ -169,7 +169,7 @@ export function layHumanNeckBase(
           const back: number | undefined = station.section === "waist" ? undefined : spine(station.place);
           return back === undefined ? station : { ...station, median: { behind: back } };
         }),
-        { ...form.stations[low]!, place: suprasternale, median: { front: before(notch, suprasternale), behind: spine(suprasternale) } },
+        { ...form.stations[low]!, place: suprasternale, corner: "front" as const, median: { front: before(notch, suprasternale), behind: spine(suprasternale) } },
         bend,
         ...form.stations.slice(low + 1, side).map((station, i) => {
           const place: number = rise(station.place);
@@ -178,7 +178,7 @@ export function layHumanNeckBase(
         }),
         narrow({ ...form.stations[side]!, place: sideNeck }),
         ...BETWEEN.map((part) => narrow({ place: sideNeck + part * (first.place - sideNeck), square, front: start })),
-        narrow({ ...form.stations[back]!, place: cervicale }),
+        narrow({ ...form.stations[back]!, place: cervicale, corner: "behind" }),
         section, ...rest.map(narrow),
       ].sort((a, b) => a.place - b.place),
     };

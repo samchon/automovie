@@ -1,22 +1,23 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryNaturalSpline as Spline } from "@automovie/geometry";
-import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import { HUMAN_WALL_CORNER } from "./HUMAN_WALL_CORNER";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import type { IHumanMound } from "./IHumanMound";
+import { lineHumanStations } from "./lineHumanStations";
 import { raiseHumanBust } from "./raiseHumanBust";
 import { roundHumanLess } from "./roundHumanLess";
+import { roundHumanSection } from "./roundHumanSection";
 
 /** A swelling is nothing beyond this many of its spans: exp(-16) of a height is below a thousandth of a micrometre per millimetre. */
 const SPANS: number = 4;
 
 /**
- * Skin of a limb: an ellipse round the bones that carries the limb's swellings.
- * Behind the bones it can be flatter or deeper than before them.
+ * Skin of a limb: a section round the bones, an ellipse or squarer, that carries the
+ * limb's swellings. Behind the bones it can be flatter or deeper than before them.
  *
- * Natural splines carry the ellipse from station to station. A swelling adds
+ * `lineHumanStations` carries the section from station to station. A swelling adds
  * its height along the radius and fades out by Gauss's bell curve in both
  * directions, so its neighbours follow it smoothly. A free end closes round.
  *
@@ -29,29 +30,36 @@ export function shapeHumanLimb(
   heights: Readonly<Record<string, number>>, mound?: IHumanMound,
 ): IHumanLimbSkin {
   /** Runs through the stations that have a value of their own. */
-  const line = (value: (station: IHumanLimbForm.IStation, radius: number) => number | null): IAutoMovieNaturalCubicSpline => {
+  const line = (
+    value: (station: IHumanLimbForm.IStation, radius: number) => number | null, on?: IHumanLimbForm.IStation["corner"],
+  ): (place: number) => number => {
     const [places, values]: [number[], number[]] = [[], []];
+    let corner: number | undefined;
     stations.forEach((station, i) => {
       const own: number | null = value(station, radii[i]!);
       if (own === null) return;
+      if (on && station.corner === on) corner = places.length;
       places.push(station.place);
       values.push(own);
     });
-    if (!even) return Spline.create(places, values);
+    if (!even) return lineHumanStations(places, values, corner);
     // The same line in the mirror of its first point, which it therefore passes without a slope.
     const [first, ...rest]: number[] = places;
-    return Spline.create([...rest.map((place) => 2 * first! - place).reverse(), ...places], [...values.slice(1).reverse(), ...values]);
+    return lineHumanStations(
+      [...rest.map((place) => 2 * first! - place).reverse(), ...places], [...values.slice(1).reverse(), ...values],
+      corner === undefined ? undefined : corner + rest.length);
   };
-  const breadth: IAutoMovieNaturalCubicSpline = line(({ ratio, median }, radius) => (median?.alone ? null : 2 * radius / (1 + ratio)));
-  const depth: IAutoMovieNaturalCubicSpline = line(({ ratio, median }, radius) => (median?.alone ? null : 2 * radius * ratio / (1 + ratio)));
-  const square: IAutoMovieNaturalCubicSpline = line((station) => (station.median?.alone ? null : station.square));
+  const breadth: (place: number) => number = line(({ ratio, median }, radius) => (median?.alone ? null : 2 * radius / (1 + ratio)));
+  const depth: (place: number) => number = line(({ ratio, median }, radius) => (median?.alone ? null : 2 * radius * ratio / (1 + ratio)));
+  const square: (place: number) => number = line((station) => (station.median?.alone ? null : station.square));
   // The quarters meet on the axes, where neither of the two shows.
-  const squareAhead: IAutoMovieNaturalCubicSpline = line((station) => (station.median?.alone ? null : station.squareAhead ?? station.square));
-  const side: IAutoMovieNaturalCubicSpline = line((station, radius) => (station.median?.alone ? null : station.side * radius));
-  const front: IAutoMovieNaturalCubicSpline = line((station, radius) => station.front * radius);
-  // From the bone, so that it does not follow the middle of the ellipse.
-  const behind: IAutoMovieNaturalCubicSpline = line((station, radius) =>
-    (station.median?.behind === null ? null : (station.behind ?? 2 * station.ratio / (1 + station.ratio) - station.front) * radius));
+  const squareAhead: (place: number) => number = line((station) => (station.median?.alone ? null : station.squareAhead ?? station.square));
+  const side: (place: number) => number = line((station, radius) => (station.median?.alone ? null : station.side * radius));
+  // The front and the back run as lines of their own from the bone, so neither follows the other nor the middle between them.
+  const ahead: (place: number) => number = line(({ front, ratio }, radius) => (front + 2 * ratio / (1 + ratio)) * radius, "front");
+  const behind: (place: number) => number = line((station, radius) =>
+    (station.median?.behind === null ? null : (station.behind ?? 2 * station.ratio / (1 + station.ratio) - station.front) * radius), "behind");
+  const front = (place: number): number => ahead(place) - depth(place);
   const lifts: [Pick<IHumanLimbForm.ISwelling, "place" | "direction" | "above" | "below" | "width">, number][] = [];
   for (const [name, swelling] of Object.entries(swellings)) {
     lifts.push([swelling, heights[name]!]);
@@ -61,8 +69,8 @@ export function shapeHumanLimb(
   let cachedBreadth: number = 0;
   let cachedDepth: number = 0;
   let cachedBehind: number = 0;
-  let cachedSquare: number = 0;
-  let cachedSquareAhead: number = 0;
+  let cachedRound: ReturnType<typeof roundHumanSection> = roundHumanSection(0);
+  let cachedRoundAhead: ReturnType<typeof roundHumanSection> = cachedRound;
   let cachedClose: number = 1;
   let cachedMoundOff: number = 0;
   let cachedWall: number = 0;
@@ -74,16 +82,16 @@ export function shapeHumanLimb(
 
   const preparePlace = (place: number): void => {
     cachedPlace = place;
-    cachedBreadth = Spline.evaluate(breadth, place);
-    cachedDepth = Spline.evaluate(depth, place);
-    cachedBehind = Spline.evaluate(behind, place) + Spline.evaluate(front, place);
-    cachedSquare = Spline.evaluate(square, place);
-    cachedSquareAhead = Spline.evaluate(squareAhead, place);
+    cachedBreadth = breadth(place);
+    cachedDepth = depth(place);
+    cachedBehind = behind(place) + front(place);
+    cachedRound = roundHumanSection(square(place));
+    cachedRoundAhead = roundHumanSection(squareAhead(place));
     let close: number = 1;
     for (let i: number = 0; i < round.length; ++i) close *= closeHumanLimb(round[i]!, place);
     cachedClose = close;
     cachedMoundOff = mound ? place - mound.place : 0;
-    cachedWall = wall ? wayToWall(wall, place) - Spline.evaluate(side, place) : 0;
+    cachedWall = wall ? wayToWall(wall, place) - side(place) : 0;
     let count: number = 0;
     for (let i: number = 0; i < lifts.length; ++i) {
       const [swelling, height] = lifts[i]!;
@@ -100,7 +108,7 @@ export function shapeHumanLimb(
   };
 
   return {
-    middle: (place) => [Spline.evaluate(side, place), Spline.evaluate(front, place)],
+    middle: (place) => [side(place), front(place)],
     radius: (place, direction) => {
       if (!Object.is(place, cachedPlace)) preparePlace(place);
       const turn: number = direction * Math.PI / 180;
@@ -108,9 +116,9 @@ export function shapeHumanLimb(
         ? HUMAN_TAPE_DIRECTIONS[direction] : undefined;
       const sinTurn: number = grid?.sin ?? AutoMovieGeometryMath.sin(turn);
       const cosTurn: number = grid?.cos ?? AutoMovieGeometryMath.cos(turn);
-      const half: number = sinTurn < 0 ? cachedBehind : cachedDepth;
-      let radius: number = 1 / AutoMovieGeometryMath.hypot(cosTurn / cachedBreadth, sinTurn / half)
-        * (1 + (sinTurn < 0 ? cachedSquare : cachedSquareAhead) * (grid?.square ?? (1 - AutoMovieGeometryMath.cos(4 * turn))) / 2);
+      const wave: number = grid?.square ?? 1 - AutoMovieGeometryMath.cos(4 * turn);
+      let radius: number = sinTurn < 0 ? cachedRound(cosTurn / cachedBreadth, sinTurn / cachedBehind, wave)
+        : cachedRoundAhead(cosTurn / cachedBreadth, sinTurn / cachedDepth, wave);
       for (let i: number = 0; i < activeCount; ++i) {
         const roundOff: number = AutoMovieGeometryMath.shortestDegrees(direction - activeDir[i]!) / activeWidth[i]!;
         if (roundOff > SPANS || roundOff < -SPANS) continue;

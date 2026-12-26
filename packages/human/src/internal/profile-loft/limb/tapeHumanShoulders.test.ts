@@ -1,7 +1,13 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_SHOULDER_DATUM_FORWARD } from "../../arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD";
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { sketchHumanSkin } from "../sketchHumanSkin";
 import { tapeHumanShoulders } from "./tapeHumanShoulders";
 import { topHumanSkin } from "./topHumanSkin";
 
@@ -13,6 +19,21 @@ function column(half: number, depth: number, top: number, bottom: number): AutoM
   });
   return [ring(bottom, 1), ring(top, 1), ring(top, 0)];
 }
+
+test("two widths of the shoulders over the back are as far apart on the skin as they were stated", (): void => {
+  const { params } = HUMAN_TEST_PEOPLE.largeMan;
+  // The stated width lays the bones, so none of them is stated beside it.
+  const { acrossBackShoulderWidth: _back, biacromialBreadth: _bones, ...anatomy } = params.body.anatomy;
+  const read = (acrossBackShoulderWidth: number): number => {
+    const person: IAutoMovieHumanParameters = { ...params, body: { ...params.body, anatomy: { ...anatomy, acrossBackShoulderWidth } } };
+    const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
+    const { trunk, arm } = sketchHumanSkin(humanCanonicalJointsOf(person), body, humanHeadAnatomyResolve(person, body)).sketches;
+    return tapeHumanShoulders(trunk!.rows, arm!.rows, [body.biacromialBreadth / 2, HUMAN_SHOULDER_DATUM_FORWARD * body.stature], body.cervicaleHeight);
+  };
+  const [narrow, broad]: number[] = [430, 470].map(read);
+  // The budget of the final skin for a length.
+  assert.ok(Math.abs(broad! - narrow! - 40) <= 2, `${narrow} and ${broad}`);
+});
 
 test("the tape runs from the skin over both acromia round the back", (): void => {
   const [half, depth, side]: readonly [number, number, number] = [200, 60, 150];

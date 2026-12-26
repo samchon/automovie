@@ -73,6 +73,11 @@ export namespace IHumanLimbForm {
     /** Point of the neck base at the level. `layHumanNeckBase` takes the station to the person's own one. */
     readonly level?: Level;
     /**
+     * Side of the median on which the skin bends here, as in front where the throat rises from the breastbone. The
+     * line of that side ends here and another begins. Only a form that is laid on a person has it.
+     */
+    readonly corner?: "front" | "behind";
+    /**
      * Skin of the median from the bone, in millimetres to the front, where the person's
      * own points set it. Only a form that is laid on a person has it. With `null` behind,
      * the skin of the back runs on between the neighbours. With both given, `null`

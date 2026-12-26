@@ -81,8 +81,28 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
   test("runs the back from the waist to cervicale in one arc", (): void => {
     const { trunk: { form }, whole } = lay();
     const [waist, cervicale]: [number, number] = [form.stations.find(({ section }) => section === "waist")!.place, form.stations.find(({ level }) => level === "cervicale")!.place];
-    const turns: number[] = turnsOf(waist, cervicale, (place) => whole.at(place, -90)[2]);
-    assert.ok(turns.length <= 1, `turns at ${turns.map((place) => `${place.toFixed(2)}: ${whole.at(place, -90)[2].toFixed(1)}`).join(", ")}`);
+    // Seen from the side, the outline is the outermost point beside the groove of the spine.
+    const courses: Readonly<Record<string, (place: number) => number>> = {
+      median: (place) => whole.at(place, -90)[2],
+      outline: (place) => Math.min(...Array.from({ length: 13 }, (__, i) => whole.at(place, -90 + 5 * i)[2])),
+    };
+    const found: string[] = Object.entries(courses).flatMap(([name, read]) => {
+      const turns: number[] = turnsOf(waist, cervicale, read);
+      return turns.length <= 1 ? [] : [`${name} turns at ${turns.map((place) => `${place.toFixed(2)}: ${read(place).toFixed(1)}`).join(", ")}`];
+    });
+    assert.deepEqual(found, []);
+  });
+
+  test("bends at cervicale once, from the back into the nape", (): void => {
+    const { trunk: { form }, whole } = lay();
+    const cervicale: number = form.stations.find(({ level }) => level === "cervicale")!.place;
+    const slopes: number[] = Array.from({ length: Math.floor((form.reach.tip! - cervicale) / 0.05) + 1 }, (__, i) => {
+      const [low, high]: AutoMovieVector3Tuple[] = [i, i + 1].map((k) => whole.at(cervicale + 0.05 * (k - 1), -90));
+      return (high![2] - low![2]) / (high![1] - low![1]);
+    });
+    const least: number[] = slopes.map((__, i) => Math.min(...slopes.slice(0, i + 1)));
+    // The back leans forward to cervicale and the nape rises straighter. A slope of a tenth is less than six degrees.
+    assert.ok(slopes.every((slope, i) => slope - least[i]! <= 0.1), `leans by ${slopes.map((slope) => slope.toFixed(2)).join(" ")}`);
   });
 
   test("has one waist between the crest of the pelvis and the chest", (): void => {
