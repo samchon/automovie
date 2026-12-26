@@ -149,9 +149,10 @@ export function readState(
           else some.push(row);
         }
       const reaches: readonly IPoseRow[] = [...read].flatMap(([ask, some]): readonly IPoseRow[] => {
-        let limb: IPoseProblem.ILimb | null | undefined = lengths.get(ask);
-        if (limb === undefined) lengths.set(ask, limb = measureLimb(problem, scene, limbs.get(ask)!, problem.findings));
-        return (limb && reachRow(problem, scene, ask, limb, some)) ?? [];
+        if (!lengths.has(ask)) lengths.set(ask, measureLimb(problem, scene, limbs.get(ask)!, problem.findings));
+        const limb: IPoseProblem.ILimb | null = lengths.get(ask)!;
+        const row: IPoseRow | null = limb && reachRow(problem, scene, ask, limb, some);
+        return row === null ? [] : [row];
       });
       own.splice(placed[rank]!, 0, ...reaches);
     });
