@@ -112,7 +112,8 @@ export namespace AutoMovieKinematicsMassMovement {
 
     /**
      * Ways that contacts without a joint between themselves and the root give the centre of mass, the
-     * strongest last. A mass that is borne keeps to them between its wishes. Absent, none does.
+     * strongest last. A mass that is borne keeps to them, whatever is wished, and comes to their begin at
+     * their place and speed. Out of the air it arrives as it falls, and has their speed right behind that. Absent, none does.
      */
     readonly leads?: readonly ILead[];
 
@@ -301,7 +302,7 @@ export namespace AutoMovieKinematicsMassMovement {
   export interface IMovement {
     /**
      * The records in order of time, one or several for each phase. Place and
-     * velocity are continuous except where a mass joins or a push acts. Empty for a group
+     * velocity are continuous except where a mass joins, a push acts or it falls on a contact at its root. Empty for a group
      * without a mass or without a phase that has a length.
      */
     readonly masses: readonly IAutoMovieResolvedMass[];

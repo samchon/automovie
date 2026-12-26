@@ -100,6 +100,11 @@ test("a mass is on its seat where the seat begins or ends to bear, although the 
     near(read(1), place, 0.001, "place on the seat");
     assert.ok(missed <= 0.001, `it misses the seat by ${missed} m`);
   }
+  // It comes to its seat with the speed of the seat, so nothing takes it off there afterwards.
+  for (const second of [1.01, 1.1, 1.33, 1.67, 1.9, 2]) near(sits.read(second), -0.25, 0.001, `place on the seat at ${second} s`);
+  near((sits.read(1) - sits.read(0.995)) / 0.005, 0, 0.05, "speed at which it comes to the seat");
+  for (const second of [0.1, 0.5, 0.9]) near(rises.read(second), 0, 0.001, `place on the seat at ${second} s`);
+  near((rises.read(1.005) - rises.read(1)) / 0.005, 0, 0.05, "speed at which it leaves the seat");
 });
 
 test("a time that is cut while the same contact bears moves the mass as the whole one", (): void => {

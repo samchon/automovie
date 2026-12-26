@@ -19,6 +19,7 @@ import type { IMassWant } from "./IMassWant";
 import type { IMassWorld } from "./IMassWorld";
 import { clampMassPlace } from "./clampMassPlace";
 import { easeMassKeys } from "./easeMassKeys";
+import { followMassLeads } from "./followMassLeads";
 import { joinMass } from "./joinMass";
 import { listCurveKnots } from "./listCurveKnots";
 import { nearestOf } from "./nearestOf";
@@ -69,6 +70,10 @@ const SWING: number = 8;
  * them, and its first speed is the one that gets to the key behind it. A run from the begin of the
  * group has the speed of that, and arrives where it does.
  *
+ * Contacts without a joint to the root have the mass at their own place and speed wherever they hold it. So a
+ * mass that is borne comes to their begin with both. One that lands on them out of the air arrives as it
+ * falls, and goes on with them.
+ *
  * Over even ground the mass balances on a way of its own. There a key stands on that way, and only
  * what is wanted, a given speed and a push lead it aside.
  *
@@ -114,7 +119,7 @@ export function layMassTrack(
       one.along.some(({ direction }) => V.length(only(direction)) > ASIDE),
     ),
   );
-  const isAnchor = (key: number): boolean => (key === count && end !== null) || (wanted[key]!.length > 0 && !(isDriven(key - 1) && isDriven(key)));
+  const isAnchor = (key: number): boolean => (key === count && end !== null) || setsIn(key) || (wanted[key]!.length > 0 && !(isDriven(key - 1) && isDriven(key)));
   /** The stretch that begins at a key, with all that sets in there. */
   const entered: readonly (IMassStretch | null)[] = seconds.map((_, key) =>
     (key < count && inside[key] !== inside[key - 1]
@@ -151,7 +156,7 @@ export function layMassTrack(
       const next: number = key + 1;
       const aimed: Vector = aim(key, next);
       const low: Vector = lower(key, next, aimed);
-      comes[next] = next === count && end ? only(end.place) : keepLed(next, aimed, settle(next, low));
+      comes[next] = next === count && end ? only(end.place) : meetLeads(next, settle(next, low));
       unbound[next] = level !== null && !base && aimed.y <= caps[next]! && V.distance(comes[next]!, low) <= close;
       arrives[next] = next === count && end ? only(end.rate) : null;
       enter(next);
@@ -216,9 +221,9 @@ export function layMassTrack(
     return level ? { x: 0, y, z: 0 } : { x, y: 0, z };
   }
 
-  /** Whether the speed jumps at a key between two others, by a push or by what carries the mass. */
+  /** Whether a run of keys ends at one between two others: a contact at the root sets in, or the speed jumps by a push or by what carries the mass. */
   function breaks(key: number): boolean {
-    return V.length(kicks[key]!) > 0 || V.distance(
+    return setsIn(key) || V.length(kicks[key]!) > 0 || V.distance(
       carriedAt(key - 1, seconds[key]!, "left").rate,
       carriedAt(key, seconds[key]!, "right").rate,
     ) > close;
@@ -298,16 +303,29 @@ export function layMassTrack(
     return V.distance(way, pulled) < V.distance(borne, pulled) ? way : borne;
   }
 
+  /** What contacts without a joint to the root settle here in the time behind a key. */
+  function leadsBehind(key: number): readonly IMassLed[] {
+    return (leads[inside[key]!] ?? []).filter((one) => (level ? one.upright : one.level.length > 0));
+  }
+
   /**
-   * Leave a key that nobody wants anywhere where the contacts without a joint to the root have brought it. No
-   * other contact and no reach takes the root off them.
+   * Whether such contacts begin to settle something at a key. What joins there moves the common centre, so
+   * they say nothing of it before.
    */
-  function keepLed(key: number, aimed: Vector, settled: Vector): Vector {
-    if (wanted[key]!.length > 0) return settled;
-    return leads[inside[key - 1]!]!.reduce((place, one) => {
-      if (level) return one.upright ? aimed : place;
-      return one.level.reduce((at, direction) => V.addScaled(at, direction, V.dot(direction, V.subtract(aimed, at))), place);
-    }, settled);
+  function setsIn(key: number): boolean {
+    return key > 0 && key < count && inside[key] !== inside[key - 1] && !entered[key]!.joins.length && leadsBehind(key).length > leadsBehind(key - 1).length;
+  }
+
+  /** Bring what is known of the mass at a key to what such contacts settle of it on one side. */
+  function followLeads(key: number, side: AutoMovieCompilerSide, point: IMassPoint): IMassPoint {
+    const [second, own]: readonly [number, readonly IMassLed[]] = [seconds[key]!, leadsBehind(side === "left" ? key - 1 : key)];
+    return own.length ? followMassLeads(own, point, own.map(({ read }) => read(second, side)), level && level.read(second, side)) : point;
+  }
+
+  /** Leave a key where such contacts have the mass on either side of it. No other contact, no wish and no reach takes the root off them. */
+  function meetLeads(key: number, place: Vector): Vector {
+    const before: IMassPoint = followLeads(key, "left", { place, rate: NONE });
+    return (setsIn(key) ? followLeads(key, "right", before) : before).place;
   }
 
   /**
@@ -385,11 +403,11 @@ export function layMassTrack(
     if (before?.run !== (leanOf(key - 1) ?? leanOf(key))!.run) return way;
     const aside: Vector = V.subtract(goes[last]!, before.read(seconds[last]!, "right").place);
     let stop: number = key;
-    while (stop < count && (inside[stop] === inside[stop - 1] || leads[inside[stop]!]!.length === 0)) ++stop;
-    const there: Vector | undefined = stop < count ? leanOf(stop)?.read(seconds[stop]!, "right").place : end ? only(end.place) : undefined;
-    if (there && leanOf(stop - 1)?.run === before.run) {
+    while (stop < count && !setsIn(stop)) ++stop;
+    if ((stop < count || end) && leanOf(stop - 1)?.run === before.run) {
+      const there: Vector = leadAt(stop)!;
       const share: number = (seconds[key]! - seconds[last]!) / (seconds[stop]! - seconds[last]!);
-      return V.add(way, V.addScaled(V.scale(aside, 1 - share), V.subtract(there, leadAt(stop)!), share));
+      return V.add(way, V.addScaled(V.scale(aside, 1 - share), V.subtract(stop < count ? meetLeads(stop, there) : only(end!.place), there), share));
     }
     if (V.length(aside) <= close) return way;
     const led: Vector = V.add(way, aside);
@@ -523,7 +541,7 @@ export function layMassTrack(
     const shifted: Vector = V.add(own, carriedBefore(key));
     if (anchor > count || anchor === key) return shifted;
     let [place, beside]: [Vector, Vector] = [V.add(own, carriedBefore(anchor)), carriedBefore(anchor)];
-    place = anchor === count && end ? only(end.place) : pull(anchor, place);
+    place = anchor === count && end ? only(end.place) : meetLeads(anchor, pull(anchor, place));
     // What joins on the way moves the common centre, so its place is followed back.
     for (let one: number = anchor - 1; one > before; --one) {
       const joined: IMassStretch | null = entered[one]!;
@@ -549,7 +567,13 @@ export function layMassTrack(
       : stretch?.joins.length
         ? only(joinMass(stretch, { place: comes[key]!, rate: NONE }, frame).place)
         : comes[key]!;
-    leaves[key] = rate && V.add(rate, kicks[key]!);
+    leaves[key] = rate && leaveWith(key, rate);
+  }
+
+  /** The rate behind a key, from the one before it. What contacts at the root settle takes up all that a push or a fall brings there. */
+  function leaveWith(key: number, rate: Vector): Vector {
+    const pushed: Vector = V.add(rate, kicks[key]!);
+    return setsIn(key) ? followLeads(key, "right", { place: goes[key]!, rate: pushed }).rate : pushed;
   }
 
   /** The movement by known forces from one key to another, behind the first one. */
@@ -668,7 +692,7 @@ export function layMassTrack(
     }
     const land = (at: Vector): Vector => (last === count && end
       ? only(end.place)
-      : settle(last, at));
+      : meetLeads(last, settle(last, at)));
     place = land(place);
     let rate: Vector = solve(place, last) ?? onward;
     let run: readonly IDrive[] = driveFrom(key, last, rate);
@@ -737,10 +761,11 @@ export function layMassTrack(
       carriedAt(last - 1, seconds[last]!, "left").rate,
     ];
     if (!arrives[last] && last < count) {
-      // What makes the speed jump comes to the one that the mass had just before.
+      // What makes the speed jump comes to the one that the mass had just before. A contact at the root is met with its own.
       const [one, two] = own.slice(-2);
-      arrives[last] = V.add(ends, V.scale(V.subtract(two!.place, one!.place), 1 / (two!.second - one!.second)));
-      leaves[last] = V.add(arrives[last]!, kicks[last]!);
+      const rate: Vector = V.add(ends, V.scale(V.subtract(two!.place, one!.place), 1 / (two!.second - one!.second)));
+      arrives[last] = setsIn(last) ? followLeads(last, "right", { place: comes[last]!, rate }).rate : rate;
+      leaves[last] = leaveWith(last, arrives[last]!);
     }
     const keys = easeMassKeys(
       own,

@@ -12,18 +12,21 @@ import type { ILoadAsk } from "./ILoadAsk";
 import type { IMassBurden } from "./IMassBurden";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLean } from "./IMassLean";
+import type { IMassLed } from "./IMassLed";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassTrack } from "./IMassTrack";
 import type { IMassWant } from "./IMassWant";
 import type { IMassWorld } from "./IMassWorld";
 import { clampMassPlace } from "./clampMassPlace";
+import { followMassLeads } from "./followMassLeads";
 import { joinMass } from "./joinMass";
 import { listCurveKnots } from "./listCurveKnots";
 import { measureRegionReserve } from "./measureRegionReserve";
 import { nearestOf } from "./nearestOf";
 import { outlineMassRegion } from "./outlineMassRegion";
 import { pullMassPlace } from "./pullMassPlace";
+import { readMassLeads } from "./readMassLeads";
 import { shiftLoads } from "./shiftLoads";
 import { solveMassLean } from "./solveMassLean";
 import { sortSeconds } from "./sortSeconds";
@@ -78,7 +81,9 @@ const AXES: readonly Vector[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x
  * pendulum stands on their mean height. Where they lie apart in height by `d` under a mass at a
  * height `h` over that mean, a load at one of them asks for a lean that is another one by `d / 2h`
  * of itself. This is always less than the whole lean, which a way without one would miss.
- * A flight between two such stretches belongs to them. Anything else is led by keys.
+ * A flight between two such stretches belongs to them. Anything else is led by keys. A stretch in which a
+ * contact without a joint to the root settles the whole level way ends the lean before it at its own place
+ * and speed, and begins the one behind it there.
  *
  * What lifts the mass or lets it down presses more or less on its supports, and so moves it more or less
  * aside over the same load.
@@ -101,6 +106,9 @@ export function leanMass(
     start.place.y + ((second - from) / (to - from)) * (last.y - start.place.y);
   const level = ({ x, z }: Vector): Vector => ({ x, y: 0, z });
 
+  const leads: readonly (readonly IMassLed[])[] = stretches.map((one) => readMassLeads(one, frame));
+  /** Whether contacts without a joint to the root settle the whole level way of a stretch. */
+  const pins: readonly boolean[] = leads.map((own) => own.some((one) => one.level.length > 1));
   // Heights over the ground, or 0 where a stretch is not led here.
   const heights: readonly number[] = stretches.map(readHeight);
   const lines: readonly (readonly [second: number, place: Vector])[] = listLines();
@@ -123,8 +131,9 @@ export function leanMass(
 
   function readHeight(
     { law, begin, end: until, holders, source: { contacts } }: IMassStretch,
+    index: number,
   ): number {
-    if (law !== "borne" || holders.length || !contacts.length) return 0;
+    if (law !== "borne" || holders.length || !contacts.length || pins[index]) return 0;
     const grounds: number[] = [];
     for (const { at: { normal, corners, pull }, moves } of contacts) {
       if (moves || !normal || frame.enter(normal).y <= 0 || pull === Infinity) return 0;
@@ -136,15 +145,45 @@ export function leanMass(
       : 0;
   }
 
+  /** Where contacts that settle the whole level way have the mass, and how fast. */
+  function pinAt(index: number, second: number, side: AutoMovieCompilerSide): IMassPoint {
+    const own: readonly IMassLed[] = leads[index]!;
+    return followMassLeads(own, { place: NONE, rate: NONE }, own.map(({ read }) => read(second, side)), null);
+  }
+
+  /** What is known of the mass where a run begins, or `null`. */
+  function beginOf(first: number): IMassPoint | null {
+    if (first === 0) return start;
+    if (!pins[first - 1]) return null;
+    const stretch: IMassStretch = stretches[first]!;
+    const point: IMassPoint = pinAt(first - 1, stretch.begin, "left");
+    return stretch.joins.length ? joinMass(stretch, point, frame) : point;
+  }
+
+  /** What is asked of the mass where a run ends, or `null`. What joins there moves the common centre, so its place says nothing before. */
+  function stopOf(after: number): IMassPoint | null {
+    if (after === stretches.length) return end;
+    return pins[after] && !stretches[after]!.joins.length ? pinAt(after, stretches[after]!.begin, "right") : null;
+  }
+
   /** The places that are wanted, in order of time, from the begin on. */
   function listLines(): readonly (readonly [number, Vector])[] {
+    const pinned: readonly (readonly [number, Vector])[] = stretches.flatMap(({ begin, end: until, joins }, index) => (pins[index]
+      ? [
+          ...(index > 0 && !joins.length ? [[begin, level(pinAt(index, begin, "right").place)] as const] : []),
+          [until, level(pinAt(index, until, "left").place)] as const,
+        ]
+      : []));
     const found: (readonly [number, Vector])[] = [[from, level(start.place)]];
-    for (const second of sortSeconds(wants.map((one) => one.second), near)) {
+    for (const second of sortSeconds([...wants.map((one) => one.second), ...pinned.map(([one]) => one)], near)) {
+      if (end && to - second <= near) break;
+      const pin = pinned.find(([one]) => Math.abs(one - second) <= near);
       const own = wants.filter((one) =>
         Math.abs(one.second - second) <= near && one.along.some(({ direction: { x, z } }) => x || z),
       );
       const before: Vector = found[found.length - 1]![1];
-      if (own.length)
+      if (pin) found.push([second, pin[1]]);
+      else if (own.length)
         found.push([second, level(pullMassPlace({ ...before, y: heightAt(second) }, own))]);
     }
     if (end) found.push([to, level(last)]);
@@ -262,11 +301,10 @@ export function leanMass(
     }
     const tail: IMassStretch = stretches[after - 1]!;
     const { speed } = pieces[pieces.length - 1]!;
+    const known: IMassPoint | null = beginOf(first);
     const written = solveMassLean(
       pieces,
-      first === 0
-        ? level(start.place)
-        : comeTo(first, readNode(nodes.get(first)!, stretches[first]!.begin)),
+      known ? level(known.place) : comeTo(first, readNode(nodes.get(first)!, stretches[first]!.begin)),
       terminal(),
     );
     return owners.map((owner, piece) => ({ ...owner, read: written[piece]! }));
@@ -279,8 +317,8 @@ export function leanMass(
      * @reference [Englsberger, section 5.3](https://mediatum.ub.tum.de/doc/1311519/1311519.pdf#page=68)
      */
     function terminal(): Vector {
-      if (after === stretches.length && end)
-        return V.addScaled(level(end.place), level(end.rate), 1 / speed);
+      const stop: IMassPoint | null = stopOf(after);
+      if (stop) return V.addScaled(level(stop.place), level(stop.rate), 1 / speed);
       const support: Vector = readNode(nodes.get(after - 1)!, tail.end);
       if (after !== stretches.length) return support;
       const closing: readonly IMassWant[] = wants.filter(
@@ -315,21 +353,23 @@ export function leanMass(
   function aimLoads(own: readonly number[], laid: ILoads, way: IWay): ILoads | null {
     const [first, final]: readonly [number, number] = [own[0]!, own[own.length - 1]!];
     const pace: number = speedOf(first);
+    const [known, stop]: readonly (IMassPoint | null)[] = [beginOf(first), stopOf(final + 1)];
+    const [since, over]: readonly [number, number] = [stretches[first]!.begin, stretches[final]!.end];
     // The load moves only as long as something later may be wrong by it.
-    let until: number = first === 0 ? from + AHEAD / pace : -Infinity;
+    let until: number = known ? since + AHEAD / pace : -Infinity;
     /** What the mass has to go along each direction, at a second or, without one, by its first speed. */
     const wished: (Pick<ILoadAsk, "x" | "z" | "miss"> & { readonly second: number | null })[] = [];
     const ask = (missing: Vector, second: number | null, along: readonly Vector[]): void => {
       for (const { x, z } of along)
         wished.push({ x, z, second, miss: missing.x * x + missing.z * z });
     };
-    if (first === 0) ask(V.scale(V.subtract(level(start.rate), way[0]!.read(0).rate), 1 / pace), null, LEVEL);
+    if (known) ask(V.scale(V.subtract(level(known.rate), way[0]!.read(0).rate), 1 / pace), null, LEVEL);
     for (const [second, place] of lines.slice(1)) {
       const index: number | undefined = own.find((one) => heights[one] && second <= stretches[one]!.end + near);
       if (index === undefined || stretches[index]!.begin >= second) continue;
       const there: Vector = readWay(way.filter(({ stretch }) => stretch === index), second, "left").place;
-      if (end && Math.abs(second - to) <= near) {
-        ask(V.subtract(level(end.place), there), second, LEVEL);
+      if (stop && Math.abs(second - over) <= near) {
+        ask(V.subtract(level(stop.place), there), second, LEVEL);
         continue;
       }
       const along: readonly Vector[] = directionsAt(second);
@@ -366,8 +406,8 @@ export function leanMass(
       for (const [second, place] of partLoads(laid.get(index)!, until, STEP / speedOf(index))) {
         const before: IParted | undefined = nodes.length ? undefined : parted.get(index - 1)?.slice(-1)[0];
         const goesOn: boolean = !joins.length && before !== undefined && before.node >= 0 && V.distance(before.place, place) <= close;
-        // The end of a run is read from its last node, and the begin of a later one from its first.
-        const fixed: boolean = second > until || (index === final && second === over) || (index === first && first > 0 && second === begin);
+        // The end of a run is read from its last node, and a begin of which nothing is known from its first.
+        const fixed: boolean = second > until || (index === final && second === over) || (index === first && !known && second === begin);
         const last: IParted | undefined = nodes[nodes.length - 1];
         const passed: number = phase;
         if (last) phase += (second - last.second) * speedOf(index);
@@ -406,7 +446,7 @@ export function leanMass(
       }), NONE, NONE);
       const led: IWay = written.map((read, span) => ({ stretch: felt[span]!.stretch, begin: felt[span]!.begin, read }));
       for (const [row, { second }] of wished.entries()) {
-        const at: number = second ?? from;
+        const at: number = second ?? since;
         const { x, y, z }: Vector = at < begins || at > ends + near
           ? NONE
           : second === null
@@ -455,13 +495,13 @@ export function leanMass(
    */
   function comeTo(first: number, load: Vector): Vector {
     let known: number = first;
-    while (known > 0 && !heights[known - 1] && stretches[known - 1]!.law === "borne") --known;
-    if (known === first || (known > 0 && !heights[known - 1])) return load;
+    while (known > 0 && !heights[known - 1] && !pins[known - 1] && stretches[known - 1]!.law === "borne") --known;
+    if (known === first || (known > 0 && !heights[known - 1] && !pins[known - 1])) return load;
     const since: number = stretches[known]!.begin;
     const until: number = stretches[first]!.begin;
     const share: number = (until - since) / (TAKEN * Math.sqrt(heights[first]! / fall));
     if (share >= 1) return load;
-    let point: IMassPoint = known === 0 ? start : found[known - 1]!.read(since, "left");
+    let point: IMassPoint = known === 0 ? start : pins[known - 1] ? pinAt(known - 1, since, "left") : found[known - 1]!.read(since, "left");
     for (let index: number = known; index <= first; ++index) {
       const stretch: IMassStretch = stretches[index]!;
       const before: number = index > known ? stretch.begin - stretches[index - 1]!.begin : 0;
@@ -491,6 +531,7 @@ export function leanMass(
   /** The nodes of the load in each stretch that has supports. */
   function placeLoads(own: readonly number[]): ILoads {
     const [first, final]: readonly [number, number] = [own[0]!, own[own.length - 1]!];
+    const known: IMassPoint | null = beginOf(first);
     const placed: Map<number, (readonly [number, Vector])[]> = new Map();
     for (const index of own) {
       if (!heights[index]) continue;
@@ -499,8 +540,8 @@ export function leanMass(
       const nodes: (readonly [number, Vector])[] = [
         [begin, before && takes(index, begin, "right", joined(index, before[before.length - 1]![1]))
           ? joined(index, before[before.length - 1]![1])
-          : begin === from
-            ? place(index, begin, "right", level(start.place), "wished")
+          : index === first && known
+            ? place(index, begin, "right", level(known.place), "wished")
             : place(index, begin, "right", lineAt(begin), "inner")],
       ];
       for (const [second, wanted] of lines)

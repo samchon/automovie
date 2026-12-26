@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import { lineCurve } from "../curve-writing/lineCurve";
 import { acceptStaged } from "../test/acceptStaged";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
+import { near } from "../test/trial/near";
 
 type IContact = AutoMovieKinematicsMassMovement.IContact;
 type ILead = AutoMovieKinematicsMassMovement.ILead;
@@ -47,6 +49,34 @@ const move = (contacts: readonly IContact[], leads: readonly ILead[]) => {
   })).groups[0]!;
   return (second: number): readonly number[] =>evaluateStagedCurve(masses.find(({ interval }) => second <= interval.end)!.centre, second);
 };
+
+test.each([
+  ["is borne until then", [contact(0, -0.1, 0), contact(1, 0.1, 0)], { x: 0, y: 0, z: 0 }, 0.3],
+  // It falls there from its begin, and arrives as fast as it falls.
+  ["is in the air until then", [], { x: 0, y: 9.81 * 0.3, z: -1 / 6 }, -1 / 6],
+] as const)("a mass that %s goes on with a contact at its root from the begin of that contact on, although it moves", (_, before, velocity, arrives): void => {
+  const [begin, end, speed] = [0.6, 1.6, 0.3];
+  const led = (second: number): readonly number[] => [0, HEIGHT, -0.1 + speed * (second - begin)];
+  const { masses } = acceptStaged(AutoMovieKinematicsMassMovement.move({
+    gravity: { x: 0, y: -9.81, z: 0 }, holds: [], tolerance: 1e-3,
+    groups: [{
+      bodies: Int32Array.of(0), end: null, start: { centre: { x: 0, y: HEIGHT, z: 0 }, velocity }, wishes: [],
+      phases: [
+        { phase: 0, interval: { start: 0, end: begin }, mass: 10, contacts: before, applied: [], inner: null },
+        {
+          phase: 1, interval: { start: begin, end }, mass: 10, contacts: [contact(2, 0, 0)], applied: [], inner: null,
+          leads: [{ way: lineCurve("place", begin, end, led(begin), led(end)), open: [] }],
+        },
+      ],
+    }],
+  })).groups[0]!;
+  for (const second of [begin, 0.61, 0.7, 0.93, 1.27, end]) {
+    const { centre } = masses.find(({ interval }) => interval.start <= second && second < interval.end) ?? masses[masses.length - 1]!;
+    for (const [axis, wanted] of led(second).entries()) near(evaluateStagedCurve(centre, second)[axis]!, wanted, 0.001, `place ${axis} at ${second} s`);
+  }
+  const falling = masses.find(({ interval }) => interval.end === begin)!.centre;
+  near((evaluateStagedCurve(falling, begin)[2]! - evaluateStagedCurve(falling, begin - 1e-4)[2]!) / 1e-4, arrives, 0.01, "speed at which it comes");
+});
 
 /** The farthest that a mass gets from that way along some directions. */
 const farthest = (read: (second: number) => readonly number[],held: readonly IAutoMovieVector3[]): number => Math.max(
