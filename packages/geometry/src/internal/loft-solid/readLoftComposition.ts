@@ -2,7 +2,6 @@ import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { blendLoftReadings } from "./blendLoftReadings";
-import { boundLoftSolid } from "./boundLoftSolid";
 import { readLoftSolid } from "./readLoftSolid";
 import { turnLoftFrame } from "./turnLoftFrame";
 
@@ -51,11 +50,11 @@ function readNode(
       py = q[0] * a + q[1] * b + q[2] * c;
       pz = r[0] * a + r[1] * b + r[2] * c;
     }
-    if (limit > 0 && tree.root !== null && boundLoftSolid(tree.solid, 0, px, py, pz) >= limit * limit) return null;
     if (windSlot !== undefined) {
       windSlot[0] = NaN;
       windSlot[1] = -1;
     }
+    // The solid's box test includes the rise of the surface above its triangles.
     const reading: ILoftSolidReading | null = readLoftSolid(
       tree,
       px,
