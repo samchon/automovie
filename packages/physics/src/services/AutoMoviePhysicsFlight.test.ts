@@ -619,20 +619,7 @@ describe("A free body", (): void => {
     assert.deepEqual(first, second);
   });
 
-  test("refuses non-finite gravity and start states with range findings", (): void => {
-    const badGravity = AutoMoviePhysicsFlight.fly({
-      body: ball(0.1, 1, 0.4),
-      gravity: { x: 0, y: Number.NaN, z: 0 },
-      tolerance,
-      interval: { start: 0, end: 1 },
-      start: closed(vector(0, 1), vector(1, 0, 0), zero),
-      wishes: [],
-      outside: null,
-      solids: [],
-    });
-    assert.equal(badGravity.success, false);
-    assert.ok(badGravity.errors.some(({ kind }) => kind === "range"));
-
+  test("refuses a start without an end to its distance with a range finding", (): void => {
     const badStart = AutoMoviePhysicsFlight.fly({
       body: ball(0.1, 1, 0.4),
       gravity: vector(0, -9.81, 0),

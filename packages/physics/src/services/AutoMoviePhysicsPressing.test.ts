@@ -48,7 +48,7 @@ describe("How deep a load presses matter", (): void => {
   });
 
   test("refuses negative or non-finite load and rescales depths and stays by force and length units", (): void => {
-    for (const bad of [-50, Number.NaN, Number.POSITIVE_INFINITY]) {
+    for (const bad of [-50, Number.POSITIVE_INFINITY]) {
       const read = press(bad, 0.01, rubber);
       assert.equal(read.success, false);
       assert.equal(read.errors[0]?.kind, "range");

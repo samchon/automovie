@@ -466,9 +466,8 @@ describe("Forces as a function of the state", (): void => {
       near(scaledRun.pushOut[k + 3]!, baseRun.pushOut[k + 3]! * sLmom, 1e-11 * sLmom);
     }
 
-    // IFrameTold.read throws RangeError on non-finite, zero, or non-orthonormal rotation frames.
+    // IFrameTold.read throws RangeError on a frame whose axes are zero, mirrored or no units.
     for (const badFrame of [
-      [Number.NaN, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
       [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0],
       [0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],

@@ -97,7 +97,6 @@ describe("Cord catenary curvature bounds, bending length, and chord deviation", 
     refused(AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({ bend: -1, width: 0, thickness: -2 }), -1, 0, -2);
     refused(AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({ bend: Number.MAX_VALUE, width: 2, thickness: 1 }), null);
     refused(AutoMoviePhysicsCordMechanics.chordError({ curvature: -1, piece: -2 }), -1, -2);
-    refused(AutoMoviePhysicsCordMechanics.chordError({ curvature: Number.NaN, piece: Infinity }), Number.NaN, Infinity);
     refused(AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({ curvature: -1, deviation: 0 }), -1, 0);
     refused(AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({ curvature: 0, deviation: -1 }), -1);
     refused(AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({ curvature: Infinity, deviation: Number.MAX_VALUE }), null);

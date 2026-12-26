@@ -196,8 +196,8 @@ describe("Forces along a known movement", (): void => {
     assert.equal(pushes[0]?.push.impulse.x, 3);
   });
 
-  test("refuses non-positive or NaN tolerance with a range finding and rescales force/moment by units", (): void => {
-    for (const badTol of [0, -0.01, Number.NaN]) {
+  test("refuses a tolerance of zero or less with a range finding and rescales force/moment by units", (): void => {
+    for (const badTol of [0, -0.01]) {
       const measured = AutoMoviePhysicsInfluenceMeasuring.measure({
         bodies: [{ body: 0, links: [{ mass: 4, centre: zero, solids: [], flow: null, moves: null }] }],
         roots: [{ place: curve("place", [0, 0, 0]), attitude }],

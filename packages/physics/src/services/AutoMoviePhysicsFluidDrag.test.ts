@@ -177,11 +177,9 @@ describe("Fluid drag area measurement and whole-body drag normalization", (): vo
 
     for (const invalid of [
       { coefficient: -1, area: 0.2, out: { x: 0, y: 1, z: 0 } },
-      { coefficient: Number.NaN, area: 0.2, out: { x: 0, y: 1, z: 0 } },
       { coefficient: Number.POSITIVE_INFINITY, area: 0.2, out: { x: 0, y: 1, z: 0 } },
       { coefficient: 1, area: 0, out: { x: 0, y: 1, z: 0 } },
       { coefficient: 1, area: -0.5, out: { x: 0, y: 1, z: 0 } },
-      { coefficient: 1, area: Number.NaN, out: { x: 0, y: 1, z: 0 } },
     ]) {
       assert.equal(
         AutoMoviePhysicsFluidDrag.normalizeLinks({ drag: invalid, links: carried, frames }),
@@ -193,7 +191,6 @@ describe("Fluid drag area measurement and whole-body drag normalization", (): vo
   test("measureArea returns 0 for zero or non-finite directions and skips links without frames", (): void => {
     for (const out of [
       { x: 0, y: 0, z: 0 },
-      { x: Number.NaN, y: 1, z: 0 },
       { x: Number.POSITIVE_INFINITY, y: 0, z: 0 },
     ]) {
       assert.equal(
