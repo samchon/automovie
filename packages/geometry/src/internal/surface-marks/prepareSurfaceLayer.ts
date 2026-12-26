@@ -17,6 +17,7 @@ import { distance } from "../vectors/vector3/distance";
 import { dot } from "../vectors/vector3/dot";
 import { subtract } from "../vectors/vector3/subtract";
 import { EDGES_ACROSS } from "./EDGES_ACROSS";
+import type { ICorners } from "./ICorners";
 import type { INearSolid } from "./INearSolid";
 import type { ISpan } from "./ISpan";
 import { depthAlong } from "./depthAlong";
@@ -25,6 +26,7 @@ import { holdsPoint } from "./holdsPoint";
 import { joinSpans } from "./joinSpans";
 import { listNearSolids } from "./listNearSolids";
 import { measureCorners } from "./measureCorners";
+import { prepareCorners } from "./prepareCorners";
 import { readCorner } from "./readCorner";
 import { spanPoints } from "./spanPoints";
 import { weldSurface } from "./weldSurface";
@@ -93,6 +95,7 @@ export function prepareSurfaceLayer({
   const { normals, areas }: ReturnType<typeof measureCorners> = measureCorners(divided.positions, divided.indices);
   const at: readonly IAutoMovieVector3[] = Array.from({ length: count }, (_, corner) => readCorner(divided.positions, corner));
   const outward: readonly IAutoMovieVector3[] = at.map((_, corner) => readCorner(normals, corner));
+  const found: ICorners = prepareCorners(divided.positions);
 
   const depths: Float64Array = new Float64Array(count);
   let laid: number = 0;
@@ -114,6 +117,15 @@ export function prepareSurfaceLayer({
   for (const one of near) rows[one.row]?.push(one);
   /** The rows at which the depth over a corner is another one than before. */
   const tracks: (readonly [row: number, depth: number])[][] = at.map(() => []);
+  /** Corners whose depth may have changed since the last row. Those of the patches come first. */
+  const changed: Set<number> = new Set();
+  /** No matter stood higher until now. */
+  let highest: number = 0;
+  for (let corner: number = 0; corner < count; ++corner) {
+    if (depths[corner] === 0) continue;
+    changed.add(corner);
+    highest = Math.max(highest, depths[corner]!);
+  }
   for (const [row, solids] of rows.entries()) {
     for (const [i, { places, volumes }] of lays.entries()) {
       const place: IAutoMovieVector3 | null = places[row] ?? null;
@@ -121,22 +133,25 @@ export function prepareSurfaceLayer({
     }
     for (const { body, place, span } of solids) {
       const back: IAutoMovieQuaternion = inverse(place.rotation);
-      for (let corner: number = 0; corner < count; ++corner) {
+      found.within(span, highest, (corner, point) => {
         const depth: number = depths[corner]!;
-        if (depth === 0 || !holdsPoint(span, at[corner]!, depth)) continue;
+        if (depth === 0 || !holdsPoint(span, point, depth)) return;
         const off: number = depthAlong(
           body,
-          rotateVector(back, subtract(addScaled(at[corner]!, outward[corner]!, depth), place.position)),
+          rotateVector(back, subtract(addScaled(point, outward[corner]!, depth), place.position)),
           rotateVector(back, outward[corner]!),
           depth,
         );
+        if (off === 0) return;
         depths[corner] = depth - off;
         taken += off * areas[corner]!;
-      }
+        changed.add(corner);
+      });
     }
     if (leaves[row]! > 0) leave(leaves[row]!);
-    for (let corner: number = 0; corner < count; ++corner)
+    for (const corner of changed)
       if ((tracks[corner]!.at(-1)?.[1] ?? 0) !== depths[corner]!) tracks[corner]!.push([row, depths[corner]!]);
+    changed.clear();
   }
 
   // Only the triangles that ever bear matter are kept.
@@ -224,16 +239,20 @@ export function prepareSurfaceLayer({
     const middle: number = nearestTo(place);
     const weights: Map<number, number> = new Map();
     let held: number = 0;
-    for (let corner: number = 0; corner < count; ++corner) {
-      const weight: number = 1 - (awayFrom(middle, corner) / radius) ** 2;
-      if (!(weight > 0)) continue;
+    found.within(pointSpan(at[middle]!), radius, (corner) => {
+      const share: number = awayFrom(middle, corner) / radius;
+      const weight: number = 1 - share * share;
+      if (!(weight > 0)) return;
       weights.set(corner, weight);
       held += weight * areas[corner]!;
-    }
+    });
     if (!(held > 0)) return;
     laid += volume;
-    for (const [corner, weight] of weights)
+    for (const [corner, weight] of weights) {
       depths[corner] = depths[corner]! + (volume * weight) / held;
+      highest = Math.max(highest, depths[corner]!);
+      changed.add(corner);
+    }
   }
 
   /** Thin the matter everywhere by the share that leaves. */
@@ -242,17 +261,23 @@ export function prepareSurfaceLayer({
     if (!(held > 0)) return;
     const share: number = Math.min(1, volume / held);
     taken += share * held;
-    for (let corner: number = 0; corner < count; ++corner)
+    for (let corner: number = 0; corner < count; ++corner) {
+      if (depths[corner] === 0) continue;
       depths[corner] = depths[corner]! * (1 - share);
+      changed.add(corner);
+    }
   }
 
+  /** The corner nearest to a place, the first one of several. */
   function nearestTo(place: IAutoMovieVector3): number {
     let best: number = 0;
     let least: number = Infinity;
-    for (let corner: number = 0; corner < count; ++corner) {
-      const away: number = distance(at[corner]!, place);
-      if (away < least) [best, least] = [corner, away];
-    }
+    // The box doubles until it holds a corner that lies no farther than its sides.
+    for (let reach: number = found.edge; !(least <= reach); reach *= 2)
+      found.within(pointSpan(place), reach, (corner, point) => {
+        const away: number = distance(point, place);
+        if (away < least || (away === least && corner < best)) [best, least] = [corner, away];
+      });
     return best;
   }
 
@@ -288,6 +313,11 @@ function peakOf(volume: number, radius: number): number {
 
 function sumOf(values: readonly number[]): number {
   return values.reduce((sum, value) => sum + value, 0);
+}
+
+/** The box that holds one point alone. */
+function pointSpan({ x, y, z }: IAutoMovieVector3): ISpan {
+  return { least: [x, y, z], most: [x, y, z] };
 }
 
 /** The box around a round place with the edges that show its rim. */
