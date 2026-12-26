@@ -3,6 +3,7 @@ import type { IAutoMovieRig, IAutoMovieRigLink, IAutoMovieStaging, IAutoMovieSta
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { stagingFinding } from "../finding-placing/stagingFinding";
 import { frameMotion } from "../frame-moving/frameMotion";
 import type { ILeg } from "../leg-solving/ILeg";
 import type { IPassState } from "../leg-solving/IPassState";
@@ -82,6 +83,80 @@ describe.each(DRIVES)("$name that is driven through a solid block", (drive): voi
   });
 });
 
+describe("A head on two rails that dips into the block for a moment", (): void => {
+  // One rail goes down at 1.68 m/s and the other one eases up by 7.27 m within 3 s. Neither turns, but
+  // together they are behind the top of the block for 0.21 s and lowest at 0.4 s. That is less than a
+  // quarter of any stretch between two seconds at which a curve changes or turns.
+  const [DOWN, UP]: readonly [number, number] = [-1.68, 7.27];
+  const drive: IDrive = { ...DRIVES[0]!, far: -8 };
+  const stage: IAutoMovieStaging = stageOf(drive, ["sinks", "rises"]);
+  const staging: IAutoMovieStaging = {
+    ...stage,
+    statements: stage.statements.map((statement) => statement.type !== "base" ? statement : {
+      ...statement, keys: ([["begin", 0, 0], ["back", DOWN * END, UP]] as const).map(([moment, low, high]) => ({
+        at: atMoment(moment), values: [{ of: "sinks", axis: "way", value: low, rate: DOWN }, { of: "rises", axis: "way", value: high, rate: 0 }],
+      })),
+    }),
+  };
+  const wayAt = (second: number): number => {
+    const share: number = second / END;
+    return DOWN * second + UP * share * share * (3 - 2 * share);
+  };
+  /** The second at which the way crosses the top of the block between one before it and one behind it. */
+  const crosses = (before: number, behind: number): number => {
+    let [open, closed]: [number, number] = [before, behind];
+    for (let round: number = 0; round < 40; ++round) {
+      const middle: number = (open + closed) / 2;
+      if (wayAt(middle) > drive.stops) open = middle;
+      else closed = middle;
+    }
+    return open;
+  };
+  const [meets, parts]: readonly [number, number] = [crosses(0, 0.4), crosses(TURNS, 0.4)];
+  const free: IPlay = play(staging, []);
+
+  test("is found behind the plane although it is back before the next look", (): void => {
+    assert.ok(parts - meets < (TURNS - meets) / 4, "a look at each quarter misses it");
+    const [touch, another] = free.touches;
+    assert.ok(touch !== undefined && another === undefined, free.detail);
+    const { time } = TRIAL_SETTING.tolerance;
+    near(touch.second, meets, time, "it meets the block");
+    assert.ok(touch.outside !== undefined && touch.until !== null, free.detail);
+    near(touch.until, parts, time, "it is back");
+  });
+
+  test("stays on the block meanwhile", (): void => {
+    const { placeOf, detail } = play(staging, free.touches);
+    for (let step: number = 0; step <= 60; ++step) {
+      const second: number = (END * step) / 60;
+      const { y }: IAutoMovieVector3 = placeOf("head", { x: 0, y: 0, z: 0 }, second);
+      near(y - drive.height, Math.max(drive.stops, wayAt(second)), TRIAL_SETTING.tolerance.distance, `the head at ${second} s of ${detail}`);
+    }
+  });
+});
+
+test("whatever keeps a touch from being read is told at its second", (): void => {
+  const { look, touches: [found] } = play(stageOf(DRIVES[1]!), []);
+  const finding: IPasses.IFinding = stagingFinding({ kind: "uncalculated", segments: [], value: null, expected: "A place", reason: "The frame has none.", fix: "None." });
+  // The bar overlaps on its way down and on its way back, so two readings write a touch on both links.
+  // The third one asks which of them turns less, and each further one whether the way is back.
+  for (const [reads, touches] of [[0, undefined], [2, [undefined]], [3, ["b"]]] as const) {
+    let done: number = 0;
+    const told: (readonly [IPasses.IFinding, number | undefined])[] = [];
+    const { next } = look((passes) => ({
+      ...passes,
+      placeFrames: (props) => done++ < reads ? passes.placeFrames(props) : { success: false, value: null, errors: [finding] },
+      tell: (one, second) => void told.push([one, second]),
+    }));
+    assert.deepEqual(next?.touches.map(({ outside }) => outside), touches, `after ${reads} readings`);
+    assert.ok(told.every(([one]) => one === finding));
+    const seconds: readonly (number | undefined)[] = told.map(([, second]) => second);
+    assert.equal(seconds.length, reads === 0 ? 2 : 1, `findings after ${reads} readings`);
+    if (reads < 3) assert.equal(seconds[0], found!.second);
+    else assert.ok(seconds[0]! > found!.second && seconds[0]! < found!.until!, `${seconds[0]} s`);
+  }
+});
+
 test("a back that leans into a wall stops at it over feet that stay on the ground", (): void => {
   // The hinge lies 0.25 m above the hips. The front edge of the back stands 0.5 m above it and 0.1 m ahead.
   const FACE: number = 0.25;
@@ -156,7 +231,9 @@ function stopsAt(drive: IDrive): number {
   return high;
 }
 
-function stageOf({ motion, tip, half, height, at, far }: IDrive): IAutoMovieStaging {
+/** Each joint after the first one carries on from a link without a shape. The keys lead the first one. */
+function stageOf({ motion, tip, half, height, at, far }: IDrive, joints: readonly string[] = ["joint"]): IAutoMovieStaging {
+  const links: readonly string[] = ["stand", ...joints.slice(1), "head"];
   const block: IAutoMovieRig = createBlockRig({ id: "block", half: { x: 0.4, y: 0.05, z: 0.4 }, mass: null, sites: [] });
   const head: IAutoMovieRigLink = {
     id: "head",
@@ -166,9 +243,9 @@ function stageOf({ motion, tip, half, height, at, far }: IDrive): IAutoMovieStag
   const rig: IAutoMovieRig = {
     type: "rig", id: "drive", sites: [],
     materials: block.materials!,
-    links: [{ ...head, id: "stand", solids: [] }, head],
-    joints: [{
-      id: "joint", parent: "stand", child: "head", frame: TRIAL_ORIGIN,
+    links: links.map((id) => id === "head" ? head : { ...head, id, solids: [] }),
+    joints: joints.map((id, index) => ({
+      id, parent: links[index]!, child: links[index + 1]!, frame: TRIAL_ORIGIN,
       motion: {
         type: "axes",
         axes: [{
@@ -177,7 +254,7 @@ function stageOf({ motion, tip, half, height, at, far }: IDrive): IAutoMovieStag
           range: { least: 2 * far, most: -far },
         }],
       },
-    }],
+    })),
   };
   return {
     ...TRIAL_SETTING, id: "driven", gravity: { x: 0, y: 0, z: 0 }, end: { ...atMoment("begin"), offset: END },
@@ -220,13 +297,14 @@ function play(staging: IAutoMovieStaging, touches: readonly IFoundTouch[]): IPla
   const played = playSteps(timed, state, null);
   assert.ok(played.type === "played");
   const { movement: { pieces }, distances: { measured } } = played;
-  const { next, open } = findTouches(timed, {
+  const look: IPlay["look"] = (change) => findTouches({ ...timed, passes: change(passes) }, {
     pieces, measured, touches, counts: state.counts, begin: leg.second,
     ends: () => Float64Array.from(staging.bodies, () => END), write: () => null,
   });
+  const { next, open } = look((one) => one);
   const way = pieces.find(({ body }) => body === 0)!.coordinates[0]!;
   return {
-    poses, touches: next?.touches ?? [],
+    poses, look, touches: next?.touches ?? [],
     impacts: eventsOfImpacts(timed, pieces, END).map(({ second }) => second),
     placeOf: (link, position, second) => valueOf(frameMotion(timed, pieces, [{
       type: "fixed", body: 0, link: timed.staging.bodies[0]!.rig.links.findIndex(({ id }) => id === link), site: -1,
@@ -245,6 +323,9 @@ function valueOf<Value>(result: IAutoMovieStagingResult<Value, unknown>): Value 
 interface IPlay {
   /** Poses that were solved. */
   readonly poses: number;
+
+  /** Looks for further touches in the movement with changed passes. */
+  readonly look: (change: (passes: IPasses) => IPasses) => ReturnType<typeof findTouches>;
 
   /** What a further round would be played with, or nothing. */
   readonly touches: readonly IFoundTouch[];

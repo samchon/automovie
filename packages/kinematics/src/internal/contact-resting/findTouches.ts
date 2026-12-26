@@ -148,6 +148,12 @@ export function findTouches(timed: ITimed, props: {
     return cuts;
   }
 
+  /** The seconds at which the links of a touch were measured to overlap most. */
+  function overlapsOf(touch: IFoundTouch): readonly number[] {
+    return measured.flatMap(({ clearance: { a, b, answer, worst } }): readonly number[] =>
+      answer === "below" && worst !== null && isTouchPair(touch, a, b) ? [worst] : []);
+  }
+
   /**
    * Lay the new touches. From the first change of a body on, its movement is another one. So whatever
    * it touches behind that is found anew, and that changes the other body as well.
@@ -160,7 +166,7 @@ export function findTouches(timed: ITimed, props: {
     const added: ReadonlySet<IFoundTouch> = new Set(
       fresh.map(({ touch }) => stayOutside(timed, pieces, touch, staging.statements.findIndex(
         ({ address }) => addressKey(address) === touch.meeting,
-      ), allCuts())),
+      ), allCuts(), overlapsOf(touch))),
     );
     added.forEach((touch) => change(touch, touch.second));
     parted.forEach((touch) => change(touch, touch.until!));
@@ -513,6 +519,7 @@ export function findTouches(timed: ITimed, props: {
       second,
       side,
     );
+    findingsOf(links).forEach((finding) => timed.passes.tell(finding, second));
     if (!links.success) return [];
     const [first, other] = links.value.map((link, index) =>
       frameOn(sides[index]!, relativeTo(link.at, at)),

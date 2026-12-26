@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { findingsOf } from "../finding-placing/findingsOf";
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { relativeTo } from "../frame-moving/relativeTo";
@@ -27,7 +28,8 @@ import type { IFoundTouch } from "./IFoundTouch";
  *
  * @param pieces The movement in which the touch was found.
  * @param statement Number of the law of the touch.
- * @param cuts Seconds at which a curve of the movement changes, in rising order.
+ * @param cuts Seconds at which a curve of the movement changes or turns.
+ * @param overlaps Seconds at which both links were measured to overlap.
  */
 export function stayOutside(
   timed: ITimed,
@@ -35,6 +37,7 @@ export function stayOutside(
   touch: IFoundTouch,
   statement: number,
   cuts: readonly number[],
+  overlaps: readonly number[],
 ): IFoundTouch {
   const { staging, schedule: { seconds } } = timed;
   const { second, a, b } = touch;
@@ -52,6 +55,7 @@ export function stayOutside(
 
   const read = (at: number): readonly IMoving[] | null => {
     const both: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [a, b], at, at === end ? "left" : "right");
+    findingsOf(both).forEach((finding) => timed.passes.tell(finding, at));
     return both.success ? both.value : null;
   };
   const start: readonly IMoving[] | null = read(second);
@@ -69,7 +73,10 @@ export function stayOutside(
   const kept: IFoundTouch = { ...touch, outside: on };
   let behind: number | null = null;
   let from: number = second;
-  for (const to of [...cuts.filter((cut: number): boolean => cut > second && cut < end), end]) {
+  const looks: readonly number[] = [...new Set([...cuts, ...overlaps])]
+    .filter((one: number): boolean => one > second && one < end)
+    .sort((one: number, other: number): number => one - other);
+  for (const to of [...looks, end]) {
     for (let part: number = 1; part <= PARTS; ++part) {
       const at: number = part === PARTS ? to : from + ((to - from) * part) / PARTS;
       const now: number | null = outside(at);
@@ -94,5 +101,8 @@ export function stayOutside(
   }
 }
 
-/** Looks at each piece of the curves. A cubic turns twice at most, and joints add up to one between them. */
+/**
+ * Looks between two seconds at which a curve changes or turns. A way that one joint leads is lowest at
+ * such a second. Several joints can add up to a turn between them, and the measured overlaps show it.
+ */
 const PARTS: number = 4;
