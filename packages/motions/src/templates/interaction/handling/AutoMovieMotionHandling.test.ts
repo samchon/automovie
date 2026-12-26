@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { readHeldKnots } from "../../../internal/test/staging/readHeldKnots";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -37,19 +38,19 @@ const JUG: IAutoMovieRig = {
   links: [{ id: "mast", mass: null, solids: [] }, ...["sledge", "cup"].map((id): IAutoMovieRigLink => ({ id, solids: [], mass: { mass: 0.5, centre: ORIGIN, moments: { x: 0.001, y: 0.001, z: 0.001 }, products: ORIGIN } }))],
   joints: [
     {
-      id: "raise", parent: "mast", child: "sledge", frame: { position: ORIGIN, rotation: turnedBy("x", 0) },
+      id: "raise", parent: "mast", child: "sledge", frame: { position: ORIGIN, rotation: LEVEL },
       motion: { type: "axes", axes: [{ id: "along", motion: "slide", direction: { x: 0, y: 1, z: 0 }, range: { least: 0, most: 2 }, rest: 1 }] },
     },
     {
-      id: "tip", parent: "sledge", child: "cup", frame: { position: ORIGIN, rotation: turnedBy("x", 0) },
+      id: "tip", parent: "sledge", child: "cup", frame: { position: ORIGIN, rotation: LEVEL },
       motion: { type: "axes", axes: [{ id: "about", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -120, most: 120 }, rest: 0 }] },
     },
   ],
-  sites: [{ id: "lip", surface: { type: "point" }, on: { type: "link", id: "cup", frame: { position: ORIGIN, rotation: turnedBy("x", 0) } } }],
+  sites: [{ id: "lip", surface: { type: "point" }, on: { type: "link", id: "cup", frame: { position: ORIGIN, rotation: LEVEL } } }],
 };
 
 /** A place on the table, metres from its middle. */
-const onTable = (x: number, z: number): IAutoMovieFrameReference => ({ type: "offset", from: onPart("table", "top"), by: { position: { x, y: 0, z }, rotation: turnedBy("x", 0) } });
+const onTable = (x: number, z: number): IAutoMovieFrameReference => ({ type: "offset", from: onPart("table", "top"), by: { position: { x, y: 0, z }, rotation: LEVEL } });
 const grip = { a: tip, b: onPart("cube", "top"), hold: OPEN };
 const brings = (at: IAutoMovieVector3, arrives: number) => ({ end: onPart("cube", "top"), target: worldAt(at), arrives, stance: UNSTATED });
 const picks = {
@@ -217,7 +218,7 @@ describe("Things that are taken, used and put down", (): void => {
 
   test("a lip is over the mouth upright, tipped and upright again", (): void => {
     const played = playActs({
-      seconds: 3.5, bodies: [{ id: "jug", rig: JUG, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0.65 }, rotation: turnedBy("x", 0) } } }, table],
+      seconds: 3.5, bodies: [{ id: "jug", rig: JUG, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0.65 }, rotation: LEVEL } } }, table],
       statements: [AutoMovieMotionHandling.pour({
         id: "pours", from: STAGE_START, lip: onPart("jug", "lip"), mouth: onPart("table", "top"), gap: 0.2, stance: UNSTATED,
         upright: { turnX: { type: "held", value: 0 }, turnY: { type: "open" }, turnZ: { type: "open" } },
@@ -417,7 +418,7 @@ describe("Things that are taken, used and put down", (): void => {
 
   test("pour and play cover stated stance and borne supports", (): void => {
     const poured = playActs({
-      seconds: 3, bodies: [{ id: "jug", rig: JUG, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0.65 }, rotation: turnedBy("x", 0) } } }, table],
+      seconds: 3, bodies: [{ id: "jug", rig: JUG, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0.65 }, rotation: LEVEL } } }, table],
       statements: [AutoMovieMotionHandling.pour({
         id: "pours", from: STAGE_START, lip: onPart("jug", "lip"), mouth: onPart("table", "top"), gap: 0.2,
         stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("jug"), on: worldAt({ x: 0, y: 0, z: 0.65 }) }] },
@@ -428,7 +429,7 @@ describe("Things that are taken, used and put down", (): void => {
     });
     assertNear(poured.second("pours/end"), 2.0, "pour end with stated stance");
 
-    const topClear = { type: "offset" as const, from: onPart("cube", "top"), by: { position: { x: 0, y: 0.025, z: 0 }, rotation: turnedBy("x", 0) } };
+    const topClear = { type: "offset" as const, from: onPart("cube", "top"), by: { position: { x: 0, y: 0.025, z: 0 }, rotation: LEVEL } };
     const played = playActs({
       seconds: 1.0, gravity: 0, bodies: [arm(0.5), placeReacher({ id: "holder", length: 0.5, at: { x: 0, y: 0, z: 1.3 }, facing: 180 }), table, cube({ x: 0, y: 0.65, z: 0.65 })],
       statements: [AutoMovieMotionHandling.play({

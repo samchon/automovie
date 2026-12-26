@@ -5,6 +5,7 @@ import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
@@ -92,7 +93,6 @@ function playActs(props: {
   };
 }
 
-const STILL = turnedBy("y", 0);
 const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
 
 describe("Things that are let go and loads that are worked against", (): void => {
@@ -115,7 +115,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
         grip: {
           // A thing that only falls hangs below what holds it.
           a: speed === 0 ? { type: "offset", from: onPart("shelf", "bottom"), by: { position: ORIGIN, rotation: turnedBy("z", 180) } } : onPart("shelf", "top"),
-          b: { type: "offset", from: onPart("cube", "middle"), by: { position: { x: 0, y: speed === 0 ? 0.04 : -0.04, z: 0 }, rotation: STILL } },
+          b: { type: "offset", from: onPart("cube", "middle"), by: { position: { x: 0, y: speed === 0 ? 0.04 : -0.04, z: 0 }, rotation: LEVEL } },
           begin: { over: 0 }, ...(speed === 0 ? {} : { end: { over: 0, speed, speedTolerance: 0.01 } }),
         },
       })],
@@ -181,7 +181,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
         stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("member"), on: worldAt({ x: 2, y: 0, z: 0 }) }] },
         grip: {
           a: { type: "offset", from: onPart("shelf", "bottom"), by: { position: ORIGIN, rotation: turnedBy("z", 180) } },
-          b: { type: "offset", from: onPart("cube", "middle"), by: { position: { x: 0, y: 0.04, z: 0 }, rotation: STILL } },
+          b: { type: "offset", from: onPart("cube", "middle"), by: { position: { x: 0, y: 0.04, z: 0 }, rotation: LEVEL } },
           begin: { over: 0 },
         },
       })],
@@ -199,8 +199,8 @@ describe("Things that are let go and loads that are worked against", (): void =>
         id: "presses", from: STAGE_START, arrives: 0.6, work: { type: "presses", lasts: 0.6 }, recovers: 0.4,
         stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("left"), on: worldAt({ x: -0.15, y: 0, z: 0 }) }] },
         handles: [
-          { a: { type: "offset", from: onPart("table", "top"), by: { position: { x: -0.15, y: 0, z: 0 }, rotation: STILL } }, b: onPart("left", "tip"), hold: open, load: { type: "force", normal: 20 } },
-          { a: { type: "offset", from: onPart("table", "top"), by: { position: { x: 0.15, y: 0, z: 0 }, rotation: STILL } }, b: onPart("right", "tip"), hold: open, load: { type: "force", normal: 20 } },
+          { a: { type: "offset", from: onPart("table", "top"), by: { position: { x: -0.15, y: 0, z: 0 }, rotation: LEVEL } }, b: onPart("left", "tip"), hold: open, load: { type: "force", normal: 20 } },
+          { a: { type: "offset", from: onPart("table", "top"), by: { position: { x: 0.15, y: 0, z: 0 }, rotation: LEVEL } }, b: onPart("right", "tip"), hold: open, load: { type: "force", normal: 20 } },
         ],
         returns: [],
       })],
@@ -216,7 +216,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
     const helper = placeReacher({ id: "helper", length: 0.5, at: { x: 2, y: 0, z: 0 } });
     const back: IAutoMovieVector3 = { x: 2, y: 0.9, z: 0.5 };
     const [firstFoot, ...otherFeet] = walkerHips(legs).map((hip, leg) => ({
-      a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z + stride * last }, rotation: STILL } },
+      a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z + stride * last }, rotation: LEVEL } },
       b: onPart("walker", `foot${leg}`),
     }));
     const travelled = playActs({
@@ -237,7 +237,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
         }),
         AutoMovieMotionContact.rest({
           id: "parked", from: { type: "instant", id: "pushes/release" },
-          a: { type: "offset", from: onPart("ground", "top"), by: { position: { x: 0, y: 0, z: 0.6 + stride * last }, rotation: STILL } },
+          a: { type: "offset", from: onPart("ground", "top"), by: { position: { x: 0, y: 0, z: 0.6 + stride * last }, rotation: LEVEL } },
           b: onPart("cart", "bottom"), lasts: null, stance: UNSTATED,
         }),
         AutoMovieMotionContact.bear({

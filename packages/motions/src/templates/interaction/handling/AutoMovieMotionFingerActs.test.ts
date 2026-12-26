@@ -2,6 +2,7 @@ import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieVector3 } from "@au
 import { describe, test } from "vitest";
 import { readHeldKnots } from "../../../internal/test/staging/readHeldKnots";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { keptFrom } from "../../../internal/statement/keptFrom";
@@ -22,7 +23,6 @@ import { useStageCompiler } from "../../../internal/test/staging/useStageCompile
 
 useStageCompiler();
 
-const STILL = turnedBy("y", 0);
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
 const tip = onPart("arm", "tip");
 const REST = { turn: 0, lift: 40, bend: -80 } as const;
@@ -30,7 +30,7 @@ const arm = placeReacher({ id: "arm", length: 0.45, at: ORIGIN, values: REST });
 const other = placeReacher({ id: "other", length: 0.45, at: { x: 0, y: 0, z: 1.2 }, facing: 180, values: REST });
 const HELD: IAutoMovieVector3 = reacherTip(0.45, REST);
 const table = placeBox({ id: "table", half: { x: 0.4, y: 0.25, z: 0.2 }, mass: null, at: { x: 0, y: 0.25, z: 0.6 } });
-const onTable = (x: number) => ({ type: "offset" as const, from: onPart("table", "top"), by: { position: { x, y: 0, z: 0 }, rotation: STILL } });
+const onTable = (x: number) => ({ type: "offset" as const, from: onPart("table", "top"), by: { position: { x, y: 0, z: 0 }, rotation: LEVEL } });
 /** A piece of 2 cm that hangs below the tip of a post at a depth. */
 const piece = (id: string, z: number) => placeBox({ id, half: { x: 0.03, y: 0.01, z: 0.03 }, mass: 0.01, at: { x: 0, y: HELD.y - 0.01, z } });
 
@@ -39,10 +39,10 @@ const BOOK: IAutoMovieRig = {
   type: "rig", id: "book",
   links: [{ id: "spine", mass: null, solids: [] }, { id: "leaf", mass: { mass: 0.01, centre: { x: 0.1, y: 0, z: 0 }, moments: { x: 1e-5, y: 4e-5, z: 4e-5 }, products: ORIGIN }, solids: [] }],
   joints: [{
-    id: "hinge", parent: "spine", child: "leaf", frame: { position: ORIGIN, rotation: STILL },
+    id: "hinge", parent: "spine", child: "leaf", frame: { position: ORIGIN, rotation: LEVEL },
     motion: { type: "axes", axes: [{ id: "about", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: 0, most: 180 }, rest: 0 }] },
   }],
-  sites: [{ id: "edge", surface: { type: "point" }, on: { type: "link", id: "leaf", frame: { position: { x: 0.2, y: 0, z: 0 }, rotation: STILL } } }],
+  sites: [{ id: "edge", surface: { type: "point" }, on: { type: "link", id: "leaf", frame: { position: { x: 0.2, y: 0, z: 0 }, rotation: LEVEL } } }],
 };
 
 describe("Fine work on small places and light things", (): void => {
@@ -70,7 +70,7 @@ describe("Fine work on small places and light things", (): void => {
   test("a leaf is turned by its edge and stays turned", (): void => {
     const played = playActs({
       seconds: 3, gravity: 0,
-      bodies: [arm, { id: "book", rig: BOOK, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.6, z: 0.6 }, rotation: STILL }, values: [{ of: "hinge", value: 0 }] } }],
+      bodies: [arm, { id: "book", rig: BOOK, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.6, z: 0.6 }, rotation: LEVEL }, values: [{ of: "hinge", value: 0 }] } }],
       statements: [AutoMovieMotionFingerActs.turnPage({
         id: "turns", from: STAGE_START, grip: { a: tip, b: onPart("book", "edge"), hold: OPEN }, hinge: { body: "book", of: "hinge" }, angle: 170,
         arrives: 0.8, turns: 0.9, pace: { type: "eased" }, stance: UNSTATED, returns: { end: tip, target: worldAt({ x: 0, y: 0.9, z: 0.45 }), arrives: 0.6, stance: UNSTATED },
@@ -123,7 +123,7 @@ describe("Fine work on small places and light things", (): void => {
         }),
         AutoMovieMotionFingerActs.regrasp({
           id: "changes", from: { type: "instant", id: "slides/end" }, arrives: 0.7, stance: UNSTATED,
-          move: { type: "changes", from: { a: { type: "offset", from: onPart("table", "top"), by: { position: { x: -0.05, y: 0, z: 0 }, rotation: STILL } }, b: turned }, to: { a: tip, b: onPart("one", "top"), hold: OPEN }, overlap: 0.2, holds: null, closes: null },
+          move: { type: "changes", from: { a: { type: "offset", from: onPart("table", "top"), by: { position: { x: -0.05, y: 0, z: 0 }, rotation: LEVEL } }, b: turned }, to: { a: tip, b: onPart("one", "top"), hold: OPEN }, overlap: 0.2, holds: null, closes: null },
         }),
       ],
     });
@@ -156,7 +156,7 @@ describe("Fine work on small places and light things", (): void => {
   test("turnPage covers returns: null, stated stance, and keyed pace", (): void => {
     const played = playActs({
       seconds: 2.2, gravity: 0,
-      bodies: [arm, { id: "book", rig: BOOK, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.6, z: 0.6 }, rotation: STILL }, values: [{ of: "hinge", value: 0 }] } }],
+      bodies: [arm, { id: "book", rig: BOOK, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.6, z: 0.6 }, rotation: LEVEL }, values: [{ of: "hinge", value: 0 }] } }],
       statements: [AutoMovieMotionFingerActs.turnPage({
         id: "turns", from: STAGE_START, grip: { a: tip, b: onPart("book", "edge"), hold: OPEN }, hinge: { body: "book", of: "hinge" }, angle: 120,
         arrives: 0.6, turns: 0.8, pace: { type: "keyed" },
@@ -172,8 +172,8 @@ describe("Fine work on small places and light things", (): void => {
   test("regrasp covers closing members, finite holds, and stated stance", (): void => {
     const lying = placeBox({ id: "one", half: { x: 0.03, y: 0.01, z: 0.03 }, mass: 0.01, at: { x: 0, y: 0.515, z: 0.6 } });
     const member = placeReacher({ id: "member", length: 0.3, at: { x: 2, y: 0, z: 0 } });
-    const topClear = { type: "offset" as const, from: onPart("one", "top"), by: { position: { x: 0, y: 0.025, z: 0 }, rotation: STILL } };
-    const restAt = { type: "offset" as const, from: onTable(0), by: { position: { x: 0, y: 0.005, z: 0 }, rotation: STILL } };
+    const topClear = { type: "offset" as const, from: onPart("one", "top"), by: { position: { x: 0, y: 0.025, z: 0 }, rotation: LEVEL } };
+    const restAt = { type: "offset" as const, from: onTable(0), by: { position: { x: 0, y: 0.005, z: 0 }, rotation: LEVEL } };
     const turned = { type: "offset" as const, from: onPart("one", "bottom"), by: { position: ORIGIN, rotation: turnedBy("z", 180) } };
     const played = playActs({
       seconds: 2.2, gravity: 0, bodies: [arm, table, lying, member],

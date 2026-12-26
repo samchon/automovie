@@ -2,6 +2,7 @@ import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieVector3 } from "@au
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -11,7 +12,6 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
-import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionFace } from "./AutoMovieMotionFace";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
@@ -22,7 +22,7 @@ const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "op
 const SLIDES: IAutoMovieDirections = { ...OPEN, x: { type: "open" }, z: { type: "open" } };
 const table = placeBox({ id: "table", half: { x: 0.5, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
 /** A place on the table, metres beside its middle. */
-const onTable = (x: number) => ({ type: "offset" as const, from: onPart("table", "top"), by: { position: { x, y: 0, z: 0 }, rotation: turnedBy("y", 0) } });
+const onTable = (x: number) => ({ type: "offset" as const, from: onPart("table", "top"), by: { position: { x, y: 0, z: 0 }, rotation: LEVEL } });
 const arm = (id: string, x: number) => placeReacher({ id, length: 0.5, at: { x, y: 0, z: 0 } });
 /** A way of 0.1 m along the table. */
 const along = (from: number) => ({
@@ -108,15 +108,14 @@ describe("Things that are brought before a face and worked there", (): void => {
   });
 
   test("present covers drives, repeats works, and stated stance", (): void => {
-    const still = turnedBy("y", 0);
     const dialRig: IAutoMovieRig = {
       type: "rig", id: "dial",
       links: [{ id: "case", mass: null, solids: [] }, { id: "wheel", mass: { mass: 0.1, centre: ORIGIN, moments: { x: 1e-4, y: 1e-4, z: 1e-4 }, products: ORIGIN }, solids: [] }],
       joints: [{
-        id: "knob", parent: "case", child: "wheel", frame: { position: ORIGIN, rotation: still },
+        id: "knob", parent: "case", child: "wheel", frame: { position: ORIGIN, rotation: LEVEL },
         motion: { type: "axes", axes: [{ id: "slide", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: 0, most: 0.2 }, rest: 0 }] },
       }],
-      sites: [{ id: "pin", surface: { type: "point" }, on: { type: "link", id: "wheel", frame: { position: ORIGIN, rotation: still } } }],
+      sites: [{ id: "pin", surface: { type: "point" }, on: { type: "link", id: "wheel", frame: { position: ORIGIN, rotation: LEVEL } } }],
     };
     const place: IAutoMovieVector3 = { x: -0.3, y: 0.9, z: 0.5 };
     const played = playActs({
@@ -125,7 +124,7 @@ describe("Things that are brought before a face and worked there", (): void => {
         arm("shows", -0.3),
         arm("works", 0.3),
         table,
-        { id: "dial", rig: dialRig, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0.2, y: 0.7, z: 0.6 }, rotation: still } } },
+        { id: "dial", rig: dialRig, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0.2, y: 0.7, z: 0.6 }, rotation: LEVEL } } },
       ],
       statements: [AutoMovieMotionFace.present({
         id: "operates", from: STAGE_START, arrives: 0.5, lasts: 0.3,

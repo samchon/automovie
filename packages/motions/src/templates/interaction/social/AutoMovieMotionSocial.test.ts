@@ -2,6 +2,7 @@ import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interfa
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
@@ -13,7 +14,7 @@ import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
-import { turnedBy } from "../../../internal/statement/turnedBy";
+import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { walkerHips } from "../../../internal/test/staging/walkerHips";
 import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -183,9 +184,8 @@ describe("What bodies do with each other in company", (): void => {
   function meetInFlight(apart: number, fixed: boolean): void {
     // Each flank lies 0.1 m from its own root.
     const height: number = 0.52;
-    const still = turnedBy("y", 0);
     const jump = (id: string, x: number): AutoMovieMotionSocial.IChestBump.IJump => {
-      const feet = walkerHips(4).map((hip, leg) => ({ a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: x + hip.x, y: 0, z: hip.z }, rotation: still } }, b: onPart(id, `foot${leg}`) }));
+      const feet = walkerHips(4).map((hip, leg) => ({ a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: x + hip.x, y: 0, z: hip.z }, rotation: LEVEL } }, b: onPart(id, `foot${leg}`) }));
       return { leaves: feet, lands: feet, turns: null, air: UNSTATED, low: { ...UNSTATED, root: { frame: onPart(id), in: { type: "world" }, place: { x, y: 0.4, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 } } } };
     };
     const played = playActs({
@@ -411,9 +411,8 @@ describe("What bodies do with each other in company", (): void => {
 
   test("chestBump covers alternate share, turns, lasts: null, and multiple meetings", (): void => {
     const [height, apart] = [0.52, 0.3];
-    const still = turnedBy("y", 0);
     const jump = (id: string, x: number): AutoMovieMotionSocial.IChestBump.IJump => {
-      const feet = walkerHips(4).map((hip, leg) => ({ a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: x + hip.x, y: 0, z: hip.z }, rotation: still } }, b: onPart(id, `foot${leg}`) }));
+      const feet = walkerHips(4).map((hip, leg) => ({ a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: x + hip.x, y: 0, z: hip.z }, rotation: LEVEL } }, b: onPart(id, `foot${leg}`) }));
       return {
         leaves: feet, lands: feet,
         turns: { frame: onPart(id), in: { type: "world" }, axis: { x: 0, y: 1, z: 0 }, count: 0, hold: { turnY: { type: "held", value: 0 } } },
@@ -518,14 +517,13 @@ describe("What bodies do with each other in company", (): void => {
     assert.deepEqual(errors, [], evidence);
     assertNear(faced, 1, evidence);
     const { y, w } = roots[2]!.rotation;
-    const expected = turnedBy("y", 12);
-    const limit = turnedBy("y", 0.6);
+    const expected = rotatedBy("y", 12);
+    const limit = rotatedBy("y", 0.6);
     assert.ok(Math.abs(y * expected.w - w * expected.y) <= limit.y, evidence);
   });
 
   test("turnToSpeaker covers pivot turn on bearing feet", (): void => {
     const hips = walkerHips(4);
-    const still = turnedBy("y", 0);
     const played = playActs({
       seconds: 1.8,
       bodies: [
@@ -539,7 +537,7 @@ describe("What bodies do with each other in company", (): void => {
         looks: [{ ...attends("eyes", "speaker"), begins: 0, arrives: 0.5 }],
         pivot: {
           begins: 0.2, arrives: 0.8, balanced: ["walker"],
-          pivots: hips.map((hip, leg) => ({ a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: still } }, b: onPart("walker", `foot${leg}`) })),
+          pivots: hips.map((hip, leg) => ({ a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: LEVEL } }, b: onPart("walker", `foot${leg}`) })),
           faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
         },
       })],

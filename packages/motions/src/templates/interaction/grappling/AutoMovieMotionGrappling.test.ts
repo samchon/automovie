@@ -105,14 +105,15 @@ describe("Ends that hold each other or a thing", (): void => {
     }
   });
 
-  test.each(["unheld", "first", "both", "locked"] as const)("a pull without release reaches its two targets with %s ends", (kind): void => {
+  /** Two posts and a bar without weight between them, which is drawn to and fro and never let go. */
+  const pulls = (kind: "unheld" | "first" | "both" | "locked") => {
     const middle = { x: 0, y: 0.95, z: 0.6 };
     const heave = (z: number) => ({ end: onPart("bar", "middle"), target: worldAt({ ...middle, z }), arrives: 0.5, stance: UNSTATED });
-    const ends = ["front", "back"];
-    const grasp = (id: string, z: number) => ({
+    // An arm ends in half a ball of 0.02 m. Its middle is held, 0.001 m further off than its radius, so the arm may lean as it likes and never enters the bar.
+    const grasp = (id: string, side: -1 | 1) => ({
       grip: {
-        a: tip(id),
-        b: { type: "offset" as const, from: onPart("bar", "middle"), by: { position: { x: 0, y: 0, z }, rotation: turnedBy("x", z < 0 ? -90 : 90) } },
+        a: { type: "offset" as const, from: tip(id), by: { position: { x: 0, y: -0.02, z: 0 }, rotation: turnedBy("y", 0) } },
+        b: { type: "offset" as const, from: onPart("bar", "middle"), by: { position: { x: 0, y: 0, z: 0.041 * side }, rotation: turnedBy("x", 90 * side) } },
         ...(kind === "locked" ? {} : { hold: OPEN }), lead: 0,
       },
       closes: null,
@@ -127,7 +128,7 @@ describe("Ends that hold each other or a thing", (): void => {
       statements: [
         ...(kind === "unheld" ? [] : [AutoMovieMotionGrappling.hold({
           id: "grasps", from: STAGE_START, arrives: 1, loads: 0.1, lasts: null, stance: UNSTATED, returns: [],
-          holds: kind === "first" ? [grasp("front", -0.02)] : [grasp("front", -0.02), grasp("back", 0.02)],
+          holds: kind === "first" ? [grasp("front", -1)] : [grasp("front", -1), grasp("back", 1)],
         })]),
         AutoMovieMotionReach.through({
           id: "moves", from: kind === "unheld" ? { ...STAGE_START, offset: 1.1 } : at("grasps/closed"),
@@ -135,22 +136,32 @@ describe("Ends that hold each other or a thing", (): void => {
         }),
       ],
     });
-    const first = played.second("moves/arrival0");
-    const last = played.second("moves/arrival1");
-    const held = kind === "unheld" ? [] : kind === "first" ? ends.slice(0, 1) : ends;
-    const readings = [0, 1, 1.1, first, last].map((t) => {
-      const bar = played.frame("bar", "middle", t).position;
-      return { t, bar, tips: held.map((id) => distanceOf(played.frame(id, "tip", t).position, bar)) };
-    });
-    const clearances = held.map((id) => readClosingGap(played, id, ["far"], "bar")(first, last, 30));
-    const evidence = JSON.stringify({ kind, readings, clearances, errors: errors.map(({ reason }) => reason) });
-    assert.deepEqual(errors, [], evidence);
-    for (const [i, z] of [0.5, 0.7].entries()) {
-      const { bar, tips } = readings[i + 3]!;
-      assertNear(distanceOf(bar, { ...middle, z }), 0, evidence);
-      for (const gap of tips) assertNear(gap, 0.02, evidence);
+    const [first, last] = [played.second("moves/arrival0"), played.second("moves/arrival1")];
+    const bars = [first, last].map((second) => played.frame("bar", "middle", second).position);
+    return { middle, played, first, last, bars, told: errors.map(({ kind: found, path, reason }) => `${found} at ${path}: ${reason}`) };
+  };
+
+  test.each(["first", "both"] as const)("a pull without release reaches its two targets with %s ends", (kind): void => {
+    const { middle, played, first, last, bars, told } = pulls(kind);
+    const gaps = (kind === "first" ? ["front"] : ["front", "back"]).map((id) => readClosingGap(played, id, ["far"], "bar")(first, last, 30));
+    const evidence = JSON.stringify({ kind, bars, gaps, told });
+    assert.deepEqual(told, [], evidence);
+    for (const [index, z] of [0.5, 0.7].entries()) assertNear(distanceOf(bars[index]!, { ...middle, z }), 0, evidence);
+    for (const { first: begins, last: ends, shown } of gaps) {
+      for (const { least } of [begins, ends]) assertNear(least, 0.001, evidence);
+      assert.ok(shown.shown.least >= 0, evidence);
     }
-    for (const gap of clearances) assert.ok(gap.shown.shown.least >= 0, evidence);
+  });
+
+  test("a thing that nobody holds stays where it is, and the pull that misses is told", (): void => {
+    const { middle, bars, told } = pulls("unheld");
+    for (const bar of bars) assertNear(distanceOf(bar, middle), 0, "nothing moves it");
+    for (const index of [0, 1]) assert.ok(told.some((one) => one.startsWith("missed at") && one.includes(`moves/way/arrives${index}`)), told.join("\n"));
+  });
+
+  test("two ends that lock a thing between them tell what their joints cannot do", (): void => {
+    // In the plane of both posts the bar has a place and a turn. Each arm has two joints there and holds all three, and each pull states the place.
+    assert.ok(pulls("locked").told.some((one) => one.startsWith("missed at")), "a miss is told");
   });
 
   test("a thing that two hold goes to and fro and ends where the author says", (): void => {

@@ -2,6 +2,7 @@ import type { IAutoMovieRig, IAutoMovieStagingBody } from "@automovie/interface"
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -13,14 +14,12 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
-import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionHeldTool } from "./AutoMovieMotionHeldTool";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 
 useStageCompiler();
 
-const STILL = turnedBy("y", 0);
 const OPEN = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } as const;
 const tip = onPart("arm", "tip");
 const arm: IAutoMovieStagingBody = placeReacher({ id: "arm", length: 0.5, at: ORIGIN });
@@ -32,17 +31,17 @@ const TOOL: IAutoMovieRig = {
   links: [{ id: "rail", mass: null, solids: [] }, ...["handle", "lever"].map((id) => ({ id, solids: [], mass: { mass: 0.3, centre: ORIGIN, moments: { x: 0.001, y: 0.001, z: 0.001 }, products: ORIGIN } }))],
   joints: [
     {
-      id: "goes", parent: "rail", child: "handle", frame: { position: ORIGIN, rotation: STILL },
+      id: "goes", parent: "rail", child: "handle", frame: { position: ORIGIN, rotation: LEVEL },
       motion: { type: "axes", axes: [{ id: "along", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: -0.5, most: 0.5 }, rest: 0 }] },
     },
     {
-      id: "trigger", parent: "handle", child: "lever", frame: { position: ORIGIN, rotation: STILL },
+      id: "trigger", parent: "handle", child: "lever", frame: { position: ORIGIN, rotation: LEVEL },
       motion: { type: "axes", axes: [{ id: "about", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: 0, most: 40 }, rest: 0 }] },
     },
   ],
   sites: [
-    { id: "body", surface: { type: "point" }, on: { type: "link", id: "handle", frame: { position: ORIGIN, rotation: STILL } } },
-    { id: "pad", surface: { type: "point" }, on: { type: "link", id: "lever", frame: { position: { x: 0, y: 0, z: 0.1 }, rotation: STILL } } },
+    { id: "body", surface: { type: "point" }, on: { type: "link", id: "handle", frame: { position: ORIGIN, rotation: LEVEL } } },
+    { id: "pad", surface: { type: "point" }, on: { type: "link", id: "lever", frame: { position: { x: 0, y: 0, z: 0.1 }, rotation: LEVEL } } },
   ],
 };
 
@@ -121,7 +120,7 @@ describe("Work with a tool that is held", (): void => {
       seconds: 3.5,
       bodies: [arm, {
         id: "tool", rig: TOOL, fixed: true,
-        start: { in: { type: "world" }, place: { position: { x: -0.1, y: 0.8, z: 0.5 }, rotation: STILL }, values: [{ of: "goes", value: 0 }, { of: "trigger", value: 0 }] },
+        start: { in: { type: "world" }, place: { position: { x: -0.1, y: 0.8, z: 0.5 }, rotation: LEVEL }, values: [{ of: "goes", value: 0 }, { of: "trigger", value: 0 }] },
       }],
       statements: [AutoMovieMotionHeldTool.workHeld({
         id: "works", from: STAGE_START, position: { end: onPart("tool", "body"), target: worldAt({ x: 0.1, y: 0.8, z: 0.5 }), arrives: 0.8, stance: UNSTATED },
@@ -155,7 +154,7 @@ describe("Work with a tool that is held", (): void => {
       seconds: 2.5,
       bodies: [arm, {
         id: "tool", rig: TOOL, fixed: true,
-        start: { in: { type: "world" }, place: { position: { x: 0, y: 0.8, z: 0.5 }, rotation: STILL }, values: [{ of: "goes", value: 0 }, { of: "trigger", value: 0 }] },
+        start: { in: { type: "world" }, place: { position: { x: 0, y: 0.8, z: 0.5 }, rotation: LEVEL }, values: [{ of: "goes", value: 0 }, { of: "trigger", value: 0 }] },
       }],
       statements: [AutoMovieMotionHeldTool.workHeld({
         id: "works", from: STAGE_START, position: null,
