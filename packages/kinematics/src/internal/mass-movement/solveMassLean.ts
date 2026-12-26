@@ -38,20 +38,23 @@ export function solveMassLean(
   const short = pieces.map((piece) =>
     piece.load && piece.speed * piece.seconds <= 1 ? shortFlow(piece, piece.seconds) : null,
   );
+  // What a longer piece keeps of its begin at its end, and the steady movement at both.
+  const long = pieces.map((piece, index) =>
+    piece.load && !short[index]
+      ? {
+          fades: AutoMovieGeometryMath.exp(-piece.speed * piece.seconds),
+          first: readLoad(piece, 0),
+          ended: readLoad(piece, piece.seconds),
+        }
+      : null,
+  );
   let after: ICondition = { a: 1, b: 1 / last.speed, d: end };
   let conditions: readonly ICondition[] = goBack(after);
   let place: Vector = begin;
   if (closes) {
     // Closed-form 1-pass cyclic fixed point (Englsberger et al. 2015):
-    // 1. Converge scalar ratio `b*` of the 1D Riccati map (independent of vector `d`).
-    let bStar: number = after.b;
-    for (let iter: number = 0; iter < 32; ++iter) {
-      const nextB: number = goBackScalar(bStar);
-      const diff: number = Math.abs(nextB - bStar);
-      bStar = nextB;
-      // Dimensionless 1e-13 relative Riccati fixed-point convergence threshold (~450 binary64 ULPs).
-      if (diff <= 1e-13 * Math.max(1, Math.abs(bStar))) break;
-    }
+    // 1. The ratio `b*` that one cycle leaves as it is (independent of vector `d`).
+    const bStar: number = settledRatio() ?? after.b;
     // 2. With `b*` fixed, `goBack({ a: 1, b: b*, d: dEnd })` is affine: `d0 = alpha * dEnd + dConst`,
     //    and cycle closure is `dEnd = R * d0 + shift` => `(I - alpha * R) * d0 = alpha * shift + dConst`.
     const { alpha, dConst } = goBackAffine(bStar);
@@ -106,26 +109,37 @@ export function solveMassLean(
   }
   return written;
 
-  /** Propagate scalar ratio `b / a` backward through one cycle. */
-  function goBackScalar(finalB: number): number {
-    let a: number = 1;
-    let b: number = finalB;
+  /**
+   * The ratio `b / a` that one cycle backward leaves as it is, or `null` where no load bears it.
+   *
+   * Each piece turns `(a, b)` by a matrix without an entry below 0, so a cycle turns the ratio `r` to
+   * `(p + q r) / (s + t r)`. Only the positive root of `t r^2 + (s - q) r - p = 0` draws others in.
+   */
+  function settledRatio(): number | null {
+    let unit: readonly [a: number, b: number] = [1, 0];
+    let other: readonly [a: number, b: number] = [0, 1];
     for (let index: number = pieces.length - 1; index >= 0; --index) {
-      const { seconds, speed, load, kept } = pieces[index]!;
-      const flow = short[index];
-      if (flow) [a, b] = carryBack(a, b, flow);
-      else if (load) {
-        const fades: number = AutoMovieGeometryMath.exp(-speed * seconds);
-        const square: number = fades * fades;
-        [a, b] = [
-          a * (1 + square) + b * speed * (1 - square),
-          (a * (1 - square)) / speed + b * (1 + square),
-        ];
-      } else b += a * seconds;
-      b = b / a;
-      a = kept;
+      const { seconds, speed, kept } = pieces[index]!;
+      const [flow, far] = [short[index], long[index]];
+      const carry = ([a, b]: readonly [number, number]): readonly [number, number] => {
+        if (flow) return carryBack(a, b, flow);
+        if (!far) return [a, b + a * seconds];
+        const square: number = far.fades * far.fades;
+        return [a * (1 + square) + b * speed * (1 - square), (a * (1 - square)) / speed + b * (1 + square)];
+      };
+      const [one, two] = [carry(unit), carry(other)];
+      // Only the ratio counts, so no number grows with the length of the cycle.
+      const size: number = 1 / Math.max(...one, ...two);
+      const joined: number = index > 0 ? kept * size : size;
+      unit = [one[0] * joined, one[1] * size];
+      other = [two[0] * joined, two[1] * size];
     }
-    return b;
+    const [s, p] = unit;
+    const [t, q] = other;
+    if (t === 0) return null;
+    const half: number = (s - q) / 2;
+    const root: number = Math.sqrt(half * half + t * p);
+    return half > 0 ? p / (half + root) : (root - half) / t;
   }
 
   /** Compute affine map `d0 = alpha * dEnd + dConst` at settled `bStar`. */
@@ -136,15 +150,14 @@ export function solveMassLean(
     let d: Vector = { x: 0, y: 0, z: 0 };
     for (let index: number = pieces.length - 1; index >= 0; --index) {
       const piece: IPiece = pieces[index]!;
-      const { seconds, speed, load, kept, shift } = piece;
-      const flow = short[index];
+      const { seconds, speed, kept, shift } = piece;
+      const [flow, far] = [short[index], long[index]];
       if (flow) {
         d = V.addScaled(V.addScaled(d, flow.place, -a), flow.rate, -b);
         [a, b] = carryBack(a, b, flow);
-      } else if (load) {
-        const fades: number = AutoMovieGeometryMath.exp(-speed * seconds);
+      } else if (far) {
+        const { fades, first, ended } = far;
         const square: number = fades * fades;
-        const [first, ended]: readonly [IMassPoint, IMassPoint] = [readLoad(piece, 0), readLoad(piece, seconds)];
         const left: Vector = V.addScaled(V.addScaled(d, ended.place, -a), ended.rate, -b);
         [a, b] = [
           a * (1 + square) + b * speed * (1 - square),
@@ -175,14 +188,14 @@ export function solveMassLean(
     let at: Vector = from;
     for (let index: number = 0; index < pieces.length; ++index) {
       const piece: IPiece = pieces[index]!;
-      const { seconds, speed, load, kept, shift } = piece;
+      const { seconds, speed, kept, shift } = piece;
       if (index > 0) at = V.addScaled(shift, at, kept);
-      const flow = short[index];
+      const [flow, far] = [short[index], long[index]];
       if (flow) {
         at = readShort(piece, flow, at, conditions[index]!)(seconds).place;
         continue;
       }
-      if (!load) {
+      if (!far) {
         const { a, b, d }: ICondition = conditions[index]!;
         const rate: Vector = V.scale(V.addScaled(d, at, -a), 1 / b);
         at = V.addScaled(at, rate, seconds);
@@ -194,8 +207,7 @@ export function solveMassLean(
       const d: Vector = next
         ? V.addScaled(behind.d, next.shift, -behind.a)
         : behind.d;
-      const [first, ended]: readonly [IMassPoint, IMassPoint] = [readLoad(piece, 0), readLoad(piece, seconds)];
-      const fades: number = AutoMovieGeometryMath.exp(-speed * seconds);
+      const { fades, first, ended } = far;
       const [sum, difference]: readonly [number, number] = [a + behind.b * speed, a - behind.b * speed];
       const out: Vector = V.subtract(at, first.place);
       const grown: Vector = V.scale(
@@ -218,15 +230,14 @@ export function solveMassLean(
     let { a, b, d }: ICondition = final;
     for (let index: number = pieces.length - 1; index >= 0; --index) {
       const piece: IPiece = pieces[index]!;
-      const { seconds, speed, load, kept, shift } = piece;
-      const flow = short[index];
+      const { seconds, speed, kept, shift } = piece;
+      const [flow, far] = [short[index], long[index]];
       if (flow) {
         d = V.addScaled(V.addScaled(d, flow.place, -a), flow.rate, -b);
         [a, b] = carryBack(a, b, flow);
-      } else if (load) {
-        const fades: number = AutoMovieGeometryMath.exp(-speed * seconds);
+      } else if (far) {
+        const { fades, first, ended } = far;
         const square: number = fades * fades;
-        const [first, ended]: readonly [IMassPoint, IMassPoint] = [readLoad(piece, 0), readLoad(piece, seconds)];
         const left: Vector = V.addScaled(V.addScaled(d, ended.place, -a), ended.rate, -b);
         [a, b] = [a * (1 + square) + b * speed * (1 - square), (a * (1 - square)) / speed + b * (1 + square)];
         d = V.addScaled(
@@ -247,15 +258,15 @@ export function solveMassLean(
   function goOn(from: Vector): readonly ((seconds: number) => IMassPoint)[] {
     let at: Vector = from;
     return pieces.map((piece, index) => {
-      const { seconds, speed, load, kept, shift } = piece;
+      const { seconds, speed, kept, shift } = piece;
       if (index) at = V.addScaled(shift, at, kept);
-      const flow = short[index];
+      const [flow, far] = [short[index], long[index]];
       if (flow) {
         const read = readShort(piece, flow, at, conditions[index]!);
         at = read(seconds).place;
         return read;
       }
-      if (!load) {
+      if (!far) {
         const { a, b, d }: ICondition = conditions[index]!;
         const rate: Vector = V.scale(V.addScaled(d, at, -a), 1 / b);
         const start: Vector = at;
@@ -268,8 +279,7 @@ export function solveMassLean(
       const d: Vector = next
         ? V.addScaled(behind.d, next.shift, -behind.a)
         : behind.d;
-      const [first, ended]: readonly [IMassPoint, IMassPoint] = [readLoad(piece, 0), readLoad(piece, seconds)];
-      const fades: number = AutoMovieGeometryMath.exp(-speed * seconds);
+      const { fades, first, ended } = far;
       const [sum, difference]: readonly [number, number] = [a + behind.b * speed, a - behind.b * speed];
       const out: Vector = V.subtract(at, first.place);
       // What fades has its size at the begin and what grows has it at the end, so both stay small.
