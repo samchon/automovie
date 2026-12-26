@@ -26,6 +26,8 @@ export function fitPlaces(
   let spots: readonly (readonly [at: number, value: readonly number[]])[] = knots.map(
     (at) => [at, read(at)],
   );
+  // An interval that is near enough stays while others are halved, and its middle with it.
+  const known: Map<number, readonly number[]> = new Map();
   for (;;) {
     const part: IWayPart = fitSpline(
       spots.map(([at, value], index) => ({
@@ -46,7 +48,8 @@ export function fitPlaces(
         index,
       ): readonly [at: number, value: readonly number[], miss: number] => {
         const middle: number = (at + spots[index]![0]) / 2;
-        const value: readonly number[] = read(middle);
+        const value: readonly number[] = known.get(middle) ?? read(middle);
+        known.set(middle, value);
         return [
           middle,
           value,
