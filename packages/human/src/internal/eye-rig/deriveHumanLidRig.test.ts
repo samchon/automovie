@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryHarmonicFieldOperations,
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform as RigidTransform,
   AutoMovieGeometryRigPoseOperations as RigPose,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
@@ -16,6 +17,7 @@ import type {
   IAutoMovieMeshMorphTarget,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieRigPose,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -1035,6 +1037,33 @@ describe("deriveHumanLidRig", (): void => {
         if (bones[i] === 1) actual += weights[i]!;
       assert.ok(nclose(actual, joint, 1e-9));
     }
+  });
+
+  test.each(Object.entries(EYES))("the skin over the globe stays outside it as the head turns on the trunk, %s eye", (_size, eye): void => {
+    const { lids, positions }: ReturnType<typeof syntheticLids> = syntheticLids(eye);
+    const palette: readonly string[] = ["head", "chest", ...lids.helpers.map(({ bone }): string => bone)];
+    const count: number = positions.length / 3;
+    // The mean share of the bones below the head that the heat of the skin leaves there.
+    const bones: number[] = Array.from({ length: count }, (): number[] => [0, 1, 0, 0]).flat();
+    const weights: number[] = Array.from({ length: count }, (): number[] => [0.98, 0.02, 0, 0]).flat();
+    weighHumanLids(lids, palette, bones, weights, {
+      positions, indices: [], coordinates: new Array<number>(3 * count).fill(0), owners: ["trunk"],
+    });
+    const still: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+    // A sixth of a revolution about the vertical.
+    const turned: IAutoMovieRigidTransform = { ...still, rotation: { x: 0, y: 0.5, z: 0, w: Math.sqrt(0.75) } };
+    let nearest: number = Infinity;
+    for (const { centre, vertices } of lids.sides) {
+      const globe: IAutoMovieVector3 = RigidTransform.preparePoint(turned)({ x: centre[0], y: centre[1], z: centre[2] });
+      for (const v of vertices) {
+        let trunk: number = 0;
+        for (let k: number = 4 * v; k < 4 * v + 4; ++k) if (bones[k] === 1) trunk += weights[k]!;
+        const place: IAutoMovieVector3 = RigidTransform.preparePoint(RigidTransform.blend([turned, still], [1 - trunk, trunk]))(
+          { x: positions[3 * v]!, y: positions[3 * v + 1]!, z: positions[3 * v + 2]! });
+        nearest = Math.min(nearest, Math.hypot(place.x - globe.x, place.y - globe.y, place.z - globe.z));
+      }
+    }
+    assert.ok(nearest >= eye.radius, `the skin entered the globe by ${eye.radius - nearest} m`);
   });
 
   test("the smoothing boundary preserves contact samples and the pocket's rim", (): void => {

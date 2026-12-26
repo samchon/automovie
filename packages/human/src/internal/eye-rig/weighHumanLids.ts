@@ -2,16 +2,19 @@ import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
 import { packHumanSkinSlotWeights } from "../skin-rig/packHumanSkinSlotWeights";
 import type { IHumanLidRig } from "./IHumanLidRig";
+import { conformHumanLid } from "./conformHumanLid";
 import { extendHumanLidShares } from "./extendHumanLidShares";
 import { prepareHumanLidSurface } from "./prepareHumanLidSurface";
 import { selectHumanLidTriangles } from "./selectHumanLidTriangles";
 
 /**
- * Give each eye's lid helpers their shares of the skin's head weight.
+ * Hold the lids to the head and give each eye's lid helpers their shares of it.
  *
- * A vertex near an eye keeps its weight of the head and divides it between
- * the head and that eye's lids by the lid rig's shares; its other joints keep
- * theirs. The row is cut to its slots as every row of the skin is
+ * The eyeball follows the head alone. A share of the neck in the skin over it would press
+ * that skin into the globe as the neck turns, so each row passes from its own joints to the
+ * head alone, as far as it belongs to a lid or rests on the globe. Both fade out over the
+ * face and leave no step. The weight of the head is then divided between it and that eye's lids by the lid
+ * rig's shares. The row is cut to its slots as every row of the skin is
  * (`packHumanSkinSlotWeights`).
  *
  * @param rig The lids' rig and shares.
@@ -58,15 +61,21 @@ export function weighHumanLids(
   const slots: Int32Array = new Int32Array(palette.length);
   const shares: Float64Array = new Float64Array(palette.length);
   for (const side of rig.sides)
-    for (const v of side.vertices) {
+    for (const [i, v] of side.vertices.entries()) {
+      // A canthus has no share of a lid and still lies on the globe.
+      const cover: number = Math.max(rig.influence.get(v) ?? 0, conformHumanLid(side.gaps[i]!));
       const u: number = rig.upper[v]!;
       const l: number = rig.lower[v]!;
-      if (u <= 0 && l <= 0) continue;
+      if (cover <= 0 && u <= 0 && l <= 0) continue;
       const row: Map<number, number> = new Map();
+      let whole: number = 0;
       for (let k: number = stride * v; k < stride * (v + 1); ++k)
-        if (weights[k]! > 0)
+        if (weights[k]! > 0) {
           row.set(boneIndices[k]!, (row.get(boneIndices[k]!) ?? 0) + weights[k]!);
-      const total: number = row.get(head) ?? 0;
+          whole += weights[k]!;
+        }
+      for (const [slot, weight] of row) row.set(slot, (1 - cover) * weight);
+      const total: number = (row.get(head) ?? 0) + cover * whole;
       if (total <= 0) continue;
       row.set(head, total * (1 - u - l));
       row.set(index.get(side.upper)!, total * u);
