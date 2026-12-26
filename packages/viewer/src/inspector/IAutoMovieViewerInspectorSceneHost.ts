@@ -43,6 +43,13 @@ export interface IAutoMovieViewerInspectorSceneHost {
    * pixel ratio.
    */
   size(): IAutoMovieViewerInspectorSceneHost.ISize;
+
+  /**
+   * Release the graphics context that the host keeps for its mounts. The host's
+   * owner calls it after the last mount has ended; a host that keeps none leaves
+   * it out.
+   */
+  dispose?(): void;
 }
 
 /** The renderer and size records a scene host returns. */

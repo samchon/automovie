@@ -10,17 +10,20 @@ import { createInspectorDrawingPage } from "./createInspectorDrawingPage";
  *
  * The canvas drawn on is not smoothed, as the draw page's is not. The stages of a
  * picture have the samples of the delivery, so an edge looks the same in both.
+ *
+ * A page mounts one subject after another, and a browser keeps only a few
+ * graphics contexts, so every mount of one host takes the context of the one
+ * before. The host's owner disposes the host after its last mount.
  */
 export function createInspectorCanvasHost(
   canvas: HTMLCanvasElement,
 ): IAutoMovieViewerInspectorSceneHost {
   const view: Window & typeof globalThis =
     canvas.ownerDocument.defaultView ?? window;
+  let drawn: HTMLCanvasElement | undefined;
   return {
     createRenderer: (): IAutoMovieViewerInspectorSceneHost.ICreated => {
-      const drawn: HTMLCanvasElement =
-        DRAWN.get(canvas) ?? canvas.ownerDocument.createElement("canvas");
-      DRAWN.set(canvas, drawn);
+      drawn ??= canvas.ownerDocument.createElement("canvas");
       const page: IAutoMovieViewerInspectorSceneHost.IPage =
         createInspectorDrawingPage(canvas, drawn);
       const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
@@ -40,6 +43,14 @@ export function createInspectorCanvasHost(
       pixelRatio: view.devicePixelRatio,
       caption: readLineHeight(view.getComputedStyle(canvas).lineHeight),
     }),
+    dispose: (): void => {
+      const released: HTMLCanvasElement | undefined = drawn;
+      drawn = undefined;
+      released
+        ?.getContext("webgl2")
+        ?.getExtension("WEBGL_lose_context")
+        ?.loseContext();
+    },
   };
 }
 
@@ -48,10 +59,3 @@ function readLineHeight(text: string): number {
   const height: number = Number.parseFloat(text);
   return height > 0 ? height : 0;
 }
-
-/**
- * The canvas drawn on for each canvas of a page. A page mounts one subject after
- * another on its canvas, and a browser keeps only a few graphics contexts, so
- * the next mount takes the context of the one before.
- */
-const DRAWN: WeakMap<HTMLCanvasElement, HTMLCanvasElement> = new WeakMap();
