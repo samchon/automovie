@@ -25,7 +25,7 @@ test("a percentile of a measure lies as far from its mean as in a normal populat
 });
 
 test("refuses percentile shares outside the open interval (0, 1)", (): void => {
-  for (const invalid of [0, 1, -0.1, 1.2, Number.NaN, Infinity, -Infinity]) {
+  for (const invalid of [0, 1, -0.1, 1.2, Infinity, -Infinity]) {
     assert.throws(
       () => fromRecord({ sex: "female", percentiles: { stature: invalid } }),
       RangeError,

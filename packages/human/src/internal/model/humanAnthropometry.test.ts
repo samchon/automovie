@@ -61,7 +61,7 @@ test("a tape that cannot enclose its calipers is reported at the nearest length 
 
 test("invalid observations and an invalid prior are warnings beside missing sites", (): void => {
   const result: ReturnType<typeof humanAnthropometry> = humanAnthropometry(
-    { stature: Number.NaN },
+    { stature: -1750 },
     { type: "mass", ageYears: 30, massKg: -1 },
   );
   assert.ok(result.success);

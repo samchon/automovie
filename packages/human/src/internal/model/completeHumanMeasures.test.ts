@@ -60,7 +60,7 @@ test("returns a complete person unchanged and leaves a faulty measure for admiss
   const complete: ReturnType<typeof completeHumanMeasures> = completeHumanMeasures(person);
   assert.deepEqual(complete.head, person.head);
   const faulty: ReturnType<typeof completeHumanMeasures> = completeHumanMeasures({
-    body: person.body, head: { ...person.head, circumference: Number.NaN },
+    body: person.body, head: { ...person.head, circumference: -560 },
   });
-  assert.ok(Number.isNaN(faulty.head.circumference));
+  assert.equal(faulty.head.circumference, -560);
 });

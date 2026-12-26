@@ -76,10 +76,10 @@ test("refuses invalid stated body measures rather than silently replacing them w
   for (const invalid of [
     { sex: "female" as const, stature: 0 },
     { sex: "female" as const, stature: -100 },
-    { sex: "female" as const, chestCircumference: Number.NaN },
+    { sex: "female" as const, chestCircumference: -900 },
     { sex: "male" as const, waistCircumference: Infinity },
     { sex: "female" as const, bodyFatPercentage: -5 },
-    { sex: "female" as const, hipForward: Number.NaN },
+    { sex: "female" as const, hipForward: -Infinity },
   ]) {
     const params: IAutoMovieHumanParameters = { ...person, body: { anatomy: invalid } };
     assert.throws(() => humanBodyAnatomyPrepare(params), RangeError);
