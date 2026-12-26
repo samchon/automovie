@@ -122,6 +122,15 @@ describe("decodeTrueTypeFont", (): void => {
     assert.notEqual(font.glyphs[0]!.contours[0], font.glyphs[1]!.contours[0]);
   });
 
+  test("reads the glyphs and the kerning of the wanted characters alone", (): void => {
+    const whole: IAutoMovieFont = decodeTrueTypeFont(sfnt(tables()));
+    assert.deepEqual(decodeTrueTypeFont(sfnt(tables()), { characters: "Bé" }), {
+      ...whole,
+      glyphs: [whole.glyphs[1]],
+      kerning: [{ left: 0x42, right: 0x42, value: -50 }],
+    });
+  });
+
   test("admits the Apple 'true' tag and reads a font without kerning or OS/2 as having none", (): void => {
     const { kern: _kern, "OS/2": _os2, ...rest }: ReturnType<typeof tables> = tables();
     const font: IAutoMovieFont = decodeTrueTypeFont(sfnt(rest, 0x74727565));

@@ -125,9 +125,16 @@ export async function prepare(
 
   try {
     const files: Map<string, Uint8Array> = new Map();
+    const words: string = tracks
+      .flatMap(({ keys }) => keys)
+      .flatMap(({ graphic }) => graphic.layers)
+      .map((layer): string => (layer.kind === "text" ? layer.text : ""))
+      .join("\n");
     const decoded: Awaited<ReturnType<typeof decodeFontSources>> = await decodeFontSources(
       {
         sources: props.shot.fonts ?? [],
+        // A layout sets letters with their marks composed or apart.
+        characters: words + words.normalize("NFC") + words.normalize("NFD"),
         ...(props.readFontAsset === undefined ? {} : { readAsset: props.readFontAsset }),
       },
       files,
