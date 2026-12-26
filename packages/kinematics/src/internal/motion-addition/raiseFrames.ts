@@ -103,7 +103,9 @@ export function raiseFrames(
         ...takeStaged(
           AutoMovieKinematicsPoseJoining.join({
             staging: props.staging,
-            base: props.pieces,
+            // At a border the piece of the other holder states the root in other axes.
+            base: props.pieces.filter(({ interval }) =>
+              run.start === run.end || (interval.start < run.end && run.start < interval.end)),
             unknowns,
             holders,
             knots,

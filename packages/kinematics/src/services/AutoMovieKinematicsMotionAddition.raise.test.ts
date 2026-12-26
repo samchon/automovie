@@ -16,11 +16,14 @@ import { drawChain } from "../internal/test/drawChain";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { placePart } from "../internal/test/placePart";
 import { stateBodies } from "../internal/test/stateBodies";
+import { atMoment } from "../internal/test/trial/atMoment";
 import { createBlockRig } from "../internal/test/trial/createBlockRig";
 import { createRowRig } from "../internal/test/trial/createRowRig";
+import { meetAt } from "../internal/test/trial/meetAt";
 import { near } from "../internal/test/trial/near";
 import { nearAll } from "../internal/test/trial/nearAll";
 import { onBody } from "../internal/test/trial/onBody";
+import { spanOf } from "../internal/test/trial/spanOf";
 import { turnBy } from "../internal/test/trial/turnBy";
 import { AutoMovieKinematicsMotionAddition } from "./AutoMovieKinematicsMotionAddition";
 
@@ -222,6 +225,44 @@ describe("Additions on frames over a finished movement", (): void => {
         }
       }
     }
+  });
+
+  test("a root goes over to a holder within an addition, and each side is told apart from its own holder alone", (): void => {
+    const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const box = (id: string) => createBlockRig({ id, mass: 1, half: { x: 0.1, y: 0.2, z: 0.3 }, sites: [] });
+    // The guide stands a metre aside, so the place of the block is another number in its axes.
+    const { staging, seconds, unknowns, numbers, pose } = stateBodies({
+      bodies: [{ rig: box("block") }, { rig: box("guide"), place: { position: { ...zero, x: 1 }, rotation: { ...zero, w: 1 } }, fixed: true }],
+      instants: { start: 0, middle: 1, last: 2 },
+      statements: [
+        { type: "addition", id: "lift", ramp: 0, during: spanOf(atMoment("start")), law: { type: "keys", curve: { keys: [{ at: atMoment("start"), value: 1 }] } },
+          on: [{ type: "frame", frame: onBody("block"), in: { type: "world" }, move: { ...zero, y: LIFT } }] },
+        meetAt("hold", spanOf(atMoment("middle")), onBody("block"), onBody("guide")),
+      ],
+    });
+    const [first, second]: readonly IAutoMovieMotionInterval[] = [{ start: 0, end: 1 }, { start: 1, end: 2 }];
+    const hold: number = numbers.get("hold")!;
+    const piece = (body: number, interval: IAutoMovieMotionInterval, holder: number, x: number): IAutoMovieResolvedPieces => ({
+      body, interval, holder, place: standCurve("place", [x, 0, 0], interval), attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      coordinates: [], still: pose.bodies[body]!.values,
+    });
+    const raised = AutoMovieKinematicsMotionAddition.raise({
+      staging, seconds, held: [],
+      pieces: [piece(0, first!, -1, 0), piece(0, second!, hold, -1), piece(1, { start: 0, end: 2 }, -1, 1)],
+      parts: [{
+        interval: { start: 0, end: 2 }, keys: [0.5, 1.5], ramp: 0, costs: new Float64Array(6).fill(1),
+        part: { statements: new Int32Array(), unknowns: unknowns.filter(({ body }) => body === 0), after: new Int32Array() },
+        moved: () => [{
+          statement: numbers.get("lift")!, target: 0, shift: true, turn: false,
+          at: { position: { ...zero, y: LIFT }, rotation: { ...zero, w: 1 } }, velocity: { linear: zero, angular: zero },
+        }],
+      }],
+    });
+    assert.ok(raised.success);
+    assert.deepEqual(raised.warnings ?? [], []);
+    assert.deepEqual(raised.value.map(({ interval, holder }) => [interval, holder]), [[first, -1], [second, hold]]);
+    for (const { place, interval: { start, end } } of raised.value)
+      for (const at of [start, (start + end) / 2, end]) nearAll(evaluateStagedCurve(place!, at), [0, LIFT, 0], 1e-6, `lift at ${at}`);
   });
 
   test("a body that nothing can move for the addition gets no curves, and the whole lift is told as missing", (): void => {
