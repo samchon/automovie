@@ -10,6 +10,42 @@ import { seenSeconds } from "./seenSeconds";
 import { traceSource } from "./traceSource";
 
 describe("seenSeconds", (): void => {
+  test("reports one sampled answer per cut without losing refined peaks, margins or end states", (): void => {
+    const cut: number = 1 / 64;
+    // A parabola on each side of a jump. Halving once puts the peak at a child midpoint.
+    for (const upper of [3, 0]) {
+      let reads: number = 0;
+      const source = {
+        unit: "m" as const, cuts: [cut],
+        ...sampleSeen((second, side) => {
+          ++reads;
+          const offset: number = second > cut || (second === cut && side === "right") ? 1 : 0;
+          const delta: number = second / cut - offset - 1 / 4;
+          return instantRange(offset + 1 - delta * delta, Float64Array.of(offset, delta));
+        }),
+      };
+      const parts = halveMeasure(source, { start: 0, end: 2 * cut }, {
+        least: boundNumber(-1), most: boundNumber(upper), tolerance: 0,
+      }, 1 / 16, cut / 4);
+      assert.equal(parts.length, 2);
+      // Both parents and their four children take at most three readings each.
+      assert.ok(reads <= 18);
+      for (const [index, { interval, value, keeps, above, below }] of parts.entries()) {
+        assert.deepEqual(interval, { start: index * cut, end: (index + 1) * cut });
+        assert.equal(keeps, upper === 3);
+        assert.ok(value.type === "range" && value.by === "samples");
+        assert.deepEqual(value.samples?.map(([t]) => t), [0, 1, 2, 3, 4].map((i) => (index + i / 4) * cut));
+        assert.equal(value.most, index + 1);
+        assert.equal(value.least, index + 7 / 16);
+        assert.equal(value.first, index + 15 / 16);
+        assert.equal(value.last, value.least);
+        assert.equal(above?.least, value.least + 1);
+        assert.equal(below?.least, upper - value.most);
+        assert.deepEqual(value.state, Float64Array.of(index, 3 / 4));
+      }
+    }
+  });
+
   test("refines a sampled reversal according to resolution and keeps the sampled verdict", (): void => {
     const source = {
       unit: "m" as const, cuts: [],

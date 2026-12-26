@@ -42,7 +42,7 @@ In `internal/clearance-measuring/samplePlaced.ts`, conservative advancement divi
 
 The call path writes 41 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:172`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:198`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:412`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:422`, `packages/kinematics/src/internal/mass-movement/fitContactWay.ts:198`. Repair: derive each from the declared tolerance or state its origin where it is written.
 
-The local regressions cover an intervening crossing, nonfinite speed, grazing and two separate dips. The origins of the remaining numerical limits still need review.
+An advance beyond the one-sided certificate stops at the next picture if it comes sooner. Picture observations are independent of the subdivision budget. `round2AuditGuards.test.ts` requires two distinct dips after a plateau. `samplePlaced.test.ts` checks all 19 pictures of a grazing interval with a late breach and allows at most 64 additional placements, the per-pair subdivision budget. The origins of the remaining numerical limits still need review.
 
 - satisfied: false
 

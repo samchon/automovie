@@ -9,6 +9,45 @@ import { samplePlaced } from "./samplePlaced";
 import { spansBelow } from "./spansBelow";
 
 describe("samplePlaced conservative advancement", (): void => {
+  test("retains required pictures after a flat contact exhausts the midpoint budget", (): void => {
+    const frame: number = AutoMovieGeometryMotionSampling.FRAME_STEP;
+    const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({
+      links: ["fixed", "moving"].map((id) => ({
+        parent: -1, line: null,
+        solids: [{
+          kind: "sphere", id, material: "stone", radius: 1 / 16,
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        }],
+      })),
+    });
+    const gap: number = 1 / 32;
+    const pair: IAskedPair = {
+      a: 0, b: 1,
+      law: { type: "clear", gap, slack: 0, isFirstInside: false, away: true, statement: -1, yields: null },
+    };
+    // A flat contact, then one triangular dip of slope one at the penultimate picture.
+    const times: number[] = [];
+    const hit: number = 17 * frame;
+    const [sample] = samplePlaced({
+      bodies, slots: [0, 1], missing: [null, null], knots: new Float64Array(0),
+      maxSpeed: (unit) => unit,
+      place: (second, out) => {
+        times.push(second);
+        out.fill(0);
+        out[6] = out[13] = 1;
+        out[9] = 1 / 8 + gap - Math.max(0, 1 / 512 - Math.abs(second - hit));
+      },
+    }, [pair], ({ law }) => law.gap, { start: 0, end: 18 * frame });
+    assert.ok(sample);
+    for (let index: number = 0; index <= 18; ++index)
+      assert.ok(sample.seconds.includes(index * frame), `missing picture ${index}`);
+    assert.equal(new Set(times).size, times.length);
+    // The span midpoint is already a picture. No more than 64 verification reads.
+    assert.ok(times.length <= 19 + 64);
+    assert.equal(sample.missing, null);
+    assert.deepEqual(spansBelow(sample, gap).map(({ worst }) => worst), [hit]);
+  });
+
   test("prepares one solid selection for changing due batches and none for empty work", (): void => {
     const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({
       links: ["fixed", "near", "far"].map((id) => ({

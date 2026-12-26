@@ -512,10 +512,16 @@ export function samplePlaced(
           }
           if (!(nextT > t)) nextT = until;
           if (dist >= breach && safe < up(nextT - t)) {
-            hasUncertified[p] = 1;
-            uncertifiedStart[p] = t;
-            uncertifiedDist[p] = dist;
-            uncertifiedSpeed[p] = speed;
+            // A grazing endpoint can consume the entire subdivision budget on its side.
+            // Schedule the next picture independently, then check the shortened step.
+            const picture: number = nextObservation(t, nextT);
+            if (picture === nextT || safe < up(picture - t)) {
+              hasUncertified[p] = 1;
+              uncertifiedStart[p] = t;
+              uncertifiedDist[p] = dist;
+              uncertifiedSpeed[p] = speed;
+            }
+            nextT = picture;
           }
         }
         if (nextT < to) {

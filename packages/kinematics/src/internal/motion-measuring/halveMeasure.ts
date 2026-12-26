@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
+import type { IEnclosed } from "./IEnclosed";
 import type { IMeasureQuestion } from "./IMeasureQuestion";
 import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
@@ -19,7 +20,8 @@ import { endsAgree } from "./endsAgree";
  * lies in it.
  *
  * A sampled range is refined where answers differ or the departure from the neighbouring
- * chord exceeds the requested resolution. The resulting verdict still rests on samples.
+ * chord exceeds the requested resolution. Adjacent readings with the same answer within
+ * one cut report it together, retaining the refined observations. They still prove no range.
  *
  * @param shortest Seconds below which nothing is halved.
  */
@@ -43,6 +45,8 @@ export function halveMeasure(
   ];
   const found: IMeasureSpan[] = [];
   let before: IMeasureRange | null = null;
+  let first: number = 0;
+  let run: (readonly [number, number])[] | null = null;
   const visit = (from: number, to: number): void => {
     const span = compareSpan(
       source,
@@ -63,11 +67,45 @@ export function halveMeasure(
       return;
     }
     before = span.value.type === "open" ? null : span.value;
+    const last: IMeasureSpan | undefined = found.length > first ? found.at(-1) : undefined;
+    const { value, keeps } = span;
+    if (
+      question !== null && keeps !== null && last?.keeps === keeps &&
+      last.value.type === "range" && last.value.by === "samples" && last.value.samples !== null &&
+      value.type === "range" && value.by === "samples" && value.samples !== null &&
+      last.value.last === value.first &&
+      (keeps || sameViolation(last, span, question.tolerance))
+    ) {
+      // The two children share one endpoint. Copy a run's first samples only once.
+      run ??= [...last.value.samples];
+      for (let i: number = 1; i < value.samples.length; ++i) run.push(value.samples[i]!);
+      found[found.length - 1] = {
+        interval: { start: last.interval.start, end: to },
+        value: { ...value, ...cover(last.value, value), samples: run },
+        keeps,
+        above: last.above && span.above && cover(last.above, span.above),
+        below: last.below && span.below && cover(last.below, span.below),
+      };
+      return;
+    }
+    run = null;
     found.push(span);
   };
-  for (const [index, to] of borders.slice(1).entries())
+  for (const [index, to] of borders.slice(1).entries()) {
+    first = found.length;
     visit(borders[index]!, to);
+  }
   return found;
+}
+
+/** A miss on each side of a band does not establish a miss of either bound throughout. */
+function sameViolation(a: IMeasureSpan, b: IMeasureSpan, tolerance: number): boolean {
+  return (a.above !== null && b.above !== null && Math.max(a.above.most, b.above.most) < -tolerance) ||
+    (a.below !== null && b.below !== null && Math.max(a.below.most, b.below.most) < -tolerance);
+}
+
+function cover(a: IEnclosed, b: IEnclosed): IEnclosed {
+  return { least: Math.min(a.least, b.least), most: Math.max(a.most, b.most), first: a.first, last: b.last };
 }
 
 function isFine(
