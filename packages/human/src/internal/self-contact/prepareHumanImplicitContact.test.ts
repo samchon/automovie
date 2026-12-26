@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometryRigPoseOperations as RigPose,
   AutoMovieGeometrySkinning,
   AutoMovieGeometryVector3,
@@ -25,7 +24,7 @@ import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { humanContactClearance } from "./humanContactClearance";
 import { prepareHumanImplicitContact } from "./prepareHumanImplicitContact";
 
-test("baked elbow flexion matches the crease and preserves the neutral arm", (): void => {
+test("baked elbow flexion keeps both limbs on their own side and preserves the neutral arm",(): void => {
   const length: number = 0.05;
   const radius: number = 0.006;
   const limit: number = 110;
@@ -79,41 +78,8 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
   });
   assert.equal(contact, null);
   assert.ok(targets.length > 0);
-  // As many centres as preparation asks for. A sparser fit is another surface.
-  const regions: IAutoMovieImplicitRegion[] = [0, 1].map(
-    (r: number): IAutoMovieImplicitRegion => {
-      const field: IAutoMovieImplicitRegion | null =
-        AutoMovieGeometryImplicitSkinning.fitRegion(
-          positions,
-          normals,
-          Array.from(
-            { length: rings * sides },
-            (_: unknown, i: number): number => r * rings * sides + i,
-          ),
-          [0, r * length, 0, 0, (r + 1) * length, 0],
-          [r === 1, r === 0],
-          150,
-        );
-      assert.ok(field);
-      return field;
-    },
-  );
-  const project: AutoMovieGeometryImplicitSkinning.IProjectContact =
-    AutoMovieGeometryImplicitSkinning.prepareContact({
-      regions,
-      carriers: [0, 1],
-      restBones: rest,
-      restPositions: positions,
-      indices: mesh.indices,
-      restNormals: mesh.normals,
-      vertexRegions,
-      pairs: [[1, 0]],
-      clearance: humanContactClearance(HUMAN_SKIN_ACCURACY),
-    });
   const read: ReturnType<typeof RigPose.prepareShapeWeights> =
     RigPose.prepareShapeWeights(targets, poser);
-  const raw: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
-    AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, rest);
   const baked: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
     AutoMovieGeometrySkinning.prepareSkinMeshInto(
       { ...mesh, targets },
@@ -124,35 +90,24 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
     const { posed, bones } = place([
       { coordinate: { of: "leftLowerArm", axis: "flexion" }, value: flexion },
     ]);
-    const expected: Float64Array = raw(
-      bones,
-      new Float64Array(positions.length),
-    );
     const actual: Float64Array = baked(
       bones,
       new Float64Array(positions.length),
       read(posed),
     );
-    const { vertices, shifts } = project(bones, expected);
-    vertices.forEach((v: number, k: number): void => {
-      for (let a: number = 0; a < 3; ++a)
-        expected[3 * v + a] = expected[3 * v + a]! + shifts[3 * k + a]!;
-    });
     if (i === 0)
       // Identity rotations and translations leave only double rounding at the
       // scale of this 10 cm arm. Allow eight unit-scale rounding errors.
       actual.forEach((value: number, axis: number): void => {
         assert.ok(Math.abs(value - positions[axis]!) <= 8 * Number.EPSILON);
       });
+    // The limbs meet in the plane that halves the angle of the elbow. Each keeps half the clearance from it.
+    const half: number = (flexion / 360) * Math.PI;
     for (let v: number = 0; v < actual.length; v += 3) {
-      const error: number = Math.hypot(
-        actual[v]! - expected[v]!,
-        actual[v + 1]! - expected[v + 1]!,
-        actual[v + 2]! - expected[v + 2]!,
-      );
+      const way: number = (actual[v + 1]! - length) * Math.cos(half) + actual[v + 2]! * Math.sin(half);
       assert.ok(
-        error <= humanContactClearance(HUMAN_SKIN_ACCURACY) / 2,
-        `vertex ${v / 3} at ${flexion} degrees: ${error} m`,
+        (vertexRegions[v / 3] === 1 ? way : -way) >= humanContactClearance(HUMAN_SKIN_ACCURACY) / 2,
+        `vertex ${v / 3} at ${flexion} degrees: ${way} m`,
       );
     }
   }

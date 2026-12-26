@@ -41,7 +41,9 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  * (`carryHumanLinks`), and the mouth's lining belongs to none.
  *
  * Own: the rig gives the pairs (`declarePairs`). A hinge folds its two
- * regions together by one angle, so their contact is baked over that angle.
+ * regions together by one angle, so their contact is baked over that angle. It
+ * needs no field: both limbs lie flat on the plane that halves the angle
+ * (`createHumanContactBakeEvaluator`).
  * Every other contact depends on more than one angle and is resolved per pose.
  * Each baked contact is sampled from rest to the end of each side on which the
  * joint folds, until linear interpolation between samples stays within half the clearance, so that
@@ -116,7 +118,7 @@ export function prepareHumanImplicitContact(input: {
   const names: string[] = [];
   const numbers: Map<string, number> = new Map();
   for (const pair of [
-    ...declared.baked.flatMap((b) => b.pairs),
+    ...declared.baked.map(({ pair }) => pair),
     ...declared.resolved,
   ])
     for (const bone of pair)
@@ -164,24 +166,30 @@ export function prepareHumanImplicitContact(input: {
     );
   const restOf = (bone: string): IAutoMovieResolvedBone =>
     restByBone.get(bone)!;
-  const fieldTasks: IHumanContactFieldTask[] = names.map(
-    (bone: string, r: number): IHumanContactFieldTask => {
+  // A hinge presses its limbs flat without a field.
+  const resolvedNames: ReadonlySet<string> = new Set(declared.resolved.flat());
+  const fieldTasks: IHumanContactFieldTask[] = names.flatMap(
+    (bone: string, r: number): IHumanContactFieldTask[] => {
+      if (!resolvedNames.has(bone)) return [];
       const regionVertices: Int32Array = members[r]!;
       const { segment, joined } = carrierSegment(bone, regionVertices);
-      return {
+      return [{
         region: r,
         vertices: regionVertices,
         segment,
         joined,
         samples: CENTRES,
-      };
+      }];
     },
   );
 
-  const fields: (IAutoMovieImplicitRegion | null)[] = work("contactField", {
+  const fields: (IAutoMovieImplicitRegion | null)[] = names.map(() => null);
+  work("contactField", {
     positions: positionsF64,
     normals,
-  })(fieldTasks);
+  })(fieldTasks).forEach((field: IAutoMovieImplicitRegion | null, i: number): void => {
+    fields[fieldTasks[i]!.region] = field;
+  });
   const fitted = (
     pair: readonly [string, string],
   ): boolean =>
@@ -220,13 +228,11 @@ export function prepareHumanImplicitContact(input: {
   const targets: IAutoMovieMeshMorphTarget[] = [];
   type IBakedSample = AutoMovieGeometryImplicitSkinning.IInBetweenSample;
   const jobs: IHumanContactBakeJob[] = [];
-  for (const { bone, pairs } of declared.baked) {
-    const active: [number, number][] = pairs.filter(fitted).map(indexPair);
-    if (active.length === 0) continue;
+  for (const { bone, pair } of declared.baked) {
     const { least, most }: IBend = bends.get(bone)!;
     jobs.push({
       bone,
-      pairs: active,
+      pair: indexPair(pair),
       range: [-least > FOLD ? least : 0, most > FOLD ? most : 0],
     });
   }
@@ -236,9 +242,8 @@ export function prepareHumanImplicitContact(input: {
     normals: mesh.normals,
     indices: mesh.indices,
     skin,
-    regions,
     carriers: names,
-    vertexRegions: base.vertexRegions,
+    vertexRegions,
     clearance,
     rig,
     jobs,
@@ -488,7 +493,7 @@ function declarePairs(
 ): {
   baked: {
     bone: string;
-    pairs: [string, string][];
+    pair: [string, string];
   }[];
   resolved: [string, string][];
 } {
@@ -510,7 +515,7 @@ function declarePairs(
     if (neighbour !== null && bend !== undefined) {
       if (Math.max(-bend.least, bend.most) > FOLD)
         if (bend.hinge)
-          baked.push({ bone, pairs: [[bone, neighbour]] });
+          baked.push({ bone, pair: [bone, neighbour] });
         else resolved.push([bone, neighbour]);
     }
     for (const other of parts.slice(i + 1))
