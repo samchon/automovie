@@ -30,7 +30,12 @@ export function meetLoftStands({ stands, cells, from }: {
   readonly stands: readonly ILoftStand[];
   readonly cells: readonly number[];
   readonly from: Vector;
-}): { readonly at: Vector; readonly places: readonly ILoftPlace[] } | null {
+}): {
+  readonly at: Vector;
+  readonly places: readonly ILoftPlace[];
+  /** Volume that the normals span, for two parts the sine between them. An error of a height moves the place by itself over this. */
+  readonly volume: number;
+} | null {
   const near: number = MET * Math.min(...stands.map(({ part }) => part.solid.detail));
   let at: Vector = from;
   let last: readonly number[] = cells;
@@ -38,11 +43,11 @@ export function meetLoftStands({ stands, cells, from }: {
     const places: ILoftPlace[] = stands.map((stand, i) => walkOnStand(stand, last[i]!, at[0], at[1], at[2]));
     last = places.map(({ cell }) => cell);
     const [one, two, three] = places as [ILoftPlace, ILoftPlace, ILoftPlace | undefined];
-    if (places.every(({ distance }) => Math.abs(distance) <= near)) return { at, places };
     const along: Vector = cross(one.normal, two.normal);
     const across: Vector = three?.normal ?? unit(along);
     const off: number = three?.distance ?? 0;
     const volume: number = inner(along, across);
+    if (places.every(({ distance }) => Math.abs(distance) <= near)) return { at, places, volume: Math.abs(volume) };
     if (Math.abs(volume) < SPANNED) return null;
     const [p, q]: [Vector, Vector] = [cross(two.normal, across), cross(across, one.normal)];
     const move = (a: 0 | 1 | 2): number =>

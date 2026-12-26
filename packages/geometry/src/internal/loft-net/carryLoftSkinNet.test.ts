@@ -97,6 +97,35 @@ test("a crossing moves by half a radius on a thicker tube", () => {
   carry(speared(3, 0), speared(4.2, 1.5));
 });
 
+/** A round rod between two places that lie apart mostly along x or y, with a dome at each end. */
+function rod(name: string, radius: number, from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple): ILoftComposition.IPart {
+  const way: number[] = to.map((v, a) => v - from[a]!);
+  const upright: boolean = Math.abs(way[1]!) > Math.abs(way[0]!);
+  const dome: number = radius / Math.abs(way[upright ? 1 : 0]!);
+  const at = (share: number): AutoMovieVector3Tuple => [from[0] + share * way[0]!, from[1] + share * way[1]!, from[2] + share * way[2]!];
+  return part(name, prepareLoftSolid({
+    detail: DETAIL, start: at(-dome), end: at(1 + dome),
+    rows: Array.from({ length: 11 }, (_, i) => Array.from({ length: 24 }, (__, j): AutoMovieVector3Tuple => {
+      const [x, y, z]: AutoMovieVector3Tuple = at(i / 10);
+      const [across, ahead]: [number, number] = [radius * cos(Math.PI * j / 12), radius * sin(Math.PI * j / 12)];
+      return upright ? [x + across, y, z + ahead] : [x, y + across, z + ahead];
+    })),
+  }));
+}
+
+test("a rod that comes out of a flat skin at two degrees turns no face over where it is raised by a tenth of a cell", () => {
+  // Its crest stands 0.035 higher with each step along it, so the place where it comes out moves by almost three cells.
+  const tree = (raised: number): ILoftComposition => union(1,
+    rod("trunk", 15, [-14, 0, 0], [14, 0, 0]), rod("vein", 3, [-10, 11.65 + raised, 0], [10, 12.35 + raised, 0]));
+  carry(tree(0), tree(0.1));
+});
+
+test("the web between two rods that stand closer than the cells follows them to another gap", () => {
+  const tree = (gap: number): ILoftComposition => union(1, rod("root", 5, [-8, -14, 0], [-8, 14, 0]),
+    rod("upper", 4, [-8, 4 + gap / 2, 0], [10, 4 + gap / 2, 0]), rod("lower", 4, [-8, -4 - gap / 2, 0], [10, -4 - gap / 2, 0]));
+  carry(tree(1.2), tree(1.5));
+});
+
 test("crossings are told as lost where a tube no longer enters its ball", () => {
   const before: ILoftComposition = speared(3, 0);
   const net: ILoftSkinNet = prepareLoftSkinNet(contourLoftComposition(before), before);
