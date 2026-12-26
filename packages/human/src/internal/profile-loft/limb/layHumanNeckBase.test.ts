@@ -124,6 +124,19 @@ describe("layHumanNeckBase", (): void => {
     assert.ok(wider <= CALLIPER, `wider again by ${wider}: ${sides.map((side) => side.toFixed(1)).join(" ")}`);
   });
 
+  test("turns the line of the shoulders up into the neck without a ledge, however low the chin hangs", (): void => {
+    const { body, form, tube } = lay();
+    const [, y, z]: AutoMovieVector3Tuple = tube.at(neckOf(form), 90);
+    const chins: readonly number[] = [y + 20, y - 10, y - 40];
+    for (const laid of [form, ...chins.map((chin) => layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, undefined, { way: [0, 0, -1], end: [0, chin, z] }))]) {
+      const { at, placeOf: find }: IHumanLimbTube = prepareHumanLimbTube(laid, WAY, AHEAD, body, undefined, undefined, true);
+      const sides: number[] = Array.from({ length: 15 }, (_, i) => at(find([0, body.sideNeckPointHeight + 2 * i, 0])!, 0)[0]);
+      const narrows: number[] = sides.slice(1).map((side, i) => sides[i]! - side);
+      // Seen from in front the trapezius rises ever steeper to the neck. Own: a tenth of a millimetre on two.
+      assert.ok(narrows.slice(1).every((one, i) => one <= narrows[i]! + CALLIPER), narrows.map((one) => one.toFixed(2)).join(" "));
+    }
+  });
+
   test("lets the breadth at the side neck points meet the tape round the base", (): void => {
     // Through these points a base as narrow as the neck itself already measures 343 mm round, 99 % of the stated one.
     const readings = [1, 1.02, 1.04].map((share) => lay({ neckBaseCircumference: share * BODY.neckBaseCircumference }));
@@ -171,6 +184,10 @@ describe("layHumanNeckBase", (): void => {
       // ESTIMATE: 10 mm under the end of the throat the round of the chin has run out.
       if (meets - 10 > body.cervicaleHeight) assert.ok(Math.abs(own - (meets - 10)) < BUDGET, `${own} for ${meets - 10}`);
       assert.ok(own > body.cervicaleHeight, `${own} over ${body.cervicaleHeight}`);
+      // The head still leaves the neck behind the jaw, and up to there the neck is no wider than at its tape.
+      assert.equal(laid.reach.tip, form.reach.tip);
+      const [low, high]: number[] = [neckOf(laid), laid.reach.tip!].map((place) => at(place, 0)[0]);
+      assert.ok(Math.abs(high! - low!) <= CALLIPER, `${high} over ${low}`);
     }
   });
 
