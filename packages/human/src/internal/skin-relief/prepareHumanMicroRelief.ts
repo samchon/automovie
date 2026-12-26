@@ -143,19 +143,23 @@ function average(height: Float32Array, width: number): Float32Array {
   const from: number = -Math.floor(width / 2);
   const rows: Float32Array = new Float32Array(height.length);
   const out: Float32Array = new Float32Array(height.length);
-  for (let y: number = 0; y < N; ++y)
+  // The sum moves on by one pixel at a time. It starts anew on each line, so its rounding stays within that line.
+  for (let y: number = 0; y < N; ++y) {
+    let sum: number = 0;
+    for (let i: number = 0; i < width; ++i) sum += height[at(from + i, y)]!;
     for (let x: number = 0; x < N; ++x) {
-      let sum: number = 0;
-      for (let i: number = 0; i < width; ++i)
-        sum += height[at(x + from + i, y)]!;
       rows[at(x, y)] = sum / width;
+      sum += height[at(x + from + width, y)]! - height[at(x + from, y)]!;
     }
-  for (let y: number = 0; y < N; ++y)
-    for (let x: number = 0; x < N; ++x) {
-      let sum: number = 0;
-      for (let i: number = 0; i < width; ++i) sum += rows[at(x, y + from + i)]!;
+  }
+  for (let x: number = 0; x < N; ++x) {
+    let sum: number = 0;
+    for (let i: number = 0; i < width; ++i) sum += rows[at(x, from + i)]!;
+    for (let y: number = 0; y < N; ++y) {
       out[at(x, y)] = sum / width;
+      sum += rows[at(x, y + from + width)]! - rows[at(x, y + from)]!;
     }
+  }
   return out;
 }
 
@@ -250,6 +254,8 @@ function cutFurrows(
           } else if (d < next) next = d;
         }
       const edge: number = (Math.sqrt(next) - Math.sqrt(near)) / width;
+      // Farther from the furrow it cuts less than the last digit of a height.
+      if (edge > 6.5) continue;
       const cut: number = depth * weight * Math.exp(-edge * edge);
       height[k] = height[k]! - cut;
       cavity[k] = cavity[k]! + 0.93 * cut;

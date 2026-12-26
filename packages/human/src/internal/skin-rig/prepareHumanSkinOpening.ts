@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometryPolynomialRootsOperations,
   AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
@@ -343,21 +344,19 @@ function weaken(
   normal: AutoMovieVector3Tuple,
   goal: number,
 ): AutoMovieVector3Tuple[] {
-  const at = (share: number): AutoMovieVector3Tuple[] => rest.map((
+  const [first, second]: AutoMovieVector3Tuple[] = rest.map((
     edge: AutoMovieVector3Tuple,
     k: number,
-  ) =>
+  ): AutoMovieVector3Tuple => V.sub(now[k]!, edge));
+  // The area that is left is quadratic in the share: whole at none and too little at one.
+  // So one root lies between them, and any other is negative or over one.
+  const share: number = Math.min(1, ...AutoMovieGeometryPolynomialRootsOperations.quadraticRoots(
+    V.dot(normal, V.cross(first!, second!)),
+    V.dot(normal, V.cross(rest[0]!, second!)) + V.dot(normal, V.cross(first!, rest[1]!)),
+    (1 - goal) * V.dot(normal, normal),
+  ).filter((root: number): boolean => root > 0));
+  return rest.map((edge: AutoMovieVector3Tuple, k: number) =>
     edge.map((value: number, axis: number): number => value + share * (now[k]![axis]! - value)) as AutoMovieVector3Tuple);
-  // The area that is left is a square of the share: whole at none and too little at one.
-  let [low, high]: [number, number] = [0, 1];
-  for (let i: number = 0; i < 20; ++i) {
-    const middle: number = (low + high) / 2;
-    const [first, second]: AutoMovieVector3Tuple[] = at(middle);
-    if (V.dot(normal, V.cross(first!, second!)) > goal * V.dot(normal, normal))
-      low = middle;
-    else high = middle;
-  }
-  return at(low);
 }
 
 /** Whether a vertex lies within the reach of one of some vertices. */
