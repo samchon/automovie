@@ -9,6 +9,7 @@ import { beforeAll, describe, test } from "vitest";
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
 import { useHumanTestSharedStore } from "../../../internal/test/skin-rig/useHumanTestSharedStore";
+import { takeHumanProduct } from "../../takeHumanProduct";
 import { describeHumanGarmentCoverage } from "./describeHumanGarmentCoverage";
 import { fitHumanUnderwear } from "./fitHumanUnderwear";
 
@@ -37,13 +38,16 @@ describe.each(Object.entries({ smallWoman, largeWoman, averageMan }))("the sport
   test("covers its regions within the cloth's stretch and enters neither the skin nor the layer below", (): void => {
     const skin: IAutoMovieHumanPreparedSkin = prepareHumanMasterSkin(person);
     placements.length = 0;
-    const fit: IAutoMovieGarmentStretchFit =
-      fitHumanUnderwear(skin, { top: "bra", bottom: "boxerBriefs", color: "#124155" }, compiler);
+    const answer = fitHumanUnderwear(skin, { top: "bra", bottom: "boxerBriefs", color: "#124155" }, compiler);
+    const fit: IAutoMovieGarmentStretchFit = takeHumanProduct("the fitted sports set", answer);
     const draw: Float32Array[] = fit.layers.map(({ positions }) => new Float32Array(positions.length));
     const report: IAutoMovieGarmentStretchFit.IReport = fit.update(skin.bodyMesh.positions, draw, true);
     const names: string[] = fit.layers.map(({ name }) => name);
-    const details: string = JSON.stringify({ placements, names, report });
+    const details: string = JSON.stringify({
+      placements, names, errors: answer.success ? [] : answer.errors, warnings: answer.warnings ?? [], report,
+    });
     assert.ok(report.success, `${describeHumanGarmentCoverage(report)} ${details}`);
+    assert.ok(answer.success, details);
     assert.equal(placements.length, 1, details);
     assert.deepEqual(names, ["boxerBriefs", "bra"], details);
     for (const [index, layer] of fit.layers.entries())

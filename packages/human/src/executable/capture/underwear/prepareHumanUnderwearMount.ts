@@ -7,6 +7,7 @@ import type {
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
+import { takeHumanProduct } from "../../takeHumanProduct";
 import { listHumanBodyPieces } from "../listHumanBodyPieces";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanUnderwearDraw } from "./IHumanUnderwearDraw";
@@ -49,7 +50,9 @@ export function prepareHumanUnderwearMount(
   })) ?? [];
   const obstacles = surfaces.length
     ? new Map(surfaces.map(({ solid, points }) => [solid.id, points])) : undefined;
-  const fit: IAutoMovieGarmentStretchFit = fitHumanUnderwear(skin, choice, compiler, required);
+  const fit: IAutoMovieGarmentStretchFit = takeHumanProduct(
+    "the fitted sports set", fitHumanUnderwear(skin, choice, compiler), required,
+  );
   const posed: Float64Array = new Float64Array(skin.coordinates.length);
   const pieces: THREE.SkinnedMesh[] = listHumanBodyPieces(body).filter(
     (part: THREE.Object3D): part is THREE.SkinnedMesh => part instanceof THREE.SkinnedMesh,

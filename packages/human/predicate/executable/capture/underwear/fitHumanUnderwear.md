@@ -20,6 +20,6 @@ Broken. The code it imports calls host math that is not exactly rounded at `src/
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
 
-Unproven. Test code that calls it: `packages/human/src/executable/capture/underwear/fitHumanUnderwear.test.ts`. I found none that states unrelated builds, sexes, ages and proportions (or unrelated shapes and sizes) as what it varies for this promise. Repair: add such a test through the export and name what it varies.
+`fitHumanUnderwear.test.ts` checks the original fitting result and the rounded neutral drawing on `smallWoman`, `largeWoman` and `averageMan`. A failed placement can still supply a fit, so a successful update alone cannot establish this promise. Verify the initial findings, both required areas and all three contact pairs on these builds, then cover different ages.
 
 - satisfied: false
