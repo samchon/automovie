@@ -22,7 +22,7 @@ import { looseLinks } from "./looseLinks";
  * @param gravity Metres per second squared, without its direction.
  */
 export function drawnReach(
-  passes: Pick<IPasses, "boundReach">,
+  passes: Pick<IPasses, "boundReach" | "prepareClearance">,
   rig: IAutoMovieResolvedRig,
   part: number,
   gravity: number,
