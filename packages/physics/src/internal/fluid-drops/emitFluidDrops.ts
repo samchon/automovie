@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedFluidEmitter } from "./IPreparedFluidEmitter";
-import { jitterFluidDropDirection } from "./jitterFluidDropDirection";
 
 /**
  * Append every living drop of one emitter in the order of their births.
@@ -22,7 +21,7 @@ export function emitFluidDrops(
   time: number,
   particles: IAutoMovieFluidDrop[],
 ): void {
-  const { id, rate, lifetime, seed, spread, speed, size }: IAutoMovieFluidEmitter =
+  const { id, rate, lifetime, speed, size }: IAutoMovieFluidEmitter =
     emitter.declared;
   const originY: number = emitter.bedY + state.depth[emitter.cell]!;
   // The rounded window of births approximates birth <= time < birth + lifetime.
@@ -32,12 +31,7 @@ export function emitFluidDrops(
   for (let at: number = 0; at < living; ++at) {
     const index: number = oldest + at;
     const age: number = Math.max(0, time - index / rate);
-    const direction: IAutoMovieVector3 = jitterFluidDropDirection(
-      emitter.axis,
-      seed,
-      spread,
-      index,
-    );
+    const direction: IAutoMovieVector3 = emitter.launch(index);
     particles.push({
       emitter: id,
       index,

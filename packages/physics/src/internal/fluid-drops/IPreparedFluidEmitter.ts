@@ -10,6 +10,8 @@ export interface IPreparedFluidEmitter {
   readonly x: number;
   readonly bedY: number;
   readonly z: number;
-  readonly axis: IAutoMovieVector3;
   readonly halfGravity: number;
+
+  /** The unit direction in which a drop is launched, by its number. It is reckoned once for each drop. */
+  readonly launch: (index: number) => IAutoMovieVector3;
 }
