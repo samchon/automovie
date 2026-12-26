@@ -1,13 +1,13 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
-import type { IBranchBeam } from "./IBranchBeam";
+import type { IBeamResponse } from "./IBeamResponse";
 
 /**
  * The steady response of a beam's damped mode to a harmonic load: the factor on
  * its amplitude and the lag of its phase, radians.
  */
-export function respondBranchMode(
-  { omega, damping }: IBranchBeam,
+export function respondBeamMode(
+  { omega, damping }: IBeamResponse,
   rate: number,
 ): { gain: number; lag: number } {
   const relative: number = rate / omega;

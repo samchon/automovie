@@ -58,7 +58,7 @@ describe("prepareWindField", () => {
     for (const [params, axis] of cases) {
       const result = AutoMoviePhysicsWind.prepare({ mean: MEAN, ...params });
       assert.ok(!result.success);
-      assert.deepEqual(result.errors.map((error) => [error.cause, error.axis]), [["gusts", axis]]);
+      assert.deepEqual(result.errors.map((error) => [error.cause, error.axis]), [["wind", axis]]);
       assert.deepEqual(result.value.at({ ...POINT, y: 8 }, 2), MEAN);
       assert.equal(result.value.peak, 5);
       assert.equal(result.value.density, undefined);
@@ -70,7 +70,7 @@ describe("prepareWindField", () => {
     // Non-finite mean velocity is refused and replaced with still air.
     const bad = AutoMoviePhysicsWind.prepare({ mean: { x: 0, y: Number.POSITIVE_INFINITY, z: 0 } });
     assert.equal(bad.success, false);
-    assert.deepEqual(bad.errors.map((error) => [error.cause, error.axis]), [["gusts", "mean"]]);
+    assert.deepEqual(bad.errors.map((error) => [error.cause, error.axis]), [["wind", "mean"]]);
     assert.deepEqual(bad.value.at(POINT, 1), ZERO);
     assert.equal(bad.value.peak, 0);
   });

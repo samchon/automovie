@@ -6,30 +6,30 @@ import {
 import type { IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
 
 import type { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
-import type { IBranchBeam } from "./IBranchBeam";
+import type { IBeamResponse } from "./IBeamResponse";
 import type { IWindFinding } from "./IWindFinding";
 import type { IWindSpectrum } from "./IWindSpectrum";
-import { measureBranchBeam } from "./measureBranchBeam";
+import { measureBeam } from "./measureBeam";
 import { prepareWindField } from "./prepareWindField";
 import { readWind } from "./readWind";
-import { respondBranchMode } from "./respondBranchMode";
+import { respondBeamMode } from "./respondBeamMode";
 import { windSpectrum } from "./windSpectrum";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /**
- * Reduce the tip's turn that {@link prepareBranchSway} gives one beam at any
- * place to numbers a leaf's place completes: the mean at the shear's height,
+ * Reduce the tip's turn that {@link prepareBeamSway} gives one beam at any
+ * place to numbers a plate's place completes: the mean at the shear's height,
  * and each gust's wavenumber along the wind with its phase at the origin and the
  * mode's gain and lag added.
  */
-export function prepareLeafSway(
+export function preparePlateSway(
   beam: AutoMoviePhysicsWind.IBeam,
   stated: IAutoMovieWind,
-  errors: IWindFinding[],
-): AutoMoviePhysicsWind.ILeaves {
-  const wind: IAutoMovieWind = readWind(stated, errors);
-  const shaped: IBranchBeam = measureBranchBeam(beam, errors, wind.density);
+  told: IWindFinding[],
+): AutoMoviePhysicsWind.IPlates {
+  const wind: IAutoMovieWind = readWind(stated, told);
+  const shaped: IBeamResponse = measureBeam(beam, told, wind.density);
   const shear: IAutoMovieWind.IShear | null =
     wind.shear === undefined || wind.shear.exponent === 0 ? null : wind.shear;
   const spectrum: IWindSpectrum = prepareWindField(wind)[windSpectrum]!(ORIGIN);
@@ -38,7 +38,7 @@ export function prepareLeafSway(
   const slope: number = shaped.loadToSlope / shaped.taper;
   const harmonics: AutoMoviePhysicsWind.IGust[] = spectrum.harmonics.map(
     ({ amplitude, rate, phase }): AutoMoviePhysicsWind.IGust => {
-      const { gain, lag } = respondBranchMode(shaped, rate);
+      const { gain, lag } = respondBeamMode(shaped, rate);
       // Taylor advection: the phase moves along the wind at its mean speed.
       return { gain: 2 * amplitude * gain, wavenumber: rate / speed, rate, phase: phase + lag };
     },

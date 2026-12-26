@@ -10,7 +10,7 @@ import { tellWind } from "./tellWind";
  */
 export function readWind(
   { mean, density, shear, gusts }: IAutoMovieWind,
-  errors: IWindFinding[],
+  told: IWindFinding[],
 ): IAutoMovieWind {
   const meanValid: boolean =
     Number.isFinite(mean.x) &&
@@ -26,7 +26,7 @@ export function readWind(
         ? mean.y
         : mean.z;
     tellWind(
-      errors, "gusts", "mean", bad, "m/s",
+      told, "wind", "mean", bad, "m/s",
       "a finite mean velocity vector",
       "Still air (0, 0, 0) m/s is taken.",
     );
@@ -36,7 +36,7 @@ export function readWind(
     if (density > 0 && Number.isFinite(density)) read.density = density;
     else
       tellWind(
-        errors, "gusts", "density", density, "kg/m³", "a density above zero",
+        told, "wind", "density", density, "kg/m³", "a density above zero",
         "The density of air at sea level is taken.",
       );
 
@@ -47,12 +47,12 @@ export function readWind(
     if (high && grows) read.shear = { ...shear };
     if (!high)
       tellWind(
-        errors, "gusts", "shear.height", shear.height, "m",
+        told, "wind", "shear.height", shear.height, "m",
         "a height above zero", uniform,
       );
     if (!grows)
       tellWind(
-        errors, "gusts", "shear.exponent", shear.exponent, "1",
+        told, "wind", "shear.exponent", shear.exponent, "1",
         "an exponent of zero or more", uniform,
       );
   }
@@ -64,12 +64,12 @@ export function readWind(
     if (sized && long) read.gusts = { ...gusts };
     if (!sized)
       tellWind(
-        errors, "gusts", "gusts.intensity", gusts.intensity, "1",
+        told, "wind", "gusts.intensity", gusts.intensity, "1",
         "a deviation of zero or more over the mean speed", steady,
       );
     if (!long)
       tellWind(
-        errors, "gusts", "gusts.length", gusts.length, "m",
+        told, "wind", "gusts.length", gusts.length, "m",
         "a length above zero", steady,
       );
   }

@@ -6,15 +6,15 @@ import type { IWindFinding } from "./IWindFinding";
  * @param taken What the answer does without the number, as a sentence.
  */
 export function tellWind(
-  errors: IWindFinding[],
-  cause: "gusts" | "branch",
+  told: IWindFinding[],
+  cause: IWindFinding["cause"],
   axis: string,
   value: number,
   unit: string,
   expected: string,
   taken: string,
 ): void {
-  errors.push({
+  told.push({
     domain: "constraint",
     kind: "range",
     severity: "error",

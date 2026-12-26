@@ -1,5 +1,5 @@
 /** A tapered cantilever's response to a uniform transverse load. */
-export interface IBranchBeam {
+export interface IBeamResponse {
   /** The tip's radius over the base's. */
   readonly taper: number;
 
