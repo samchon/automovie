@@ -124,9 +124,11 @@ test("a named strike reads only the pair within reach, whether four or eight lin
   // The links that pass by add no reading.
   assert.ok(reads[0]! > 0);
   assert.deepEqual(reads, reads.map(() => reads[0]));
-  // The pair moves for 1 s in one span, whose halving stops within a factor of two of the 1 ms that
-  // the staging tells apart. Each picture, 64 midpoints and the end come on top.
-  const most = 2 * 1 / 0.001 + 1 / AutoMovieGeometryMotionSampling.FRAME_STEP + 64 + 1;
+  // The balls around both boxes of 0.1 m certify the way until they meet, from the begin and from half
+  // the way. From there on, at 1 m/s, halving stops within a factor of two of the 1 ms that the staging
+  // tells apart. Pictures and the end come on top.
+  const close = 2 * (Math.sqrt(3) - 1) * 0.1;
+  const most = 2 * close / 0.001 + close / AutoMovieGeometryMotionSampling.FRAME_STEP + 4;
   assert.ok(reads[0]! <= most, `${reads[0]} readings, at most ${most}`);
 });
 
