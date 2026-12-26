@@ -160,7 +160,9 @@ describe("the helpers of the examples", (): void => {
     const landings: Set<string> = new Set(
       inside(act, "relation").flatMap(({ b, during: { from } }): string[] => {
         const step: string | undefined = from.type === "instant" ? /land(\d+)$/u.exec(from.id)?.[1] : undefined;
-        return step === undefined || b.type !== "body" ? [] : [`${step} ${b.frame?.startsWith("left") ? "left" : "right"}`];
+        // A sole meets the ground face to face, so its site stands inside a turned frame.
+        const sole = b.type === "offset" ? b.from : b;
+        return step === undefined || sole.type !== "body" ? [] : [`${step} ${sole.frame?.startsWith("left") ? "left" : "right"}`];
       }),
     );
     assert.deepEqual([...landings].sort(), ["1 right", "2 left", "3 right", "4 left"]);
@@ -183,7 +185,8 @@ describe("the helpers of the examples", (): void => {
     assert.ok(tracks?.source.type === "intervals");
     assert.deepEqual(
       tracks.source.cues.map(({ shape, begin, end }): unknown => [shape, begin, end]),
-      [["PP", 0, 0.25], ["aa", 0.25, 0.5], ["U", 0.75, 1]],
+      // The mouth rests in the pause between the words.
+      [["PP", 0, 0.25], ["aa", 0.25, 0.5], ["sil", 0.5, 0.75], ["U", 0.75, 1]],
     );
     assert.equal(tracks.body, "ana");
     assert.equal(endOf(line), 2.5);
