@@ -541,7 +541,14 @@ describe("What bodies do with each other in company", (): void => {
   });
 
   test("turnToSpeaker covers pivot turn on bearing feet", (): void => {
-    const hips = walkerHips(4);
+    const pivots = walkerHips(4).map((hip, leg) => ({
+      a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: LEVEL } }, b: onPart("walker", `foot${leg}`),
+    }));
+    const [first, ...others] = pivots;
+    assert.ok(first);
+    const stand = (id: string, start: number, lasts: number | null) => AutoMovieMotionContact.bear({
+      id, from: { ...STAGE_START, offset: start }, lasts, pose: UNSTATED, balanced: [], ends: [first, ...others],
+    });
     const played = playActs({
       seconds: 1.8,
       bodies: [
@@ -550,15 +557,19 @@ describe("What bodies do with each other in company", (): void => {
         placeReacher({ id: "eyes", length: 0.4, at: { x: 2, y: 0, z: 0 } }),
         box("speaker", { x: 2.3, y: 1, z: 2 }),
       ],
-      statements: [AutoMovieMotionSocial.turnToSpeaker({
-        id: "turns", from: STAGE_START, lasts: 0.4,
-        looks: [{ ...attends("eyes", "speaker"), begins: 0, arrives: 0.5 }],
-        pivot: {
-          begins: 0.2, arrives: 0.8, balanced: ["walker"],
-          pivots: hips.map((hip, leg) => ({ a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: LEVEL } }, b: onPart("walker", `foot${leg}`) })),
-          faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
-        },
-      })],
+      statements: [
+        // The pivots bear it only while it turns, so it stands on the same places before and after.
+        stand("wait", 0, 0.2),
+        AutoMovieMotionSocial.turnToSpeaker({
+          id: "turns", from: STAGE_START, lasts: 0.4,
+          looks: [{ ...attends("eyes", "speaker"), begins: 0, arrives: 0.5 }],
+          pivot: {
+            begins: 0.2, arrives: 0.8, balanced: ["walker"], pivots,
+            faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
+          },
+        }),
+        stand("stay", 1, null),
+      ],
     });
     assertNear(played.second("turns/faced"), 1.0, "faced waits for pivot arrival");
     const { y, w } = played.frame("walker", null, 1.0, "left").rotation;
