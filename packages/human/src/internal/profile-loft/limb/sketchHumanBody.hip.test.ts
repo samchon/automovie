@@ -8,8 +8,10 @@ import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanTestBody } from "../../test/skin-rig/IHumanTestBody";
 import type { IHumanTestHip } from "../../test/skin-rig/IHumanTestHip";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
+import { readHumanSkinFlat } from "../../test/skin-rig/readHumanSkinFlat";
 import { readHumanTestHip } from "../../test/skin-rig/readHumanTestHip";
 import { tellHumanTestHip } from "../../test/skin-rig/tellHumanTestHip";
+import { sliceHumanSkin } from "./sliceHumanSkin";
 
 const PEOPLE: readonly (readonly [string, IAutoMovieHumanParameters])[] = [
   ...(["averageWoman", "averageMan", "largeMan", "heavyMan", "child"] as const).map((name) => [name, HUMAN_TEST_PEOPLE[name].params] as const),
@@ -32,6 +34,18 @@ function turnOf({ joints, body }: IHumanTestBody): number {
   // It bends evenly to halfway and back again, and over the seat as much as under it.
   return 4 * drop * share * share / SPAN;
 }
+
+test.each(["averageWoman", "averageMan"] as const)("the thighs of %s are round inside and no flat faces", (name): void => {
+  const { body, joints, sketches: { leg } }: IHumanTestBody = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params);
+  const fold: number = Math.min(body.glutealFurrowHeight, joints.leftFoot![1] + body.inseam);
+  for (const level of [fold, fold - 20, fold - 40, fold - 60]) {
+    const points = sliceHumanSkin(level, [leg!.rows], []);
+    const [across, along]: number[] = [0, 1].map((axis) => Math.max(...points.map((point) => point[axis]!)) - Math.min(...points.map((point) => point[axis]!)));
+    // That of an ellipse of the same breadth and depth. Own: the adductors may fill the inner side by half as much again. A flat face has three times as much.
+    const round: number = along! * Math.sqrt(4 / across!);
+    assert.ok(readHumanSkinFlat(points) < 1.5 * round, `${readHumanSkinFlat(points).toFixed(1)} for ${round.toFixed(1)} at ${level.toFixed(0)}, ${across!.toFixed(1)} by ${along!.toFixed(1)}`);
+  }
+});
 
 describe.each(PEOPLE)("the hip of %s", (_, params): void => {
   // All cases read the same drawing.

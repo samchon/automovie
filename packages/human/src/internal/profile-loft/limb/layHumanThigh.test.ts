@@ -99,12 +99,13 @@ test.each([520, 560, 640, 680, 760])("a fold with a tape of %d mm has it", (girt
   assert.ok(Math.abs(tapeOf(foldOf(girth)) - girth) < 0.02, `${tapeOf(foldOf(girth))}`);
 });
 
-test("a tape that only lacks the corners inside leaves the outer half in the line of the hip", (): void => {
-  // The half with its plane has about 740, and about 610 with round corners.
-  const { at } = foldOf(680, 0);
-  const [right, , ahead]: AutoMovieVector3Tuple = trunk.at(1.5, 0);
-  for (const turn of TURNS.filter((one) => one >= 90 && one <= 270)) {
-    const [x, z] = at(turn);
-    assert.ok(Math.abs(Math.hypot(x, z) - Math.hypot(right, ahead)) < 1e-3, `${turn}: ${x}, ${z}`);
-  }
+test("the longer the tape, the nearer the outer half comes to the line of the hip, whose sides stay", (): void => {
+  const radius: number = Math.hypot(...trunk.at(1.5, 0).filter((_, axis) => axis !== 1));
+  // The oval has about 716 and the half with its plane 731.7. A fold at the height of the seat moves no side between the two.
+  const [far, near]: number[][] = [718, 731].map((girth) => {
+    const { at, outside, front, back, seat } = foldOf(girth, 0);
+    for (const [side, own] of [[outside, seat.outside], [front, seat.front], [back, seat.back]] as const) assert.ok(Math.abs(side - own) < 0.02, `${side} for ${own}`);
+    return TURNS.filter((one) => one > 90 && one < 270).map((turn) => Math.abs(Math.hypot(...at(turn)) - radius));
+  });
+  assert.ok(Math.max(...near!) < Math.max(...far!) / 2, `${Math.max(...near!)} for ${Math.max(...far!)}`);
 });
