@@ -11,7 +11,8 @@ import { touchesGround } from "./touchesGround";
 
 /**
  * Read where a relation keeps its frames on each other, from the numbers that it holds and from those
- * at which it rests, or `null` when one of the level ones is not known or its end hangs above.
+ * at which it rests, or `null` when one of the level ones is not known, as that of surfaces of which
+ * only the slip is held, or when its end hangs above.
  *
  * @param values The six numbers at which it rests. Absent, none does.
  * @param heading Its turn about `+Y`, degrees, for one that the relation leaves open.
@@ -21,7 +22,7 @@ export function readStanding(
   values?: Float64Array, heading: number | null = null,
 ): IStandingContact | null {
   const resolved = staging.statements[span.statement]!;
-  const { statement } = resolved;
+  const { statement, rests } = resolved;
   if (statement.type !== "relation") return null;
   const directions: readonly IStatedDirection[] = readDirections(
     resolved,
@@ -31,6 +32,8 @@ export function readStanding(
   const [x, turn, z] = [0, 4, 2].map((index): number | null => {
     const { type, least } = directions[index]!;
     if (type === "rested") return values?.[index] ?? null;
+    // What surfaces hold along their plane is a slip, so only the place at which they rest tells where.
+    if (statement.meet === "surfaces" && index !== 4) return rests?.[index === 0 ? 0 : 1] ?? null;
     return type === "held" ? least : null;
   }) as [number | null, number | null, number | null];
   if (x === null || z === null) return null;

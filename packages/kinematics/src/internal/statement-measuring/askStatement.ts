@@ -44,8 +44,10 @@ export function askStatement(
       axis: number,
     ): AskedDirection =>
       (one?.type === "range" ? { type: "range", ...orderBounds(one, axis < 3 ? met.distance : met.angle, number, findings) } : one));
-    // Where the surfaces begin to lie on each other they have not slipped yet, wherever that is.
+    // Where the surfaces begin to lie on each other they have not slipped yet, wherever that is. So only
+    // those that rest at a chosen place ask for it there, and from then on for no slip like all others.
     const begins: boolean = meets && seconds[resolved.from] === second;
+    const rests = begins ? (resolved.rests ?? null) : null;
     // Just before it begins and just after it ends, both sides close in or part with the stated speed.
     const speed: number = statement.type !== "relation"
       ? 0
@@ -56,7 +58,7 @@ export function askStatement(
           : 0;
     const wanted: readonly AskedDirection[] = asked.map(
       (one, axis: number): AskedDirection => {
-        if (begins && (axis === 0 || axis === 2)) return null;
+        if (begins && (axis === 0 || axis === 2) && (rests?.[axis === 0 ? 0 : 1] ?? null) === null) return null;
         if (speed === 0 || axis !== 1 || one?.type !== "range") return one;
         return {
           ...one,
@@ -73,6 +75,7 @@ export function askStatement(
           wanted,
           props.rolled ?? [],
           findings,
+          rests,
         )
       : { surfaces: null, directions: wanted };
     return [

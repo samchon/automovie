@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinematicsNumberWriting";
-import { holdOf } from "../contact-resting/holdOf";
+import { placesOfHold } from "../contact-resting/placesOfHold";
 import { standCurve } from "../curve-writing/standCurve";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IAskedDirection } from "./IAskedDirection";
@@ -26,7 +26,7 @@ export function askDirections(
   relation: number,
   had: () => Float64Array,
 ): readonly IAskedDirection[] {
-  const hold: AutoMovieResolvedNumbers<IAutoMovieDirections> = holdOf(
+  const hold: AutoMovieResolvedNumbers<IAutoMovieDirections> = placesOfHold(
     staging,
     relation,
   );

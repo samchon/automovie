@@ -12,6 +12,12 @@ export interface ISurfacesAsk {
 
   /** What gives the slip of a round one, or `null` when neither is round or none is asked. */
   readonly rolls: ISurfacesAsk.IRolls | null;
+
+  /**
+   * Where they come to rest, for the second at which they begin to meet. There `x` and `z` count from
+   * that place. Absent, wherever they meet is right.
+   */
+  readonly stands?: ISurfacesAsk.IStand;
 }
 
 export namespace ISurfacesAsk {
@@ -25,6 +31,15 @@ export namespace ISurfacesAsk {
 
     /** Both surfaces, or `null` where the lower one is flat and its plane stands for it. */
     readonly touch: ITouchPair | null;
+  }
+
+  /** The place at which two surfaces come to rest on each other. */
+  export interface IStand {
+    /** The second frame in the first one along `+X` and `+Z`, metres. `null` for one that does not rest. */
+    readonly at: readonly [x: number | null, z: number | null];
+
+    /** Whether the frames themselves stand still with the surfaces. A round one rolls on, and its frame with it. */
+    readonly still: boolean;
   }
 
   /** A surface that rolls or slides over the other one. */

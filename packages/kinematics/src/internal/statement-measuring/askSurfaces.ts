@@ -25,6 +25,7 @@ import { tellMeasured } from "./tellMeasured";
  * Where a side has no surface its frame stands for it.
  *
  * @param rolled Those places, or `null` at the second at which both begin to meet.
+ * @param rests Where they come to rest, at that second alone. From then on the slip counts.
  */
 export function askSurfaces(
   staging: IAutoMovieResolvedStaging,
@@ -33,6 +34,7 @@ export function askSurfaces(
   directions: readonly AskedDirection[],
   rolled: readonly AutoMovieKinematicsStatementMeasuring.IRolled[] | null,
   findings: StagedFinding[],
+  rests: ISurfacesAsk.IStand["at"] | null = null,
 ): IAskedSurfaces {
   const without = (...axes: readonly number[]): readonly AskedDirection[] => directions.map(
     (one: AskedDirection, axis: number) => (axes.includes(axis) ? null : one),
@@ -40,9 +42,10 @@ export function askSurfaces(
   const [x, y, z] = directions;
   const slips: boolean = x !== null || z !== null;
   const plain: ISurfacesAsk = {
-    from: slips ? from : -1,
+    from: slips && rests === null ? from : -1,
     height: null,
     rolls: null,
+    ...(rests === null ? {} : { stands: { at: rests, still: true } }),
   };
   if (!slips && y === null) return { surfaces: plain, directions };
   const pair: ReturnType<typeof pairSurfaces> = pairSurfaces(
@@ -78,6 +81,8 @@ export function askSurfaces(
     !pair.first &&
     isPoint(pair.over));
   if (!slips || !round) return { surfaces: { ...plain, height }, directions };
+  if (rests !== null)
+    return { surfaces: { ...plain, height, stands: { at: rests, still: false } }, directions };
   const reference: AutoMovieKinematicsStatementMeasuring.IRolled | undefined = rolled?.find(
     (one) => one.statement === statement,
   );

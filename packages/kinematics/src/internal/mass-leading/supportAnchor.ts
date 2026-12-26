@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { holdOf } from "../contact-resting/holdOf";
+import { placesOfHold } from "../contact-resting/placesOfHold";
 import type { IMoving } from "../frame-moving/IMoving";
 import { directionsBetween } from "../frame-moving/directionsBetween";
 import { frameFromDirections } from "../frame-moving/frameFromDirections";
@@ -66,7 +66,7 @@ export function supportAnchor(
   const [own, anchor] = first ? [a, b] : [b, a];
   if (own.type !== "fixed" || own.body !== body || own.link < 0 || ownersOfFrame(anchor).includes(body))
     return { success: true, value: null };
-  const hold = holdOf(staging, relation);
+  const hold = placesOfHold(staging, relation);
   const shift = { x: 0, y: 0, z: 0 };
   const turn: Float64Array = new Float64Array(6);
   const { statement } = staging.statements[relation]!;

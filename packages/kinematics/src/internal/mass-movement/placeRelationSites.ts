@@ -42,8 +42,9 @@ const FACING: IAutoMovieRigidTransform = {
  * The side that bears stands where its body has it. The other one follows from what the
  * relation holds, so its own body need not be placed. A direction that the relation does
  * not hold at a number is read from that body's movement. Two surfaces hold no place but
- * a slip of 0. Where they lie on each other is then read from the movement, or from the
- * begin of the body when they meet from its begin on.
+ * a slip of 0. Where they lie on each other is the place at which they came to rest. Where none
+ * was chosen it is read from the movement, or from the begin of the body when they meet from its
+ * begin on.
  *
  * @param sides Both frames in their links, in the order of the relation.
  * @param borne Which of them belongs to the bodies that are borne.
@@ -89,7 +90,7 @@ export function placeRelationSites(
         }
       : links;
   };
-  const { statement, from }: IAutoMovieResolvedStatement = staging.statements[relation]!;
+  const { statement, from, rests }: IAutoMovieResolvedStatement = staging.statements[relation]!;
   if (statement.type !== "relation")
     throw new Error(`Statement ${relation} of a phase is no relation.`);
   const sites: readonly (IAutoMovieRigSite | null)[] = sides.map(
@@ -117,8 +118,10 @@ export function placeRelationSites(
       ? direction.value
       : NaN;
   });
-  if (surfaces)
+  if (surfaces) {
     for (const slip of [0, 1, 2, 4]) if (values[slip] === 0) values[slip] = NaN;
+    rests?.forEach((rest, index) => { if (rest !== null) values[2 * index] = rest; });
+  }
   if (values.some(Number.isNaN)) {
     const known: boolean = fixed ||
       (findBodyPieces(pieces, moving.body, interval)?.place ??

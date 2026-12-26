@@ -17,7 +17,7 @@ import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinema
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameFromDirections } from "../frame-moving/frameFromDirections";
 import { restMotion } from "../frame-moving/restMotion";
-import { holdOf } from "./holdOf";
+import { placesOfHold } from "./placesOfHold";
 
 /**
  * Read the six numbers at which a relation holds its second frame in the first one.
@@ -36,7 +36,7 @@ export function readHold(
   had: Float64Array | null,
 ): IHold | null {
   const { from, to, moments } = staging.statements[relation]!;
-  const hold: AutoMovieResolvedNumbers<IAutoMovieDirections> = holdOf(
+  const hold: AutoMovieResolvedNumbers<IAutoMovieDirections> = placesOfHold(
     staging,
     relation,
   );
