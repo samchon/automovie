@@ -3,7 +3,9 @@ import {
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieDirections,
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedReads,
   IAutoMovieResolvedStatement,
   IAutoMovieStaging,
 } from "@automovie/interface";
@@ -15,27 +17,47 @@ import { splitFrame } from "../staging-reading/splitFrame";
 /**
  * Whether every pose of one second meets a relation, so that it decides none of them.
  *
- * At the moment from which a frame stays, the frame that stays is the moving one itself. When the
- * other side is carried by the same axes, both never move against each other there. The relation
- * then holds what is there already, unless it asks for another place or turn than that.
+ * A direction that is kept from this very second is what the pose makes of it. Any other one asks
+ * for a value, and at the moment from which a frame stays, the frame that stays is the moving one
+ * itself. When the other side is carried by the same axes, both never move against each other
+ * there. The relation then holds what is there already, unless it asks for another place or turn
+ * than that, or bounds them away from it.
+ *
+ * @param values What the relation keeps from other moments.
  */
 export function holdsWhatItHas(
   { statement, frames }: IAutoMovieResolvedStatement,
+  values: readonly IAutoMovieResolvedReads.IValue[],
   { distance, angle }: IAutoMovieStaging["tolerance"],
   seconds: Float64Array,
   second: number,
 ): boolean {
   if (statement.type !== "relation" || statement.meet !== "frames") return false;
+  const isKeptHere = (name: keyof IAutoMovieDirections): boolean => values.some(
+    ({ moment, of }): boolean => of.type === "direction" && of.direction === name && seconds[moment] === second,
+  );
+  const asked = Reading.DIRECTION_NAMES.flatMap((name, index: number) => {
+    const direction = statement.hold?.[name];
+    return direction?.type === "open" || (direction?.type === "kept" && isKeptHere(name)) ? [] : [{ direction, index }];
+  });
+  if (asked.length === 0) return true;
+
   const [a, b]: readonly splitFrame.ISplit[] = frames.slice(0, 2).map(
     (frame: IAutoMovieResolvedFrame): splitFrame.ISplit => splitAt(frame, seconds, second),
   );
   if (!sameAxes(a!.root, b!.root)) return false;
   const six: Float64Array = directionsBetween(a!.offset, b!.offset);
-  return Reading.DIRECTION_NAMES.every((name, index: number): boolean => {
-    const direction = statement.hold?.[name];
-    if (direction?.type === "open") return true;
-    if (direction !== undefined && (direction.type !== "held" || typeof direction.value !== "number")) return false;
-    return Math.abs(six[index]! - (typeof direction?.value === "number" ? direction.value : 0)) <= (index < 3 ? distance : angle);
+  return asked.every(({ direction, index }): boolean => {
+    const [least, most] = direction === undefined
+      ? [0, 0]
+      : direction.type === "held"
+        ? [direction.value, direction.value]
+        : direction.type === "bounded"
+          ? [direction.least ?? -Infinity, direction.most ?? Infinity]
+          : [null, null];
+    if (typeof least !== "number" || typeof most !== "number") return false;
+    const tolerance: number = index < 3 ? distance : angle;
+    return six[index]! >= least - tolerance && six[index]! <= most + tolerance;
   });
 }
 

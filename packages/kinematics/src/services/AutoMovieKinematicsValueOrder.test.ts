@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieDirectionKept,
+  IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieResolvedStaging,
   IAutoMovieStaging,
@@ -55,6 +57,33 @@ describe("Order of kept values", (): void => {
     for (const answer of [touching([1, 0], 0), touching([0, 1], 0.02)]) {
       assert.deepEqual(refuseStaged(answer).map(({ kind }) => kind), ["conflict"]);
       assert.equal(answer.value.flatMap((one) => one.for).length, 2);
+    }
+  });
+
+  test("contacts that bound what is there, or keep it from their begin, wait for nothing", (): void => {
+    const begin = atMoment("begin");
+    const kept: IAutoMovieDirectionKept = { type: "kept", at: begin };
+    const all = { x: kept, y: kept, z: kept, turnX: kept, turnY: kept, turnZ: kept };
+    const within = (most: number): IAutoMovieDirections => ({ x: { type: "bounded", least: -most, most }, turnY: { type: "bounded", most: 10 }, turnZ: { type: "open" } });
+    const machine = (statements: readonly IAutoMovieStagingStatement[]): IAutoMovieStaging => ({
+      ...TRIAL_SETTING, id: "machine", end: atMoment("end"), bodies: [placeBody("crane", createExcavatorRig(1), {}, true)], statements,
+    });
+    for (const [body, sites, stage] of [["walker", ["tip-0", "tip-1"], stageSixLegged], ["crane", ["teeth", "hook"], machine]] as const) {
+      /** Two contacts of one body, each with the held place of a site, 0.02 m beside it. */
+      const touches = (hold: IAutoMovieDirections, isExchanged: boolean) => withTimed(stage([
+        momentAt("begin", 0), momentAt("end", 1),
+        ...sites.map((site, index) => meetAt(
+          `touch${index}`, spanOf(begin, atMoment("end")),
+          offsetFrom(facingInto({ type: "held", frame: onBody(body, isExchanged ? sites[1 - index]! : site), at: begin }), { x: 0.02, y: 0, z: 0 }),
+          onBody(body, site), { hold },
+        )),
+      ]), ({ staging, schedule, reads }) => AutoMovieKinematicsValueOrder.order({ staging, schedule, reads }));
+      for (const [hold, isExchanged] of [[within(0.03), false], [all, false], [all, true]] as const)
+        for (const step of acceptStaged(touches(hold, isExchanged))) assert.deepEqual(Array.from(step.statements), [], `${body}: ${JSON.stringify(hold)}`);
+
+      // A bound that just leaves out what is there asks for another pose, and so do the directions that are not kept.
+      for (const [hold, isExchanged] of [[within(0.01), false], [within(0.03), true], [{ x: kept }, true]] as const)
+        assert.deepEqual(refuseStaged(touches(hold, isExchanged)).map(({ kind }) => kind), ["conflict"], `${body}: ${JSON.stringify(hold)}`);
     }
   });
 

@@ -40,7 +40,7 @@ export function listKeptUses(
               const interval: IAutoMovieMotionInterval | null = intervals[one]!;
               if (interval === null || second < interval.start || second > interval.end) return false;
               if (one === statement && value.of.type !== "direction" && (second === own.start || second === own.end)) return false;
-              return !holdsWhatItHas(staging.statements[one]!, staging.staging.tolerance, seconds, second);
+              return !holdsWhatItHas(staging.statements[one]!, reads.statements[one]!.values, staging.staging.tolerance, seconds, second);
             },
           );
           return {
