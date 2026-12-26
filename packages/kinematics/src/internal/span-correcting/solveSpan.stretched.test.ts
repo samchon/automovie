@@ -53,7 +53,7 @@ for (const [name, length] of [["a leg", 0.4375], ["a boom", 3]] as const)
           hold: { turnX: open, turnY: open, turnZ: open },
         }],
       });
-      const base: IMovement = acceptStaged(layBase(timed));
+      const base = acceptStaged(layBase(timed));
       const coefficients: Float64Array = new Float64Array(12);
       Cubic.writeCubicPiece(coefficients, 8, END, -highAt(0), -speedAt(0), -highAt(END), -speedAt(END));
       const interval = { start: 0, end: END };
