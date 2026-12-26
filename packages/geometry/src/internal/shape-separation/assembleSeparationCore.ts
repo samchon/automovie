@@ -123,7 +123,7 @@ export function assembleSeparationCore(
     );
   }
   const packed: Float64Array = Float64Array.from(edges);
-  const capsule: Float64Array = encloseSeparationCore(vertices, centre, packed);
+  const capsule: Float64Array = encloseSeparationCore(vertices, centre, packed, around);
   const wide: number = disc === null ? 0 : disc.radius;
   return {
     count,

@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IHullSegmentSimplex } from "../convex-hull/physical-hull/hullSegment/IHullSegmentSimplex";
 import type { IHullSegmentVertex } from "../convex-hull/physical-hull/hullSegment/IHullSegmentVertex";
 import { combineHullSegmentSimplex } from "../convex-hull/physical-hull/hullSegment/combineHullSegmentSimplex";
@@ -9,6 +10,7 @@ import { closestPackedSegments } from "../segment-geometry/closestPackedSegments
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
 import { separateByFacets } from "./separateByFacets";
+import { separationScale } from "./separationScale";
 
 /**
  * How far rounding can move the closest points of two nearly parallel axes
@@ -119,37 +121,56 @@ export function searchCores(
   m[10] = ty;
   m[11] = tz;
 
+  // A singleton Minkowski difference has only one support. Its length
+  // and direction answer both questions without a simplex or a square.
+  const { found, ways } = work;
+  if (a.count === 1 && b.count === 1) {
+    const x: number = b.vertices[0]!, y: number = b.vertices[1]!, z: number = b.vertices[2]!;
+    const dx: number = difference(a.vertices[0]!, r00 * x + r01 * y + r02 * z, tx);
+    const dy: number = difference(a.vertices[1]!, r10 * x + r11 * y + r12 * z, ty);
+    const dz: number = difference(a.vertices[2]!, r20 * x + r21 * y + r22 * z, tz);
+    const distance: number = hypotBinary64(dx, dy, dz);
+    if (distance - a.radius - b.radius >= within) return -1;
+    if (quick) return 0;
+    // Use the same transverse direction as the facet search at coincidence.
+    found[0] = distance === 0 ? -1 : -dx / distance;
+    found[1] = distance === 0 ? 0 : -dy / distance;
+    found[2] = distance === 0 ? 0 : -dz / distance;
+    found[3] = distance;
+    found[4] = a.vertices[0]!;
+    found[5] = a.vertices[1]!;
+    found[6] = a.vertices[2]!;
+    ways.length = 0;
+    ways.push(distance, found[0], found[1], found[2]);
+    return 0;
+  }
+
   // The capsules around both cores bound the distance and start the search.
   const { axis, shares } = work;
+  const scale: number = separationScale(Math.max(a.reach, b.reach, Math.abs(tx), Math.abs(ty), Math.abs(tz)));
+  // Centre both axes at the same endpoint before scaling. The temporary
+  // polygon is free until the shared feature is constructed.
+  const first: Float64Array = work.polygons[0];
   for (let k: number = 0; k < 6; k += 3) {
     const x: number = b.axis[k]!, y: number = b.axis[k +
       1]!, z: number = b.axis[k +
       2]!;
-    axis[k] = r00 * x + r01 * y + r02 * z + tx;
-    axis[k + 1] = r10 * x + r11 * y + r12 * z + ty;
-    axis[k + 2] = r20 * x + r21 * y + r22 * z + tz;
+    first[k] = (a.axis[k]! - a.axis[0]!) * scale;
+    first[k + 1] = (a.axis[k + 1]! - a.axis[1]!) * scale;
+    first[k + 2] = (a.axis[k + 2]! - a.axis[2]!) * scale;
+    axis[k] = -difference(a.axis[0]!, r00 * x + r01 * y + r02 * z, tx) * scale;
+    axis[k + 1] = -difference(a.axis[1]!, r10 * x + r11 * y + r12 * z, ty) * scale;
+    axis[k + 2] = -difference(a.axis[2]!, r20 * x + r21 * y + r22 * z, tz) * scale;
   }
   const between: number = Math.sqrt(
-    closestPackedSegments(a.axis, 0, 3, axis, 0, 3, shares),
-  );
+    closestPackedSegments(first, 0, 3, axis, 0, 3, shares),
+  ) / scale;
   const span: number = between + 2 * (a.reach + b.reach);
   if (between - a.girth - b.girth - PARALLEL_SLIP * span >= within) return -1;
   const s: number = shares[0]!, t: number = shares[1]!;
-  let vx: number = a.axis[0]! + s * (a.axis[3]! -
-    a.axis[0]!) -
-    axis[0]! -
-    t * (axis[3]! -
-    axis[0]!);
-  let vy: number = a.axis[1]! + s * (a.axis[4]! -
-    a.axis[1]!) -
-    axis[1]! -
-    t * (axis[4]! -
-    axis[1]!);
-  let vz: number = a.axis[2]! + s * (a.axis[5]! -
-    a.axis[2]!) -
-    axis[2]! -
-    t * (axis[5]! -
-    axis[2]!);
+  let vx: number = s * first[3]! - axis[0]! - t * (axis[3]! - axis[0]!);
+  let vy: number = s * first[4]! - axis[1]! - t * (axis[4]! - axis[1]!);
+  let vz: number = s * first[5]! - axis[2]! - t * (axis[5]! - axis[2]!);
   const radii: number = a.radius + b.radius;
   const touching: number = Math.max(a.tolerance, b.tolerance);
 
@@ -164,8 +185,8 @@ export function searchCores(
   for (;;) {
     const square: number = vx * vx + vy * vy + vz * vz;
     length = Math.sqrt(square);
-    if (quick && length - radii < within) return 0;
-    if (length <= touching) break;
+    if (quick && length / scale - radii < within) return 0;
+    if (length / scale <= touching) break;
     let free: number = 0;
     while (used & (1 << free)) ++free;
     const next: IHullSegmentVertex = supports[free]!;
@@ -174,8 +195,8 @@ export function searchCores(
       vy * next.w.y +
       vz * next.w.z) /
       length;
-    if (least - radii >= within) return -1;
-    let repeated: boolean = length - least <= 4 * Number.EPSILON * span;
+    if (least / scale - radii >= within) return -1;
+    let repeated: boolean = length - least <= 4 * Number.EPSILON * (span * scale);
     for (let i: number = 0; i < simplex.size; ++i)
       if (
         simplex.vertices[i]!.vertex === next.vertex &&
@@ -214,10 +235,10 @@ export function searchCores(
       used |= 1 << simplex.vertices[i]!.slot;
   }
 
-  if (quick && length - radii < within) return 0;
-  const { found, ways } = work;
+  const metres: number = length / scale;
+  if (quick && metres - radii < within) return 0;
   let slack: number = touching;
-  if (length <= touching) separateByFacets(a, b, work, margin + touching);
+  if (metres <= touching) separateByFacets(a, b, work, margin + touching);
   else {
     found[0] =
       -vx / length;
@@ -226,7 +247,7 @@ export function searchCores(
     found[2] =
       -vz / length;
     found[3] =
-      length;
+      metres;
     found[4] = 0;
     found[5] = 0;
     found[6] = 0;
@@ -239,9 +260,9 @@ export function searchCores(
         k]!;
     }
     ways.length = 0;
-    ways.push(length, found[0], found[1], found[2]);
+    ways.push(metres, found[0], found[1], found[2]);
     // A short gap leaves its direction to rounding.
-    slack += 8 * Number.EPSILON * span * span / length;
+    slack += 8 * Number.EPSILON * span * (span * scale) / length;
   }
   return found[3]! - radii >= within ? -1 : slack;
 
@@ -283,8 +304,16 @@ export function searchCores(
       2]!;
     out.vertex = i;
     out.end = j;
-    out.w.x = va[3 * i]! - (r00 * x2 + r01 * y2 + r02 * z2 + tx);
-    out.w.y = va[3 * i + 1]! - (r10 * x2 + r11 * y2 + r12 * z2 + ty);
-    out.w.z = va[3 * i + 2]! - (r20 * x2 + r21 * y2 + r22 * z2 + tz);
+    out.w.x = difference(va[3 * i]!, r00 * x2 + r01 * y2 + r02 * z2, tx) * scale;
+    out.w.y = difference(va[3 * i + 1]!, r10 * x2 + r11 * y2 + r12 * z2, ty) * scale;
+    out.w.z = difference(va[3 * i + 2]!, r20 * x2 + r21 * y2 + r22 * z2, tz) * scale;
   }
+}
+
+/** Subtract the translated coordinate with the low part of its FastTwoSum. */
+function difference(a: number, b: number, shift: number): number {
+  const sum: number = b + shift;
+  if (a === 0 || b === 0 || shift === 0) return a - sum;
+  const low: number = Math.abs(b) >= Math.abs(shift) ? (b - sum) + shift : (shift - sum) + b;
+  return (a - sum) - low;
 }
