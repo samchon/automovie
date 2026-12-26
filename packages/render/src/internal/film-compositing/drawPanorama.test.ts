@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import { FittedSunShadow } from "../environment-lighting/FittedSunShadow";
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
+import { PANORAMA_FRAMES } from "./PANORAMA_FRAMES";
 import { drawPanorama } from "./drawPanorama";
 
 test("retires the panorama face and clear state even if returning to the canvas fails", () => {
@@ -61,6 +62,15 @@ test("draws six views and copies each over the picture that was the target", ():
     assert.deepEqual([width, height], [200, 200]);
     seen.add(view);
   });
+  // The next picture is drawn into the same view, and copied by the same program.
+  const kept = PANORAMA_FRAMES.get(renderer)!;
+  const { target: face } = kept.face!;
+  let next: THREE.WebGLRenderTarget | null = null;
+  drawPanorama(renderer, scene, new PanoramaCamera(), true, (): void => { next = target; });
+  assert.equal(next, face);
+  assert.equal(PANORAMA_FRAMES.get(renderer), kept);
+  copies.splice(6);
+
   assert.equal(seen.size, 6);
   assert.deepEqual(maps, [[true, true], ...new Array(5).fill([false, true])]);
   assert.equal(lamp.shadow.autoUpdate, true);

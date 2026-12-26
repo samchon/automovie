@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import { disposeCartoonStage } from "../cartoon-drawing/disposeCartoonStage";
+import { disposePanoramaFrame } from "../film-compositing/disposePanoramaFrame";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { disposeRepeatPool } from "../repeat-batching/disposeRepeatPool";
 
@@ -16,6 +17,7 @@ export function releaseSceneRenderer(renderer: THREE.WebGLRenderer): void {
   return restoreRenderModeState([
     (): void => disposeCartoonStage(renderer),
     (): void => disposeRepeatPool(renderer),
+    (): void => disposePanoramaFrame(renderer),
     // Another renderer may acquire the same context. In particular a final
     // multiplicative outline leaves blending enabled on the canvas.
     (): void => renderer.resetState?.(),

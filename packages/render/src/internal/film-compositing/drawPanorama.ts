@@ -6,7 +6,10 @@ import type { IFullFrame } from "../raster-processing/IFullFrame";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
 import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
+import type { IPanoramaFrame } from "./IPanoramaFrame";
+import { PANORAMA_FRAMES } from "./PANORAMA_FRAMES";
 import { createBeautyDisplayTarget } from "./createBeautyDisplayTarget";
+import { disposePanoramaFrame } from "./disposePanoramaFrame";
 
 /**
  * Draw the whole sphere around a camera over the renderer's current viewport.
@@ -16,7 +19,8 @@ import { createBeautyDisplayTarget } from "./createBeautyDisplayTarget";
  * there, and its part of the sphere is copied. What a pass takes from the whole
  * picture, such as a glare or an exposure, therefore ends at the edge of a view, and a
  * depth or a normal is that of its view. The views show one instant, so the first draws
- * the shadow maps for all.
+ * the shadow maps for all. The renderer keeps the view's target and the copying program
+ * for its next panorama, until `disposePanoramaFrame`.
  *
  * @param scene What the views show.
  * @param smooth Whether the values of neighbours may be mixed; false for a mask.
@@ -38,31 +42,22 @@ export function drawPanorama(
   // A view has w / 2 pixels to a radian at its middle, the panorama w / 2 pi.
   const width: number = Math.ceil(viewport.z / Math.PI);
   const height: number = Math.ceil((2 * viewport.w) / Math.PI);
-  const target: THREE.WebGLRenderTarget = createTarget(prior, width, height);
-  target.texture.minFilter = smooth ? THREE.LinearFilter : THREE.NearestFilter;
-  target.texture.magFilter = smooth ? THREE.LinearFilter : THREE.NearestFilter;
-  if (!smooth) target.samples = 0;
-  const full: IFullFrame<THREE.RawShaderMaterial> = createFullFrame(
-    "uv",
-    new THREE.RawShaderMaterial({
-      glslVersion: THREE.GLSL3,
-      vertexShader: FILM_RESPONSE_SHADERS.vertex,
-      fragmentShader: FRAGMENT,
-      uniforms: {
-        tView: { value: target.texture },
-        uTurn: { value: new THREE.Matrix4() },
-      },
-      depthTest: false,
-      depthWrite: false,
-      blending: THREE.NoBlending,
-    }),
-  );
+  let kept: IPanoramaFrame | undefined = PANORAMA_FRAMES.get(renderer);
+  if (kept === undefined) {
+    kept = { full: createCopy(), face: null };
+    PANORAMA_FRAMES.set(renderer, kept);
+  }
+  const { full }: IPanoramaFrame = kept;
+  if (kept.face?.prior !== prior || kept.face.smooth !== smooth) {
+    kept.face?.target.dispose();
+    kept.face = { target: createTarget(prior, smooth, width, height), prior, smooth };
+  }
+  const { target }: IPanoramaFrame.IFace = kept.face;
+  target.setSize(width, height);
+  full.quad.material.uniforms.tView!.value = target.texture;
   const release: (() => void)[] = [
     () => renderer.setRenderTarget(prior),
     () => { renderer.autoClear = autoClear; },
-    () => target.dispose(),
-    () => full.quad.geometry.dispose(),
-    () => full.quad.material.dispose(),
   ];
   try {
     for (const [index, { camera: view, turn }] of camera.views().entries()) {
@@ -76,21 +71,46 @@ export function drawPanorama(
       renderer.render(full.frame, full.camera);
     }
   } catch (error) {
+    // A renderer that failed may never draw again, so nothing is kept for it.
+    release.push(() => disposePanoramaFrame(renderer));
     restoreRenderModeState(release, { error });
   }
   restoreRenderModeState(release);
 }
 
+/** The quad that copies a view onto its part of the sphere. */
+function createCopy(): IFullFrame<THREE.RawShaderMaterial> {
+  return createFullFrame(
+    "uv",
+    new THREE.RawShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: FILM_RESPONSE_SHADERS.vertex,
+      fragmentShader: FRAGMENT,
+      uniforms: {
+        tView: { value: null },
+        uTurn: { value: new THREE.Matrix4() },
+      },
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.NoBlending,
+    }),
+  );
+}
+
 /** A target that takes a picture as the current one does. */
 function createTarget(
   prior: THREE.WebGLRenderTarget | null,
+  smooth: boolean,
   width: number,
   height: number,
 ): THREE.WebGLRenderTarget {
-  if (prior === null || "isXRRenderTarget" in prior)
-    return createBeautyDisplayTarget(width, height);
-  const target: THREE.WebGLRenderTarget = prior.clone();
-  target.setSize(width, height);
+  const target: THREE.WebGLRenderTarget =
+    prior === null || "isXRRenderTarget" in prior
+      ? createBeautyDisplayTarget(width, height)
+      : prior.clone();
+  target.texture.minFilter = smooth ? THREE.LinearFilter : THREE.NearestFilter;
+  target.texture.magFilter = smooth ? THREE.LinearFilter : THREE.NearestFilter;
+  if (!smooth) target.samples = 0;
   return target;
 }
 
