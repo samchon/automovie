@@ -138,8 +138,8 @@ function readField(
 ): IReading {
   const alike = (read: unknown): IReading => ({ stated: read, mended: read });
   switch (rule.type) {
-    case "group":
-      return readGroup(
+    case "group": {
+      const group = readGroup(
         value,
         rule.fields,
         field,
@@ -148,6 +148,9 @@ function readField(
         rule.check,
         average,
       );
+      return rule.omitEmpty && group.mended && Object.keys(group.mended).length === 0
+        ? UNREAD : group;
+    }
     case "range":
     case "measure": {
       if (external && typeof value !== "number") {

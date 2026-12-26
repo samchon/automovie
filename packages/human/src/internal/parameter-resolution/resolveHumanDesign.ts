@@ -24,7 +24,9 @@ export function resolveHumanDesign(
   fixed: boolean = false,
 ): Pick<AutoMovieHumanParameters.IResolution, "parameters" | "proportions"> {
   const { design, ...rest } = source;
-  const neutral: IAutoMovieHumanParameters = Object.freeze(rest);
+  const neutral: IAutoMovieHumanParameters = Object.freeze(design?.parts
+    ? { ...rest, design: Object.freeze({ parts: design.parts }) }
+    : rest);
   if (!design?.base?.length && !design?.targets?.length) return { parameters: neutral };
   const definition = humanBodyAnatomyPrepare(neutral);
   const original = humanDesignDimensions(definition);

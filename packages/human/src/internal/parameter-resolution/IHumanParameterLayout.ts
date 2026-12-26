@@ -9,7 +9,8 @@ import type { IHumanParameterVariant } from "./IHumanParameterVariant";
 /**
  * Require every author field, optional flag and category in the grammar.
  *
- * The only unconstrained string in the author type is the garment colour.
+ * Each factory selection has its own protocol for the revision and arguments.
+ * Other unconstrained strings in the grammar are garment colours.
  */
 export type IHumanParameterLayout<T> = {
   readonly [K in keyof T]-?: (undefined extends T[K]
@@ -21,7 +22,7 @@ export type IHumanParameterLayout<T> = {
         ? IHumanParameterColor
         : NonNullable<T[K]> extends string
           ? IHumanParameterChoice<NonNullable<T[K]>>
-          : NonNullable<T[K]> extends readonly unknown[]
+          : NonNullable<T[K]> extends readonly unknown[] | { readonly factory: string; readonly revision: string }
             ? IHumanParameterRecord
             : string extends keyof NonNullable<T[K]>
             ? IHumanParameterRecord

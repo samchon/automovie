@@ -18,6 +18,7 @@ import { humanDentitionParameterConstraints } from "./humanDentitionParameterCon
 import { humanHeadParameterConstraints } from "./humanHeadParameterConstraints";
 import { humanParameterPair } from "./humanParameterPair";
 import { readHumanDesignTargets } from "./readHumanDesignTargets";
+import { readHumanEarSelection } from "./readHumanEarSelection";
 import { readHumanJointRanges } from "./readHumanJointRanges";
 
 /**
@@ -345,10 +346,20 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
     },
   },
   design: {
-    type: "group", optional: true, fields: {
+    type: "group", optional: true, omitEmpty: true, fields: {
       base: { type: "record", optional: true, read: readHumanDesignTargets },
       targets: { type: "record", optional: true, read: readHumanDesignTargets },
       pins: { type: "record", optional: true, read: readHumanDesignTargets },
+      parts: {
+        type: "group", optional: true, omitEmpty: true, fields: {
+          ears: {
+            type: "group", optional: true, omitEmpty: true, fields: {
+              left: { type: "record", optional: true, read: readHumanEarSelection },
+              right: { type: "record", optional: true, read: readHumanEarSelection },
+            },
+          },
+        },
+      },
     },
   },
 };

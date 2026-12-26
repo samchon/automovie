@@ -1,4 +1,5 @@
 import type { AutoMovieBodySide } from "../../skeleton";
+import type { IAutoMovieHumanParts } from "./IAutoMovieHumanParts";
 
 /**
  * Shape intent on a neutral person. The standing frame has left, up and
@@ -17,6 +18,8 @@ export interface IAutoMovieHumanDesign {
   readonly targets?: readonly IAutoMovieHumanDesign.ITarget[];
   /** Lengths to keep when another part changes size. */
   readonly pins?: readonly IAutoMovieHumanDesign.ISite[];
+  /** Revisioned part profiles applied to the achieved dimensions. */
+  readonly parts?: IAutoMovieHumanParts;
 }
 
 export namespace IAutoMovieHumanDesign {

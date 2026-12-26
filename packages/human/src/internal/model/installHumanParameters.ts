@@ -121,8 +121,13 @@ export function installHumanParameters(
     generate(context, parameters) {
       // The calibration is found again by all that it reads, so it runs anew for
       // exactly the measures that move a joint or a section.
+      // A profile selection affects the skin only. Give placement the
+      // same inputs as the neutral shape when every dimension agrees.
       const placed: ReturnType<typeof placeHumanRig> = place(context, {
-        input: parameters,
+        input: parameters.design
+          ? { body: parameters.body, head: parameters.head,
+              ...(parameters.extremities && { extremities: parameters.extremities }) }
+          : parameters,
       });
       return placed.success
         ? generate(context, { input: placed.value }) : placed;
