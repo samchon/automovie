@@ -15,8 +15,8 @@ import { pressHumanLimb } from "./pressHumanLimb";
  * Prepare the flesh of the limbs that a hinge folds together, for any of its angles.
  *
  * Both limbs are laid flat on the plane that halves the angle (`pressHumanLimb`). A point keeps the
- * clearance from that plane, or its place before it where it stands closer on the unbent hinge.
- * So the rest pose moves nothing and the shift grows from zero.
+ * clearance from that plane, or its place before it where it stands closer in the rest pose.
+ * So the rest pose moves nothing, however the hinge is bent in it, and the shift grows from zero.
  */
 export function createHumanContactBakeEvaluator(
   { positions, normals, indices, skin, carriers, vertexRegions, clearance, rig, jobs }: IHumanContactBakeContext,
@@ -53,21 +53,21 @@ export function createHumanContactBakeEvaluator(
       for (let v: number = 0; v < vertexRegions.length; ++v) if (vertexRegions[v] === region) own.push(v);
       return own;
     });
-    const bones: readonly IAutoMovieResolvedBone[] = bonesAt(bone, 0);
-    const open: IHinge["open"] = [find(bones, bone), find(bones, carriers[other]!)];
+    const open: IHinge["open"] = [find(rest, bone), find(rest, carriers[other]!)];
     const from: AutoMovieVector3Tuple = [open[0].worldPosition.x, open[0].worldPosition.y, open[0].worldPosition.z];
     // The bone runs to the farthest joint on it.
-    const end: IHinge["end"] = bones.filter((one) => parents.get(one.bone) === bone)
+    const end: IHinge["end"] = rest.filter((one) => parents.get(one.bone) === bone)
       .map(({ worldPosition }) => ({ worldPosition, way: V.distance([worldPosition.x, worldPosition.y, worldPosition.z], from) }))
       .filter(({ way }) => way > 0).sort((a, b) => b.way - a.way)[0]?.worldPosition;
-    return { open, end, limbs: members.map((own) => ({ vertices: Int32Array.from(own), points: skinned(bones, Int32Array.from(own)) })) };
+    return { open, end, limbs: members.map((own) => ({ vertices: Int32Array.from(own), points: skinned(rest, Int32Array.from(own)) })) };
   }
 
   return (jobIndex: number, angle: number): IHumanContactSampleResult => {
-    const { bone }: IHumanContactBakeJob = jobs[jobIndex]!;
+    const { bone, rest: still }: IHumanContactBakeJob = jobs[jobIndex]!;
     const { open, end, limbs }: IHinge = hingeOf(jobIndex);
     const bones: readonly IAutoMovieResolvedBone[] = bonesAt(bone, angle);
-    const folded: ReturnType<typeof foldHumanLimbs> = foldHumanLimbs(open, find(bones, bone), end);
+    // At rest the hinge has not turned, and what rounding leaves of its turn has no axis.
+    const folded: ReturnType<typeof foldHumanLimbs> = angle === still ? null : foldHumanLimbs(open, find(bones, bone), end);
     if (!folded) return { vertices: new Int32Array(0), shifts: new Float64Array(0) };
     const moves: { readonly vertex: number; readonly shift: AutoMovieVector3Tuple }[] = [];
     limbs.forEach(({ vertices, points }, k) => {
@@ -99,7 +99,7 @@ function unpose(matrices: Float64Array, base: number, shift: AutoMovieVector3Tup
   return size === 0 ? [0, 0, 0] : [V.dot(shift, bc) / size, V.dot(shift, ca) / size, V.dot(shift, ab) / size];
 }
 
-/** A hinge that is not bent, with the points of both limbs. */
+/** A hinge in the rest pose, with the points of both limbs. */
 interface IHinge {
   readonly open: readonly [turned: IAutoMovieResolvedBone, other: IAutoMovieResolvedBone];
   readonly end: IAutoMovieResolvedBone["worldPosition"] | undefined;

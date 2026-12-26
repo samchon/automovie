@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { skinShapeSteps } from "../skin-rig/archive/skinShapeSteps";
+import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { listLinkParents } from "../skin-rig/listLinkParents";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
@@ -154,9 +155,10 @@ export function prepareHumanImplicitContact(input: {
       memberCursors[r] = at + 1;
     }
   }
+  const { poser, rest }: IHumanSkinPoser = prepareHumanSkinPoser(rig);
   const restByBone: Map<string, IAutoMovieResolvedBone> =
     new Map(
-      prepareHumanSkinPoser(rig).rest.map(
+      rest.map(
         (
           b: IAutoMovieResolvedBone,
         ): [string, IAutoMovieResolvedBone] => [
@@ -231,11 +233,10 @@ export function prepareHumanImplicitContact(input: {
   const jobs: IHumanContactBakeJob[] = [];
   for (const { bone, pair } of declared.baked) {
     const { least, most }: IBend = bends.get(bone)!;
-    jobs.push({
-      bone,
-      pair: indexPair(pair),
-      range: [-least > FOLD ? least : 0, most > FOLD ? most : 0],
-    });
+    const still: number = poser.valueOf({ of: bone, axis: "flexion" })!(poser.rest)!;
+    // Each side starts at the rest pose, which therefore is a knot of both.
+    for (const [bend, range] of [[-least, [least, still]], [most, [still, most]]] as const)
+      if (bend > FOLD && range[0] < range[1]) jobs.push({ bone, pair: indexPair(pair), rest: still, range });
   }
 
   const bakeContext: IHumanContactBakeContext = {
@@ -303,7 +304,7 @@ export function prepareHumanImplicitContact(input: {
           : []),
       ];
       targets.push({
-        name: `contact.${job.bone}.${k}`,
+        name: `contact.${job.bone}.${job.range[1] === job.rest ? "back" : ""}${k}`,
         indices,
         positions,
         normals: null,

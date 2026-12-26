@@ -6,10 +6,10 @@ import type { IHumanFoldedLimb } from "./IHumanFoldedLimb";
 /**
  * State the two limbs of a hinge in a pose that bends it alone.
  *
- * @param open The bones of the hinge that is not bent: of the limb that turns and of the one it hangs on.
+ * @param open The bones of the hinge in the rest pose: of the limb that turns and of the one it hangs on.
  * @param bent The turned limb's bone in the pose. The other one stays where it was.
- * @param end Place in the unbent rig to which the turned limb's bone runs. Without it the limb goes on in the line of the other one.
- * @returns The turned limb and the other one, or null where the hinge is not bent.
+ * @param end Place in the rest pose to which the turned limb's bone runs. Without it the limb goes on in the line of the other one.
+ * @returns The turned limb and the other one, or null where the hinge has not turned.
  */
 export function foldHumanLimbs(
   open: readonly [turned: IAutoMovieResolvedBone, other: IAutoMovieResolvedBone], bent: IAutoMovieResolvedBone, end?: IAutoMovieVector3,

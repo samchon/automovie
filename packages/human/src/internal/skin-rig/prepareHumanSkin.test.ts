@@ -488,11 +488,21 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
 
     // Restore snapshot brings A back to neutral.
     assert.equal(a.restore(snapA0).success, true);
-    const restoredA = a.positions();
-    for (let i: number = 0; i < restoredA.length; ++i) {
-      const off: number = restoredA[i]! - prepared.bodyMesh.positions[i]!;
-      assert.ok(Math.abs(off) < 1e-12, `axis ${i % 3} of ${JSON.stringify(prepared.coordinate(Math.floor(i / 3)))}: ${off}`);
-    }
+    a.resolvedBones().forEach(({ bone, worldPosition, worldRotation }, i): void => {
+      const still = prepared.restBones[i]!;
+      const off: number = Math.max(
+        AutoMovieGeometryVector3.distance(worldPosition, still.worldPosition),
+        1 - Math.abs(worldRotation.x * still.worldRotation.x + worldRotation.y * still.worldRotation.y +
+          worldRotation.z * still.worldRotation.z + worldRotation.w * still.worldRotation.w),
+      );
+      assert.ok(off < 1e-12, `${bone}: ${off}`);
+    });
+    const { targets = [] } = prepared.bodyMesh;
+    assert.deepEqual(a.morphWeights().flatMap((weight, i) => weight === 0 ? [] : [[targets[i]!.name, weight]]), []);
+    const offs: number[] = Array.from(a.positions(), (at, i) => Math.abs(at - prepared.bodyMesh.positions[i]!));
+    const most: number = offs.reduce((best, off, i) => off > offs[best]! ? i : best, 0);
+    const fresh: number = Math.abs(prepared.instantiate().positions()[most]! - prepared.bodyMesh.positions[most]!);
+    assert.ok(offs[most]! < 1e-12, `${offs.filter((off) => off >= 1e-12).length} numbers, the most on axis ${most % 3} of vertex ${Math.floor(most / 3)}, ${JSON.stringify(prepared.coordinate(Math.floor(most / 3)))}: ${offs[most]!}, ${fresh} on a new instance`);
 
     // Disposal blocks subsequent reads and updates on A without affecting B.
     a.dispose();
