@@ -134,16 +134,19 @@ export function registerPasses(
   // repeated `solvePose` inputs reuse its cached nested digest and owners in O(1)
   // instead of re-encoding and re-cloning every BVH tree and solid core per pose.
   const prepareClearanceBodies = records.record<
-    readonly IAutoMovieResolvedRig[],
+    {
+      readonly rigs: readonly IAutoMovieResolvedRig[];
+      readonly parts: readonly ClearancePart[];
+    },
     AutoMoviePhysicsClearancePreparing.IPrepared,
     AutoMovieStagingFindingKind,
     AutoMoviePhysicsClearancePreparing.IPrepared
   >({
     name: "stagingCompilation.clearanceBodies",
-    key: (rigs) => rigs.map((rig) => rig.digest || rig),
-    compute: (context, rigs) => ({
+    key: ({ rigs }) => rigs.map((rig) => rig.digest || rig),
+    compute: (_context, { parts }) => ({
       success: true,
-      value: assembleClearanceBodies(rigs, (rig) => prepareRigClearance(context, rig)),
+      value: assembleClearanceBodies(parts),
     }),
   });
 
@@ -158,12 +161,11 @@ export function registerPasses(
   >({
     name: "stagingCompilation.clearanceAssembly",
     key: (rigs) => rigs.map((rig) => rig.digest || rig),
-    compute: (context, rigs) =>
-      assembleClearance(
-        rigs,
-        (rig) => prepareRigClearance(context, rig),
-        prepareClearanceBodies(context, rigs).value,
-      ),
+    compute: (context, rigs) => {
+      const parts = rigs.map((rig) => prepareRigClearance(context, rig));
+      const bodies = prepareClearanceBodies(context, { rigs, parts });
+      return assembleClearance(parts, bodies.value);
+    },
   });
 
   const readStaging = keep("reading", AutoMovieKinematicsStagingReading.read);
@@ -289,19 +291,18 @@ function emptyClearance(): IAutoMovieStagingResult<
   };
 }
 
+/** One prepared rig and its findings in local link order. */
+type ClearancePart = IAutoMovieStagingResult<
+  AutoMovieKinematicsClearanceMeasuring.IPrepared,
+  AutoMovieKinematicsClearanceMeasuring.IPrepared
+>;
+
 /** Concatenate per-rig clearance `bodies` payloads in O(total links). */
 function assembleClearanceBodies(
-  rigs: readonly IAutoMovieResolvedRig[],
-  prepareOne: (
-    rig: IAutoMovieResolvedRig,
-  ) => IAutoMovieStagingResult<
-    AutoMovieKinematicsClearanceMeasuring.IPrepared,
-    AutoMovieKinematicsClearanceMeasuring.IPrepared
-  >,
+  parts: readonly ClearancePart[],
 ): AutoMoviePhysicsClearancePreparing.IPrepared {
-  if (rigs.length === 0) return emptyClearance().value.bodies;
-  if (rigs.length === 1) return prepareOne(rigs[0]!).value.bodies;
-  const parts = rigs.map(prepareOne);
+  if (parts.length === 0) return emptyClearance().value.bodies;
+  if (parts.length === 1) return parts[0]!.value.bodies;
   let totalLinks: number = 0;
   for (const part of parts) totalLinks += part.value.bodies.links.length;
   const links: AutoMoviePhysicsClearancePreparing.ILink[] = [];
@@ -328,21 +329,12 @@ function assembleClearanceBodies(
 
 /** Concatenate per-rig cached clearance offsets, rules and shifted findings over kept `bodies`. */
 function assembleClearance(
-  rigs: readonly IAutoMovieResolvedRig[],
-  prepareOne: (
-    rig: IAutoMovieResolvedRig,
-  ) => IAutoMovieStagingResult<
-    AutoMovieKinematicsClearanceMeasuring.IPrepared,
-    AutoMovieKinematicsClearanceMeasuring.IPrepared
-  >,
+  parts: readonly ClearancePart[],
   bodies: AutoMoviePhysicsClearancePreparing.IPrepared,
-): IAutoMovieStagingResult<
-  AutoMovieKinematicsClearanceMeasuring.IPrepared,
-  AutoMovieKinematicsClearanceMeasuring.IPrepared
-> {
-  if (rigs.length === 0) return emptyClearance();
-  if (rigs.length === 1) {
-    const part = prepareOne(rigs[0]!);
+): ClearancePart {
+  if (parts.length === 0) return emptyClearance();
+  if (parts.length === 1) {
+    const part = parts[0]!;
     return {
       ...part,
       value: {
@@ -351,7 +343,6 @@ function assembleClearance(
       },
     };
   }
-  const parts = rigs.map(prepareOne);
   const first: Int32Array = new Int32Array(parts.length);
   const rules: AutoMovieKinematicsClearanceMeasuring.IPrepared["rules"][number][] = [];
   const errors: AutoMovieKinematicsStepPlaying.IFinding[] = [];

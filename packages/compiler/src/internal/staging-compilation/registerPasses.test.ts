@@ -14,6 +14,7 @@ import {
   AutoMovieKinematicsRigAdmission,
   AutoMovieKinematicsStagingOpening,
   AutoMovieKinematicsSurfacePreparing,
+  AutoMovieKinematicsTimeSetting,
 } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -22,6 +23,7 @@ import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerReco
 import { createDatabase } from "../records/createDatabase";
 import { createSharedStore } from "../records/createSharedStore";
 import { read } from "../test/read";
+import { createHandshake } from "../test/trial/createHandshake";
 import { registerPasses } from "./registerPasses";
 
 const still = { x: 0, y: 0, z: 0, w: 1 };
@@ -372,6 +374,222 @@ describe("registerPasses memoization and unrecorded-pass guarantees", (): void =
           false,
         );
       }
+    } finally {
+      db.close();
+    }
+  });
+
+  test("a coordinate selection alone does not lock a root shared by contact rows", (): void => {
+    const results: string[] = [];
+    for (const [other, simultaneous] of [[1.75, false], [1.2, false], [1.75, true]] as const) {
+      const source = createHandshake([1.75, other], 0.9, simultaneous);
+      const calls: string[] = [];
+      const db = createDatabase({
+        observe({ name, type }) {
+          if (name === "stagingCompilation.rigClearance" && (type === "execute" || type === "reuse"))
+            calls.push(type);
+        },
+      });
+      try {
+        const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+        read(db, (context) => {
+          const passes = register(context);
+          const declaration = AutoMovieKinematicsStagingOpening.read({
+            passes, staging: source, rig: () => assert.fail("The rigs are inline."),
+          });
+          assert.ok(declaration.success);
+          const timed = AutoMovieKinematicsTimeSetting.set({
+            passes, ...declaration.value, ways: [], state: { durations: [], limits: new Map(), wanted: [] },
+          });
+          assert.ok(timed.success);
+          const { staging, reads, schedule: { seconds } } = timed.value;
+          const rigs = staging.bodies.map(({ rig }) => rig);
+          const prepared = passes.prepareClearance(source.id, { rigs });
+          assert.deepEqual(prepared, AutoMovieKinematicsClearanceMeasuring.prepare({ rigs }));
+          const n = calls.length;
+          assert.deepEqual(passes.prepareClearance(source.id, { rigs }), prepared);
+          assert.equal(calls.length, n);
+          const goals = staging.statements.flatMap(({ statement }, index) =>
+            statement.type === "goal" && statement.aim.type === "measure" && statement.aim.measure.type === "clearance"
+              ? [index] : []);
+          const first = Math.max(...goals.map((i) => seconds[staging.statements[i]!.from]!));
+          const last = Math.min(...goals.map((i) => seconds[staging.statements[i]!.to]!));
+          const second = (first + last) / 2;
+          const active = staging.statements.flatMap(({ from, to, statement }, index) =>
+            (statement.type === "relation" || statement.type === "goal" || statement.type === "coupling" || statement.type === "path")
+              && seconds[from]! <= second && second <= seconds[to]! ? [index] : []);
+          const joints = staging.bodies.map(({ rig }, body) => ({
+            body, root: false, coordinates: Int32Array.from(rig.coordinates.keys()),
+          }));
+          const order = (indices: readonly number[], locked: boolean) => {
+            const answer = passes.orderSolve({
+              staging, reads, active: Int32Array.from(indices), rows: new Int32Array(), open: locked ? joints : null,
+            });
+            assert.ok(answer.success);
+            return answer.value;
+          };
+          const full = order(active, false);
+          assert.deepEqual(order([...active].reverse(), false), full);
+          const shape = (ordered: typeof full) => ordered.parts.map(({ statements }) =>
+            statements.filter((one) => goals.includes(one)).length).filter((count) => count > 0);
+          const both = shape(order(goals, true));
+          const single = [1, 2].map((body) => {
+            const coordinates = goals.filter((one) => reads.statements[one]!.may.some((part) =>
+              part.body === body && part.coordinates.length > 0));
+            const roots = goals.filter((one) => reads.statements[one]!.may.some((part) =>
+              part.body === body && part.root));
+            const locked = order(coordinates, true);
+            return {
+              coordinates: coordinates.length, roots: roots.length,
+              free: shape(order(coordinates, false)), locked: shape(locked),
+              after: locked.parts.map((part) => part.after.length),
+            };
+          });
+          const expected = single.every(({ coordinates, roots, free, locked, after }) =>
+            coordinates === 15 && roots === 30 && free.length === 1 && free[0] === 15 &&
+            locked.length === 5 && locked.every((rows) => rows === 3) && after.every((count) => count === 0));
+          if (!expected || first >= last || goals.length !== 30 || !both.includes(30) ||
+            !shape(full).includes(30) || n !== rigs.length)
+            results.push(JSON.stringify({
+              other, simultaneous, first, last, rows: active.length, both, single,
+              full: shape(full), masses: full.masses.map((group) => group.length), calls,
+            }));
+        });
+      } finally {
+        db.close();
+      }
+    }
+    assert.deepEqual(results, []);
+  });
+
+  test("partner preparation distinguishes reciprocal contact goals from independent one-way reads", (): void => {
+    const trials: { equal: boolean; simultaneous: boolean; groups: number[]; predecessors: number[]; masses: number[]; lookups: number }[] = [];
+    for (const [other, simultaneous] of [[1.75, false], [1.2, false], [1.75, true]] as const) {
+      const source = createHandshake([1.75, other], 0.9, simultaneous);
+      let lookups: number = 0;
+      const db = createDatabase({
+        observe(event) {
+          if (event.name === "stagingCompilation.rigClearance" && (event.type === "execute" || event.type === "reuse"))
+            ++lookups;
+        },
+      });
+      try {
+        const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+        read(db, (context) => {
+          const passes = register(context);
+          const opened = AutoMovieKinematicsStagingOpening.read({
+            passes, staging: source, rig: () => assert.fail("The rigs are inline."),
+          });
+          assert.ok(opened.success);
+          const timed = AutoMovieKinematicsTimeSetting.set({
+            passes, ...opened.value, ways: [], state: { durations: [], limits: new Map(), wanted: [] },
+          });
+          assert.ok(timed.success);
+          const { staging, reads, schedule: { seconds } } = timed.value;
+          const rigs = staging.bodies.map(({ rig }) => rig);
+          const direct = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs });
+          const first = passes.prepareClearance(source.id, { rigs });
+          const count = lookups;
+          assert.deepEqual(first, direct);
+          assert.deepEqual(passes.prepareClearance(source.id, { rigs }), first);
+          assert.equal(lookups, count);
+
+          // Inside the shared hold there are no keys or cuts. Each clearance
+          // goal moves one digit and reads all the digits of the opposite hand.
+          const goals = staging.statements.flatMap(({ statement }, number) =>
+            statement.type === "goal" && statement.aim.type === "measure" && statement.aim.measure.type === "clearance"
+              ? [number] : []);
+          assert.equal(goals.length, 30);
+          const start = Math.max(...goals.map((number) => seconds[staging.statements[number]!.from]!));
+          const stop = Math.min(...goals.map((number) => seconds[staging.statements[number]!.to]!));
+          assert.ok(start < stop);
+          const at = (start + stop) / 2;
+          const active = staging.statements.flatMap(({ from, to, statement }, number) =>
+            (statement.type === "goal" || statement.type === "relation" || statement.type === "coupling" || statement.type === "path")
+              && seconds[from]! <= at && at <= seconds[to]! ? [number] : []);
+          const joints = staging.bodies.map(({ rig }, body) => ({
+            body, root: false, coordinates: Int32Array.from(rig.coordinates.keys()),
+          }));
+          const order = (rows: readonly number[], open: typeof joints | null = null) => {
+            const answer = passes.orderSolve({
+              staging, reads, active: Int32Array.from(rows), rows: new Int32Array(), open,
+            });
+            assert.ok(answer.success);
+            return answer.value;
+          };
+          const full = order(active);
+          assert.deepEqual(order([...active].reverse()), full);
+          const sets = full.parts.map(({ statements }) => Array.from(statements).filter((one) => goals.includes(one)));
+          assert.deepEqual(sets.flat().sort((a, b) => a - b), goals);
+          // A coordinate selector leaves the roots shared. Only fixing the
+          // roots and removing one direction makes each digit independent.
+          for (const body of [1, 2]) {
+            const related = goals.filter((one) => reads.statements[one]!.may.some((part) => part.body === body));
+            assert.deepEqual(related, goals);
+            const own = related.filter((one) => reads.statements[one]!.may.some((part) =>
+              part.body === body && part.coordinates.length > 0));
+            assert.equal(own.length, 15);
+            assert.deepEqual(order(own).parts.map(({ statements }) => statements.length), [15]);
+            const separate = order(own, joints);
+            assert.deepEqual(order([...own].reverse(), joints), separate);
+            assert.deepEqual(separate.parts.map(({ statements }) => statements.length), [3, 3, 3, 3, 3]);
+            assert.ok(separate.parts.every(({ after }) => after.length === 0));
+          }
+          trials.push({
+            equal: other === 1.75, simultaneous, groups: sets.map((set) => set.length),
+            predecessors: full.parts.map(({ after }) => after.length),
+            masses: full.masses.map((group) => group.length), lookups: count,
+          });
+        });
+      } finally {
+        db.close();
+      }
+    }
+    assert.ok(trials.every(({ groups, lookups }) =>
+      groups.includes(30) && lookups === 3), JSON.stringify(trials));
+  });
+
+  test("one clearance assembly asks once per rig occurrence across bodies, offsets and findings", (): void => {
+    const lookups: string[] = [];
+    const db = createDatabase({
+      observe({ type, name }) {
+        if (name === "stagingCompilation.rigClearance" && (type === "execute" || type === "reuse"))
+          lookups.push(type);
+      },
+    });
+    try {
+      const prepare = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+      const hinged = hingedStaging(30).bodies[0]!.rig;
+      assert.ok(hinged.type === "rig");
+      const a = AutoMovieKinematicsRigAdmission.admit({ rig: hinged });
+      const b = AutoMovieKinematicsRigAdmission.admit({
+        rig: { ...hinged, id: "pole", links: [hinged.links[1]!], joints: [], sites: [] },
+      });
+      assert.ok(a.success && b.success);
+      const groups = [
+        [a.value, b.value, a.value],
+        [a.value, b.value, a.value],
+        [b.value, a.value, a.value],
+        [b.value],
+        [],
+      ];
+      const observations = groups.map((rigs) => {
+        const reference = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs });
+        const answer = read(db, (context) => prepare(context).prepareClearance("assembly", { rigs }));
+        assert.equal(answer.success, reference.success);
+        assert.deepEqual(answer.warnings, reference.warnings);
+        assert.deepEqual(answer.value.first, reference.value.first);
+        assert.deepEqual(answer.value.rules, reference.value.rules);
+        assert.deepEqual(answer.value.bodies, reference.value.bodies);
+        return lookups.splice(0);
+      });
+      assert.deepEqual(observations, [
+        ["execute", "execute", "reuse"],
+        [],
+        ["reuse", "reuse", "reuse"],
+        ["reuse"],
+        [],
+      ]);
     } finally {
       db.close();
     }
