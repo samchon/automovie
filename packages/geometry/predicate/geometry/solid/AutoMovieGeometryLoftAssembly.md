@@ -18,6 +18,46 @@ Verified through the public namespace in src/geometry/solid/AutoMovieGeometryLof
 
 - satisfied: true
 
+# src/geometry/solid/AutoMovieGeometryLoftAssembly.ts#AutoMovieGeometryLoftAssembly.prepareNet
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The call closure (`prepareNet`, `composeLoftNodes`, `shareLoftSkin`, `contourLoftComposition`, `prepareLoftSkinNet`, `measureLoftJoins`, `prepareStandSearch`, `meetLoftStands`, `walkOnStand`, `rescaleLoftStation`) carries no action, body, body part or kind of scene object. A crossing is any edge or face of the mesh between vertices of different owners. The tree and its sketches decide the result.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+Method: the mesh of `mesh`, with each vertex written as station, turn and height on the part that shapes it, and as station and turn on every other part within three join widths and four cells. The limit is an estimate and grows with both. A crossing is refined by Newton's method on the tangent planes of its two or three skins, at most 16 steps to a hundredth of the finest cell. Where that ends without a meeting, the smaller part counts as lying on the others.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+Tested through the public namespace in src/geometry/solid/AutoMovieGeometryLoftAssembly.net.test.ts on two joined balls, with a mirror plane away from the origin and without one. src/internal/loft-net/carryLoftSkinNet.test.ts varies a ball on a tube, three balls that meet in points, a hollow and a symmetric body.
+
+- satisfied: true
+
+# src/geometry/solid/AutoMovieGeometryLoftAssembly.ts#AutoMovieGeometryLoftAssembly.carry
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The call closure (`carry`, `composeLoftNodes`, `carryLoftSkinNet`, `spreadLoftShifts`, `walkLoftComposition`, `cutLoftReading`, `blendLoftReadings`, `openLoftFaces`, `meetLoftStands`, `walkOnStand`) carries no action, body, body part or kind of scene object. The net and the sketches decide the result.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+Method: crossings are met again by Newton's method. Their shifts spread by a screened Poisson equation on the net, solved by conjugate gradients with a Jacobi preconditioner to a ten-thousandth in at most 400 steps, and die away over twice the greatest shift of the part. Each vertex then lands on the blended skin in at most four Newton steps, to a hundredth of the finest cell. Faces under a mean ratio of 0.2 are opened by smart Laplacian smoothing in at most eight rounds. The limits are estimates and scale with the cells. A crossing whose skins no longer meet is named in `lost`, and its vertices then stand on the skin nearest to them.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+Tested through the public namespace in src/geometry/solid/AutoMovieGeometryLoftAssembly.net.test.ts with other radii, distances and numbers of sketches, and with balls that no longer meet, whose names are given. src/internal/loft-net/carryLoftSkinNet.test.ts varies the shapes as for `prepareNet` and compares turned faces, angles and the distance to the skin with a contoured mesh.
+
+- satisfied: true
+
 # src/geometry/solid/AutoMovieGeometryLoftAssembly.ts#AutoMovieGeometryLoftAssembly.prepareDistance
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
