@@ -24,7 +24,7 @@ import { readLeafBlades } from "./readLeafBlades";
 /**
  * Teach each kind of leaf to turn on its stem in the shot's wind.
  *
- * `AutoMoviePhysicsWind.leaves` gives the kind's numbers once. Each leaf's base and
+ * `AutoMoviePhysicsWind.plates` gives the kind's numbers once. Each leaf's base and
  * tip are read from its blade ({@link readLeafBlades}) into two vertex
  * attributes, and every material that draws the mesh, its own shadow
  * projections included, takes one patch that reads them and the shared cells.
@@ -64,9 +64,9 @@ export function prepareWindBend(
       clearDrawFaults(mesh, STILL);
       clearDrawFaults(mesh, OTHERWISE);
       const others: readonly IVertexDeformation[] = readVertexDeformations(mesh);
-      const result: ReturnType<typeof AutoMoviePhysicsWind.leaves> =
-        AutoMoviePhysicsWind.leaves(beam, props.wind);
-      const leaves: AutoMoviePhysicsWind.ILeaves = result.value;
+      const result: ReturnType<typeof AutoMoviePhysicsWind.plates> =
+        AutoMoviePhysicsWind.plates(beam, props.wind);
+      const leaves: AutoMoviePhysicsWind.IPlates = result.value;
       const refused: string = result.success
         ? ""
         : result.errors.map((error) => error.expected).join("; ");

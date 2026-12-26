@@ -243,7 +243,7 @@ const BEAM: AutoMoviePhysicsWind.IBeam = {
   tip: 0.0008,
   stiffness: 2e8,
   density: 900,
-  leaves: 0.003,
+  area: 0.003,
   damping: 0.3,
 };
 

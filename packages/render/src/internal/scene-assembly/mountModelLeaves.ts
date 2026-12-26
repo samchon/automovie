@@ -79,7 +79,8 @@ export function mountModelLeaves(props: {
     const turned: IAutoMovieRenderLeavesObject = prepareWindBend({
       wind: props.wind,
       leaves: kinds.map(
-        ([mesh, beam]: [THREE.Mesh, IAutoMovieMotionBranch]) => ({ mesh, beam }),
+        ([mesh, { leaves: area, ...stem }]: [THREE.Mesh, IAutoMovieMotionBranch]) =>
+          ({ mesh, beam: { ...stem, area } }),
       ),
     });
     restore.push((): void => turned.dispose());
