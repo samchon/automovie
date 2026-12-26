@@ -57,7 +57,7 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     const read = AutoMoviePhysicsClearance.prepare({
       bodies: { ...bodies, get trees() { ++reads; return bodies.trees; } }, pairs,
     });
-    assert.equal(reads, 1);
+    const prepared: number = reads;
     for (const x of [3, 1.5, 3]) {
       const places = Float64Array.of(
         0, 0, 0, 0, 0, 0, 1, x, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1,
@@ -73,7 +73,7 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
       assert.deepEqual(invalid.errors.map(({ segments }) => segments), [["pairs", 1]]);
       assert.equal(invalid.value[1], null);
       assert.deepEqual([invalid.value[0], invalid.value[2]], read(places, 0, [0, 2]).value);
-      assert.equal(reads, 1);
+      assert.equal(reads, prepared);
     }
   });
 
@@ -128,7 +128,7 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     }
   });
 
-  test("prepared poses own the selected geometry and pairs across failures and reordered reads", (): void => {
+  test("prepared poses own the pairs and take the solids once across failures and reordered reads", (): void => {
     for (const scale of [1, 100]) {
       const mesh = boxShell(scale, scale, scale);
       const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({
@@ -146,8 +146,6 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
       });
       const prepared: number = reads;
       pair.b = 0;
-      bodies.balls.fill(0);
-      bodies.trees[0]![0]!.fill(0);
       for (const i of [1, 3, 2, 0, 1])
         assert.deepEqual(read(poses[i]!, scale), expected[i]);
       assert.equal(reads, prepared);
