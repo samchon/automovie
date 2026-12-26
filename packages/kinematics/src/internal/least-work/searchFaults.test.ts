@@ -49,6 +49,48 @@ describe("Where something that is asked does not hold", (): void => {
     assert.ok(Math.abs(Math.max(...miss.cells.weights) - miss.weight) < 1e-9);
   });
 
+  describe("The change of a verdict", (): void => {
+    const TIME: number = 0.001;
+    /** Search one second with and without a tolerance of time, and count what that tolerance costs. */
+    const narrow = (weightOf: (second: number) => number, time: number = TIME) => {
+      const count = (within?: number): { readonly reads: number; readonly found: IFaults } => {
+        let reads: number = 0;
+        const found: IFaults = searchFaults({
+          parts: [{ start: 0, end: 1, still: false }], side: "left", ...(within === undefined ? {} : { time: within }),
+          read: (second) => {
+            ++reads;
+            return weighRows(second, [sizeRow("", "m", 0.1 * weightOf(second), [-Infinity, 0], 0.1)]);
+          },
+        });
+        return { reads, found };
+      };
+      const { reads, found } = count(time);
+      return { spent: reads - count().reads, interval: found.faults[0]!.interval, faults: found.faults.length };
+    };
+
+    test("is enclosed within the tolerance of time by three readings where the weight is smooth", (): void => {
+      // Above 1 from 0.4 to 0.6 s. Halving a picture of 1/60 to 1/30 s takes five readings for each change.
+      const { spent, interval, faults } = narrow((second) => 1.2 - 20 * ((second - 0.5) * (second - 0.5)));
+      assert.equal(faults, 1);
+      assert.ok(interval.start <= 0.4 && interval.start > 0.4 - TIME - 1e-12, `${interval.start} s`);
+      assert.ok(interval.end >= 0.6 && interval.end < 0.6 + TIME + 1e-12, `${interval.end} s`);
+      assert.ok(spent <= 6, `${spent} readings for two changes`);
+    });
+
+    test("costs as many readings for a tolerance four times as great", (): void => {
+      const weightOf = (second: number): number => 1.2 - 20 * ((second - 0.5) * (second - 0.5));
+      assert.equal(narrow(weightOf, 4 * TIME).spent, narrow(weightOf).spent);
+    });
+
+    test("is enclosed within the tolerance of time where the weight jumps", (): void => {
+      const { spent, interval, faults } = narrow((second) => second > 0.4123 ? 40 : 0.9);
+      assert.equal(faults, 1);
+      assert.ok(interval.start <= 0.4123 && interval.start > 0.4123 - TIME - 1e-12, `${interval.start} s`);
+      // Two aims of up to two readings each and those that halve a span below 1/30 s.
+      assert.ok(spent <= 4 + Math.ceil(Math.log2(AutoMovieGeometryMotionSampling.FRAME_STEP / TIME)), `${spent} readings`);
+    });
+  });
+
   test("one second alone is read once, and two misses stay two", (): void => {
     assert.deepEqual(ask(() => 0, [[3, 3, true]]).seconds, [3]);
     const { found } = ask((second) => (Math.abs(second - 1) < 0.5 ? 0 : 2), [[0, 2, false]]);

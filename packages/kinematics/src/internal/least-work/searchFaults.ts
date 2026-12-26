@@ -34,22 +34,9 @@ export function searchFaults({ parts, side, read, time, held }: ISearch): IFault
       const previous: ISampled | undefined = samples.at(-1);
       if (!still && time !== undefined && previous !== undefined &&
           (previous.weight > 1) !== (found.weight > 1)) {
-        let left: ISampled = previous;
-        let right: ISampled = found;
-        const between: ISampled[] = [];
-        while (right.second - left.second > time) {
-          const middle: number = (left.second + right.second) / 2;
-          if (middle === left.second || middle === right.second) break;
-          const at: ISampled | string = read(middle, "right");
-          if (typeof at === "string") {
-            missing ??= at;
-            break;
-          }
-          between.push(at);
-          if ((at.weight > 1) === (left.weight > 1)) left = at;
-          else right = at;
-        }
-        samples.push(...between.sort((a, b) => a.second - b.second));
+        const { between, lacks } = narrowChange(previous, found, time, (second) => read(second, "right"));
+        missing ??= lacks;
+        samples.push(...between);
       }
       samples.push(found);
     };
@@ -83,6 +70,57 @@ export function searchFaults({ parts, side, read, time, held }: ISearch): IFault
     if (slip !== null) faults.push(...gatherFaults([slip]));
   }
   return { faults: joinFaults(faults), missing, sampled: true };
+}
+
+/**
+ * Read between two verdicts that differ until two readings enclose the change within a time.
+ *
+ * The border is where the weight is 1. Two readings that far apart around the crossing of the line
+ * between both weights enclose it where the weight runs smoothly. A weight that jumps tells nothing of
+ * the place, so after two aims that each leave more than half of the span it is halved.
+ *
+ * @returns The readings between both, rising, and what was missing at the last one, if anything.
+ */
+function narrowChange(
+  previous: ISampled,
+  found: ISampled,
+  time: number,
+  read: (second: number) => ISampled | string,
+): { readonly between: readonly ISampled[]; readonly lacks: string | null } {
+  let left: ISampled = previous;
+  let right: ISampled = found;
+  let lacks: string | null = null;
+  const between: ISampled[] = [];
+  /** Move the end of the span that has the verdict of this second. */
+  const look = (second: number): boolean => {
+    if (second <= left.second || second >= right.second) return false;
+    const at: ISampled | string = read(second);
+    if (typeof at === "string") {
+      lacks = at;
+      return false;
+    }
+    between.push(at);
+    if ((at.weight > 1) === (left.weight > 1)) left = at;
+    else right = at;
+    return true;
+  };
+  let missed: number = 0;
+  while (right.second - left.second > time) {
+    const span: number = right.second - left.second;
+    if (missed === 2) {
+      if (!look((left.second + right.second) / 2)) break;
+      continue;
+    }
+    const before: number = left.second + (span * (1 - left.weight)) / (right.weight - left.weight) - time / 2;
+    if (before > left.second && !look(before)) break;
+    // A reading that is behind the border already is where the next aim starts from.
+    if (right.second !== before) {
+      const behind: number = left.second + time;
+      if (!look(behind) || right.second === behind) break;
+    }
+    if (right.second - left.second > span / 2) ++missed;
+  }
+  return { between: between.sort((a, b) => a.second - b.second), lacks };
 }
 
 /**
