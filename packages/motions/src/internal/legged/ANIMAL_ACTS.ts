@@ -22,25 +22,18 @@ function one(foot: string, to: string, from: string, at: IAnimalAct.IPlace = {})
 
 const STAND: IAnimalAct.ITrunk = {};
 
+/** The same bend of a joint on both sides, or that of each. */
+function bent(joint: string, left: number, right: number = left): Readonly<Record<string, number>> {
+  return { [`left${joint}.flexion`]: left, [`right${joint}.flexion`]: right };
+}
+
 /** Joint angles of folded fore and hind limbs, and straight limbs back at rest. */
-const FORE_FOLDED: Readonly<Record<string, number>> = {
-  "leftForeRadius.x": -55, "rightForeRadius.x": -55, "leftForeCannon.x": 120, "rightForeCannon.x": 120,
-};
-const FORE_HALF: Readonly<Record<string, number>> = {
-  "leftForeRadius.x": -30, "rightForeRadius.x": -30, "leftForeCannon.x": 60, "rightForeCannon.x": 60,
-};
-const FORE_STRAIGHT: Readonly<Record<string, number>> = {
-  "leftForeRadius.x": 0, "rightForeRadius.x": 0, "leftForeCannon.x": 0, "rightForeCannon.x": 0,
-};
-const HIND_FOLDED: Readonly<Record<string, number>> = {
-  "leftHindTibia.x": 85, "rightHindTibia.x": 85, "leftHindCannon.x": -95, "rightHindCannon.x": -95,
-};
-const HIND_STRAIGHT: Readonly<Record<string, number>> = {
-  "leftHindTibia.x": 0, "rightHindTibia.x": 0, "leftHindCannon.x": 0, "rightHindCannon.x": 0,
-};
-const LIMBS_SLACK: Readonly<Record<string, number>> = {
-  "leftForeCannon.x": 35, "rightForeCannon.x": 25, "leftHindTibia.x": 35, "rightHindTibia.x": 25, "leftHindCannon.x": -30, "rightHindCannon.x": -20,
-};
+const FORE_FOLDED: Readonly<Record<string, number>> = { ...bent("ForeRadius", -55), ...bent("ForeCannon", 120) };
+const FORE_HALF: Readonly<Record<string, number>> = { ...bent("ForeRadius", -30), ...bent("ForeCannon", 60) };
+const FORE_STRAIGHT: Readonly<Record<string, number>> = { ...bent("ForeRadius", 0), ...bent("ForeCannon", 0) };
+const HIND_FOLDED: Readonly<Record<string, number>> = { ...bent("HindTibia", 85), ...bent("HindCannon", -95) };
+const HIND_STRAIGHT: Readonly<Record<string, number>> = { ...bent("HindTibia", 0), ...bent("HindCannon", 0) };
+const LIMBS_SLACK: Readonly<Record<string, number>> = { ...bent("ForeCannon", 35, 25), ...bent("HindTibia", 35, 25), ...bent("HindCannon", -30, -20) };
 
 /** The hind legs carry the trunk, whose fore part is raised by some degrees. */
 function raised(degrees: number, y: number, stays: number): IAnimalAct {
@@ -48,10 +41,10 @@ function raised(degrees: number, y: number, stays: number): IAnimalAct {
   return {
     over: HIND, stands: between("Fore", "gathers", "lands"),
     beats: [
-      { name: "gathers", arrives: 0.45, trunk: { y }, bends: { "neck.x": -10, "head.x": 5 } },
-      { name: "rises", arrives: 0.6, trunk: { y, pitch: degrees }, raised: fore, bends: { "neck.x": 5, "head.x": 10 } },
+      { name: "gathers", arrives: 0.45, trunk: { y }, bends: { "neck.x": -10, "head.flexion": 5 } },
+      { name: "rises", arrives: 0.6, trunk: { y, pitch: degrees }, raised: fore, bends: { "neck.x": 5, "head.flexion": 10 } },
       { name: "holds", arrives: stays, trunk: { y, pitch: degrees }, raised: fore },
-      { name: "lands", arrives: 0.6, trunk: STAND, bends: { "neck.x": 0, "head.x": 0 } },
+      { name: "lands", arrives: 0.6, trunk: STAND, bends: { "neck.x": 0, "head.flexion": 0 } },
     ],
   };
 }
@@ -62,8 +55,8 @@ function kicks(left: number, right: number, z: number, pitch: number): IAnimalAc
     over: FORE, stands: between("Hind", "gathers", "lands"),
     beats: [
       { name: "gathers", arrives: 0.35, trunk: { y: -0.06 }, bends: { "neck.x": 20 } },
-      { name: "strikes", arrives: 0.3, trunk: { y: -0.03, pitch }, raised: both("Hind", left, right, z), bends: { "neck.x": 40, "tail.x": 60 } },
-      { name: "lands", arrives: 0.4, trunk: STAND, bends: { "neck.x": 0, "tail.x": 0 } },
+      { name: "strikes", arrives: 0.3, trunk: { y: -0.03, pitch }, raised: both("Hind", left, right, z), bends: { "neck.x": 40, "tail.flexion": 60 } },
+      { name: "lands", arrives: 0.4, trunk: STAND, bends: { "neck.x": 0, "tail.flexion": 0 } },
     ],
   };
 }
@@ -162,7 +155,7 @@ const SITS: IAnimalAct = {
   rests: [{ site: "haunches", from: "sits", sets: "folds" }],
   beats: [
     { name: "folds", arrives: 0.4, trunk: { y: null, pitch: 12 } },
-    { name: "sits", arrives: 0.6, trunk: { y: null, pitch: 45 }, bends: { "neck.x": -20, "tail.x": 20 } },
+    { name: "sits", arrives: 0.6, trunk: { y: null, pitch: 45 }, bends: { "neck.x": -20, "tail.flexion": 20 } },
     { name: "stays", arrives: 1.5, trunk: { y: null, pitch: 45 } },
   ],
 };
@@ -224,6 +217,9 @@ const SLOW = { up: 0.5, stays: 1.2, down: 0.5 } as const;
  * Lengths are shares of the height of the trunk, so a row serves every animal with such feet. All
  * places, degrees and seconds are chosen, and the angles of the levade and of the pesade are those
  * of the riding school.
+ *
+ * A joint that swings far aside, as the neck and an ear do, is a ball whose bends are `x` and `y`.
+ * The others name each bend.
  */
 export const ANIMAL_ACTS = {
   rear: raised(50, -0.08, 0.5),
@@ -242,7 +238,7 @@ export const ANIMAL_ACTS = {
   lie: LIES,
   fall: FALLS,
   spin: SPIN,
-  baulk: shifts({ z: -0.15, y: -0.08, pitch: 5 }, { goes: 0.25, stays: 0.8, back: 0.7 }, { "neck.x": -20, "head.x": 10 }),
+  baulk: shifts({ z: -0.15, y: -0.08, pitch: 5 }, { goes: 0.25, stays: 0.8, back: 0.7 }, { "neck.x": -20, "head.flexion": 10 }),
   "set-back": shifts({ z: -0.25, y: -0.12, pitch: 8 }, { goes: 0.5, stays: 1, back: 0.8 }, { "neck.x": 15 }),
   "camp-out": shifts({ z: 0.15, y: -0.06 }, { goes: 0.8, stays: 1, back: 0.8 }, { "neck.x": -10 }),
   lean: shifts({ x: 0.1, roll: -4 }, { goes: 0.6, stays: 1, back: 0.6 }),
@@ -254,17 +250,17 @@ export const ANIMAL_ACTS = {
   paw: lifts("leftFore", { y: 0.12, z: 0.3 }, QUICK, { x: -0.07, z: -0.04 }),
   // One hind foot rests on its toe, and the hip of that side is lower.
   rest: lifts("rightHind", { y: 0.03, z: 0.08 }, SLOW, { x: 0.05, y: -0.02, roll: 3 }),
-  graze: shows({ "neck.x": 75, "head.x": -10 }, 1.2, 1.5),
+  graze: shows({ "neck.x": 75, "head.flexion": -10 }, 1.2, 1.5),
   "look-up": shows({ "neck.x": -30 }, 0.5, 1),
   "look-aside": shows({ "neck.y": 50 }, 0.6, 1),
   "ears-back": shows({ "leftEar.x": -60, "rightEar.x": -60, "neck.x": 10 }, 0.25, 1),
   "ears-ahead": shows({ "leftEar.x": 25, "rightEar.x": 25 }, 0.25, 1),
-  flehmen: shows({ "neck.x": -35, "head.x": -20, "lip.x": -70 }, 0.8, 1.5),
-  yawn: shows({ "neck.x": -15, "jaw.x": 20 }, 0.8, 0.8),
-  "tail-up": shows({ "tail.x": 60, "tailMiddle.x": 20 }, 0.4, 1),
-  threaten: shows({ "neck.x": 30, "leftEar.x": -70, "rightEar.x": -70, "jaw.x": 10 }, 0.35, 0.8),
-  chew: swings({ "jaw.x": 8 }, 3.3, 0.6, 0.3),
-  shake: swings({ "neck.twist": 25, "tail.y": -20 }, 1.04, 0.16, 0.08),
-  swish: swings({ "tail.y": 35, "tailMiddle.y": 20 }, 2.45, 0.7, 0.35),
-  wag: swings({ "tail.y": 40, "tailMiddle.y": 25 }, 1.56, 0.24, 0.12),
+  flehmen: shows({ "neck.x": -35, "head.flexion": -20, "lip.flexion": -70 }, 0.8, 1.5),
+  yawn: shows({ "neck.x": -15, "jaw.flexion": 20 }, 0.8, 0.8),
+  "tail-up": shows({ "tail.flexion": 60, "tailMiddle.flexion": 20 }, 0.4, 1),
+  threaten: shows({ "neck.x": 30, "leftEar.x": -70, "rightEar.x": -70, "jaw.flexion": 10 }, 0.35, 0.8),
+  chew: swings({ "jaw.flexion": 8 }, 3.3, 0.6, 0.3),
+  shake: swings({ "neck.twist": 25, "tail.abduction": 20 }, 1.04, 0.16, 0.08),
+  swish: swings({ "tail.abduction": 35, "tailMiddle.abduction": 20 }, 2.45, 0.7, 0.35),
+  wag: swings({ "tail.abduction": 40, "tailMiddle.abduction": 25 }, 1.56, 0.24, 0.12),
 } as const satisfies Readonly<Record<string, IAnimalAct>>;

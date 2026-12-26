@@ -5,14 +5,14 @@ import type { IAnimalAct } from "./IAnimalAct";
  *
  * A name that begins with `left` or `right` becomes that of the other side, and a place, a turn
  * and a lean go the other way. A joint without a side bends the other way about every axis but
- * the level one across the body, `x`, in which both sides are alike. A joint of a side has its
- * axes mirrored already.
+ * the level one across the body, `flexion` or the `x` of a ball, in which both sides are alike. A
+ * joint of a side has its axes mirrored already.
  */
 export function mirrorAct({ over, beats, stands, rests, swings, ...act }: IAnimalAct): IAnimalAct {
   const mirrorPlaces = (places: Readonly<Record<string, IAnimalAct.IPlace>>) =>
     renamed(places, (place) => ({ ...place, ...negated(place, "x") }));
   const mirrorJoints = (joints: Readonly<Record<string, number>>) =>
-    renamed(joints, (degrees, joint) => (SIDE.test(joint) || joint.endsWith(".x") ? degrees : -degrees));
+    renamed(joints, (degrees, joint) => (SIDE.test(joint) || LEVEL.test(joint) ? degrees : -degrees));
   return {
     ...act,
     ...(over === undefined ? {} : { over: over.map(otherSide) as [string, ...string[]] }),
@@ -36,6 +36,7 @@ export function mirrorAct({ over, beats, stands, rests, swings, ...act }: IAnima
 }
 
 const SIDE: RegExp = /^(left|right)/;
+const LEVEL: RegExp = /\.(x|flexion)$/;
 
 function otherSide(name: string): string {
   return name.replace(SIDE, (side) => (side === "left" ? "right" : "left"));

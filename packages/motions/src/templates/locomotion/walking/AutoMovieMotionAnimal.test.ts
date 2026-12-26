@@ -205,12 +205,12 @@ test("AutoMovieMotionAnimal.does spin steps all four feet with positive contact 
 test("a rhythm of joints is one wave from the begin of the act to its end, which no key of a joint unrolls", (): void => {
   const act = AutoMovieMotionAnimal.does({
     id: "wags", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET,
-    what: { beats: [{ name: "ready", arrives: 0.4 }, { name: "calm", arrives: 1 }], swings: { joints: { "tail.y": 40, jaw: -8 }, period: 0.25, ramp: 0.1 } },
+    what: { beats: [{ name: "ready", arrives: 0.4 }, { name: "calm", arrives: 1 }], swings: { joints: { "tail.abduction": 40, jaw: -8 }, period: 0.25, ramp: 0.1 } },
   });
   assert.equal(flatten(act.statements).some(({ type }) => type === "keys"), false);
   const wave = findStatement(act, "way/swings/way/lies", "addition");
   assert.deepEqual(wave.on, [
-    { type: "coordinate", coordinate: { body: "horse", of: "tail", axis: "y" }, factor: 40 },
+    { type: "coordinate", coordinate: { body: "horse", of: "tail", axis: "abduction" }, factor: 40 },
     { type: "coordinate", coordinate: { body: "horse", of: "jaw" }, factor: -8 },
   ]);
   assert.deepEqual(wave.law, { type: "wave", period: 0.25, sines: [{ amplitude: 1, phase: 0 }] });
