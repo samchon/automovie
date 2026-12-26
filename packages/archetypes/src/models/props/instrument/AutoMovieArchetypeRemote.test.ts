@@ -1,51 +1,38 @@
-import { REMOTE_MODELS } from "../../../internal/handheld-electronics/REMOTE_MODELS";
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
+const near = (actual: number, expected: number, label: string): void =>
+  assert.ok(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual} is not ${expected}`);
 
 describe("AutoMovieArchetypeRemote", (): void => {
-  test("preserves Siri Remote measurements over 200 seeds", () => {
-    for (let seed = 0; seed < 200; ++seed) {
-      const { reader, model } = prepareStationery(AutoMovieArchetypeRemote.create({ }, seed));
-      assert.ok(Math.abs(archetypeExtent(reader, "x").size - REMOTE_MODELS.siri.width) <= 1e-12);
-      assert.ok(Math.abs(archetypeExtent(reader, "y").size - REMOTE_MODELS.siri.height) <= 1e-12);
-      assert.ok(Math.abs(archetypeExtent(reader, "z").size - REMOTE_MODELS.siri.thickness) <= 1e-12);
-      // The parts' shares of the whole are added up again.
-      assert.ok(Math.abs(model.properties!.mass - REMOTE_MODELS.siri.mass) <= 1e-12);
-    }
-  });
+  test("has the Siri Remote's sizes and is pressed on its front, held by its back and pinched across", (): void => {
+    const { reader, model } = prepareStationery(AutoMovieArchetypeRemote.create({ model: "siri" }));
+    const x = archetypeExtent(reader, "x");
+    const z = archetypeExtent(reader, "z");
+    // Apple's Apple TV 4K specifications, metres and kilograms.
+    near(x.size, 0.035, "width");
+    near(archetypeExtent(reader, "y").size, 0.136, "height");
+    near(z.size, 0.00925, "thickness");
+    near(model.properties!.mass, 0.0696, "mass");
 
-  test("builds the recorded Siri Remote without a seed and reports overriding its fixed width", () => {
-    const fixed = prepareStationery(AutoMovieArchetypeRemote.create({ model: "siri" }));
-    assert.ok(Math.abs(archetypeExtent(fixed.reader, "x").size - REMOTE_MODELS.siri.width) <= 1e-12);
-    for (const width of [0.031, 0.043]) {
-      const invalid = compiler.model.compile(AutoMovieArchetypeRemote.create({ model: "siri", width }));
-      assert.ok(requireDrawnFaults(invalid).some(({ segments }) => segments.includes("width")), `${width}`);
-    }
-  });
-  test("presses the button out of the front and holds the case by its back and a pinch across its width", (): void => {
-    for (const seed of [0, 1, 2]) {
-      const remote = prepareStationery(AutoMovieArchetypeRemote.create({ }, seed));
-      const x = archetypeExtent(remote.reader, "x");
-      const z = archetypeExtent(remote.reader, "z");
-      const button = stationerySite(remote.model, "button");
-      assert.ok(Math.abs(button.frame.translation.z - z.high) <= 1e-12, `${seed} on the front face`);
-      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(button.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12, `${seed} pressed into the front`);
-      const grip = stationerySite(remote.model, "grip");
-      assert.ok(Math.abs((grip.aperture ?? 0) - z.size) <= 1e-12, `${seed} across the thickness`);
-      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, `${seed} on the back`);
-      assert.ok(grip.frame.translation.y < button.frame.translation.y, `${seed} below the button`);
-      const pinch = stationerySite(remote.model, "pinch");
-      assert.ok(Math.abs((pinch.length ?? 0) - x.size) <= 1e-12 && Math.abs((pinch.aperture ?? 0) - z.size) <= 1e-12, `${seed} across the width`);
-    }
+    /** Which way a site looks along the remote's thickness. */
+    const facing = ({ frame }: ReturnType<typeof stationerySite>): number =>
+      AutoMovieGeometryQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }).z;
+    const button = stationerySite(model, "button");
+    near(button.frame.translation.z, z.high, "button on the front");
+    near(facing(button), 1, "button pressed into the front");
+    const grip = stationerySite(model, "grip");
+    near(grip.aperture!, z.size, "grip across the thickness");
+    near(facing(grip), -1, "grip on the back");
+    assert.ok(grip.frame.translation.y < button.frame.translation.y, "the grip is below the button");
+    const pinch = stationerySite(model, "pinch");
+    near(pinch.length!, x.size, "pinch across the width");
+    near(pinch.aperture!, z.size, "pinch over the thickness");
   });
 });

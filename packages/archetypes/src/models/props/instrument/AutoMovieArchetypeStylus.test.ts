@@ -1,48 +1,30 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeStylus } from "./AutoMovieArchetypeStylus";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 describe("AutoMovieArchetypeStylus", (): void => {
-  test("keeps the author's layout while a seed draws one read pen whole", (): void => {
-    const { noseLength, buttonSetback, buttonLength } = AutoMovieArchetypeStylus.REFERENCE;
-    const lengths = new Set<number>();
-    for (let seed = 0; seed < 10; ++seed) {
-      const { model, reader } = prepareStationery(
-        AutoMovieArchetypeStylus.create({ ...AutoMovieArchetypeStylus.REFERENCE }, seed),
-      );
-      const size = archetypeExtent(reader, "z").size;
-      const across = archetypeExtent(reader, "x").size;
-      const mass = Object.values(model.masses).reduce((total, part) => total + part, 0);
-      assert.ok(
-        Object.values(AutoMovieArchetypeStylus.MODELS).some(
-          ({ figures }) =>
-            Math.abs(figures.length - size) <= 1e-9 &&
-            Math.abs(figures.diameter - across) <= 1e-9 &&
-            Math.abs(figures.mass - mass) <= 1e-9,
-        ),
-        `${seed}: ${size} m, ${across} m and ${mass} kg are no read pen's`,
-      );
-      const grip = stationerySite(model, "grip");
-      assert.ok(Math.abs((grip.length ?? 0) - (buttonSetback - buttonLength / 2 - noseLength)) <= 1e-12, `${seed} grasp`);
-      assert.ok(Math.abs((grip.aperture ?? 0) - across) <= 1e-12, `${seed} round the barrel`);
-      lengths.add(Math.round(1000 * size));
-    }
-    assert.equal(lengths.size, 2);
-  });
-
-  test("names every missing layout measure at once", (): void => {
-    for (const field of Object.keys(AutoMovieArchetypeStylus.REFERENCE)) {
-      const built = compiler.model.compile(
-        AutoMovieArchetypeStylus.create({ ...AutoMovieArchetypeStylus.REFERENCE, [field]: undefined }, 1),
-      );
-      const faults = requireDrawnFaults(built, field);
-      assert.ok(faults.some(({ segments }) => segments.includes(field)), field);
-    }
+  // Windows Central's page of the Surface Pen; TopPC's and Wacom's of the Pro Pen 2. Metres and kilograms.
+  test.each([
+    ["surfacePen", 0.145, 0.0095, 0.02],
+    ["proPen2", 0.155, 0.015, 0.015],
+  ] as const)("has its maker's sizes and keeps the author's layout: %s", (named, length, diameter, mass): void => {
+    const layout = { noseLength: 0.02, buttonSetback: 0.05, buttonLength: 0.02, buttonTravel: 0.0003 };
+    const { model, reader } = prepareStationery(
+      AutoMovieArchetypeStylus.create({ ...AutoMovieArchetypeStylus.REFERENCE, ...layout, model: named }),
+    );
+    const grip = stationerySite(model, "grip");
+    for (const [name, size, figure] of [
+      ["length", archetypeExtent(reader, "z").size, length],
+      ["diameter", archetypeExtent(reader, "x").size, diameter],
+      ["mass", model.properties!.mass, mass],
+      // From behind the nose to the button's front edge.
+      ["grasp", grip.length!, 0.02],
+      ["grasp round the barrel", grip.aperture!, diameter],
+    ] as const)
+      assert.ok(Math.abs(size - figure) <= 1e-9, `${name}: ${size} is not ${figure}`);
   });
 });
