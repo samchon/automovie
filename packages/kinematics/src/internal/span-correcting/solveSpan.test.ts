@@ -424,7 +424,8 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
           assert.ok(least <= value && value <= most);
         }
         const tip = acceptStaged(placeFramesIn({ ...timed, pose, frames, relations: [] }))[0]!.at.position;
-        return Math.hypot(tip.x, tip.y, tip.z - 2 * length);
+        const dz: number = tip.z - 2 * length;
+        return Math.sqrt(tip.x * tip.x + tip.y * tip.y + dz * dz);
       });
       results.push({
         jointLimited, atKnots: Math.max(...gaps.filter((_, i) => i % 8 === 0)), between: Math.max(...gaps),
