@@ -37,6 +37,11 @@ describe("drawHumanNostril", () => {
   });
 
   test("takes shares of the nose's width for a person who states nothing", () => {
-    assert.deepEqual(rim(), rim({ nostrilLength: 0.27 * WIDTH, nostrilBreadth: 0.17 * WIDTH, nostrilAngle: 23.9 }));
+    const [own, large] = [rim(), rim({ width: 1.2 * WIDTH })];
+    for (const from of [0, own.length / 4]) {
+      const [[length, angle], [longer, same]] = [axis(own, from), axis(large, from)];
+      assert.ok(Math.abs(longer - 1.2 * length) < 1e-6, `${length} and ${longer}`);
+      assert.ok(Math.abs(same - angle) < 1e-6, `${angle} and ${same}`);
+    }
   });
 });

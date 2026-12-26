@@ -112,7 +112,7 @@ describe("moveHumanFaceSkin", (): void => {
       mobility: new Float64Array(rows.length).fill(1),
     }, []);
     assert.equal(coarse.length, targets.size);
-    for (const { positions } of coarse) assert.ok(Array.from(positions).every(Number.isFinite));
+    bounded(coarse);
   });
 
   test("takes places that are one on a face as one and names them", (): void => {
@@ -124,7 +124,7 @@ describe("moveHumanFaceSkin", (): void => {
     assert.equal(moved.length, targets.size);
     assert.deepEqual(told.map(({ node }): string => node).sort(), ["chinDimple", "lipBiteLower", "mouthLowerDownLeft", "mouthLowerDownRight", "mouthRollLower"]);
     for (const { detail } of told) assert.match(detail, /^sublabial and chin are one place/u);
-    for (const { positions } of moved) assert.ok(Array.from(positions).every(Number.isFinite));
+    bounded(moved);
   });
 
   test("leaves what the skin may not follow at rest", (): void => {
@@ -165,7 +165,12 @@ function byName(targets: readonly IAutoMovieMeshMorphTarget[]): Map<string, IAut
   return new Map(targets.map((t: IAutoMovieMeshMorphTarget): [string, IAutoMovieMeshMorphTarget] => [t.name, t]));
 }
 
-function near(actual: readonly number[], expected: readonly number[], within: number = 1e-9): void {
+/** No skin of a face moves farther than its eyes stand apart, also where places that lie together are hard to tell apart. */
+function bounded(targets: readonly IAutoMovieMeshMorphTarget[]): void {
+  for (const { name, positions } of targets) assert.ok(Array.from(positions).every((shift: number): boolean => Math.abs(shift) < EYES), name);
+}
+
+function near(actual:readonly number[], expected: readonly number[], within: number = 1e-9): void {
   actual.forEach((value: number, k: number): void => {
     assert.ok(Math.abs(value - expected[k]!) <= within, `${actual.join(", ")} is not ${expected.join(", ")}`);
   });

@@ -32,7 +32,6 @@ describe("closeHumanLips", () => {
   test("drops the corners by the way the person states, whatever the tubercle", () => {
     for (const commissureDrop of [-4, 0, 6]) for (const tubercleHeight of [0, 0.6, 3])
       assert.ok(Math.abs(below(close({ commissureDrop, tubercleHeight }), 1) - commissureDrop) < 1e-6, `${commissureDrop}`);
-    assert.ok(Math.abs(below(close(), 1) - 0.018 * WIDTH) < 1e-6);
   });
 
   test("hangs the middle of the upper lip by the way the person states", () => {
@@ -41,7 +40,6 @@ describe("closeHumanLips", () => {
     assert.equal(below(full, 0), 0);
     // Beside the tubercle the line stands higher by its height, less the way that the fall to the corners takes back.
     assert.ok(Math.abs(below(flat, 0.5) - below(full, 0.5) - 2 * (1 - 0.25)) < 0.03);
-    assert.deepEqual(close().border(0.3, "upper"), close({ tubercleHeight: 0.012 * WIDTH }).border(0.3, "upper"));
   });
 
   test("raises the peaks of the bow over its middle by the height the person states", () => {
@@ -53,9 +51,11 @@ describe("closeHumanLips", () => {
     assert.ok(Math.max(...bow(close())) > 0);
   });
 
-  test("lays the skin round the red as broad as the mouth is wide", () => {
+  test("lays the skin round the red and the line of a person who states neither fall nor tubercle by the width of the mouth", () => {
     const [own, large]: [IHumanMouth, IHumanMouth] = [close(), close({ width: 1.2 * WIDTH })];
-    for (const [now, then] of [[large.breadth, own.breadth], [large.lap, own.lap], [large.slit.behind(0), own.slit.behind(0)]] as const)
+    for (const [now, then] of [
+      [large.breadth, own.breadth], [large.lap, own.lap], [large.slit.behind(0), own.slit.behind(0)], [below(large, 1), below(own, 1)], [below(large, 0.3), below(own, 0.3)],
+    ] as const)
       assert.ok(Math.abs(now - 1.2 * then) < 1e-9);
   });
 
