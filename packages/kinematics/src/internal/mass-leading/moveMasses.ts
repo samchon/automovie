@@ -252,7 +252,7 @@ export function moveMasses(
     );
     if (!end.success) return end;
     const wishes: ReturnType<typeof wishMass> = group.isLed
-      ? wishMass(told, pieces, group, targets)
+      ? wishMass(told, pieces, group, targets, start.value)
       : { success: true, value: [] };
     if (!wishes.success) return wishes;
     let base: IAutoMovieStagedCurve | null = null;

@@ -14,6 +14,7 @@ import { findMassGroups } from "../mass-leading/findMassGroups";
 import { moveMasses } from "../mass-leading/moveMasses";
 import { placeMasses } from "../mass-leading/placeMasses";
 import { supportAtRest } from "../mass-leading/supportAtRest";
+import { supportFlights } from "../mass-leading/supportFlights";
 
 /**
  * Tell the poses of some targets what bears the bodies whose root their mass carries.
@@ -21,7 +22,8 @@ import { supportAtRest } from "../mass-leading/supportAtRest";
  * While the same contacts bear a group before and behind the second, the pose comes first. It hears
  * the borders of a mass at rest, and the centre that it finds is a wish of the mass later.
  *
- * Where the contacts change, those borders would forbid every step that is not slow, because
+ * In flight the mass follows its arc even at a target for a joint. Where the contacts
+ * change, those borders would forbid every step that is not slow, because
  * the mass need not stand over one of them then. So the mass is moved first, over all phases of the
  * step. The pose hears its place, and the borders of the load that is really there on both sides.
  *
@@ -29,6 +31,7 @@ import { supportAtRest } from "../mass-leading/supportAtRest";
  *
  * @param movement The first way of the step.
  * @param seconds Those of the targets.
+ * @param onMoved Gives the preview and the bodies whose free motion ends at each catch.
  * @returns The places for each second.
  */
 export function weighTargets(
@@ -39,6 +42,7 @@ export function weighTargets(
   onMoved?: (
     changed: ReadonlyMap<number, readonly number[]>,
     pieces: readonly IAutoMovieResolvedPieces[],
+    arrivals: ReadonlyMap<number, readonly number[]>,
   ) => void,
 ): IAutoMovieStagingResult<ReadonlyMap<number, readonly IPlace[]>> {
   const { staging, schedule } = timed;
@@ -77,6 +81,7 @@ export function weighTargets(
     );
 
   const changed: Map<number, readonly number[]> = new Map();
+  const flights = groups.map((group) => group.isLed ? supportFlights(timed, group) : []);
   for (const second of seconds) {
     const own: IPlace[] = [];
     for (const [index, { body, isLed, phases }] of groups.entries()) {
@@ -95,7 +100,9 @@ export function weighTargets(
         before === undefined || behind === undefined
           ? second === schedule.seconds[before === undefined ? from : to]
           : before === behind || bondsOf(index, before) === bondsOf(index, behind);
-      if (!isSame) {
+      if (!isSame || flights[index]!.some(({ before, after }) =>
+        before.interval.end < second && second < after.interval.start,
+      )) {
         changed.set(second, [...(changed.get(second) ?? []), body]);
         continue;
       }
@@ -124,7 +131,15 @@ export function weighTargets(
     "/before",
   );
   if (!moved.success) return moved;
-  onMoved?.(changed, moved.value.movement.pieces);
+  if (onMoved) {
+    const arrivals: Map<number, number[]> = new Map();
+    for (const [index, own] of flights.entries())
+      for (const { after } of own) {
+        const second: number = after.interval.start;
+        arrivals.set(second, [...(arrivals.get(second) ?? []), groups[index]!.body]);
+      }
+    onMoved(changed, moved.value.movement.pieces, arrivals);
+  }
   for (const [second, bodies] of changed) {
     const there: ReturnType<typeof placeMasses> = placeMasses(
       silent,

@@ -17,10 +17,14 @@ import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
+import { approachOf } from "../target-solving/approachOf";
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
 import { massAlong } from "./massAlong";
 import { massAt } from "./massAt";
+import { massOver } from "./massOver";
+import { supportAnchor } from "./supportAnchor";
+import { supportFlights } from "./supportFlights";
 
 /**
  * List the places that are wanted of the common mass of a group, in order of time.
@@ -29,19 +33,21 @@ import { massAt } from "./massAt";
  * says where the mass has to be then. When both ask at one second, the explicit mass wish
  * decides its stated directions. A contact alone gives no pose for the directions left open.
  *
- * Behind what is finished now no pose was solved yet. A wish for the root there tells where the way
- * leads that the body has so far, so the mass sets off towards it.
+ * Between supports the mass leads the pose. A reach or a turn in flight cannot change its
+ * arc. Before solving those poses, the declared root goals already tell where to head.
  *
  * A wish that leaves axes of its frame open leaves the mass free along these, however they lie
  * in the world.
  *
  * @param targets The poses through which the movement was led.
+ * @param initial The state already found for the beginning of the group.
  */
 export function wishMass(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   { body, phases, until }: IMassGroup,
   targets: readonly IPosedTarget[],
+  initial?: AutoMovieKinematicsMassMovement.IState,
 ): IAutoMovieStagingResult<readonly IWish[]> {
   const { passes, staging, schedule } = timed;
   const { start } = phases[0]!.interval;
@@ -51,6 +57,13 @@ export function wishMass(
   )!.bodies;
   const isInside = (second: number): boolean => start < second && second <= end;
   const wishes: IWish[] = [];
+  let wait: number | undefined;
+  let first: number = Infinity;
+  const flights = supportFlights(timed, { body, phases });
+  const fliesAt = (second: number): boolean => flights.some(
+    ({ before, after }) => before.interval.end <= second && second <= after.interval.start,
+  );
+  const preview: boolean = targets.length === 0 && flights.length > 0;
   const coveredAt = (second: number): readonly IAutoMovieVector3[] =>
     wishes
       .filter((one) => one.second === second)
@@ -94,6 +107,9 @@ export function wishMass(
   for (const { second, statements, laid, knot } of targets) {
     if (!isInside(second) || !laid.some((one) => one.body === body && one.root))
       continue;
+    // A joint target may open the root to solve a reach. That freedom says nothing
+    // about where the mass must go. Root goals below still supply their own axes.
+    if (fliesAt(second)) continue;
     const covered: readonly IAutoMovieVector3[] = coveredAt(second);
     if (covered.length > 0) {
       // The contact solve also places the root when a mass goal opens it. Only a
@@ -147,29 +163,32 @@ export function wishMass(
       schedule.seconds,
       number,
     ).start;
-    if (second <= until || !isInside(second)) continue;
+    const inFlight: boolean = fliesAt(second);
+    if (!isInside(second)) continue;
+    const { hold } = statement.aim;
+    if (hold?.x?.type === "open" && hold.y?.type === "open" && hold.z?.type === "open") continue;
+    if (flights.length && second < first) {
+      first = second;
+      const from = approachOf(wish)?.from;
+      wait = from == null ? undefined : schedule.seconds[from];
+    }
+    if (!preview && !inFlight && second <= until) continue;
     const basis: IAutoMovieVector3[] = [...basisOf(coveredAt(second))];
     if (basis.length >= 3) continue;
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-      passes,
-      staging,
-      pieces,
-      bodies: bodiesAt(second),
-      second,
-      side: sideAt(second),
-    });
-    if (!pose.success) return pose;
-    const mass: IAutoMovieStagingResult<IMassState> = massAt(
-      passes,
-      staging,
-      pose.value,
-      bodiesAt(second),
-    );
-    if (!mass.success) return mass;
+    let centre: IAutoMovieVector3;
+    if (preview || inFlight) {
+      const wanted = wishedCentre(second, wish);
+      if (!wanted.success) return wanted;
+      centre = wanted.value;
+    } else {
+      const mass = massOver(timed, pieces, bodiesAt(second))(second, sideAt(second));
+      if (!mass.success) return mass;
+      centre = mass.value.centre;
+    }
     const along: IAutoMovieStagingResult<IWish["along"]> = alongOf(
       second,
       wish,
-      mass.value.centre,
+      centre,
     );
     if (!along.success) return along;
     const fresh: IWish["along"][number][] = [];
@@ -179,12 +198,49 @@ export function wishMass(
       basis.push(unit);
       fresh.push({
         direction: unit,
-        place: AutoMovieGeometryVector3.dot(unit, mass.value.centre),
+        place: AutoMovieGeometryVector3.dot(unit, centre),
       });
     }
     // One that states an attitude alone or only repeats covered directions wants nothing new.
     if (fresh.length > 0)
       wishes.push({ second, along: fresh, statement: number, rank, weight: 1 });
+  }
+  const { gravity } = staging.staging;
+  const fall: number = AutoMovieGeometryVector3.length(gravity);
+  if (fall > 0 && flights.length > 0) {
+    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(gravity, -1 / fall);
+    const base = initial === undefined
+      ? massOver(timed, pieces, [body])(start, "right")
+      : { success: true as const, value: initial };
+    if (!base.success) return base;
+    // A stationary body waits until the stated approach. A contact can have
+    // higher rank at the same target but does not change when that begins.
+    if (
+      wait !== undefined && start < wait && wait < first &&
+      first < flights[0]!.before.interval.end && !wishes.some((one) => one.second < first) &&
+      AutoMovieGeometryVector3.length(base.value.velocity) === 0
+    )
+      wishes.push({ second: wait, statement: -1, rank: null, weight: 1, along: massAlong(base.value.centre) });
+    for (const { before, after } of flights) {
+      for (const phase of [before, after]) {
+        const landing: boolean = phase === after;
+        const second: number = landing ? phase.interval.start : phase.interval.end;
+        const terminal: boolean = landing && phase.interval.end === end &&
+          !wishes.some((one) => one.second > second);
+        const covered = coveredAt(second);
+        const axes = terminal ? openDirections(covered) : [up].filter(
+          () => !covered.some((axis) => Math.abs(AutoMovieGeometryVector3.dot(axis, up)) > DEPENDENT),
+        );
+        if (axes.length === 0) continue;
+        const caught: boolean = landing && targets.some((one) =>
+          one.second === second && one.laid.some((part) => part.body === body),
+        );
+        const placed = overSupport(phase, second, landing ? "right" : "left", axes, base.value.centre, caught);
+        if (!placed.success) return placed;
+        if (placed.value.length > 0)
+          wishes.push({ second, along: placed.value, statement: -1, rank: null, weight: 1 });
+      }
+    }
   }
   return {
     success: true,
@@ -192,6 +248,56 @@ export function wishMass(
       (a, b) => a.second - b.second || a.statement - b.statement,
     ),
   };
+
+  /**
+   * Prefer the original clearance above a support. At a terminal catch with
+   * no further destination, its translation also supplies the travel.
+   * Only directions fixed by the contact count, in the axes of its first frame.
+   */
+  function overSupport(
+    phase: IMassGroup.IPhase,
+    second: number,
+    side: AutoMovieCompilerSide,
+    axes: readonly IAutoMovieVector3[],
+    centre: IAutoMovieVector3,
+    caught: boolean,
+  ): IAutoMovieStagingResult<IWish["along"]> {
+    const contacts = phase.contacts.flatMap(({ at: { relation } }) => {
+      const support = supportAnchor(staging, body, relation);
+      return support ? [support] : [];
+    });
+    if (contacts.length === 0) return { success: true, value: [] };
+    const sites = contacts.map((one) => one.own);
+    const anchors = frameMotion(timed, pieces, contacts.map((one) => one.anchor), second, side);
+    if (!anchors.success) return anchors;
+    // At a catch use the joints as laid, including the ones that the pose
+    // did not ask to move. Before they are laid only the start is known.
+    const placed = frameMotion(timed, pieces, sites, caught ? second : start, "right");
+    if (!placed.success) return placed;
+    if (caught) {
+      const mass = massOver(timed, pieces, [body])(second, "right");
+      if (!mass.success) return mass;
+      centre = mass.value.centre;
+    }
+    const amounts = axes.map(() => ({ sum: 0, count: 0 }));
+    for (const [index, support] of contacts.entries()) {
+      const site = placed.value[index]!;
+      const anchor = support.read(site, anchors.value[index]!);
+      const shift = AutoMovieGeometryVector3.subtract(anchor.position, site.at.position);
+      for (const [i, direction] of axes.entries()) {
+        if (!anchor.holds(direction)) continue;
+        amounts[i]!.sum += AutoMovieGeometryVector3.dot(direction, shift);
+        ++amounts[i]!.count;
+      }
+    }
+    return {
+      success: true,
+      value: axes.flatMap((direction, i) => {
+        const { sum, count } = amounts[i]!;
+        return count ? [{ direction, place: AutoMovieGeometryVector3.dot(direction, centre) + sum / count }] : [];
+      }),
+    };
+  }
 
   /** Where the mass is when the root is shifted so far that the wish is met. */
   function wishedCentre(

@@ -17,6 +17,7 @@ import { layBase } from "../root-carrying/layBase";
 import { setTimes } from "../schedule-setting/setTimes";
 import { readDeclaration } from "../staging-opening/readDeclaration";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
+import { weighTargets } from "../target-solving/weighTargets";
 import { bindPasses } from "../test/bindPasses";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -31,6 +32,7 @@ import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
+import { withTimed } from "../test/trial/withTimed";
 import { layWays } from "../way-playing/layWays";
 import { askLed } from "./askLed";
 import { findMassGroups } from "./findMassGroups";
@@ -40,6 +42,57 @@ import { wishMass } from "./wishMass";
 const POST: number = 1;
 
 describe("How explicit mass wishes combine with solved target poses", (): void => {
+  for (const rise of [0, 0.08]) {
+    test(`an articulated end in flight keeps the mass arc between supports with a rise of ${rise} m`, (): void => {
+      const staging: IAutoMovieStaging = {
+        ...TRIAL_SETTING, id: "free-end", end: atMoment("end"),
+        bodies: [
+          placeGround(),
+          placeBody("post", createPostRig(), { place: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+        ],
+        statements: [
+          momentAt("begin", 0), momentAt("off", 0.3), momentAt("middle", 0.5), momentAt("on", 0.7), momentAt("end", 1),
+          meetAt("before", spanOf(atMoment("begin"), atMoment("off")), onBody("ground", "floor"), onBody("post", "sole")),
+          meetAt(
+            "after", spanOf(atMoment("on")),
+            rise ? offsetFrom(onBody("ground", "floor"), TRIAL_ORIGIN.position, turnBy("y", 35)) : onBody("ground", "floor"),
+            onBody("post", "sole"),
+            rise ? { hold: { x: { type: "open" }, y: { type: "held", value: rise }, z: { type: "open" } } } : {},
+          ),
+          {
+            type: "goal", id: "reach", when: { type: "moment", at: atMoment("middle") },
+            aim: { type: "frame", in: offsetFrom(onBody("ground", "floor"), { x: 0, y: 0.2, z: 0 }), frame: onBody("post", "sole") },
+          },
+        ],
+      };
+      withTimed(staging, (timed) => {
+        const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === POST));
+        const first: IMovement = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+        const group = valueOf(findMassGroups(timed, first.pieces, step, askLed(timed, step), first.outside)).groups.find(
+          ({ body }) => body === POST,
+        )!;
+        const pose: IAutoMovieResolvedPose = {
+          bodies: [{ body: POST, root: { position: { x: 0, y: 0.3, z: 0 }, rotation: TRIAL_ORIGIN.rotation }, values: Float64Array.of(0), velocity: null, rates: null }],
+        };
+        const laid = [{ body: POST, root: true, coordinates: Int32Array.of(0) }];
+        const target: IPosedTarget = {
+          second: 0.5, statements: [timed.staging.statements.findIndex(({ statement }) => statement.type === "goal")],
+          open: laid, roots: [POST], laid, knot: { second: 0.5, pose, asked: [], parts: [] }, near: pose, stated: () => false,
+        };
+        const wishes = valueOf(wishMass(timed, first.pieces, group, [target]));
+        assert.deepEqual(wishes.map(({ second }) => second), [0.3, 0.7]);
+        let catches: ReadonlyMap<number, readonly number[]> = new Map();
+        const preview = valueOf(weighTargets(timed, first, step, [0.3, 0.5, 0.7], (_changed, _pieces, arrivals) => {
+          catches = arrivals;
+        }));
+        assert.deepEqual([...catches], [[0.7, [POST]]], "only the support after the free interval receives the body");
+        const centre = preview.get(0.5)!.find(({ bodies }) => bodies.includes(POST))!.centre;
+        // Gravity adds 0.196133 m above the line joining the two heights over 0.4 s.
+        near(centre[1]!, loweredCentreY(0) + rise / 2 + 0.196133, TRIAL_SETTING.tolerance.distance, "mid-flight height");
+      });
+    });
+  }
+
   test("a contact beside a mass goal leaves its open directions free", (): void => {
     const wishes = collectWishes(
       { x: { type: "open" }, y: { type: "open" }, z: { type: "held", value: 0 } },
