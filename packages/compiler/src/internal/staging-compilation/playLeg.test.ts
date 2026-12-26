@@ -12,14 +12,18 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
+import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import { createDatabase } from "../records/createDatabase";
 import { read } from "../test/read";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { createReachRig } from "../test/trial/createReachRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { openLeg } from "./openLeg";
 import { playLeg } from "./playLeg";
@@ -95,6 +99,40 @@ const retimeStaging = (): IAutoMovieStaging => ({
     }),
   ],
 });
+
+/**
+ * Three arms that each reach for a place, one after the other. Each has one second for it, and the
+ * second arm may turn too slowly for that.
+ */
+const relayStaging = (speed: number | null): IAutoMovieStaging => {
+  const reaches: readonly { readonly id: string; readonly after: string; readonly x: number }[] = [
+    { id: "a", after: "begin", x: 0.3 },
+    { id: "b", after: "a", x: -0.3 },
+    { id: "c", after: "b", x: 0.2 },
+  ];
+  return {
+    ...TRIAL_SETTING,
+    id: "relay",
+    end: atMoment("end"),
+    bodies: reaches.map(({ id }) => {
+      const rig: IAutoMovieRig = createReachRig(id, ["y", "y"], 0.3, 30);
+      return placeBody(id, id !== "b" || speed === null ? rig : {
+        ...rig,
+        joints: rig.joints.map((joint) => joint.motion.type !== "axes" ? joint : {
+          ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, speed })) },
+        }),
+      }, {}, true);
+    }),
+    statements: [
+      momentAt("begin", 0),
+      ...reaches.map(({ id, after }): IAutoMovieStaging["statements"][number] => ({
+        type: "instant", id, bounds: [{ after: atMoment(after), least: 1, most: 10 }],
+      })),
+      momentAt("end", 20),
+      ...reaches.map(({ id, x }) => goalOnPlace(`${id} reaches`, atMoment(id), onBody(id, "tip"), { x, y: 0, z: 0.4 })),
+    ],
+  };
+};
 
 const frameOn = (body: number): IAutoMovieResolvedFrameFixed => ({
   type: "fixed",
@@ -199,4 +237,28 @@ describe("playLeg retiming reuse guard (Rank #3)", (): void => {
     assert.equal(dropped.solveCalls, 3);
     assert.deepEqual(dropped.finalTouches, []);
   });
+});
+
+test("a step before the one that asks for more time solves its pose once", (): void => {
+  const count = (speed: number | null): readonly (number | undefined)[] => {
+    const counts: Record<string, number> = {};
+    const db = createDatabase({
+      observe: ({ type, name }): void => {
+        if (type === "execute" || type === "service") counts[name] = (counts[name] ?? 0) + 1;
+      },
+    });
+    const operations = AutoMovieCompilerStagingCompilation.open({
+      records: AutoMovieCompilerRecording.create({ registry: db }), rig: () => assert.fail("Every rig is stated in place."),
+    });
+    try {
+      assert.ok(read(db, (context) => operations.motion(context, { staging: relayStaging(speed), demand: { report: false } })).value);
+      return ["pose", "times", "base", "approach", "check"].map((name) => counts[`stagingCompilation.${name}`]);
+    } finally {
+      db.close();
+    }
+  };
+  assert.deepEqual(count(null), [3, 1, 1, 3, 4]);
+  // Set the times and lay the base once more, lead the slow arm to its goal at the new second, and look
+  // once more at the first arm, whose answers stand.
+  assert.deepEqual(count(30), [3, 2, 2, 4, 5]);
 });
