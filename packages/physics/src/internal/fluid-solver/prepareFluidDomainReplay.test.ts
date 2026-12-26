@@ -107,8 +107,8 @@ test("refuses an undersized history, and gives the nearest step for one that it 
     assert.deepStrictEqual(read(asked), fresh(given));
 });
 
-test("default bake steps maxSteps once then zero during shuffled reads, isolates buffers, and catches ledger/total-volume overflow", () => {
-  // 1. Default bake advances exactly maxSteps during prepare, then 0 during shuffled reads, with independent buffers & checkpoint parity.
+test("solves each step once and none before it is asked, isolates buffers, and catches ledger/total-volume overflow", () => {
+  // 1. A read solves the steps up to its own that no read has solved, with independent buffers & checkpoint parity.
   let updates: number = 0;
   const bakedRead = prepareFluidDomainReplay({
     ...basin,
@@ -117,7 +117,11 @@ test("default bake steps maxSteps once then zero during shuffled reads, isolates
       return basin.sources;
     },
   });
-  assert.equal(updates, basin.solver.maxSteps, "default bake must advance maxSteps once during preparation");
+  assert.equal(updates, 0);
+  for (const step of [3, 1, 3]) {
+    assert.deepStrictEqual(bakedRead(step), fresh(step));
+    assert.equal(updates, 3);
+  }
   for (const step of [12, 0, 7, 3, 12, 1, 9]) {
     const got: IAutoMovieFluidState = bakedRead(step);
     const expected: IAutoMovieFluidState = fresh(step);

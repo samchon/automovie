@@ -37,10 +37,11 @@ function freezeFrame(
 
 /**
  * Bind one fluid feature to its domain once for repeated reads of its state,
- * surface and drops at shot seconds. A static feature pre-bakes step zero, and
- * simulated features pre-bake reachable steps and surface meshes when they fit
- * within the default history byte budget so reads perform no PDE stepping or
- * mesh rebuilding. Reads of one step share its immutable state and surface.
+ * surface and drops at shot seconds. A static feature is solved at step zero alone. A
+ * simulated one is solved up to the step that is asked, and a surface is built for the
+ * steps that are read alone, since a shot shows one step for each picture. What was read
+ * is kept while all steps fit within the default history byte budget. Reads of one step
+ * share its immutable state and surface.
  *
  * A grid without cells, or with lists of another size, holds no fluid at any step, and
  * neither does a clock without a step. That is the one thing for which nothing is given.
@@ -89,41 +90,30 @@ export function prepareFluidFeature(
   // Conservative per-frame bytes: state arrays plus triangulated surface mesh
   // (up to 4 vertices/cell * 8 floats + 6 indices/cell * 4 bytes + 3 flow values).
   const frameBytes: number = size * 368 + 1024;
-  if (!customHistory && (domain.solver.maxSteps + 1) * frameBytes <= STEP_HISTORY_BYTES) {
-    const baked: Pick<IAutoMovieFluidFeatureFrame, "state" | "surface">[] = [];
-    for (let step: number = 0; step <= domain.solver.maxSteps; ++step) {
-      const state: IAutoMovieFluidState = replay(step);
-      if (baked.length > 0 && state.step === baked[baked.length - 1]!.state.step)
-        break;
-      baked.push(freezeFrame(state, surface(state)));
-    }
-    const lastBaked: number = baked.length - 1;
-    return (time: number): IAutoMovieFluidFeatureFrame => {
-      const step: number = fluidDomainStep(domain, time);
-      const entry = baked[step > 0 ? Math.min(step, lastBaked) : 0]!;
-      return {
-        feature: feature.id,
-        state: entry.state,
-        surface: entry.surface,
-        drops: drops(entry.state),
-      };
-    };
-  }
-  let held: Pick<IAutoMovieFluidFeatureFrame, "state" | "surface"> | undefined;
-  /** The step that was asked last. */
+  const keepsAll: boolean = !customHistory && (domain.solver.maxSteps + 1) * frameBytes <= STEP_HISTORY_BYTES;
+  type IKept = Pick<IAutoMovieFluidFeatureFrame, "state" | "surface">;
+  /** The frames that were read, by their step. Alone the last one where not all fit. */
+  const kept: Map<number, IKept> = new Map();
+  /** The step that was asked last, and its frame. */
   let asked: number | undefined;
+  let held: IKept | undefined;
   return (time: number) => {
     const step: number = fluidDomainStep(domain, time);
-    const state: IAutoMovieFluidState = held && step === asked ? held.state : replay(step);
+    let frame: IKept | undefined = step === asked ? held : kept.get(step);
+    if (!frame) {
+      const state: IAutoMovieFluidState = replay(step);
+      // Every step behind the last one that can be reached has the same state.
+      frame = kept.get(state.step) ?? freezeFrame(state, surface(state));
+      if (!keepsAll) kept.clear();
+      kept.set(state.step, frame);
+    }
     asked = step;
-    // Every step behind the last one that can be reached has the same state.
-    if (held === undefined || held.state.step !== state.step)
-      held = freezeFrame(state, surface(state));
+    held = frame;
     return {
       feature: feature.id,
-      state: held.state,
-      surface: held.surface,
-      drops: drops(held.state),
+      state: frame.state,
+      surface: frame.surface,
+      drops: drops(frame.state),
     };
   };
 }

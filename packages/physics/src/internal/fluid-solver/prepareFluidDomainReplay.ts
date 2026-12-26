@@ -13,7 +13,7 @@ type IStepHistory = AutoMoviePhysicsStepHistoryOperations.IStepHistory;
 type IStepStore = AutoMoviePhysicsStepHistoryOperations.IStepStore;
 const prepareStepStore = AutoMoviePhysicsStepHistoryOperations.prepareStepStore;
 
-/** One pre-baked fluid step ready for O(1) playback without PDE stepping. */
+/** One solved step, kept so that no read solves it again. */
 interface IBakedFluidStep {
   readonly depth: Float64Array;
   readonly velocityX: Float64Array;
@@ -34,17 +34,15 @@ interface IBakedFluidStep {
  * zero gives the authored state, and one between two steps the earlier of them.
  *
  * Storage uses a unit-invariant byte budget (`STEP_HISTORY_BYTES`, 64 MiB):
- * when `(maxSteps + 1) * stateBytes <= STEP_HISTORY_BYTES`, every step is
- * pre-baked for O(1) lookup; beyond that byte budget, replay transparently
+ * when `(maxSteps + 1) * stateBytes <= STEP_HISTORY_BYTES`, every solved step is
+ * kept; beyond that byte budget, replay transparently
  * falls back to checkpointed `prepareStepStore`, returning the bit-identical
  * `IAutoMovieFluidState` for every reachable step `0..last`, independent of
  * length, mass, or time units.
  *
- * When no custom checkpoint history budget or stride is requested and the full
- * trajectory fits inside the default history byte budget, all reachable steps
- * are pre-baked during preparation so playback performs no PDE stepping.
- * Otherwise, a read at or after the last one advances from it and an earlier
- * step replays from the nearest kept checkpoint.
+ * A step is solved when it or a later one is first asked. With a custom history
+ * budget or stride, or beyond the byte budget, a read at or after the last one
+ * advances from it and an earlier step replays from the nearest kept checkpoint.
  */
 export function prepareFluidDomainReplay(
   domain: IAutoMovieFluidDomain,
@@ -96,23 +94,28 @@ export function prepareFluidDomainReplay(
         outflowVolume: 0,
       },
     ];
-    for (let next: number = 1; next <= maxSteps; ++next) {
-      const reached: number = advanceFluidReplay(domain, replay, next);
-      if (reached < next) break;
-      baked.push({
-        depth: replay.depth.slice(),
-        velocityX: replay.velocityX.slice(),
-        velocityZ: replay.velocityZ.slice(),
-        volume: measureVolume(),
-        sourceVolume: replay.sourceVolume,
-        drainVolume: replay.drainVolume,
-        outflowVolume: replay.outflowVolume,
-      });
-    }
-    const lastBaked: number = baked.length - 1;
+    /** The last step that can be reached, as far as it is known. */
+    let end: number = maxSteps;
     const dt: number = domain.solver.fixedStepDuration;
     return (step: number): IAutoMovieFluidState => {
-      const ticks: number = step > 0 ? Math.min(Math.floor(step), lastBaked) : 0;
+      const asked: number = step > 0 ? Math.floor(step) : 0;
+      while (baked.length <= Math.min(asked, end)) {
+        const next: number = baked.length;
+        if (advanceFluidReplay(domain, replay, next) < next) {
+          end = next - 1;
+          break;
+        }
+        baked.push({
+          depth: replay.depth.slice(),
+          velocityX: replay.velocityX.slice(),
+          velocityZ: replay.velocityZ.slice(),
+          volume: measureVolume(),
+          sourceVolume: replay.sourceVolume,
+          drainVolume: replay.drainVolume,
+          outflowVolume: replay.outflowVolume,
+        });
+      }
+      const ticks: number = Math.min(asked, end);
       const entry: IBakedFluidStep = baked[ticks]!;
       return {
         domain: domain.id,
