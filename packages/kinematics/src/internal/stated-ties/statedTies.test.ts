@@ -122,9 +122,10 @@ describe("A coupling that a staging states", (): void => {
     assert.ok(nominal.faults.some(({ worst }) => worst > 0.005 && worst <= 0.02));
     assert.equal(nominal.faults[0]!.worst, 0.02);
     const faults = tieFaults(linear.movement, linear.number, tied, { start: 0, end: 0.03 });
-    // The existing angular allowance keeps the near side of the last bisection active.
+    // The drive leaves the range at 0.02 s and turns through the angular tolerance of 0.1 degrees in 0.0025 s.
     assert.equal(faults.faults.length, 1);
-    assert.equal(faults.faults[0]!.worst, (0.02 + (0.02 + 0.025) / 2) / 2);
+    const { worst } = faults.faults[0]!;
+    assert.ok(worst > 0.02 && worst <= 0.02 + 0.1 / 40, `${worst}`);
     const curved = given([0.5, 100, -5000]);
     assert.equal(follow(curved, 0.01).state.engaged, false);
     const again = follow(curved, 0.019);
