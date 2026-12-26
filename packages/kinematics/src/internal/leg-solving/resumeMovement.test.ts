@@ -59,10 +59,12 @@ function check(second: number, peak: number, add: boolean): void {
     const begin: number = timed.schedule.seconds.indexOf(second);
     const after: IMovement = valueOf(resumeMovement({ ...timed, begin }, laid, { bodies, finished, loose: [] }));
     const front = finished.pieces.at(-1)!;
+    const incoming = after.pieces.find(({ interval }) => interval.start < second && second <= interval.end)!;
     const behind = after.pieces.find(({ interval }) => interval.start <= second && second < interval.end)!;
     for (const i of [0, 1]) {
       const expected = at(front, i, second, "left");
       assert.deepEqual(expected, at(prior.pieces[0]!, i, second, "left"));
+      assert.deepEqual(at(incoming, i, second, "left"), expected);
       assert.deepEqual(at(behind, i, second, "right"), expected);
       if (second === 2 && peak === 200) assert.deepEqual(expected, [i === 0 ? 170 : -170, 0]);
       if (second === 3 && peak === 200 && !add) assert.deepEqual(expected, i === 0 ? [135, -77.5] : [-135, 77.5]);
