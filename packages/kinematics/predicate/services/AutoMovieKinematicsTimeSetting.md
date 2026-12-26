@@ -28,7 +28,7 @@ Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsTimeSetting.test.ts` (1 case). Verifies `set`, `open`, and `settle` across unrelated stagings (`person`, `horse`, `excavator`, six-legged walker with unreachable events) and multiple time scales (`0.1`, `25`); verified passing via `--maxWorkers=1` Vitest.
+`src/services/AutoMovieKinematicsTimeSetting.test.ts` calls `set` on a person, horse and excavator and checks the end of a six-legged walk with an undecided event at two time scales. `src/internal/schedule-setting/setTimes.test.ts` checks the phases returned by `set` for two carts. Before a cut at 5 s, the plan keeps both contacts at 0–10 s and 20–60 s. After the decision only 0–5 s remains. Separate cases check a cut during the approach, successive decisions, cuts at the start and end, the uncut plan and the absence of spurious findings.
 
 - satisfied: true
 

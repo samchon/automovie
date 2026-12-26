@@ -18,6 +18,7 @@ import type { ILeg } from "../leg-solving/ILeg";
 import type { IPassState } from "../leg-solving/IPassState";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import { hasPassed } from "../moment-times/hasPassed";
 import { momentKeys } from "../staging-opening/momentKeys";
 import { silenceReading } from "../staging-opening/silenceReading";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
@@ -134,10 +135,11 @@ export function setTimes(props: {
     ...boundKeys(passes, staging),
   ];
   const first: Times = solve("", [...limits, ...found]);
-  const quicker: readonly IAskedDuration[] = boundRates(planOf(first).seconds);
+  const initial = planOf(first);
+  const quicker: readonly IAskedDuration[] = boundRates(initial.staging, initial.plan.seconds);
   const asked: readonly IAskedDuration[] = [...limits, ...quicker, ...found];
   const times: Times = quicker.length === 0 ? first : solve("/rates", asked);
-  const plan: AutoMovieKinematicsMomentTimes.IPlan = planOf(times);
+  const { plan, cut, staging: playedAt } = times === first ? initial : planOf(times);
   const { seconds } = plan;
   const isShort = ({ bound: { from, to, least } }: IAskedDuration): boolean => seconds[to]! - seconds[from]! <
     least - tolerance;
@@ -155,7 +157,7 @@ export function setTimes(props: {
 
   const { staging: settled, schedule }: ICut = cutSchedule(
     passes,
-    settleMoments(staging, seconds),
+    playedAt,
     plan,
   );
   const isWhole: boolean = settled.statements.every(
@@ -215,7 +217,7 @@ export function setTimes(props: {
     reads: reads.value,
     schedule,
     begin,
-    cut: leg === undefined ? null : (times.value.before?.moment ?? null),
+    cut,
     curved: plan.curved,
     opened: leg === undefined ? new Map() : openedLocks(staging, leg.locks),
     ways: played,
@@ -296,14 +298,25 @@ export function setTimes(props: {
     }
   }
 
-  /** The plan that is played: the one that holds until something in force is called off. */
-  function planOf({ value }: Times): AutoMovieKinematicsMomentTimes.IPlan {
-    return leg === undefined ? value : (value.before ?? value);
+  /** Both the seconds and the contacts must describe the same side of the next cut. */
+  function planOf({ value }: Times): {
+    readonly plan: AutoMovieKinematicsMomentTimes.IPlan;
+    readonly cut: number | null;
+    readonly staging: IAutoMovieResolvedStaging;
+  } {
+    const before = leg === undefined ? null : value.before;
+    const plan: AutoMovieKinematicsMomentTimes.IPlan = before ?? value;
+    const { seconds } = plan;
+    const cut: number | null = before?.moment ?? null;
+    // passBegin replays earlier decisions. nextCut orders the rest by second, then moment number.
+    const taken = cut === null ? undefined : (moment: number): boolean =>
+      hasPassed(open.past, moment) || seconds[moment]! < seconds[cut]! ||
+      (seconds[moment] === seconds[cut] && moment < cut);
+    return { plan, cut, staging: settleMoments(staging, seconds, taken) };
   }
 
   /** Bounds of what turns or changes too fast at some seconds. */
-  function boundRates(present: Float64Array): readonly IAskedDuration[] {
-    const at: IAutoMovieResolvedStaging = settleMoments(staging, present);
+  function boundRates(at: IAutoMovieResolvedStaging, present: Float64Array): readonly IAskedDuration[] {
     const lasting: readonly IWay[] = ways.filter(({ statement }) => {
       const { statement: path, from, to } = at.statements[statement]!;
       return path.type === "path" && present[to]! > present[from]!;

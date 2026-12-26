@@ -9,8 +9,10 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsTimeSetting } from "../../services/AutoMovieKinematicsTimeSetting";
 import type { ILeg } from "../leg-solving/ILeg";
 import type { IPasses } from "../leg-solving/IPasses";
+import type { ITimed } from "../leg-solving/ITimed";
 import { momentKeys } from "../staging-opening/momentKeys";
 import { readDeclaration } from "../staging-opening/readDeclaration";
 import { bindPasses } from "../test/bindPasses";
@@ -19,13 +21,13 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { layWays } from "../way-playing/layWays";
-import { setTimes } from "./setTimes";
 
 const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value => {
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors.map(({ segments, reason }) => ({ segments, reason }))));
@@ -74,13 +76,14 @@ const settle = (staging: IAutoMovieStaging, legOf?: (staging: IAutoMovieResolved
   const passes: IPasses = bindPasses();
   const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
   const laid = valueOf(layWays({ passes, ...declared }));
-  const timed = valueOf(setTimes({
+  const timed = valueOf(AutoMovieKinematicsTimeSetting.set({
     passes, ...declared, ways: laid, state: { durations: [], limits: new Map(), wanted: [] },
     ...(legOf === undefined ? {} : { leg: legOf(declared.staging) }),
   }));
   const { seconds } = timed.schedule;
   const { durations, statements } = declared.staging;
   return {
+    timed,
     told: timed.told.map(({ kind, segments }) => [kind, segments.join(".")] as const),
     kept: timed.ways.map(({ way }) => laid.includes(way)),
     secondBehind: (isIt: (duration: IAutoMovieResolvedDuration) => boolean): number => seconds[durations.find(isIt)!.to]!,
@@ -91,6 +94,75 @@ const settle = (staging: IAutoMovieStaging, legOf?: (staging: IAutoMovieResolved
 
 /** The second at which the free cart comes. */
 const comes = (staging: IAutoMovieStaging): number => settle(staging).secondBehind(({ prefers }) => prefers === 50);
+
+describe("Contacts on both sides of a cancellation", (): void => {
+  const first = (): ILeg => ({ second: -Infinity, by: null, decided: [], passed: new Map(), curved: new Map(), locks: [] });
+  const contact = (id: string, from: string, to: string, approach?: string): IAutoMovieStagingStatement =>
+    meetAt(id, spanOf(atMoment(`../${from}`), atMoment(`../${to}`)), onBody("front"), onBody("back"),
+      approach === undefined ? {} : { begin: { over: 0, approach: { from: atMoment(`../${approach}`) } } });
+  const scene = (...statements: readonly IAutoMovieStagingStatement[]): IAutoMovieStaging =>
+    stageOf([cart("front", 0), cart("back", 1)], [
+      momentAt("cut", 5), momentAt("out", 10), momentAt("land", 20), momentAt("later", 25), ...statements,
+    ]);
+  const spans = ({ schedule, told }: ITimed): readonly number[][] => {
+    assert.deepEqual(told, []);
+    return schedule.phases.flatMap(({ interval, relations }) =>
+      Array.from(relations, () => [interval.start, interval.end]));
+  };
+  const after = ({ cut, schedule: { seconds } }: ITimed) => (read: IAutoMovieResolvedStaging): ILeg => {
+    assert.notEqual(cut, null);
+    const second: number = seconds[cut!]!;
+    const keys: readonly string[] = momentKeys(read);
+    const passed = new Map<string, number>();
+    keys.forEach((key, moment) => {
+      if (seconds[moment]! <= second) passed.set(key, seconds[moment]!);
+    });
+    return { ...first(), second, by: keys[cut!]!, passed };
+  };
+
+  test("the plan before a cut keeps the same contacts as the uninterrupted plan", (): void => {
+    const staging = (until?: string): IAutoMovieStaging => scene({
+      type: "group", id: "act", ...(until === undefined ? {} : { until: atMoment(until) }),
+      statements: [contact("on", "begin", "out"), contact("off", "land", "end")],
+    });
+    const whole = settle(staging(), first).timed;
+    assert.equal(whole.cut, null);
+    assert.deepEqual(spans(whole), [[0, 10], [20, 60]]);
+    const before = settle(staging("cut"), first).timed;
+    assert.equal(before.schedule.seconds[before.cut!]!, 5);
+    assert.deepEqual(spans(before), spans(whole));
+    assert.deepEqual(spans(settle(staging("cut"), after(before)).timed), [[0, 5]]);
+    assert.deepEqual(spans(settle(staging("cut")).timed), [[0, 5]]);
+    assert.deepEqual(spans(settle(staging("begin"), first).timed), []);
+    assert.deepEqual(spans(settle(staging("out"), first).timed), [[0, 10]]);
+  });
+
+  test("a later cut leaves completed decisions in place until it comes", (): void => {
+    const staging = scene(
+      { type: "group", id: "early", until: atMoment("cut"), statements: [contact("on", "begin", "out")] },
+      { type: "group", id: "late", until: atMoment("later"), statements: [contact("off", "land", "end")] },
+    );
+    const before = settle(staging, first).timed;
+    assert.deepEqual(spans(before), [[0, 10], [20, 60]]);
+    const between = settle(staging, after(before)).timed;
+    assert.equal(between.schedule.seconds[between.cut!]!, 25);
+    assert.deepEqual(spans(between), [[0, 5], [20, 60]]);
+    assert.deepEqual(between.staging.statements.flatMap(({ cuts }) =>
+      Array.from(cuts, (moment) => between.schedule.seconds[moment])), [5]);
+    assert.deepEqual(spans(settle(staging, after(between)).timed), [[0, 5], [20, 25]]);
+  });
+
+  test("an approach already in progress keeps its future contact until the cut", (): void => {
+    const staging = scene({
+      type: "group", id: "arrival", until: atMoment("cut"),
+      statements: [contact("off", "land", "end", "begin")],
+    });
+    const before = settle(staging, first).timed;
+    assert.equal(before.schedule.seconds[before.cut!]!, 5);
+    assert.deepEqual(spans(before), [[20, 60]]);
+    assert.deepEqual(spans(settle(staging, after(before)).timed), []);
+  });
+});
 
 describe("The latest second that a speed at the end of a way allows", (): void => {
   test("one way that must lose its speed takes it from no other", (): void => {
