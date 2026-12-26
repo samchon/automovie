@@ -16,7 +16,8 @@ import type { IAutoMovieMixFilmSound } from "@automovie/interface";
  * @param samples How each sample is stored.
  * @returns RIFF/WAVE bytes.
  * @throws {Error} When channel lengths are empty, unequal or exceed the RIFF
- *   limit, the rate is nonpositive, or a sample magnitude exceeds one.
+ *   limit, the rate is nonpositive or no whole number, which the header cannot
+ *   state, or a sample magnitude exceeds one.
  */
 export function encodeWave(
   channels: readonly Float32Array[],
@@ -38,6 +39,7 @@ export function encodeWave(
     channels.some((channel: Float32Array): boolean => channel.length !== frames) ||
     frames > (0xffffffff - header + 8) / block ||
     sampleRate <= 0 ||
+    sampleRate !== Math.floor(sampleRate) ||
     sampleRate > 0xffffffff / block
   )
     throw new Error(`Invalid ${count === 2 ? "stereo" : `${count}-channel`} PCM length or rate`);
