@@ -18,8 +18,7 @@ export function finishUnit(
     case "wall":
       if (shape?.type === "tube")
         return Math.min(...shape.stations.map(({ outer, inner = 0 }) => outer - inner)) / 2;
-      if (shape?.type === "extrusion" && shape.wall) return shape.wall.thickness / 2;
-      throw new RangeError("Only a whole tube or an extrusion with a wall has the unit \"wall\".");
+      return shape?.type === "extrusion" && shape.wall ? shape.wall.thickness / 2 : Math.min(half.x, half.z) / 2;
     case "x":
     case "y":
     case "z":

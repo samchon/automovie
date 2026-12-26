@@ -28,7 +28,6 @@ export function finishTurned(
   cell: IFinishCell,
 ): IAutoMovieMesh {
   const tube: IAutoMovieModelShapeTube | undefined = wall && axis === "y" ? tubeRound(cell) : undefined;
-  if (wall && !tube) throw new RangeError("Only a finish round the Y of a whole tube reads its wall.");
   const [first, second] = SECTION_AXES[axis];
   const profile = meridian.map(([radius, height, flare]): IAutoMovieVector2 => {
     const y: number = ruler.along(height, axis);
@@ -40,8 +39,18 @@ export function finishTurned(
     const [share, units] = typeof radius === "number" ? [radius, 0] : radius;
     return { x: inner + share * (outer - inner) + units * ruler.unit, y };
   });
-  const mesh: IAutoMovieMesh = modelDrawingMesh({ type: "revolve", profile, ...(arc && { arc }) });
-  const oval: number = wall ? 1 : ruler.half[first] / ruler.half[second];
+  const mesh: IAutoMovieMesh = modelDrawingMesh(
+    { type: "revolve", profile: wall ? openedAtAxis(profile) : profile, ...(arc && { arc }) });
+  const oval: number = tube ? 1 : ruler.half[first] / ruler.half[second];
   return axis === "y" && oval === 1 ? mesh
     : transformMesh(mesh, { rotation: TURNS[axis], scale: { x: 1, y: 1, z: oval } });
+}
+
+/** A ring whose inside lies on the axis is a solid that runs from the axis back to it. */
+function openedAtAxis(profile: readonly IAutoMovieVector2[]): readonly IAutoMovieVector2[] {
+  const [first, last] = [profile[0]!, profile.at(-1)!];
+  if (first.x !== last.x || first.y !== last.y) return profile;
+  const ring: readonly IAutoMovieVector2[] = profile.slice(1);
+  const start: number = ring.findIndex(({ x }, k) => x === 0 && ring.at(k - 1)!.x === 0);
+  return start < 0 ? profile : [...ring.slice(start), ...ring.slice(0, start)];
 }

@@ -205,7 +205,79 @@ test("a finish within a finish takes its body for its cell and reads the same pa
   near(read(mesh).min.y, 0.04);
   near(Math.max(...radiiAt(mesh, 0.04)), 0.17);
   near(Math.max(...radiiAt(mesh, 0.06)), 0.18);
-  assert.throws(() => finishMesh({ type: "finish", bodies: [{ form: band, turn: { x: 90 } }] }, flared), /tube/);
+});
+
+test("a ring told in the wall of a solid, or of a body that is turned out of its tube, has no bore", (): void => {
+  const bush = one({ type: "turned", unit: "wall", wall: true, meridian: [
+    [1, 0], [1, [1, -1]], [0.5, 1], [0, 1], [0, 0], [1, 0],
+  ] });
+  // The wall is the radius, so the rim is cut from half of it on and by as much of the height.
+  const solid = finishMesh(bush, cell(0.2, 0.3, 0.2));
+  near(Math.max(...radiiAt(solid, 0.2)), 0.2);
+  near(Math.max(...radiiAt(solid, 0.3)), 0.1);
+  near(Math.min(...radiiAt(solid, 0.3)), 0);
+  const { volume } = read(solid);
+  near(volume / (Math.PI * (0.04 * 0.5 + 0.1 * (0.04 + 0.01 + 0.02) / 3)), 1, 4 * DRAWN_DEVIATION / 0.2);
+  const [x, y, z] = [flared.half.x, flared.half.y, flared.half.z];
+  near(read(finishMesh({ type: "finish", bodies: [{ form: bush, turn: { x: 90 } }] }, flared)).volume,
+    read(finishMesh(bush, cell(x, y, z))).volume);
+});
+
+const rod = { type: "ellipse", half: [[0, 1], [0, 1]] } as const;
+
+test("a bent bar runs straight between its turns and as thick through them", (): void => {
+  const thick: number = 0.01;
+  const bar = (bend?: number): ReturnType<typeof read> => read(finishMesh(one({
+    type: "swept", unit: "z", stations: [{ at: 0, section: { type: "rectangle" } }],
+    spine: { type: "line", first: "z", points: [[-1, -1, 0], [1, -1, 0], [1, 1, 0]], ...(bend && { bend }) },
+  }), cell(0.2, 0.1, thick)));
+  const area: number = 4 * thick * thick;
+  const sharp = bar();
+  near(sharp.volume, area * 0.6);
+  near(sharp.max.x, 0.2 + thick);
+  near(sharp.max.y, 0.1);
+  near(sharp.max.z, thick);
+  // A turn of 40 mm cuts its corner short by what the two straight ways are longer than the quarter circle.
+  near(bar(4).volume, area * (0.6 - (2 - Math.PI / 2) * 0.04), area * 0.04 * 0.02);
+  // The shorter of the two lengths bounds a turn that asks for more.
+  near(bar(100).volume, bar(20).volume);
+});
+
+test("a band follows its arc with its breadth along the axis and ends square to it", (): void => {
+  const mesh = finishMesh(one({ type: "swept", unit: "z",
+    spine: { type: "arc", axis: "z", from: 0, to: 180, half: [[1, -0.1], [1, -0.1]] },
+    stations: [{ at: 0, section: { type: "rectangle", half: [1, 0.1] } }],
+  }), cell(0.1, 0.1, 0.02));
+  const { min, max, volume } = read(mesh);
+  near(max.z, 0.02);
+  near(max.x, 0.1, DRAWN_DEVIATION);
+  near(max.y, 0.1, DRAWN_DEVIATION);
+  near(min.y, 0, DRAWN_DEVIATION);
+  near(volume / (0.04 * 0.004 * Math.PI * 0.098), 1, 0.02);
+});
+
+test("a smooth line passes its points in the stated directions and its sections keep their places along it", (): void => {
+  const mesh = finishMesh(one({ type: "swept", unit: "y",
+    spine: { type: "line", first: "y", points: [[-1, 0, 0], [0, 0, 1], [1, 0, 0]],
+      smooth: { start: { x: 0, y: 0, z: 1 }, end: { x: 0, y: 0, z: -1 } } },
+    stations: [{ at: 0, section: rod }, { at: [0, 1], scale: 0.5 }, { at: 1, scale: 0.5 }],
+  }), cell(0.1, 0.01, 0.1));
+  const { max } = read(mesh);
+  near(max.z, 0.105, 2 * DRAWN_DEVIATION);
+  // Both ends stand level, since the line leaves and arrives upright.
+  const foot: number[] = [];
+  for (let i: number = 0; i < mesh.positions.length; i += 3)
+    if (Math.abs(mesh.positions[i + 2]!) <= 1e-9) foot.push(mesh.positions[i]!);
+  near(Math.min(...foot), -0.11, DRAWN_DEVIATION);
+  near(Math.max(...foot), 0.105, DRAWN_DEVIATION);
+});
+
+test("corners that ask for more than a narrow section has take what fits", (): void => {
+  const { max, volume } = read(finishMesh(one({ type: "drawn", axis: "y", unit: "z", stations: [
+    { at: 0, section: { type: "rectangle", round: 2 } }, { at: 1 },
+  ] }), cell(0.1, 0.5, 0.3)));
+  near(max.x, 0.1);
+  near(volume, 0.2 * 0.4 + Math.PI * 0.01, 2 * Math.PI * 0.1 * DRAWN_DEVIATION);
 });
 
 test("a knurled grip on a tube leaves the bore open, and a knob beside it is whole", (): void => {
@@ -264,7 +336,11 @@ test("statements that give no surface are told", (): void => {
     void assert.throws(() => finishMesh(one(form), cell(1, 1, 1)), (error) => error instanceof RangeError && reason.test(error.message));
   const square = { type: "rectangle" } as const;
   fail({ type: "edge", stations: [[0, 0], [1, 0]] }, /extrusion/);
-  fail({ type: "turned", wall: true, meridian: [[1, 0], [1, 1]] }, /tube/);
+  fail({ type: "drawn", axis: "y", stations: [{ at: 0, section: { type: "rectangle", half: [[1, -2], 1] } }, { at: 1 }] }, /no inside/);
+  fail({ type: "swept", spine: { type: "arc", from: 90, to: 0 }, stations: [{ at: 0, section: rod }] }, /up from/);
+  fail({ type: "swept", spine: { type: "line", first: "x", points: [[0, 0, 0], [0, 0, 0]] }, stations: [{ at: 0, section: rod }] }, /one place/);
+  fail({ type: "swept", spine: { type: "line", first: "x", bend: 1, smooth: {}, points: [[0, 0, 0], [0, 1, 0]] },
+    stations: [{ at: 0, section: rod }] }, /no turns/);
   fail({ type: "drawn", axis: "y", stations: [{ at: 0 }, { at: 1 }] }, /first station/);
   fail({ type: "drawn", axis: "y", stations: [{ at: 0, section: square }, { at: 1, section: { type: "ellipse" } }] }, /one type/);
   fail({ type: "drawn", axis: "y", stations: [{ at: 1, section: square }, { at: 0 }] }, /lower end up/);
