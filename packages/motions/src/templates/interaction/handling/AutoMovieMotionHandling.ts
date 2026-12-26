@@ -649,9 +649,10 @@ export namespace AutoMovieMotionHandling {
       id,
       during: interval,
       tie: {
-        type: "sum",
-        terms: [{ coordinate: { type: "direction", ...follower }, factor: 1 }, { coordinate: by, factor: -1, table: { rows } }],
-        range: { least: 0, most: 0 },
+        type: "table",
+        leader: by,
+        follower: { type: "direction", ...follower },
+        rows: rows.map(({ at, value }) => ({ leader: at, follower: value })),
       },
     };
   }
