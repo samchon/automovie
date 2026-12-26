@@ -34,10 +34,14 @@ export function readShadowExtents(root: THREE.Object3D): {
     if (bounds !== null && bounds.isEmpty()) return;
     if (bounds?.radius === Infinity) bounds = null;
     const sphere: THREE.Sphere | null = bounds?.clone().applyMatrix4(object.matrixWorld) ?? null;
-    if (object.castShadow)
-      casters = sphere === null || casters === null ? null : [...casters, sphere];
-    if (object.receiveShadow)
-      receivers = sphere === null || receivers === null ? null : [...receivers, sphere];
+    if (object.castShadow) {
+      if (sphere === null) casters = null;
+      else casters?.push(sphere);
+    }
+    if (object.receiveShadow) {
+      if (sphere === null) receivers = null;
+      else receivers?.push(sphere);
+    }
   });
   return { casters, receivers };
 }
