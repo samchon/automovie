@@ -175,6 +175,29 @@ describe("what runs out", () => {
     });
 });
 
+test("the holes of a shower head stand on one ring under it and let the water straight down", () => {
+  const { shower } = SANITARY_INPUTS;
+  const ring = 0.65;
+  const { model } = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeShower.create({
+    ...shower, build: { threads: 6, ring }, stream: { flow: 0.00006, speed: 0.5, falls: 0.2, color: "#5a3a20" },
+  }, 6)));
+  const place = (part: string) => {
+    const transform = model.parts.find(({ id }) => id === part)?.transform;
+    assert.ok(transform, part);
+    return transform;
+  };
+  const head = place("head").translation;
+  const holes = Array.from({ length: 6 }, (_, hole) => place(`water-${hole}`));
+  for (const [i, { translation, rotation }] of holes.entries()) {
+    const next = holes[(i + 1) % 6]!.translation;
+    near(translation.y, shower.threshold + shower.sprayHeight);
+    // Six even places on a circle lie as far from each other as from its middle.
+    near(Math.hypot(translation.x - head.x, translation.z - head.z), ring * shower.headRadius);
+    near(Math.hypot(translation.x - next.x, translation.z - next.z), ring * shower.headRadius);
+    near(1 - 2 * (rotation.x ** 2 + rotation.z ** 2), -1);
+  }
+});
+
 describe("powder and mascara", () => {
   const color = { r: 0.6, g: 0.2, b: 0.2 };
   const R = AutoMovieArchetypeMakeupItem.REFERENCE;

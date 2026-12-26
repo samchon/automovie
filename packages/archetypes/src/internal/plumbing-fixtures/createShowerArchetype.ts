@@ -48,16 +48,12 @@ export function createShowerArchetype(
       : streamsOf<Dimension>({
           ...stream,
           id: "water",
-          at: Array.from({ length: threads }, (_, hole) => {
-            const angle: number = (2 * Math.PI * hole) / threads;
-            const radius = scaled(ring, quantity<Dimension>("headRadius"));
-            return {
-              part: "head",
-              align: { y: "min" as const },
-              offset: { x: scaled(Math.cos(angle), radius), z: scaled(Math.sin(angle), radius) },
-              turn: { x: 180 },
-            };
-          }),
+          at: Array.from({ length: threads }, (_, hole) => ({
+            part: "head",
+            align: { y: "min" as const },
+            turn: { x: 180, y: (360 * hole) / threads },
+            reach: { x: scaled(ring, quantity<Dimension>("headRadius")) },
+          })),
         });
   return {
     type: "model",
