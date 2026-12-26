@@ -11,12 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { followRolling } from "../internal/surface-rolling/followRolling";
 import { placeRolling } from "../internal/surface-rolling/placeRolling";
 import { prepareTouching } from "../internal/surface-rolling/prepareTouching";
 import { readRolling } from "../internal/surface-rolling/readRolling";
 import { rollBody } from "../internal/surface-rolling/rollBody";
-import type { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
 
 /** Roll round surfaces over the ones that they touch, flat or round. */
 export namespace AutoMovieKinematicsSurfaceRolling {
@@ -184,27 +182,6 @@ export namespace AutoMovieKinematicsSurfaceRolling {
     readonly along: readonly [a: number, b: number];
   }
 
-  /** What is asked of one relation. */
-  export interface IProps {
-    /** The staging that was read. */
-    readonly staging: IAutoMovieResolvedStaging;
-
-    /** The second of each moment. */
-    readonly seconds: Float64Array;
-
-    /** The movement of both sides and of what holds them, since they began to touch. */
-    readonly pieces: readonly IAutoMovieResolvedPieces[];
-
-    /** Number of a relation with `meet: "surfaces"`, one side of which is round. */
-    readonly statement: number;
-
-    /** Seconds within the relation at which the round side is asked, in any order. */
-    readonly at: Float64Array;
-
-    /** From which side a change at one of them is read. The begin and the end of the relation are read from within. */
-    readonly side: AutoMovieCompilerSide;
-  }
-
   /**
    * Tell which coordinates a relation may turn.
    *
@@ -256,23 +233,5 @@ export namespace AutoMovieKinematicsSurfaceRolling {
     props: ITouch,
   ): (sample: IAutoMovieStagedSample) => IAutoMovieStagingResult<ITouching, null> {
     return prepareTouching(props);
-  }
-
-  /**
-   * Follow the movement from the begin of a relation, and give the round side with its slip at
-   * some seconds, in their order.
-   *
-   * What counts is the way of its own point where it touches, seen from the other side: the sum
-   * of it over the time is the slip. A place is `null` where the movement is not known. A
-   * second outside the relation is read at the nearest one within it, and told. There is no
-   * value where no side rolls, as between two flat ones.
-   */
-  export function follow(
-    props: IProps,
-  ): IAutoMovieStagingResult<
-    readonly (AutoMovieKinematicsStatementMeasuring.IRolled | null)[],
-    readonly (AutoMovieKinematicsStatementMeasuring.IRolled | null)[] | null
-  > {
-    return followRolling(props);
   }
 }

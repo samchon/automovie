@@ -15,9 +15,7 @@ import type {
   AutoMoviePhysicsClearanceProof,
 } from "@automovie/physics";
 
-import { answerTie } from "../internal/stated-ties/answerTie";
 import { measureStatement } from "../internal/statement-measuring/measureStatement";
-import type { AutoMovieKinematicsBaseChecking } from "./AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 
 /** Tell how far a pose is from what a statement asks. */
@@ -193,21 +191,6 @@ export namespace AutoMovieKinematicsStatementMeasuring {
     readonly values: Float64Array;
   }
 
-  /** The movement in which a stated tie is followed. */
-  export interface ITieProps extends Pick<
-    AutoMovieKinematicsBaseChecking.IProps,
-    "staging" | "schedule" | "reads" | "pieces" | "tracks"
-  > {
-    /** Number of the statement. */
-    readonly statement: number;
-
-    /** The second. */
-    readonly second: number;
-
-    /** The side from which that second is read. */
-    readonly side: AutoMovieCompilerSide;
-  }
-
   /** Solids of the bodies and the distances that they keep. */
   export interface ISolids {
     /** Every solid of every body that a pair names. */
@@ -314,21 +297,5 @@ export namespace AutoMovieKinematicsStatementMeasuring {
     props: IProps,
   ): IAutoMovieStagingResult<IMeasured, IMeasured> {
     return measureStatement(props);
-  }
-
-  /**
-   * Follow a stated tie through a movement, for a pose of one second.
-   *
-   * A coordinate condition is followed through its cubic crossings and reversals.
-   * Directions and one-way catches are also sampled at picture times.
-   * What the tie remembers there comes from the time before, so the pose of the second
-   * itself is never bound by what it is.
-   *
-   * It is `null` for a statement that is no tie and for a tie that remembers nothing.
-   */
-  export function follow(
-    props: ITieProps,
-  ): IAutoMovieStagingResult<ITied | null> {
-    return answerTie(props);
   }
 }

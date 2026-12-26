@@ -5,6 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { followRound } from "../internal/least-work/followRound";
 import { readKnot } from "../internal/least-work/readKnot";
 import { viewPieces } from "../internal/motion-measuring/viewPieces";
 import { GROUND_RIG } from "../internal/test/GROUND_RIG";
@@ -36,6 +37,16 @@ describe("A round surface that rolls", (): void => {
   const LAID: IAutoMovieQuaternion = { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
   const OPEN = { type: "open" } as const;
   const FREE: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };
+  /** Where the round side of a relation is at some seconds of 2, and how far it has slipped there, as whatever checks a movement follows it. */
+  const follow = (movement: Parameters<typeof followRound>[0], statement: number, at: readonly number[]) => {
+    const read = followRound(movement, statement);
+    assert.ok(read);
+    return at.map((second) => {
+      const there = read(second, second === 0 ? "right" : "left");
+      assert.ok(there !== null && typeof there !== "string", `${second}: ${there}`);
+      return there;
+    });
+  };
 
   interface IDrive {
     /** The rig that rolls. */
@@ -105,12 +116,7 @@ describe("A round surface that rolls", (): void => {
           follow: (at: readonly number[], tread: string = treads[0]!) => {
             const rolling: readonly IAutoMovieResolvedPieces[] = corrections.reduce<readonly IAutoMovieResolvedPieces[]>((sum, one) =>
               acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces: sum, corrections: [one], demand: null, tolerance: staging.staging.tolerance })), pieces);
-            return acceptStaged(AutoMovieKinematicsSurfaceRolling.follow({
-              staging, seconds: schedule.seconds, pieces: rolling, statement: numberOf(tread), at: Float64Array.from(at), side: "left",
-            })).map((there) => {
-              assert.ok(there);
-              return there;
-            });
+            return follow({ staging, schedule, pieces: rolling }, numberOf(tread), at);
           },
           turnOf: (of: string, second: number, side: "left" | "right" = "left"): number => {
             const index: number = coordinates.findIndex((one) => one.of === of);
@@ -128,8 +134,7 @@ describe("A round surface that rolls", (): void => {
           },
         };
       },
-      follow: (at: readonly number[], more: Partial<AutoMovieKinematicsSurfaceRolling.IProps> = {}) =>
-        AutoMovieKinematicsSurfaceRolling.follow({ staging, seconds: schedule.seconds, pieces, statement: numberOf(treads[0]!), at: Float64Array.from(at), side: "left", ...more }),
+      follow: (at: readonly number[]) => follow({ staging, schedule, pieces }, numberOf(treads[0]!), at),
     };
   };
   /** The same body without its joint, so that it rolls as a whole. */
@@ -433,7 +438,7 @@ describe("A round surface that rolls", (): void => {
       for (const second of [0.7, 2]) {
         near(mended.turnOf("hub", second), ((-1.2 * second) / 0.3) * DEGREE, (DISTANCE / 0.3) * DEGREE);
         near(Math.hypot(...mended.follow([second])[0]!.slip), 0.1 * second ** 2, DISTANCE);
-        const [given] = acceptStaged(driven.follow([second]));
+        const [given] = driven.follow([second]);
         assert.ok(given);
         assert.equal(given.statement, numberOf("tread"));
         near(Math.hypot(...given.slip), Math.hypot(0.6 * second, 0.1 * second ** 2), 0.00035);
@@ -451,7 +456,7 @@ describe("A round surface that rolls", (): void => {
   test("a site beside the middle of its ball stands where the relation names it", (): void => {
     const offset: IAutoMovieVector3 = { x: 0.05, y: -0.1, z: 0.08 };
     const driven = drive({ rig: drawWheel({ kind: "sphere", radius: 0.2, rolls: false, offset }), place: [[0, 0.5], 0.2, 0], values: { hub: [0, (-0.5 / 0.2) * DEGREE] } });
-    const [there] = acceptStaged(driven.follow([2]));
+    const [there] = driven.follow([2]);
     assert.ok(there);
     assert.ok(Math.hypot(...there.slip) < DISTANCE);
     const turned: IAutoMovieQuaternion = about({ x: 0, y: 0, z: 1 }, -1 / 0.2);
@@ -459,20 +464,19 @@ describe("A round surface that rolls", (): void => {
     assert.ok(twisted(there.at.rotation, multiply(turned, LAID)) < DISTANCE / 0.2);
   });
 
-  test("a second is answered alike whichever others are asked, and one outside is the nearest within", (): void => {
+  test("a second is answered alike whichever others are asked, and nothing touches outside of the relation", (): void => {
     const driven = drive({ rig: drawWheel({ kind: "cylinder", radius: 0.2 }), place: [[0, 0.9, 0.2], 0.2, [0, 0, -0.3]], attitude: [0, [0, 0.25], 0, 1] });
-    assert.deepEqual(acceptStaged(driven.follow([2, 0.1, 1.3])).slice(2), acceptStaged(driven.follow([1.3])));
-    const beyond = driven.follow([-1, 3]);
-    assert.deepEqual(refuseStaged(beyond).map(({ kind }) => kind), ["range"]);
-    assert.deepEqual(beyond.value, acceptStaged(driven.follow([0, 2])));
-    assert.deepEqual(beyond.value?.[0]?.slip, [0, 0]);
+    assert.deepEqual(driven.follow([2, 0.1, 1.3]).slice(2), driven.follow([1.3]));
+    assert.deepEqual(driven.follow([0])[0]!.slip, [0, 0]);
+    const read = followRound(driven, driven.numberOf("tread"));
+    assert.deepEqual([-1, 3].map((second) => read!(second, "left")), [null, null]);
   });
 
-  test("a movement that is not known leaves its places empty", (): void => {
+  test("a movement that is not known tells what is missing and gives no place", (): void => {
     const driven = drive({ rig: drawWheel({ kind: "cylinder", radius: 0.2 }), place: [[0, 1], 0.2, 0] });
-    const answer = driven.follow([0, 1], { pieces: [] });
-    assert.ok(refuseStaged(answer).every(({ kind }) => kind === "missing"));
-    assert.deepEqual(answer.value, [null, null]);
+    const read = followRound({ ...driven, pieces: [] }, driven.numberOf("tread"));
+    assert.equal(typeof read!(0, "right"), "string");
+    assert.equal(read!(1, "left"), null);
   });
 
   /** Two bodies whose sites meet from the begin on, the second one 1.2 metres above the first. */
@@ -484,19 +488,18 @@ describe("A round surface that rolls", (): void => {
         during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, a: { type: "body", body: "low", frame }, b: { type: "body", body: "high", frame },
       }],
     });
-    return { staging, seconds: schedule.seconds, pieces: viewPieces(staging, motion), statement: numberOf("rolls") };
+    return { staging, schedule, pieces: viewPieces(staging, motion), statement: numberOf("rolls") };
   };
 
   test("two flat surfaces have no way to follow", (): void => {
     const flat = pairUp("top", { rig: GROUND_RIG, fixed: true }, { rig: { ...GROUND_RIG, id: "cart" } });
-    const answer = AutoMovieKinematicsSurfaceRolling.follow({ ...flat, at: Float64Array.of(1), side: "left" });
-    assert.deepEqual([refuseStaged(answer).map((one) => one.kind), answer.value], [["conflict"], null]);
+    assert.equal(followRound(flat, flat.statement), null);
     assert.equal(acceptStaged(AutoMovieKinematicsSurfaceRolling.read({ ...flat, stated: [] })), null);
   });
 
   test("a wheel that spins on a ball that stands slips by the way of its rim", (): void => {
     const spun = pairUp("tread", { rig: drawWheel({ kind: "sphere", radius: 1 }), fixed: true }, { rig: drawWheel({ kind: "sphere", radius: 0.2 }), values: { hub: [0, 90] } });
-    const [there] = acceptStaged(AutoMovieKinematicsSurfaceRolling.follow({ ...spun, at: Float64Array.of(1), side: "left" }));
+    const [there] = follow(spun, spun.statement, [1]);
     assert.ok(there);
     // Its lowest point runs along +X, which is -Z of the site under it.
     near(there.slip[0], 0, SUMMED);
@@ -517,7 +520,7 @@ describe("A round surface that rolls", (): void => {
     near(turned, -80 / 0.2, (SUMMED / 0.2) * DEGREE);
   });
 
-  test("read, roll, follow, and place stay scale-invariant across small and large wheel radii and orientations", (): void => {
+  test("read, roll, slip and place stay scale-invariant across small and large wheel radii and orientations", (): void => {
     for (const radius of [0.02, 2.5]) {
       const distance = 2 * Math.PI * radius;
       const driven = drive({ rig: drawWheel({ kind: "cylinder", radius }), place: [[0, distance / 2], radius, 0] });
@@ -562,15 +565,8 @@ describe("A round surface that rolls", (): void => {
         demand: null,
         tolerance: driven.staging.staging.tolerance,
       }));
-      const [followed] = acceptStaged(AutoMovieKinematicsSurfaceRolling.follow({
-        staging: driven.staging,
-        seconds: driven.schedule.seconds,
-        pieces: folded,
-        statement,
-        at: Float64Array.of(2),
-        side: "left",
-      }));
-      assert.ok(followed !== null);
+      const [followed] = follow({ ...driven, pieces: folded }, statement, [2]);
+      assert.ok(followed);
       near(followed.slip[0], 0, 2e-3 * Math.max(1, radius));
       near(followed.slip[1], 0, 2e-3 * Math.max(1, radius));
     }

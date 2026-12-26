@@ -20,7 +20,7 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfaceRolling.test.ts` (25 cases). Verifies rolling read, roll, and follow across unrelated wheel/ball/cart rigs and scales (`0.02`, `0.2`, `0.25`, `2.5` m radii); verified passing via `--maxWorkers=1` Vitest.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfaceRolling.test.ts` (25 cases). Verifies rolling read and roll across unrelated wheel/ball/cart rigs and scales (`0.02`, `0.2`, `0.25`, `2.5` m radii); verified passing via `--maxWorkers=1` Vitest.
 
 - satisfied: true
 
@@ -54,7 +54,7 @@ Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfaceRolling.test.ts` (25 cases). Verifies rolling read, roll, and follow across unrelated wheel/ball/cart rigs and scales (`0.02`, `0.2`, `0.25`, `2.5` m radii); verified passing via `--maxWorkers=1` Vitest.
+Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfaceRolling.test.ts` (25 cases). Verifies rolling read and roll across unrelated wheel/ball/cart rigs and scales (`0.02`, `0.2`, `0.25`, `2.5` m radii); verified passing via `--maxWorkers=1` Vitest.
 
 - satisfied: true
 
@@ -111,31 +111,5 @@ The returned reader runs nearest-point searches on the surfaces at each asked se
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
 Tests: `packages/kinematics/src/internal/surface-rolling/prepareTouching.test.ts` (6 cases). Verifies hold, roll, and slide classification and speeds across scales (`0.05`, `0.5`, `5` m radii); verified passing via `--maxWorkers=1` Vitest.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsSurfaceRolling.ts#AutoMovieKinematicsSurfaceRolling.follow
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The result is decided by the relation with its surfaces (rig and declaration), the movement and the second. The call path has 731 declarations in 415 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The cumulative contact-point slip integration along smooth stretches (`followRolling.ts`, `prepareRolling.ts`) cites Montana (1988) and Abramowitz & Stegun (1964) (3-point Gauss-Legendre quadrature) via `@reference`.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
-
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. It keeps nothing between calls, its results and findings follow the order of its inputs, and what it cannot use is told as a finding or refusal, as its own tests named in the promise section show.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsSurfaceRolling.test.ts` (25 cases). Verifies rolling read, roll, and follow across unrelated wheel/ball/cart rigs and scales (`0.02`, `0.2`, `0.25`, `2.5` m radii); verified passing via `--maxWorkers=1` Vitest.
 
 - satisfied: true
