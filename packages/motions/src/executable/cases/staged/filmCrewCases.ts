@@ -23,6 +23,7 @@ import { BEGIN } from "./BEGIN";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
+import { barShape } from "./barShape";
 import { bodySeen as seen } from "./bodySeen";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
@@ -147,7 +148,7 @@ function boomedOnWay(): IStagedCase {
     seconds: 0.6 + goesAlong.lasts(walk) + 0.8, persons: [{ id: "a", at: { x: 0.7, y: 0, z: 0 }, facing: -90, moves: true }], things: () => [inHand.placed(pole(ORIGIN))],
     does: () => [
       inHand.holds("boom", has("right")), AutoMovieMotionContact.hold({ ...has("left"), id: "left holds", location: here(), from: STAGE_START, lead: 0, lasts: null, stance: UNSTATED }),
-      ...SIDES.map((side) => handShown({ side, shape: "gripped", from: STAGE_START, lasts: null })),
+      ...SIDES.map((side) => handShown({ side, shape: barShape(POLE), from: STAGE_START, lasts: null })),
       propAct.leads("aims", STAGE_START, onPart("boom"), [[aimed(gone(0), near), 0], [aimed(gone(0.45), near), 1.7], [aimed(gone(1.4), far), 1.7]]),
       standsUntil("a", at("walks/begin")), goesAlong({ id: "walks", from: at(STAGE_START.id, 0.6), ...walk }),
       ...heard("aims/arrival1", near), ...heard("aims/arrival2", far), seen.moved("sternum", "walks/begin", "walks/end", { least: limbs.leg(1.398) }, AXES.right),
@@ -171,7 +172,7 @@ function filmed(): IStagedCase {
     })],
     does: () => [
       AutoMovieMotionContact.hold({ ...barGrip.join("left", { on: bar, radius: 0.016 }), id: "leads", location: here(), from: BEGIN, arrives: comes, lasts: over, stance: UNSTATED }),
-      handShown({ side: "left", shape: "gripped", from: at("leads/contact"), lasts: over }), handShown({ shape: "cupped", from: BEGIN, arrives: comes, lasts: over }),
+      handShown({ side: "left", shape: "grippedWide", from: at("leads/contact"), lasts: over }), handShown({ shape: "cupped", from: BEGIN, arrives: comes, lasts: over }),
       AutoMovieMotionPosture.play({
         id: "swings", location: here(), from: STAGE_START, body: "rig", pace: { type: "keyed" },
         keys: [{ when: 0, values: turned(0, 0) }, { when: 0.3 + comes, values: turned(0, 0) }, { when: found, values: turned(15, 12) }, { when: stays, values: turned(15, 12) }, { when: followed, values: turned(-15, 0) }],

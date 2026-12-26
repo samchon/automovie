@@ -40,7 +40,7 @@ function opened(): IStagedCase {
     seconds: 4,
     things: () => [doorOf(AutoMovieArchetypeDoor.create({ location: here(), id: "door", kind: "hinged", hinge: "right", hardware: "lever", hardwareHeight: 1, latchTurn: down }, 31))],
     does: () => [
-      propAct.shapes("closes", BEGIN, "right", FINGERS.gripped, 0.7, at("presses/end")),
+      propAct.shapes("closes", BEGIN, "right", barGrip.closed(RADIUS), 0.7, at("presses/end")),
       propAct.drives({
         id: "presses", from: BEGIN, join: barGrip.join("right", { on: onPart("door", "pull"), radius: RADIUS, turn: 180 }), joint: ["door", "latch"], arrives: 0.8, values: [[down, 0.35], [down, 0.9], [0, 0.35]], lasts: 0.1,
       }),
@@ -62,7 +62,7 @@ function slid(): IStagedCase {
     seconds: 3.4,
     things: () => [doorOf(AutoMovieArchetypeDoor.create({ location: here(), id: "door", kind: "sliding", hinge: "right", hardwareHeight: 1.05, latchBackset: "2-3/4in" }, 31))],
     does: () => [
-      propAct.shapes("closes", BEGIN, "right", FINGERS.gripped, 0.7, at("slides/end")),
+      propAct.shapes("closes", BEGIN, "right", barGrip.closed(RADIUS), 0.7, at("slides/end")),
       propAct.drives({ id: "slides", from: BEGIN, join: barGrip.join("right", { on: onPart("door", "pull"), radius: RADIUS }), joint: ["door", "slide"], arrives: 0.8, values: [[far, 1]], lasts: 0.2 }),
       propAct.home(at("slides/end"), "right", 0.6),
     ],

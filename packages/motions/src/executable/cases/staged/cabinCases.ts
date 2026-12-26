@@ -182,7 +182,7 @@ function handOverHand(): IStagedCase {
   const rim = (side: AutoMovieBodySide, on: IAutoMovieFrameReference, turn: number, span: Parameters<typeof barGrip.touch>[2]) => barGrip.touch(side, { on, radius: RIM, turn }, span);
   return inCar("cabin-steer-hand-over-hand", {
     seconds: 4, does: () => [
-      propAct.shapes("left closes", BEGIN, "left", FINGERS.gripped, 0.7, null), propAct.shapes("right closes", BEGIN, "right", FINGERS.gripped, 0.7, null),
+      propAct.shapes("left closes", BEGIN, "left", barGrip.closed(RIM), 0.7, null), propAct.shapes("right closes", BEGIN, "right", barGrip.closed(RIM), 0.7, null),
       AutoMovieMotionVehicleCabin.operate({
         id: "steers", location: here(), from: BEGIN, bearings: [], returns: [],
         goes: {
@@ -211,7 +211,7 @@ function reverse(): IStagedCase {
   const ahead = { "spine.twist": 0, "chest.twist": 0, "neck.twist": 0 } as const;
   return inCar("cabin-reverse", {
     seconds: 5.4, bears: SIDES, does: () => [
-      playRows("looks back", 0.3, [[0, ahead], [1, back], [3, back], [1, ahead]]), propAct.shapes("left closes", BEGIN, "left", FINGERS.gripped, 0.8, null),
+      playRows("looks back", 0.3, [[0, ahead], [1, back], [3, back], [1, ahead]]), propAct.shapes("left closes", BEGIN, "left", barGrip.closed(RIM), 0.8, null),
       AutoMovieMotionVehicleCabin.operate({
         id: "backs", location: here(), from: BEGIN, bearings: [], returns: [goesHome({ arrives: 0.8 })],
         goes: {
@@ -232,7 +232,7 @@ function reverse(): IStagedCase {
 /** A hand closes on its side of the wheel and stays there. */
 function wheelHeld(side: AutoMovieBodySide): readonly IAutoMovieStagingGroup[] {
   return [
-    propAct.shapes(`${side} closes`, BEGIN, side, FINGERS.gripped, 0.6, null),
+    propAct.shapes(`${side} closes`, BEGIN, side, barGrip.closed(RIM), 0.6, null),
     AutoMovieMotionContact.hold({
       ...barGrip.join(side, { on: onPart("car", `${side}SteeringGrip`), radius: RIM, turn: side === "left" ? 180 : 0 }), id: `${side} hand holds the wheel`, location: here(), from: BEGIN, arrives: 0.6, lasts: null, stance: UNSTATED,
     }),

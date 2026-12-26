@@ -12,9 +12,9 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
-import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import { inclined } from "./inclined";
@@ -68,7 +68,7 @@ function walked(name: string, { walk = WALK, after = 0.4, things = () => [], doe
     seconds: 0.3 + WALKS + goesAlong.lasts(walk) + after, persons: [{ id: "a", moves: true, values: [{ of: "rightLowerArm", axis: "flexion", value: 60 }] }],
     things: () => [...things(), longCane()],
     does: () => [
-      standsUntil("a", at("walks/begin")), inHand.round("right", "cane", "grip", longCane.GRIP, { turn: 180 }), propAct.shapes("right closes", STAGE_START, "right", FINGERS.gripped, 0.3, null),
+      standsUntil("a", at("walks/begin")), inHand.round("right", "cane", "grip", longCane.GRIP, { turn: 180 }), propAct.shapes("right closes", STAGE_START, "right", barGrip.closed(longCane.GRIP), 0.3, null),
       // The hand is before the waist and gives way a little as the tip goes from side to side.
       propAct.keeps("hand stays ahead", BEGIN, propAct.comes(onPart("a", "rightPalm"), shifted(onPart("a"), { x: -0.08, y: 0.05, z: 0.3 }), 0.5, NEARBY)),
       goesAlong({ id: "walks", from: at(STAGE_START.id, 0.3 + WALKS), ...walk }), does(walk),

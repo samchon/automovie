@@ -98,7 +98,7 @@ function digs(): IStagedCase {
       heap: moments.map((index) => ({ during: during(at(`set/swung${index}`), at(`set/dumped${index}`)), at: onPart("shovel", "face"), radius: 0.15, volume: scooped, of: { body: "shovel", layer: "load" } })),
     })],
     does: () => [
-      ...SIDES.map((side) => propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.gripped, 0.7, null)),
+      ...SIDES.map((side) => propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.grippedWide, 0.7, null)),
       ...steadies("right holds", "right", BEGIN, barGrip.join("right", { on: onPart("shovel", "grip"), radius: 0.0175 }), 0.8, null), ...steadies("left holds", "left", BEGIN, barGrip.join("left", { on: onPart("shovel", "supportGrip"), radius: 0.0175, x: -0.2, turn: 180 }), 0.8, null),
       propAct.leads("works", at("set/grips"), onPart("shovel"), [stops[0]!, ...stops.slice(1), [set, 0.9]]), playRows("twists", 1.1, [[0, { "chest.twist": 0 }], ...twists, [0.9, { "chest.twist": 0 }]]),
       ...moments.flatMap((index) => [
@@ -200,7 +200,7 @@ function casts(style: keyof typeof SWINGS): IStagedCase {
       propAct.joins("lure hangs", STAGE_START, { a: lure, b: { type: "delayed", frame: shifted(plumb, { y: -drop }), seconds: 0.05 }, hold: ANYHOW }, at("casts/arrival2")),
       seen.apart(lure, TIP, "casts/arrival0", { least: drop - 0.05, most: drop + 0.05 }), seen.past(lure, TIP, AXES.ahead, "casts/arrival4", { least: drop }),
       // The index keeps the line until the rod comes over.
-      ...wields({ ...FINGERS.gripped, Index: hooked }, at("casts/arrival1")), propAct.shapes("lets go", at("casts/arrival1"), "right", { ...FINGERS.gripped, Index: open }, 0.05, null),
+      ...wields({ ...FINGERS.grippedThick, Index: hooked }, at("casts/arrival1")), propAct.shapes("lets go", at("casts/arrival1"), "right", { ...FINGERS.grippedThick, Index: open }, 0.05, null),
       propAct.leads("casts", BEGIN, GRIP, [[loaded, 0.7], [loaded, 0.15], [released, 0.25], [followed, 0.3], [followed, 1]], within(15)),
       playRows.once("turns", 0.3, { "chest.twist": -20 }, [0.7, 0.15, 0.55]), AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: BEGIN, toward: water, arrives: 0.5, lasts: null }),
       seen.past(TIP, GRIP, AXES.ahead, "casts/arrival0", { most: -0.8 }), seen.past(TIP, GRIP, AXES.ahead, "casts/arrival2", { least: 0.8 }), seen.past(TIP, GRIP, AXES.ahead, "casts/arrival3", { least: 1.6 }),
@@ -226,7 +226,7 @@ function reels(): IStagedCase {
   return companyCase("outdoor-reel", {
     seconds: 5.4, things: () => [rod()],
     does: () => [
-      ...wields(FINGERS.gripped, null), propAct.leads("readies", BEGIN, GRIP, [[READY, 0.7]], within(12)), ...cranks(at("readies/arrival0", -0.4), [[180, 0.4], [540, 1], [540, 0.25], [540, 0.4], [1260, 1.2]]),
+      ...wields(FINGERS.grippedThick, null), propAct.leads("readies", BEGIN, GRIP, [[READY, 0.7]], within(12)), ...cranks(at("readies/arrival0", -0.4), [[180, 0.4], [540, 1], [540, 0.25], [540, 0.4], [1260, 1.2]]),
       // The rod twitches and is let down between two spells of winding.
       propAct.leads("twitches", at("winds/value1"), GRIP, [[RAISED, 0.25], [READY, 0.4]], within(12)), propAct.keeps("rests", at("twitches/arrival1"), propAct.comes(GRIP, READY, 0.1, within(12))),
       seen.moved(onPart("rod", "crankGrip"), "winds/contact", "winds/value0", { least: 0.08 }), seen.moved(TIP, "winds/value1", "winds/value2", { least: 0.3 }, AXES.up), seen.moved(TIP, "winds/value2", "winds/value3", { most: -0.3 }, AXES.up),
@@ -242,7 +242,7 @@ function fights(): IStagedCase {
   return bendCase("outdoor-fight-fish", { stands: 0.1, lowers: 0.7, stays: 3 * (raise + lower) + 0.2, rises: 0.6, low: { hips: limbs.legs({ y: -0.09, z: -0.18 }), chest: limbs.legs({ z: -0.22 }), arms: HANGING } }, {
     things: () => [rod()],
     does: () => [
-      ...wields(FINGERS.gripped, null), propAct.leads("readies", BEGIN, GRIP, [[READY, 0.8]], within(12)), propAct.leads("pumps", at("set/low"), GRIP, [stops[0]!, ...stops.slice(1)], within(12)), ...cranks(at("set/low", -0.7), [winds[0]!, ...winds.slice(1)]),
+      ...wields(FINGERS.grippedThick, null), propAct.leads("readies", BEGIN, GRIP, [[READY, 0.8]], within(12)), propAct.leads("pumps", at("set/low"), GRIP, [stops[0]!, ...stops.slice(1)], within(12)), ...cranks(at("set/low", -0.7), [winds[0]!, ...winds.slice(1)]),
       ...pumps.flatMap((index) => [seen.moved(TIP, `pumps/arrival${2 * index}`, `pumps/arrival${2 * index + 1}`, { most: -0.3 }, AXES.up)]), seen.moved("sternum", "set/begin", "set/low", { most: limbs.leg(-0.05) }, AXES.ahead),
     ],
   });

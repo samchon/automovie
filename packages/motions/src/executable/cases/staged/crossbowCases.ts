@@ -116,7 +116,7 @@ function cranked(): IStagedCase {
       liesReady(), jointKept("crossbow", "trigger", 0), jointKept("crossbow", "crank", TURNS - 360, { until: at("winds/contact") }), jointKept("crossbow", "crank", TURNS, { from: at("winds/value0") }),
       ...propAct.steadies("left steadies", "left", BEGIN, barGrip.join("left", { on: GRIP, radius: 0.019, turn: 180 }), 0.5, "winds/end"),
       propAct.drives({ id: "winds", from: BEGIN, join: barGrip.join("right", { on: upright(onPart("crossbow", "crank#contact")), radius: 0.012 }), joint: ["crossbow", "crank"], arrives: 0.6, values: [[TURNS, 0.7]], lasts: 0.2 }),
-      propAct.shapes("right holds", STAGE_START, "right", FINGERS.gripped, 0.5, at("winds/end")), propAct.home(at("winds/end")),
+      propAct.shapes("right holds", STAGE_START, "right", FINGERS.grippedThick, 0.5, at("winds/end")), propAct.home(at("winds/end")),
       promised("the crank has not drawn the string yet", here(), at("winds/contact"), string, { most: DRAWN - 0.004 }), promised("the crank has drawn the string", here(), at("winds/value0"), string, { least: DRAWN - 0.001 }),
     ],
   });
@@ -143,7 +143,7 @@ function loaded(): IStagedCase {
 function bears(): readonly IAutoMovieStagingStatement[] {
   return [
     inHand.holds("crossbow", barGrip.join("right", { on: shifted(GRIP, undefined, turnedBy("x", 180)), radius: 0.019, hold: "firm" })),
-    propAct.shapes("right holds", STAGE_START, "right", triggerPulled.HAND, 0.2, null), propAct.shapes("left holds", STAGE_START, "left", FINGERS.gripped, 0.9, null),
+    propAct.shapes("right holds", STAGE_START, "right", triggerPulled.HAND, 0.2, null), propAct.shapes("left holds", STAGE_START, "left", FINGERS.rounded, 0.9, null),
   ];
 }
 

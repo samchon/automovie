@@ -205,7 +205,7 @@ function rollsDough(): IStagedCase {
     seconds: 4, tables: [workBench()], boxes: [dough(0.52, { form: { width: 0.2, height: thick, depth: 0.24 }, sites: { middle: [2, 2] } })],
     things: () => [lying(create({ location: here(), id: "pin", kind: "rollingPin", ...REFERENCE.rollingPin }, 1), { at: workBench.place(0, 0.46, thick) })],
     does: () => [
-      ...SIDES.flatMap((side) => [propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.gripped, 0.8, null), ...steadies(`${side} holds`, side, BEGIN, grip(side), 0.8, null)]),
+      ...SIDES.flatMap((side) => [propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.grippedThick, 0.8, null), ...steadies(`${side} holds`, side, BEGIN, grip(side), 0.8, null)]),
       propAct.leads("rolls", at("left holds/contact"), pin, [[on(far), 0.6], [on(near), 0.5], [on(far), 0.6], [on(near), 0.5]]), playRows("leans", 1.1, pulsed(still(leans), [leans], { count: 2, seconds: 1.1, rise: 0.6 })),
       // The first way thins what lies before the pin, and the way back the rest.
       softBlock.forms("goes thin", "dough", during(at("left holds/contact"), at("rolls/arrival0")), { width: 0.24, height: (along) => (along === -0.5 ? thick : thin), depth: 0.3 }),
@@ -231,7 +231,7 @@ function stirs(): IStagedCase {
     // The handle of the pan points to the left hand.
     seconds: 4.2, tables: [workBench()], things: () => [pan({ at: workBench.place(middle.x, middle.z), facing: 135 }), loose(create({ location: here(), id: "spatula", kind: "spatula", ...REFERENCE.spatula }, 1))],
     does: () => [
-      ...wields("spatula", 0.01), propAct.shapes("grips too", BEGIN, "left", FINGERS.gripped, 0.8, at("stirs/end")),
+      ...wields("spatula", 0.01), propAct.shapes("grips too", BEGIN, "left", barGrip.closed(HANDLE), 0.8, at("stirs/end")),
       ...steadies("steadies", "left", BEGIN, barGrip.join("left", { on: onPart("pan", "grip"), radius: HANDLE }), 0.8, "stirs/end"),
       propAct.leads("comes", BEGIN, blade, [[place(worldAt({ ...middle, x: middle.x + 0.04 })), 0.8]], nearly(35)), rounds({ id: "stirs", from: at("comes/arrival0"), end: blade, places: propAct.circle(worldAt(middle), 0.04, place), count: 3, seconds: 0.8, hold: nearly(35) }), propAct.home(at("stirs/end"), "right", 0.6),
       seen.apart(blade, worldAt(middle), ["comes/arrival0", "stirs/end"], { least: 0.035, most: 0.045 }), seen.moved(onPart("pan"), "comes/arrival0", "stirs/end", { most: 0.003 }),

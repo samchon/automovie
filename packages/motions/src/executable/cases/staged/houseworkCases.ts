@@ -29,6 +29,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
+import type { fingerBends } from "./fingerBends";
 import { floorTool } from "./floorTool";
 import { gripOf } from "./gripOf";
 import { GIVES } from "./GIVES";
@@ -69,8 +70,8 @@ export function houseworkCases(): readonly IStagedCase[] {
 const { ANYHOW, nearly, steadies, within, worked } = propAct;
 const { TOP } = workBench;
 const { loose, lying } = inHand;
-const grips = (side: AutoMovieBodySide, from: IAutoMovieInstantReference = STAGE_START, until: string | null = null): IAutoMovieStagingStatement =>
-  propAct.shapes(`${side} grips`, from, side, FINGERS.gripped, 0.3, until === null ? null : at(until));
+const grips = (side: AutoMovieBodySide, from: IAutoMovieInstantReference = STAGE_START, until: string | null = null, fingers: fingerBends.IFingers = FINGERS.gripped): IAutoMovieStagingStatement =>
+  propAct.shapes(`${side} grips`, from, side, fingers, 0.3, until === null ? null : at(until));
 
 /** The plate before the chest with its top to the face and its left rim to the left. */
 const shown = (y: number, z: number): IAutoMovieFrameReference => outAt({ x: 0.04, y, z }, { x: 0, y: 0.7, z: -0.7 }, { x: 0, y: 0.7, z: 0.7 }, CHEST_START);
@@ -220,7 +221,7 @@ function hangsGarment(): IStagedCase {
       loose(stageJacket({ width: 0.42, depth: 0.32, sleeveWidth: 0.2, length: 0.55 })),
     ],
     does: () => [
-      inHand.round("right", "hanger", "trouserBar", 0.006, { turn: 180 }, at("hangs/leaves")), inHand.round("left", "jacket", "grip", 0.012, { turn: 180 }, at("threads/arrival2")), grips("right", STAGE_START, "hangs/leaves"), grips("left", STAGE_START, "threads/arrival2"),
+      inHand.round("right", "hanger", "trouserBar", 0.006, { turn: 180 }, at("hangs/leaves")), inHand.round("left", "jacket", "grip", 0.012, { turn: 180 }, at("threads/arrival2")), grips("right", STAGE_START, "hangs/leaves"), grips("left", STAGE_START, "threads/arrival2", FINGERS.grippedThick),
       // The fronts of both look at the person.
       propAct.brings("shows", BEGIN, [propAct.comes(bar, outAt({ x: -0.05, y: 0.1, z: 0.35 }, AXES.up, AXES.back, CHEST_START), 0.7, within(8))], at("threads/arrival2")),
       propAct.leads("threads", BEGIN, wear, [[shifted(bar, { x: 0.06, y: -0.08 }), 0.9], [shifted(bar, { x: -0.03, y: -0.03 }), 0.5], [bar, 0.6]], within(8)),
@@ -318,7 +319,7 @@ function watersWithBoth(): IStagedCase {
   return companyCase("housework-water-both-hands", {
     seconds: 0.3 + 1.2 + 0.6 + 1.4 + 0.6 + 0.9, tables: [workBench()], boxes: [planter()], things: () => [loose(can())],
     does: () => [
-      inHand.round("right", "can", "topGrip", 0.011), grips("right"), ...steadies("bears", "left", BEGIN, { a: rear, b: facing(onPart("a", "leftPalm")), hold: nearly(35) }, 0.9, "pours/arrival4"),
+      inHand.round("right", "can", "topGrip", 0.011), grips("right", STAGE_START, null, FINGERS.grippedThick), ...steadies("bears", "left", BEGIN, { a: rear, b: facing(onPart("a", "leftPalm")), hold: nearly(35) }, 0.9, "pours/arrival4"),
       ...poured("pours", BEGIN, [[x + sweep, 0, 1.2], [x + sweep, tilt, 0.6], [x - sweep, tilt, 0.7], [x + sweep, tilt, 0.7], [x + sweep, 0, 0.6]]),
       seen.apart("leftPalm", rear, ["bears/contact", "bears/end"], { most: 0.03 }), seen.moved(rear, "pours/arrival0", "pours/arrival1", { least: 0.12 }, AXES.up),
     ],
@@ -482,7 +483,7 @@ function vacuumsWay(): IStagedCase {
     seconds: 0.3 + 0.8 + 2 * (out + back) + 0.4, persons: [{ id: "a", moves: true }],
     things: () => [lying(AutoMovieArchetypeVacuumCleaner.create({ location: here(), id: "cleaner", ...REFERENCE }, 1), { at: { x: across, y: 0, z: near }, values: [{ of: "neckHinge", value: 40 }] })],
     does: () => [
-      inHand.round("right", "cleaner", "grip", REFERENCE.handleDiameter / 2), grips("right"),
+      inHand.round("right", "cleaner", "grip", REFERENCE.handleDiameter / 2), grips("right", STAGE_START, null, barGrip.closed(REFERENCE.handleDiameter / 2)),
       propAct.slides({ id: "cleans", from: BEGIN, on: shifted(GROUND_TOP, { x: across, z: near }), end: head, arrives: 0.8, tilt: 3, points: [[0, 0], [0, STROKE, out], [0, far, back], [0, far + STROKE, out], [0, far, back]] }),
       ...goesOut(at("cleans/contact"), out, back),
     ],

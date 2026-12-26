@@ -18,7 +18,6 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
-import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -222,7 +221,7 @@ function box(): IPlacedModel {
 function bears(): readonly IAutoMovieStagingStatement[] {
   return [
     inHand.round("left", "box", "leftGrip", HANDLE, { turn: 180 }), propAct.joins("right holds", STAGE_START, barGrip.join("right", { on: onPart("box", "rightGrip"), radius: HANDLE }), null),
-    ...SIDES.map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, FINGERS.gripped, 0.2, null)),
+    ...SIDES.map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, barGrip.closed(HANDLE), 0.2, null)),
     propAct.keeps("box stays", STAGE_START, propAct.comes(onPart("box"), shifted(onPart("a"), limbs.arms({ x: 0, y: 0.17, z: 0.69 })), 0.5, propAct.within(5))),
     seen.past(onPart("box", "leftGrip"), onPart("box", "rightGrip"), AXES.up, ["goes/still", null], { least: -0.03, most: 0.03 }),
   ];

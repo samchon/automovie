@@ -14,6 +14,7 @@ import { AutoMovieMotionStriking } from "../../../templates/activity/striking/Au
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { ballAct } from "./ballAct";
+import { barShape } from "./barShape";
 import { BEGIN } from "./BEGIN";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
@@ -48,7 +49,7 @@ export namespace bladeAct {
   export function held({ thing: id, side = "right", person = "a", handle = "grip" }: IHeld): readonly IAutoMovieStagingStatement[] {
     return [
       inHand.round(side, id, handle, RADIUS, { person, turn: side === "left" ? 180 : 0 }),
-      AutoMovieMotionPosture.show({ id: `${person} ${side} hand holds`, location: here(), from: STAGE_START, bends: digitBends(person, side, "gripped"), arrives: 0.2, lasts: null }),
+      AutoMovieMotionPosture.show({ id: `${person} ${side} hand holds`, location: here(), from: STAGE_START, bends: digitBends(person, side, barShape(RADIUS)), arrives: 0.2, lasts: null }),
     ];
   }
   export interface IHeld {

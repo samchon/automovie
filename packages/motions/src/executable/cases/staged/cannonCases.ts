@@ -27,6 +27,7 @@ import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
 import { barGrip } from "./barGrip";
+import { barShape } from "./barShape";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
@@ -149,7 +150,7 @@ function traversed(): IStagedCase {
     does: () => [
       ...JOINTS.map((joint) => jointKept("gun", joint, 0)),
       AutoMovieMotionContact.hold({ id: "gun turns", location: here(), from: STAGE_START, a: held(root, STAGE_START), b: root, hold: { turnY: OPEN }, lasts: null, stance: UNSTATED }),
-      ...propAct.steadies("takes", "right", BEGIN, barGrip.join("right", { on: handle, radius: 0.022, turn: 180 }), 1, 1.5, null), closes("right closes", "a", "right", "gripped", BEGIN, at("takes/end")), goesBack("a", "right", at("takes/end")),
+      ...propAct.steadies("takes", "right", BEGIN, barGrip.join("right", { on: handle, radius: 0.022, turn: 180 }), 1, 1.5, null), closes("right closes", "a", "right", "grippedWide", BEGIN, at("takes/end")), goesBack("a", "right", at("takes/end")),
       AutoMovieMotionReach.bring({
         id: "draws", location: here(), from: at("takes/contact"), end: handle, target: shifted(held(handle, STAGE_START), { z: 0.12 }), hold: { x: OPEN, y: OPEN }, arrives: 1.2, stays: null, stance: UNSTATED,
       }),
@@ -253,7 +254,7 @@ function strokes({ person, id, from }: IDuty, end: "sponge" | "rammer", pushes: 
       id, location: here(), from, guide: { a: MUZZLE, b: facing(tip), hold: ALONG }, arrives: end === "sponge" ? 0.9 : 1.3,
       home: propAct.comes(tip, shifted(MUZZLE, { y: -DEPTH }), 0.8), dwell: 0.3, out: propAct.comes(tip, shifted(MUZZLE, { y: 0.12 }), 0.8), pushes, stance: UNSTATED,
     }),
-    ...propAct.steadies(`${id} left`, "left", from, barGrip.join("left", { person, on: SHAFT, radius: STAFF, ...behind }), 0.8, `${id}/end`, null), closes(`${id} left closes`, person, "left", "gripped", from, at(`${id}/end`)),
+    ...propAct.steadies(`${id} left`, "left", from, barGrip.join("left", { person, on: SHAFT, radius: STAFF, ...behind }), 0.8, `${id}/end`, null), closes(`${id} left closes`, person, "left", barShape(STAFF), from, at(`${id}/end`)),
   ];
 }
 
@@ -284,19 +285,19 @@ function covers({ person, id, from }: IDuty, side: AutoMovieBodySide, lasts: Aut
 
 /** The screw under the breech is turned. */
 function points({ person, id, from }: IDuty, degrees: number): IDoes {
-  return worked(person, id, from, "screw", barGrip.join("right", { person, on: upright(onPart("gun", "screw#contact")), radius: 0.0254 }), degrees);
+  return worked(person, id, from, "screw", barGrip.join("right", { person, on: upright(onPart("gun", "screw#contact")), radius: 0.0254 }), "grippedWide", degrees);
 }
 
 /** The toggle at the end of the lanyard is drawn back. */
 function pulls({ person, id, from }: IDuty): IDoes {
   // The toggle lies across the line, and the hand comes over it.
-  return worked(person, id, from, "lanyard", barGrip.join("right", { person, on: shifted(LANYARD, undefined, turnedBy("y", 90)), radius: 0.0095, turn: 180 }), PULL);
+  return worked(person, id, from, "lanyard", barGrip.join("right", { person, on: shifted(LANYARD, undefined, turnedBy("y", 90)), radius: 0.0095, turn: 180 }), "gripped", PULL);
 }
 
 /** The right hand takes a part of the gun, moves its joint, lets it go and hangs again. */
-function worked(person: string, id: string, from: IAutoMovieInstantReference, joint: string, join: IAutoMovieMotionJoin, value: number): IDoes {
+function worked(person: string, id: string, from: IAutoMovieInstantReference, joint: string, join: IAutoMovieMotionJoin, shape: keyof typeof FINGERS, value: number): IDoes {
   return [
-    propAct.drives({ id, from, join, joint: ["gun", joint], arrives: 0.6, values: [[value, 0.5]], lasts: 0.1 }), closes(`${id} closes`, person, "right", "gripped", from, at(`${id}/end`)), goesBack(person, "right", at(`${id}/end`)),
+    propAct.drives({ id, from, join, joint: ["gun", joint], arrives: 0.6, values: [[value, 0.5]], lasts: 0.1 }), closes(`${id} closes`, person, "right", shape, from, at(`${id}/end`)), goesBack(person, "right", at(`${id}/end`)),
     jointKept("gun", joint, value, { from: at(`${id}/value0`) }),
   ];
 }
@@ -324,7 +325,7 @@ function goesBack(person: string, side: AutoMovieBodySide, from: IAutoMovieInsta
 
 /** The right hand is over the middle of the staff, the thumb toward the rammer. */
 function hasStaff(person: string): IDoes {
-  return [inHand.holds("staff", barGrip.join("right", { person, on: SHAFT, radius: STAFF, turn: 180 })), closes("staff closes", person, "right", "gripped", STAGE_START, null)];
+  return [inHand.holds("staff", barGrip.join("right", { person, on: SHAFT, radius: STAFF, turn: 180 })), closes("staff closes", person, "right", barShape(STAFF), STAGE_START, null)];
 }
 /** The shot with its charge, until a moment at which the charge burns. `null`, to the end. */
 function hasShot(person: string, lasts: IAutoMovieInstantReference | null, burns: IAutoMovieInstantReference | null = null): IDoes {
