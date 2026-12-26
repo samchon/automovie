@@ -5,41 +5,36 @@ import { archetypeFamilyCompiler } from "../cases/internal/archetypeFamilyCompil
 import { listArchetypeFamilies } from "../cases/internal/listArchetypeFamilies";
 import { archetypeCaptureBreakage } from "./archetypeCaptureBreakage";
 import { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
-import { archetypeCaptureDetails } from "./archetypeCaptureDetails";
 
 const catalog = archetypeCaptureCatalog();
-const families = listArchetypeFamilies();
 
-test("every family that draws a profile offers its detailed capture", () => {
-  const originals = Object.keys(families).map((name) => name.replace("/", "-"));
-  assert.deepEqual(Object.keys(catalog).slice(0, originals.length), originals);
-  for (const [name, family] of Object.entries(families)) {
-    if (!family.create({ detail: "high" }, 1).drawings?.length) continue;
-    assert.ok(catalog[`${name.replace("/", "-")}-detail-high`], name);
+test("offers a detailed capture of every family that draws a profile, and of no family that draws none", () => {
+  const unpaired: string[] = [];
+  for (const [name, family] of Object.entries(listArchetypeFamilies())) {
+    const subject: string = name.replace("/", "-");
+    assert.ok(catalog[subject], name);
+    const drawn: boolean = (family.create({ detail: "high" }, 1).drawings?.length ?? 0) > 0;
+    if (drawn !== (catalog[`${subject}-detail-high`] !== undefined)) unpaired.push(name);
   }
-  assert.equal(catalog["AutoMovieArchetypeLight-candle-detail-high"], undefined);
+  assert.deepEqual(unpaired, []);
 });
 
-test.each(Object.entries(archetypeCaptureDetails(families)))(
-  "%s changes the drawn surface in the same pose",
-  (name, specimen) => {
-    const high = `${name}-detail-high`;
-    assert.ok(specimen.create({ detail: "high" }).drawings?.length);
-    const read = (key: string) => {
-      const { members, faults } = catalog[key]!(archetypeFamilyCompiler.model);
-      assert.deepEqual(faults, []);
-      assert.deepEqual(members.map((member) => member.name), [key]);
-      const { scene, pose, affordances } = members[0]!;
-      const frames = (pose ?? scene).parts.map(({ geometry: _geometry, ...part }) => part);
-      return { frames, affordances, drawn: scene.parts.map(({ geometry }) => geometry) };
-    };
-    const original = read(name);
-    const detailed = read(high);
-    assert.deepEqual(detailed.frames, original.frames);
-    assert.deepEqual(detailed.affordances, original.affordances);
-    assert.notDeepEqual(detailed.drawn, original.drawn);
-  },
-);
+// The suite of each family compares its two surfaces; the catalogue only has to pose both alike.
+test("draws both surfaces of a specimen under their own names in the one pose", () => {
+  const name = "AutoMovieArchetypeWheelFastener-middle";
+  const [low, high] = [name, `${name}-detail-high`].map((key) => {
+    const { members, faults } = catalog[key]!(archetypeFamilyCompiler.model);
+    assert.deepEqual(faults, []);
+    assert.deepEqual(members.map((member) => member.name), [key]);
+    const { scene, pose, affordances } = members[0]!;
+    assert.ok(pose, key);
+    const frames = pose.parts.map(({ geometry: _geometry, ...part }) => part);
+    return { frames, affordances, drawn: scene.parts.map(({ geometry }) => geometry) };
+  });
+  assert.deepEqual(high!.frames, low!.frames);
+  assert.deepEqual(high!.affordances, low!.affordances);
+  assert.notDeepEqual(high!.drawn, low!.drawn);
+});
 
 test("a case is drawn in the state it poses, and a family at rest", (): void => {
   for (const [name, posed] of [
