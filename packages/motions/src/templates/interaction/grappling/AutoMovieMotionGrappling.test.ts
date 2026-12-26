@@ -11,6 +11,7 @@ import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { placeBox } from "../../../internal/test/staging/placeBox";
+import { placeJawedReacher } from "../../../internal/test/staging/placeJawedReacher";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
@@ -229,22 +230,21 @@ describe("Ends that hold each other or a thing", (): void => {
     for (const second of [2, 2.2, 2.7, 3.2]) assertNear(distanceOf(played.frame("cube", "bottom", second).position, played.frame("taker", "tip", second).position), 0, `the thing is with the new holder at ${second}`);
   });
 
-  test("hold covers lasts: null, non-null closes, stance bearings, and lead: 1", (): void => {
-    const cube = placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.2, at: { x: 0, y: 0.85, z: 0.6 } });
-    const finger = placeReacher({ id: "finger", length: 0.4, at: { x: 0.65, y: 0.25, z: 0.6 }, facing: -90, values: { lift: 40, bend: -50 } });
+  test("a thing comes to a holder that leads, whose jaw closes on it and keeps it to the end", (): void => {
+    // The holder leads, so the cube comes to it. It comes from below, where neither the arm nor its open jaw is in the way.
+    const cube = placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.2, at: { x: 0, y: 0.35, z: reacherTip(0.5, { turn: 0, lift: 40, bend: -80 }).z } });
+    const jaw = { body: "holder", of: "jaw" };
     const played = playActs({
       seconds: 2, gravity: 0,
-      bodies: [placeReacher({ id: "holder", length: 0.5, at: { x: 0, y: 0, z: 0 } }), cube, finger],
+      bodies: [placeJawedReacher({ id: "holder", length: 0.5, at: { x: 0, y: 0, z: 0 } }), cube],
       statements: [
         AutoMovieMotionGrappling.hold({
-          id: "grips", from: STAGE_START, arrives: 0.6, loads: 0.2, lasts: null, returns: [],
-          stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("holder"), on: worldAt({ x: 0, y: 0, z: 0 }) }] },
+          id: "grips", from: STAGE_START, arrives: 0.6, loads: 0.2, lasts: null, returns: [], stance: UNSTATED,
           holds: [{
             grip: { a: tip("holder"), b: onPart("cube", "top"), hold: OPEN, lead: 1 },
             closes: {
-              on: { bodies: ["cube"] }, depth: 0, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -50 }],
-              members: [{ solid: { body: "finger", part: "far" }, by: [{ body: "finger", of: "bend" }], later: 0, spread: 0.5 }],
-              parts: null,
+              on: { bodies: ["cube"] }, depth: 0, opens: [{ coordinate: jaw, value: 0.1 }], parts: null,
+              members: [{ solid: { body: "holder", part: "jaw" }, by: [jaw], later: 0, spread: 0.001 }],
             },
           }],
         }),
@@ -252,10 +252,12 @@ describe("Ends that hold each other or a thing", (): void => {
       ],
     });
     assertSeconds(played, { "grips/contact": 0.6, "grips/closed": 0.8 });
-    // With lead: 1 and lasts: null, the cube follows the holder all the way to the staging end.
     for (const second of [0.8, 1.4, 2]) {
-      assertNear(distanceOf(played.frame("holder", "tip", second).position, played.frame("cube", "top", second).position), 0, `lead: 1 keeps cube on tip at ${second}`);
+      assertNear(distanceOf(played.frame("holder", "tip", second).position, played.frame("cube", "top", second).position), 0, `held at ${second}`);
+      // Half the cube is 0.04 m, and 0.057 m across its corners.
+      const value: number = played.value("holder", "jaw", second);
+      assert.ok(value >= 0.039 && value <= 0.058, `the jaw stands ${value} m from the middle at ${second}`);
     }
-    assertNear(distanceOf(played.frame("cube", "top", 1.4).position, { x: 0.15, y: 0.9, z: 0.55 }), 0, "cube followed holder with lead: 1");
+    assertNear(distanceOf(played.frame("cube", "top", 1.4).position, { x: 0.15, y: 0.9, z: 0.55 }), 0, "it goes with its holder");
   });
 });
