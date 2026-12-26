@@ -7,6 +7,7 @@ import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeome
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { createRandom } from "../counter-random/createRandom";
 import type { ISeparation } from "./ISeparation";
+import type { ISeparationCore } from "./ISeparationCore";
 import { createSeparation } from "./createSeparation";
 import { createSeparationWorkspace } from "./createSeparationWorkspace";
 import { prepareSeparationCore } from "./prepareSeparationCore";
@@ -395,6 +396,29 @@ describe("separateCores", () => {
     const read = separate(place(hull([at(0, 0, 0), at(1, 0, 0), at(0, 1, 0), at(1, 1, 0)])), place(sphere(0.1), at(0.5, 0.5, 0.4)))!;
     near(read.distance, 0.3);
     nearPoint(read.pointA, at(0.5, 0.5, 0));
+  });
+
+  it("answers a pair that is said to overlap alike, and without a search where it does", () => {
+    const still = place(box(0.2, 0.3, 0.1));
+    for (const shape of [box(0.1, 0.1, 0.1), capsule(0.2, 0.05), hull(Array.from({ length: 14 }, () => somewhere(0.2)))]) {
+      const rotation = turned();
+      const cores = [still.shape, shape].map((one) => prepareSeparationCore(one)) as [ISeparationCore, ISeparationCore];
+      const work = createSeparationWorkspace(cores), [plain, told] = [createSeparation(), createSeparation()];
+      const touch: number = separate(still, place(shape, at(1, 0, 0), rotation))!.distance;
+      // From deep in each other over a touch, with less and more than the tolerance to either side, to well apart.
+      for (const gap of [-0.15, -0.01, -1e-9, -1e-16, 0, 1e-16, 1e-9, 0.05]) for (const within of [Infinity, 0, -0.05]) {
+        const moved = pack(place(shape, at(1 - touch + gap, 0, 0), rotation));
+        const read = (out: ISeparation, met: boolean): boolean =>
+          separateCores(cores[0], pack(still), 0, cores[1], moved, 0, within, work, out, met);
+        assert.equal(read(told, true), read(plain, false));
+        assert.deepEqual(told, plain);
+      }
+      const inside = pack(place(shape, at(0.01, 0.02, 0), rotation));
+      REDUCTIONS.count = 0;
+      assert.equal(separateCores(cores[0], pack(still), 0, cores[1], inside, 0, Infinity, work, told, true), true);
+      assert.equal(REDUCTIONS.count, 0);
+      assert.ok(told.distance < 0);
+    }
   });
 
   it("shares one workspace between pairs of any size", () => {

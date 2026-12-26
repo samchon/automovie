@@ -48,6 +48,7 @@ const CROSSING: number = 1e-4;
  * @param within Give up once the pair is proven at least this far apart.
  * @param quick Only prove whether the pair is closer than that, and write no answer.
  * @param margin Metres by which a listed way out may be longer than the shortest.
+ * @param met Whether the pair is expected to overlap. Then the facets are asked first.
  * @returns Height below which vertices belong to one supporting feature, or -1 where
  *   the pair is not closer than `within`.
  */
@@ -62,6 +63,7 @@ export function searchCores(
   work: ISeparationWorkspace,
   quick: boolean,
   margin: number,
+  met: boolean,
 ): number {
   // B's placement in A's frame.
   const ax: number = -placedA[atA +
@@ -190,6 +192,11 @@ export function searchCores(
   let used: number = 1;
   // Two points or segments are their own axes, so their nearest points are found already.
   const known: boolean = a.count <= 2 && b.count <= 2 && (a.count === 1 || b.count === 1 || crossing());
+  if (met && !quick && !known) {
+    // Beyond what counts as a touch the search below would only find that the facets have to answer.
+    separateByFacets(a, b, work, margin + touching);
+    if (found[3]! <= -touching) return found[3]! - radii >= within ? -1 : touching;
+  }
   let length: number = known ? Math.sqrt(vx * vx + vy * vy + vz * vz) : 0;
   if (!known) {
     support(vx, vy, vz, supports[0]!);
