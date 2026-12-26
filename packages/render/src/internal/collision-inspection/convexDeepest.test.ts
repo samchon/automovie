@@ -25,6 +25,17 @@ test("finds the deepest point of a segment whose bound is below the limit", () =
   assert.ok(deepest.separation < -0.25 + 1e-8);
 });
 
+test("reads one depth for each cut of the segment", () => {
+  let reads: number = 0;
+  const counted = (from: IAutoMovieVector3, to: IAutoMovieVector3): number => {
+    ++reads;
+    return distance(from, to);
+  };
+  assert.ok(convexDeepest(counted, new THREE.Vector3(0, 0, 0), new THREE.Vector3(3, 0, 0), 0, 1e-5));
+  // 0.618 ^ 27 of 3 m is the first below 1e-5 m. Beside the 27 cuts come the whole segment, the first reading and the answer.
+  assert.equal(reads, 30);
+});
+
 test("skips a segment whose bound reaches the limit", () => {
   assert.equal(convexDeepest(distance, new THREE.Vector3(2, 0, 0), new THREE.Vector3(3, 0, 0), 0, 1e-5), null);
 });
