@@ -135,7 +135,7 @@ export function placeRelationSites(
       Reading.DIRECTION_NAMES.some((name) => hold[name]?.type === "rested")
     ) {
       // What is not met by a place is told by the pass that places the contacts.
-      const place: Float64Array | undefined = AutoMovieKinematicsContactPlacing.place({ staging, schedule, pieces }).value.find(
+      const place: Float64Array | undefined = (source.resting?.() ?? AutoMovieKinematicsContactPlacing.place({ staging, schedule, pieces }).value).find(
         (one) => one.statement === relation,
       )?.values;
       if (place)

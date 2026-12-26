@@ -18,6 +18,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import type { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
@@ -41,6 +42,7 @@ import { changesDuring } from "./changesDuring";
 import { collectPhaseLinks } from "./collectPhaseLinks";
 import { findBodyPieces } from "./findBodyPieces";
 import { followContact } from "./followContact";
+import { listCarriers } from "./listCarriers";
 import { listMovementKnots } from "./listMovementKnots";
 import { outlineContactArea } from "./outlineContactArea";
 import { placeRelationSide } from "./placeRelationSide";
@@ -269,14 +271,23 @@ export function preparePhaseContacts(
     phaseKnots,
   );
 
+  let carriers: ReturnType<typeof listCarriers> | undefined;
+  let resting: ReturnType<NonNullable<IMovementSource["resting"]>> | undefined;
+  /** Neither of both changes over the seconds of the phase. */
+  const source: IMovementSource = {
+    staging, schedule, pieces, phase,
+    carriers: () => (carriers ??= listCarriers(props)),
+    resting: () => (resting ??= AutoMovieKinematicsContactPlacing.place({ staging, schedule, pieces }).value),
+  };
+
   function placePair(
     order: readonly [IRelationSide, IRelationSide],
     { now }: IBodyPlacing,
     at: number,
   ): IPlacedPair | null {
-    const bearer = placeRelationSide(SERVICE, props, order[0].frame, now, at);
+    const bearer = placeRelationSide(SERVICE, source, order[0].frame, now, at);
     if (!bearer.success) return null;
-    const other = placeRelationSide(SERVICE, props, order[1].frame, now, at);
+    const other = placeRelationSide(SERVICE, source, order[1].frame, now, at);
     return other.success ? [bearer.value, other.value] : null;
   }
 
@@ -331,7 +342,7 @@ export function preparePhaseContacts(
       const placed: readonly [ISitePlace, ISitePlace] | null = takeStaged(
         placeRelationSites(
           SERVICE,
-          props,
+          source,
           interval,
           placing,
           second,
@@ -551,7 +562,7 @@ export function preparePhaseContacts(
       if (known && round !== null) {
         if (!entry.roundPassComputed) {
           entry.roundPass = readContactPass(
-            props,
+            source,
             interval,
             relation,
             round.borne,
@@ -567,7 +578,7 @@ export function preparePhaseContacts(
           ? takeStaged(
               followContact(
                 SERVICE,
-                props,
+                source,
                 interval,
                 second,
                 order,

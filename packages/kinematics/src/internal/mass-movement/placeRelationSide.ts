@@ -11,13 +11,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
-import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { piecesFromStart } from "../frame-moving/piecesFromStart";
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstLaid } from "../least-work/firstLaid";
 import { weighFilled } from "../tree-sweep/weighFilled";
 import type { IMovementSource } from "./IMovementSource";
+import { listCarriers } from "./listCarriers";
 import { prepareBodyPlacing } from "./prepareBodyPlacing";
 import { readBodyValues } from "./readBodyValues";
 import { readLinkFrame } from "./readLinkFrame";
@@ -84,7 +84,7 @@ export function placeRelationSide(
     if (!from.success) return from;
     const before: IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> = placeRelationSide(
       producer,
-      { ...source, pieces: from.value, phase: Math.max(0, phase) },
+      { staging, schedule, pieces: from.value, phase: Math.max(0, phase) },
       part.of[0]!,
       prepareBodyPlacing(producer, staging, from.value, { start: then.second, end: then.second }, then.second, !then.stands).now,
       then.second,
@@ -101,7 +101,7 @@ export function placeRelationSide(
   const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = AutoMovieKinematicsFrameReading.place(
     {
       bodies: staging.bodies,
-      relations: weighs ? listCarriers(source) : [],
+      relations: weighs ? (source.carriers?.() ?? listCarriers(source)) : [],
       loose: [],
       frames: [frame],
       links,
@@ -127,32 +127,6 @@ function listParts(
 /** Whether a frame is where another one was at another second. */
 function isElsewhere({ rule }: IAutoMovieResolvedFrameDerived): boolean {
   return rule.type === "held" || rule.type === "delayed";
-}
-
-/** The relations of a phase that carry a body, each with the side that gives the place. */
-function listCarriers(
-  { staging, schedule, phase }: IMovementSource,
-): readonly AutoMovieKinematicsFrameReading.IRelation[] {
-  const held = AutoMovieKinematicsHolderReading.read({ staging, schedule });
-  if (!held.success) return [];
-  const here: readonly AutoMovieKinematicsHolderReading.IHeld[] = held.value.filter(
-    (one) => one.phase === phase,
-  );
-  const names = (frame: IAutoMovieResolvedFrame, body: number): boolean =>
-    (frame.type === "derived"
-      ? frame.of.some((one) => names(one, body)) || frame.bodies.includes(body)
-      : frame.body === body);
-  return Array.from(schedule.phases[phase]!.relations).flatMap((relation) => {
-    const [a, b] = staging.statements[relation]!.frames;
-    const [givesB, givesA]: readonly boolean[] = [b!, a!].map((frame) =>
-      here.some(
-        ({ body, relations }) => relations.includes(relation) && names(frame, body),
-      ),
-    );
-    return givesA || givesB
-      ? [{ a: a!, b: b!, lead: givesA && givesB ? 0.5 : givesB ? 1 : 0 }]
-      : [];
-  });
 }
 
 /** The mass of all links with its centre and its velocity. Links that weigh nothing together count alike. */
