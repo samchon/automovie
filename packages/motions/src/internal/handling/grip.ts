@@ -194,8 +194,16 @@ function placeOf({ on, x = 0, turn = 0 }: grip.IBar): IAutoMovieFrameReference {
   return shifted(on, { x }, leaning({ yaw: turn }));
 }
 
+/**
+ * The axis of the bar as a hand that grips a cylinder has it: a few millimetres behind the knuckles,
+ * and oblique, further from the roots of the fingers at the little one than at the index.
+ */
 function closedOn({ body, side, radius }: grip.IBar): IAutoMovieFrameReference {
-  return shifted(onPart(body, `${side}Palm`), { y: radius });
+  return shifted(
+    onPart(body, `${side}Palm`),
+    { ...sized.place({ body, from: `${side}Hand`, to: `${side}MiddleProximal` }, { z: 0.4 }), y: radius },
+    leaning({ yaw: side === "right" ? 20 : -20 }),
+  );
 }
 
 const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
