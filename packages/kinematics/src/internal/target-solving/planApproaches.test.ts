@@ -67,7 +67,8 @@ test("an explicit approach times a free base coordinate only up to the wish", ()
   const key = (at: string, value: number) => ({
     at: atMoment(at), values: [{ of: "h0", axis: "turn", value, rate: 0 }],
   });
-  for (const mode of ["plain", "timed", "kept"]) {
+  // A shared approach leads what has to change for the wish, and the base meets this one by itself.
+  for (const mode of ["plain", "shared", "timed", "kept"]) {
     withTimed({
       ...TRIAL_SETTING, id: "timed-arm", end: atMoment("end"),
       bodies: [placeBody("arm", createReachRig("arm", ["x"], 1, 0), {}, true)],
@@ -79,7 +80,7 @@ test("an explicit approach times a free base coordinate only up to the wish", ()
         },
         {
           ...goalOnValue({ id: "reachGoal", at: atMoment("reach"), ...coordinate, value: 60, spread: 0 }),
-          ...(mode === "plain" ? {} : { approach: { from: atMoment("begin"), own: [{ coordinate, later: 0.25 }] } }),
+          ...(mode === "plain" ? {} : { approach: { from: atMoment("begin"), ...(mode === "shared" ? {} : { own: [{ coordinate, later: 0.25 }] }) } }),
         },
       ],
     }, (timed) => {

@@ -14,6 +14,7 @@ import { statedBy } from "../joint-keeping/statedBy";
 import { statedUntil } from "../joint-keeping/statedUntil";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { isSamePose } from "../piece-joining/isSamePose";
 import { basesAt } from "../root-carrying/basesAt";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
@@ -52,6 +53,7 @@ import { wishesAt } from "./wishesAt";
  * @param solved Every pose that is known, with those of the same pass, for what a statement
  *   reads at another second.
  * @param masses What the contacts bear at this second, and where the masses have to be.
+ * @param answered Those targets with the ones of the same pass, for how each of them began.
  */
 export function poseTarget(
   timed: ITimed,
@@ -60,6 +62,7 @@ export function poseTarget(
   posed: readonly IPosedTarget[],
   solved: readonly ISolvedKnot[],
   masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[],
+  answered: readonly IPosedTarget[] = posed,
 ): IAutoMovieStagingResult<IPosedTarget | null> {
   const { staging, schedule } = timed;
   const { second, statements, open } = target;
@@ -71,7 +74,7 @@ export function poseTarget(
   const written: IStated = statedUntil(timed, second);
   const wishes: readonly IAutoMovieResolvedStatement[] = wishesAt(staging, schedule.seconds, second);
   const preferred: ReadonlyMap<number, ReadonlyMap<number, IBegin>> = heldPosture(
-    timed, { pieces, added }, target, written, wishes, solved,
+    timed, { pieces, added }, target, written, wishes, answered, solved,
   );
   const starts: IStartOf = (body, freedom) => (written(body, freedom)
     ? "given"
@@ -244,23 +247,25 @@ export function poseTarget(
     last =
       { ...last, knot: { ...last.knot, pose: turned }, near: turnAlong(last.near, last.knot.pose, turned) };
 
-  // A shared approach to a contact leads the changes needed to meet it.
-  // Keeping the pose of a free base coordinate also keeps its way there.
-  // A goal or the coordinate's own approach still decides its timing.
+  // A shared approach leads the changes needed to meet its statement.
+  // Keeping the pose of a free base coordinate also keeps its way and its pace there.
+  // The coordinate's own approach still decides its timing.
   const approached: readonly IAutoMovieResolvedPart.IUnknown[] = statements.flatMap((number) => {
     const resolved = staging.statements[number]!;
     const approach = approachOf(resolved);
     if (approach === null || statementInterval(staging, schedule.seconds, number).start !== second)
       return [];
     const { may } = timed.reads.statements[number]!;
-    if (resolved.statement.type !== "relation") return may;
+    const from: IAutoMovieResolvedPose = { bodies: last.near.bodies.filter(({ body }) => may.some((one) => one.body === body)) };
+    // A solve can move a joint by less than any tolerance where the base has met the wish already.
+    const isMoved: boolean = resolved.statement.type === "relation" || !isSamePose(staging, from, last.knot.pose);
     return may.map((one) => {
-      const before = last.near.bodies.find(({ body }) => body === one.body);
+      const before = from.bodies.find(({ body }) => body === one.body);
       const after = last.knot.pose.bodies.find(({ body }) => body === one.body);
       return {
         ...one,
         coordinates: one.coordinates.filter((coordinate) =>
-          before?.values[coordinate] !== after?.values[coordinate] ||
+          (isMoved && before?.values[coordinate] !== after?.values[coordinate]) ||
           (after?.rates?.[coordinate] ?? 0) !== 0 ||
           approach.own.some((own) => own.body === one.body && own.coordinates.includes(coordinate)),
         ),
@@ -303,6 +308,8 @@ interface IBegin {
  * What is added at that other moment is no part of the start, because each moment gets its own addition.
  *
  * Where only wishes ask something of a coordinate and all of them hold already, it starts where it is.
+ * Where an earlier target answered the same wishes and nothing that they read has moved, it starts as
+ * that one did. The question is then the same, and so is its answer.
  *
  * @returns Each coordinate that does not begin at its rest, by its body.
  */
@@ -312,6 +319,7 @@ function heldPosture(
   target: ITarget,
   written: IStated,
   here: readonly IAutoMovieResolvedStatement[],
+  answered: readonly IPosedTarget[],
   solved: readonly ISolvedKnot[],
 ): ReadonlyMap<number, ReadonlyMap<number, IBegin>> {
   const { staging, schedule: { seconds }, reads } = timed;
@@ -322,6 +330,7 @@ function heldPosture(
   const held: Map<number, boolean> = new Map();
   const ends: Map<number, readonly IAutoMovieResolvedStatement[]> = new Map();
   const shares: Map<IAutoMovieResolvedPart, boolean> = new Map();
+  const answers: Map<IAutoMovieResolvedPart, boolean> = new Map();
   /** Whether several relations decided a part, or another one that holds now reads an unknown of it. */
   const isShared = (part: IAutoMovieResolvedPart): boolean => {
     let shared: boolean | undefined = shares.get(part);
@@ -424,7 +433,27 @@ function heldPosture(
     asking ??= Array.from(activeAt(staging, seconds, second));
     const own: readonly number[] = asking.filter((index) =>
       reads.statements[index]!.may.some((one) => one.body === body && one.coordinates.includes(coordinate)));
-    return own.length > 0 && own.every(holds) ? value : null;
+    return own.length > 0 && own.every(holds) && !isAnswered(body, coordinate, there.value) ? value : null;
+  }
+
+  /** Whether an earlier target took a coordinate from its rest for all that is asked now, and all of it stands as then. */
+  function isAnswered(body: number, coordinate: number, now: IAutoMovieResolvedPose): boolean {
+    return answered.some(({ second: at, starts, knot: { asked, pose } }) => {
+      if (at >= second || starts(body, coordinate) !== "rest") return false;
+      const part: IAutoMovieResolvedPart | undefined = asked.find(({ unknowns }) =>
+        unknowns.some((one) => one.body === body && one.coordinates.includes(coordinate)));
+      if (part === undefined) return false;
+      let same: boolean | undefined = answers.get(part);
+      if (same === undefined) {
+        const numbers: readonly number[] = Array.from(part.statements);
+        const read: ReadonlySet<number> = new Set(numbers.flatMap((index) => reads.statements[index]!.unknowns.map((one) => one.body)));
+        same = numbers.every((index) => asking!.includes(index)) &&
+          asking!.every((index) => numbers.includes(index) || !sharesUnknown(reads.statements[index]!.unknowns, part.unknowns)) &&
+          isSamePose(staging, { bodies: now.bodies.filter((one) => read.has(one.body)) }, pose);
+        answers.set(part, same);
+      }
+      return same;
+    });
   }
 
   /** Whether a wish holds with the pose of the movement there. */

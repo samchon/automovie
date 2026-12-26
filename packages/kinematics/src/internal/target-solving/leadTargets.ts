@@ -187,6 +187,7 @@ export function leadTargets(
             targets,
             solved,
             weighed.get(target.second) ?? [],
+            posed,
           ),
       );
       if (!one.success)

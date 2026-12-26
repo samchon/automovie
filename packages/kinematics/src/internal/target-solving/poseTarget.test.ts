@@ -349,6 +349,37 @@ test.each(WISHERS)("$name that holds where the joint stands begins there, and on
   assert.deepEqual([stays, goes, led, left].map(({ measured }) => measured - rests.measured), [1, 1, 1, 1], detail);
 });
 
+test.each([
+  { name: "as at its beginning", other: null, start: 0 },
+  // Another wish asks another question. The way back to the rest would then show in the movement.
+  { name: "where the joint stands when another wish joins", other: atMoment("late"), start: 30 },
+])("the end of a hold begins $name", ({ other, start }): void => {
+  // The bar of 1 m turns about X, so at 30 degrees its tip is 0.5 m below the hinge.
+  const { aim } = goalOnPlace("", atMoment("middle"), onBody("bar", "tip"), { x: 0, y: -0.5, z: 0.8660254037844386 });
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, id: "ends", end: atMoment("end"),
+    bodies: [placeBody("bar", createReachRig("bar", ["x"], 1, 0), {}, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("middle", 1), momentAt("late", 2), momentAt("end", 3),
+      { type: "goal", id: "held", when: spanOf(atMoment("middle"), atMoment("late")), by: [{ body: "bar", of: "h0" }], aim },
+      ...(other === null ? [] : [{ type: "goal", id: "joined", when: spanOf(other, atMoment("end")), by: [{ body: "bar", of: "h0" }], aim } as const]),
+    ],
+  });
+  const base = acceptStaged(playMovement(timed, { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] }));
+  const wish: number = timed.staging.statements.findIndex(({ statement }: IAutoMovieResolvedStatement): boolean => statement.id === "held");
+  const ask = (second: number, posed: readonly IPosedTarget[]): IPosedTarget => acceptStaged(poseTarget(
+    timed, base, { second, statements: [wish], open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }], roots: [] },
+    posed, posed.map(({ knot }) => knot), [],
+  )) ?? assert.fail("The wish opens the joint.");
+  const first: IPosedTarget = ask(1, []);
+  const last: IPosedTarget = ask(2, [first]);
+  const [begun, stood, ended] = [first.near, first.knot.pose, last.knot.pose].map(({ bodies }) => bodies[0]!.values[0]!) as [number, number, number];
+  near(begun, 0, 0, "the first one begins at its rest");
+  near(stood, 30, TRIAL_SETTING.tolerance.angle, "the first one meets the wish");
+  near(last.near.bodies[0]!.values[0]!, start, TRIAL_SETTING.tolerance.angle, "the last one begins");
+  near(ended, stood, TRIAL_SETTING.tolerance.angle, "the bar stays");
+});
+
 test("a held chain keeps its stated opening and a posture at the opposite end", (): void => {
   for (const axis of ["x", "y"] as const) {
     const hold: IAutoMovieDirections = {
