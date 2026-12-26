@@ -33,8 +33,9 @@ import { visitRows } from "./visitRows";
  * and only there, where nothing else is stated, does the first one declared lead on a tie. The
  * middle chooses the side alone. How far the step goes tells the curve, by what is missed.
  *
- * A direction in which a range ends is none, and the unknown that ends there is held then. A pose
- * from which only the length of one step keeps the wish is no saddle, so it is not left.
+ * A direction in which a range ends is none, and the unknown that ends there is held then. Where only the
+ * length of one step keeps the wish, a slope is left. A pose a hair beside a saddle has one too, but it
+ * gives next to nothing there. So such a pose is left only along a way whose curve gives more than its slope.
  *
  * @param limit Greatest number of steps back to the rows that hold.
  * @reference [SciPy](https://github.com/scipy/scipy/blob/main/scipy/optimize/_trustregion_exact.py): where the slope vanishes, a step along the direction of least curvature.
@@ -63,13 +64,14 @@ export function leaveSaddle(
   /** Whether an unknown that has gone its longest step has more room behind it. */
   const goesOn = (unknown: number): boolean =>
     (program.step[unknown]! < 0 ? -box.least[unknown]! : box.most[unknown]!) > steps[unknown]!;
-  const held: readonly IHeld[] = readHeld(size, [
+  const pressing: readonly IHeld[] = readHeld(size, [
     // One bound counts only while it presses. Else the pose may leave it to its other side.
     { rows: Array.from({ length: room.lower.length }, (_, row) => ({ row: null, change: room.matrix.subarray(size * row, size * (row + 1)), goesOn: row < size && goesOn(row) })), all: false },
     ...stronger.map((rows) => ({ rows: rows.map((row) => ({ row, change: row.change, goesOn: false })), all: true })),
   ], program).map((one) => ({ ...one, change: one.change.map((share, unknown) => share * steps[unknown]!) }));
-  // Where only the length of one step ends the way, a slope still leads on.
-  if (held.some((one) => one.goesOn)) return stays;
+  // Where only the length of one step ends the way, a slope still leads on, and holds nothing back.
+  const held: readonly IHeld[] = pressing.filter((one) => !one.goesOn);
+  const leads: boolean = held.length < pressing.length;
   const slope: Float64Array = new Float64Array(size);
   const factors: Map<IPoseRow, number> = new Map();
   for (const [index, row] of wish.entries()) {
@@ -156,10 +158,24 @@ export function leaveSaddle(
       });
     }
     if (more) ways.push(all);
-    if (ways.length > 0) return goAlong(ways);
+    if (ways.length > 0) {
+      const curved: readonly Float64Array[] = leads ? ways.filter(curves) : ways;
+      return curved.length > 0 ? goAlong(curved) : stays;
+    }
     const before: number = fixed.size;
     for (const unknown of ends) if (unknown >= 0) fixed.add(unknown);
     if (fixed.size === before) return stays;
+  }
+
+  /** How far a way goes until its curve ends the miss, at most one longest step. */
+  function farOf(way: Float64Array): number {
+    return Math.min(roomOf(way).far, Math.sqrt((2 * lacks) / fallOf(way)));
+  }
+
+  /** Whether a way gets more from its curve than from the slope that is left, which the steps have followed already. */
+  function curves(way: Float64Array): boolean {
+    const along: number = way.reduce((sum: number, share: number, unknown: number): number => sum + share * slope[unknown]!, 0);
+    return fallOf(way) * farOf(way) > 2 * Math.abs(along);
   }
 
   /** Go as far as the curve needs to end the miss, or a half of it while no way gives a better pose. */
@@ -169,7 +185,7 @@ export function leaveSaddle(
       let promises: boolean = false;
       for (const way of ways) {
         const fall: number = fallOf(way);
-        const far: number = part * Math.min(roomOf(way).far, Math.sqrt((2 * lacks) / fall));
+        const far: number = part * farOf(way);
         if (!counts(fall * far * far)) continue;
         promises = true;
         const moved: IPoseState = readState(

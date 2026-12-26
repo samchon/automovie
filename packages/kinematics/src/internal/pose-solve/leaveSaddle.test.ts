@@ -56,13 +56,16 @@ function straddle(at: readonly number[], bars: readonly [number, number]): IAuto
   };
 }
 
-/** Solve from the stated pose, with or without a statement of its values. */
-function solve(rig: IAutoMovieRig, height: number | null, states: boolean, statements: readonly IAutoMovieStagingGoal[]): AutoMovieKinematicsPoseSolve.ISolved {
+/** Solve from the stated pose, or from other values, with or without a statement of them. */
+function solve(rig: IAutoMovieRig, height: number | null, states: boolean, statements: readonly IAutoMovieStagingGoal[], begins?: readonly number[]): AutoMovieKinematicsPoseSolve.ISolved {
   const stated = stateBodies({
     bodies: [{ rig, fixed: height === null, place: { position: { x: 0, y: height ?? 0, z: 0 }, rotation: STILL } }],
     statements, tolerance: { distance: TOLERANCE },
   });
-  const asked = askPose(stated);
+  const plain = askPose(stated);
+  const asked = begins === undefined
+    ? plain
+    : { ...plain, near: { bodies: plain.near.bodies.map((one) => ({ ...one, values: Float64Array.from(begins) })) } };
   return acceptStaged(AutoMovieKinematicsPoseSolve.solve(states ? asked : { ...asked, habits: Int32Array.from(asked.costs.keys()) }));
 }
 
@@ -108,6 +111,20 @@ describe("A stretched limb that a wish asks to become shorter", (): void => {
         assert.ok(Math.abs(one!.root.position.x) <= TOLERANCE, `${whole}: ${one!.root.position.x} to the side`);
         for (const axis of ["x", "y", "z"] as const)
           assert.ok(Math.abs(one!.root.position[axis] - other!.root.position[axis]) <= TOLERANCE, `${axis}: ${one!.root.position[axis]} and ${other!.root.position[axis]}`);
+      }
+    });
+
+    test(`a limb that is a hair from straight bends for a millimetre like a straight one, ${states ? "from a stated pose" : "with a free pose"}`, (): void => {
+      const bars = [0.4, 0.4] as const;
+      const rig = drawChain("limb", [{ least: -120, most: 30 }, { least: 0, most: 150 }].map((range, index) => ({ length: bars[index]!, freedom: { range } })));
+      // Two bars of 0.4 m are 0.97 mm shorter from end to end when they bend by about 5.6 degrees.
+      const wanted: number = 0.8 - 9.7e-4;
+      for (const bent of [0, 0.03]) {
+        const { pose } = solve(rig, null, states, [
+          wishFrame({ id: "over", rank: 1, of: { type: "body", body: "limb", frame: "tip" }, hold: { y: wanted, z: 0 } }),
+        ], [-bent / 2, bent]);
+        const knee: number = pose.bodies[0]!.values[1]!;
+        assert.ok(knee > 5 && Math.abs(reach(bars, knee) - wanted) <= 0.1 * TOLERANCE, `a knee of ${knee} from ${bent}`);
       }
     });
 
