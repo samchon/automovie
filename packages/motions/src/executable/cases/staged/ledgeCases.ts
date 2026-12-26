@@ -9,6 +9,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
@@ -49,10 +50,11 @@ export function ledgeCases(): readonly IStagedCase[] {
   ];
 }
 
-/** What the hands hold overhead, and half its thickness. */
+/** What the hands hold overhead, half its thickness, and how both hands close round it. */
 interface IRim {
   readonly on: IAutoMovieFrameReference;
   readonly radius: number;
+  readonly hands: setCase.IPose["hands"];
   readonly thing: () => IPlacedModel;
 }
 
@@ -69,13 +71,13 @@ const TUBE: number = 0.0155;
 const BOUGH: number = 0.07;
 
 const PIPE: IRim = {
-  on: onPart("rim", "bar"), radius: TUBE,
+  on: onPart("rim", "bar"), radius: TUBE, hands: onSides.round(TUBE),
   thing: () => placeModel({ declaration: AutoMovieArchetypePullUpBar.create({ location: here(), id: "rim", kind: "gym", height: HIGH - TUBE, length: 1.15, diameter: 2 * TUBE, upright: 0.03, mass: 27.5 }), at: { x: 0, y: 0, z: AHEAD }, fixed: true }),
 };
 
 /** The lowest branch of a tree that stands to the right, across the body. */
 const BRANCH: IRim = {
-  on: onPart("rim", "branch1"), radius: BOUGH,
+  on: onPart("rim", "branch1"), radius: BOUGH, hands: onSides({ fingers: FINGERS.rounded }),
   thing: () => placeModel({
     declaration: AutoMovieArchetypeTree.create({ location: here(), id: "rim", kind: "whiteOak", dbh: 0.6, branches: 2, branchHeight: HIGH - BOUGH, branchGap: 0.75, branchLength: 2, branchDiameter: 2 * BOUGH, divergence: 137.5, seatOut: 0.45, rupture: 57e6 }, 1),
     at: { x: -1.3, y: 0, z: AHEAD }, facing: 90, fixed: true,
@@ -83,13 +85,15 @@ const BRANCH: IRim = {
 };
 
 /** Long under the rim with the feet off the ground, some metres to the left. */
-function hung(x: number = 0): setCase.IPose {
+function hung(x: number = 0, { hands }: IRim = PIPE): setCase.IPose {
   const [over, under] = [{ x, y: HIGH, z: AHEAD }, limbs.metres({ x: 0, y: -LONG, z: -0.02 })] as const;
-  return { over, hips: under, arms: setCase.REACHED, hands: onSides.GRIPPED, feet: SIDES.map((side) => footRaised(side, under, over)) };
+  return { over, hips: under, arms: setCase.REACHED, hands, feet: SIDES.map((side) => footRaised(side, under, over)) };
 }
 
 /** The way into the hang, which ends in the position `hang`. */
-const TAKES: readonly setCase.IPosition[] = [{ ...setCase.TIPTOE, name: "reaches", arrives: 0.8, hands: onSides.EASED }, { ...setCase.TIPTOE, name: "grips", arrives: 0.3, hands: onSides.GRIPPED }, { ...hung(), name: "hang", arrives: 0.5 }];
+function takes(rim: IRim = PIPE): readonly setCase.IPosition[] {
+  return [{ ...setCase.TIPTOE, name: "reaches", arrives: 0.8, hands: onSides.EASED }, { ...setCase.TIPTOE, name: "grips", arrives: 0.3, hands: rim.hands }, { ...hung(0, rim), name: "hang", arrives: 0.5 }];
+}
 
 function stood(): readonly IContact[] {
   return SIDES.flatMap((side) => [footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "grips", sets: null })]);
@@ -104,7 +108,7 @@ const BALANCED: setCase.ISet["balanced"] = [{ bodies: ["a"], from: "begin", to: 
 function hangs(): IStagedCase {
   const kept = ["set/hang", "set/held"] as const;
   return setCase("climb-ledge-hang", {
-    beside: () => [PIPE.thing()], balanced: BALANCED, positions: [...TAKES, { ...hung(), name: "held", arrives: 1 }], contacts: [...stood(), ...SIDES.map((side) => holds(PIPE, side, { from: "reaches", to: null, sets: "still" }))],
+    beside: () => [PIPE.thing()], balanced: BALANCED, positions: [...takes(), { ...hung(), name: "held", arrives: 1 }], contacts: [...stood(), ...SIDES.map((side) => holds(PIPE, side, { from: "reaches", to: null, sets: "still" }))],
     also: SIDES.flatMap((side) => [seen.past(`${side}ToePads`, GROUND_TOP, AXES.up, kept, { least: limbs.metre(0.01) }), seen.past(`${side}Palm`, "crown", AXES.up, kept, { least: limbs.metre(0.1) })]),
   });
 }
@@ -115,7 +119,7 @@ function shimmies(lead: AutoMovieBodySide): IStagedCase {
   return setCase(`climb-ledge-shimmy-${lead}`, {
     beside: () => [PIPE.thing()], balanced: BALANCED,
     positions: [
-      ...TAKES, { ...hung(-0.25 * goes), name: "shifts", arrives: 0.3 }, { ...hung(0.3 * goes), name: "leads", arrives: 0.6 }, { ...hung(goes), name: "transfers", arrives: 0.3 }, { ...hung(goes), name: "follows", arrives: 0.6 }, { ...hung(goes), name: "held", arrives: 0.5 },
+      ...takes(), { ...hung(-0.25 * goes), name: "shifts", arrives: 0.3 }, { ...hung(0.3 * goes), name: "leads", arrives: 0.6 }, { ...hung(goes), name: "transfers", arrives: 0.3 }, { ...hung(goes), name: "follows", arrives: 0.6 }, { ...hung(goes), name: "held", arrives: 0.5 },
     ],
     contacts: [
       ...stood(), holds(PIPE, lead, { from: "reaches", to: "shifts", sets: "still" }), holds(PIPE, lead, { from: "leads", to: null, sets: "shifts" }, goes), holds(PIPE, other, { from: "reaches", to: "transfers", sets: "still" }), holds(PIPE, other, { from: "follows", to: null, sets: "transfers" }, goes),
@@ -131,7 +135,7 @@ function drops(name: string, rim: IRim): IStagedCase {
   return setCase(name, {
     beside: () => [rim.thing()], balanced: [...BALANCED, { bodies: ["a"], from: "stood", to: null }],
     positions: [
-      ...TAKES, { ...hung(), name: "releases", arrives: 0.5 }, { hips: null, arms: setCase.REACHED, hands: onSides.EASED, name: "lands", arrives: 0.13 }, { hips: limbs.metres({ y: -0.16, z: 0.02 }), chest: limbs.metres({ z: 0.16 }), arms: [90, 20], sets: "lands", name: "absorbed", arrives: 0.3 }, { hips: { z: 0.1 }, arms: HANGING, name: "stood", arrives: 0.6 },
+      ...takes(rim), { ...hung(0, rim), name: "releases", arrives: 0.5 }, { hips: null, arms: setCase.REACHED, hands: onSides.EASED, name: "lands", arrives: 0.13 }, { hips: limbs.metres({ y: -0.16, z: 0.02 }), chest: limbs.metres({ z: 0.16 }), arms: [90, 20], sets: "lands", name: "absorbed", arrives: 0.3 }, { hips: { z: 0.1 }, arms: HANGING, name: "stood", arrives: 0.6 },
     ],
     contacts: [
       ...stood(), ...SIDES.map((side) => holds(rim, side, { from: "reaches", to: "releases", sets: "still" })),
@@ -150,7 +154,7 @@ function climbsOver(name: string, lead: AutoMovieBodySide, crouches: boolean): I
   const [feet, top] = [AHEAD + SLAB.gap + 0.28, HIGH - TUBE] as const;
   // The hips stay behind the hands until both feet are up there.
   const [rim, slab] = [{ y: top }, { y: top, z: feet }] as const;
-  const folded: setCase.IPose = { over: rim, hips: limbs.metres({ y: -0.7, z: -0.05 }), chest: limbs.metres({ z: 0.16 }), arms: HANGING, hands: onSides.GRIPPED };
+  const folded: setCase.IPose = { over: rim, hips: limbs.metres({ y: -0.7, z: -0.05 }), chest: limbs.metres({ z: 0.16 }), arms: HANGING, hands: PIPE.hands };
   const low: setCase.IPose = { over: slab, hips: limbs.metres({ y: -0.47, z: -0.1 }), chest: limbs.metres({ z: 0.1 }), arms: [40, 10] };
   const last: setCase.IPose = crouches ? low : { over: slab, hips: limbs.metres({ z: -0.04 }), arms: HANGING };
   // The edge looks at who hangs there, so its axes run the other way.
@@ -161,7 +165,7 @@ function climbsOver(name: string, lead: AutoMovieBodySide, crouches: boolean): I
     ],
     balanced: [...BALANCED, { bodies: ["a"], from: "risen", to: null }],
     positions: [
-      ...TAKES, { over: rim, hips: limbs.metres({ y: -1.51, z: -0.02 }), chest: limbs.metres({ z: -0.05 }), arms: setCase.REACHED, hands: onSides.GRIPPED, name: "pulled", arrives: 0.7 }, { over: rim, hips: limbs.metres({ y: -1.21, z: -0.08 }), chest: limbs.metres({ z: 0.12 }), arms: HANGING, hands: onSides.GRIPPED, name: "turned", arrives: 0.5 }, { over: rim, hips: limbs.metres({ y: -0.9, z: -0.04 }), chest: limbs.metres({ z: 0.12 }), arms: HANGING, hands: onSides.GRIPPED, name: "pressed", arrives: 0.6 },
+      ...takes(), { over: rim, hips: limbs.metres({ y: -1.51, z: -0.02 }), chest: limbs.metres({ z: -0.05 }), arms: setCase.REACHED, hands: PIPE.hands, name: "pulled", arrives: 0.7 }, { over: rim, hips: limbs.metres({ y: -1.21, z: -0.08 }), chest: limbs.metres({ z: 0.12 }), arms: HANGING, hands: PIPE.hands, name: "turned", arrives: 0.5 }, { over: rim, hips: limbs.metres({ y: -0.9, z: -0.04 }), chest: limbs.metres({ z: 0.12 }), arms: HANGING, hands: PIPE.hands, name: "pressed", arrives: 0.6 },
       { ...folded, name: "first", arrives: 0.6 }, { ...folded, name: "second", arrives: 0.6 }, { ...low, name: "frees", arrives: 0.5, hands: onSides.EASED }, { ...last, name: "risen", arrives: 0.6 }, { ...last, name: "kept", arrives: 0.5 },
     ],
     contacts: [...stood(), ...SIDES.map((side) => holds(PIPE, side, { from: "reaches", to: "second", sets: "still" })), steps(lead, "first", "pressed"), steps(other, "second", "first")],

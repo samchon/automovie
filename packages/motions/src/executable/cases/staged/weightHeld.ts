@@ -14,8 +14,10 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { sized } from "../../../internal/whole-body/sized";
 import { barGrip } from "./barGrip";
+import { barShape } from "./barShape";
 
 /** A loaded barbell `bar` for both hands, and dumbbells `left` and `right` for one hand each. */
 export namespace weightHeld {
@@ -25,6 +27,9 @@ export namespace weightHeld {
   /** Metres across the shaft of the men's bar and across the handle of a dumbbell. */
   export const SHAFT: number = 0.028;
   const HANDLE: number = 0.034;
+
+  /** The fingers of a hand that holds a dumbbell. */
+  export const FINGERS_ROUND = FINGERS[barShape(HANDLE / 2)];
 
   /**
    * A barbell that lies across the way of the person `a`, some metres ahead.

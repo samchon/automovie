@@ -149,7 +149,7 @@ function ropeSwing(): IStagedCase {
         balanced: [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "stood", to: null }],
       }),
       ...SIDES.flatMap((side) => [
-        propAct.shapes(`${side} closes`, at("swings/still"), side, FINGERS.gripped, 0.6, at("swings/releases")), propAct.shapes(`${side} opens`, at("swings/releases"), side, FINGERS.eased, 0.15, 0.4),
+        propAct.shapes(`${side} closes`, at("swings/still"), side, FINGERS.grippedWide, 0.6, at("swings/releases")), propAct.shapes(`${side} opens`, at("swings/releases"), side, FINGERS.eased, 0.15, 0.4),
         seen.past(`${side}Sole`, GROUND_TOP, AXES.up, ["swings/leaves", "swings/releases"], { least: limbs.leg(0.108) }),
       ]),
       seen.moved("hips", "swings/leaves", "swings/middle", { least: limbs.leg(0.538) }, AXES.down), seen.moved("hips", "swings/middle", "swings/releases", { least: limbs.leg(0.162) }, AXES.up),
@@ -164,7 +164,7 @@ function handOverHand(): IStagedCase {
   const bar = onPart("rim", "bar");
   /** The hand that takes each place in turn. */
   const takes = [0, 1, 2, 3, 4].map((index) => ({ side: index % 2 === 0 ? "right" as const : "left" as const, z: index * apart }));
-  const hung = (z: number): setCase.IPose => ({ hips: { y: hangs, z }, arms: setCase.REACHED, hands: onSides.GRIPPED, feet: SIDES.map((side) => footRaised(side, { y: hangs, z })) });
+  const hung = (z: number): setCase.IPose => ({ hips: { y: hangs, z }, arms: setCase.REACHED, hands: onSides.round(radius), feet: SIDES.map((side) => footRaised(side, { y: hangs, z })) });
   const reached: setCase.IPose = { hips: limbs.metres({ y: 0.05, z: 0.08 }), arms: setCase.REACHED };
   const steps: readonly setCase.IPosition[] = [2, 3, 4].flatMap((index) => {
     const holds: number = (index - 1) * apart;
@@ -177,7 +177,7 @@ function handOverHand(): IStagedCase {
     })],
     balanced: [{ bodies: ["a"], from: "begin", to: "reaches" }],
     positions: [
-      { ...reached, name: "reaches", arrives: 0.8, hands: onSides.EASED }, { ...reached, name: "grips", arrives: 0.3, hands: onSides.GRIPPED }, { ...hung(apart / 2), name: "hang", arrives: 0.5 },
+      { ...reached, name: "reaches", arrives: 0.8, hands: onSides.EASED }, { ...reached, name: "grips", arrives: 0.3, hands: onSides.round(radius) }, { ...hung(apart / 2), name: "hang", arrives: 0.5 },
       ...steps, { ...hung(ends), name: "held", arrives: 0.5 },
     ],
     contacts: [
@@ -224,7 +224,7 @@ function doubleScull(): IStagedCase {
       ...thingMoves({ thing: boat(), marks: [{ at: 0 }], lasts: catches + 2 * stroke + 0.3, keys }),
       ...STATIONS.flatMap(({ id }) => [
         rows(id, { catches, drives, returns }),
-        ...SIDES.map((side) => AutoMovieMotionPosture.show({ id: `${id} ${side} closes`, location: here(), from: at(`${id} rows/still`), bends: grip.shape({ body: id, side }, "gripped"), arrives: catches - 0.3, lasts: null })),
+        ...SIDES.map((side) => AutoMovieMotionPosture.show({ id: `${id} ${side} closes`, location: here(), from: at(`${id} rows/still`), bends: grip.shape({ body: id, side }, "grippedWide"), arrives: catches - 0.3, lasts: null })),
         seen.moved(tip(id), `${id} rows/catch1`, `${id} rows/finish1`, { least: 1.5 }, AXES.back), seen.moved(tip(id), `${id} rows/finish1`, `${id} rows/catch2`, { least: 1.5 }, AXES.ahead),
         seen.moved(onPart(id), `${id} rows/catch1`, `${id} rows/finish1`, { least: 0.4, most: 0.52 }, AXES.ahead),
       ]),

@@ -44,7 +44,7 @@ function farmersCarry(aside: number): IStagedCase {
   const down = inclined(AXES.down, AXES.left, aside);
   const hangs: handAt.IPlace = { ...limbs.reach(0.345 + 0.983 * down.x, 0.345 + 0.983 * down.y, 0.034), fingers: down, palm: inclined(AXES.right, AXES.down, aside) };
   const steps: number = 6;
-  const style: walkCase.IStyle = { step: 0.6, seconds: 0.6, steps, shared: 0.28, lowers: -0.059, bobs: 0.016, hands: () => ({ fingers: FINGERS.gripped, at: hangs }) };
+  const style: walkCase.IStyle = { step: 0.6, seconds: 0.6, steps, shared: 0.28, lowers: -0.059, bobs: 0.016, hands: () => ({ fingers: weight.FINGERS_ROUND, at: hangs }) };
   const name: string = `loaded-farmers-carry-${aside}`;
   return withThings(name, walkCase(name, style), () => SIDES.map((side) => weight.dumbbell(side, 20)), () => [
     ...SIDES.map(weight.inHand), seen.moved("hips", "walk/still", "walk/settled", { least: (steps - 1) * style.step - 0.08, most: (steps - 1) * style.step + 0.08 }, AXES.ahead),
@@ -110,7 +110,7 @@ function turkishGetUp(side: AutoMovieBodySide): IStagedCase {
   /** The weight over the shoulder, which is at a place of the world, and the free hand. */
   const under = (own: number, y: number, ahead: number, other?: handAt.IPlace): Pick<setCase.IPose, "arms" | "hands"> => ({
     arms: HANGING, hands: {
-      [side]: { fingers: FINGERS.gripped, at: { from: "world", out: own, up: y + 0.565, ahead, fingers: AXES.up, palm: handAt.INWARD } }, [free]: other === undefined ? { fingers: FINGERS.flat } : { fingers: FINGERS.flat, at: other },
+      [side]: { fingers: weight.FINGERS_ROUND, at: { from: "world", out: own, up: y + 0.565, ahead, fingers: AXES.up, palm: handAt.INWARD } }, [free]: other === undefined ? { fingers: FINGERS.flat } : { fingers: FINGERS.flat, at: other },
     },
   });
   const beside: handAt.IPlace = { ...limbs.reach(0.776, -0.517, 0), fingers: { x: 0.6, y: -0.8, z: 0 }, palm: AXES.ahead };
@@ -130,7 +130,7 @@ function turkishGetUp(side: AutoMovieBodySide): IStagedCase {
   ];
   const foot = (z: number, from: string, to: string | null, toesOnly: boolean) => (toesOnly ? [floorWay.tucked(free, limbs.leg(z), { from, to, sets: null })] : FOOT_PARTS.map((part) => footing(`${free}${part}`, limbs.legs({ z }), { from, to, sets: null })));
   return setCase(`loaded-turkish-get-up-${side}`, {
-    positions: [...down.positions.map((position) => ({ ...position, hands: { ...position.hands, [side]: { ...(position.hands?.[side] ?? {}), fingers: FINGERS.gripped } } })), ...WAY.map(([name, pose, arrives]): IPosition => ({ ...pose, name, arrives }))],
+    positions: [...down.positions.map((position) => ({ ...position, hands: { ...position.hands, [side]: { ...(position.hands?.[side] ?? {}), fingers: weight.FINGERS_ROUND } } })), ...WAY.map(([name, pose, arrives]): IPosition => ({ ...pose, name, arrives }))],
     contacts: [
       // The hand with the weight does not bear the body on the way down.
       ...down.contacts.filter(({ b }) => !(b.type === "body" && b.frame === `${side}Palm`)), down.on(`${side}Heel`, null), down.on(`${side}ToePads`, null), down.on(`${free}Heel`, "bridged"), down.on(`${free}ToePads`, "bridged"),

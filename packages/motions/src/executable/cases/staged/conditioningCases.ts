@@ -63,7 +63,7 @@ function aSkip(lead: AutoMovieBodySide): IStagedCase {
 
 /** Both feet on the pedals of a bike that stands, which turn twice in two seconds. */
 function cycling(): IStagedCase {
-  const pose: setCase.IPose = { hips: {}, chest: limbs.metres({ z: 0.155 }), arms: HANGING, hands: onSides.GRIPPED };
+  const pose: setCase.IPose = { hips: {}, chest: limbs.metres({ z: 0.155 }), arms: HANGING, hands: onSides.round(0.015) };
   const ride = ["set/drive1", "set/pedalled"] as const;
   return satCase("machine-cycling", { on: { x: 0, y: 0.8, z: -0.2 }, sole: 0.32 }, {
     positions: [{ ...pose, name: "ready", arrives: 1.4 }, { ...pose, name: "drive1", arrives: 0.3 }, { ...pose, name: "half1", arrives: 0.5 }, { ...pose, name: "drive2", arrives: 0.5 }, { ...pose, name: "pedalled", arrives: 1 }],
@@ -95,7 +95,7 @@ function cycling(): IStagedCase {
 function rowing(): IStagedCase {
   // The machine fixes the foot plates. The hips, the chest over them and the handle go so far from there as the legs, the trunk and the arms are long.
   const at = (hips: number, lean: number, handle: number | null): setCase.IPose => ({
-    over: { z: PLATES - ROWER }, hips: limbs.metres({ z: hips }), chest: limbs.metres({ z: hips + lean }), arms: HANGING, hands: onSides.GRIPPED,
+    over: { z: PLATES - ROWER }, hips: limbs.metres({ z: hips }), chest: limbs.metres({ z: hips + lean }), arms: HANGING, hands: onSides.round(0.016),
     ...(handle === null ? {} : { feet: [{ frame: shifted(onPart("machine", "leftGrip"), { x: -0.125 }), in: shifted({ type: "world" }, { z: PLATES }), place: { x: 0, z: limbs.metre(handle) }, spread: { distance: 0.03, angle: 10 } }] }),
   });
   const [caught, driven, finished, away]: readonly [setCase.IPose, setCase.IPose, setCase.IPose, setCase.IPose] = [at(-0.51, 0.13, 0.14), at(-0.93, 0.045, -0.4), at(-0.93, -0.065, -0.79), at(-0.93, 0.045, -0.42)];
