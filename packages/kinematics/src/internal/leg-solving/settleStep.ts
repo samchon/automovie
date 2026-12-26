@@ -15,8 +15,6 @@ import { raiseFrames } from "../frame-adding/raiseFrames";
 import { bodiesOfStep } from "../frame-owners/bodiesOfStep";
 import type { IMassAsked } from "../mass-leading/IMassAsked";
 import { findTipped } from "../mass-leading/findTipped";
-import { moveMasses } from "../mass-leading/moveMasses";
-import { measureOutside } from "../outside-influence/measureOutside";
 import { SPAN_GROWTHS } from "../span-correcting/SPAN_GROWTHS";
 import { correctSpans } from "../span-correcting/correctSpans";
 import { isTooNear } from "../span-correcting/isTooNear";
@@ -29,7 +27,7 @@ import type { IRetimed } from "./IRetimed";
 import type { IRetiming } from "./IRetiming";
 import type { IRound } from "./IRound";
 import type { ITimed } from "./ITimed";
-import { holdFindings } from "./holdFindings";
+import { moveRound } from "./moveRound";
 import { runRounds } from "./runRounds";
 import { scoreMovement } from "./scoreMovement";
 import { valueOrBefore } from "./valueOrBefore";
@@ -61,6 +59,7 @@ import { valueOrBefore } from "./valueOrBefore";
  * @param previous The last look before this step, also one at other seconds. What still stands of it is
  *   not tested again.
  * @param distances What was measured on the way to `led`.
+ * @param first The masses as they are moved over `led`, where a caller has moved them already.
  */
 export function settleStep(
   declared: ITimed,
@@ -74,6 +73,7 @@ export function settleStep(
   ) => IRetiming,
   previous: ILooked | null = null,
   distances: ILedAround["distances"] = null,
+  first: ReturnType<typeof moveRound> = moveRound(declared, start, led, step, targets, "/0"),
 ): IAutoMovieStagingResult<ISettled | IRetimed> {
   let played: number = 0;
   const settled: IAutoMovieStagingResult<
@@ -112,41 +112,18 @@ export function settleStep(
       ? null
       : best.corrected.movement;
     const read: IMovement = known ?? led;
-    const { timed, release } = holdFindings(declared);
-    // An influence is measured along the way that the bodies have now, so each round measures it again.
-    const outside: IMovement["outside"] = measureOutside(
-      timed,
-      read,
-      bodiesOfStep(timed, step),
-      start.outside,
-    );
-    const begin: IMovement = outside === start.outside
-      ? start
-      : { ...start, outside };
-    const place = ["bodies", bodiesOfStep(timed, step)[0]!] as const;
-    // Without masses their roots stay on the first way, and without a detour the bodies on their own.
-    const moved = valueOrBefore(
-      timed.passes,
-      place,
-      moveMasses(
-        timed,
-        begin,
-        read.pieces,
-        step,
-        targets,
-        lists.masses,
-        `/${played++}`,
-        known?.corrections,
-      ),
-      { movement: begin, held: [] },
-    );
+    const moved: ReturnType<typeof moveRound> = best === null
+      ? first
+      : moveRound(declared, start, read, step, targets, `/${++played}`, lists.masses, known?.corrections);
+    const { timed, release } = moved;
     const near: ILedAround["distances"] = best?.corrected.look.distances ?? distances;
+    // Without a detour the bodies stay on their own ways.
     const { movement: around, distances: measured }: ILedAround =
-      best === null && moved.movement === begin
-        ? { movement: { ...led, outside }, distances }
+      best === null && !moved.isMoved
+        ? { movement: { ...led, outside: moved.outside }, distances }
         : valueOrBefore(
             timed.passes,
-            place,
+            ["bodies", bodiesOfStep(timed, step)[0]!],
             leadAround(timed, moved.movement, step, lists.gaps, near),
             { movement: moved.movement, distances: near },
           );

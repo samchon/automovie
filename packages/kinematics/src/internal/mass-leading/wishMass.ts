@@ -34,6 +34,7 @@ import type { IMassState } from "./IMassState";
 import { massAlong } from "./massAlong";
 import { massAt } from "./massAt";
 import { massOver } from "./massOver";
+import { placesRoot } from "./placesRoot";
 import { supportAnchor } from "./supportAnchor";
 import { supportFlights } from "./supportFlights";
 
@@ -167,7 +168,7 @@ export function wishMass(
         const axes: IAutoMovieVector3[] = [...seated];
         for (const number of statements) {
           const goal = staging.statements[number]!;
-          if (!placesRoot(goal)) continue;
+          if (!placesRoot(goal, body)) continue;
           const along = alongOf(second, goal, { x: 0, y: 0, z: 0 });
           if (!along.success) return along;
           for (const { direction } of along.value) axes.push(direction);
@@ -216,7 +217,7 @@ export function wishMass(
     });
   }
   for (const [number, wish] of staging.statements.entries()) {
-    if (!placesRoot(wish)) continue;
+    if (!placesRoot(wish, body)) continue;
     const { rank } = wish;
     const second: number = statementInterval(
       staging,
@@ -467,16 +468,6 @@ export function wishMass(
     if (!frame.success) return frame;
     const { rotation } = frame.value[0]!.at;
     return { success: true, value: held.map((axis) => AutoMovieGeometryQuaternion.rotateVector(rotation, axis)) };
-  }
-
-  /** A translation of this root relative to an independent frame. */
-  function placesRoot({ statement, frames }: IAutoMovieResolvedStatement): boolean {
-    if (statement.type !== "goal" || statement.aim.type !== "frame") return false;
-    const own = frames[1]!;
-    const { hold } = statement.aim;
-    return own.type === "fixed" && own.body === body && own.link === 0 &&
-      !ownersOfFrame(frames[0]!).includes(body) &&
-      !(hold?.x?.type === "open" && hold.y?.type === "open" && hold.z?.type === "open");
   }
 
   function sideAt(second: number): AutoMovieCompilerSide {

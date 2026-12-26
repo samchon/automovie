@@ -3,6 +3,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { placeFinding } from "../finding-placing/placeFinding";
 import type { IMovement } from "../leg-solving/IMovement";
@@ -49,12 +50,14 @@ import { weighTargets } from "./weighTargets";
  *
  * @param initial The movement with everything that earlier steps have finished.
  * @param earlier What the steps before this one have solved, for a hold that goes on from them.
+ * @param heard Where masses go at the second of a target, by a movement that was led through these targets before.
  */
 export function leadTargets(
   declared: ITimed,
   initial: IMovement,
   step: number,
   earlier: readonly ISolvedKnot[] = [],
+  heard: ReadonlyMap<number, readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> = new Map(),
 ): ILed {
   const { movement: start, targets: found } = layWayJoints(
     declared, initial, step, findTargets(declared, step),
@@ -105,6 +108,11 @@ export function leadTargets(
     ),
     new Map(),
   );
+  /** What a pose hears of the masses. Where they went counts before where they would be at rest. */
+  const weightsAt = (second: number): readonly AutoMovieKinematicsPoseSolve.IMassPlace[] => {
+    const known: readonly AutoMovieKinematicsPoseSolve.IMassPlace[] = heard.get(second) ?? [];
+    return [...known, ...(weighed.get(second) ?? []).filter(({ bodies }) => !known.some((one) => one.bodies.some((body) => bodies.includes(body))))];
+  };
   /** Bodies whose mass was moved before any pose, so that nothing of their first way is left. */
   const moved: ReadonlySet<number> = new Set(Array.from(movedChanged.values()).flat());
   let movement: IMovement = start;
@@ -158,7 +166,7 @@ export function leadTargets(
             target,
             targets,
             solved,
-            weighed.get(target.second) ?? [],
+            weightsAt(target.second),
             posed,
             // A target has pieces of its own where the mass or an earlier target has moved a root.
             pieces === movement.pieces ? (shared ??= prepareMovement(timed, movement, until)) : undefined,
