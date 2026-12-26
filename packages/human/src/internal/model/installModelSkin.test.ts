@@ -457,6 +457,23 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     const restored: IAutoMovieHumanPreparedSkin = decodeHumanSkin(archive, identity, archive.length);
     assert.equal(restored.revision, identity);
     assert.deepEqual(encodeHumanSkin(restored, identity, archive.length), archive);
+    // A garment is fitted on the same bent person that the archive gives back.
+    const stance = [{ coordinate: { of: "rightLowerArm", axis: "flexion" }, value: 35 }] as const;
+    const fitted = queries.wearer(context, input, stance);
+    assert.ok(fitted.success, fitted.success ? "" : JSON.stringify(fitted.errors));
+    const { neutral: bent } = fitted.value;
+    const instance = restored.instantiate();
+    try {
+      assert.ok(instance.applyPose({ root: null, values: stance }).success);
+      assert.deepEqual(instance.positions(), bent.positions);
+      for (const { bone, worldPosition } of instance.resolvedBones()) assert.deepEqual(bent.joints[bone], worldPosition, bone);
+    } finally {
+      instance.dispose();
+    }
+    assert.deepEqual(bent.indices, wearer.value.neutral.indices);
+    assert.notDeepEqual(bent.joints.rightHand, landmarks.rightHand);
+    // A posed skin has live joints, and its frames come from the pose.
+    assert.equal(bent.frames, undefined);
     const stripped: Uint8Array = encodeHumanSkin(restored, identity, archive.length, { includeCoordinates: false });
     assert.equal(verifyHumanArchive(input, stripped), false);
     const contact: IPreparation = identify({

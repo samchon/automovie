@@ -3,6 +3,7 @@ import { HUMAN_SKIN_HOLLOW_GLOSS } from "./HUMAN_SKIN_HOLLOW_GLOSS";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_SKIN_SURFACE } from "./HUMAN_SKIN_SURFACE";
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryModelValidationOperations as Validation } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanParameters,
@@ -21,18 +22,24 @@ import { test } from "vitest";
 
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { HUMAN_EYE_PATTERN } from "./HUMAN_EYE_PATTERN";
+import type { IHumanHandCreases } from "./IHumanHandCreases";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
+import type { IHumanSkinSites } from "./IHumanSkinSites";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
+import { creaseHumanHands } from "./creaseHumanHands";
 import { deriveHumanSeed } from "./deriveHumanSeed";
+import { locateHumanFingerJoints } from "./locateHumanFingerJoints";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
+import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
 import { prepareHumanTexturedSkin } from "./prepareHumanTexturedSkin";
 import { measureHumanConjunctiva } from "./measureHumanConjunctiva";
 import { resolveHumanEye } from "./resolveHumanEye";
 import { sampleHumanSclera } from "./sampleHumanSclera";
 import { tintHumanSclera } from "./tintHumanSclera";
 import { weighHumanFaceGloss } from "./weighHumanFaceGloss";
+import { weighHumanSkinSites } from "./weighHumanSkinSites";
 
 type ISkin = Parameters<typeof prepareHumanTexturedSkin>[0];
 type IAuthor = Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">;
@@ -196,6 +203,12 @@ function read(skin: IHumanTexturedSkin, binding: IAutoMovieMaterial["normalTextu
   return pixels;
 }
 
+/** Triangle under every texel of the skin's images, or -1. */
+function owned(drawn: IHumanTexturedSkin, size: number): Int32Array {
+  const { indices, uvs }: IAutoMovieMesh = mesh(drawn);
+  return rasterizeHumanSkinTexels({ size, indices: Uint32Array.from(indices!), uvs: Float32Array.from(uvs!) });
+}
+
 /**
  * Roughness that the region of every texel gives the skin before its hollows and
  * nails, between the corners of the texel's triangle.
@@ -208,10 +221,7 @@ function regional(skin: ISkin, drawn: IHumanTexturedSkin, size: number): Float64
   const widths: number[] = Array.from(drawn.sources, (v: number): number => Math.sqrt(weighHumanFaceGloss(
     face, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!, normals![3 * v]!,
   ).width));
-  const owners: Int32Array = rasterizeHumanSkinTexels({
-    size, indices: Uint32Array.from(indices!), uvs: Float32Array.from(uvs!),
-  });
-  return Float64Array.from(owners, (t: number, i: number): number => {
+  return Float64Array.from(owned(drawn, size), (t: number, i: number): number => {
     if (t < 0) return NaN;
     const [a, b, c]: number[] = Array.from(indices!.slice(3 * t, 3 * t + 3));
     const [ux, uy]: number[] = [0, 1].map((k: number): number => uvs![2 * b! + k]! - uvs![2 * a! + k]!);
@@ -261,8 +271,7 @@ test("skin paint changes only the requested maps on the same weighted surface", 
   const image = (drawn: IHumanTexturedSkin): Uint8Array => read(drawn, material(drawn).baseColorTexture);
   const pixels = image(flat);
   const before = image(green);
-  const { indices, uvs } = mesh(flat);
-  const owners = rasterizeHumanSkinTexels({ size: SIZE, indices: Uint32Array.from(indices!), uvs: Float32Array.from(uvs!) });
+  const owners = owned(flat, SIZE);
   let centre = 0;
   let other = 0;
   for (let i = 0; i < owners.length; ++i) {
@@ -494,6 +503,96 @@ test("the lips take texels as fine as the face around them", (): void => {
   assert.ok(lips > 4, `${lips} triangles of the lips`);
 });
 
+test("a whole finish is a valid model with the texel of the face, and relief on the face and in the creases of a hand alone", (): void => {
+  // The flat shell is a right hand with its fingers along +Z, whose tips are nails.
+  const plain: ISkin = fixture(true, [0.045, 0.012, 0.085]);
+  const { positions, indices }: IAutoMovieMesh = plain.bodyMesh;
+  // At half the size the image has half the edge.
+  const half = ({ x, y, z }: IAutoMovieResolvedBone["worldPosition"]): IAutoMovieResolvedBone["worldPosition"] => ({ x: x / 2, y: y / 2, z: z / 2 });
+  for (let i: number = 0; i < positions.length; ++i) positions[i] = positions[i]! / 2;
+  const coordinates: Float64Array = Float64Array.from(plain.coordinates);
+  for (let v: number = 0; v < coordinates.length / 3; ++v)
+    if (coordinates[3 * v] === 1 && positions[3 * v + 2]! > 0.03) coordinates[3 * v] = 2;
+  const hand: IAutoMovieResolvedBone[] = Object.entries({
+    rightHand: [0, -75], rightIndexProximal: [-30, 5], rightIndexIntermediate: [-30, 45], rightIndexDistal: [-30, 70],
+    rightLittleProximal: [30, 5], rightLittleIntermediate: [30, 35], rightLittleDistal: [30, 55],
+  }).map(([bone, [x, z]]: [string, number[]]): IAutoMovieResolvedBone => ({
+    ...plain.restBones[0]!, bone: bone as IAutoMovieResolvedBone["bone"], worldPosition: { x: x! / 1000, y: 1.2, z: z! / 1000 },
+  }));
+  const { stomion, width, upper, lower, subnasale, menton }: ISkin["mouth"] = plain.mouth;
+  const still = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const skin: ISkin = {
+    ...plain, coordinates, owners: ["head", "trunk", "finger.left.index.nail"],
+    restBones: [...plain.restBones, ...hand].map((bone) => ({ ...bone, worldPosition: half(bone.worldPosition) })),
+    mouth: {
+      ...plain.mouth, stomion: stomion / 2, width: width / 2, upper: upper / 2, lower: lower / 2, subnasale: subnasale / 2,
+      menton: [menton[0] / 2, menton[1] / 2],
+    },
+    model: {
+      ...plain.model,
+      rig: {
+        root: still,
+        rig: {
+          type: "rig", id: "fixture",
+          links: ["upperChest", "head", "rightEye", "leftEye"].map((id) => ({ id, mass: null, solids: [] })),
+          joints: [["head", "upperChest"], ["rightEye", "head"], ["leftEye", "head"]].map(([id, parent]) =>
+            ({ id: id!, parent: parent!, child: id!, frame: still, motion: { type: "axes", axes: [] } })),
+        },
+      },
+    },
+  };
+  const drawn: IHumanTexturedSkin = prepareHumanTexturedSkin(
+    skin, finish({ seed: 3, marks: { freckle: { amount: 0.3 }, blemish: { amount: 0.5 } } }),
+  );
+  assert.deepEqual(
+    drawn.model.images!.map(({ id }: IAutoMovieImage): string => id.split(".")[1]!).sort(),
+    ["film", "grain", "iris", "iris", "marks", "nail", "oil", "relief"],
+  );
+  const report: ReturnType<typeof Validation.validateModel> = Validation.validateModel({ model: drawn.model });
+  assert.ok(report.success, JSON.stringify(report).slice(0, 2000));
+
+  const relief: Uint8Array = read(drawn, material(drawn).normalTexture);
+  const size: number = Math.sqrt(relief.length / 3);
+  const { face }: IHumanSkinSites = weighHumanSkinSites(skin, prepareHumanSkinRegions(skin), locateHumanFaceLandmarks(skin));
+  const creases: IHumanHandCreases = creaseHumanHands(skin.restBones, locateHumanFingerJoints(skin.restBones));
+  const near = (v: number): boolean => {
+    const [at, out]: { x: number; y: number; z: number }[] = [positions, plain.bodyMesh.normals!].map((from) =>
+      ({ x: from[3 * v]!, y: from[3 * v + 1]!, z: from[3 * v + 2]! }));
+    return creases.near(at!, out!);
+  };
+  const { uvs, indices: split }: IAutoMovieMesh = mesh(drawn);
+  const kinds: ("face" | "crease" | "bare" | "border")[] = [];
+  let finest: number = 0;
+  for (let i: number = 0; i < indices!.length; i += 3) {
+    const corners: number[] = Array.from(indices!.slice(i, i + 3));
+    const facial: boolean = corners.every((v: number): boolean => face[v] === 1);
+    kinds.push(facial ? "face" : corners.some((v: number): boolean => face[v]! > 0) ? "border" : corners.some(near) ? "crease" : "bare");
+    const [a, b, c]: number[][] = corners.map((v: number): number[] => Array.from(positions.slice(3 * v, 3 * v + 3)));
+    const [u, w]: number[][] = [b!, c!].map((to: number[]): number[] => to.map((value: number, k: number): number => value - a![k]!));
+    // Pixels of the triangle at the texel of 0.16 mm, seen square on.
+    const full: number = Math.hypot(
+      u![1]! * w![2]! - u![2]! * w![1]!, u![2]! * w![0]! - u![0]! * w![2]!, u![0]! * w![1]! - u![1]! * w![0]!,
+    ) / 2 / 0.00016 ** 2;
+    const [p, q, r]: number[][] = Array.from(split!.slice(i, i + 3), (v: number): number[] => [size * uvs![2 * v]!, size * uvs![2 * v + 1]!]);
+    const pixels: number = ((q![0]! - p![0]!) * (r![1]! - p![1]!) - (r![0]! - p![0]!) * (q![1]! - p![1]!)) / 2;
+    // Single-precision coordinates move each corner by under a thousandth of a pixel.
+    const slack: number = 0.002 * (Math.hypot(q![0]! - p![0]!, q![1]! - p![1]!) + Math.hypot(r![0]! - p![0]!, r![1]! - p![1]!) + 0.01);
+    assert.ok(pixels > -slack, `triangle ${i / 3} is folded`);
+    assert.ok(pixels <= full + slack, `triangle ${i / 3} is finer than the face`);
+    if (!facial) continue;
+    // A chart admits a triangle whose normal keeps a cosine of 0.293 to it.
+    assert.ok(pixels >= 0.293 * full - slack, `triangle ${i / 3} is stretched`);
+    finest = Math.max(finest, pixels / full);
+  }
+  assert.ok(finest > 0.99, `the finest triangle of the face keeps ${finest} of the texel's density`);
+  const tilted = { face: 0, crease: 0, bare: 0, border: 0 };
+  owned(drawn, size).forEach((t: number, i: number): void => {
+    if (t >= 0 && [0, 1].some((c: number): boolean => Math.abs(relief[3 * i + c]! - 127.5) > 1)) ++tilted[kinds[t]!];
+  });
+  assert.ok(kinds.includes("bare") && tilted.bare === 0, `${tilted.bare} pixels off the face and the creases carry relief`);
+  assert.ok(tilted.face > 0 && tilted.crease > 0, `${tilted.face} pixels of the face and ${tilted.crease} of the creases carry relief`);
+});
+
 test("each finish control changes only its own output", (): void => {
   const skin: ISkin = fixture(true);
   const plain: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, finish(), SIZE);
@@ -649,4 +748,13 @@ test("the wall behind the lids continues the eyeball up to the edge of the margi
     const same: boolean = color.every((value: number, c: number): boolean => nclose(value, share * corner[c]!, 1e-6));
     assert.equal(same, i < 9 || source !== 2, `corner ${i}`);
   }
+  // It lies within the face and has no relief.
+  const relief: Uint8Array = read(drawn, material(drawn).normalTexture);
+  let smooth: number = 0;
+  owned(drawn, SIZE).forEach((t: number, i: number): void => {
+    if (t < first / 3 || t >= first / 3 + 3) return;
+    ++smooth;
+    for (let c: number = 0; c < 2; ++c) assert.ok(Math.abs(relief[3 * i + c]! - 127.5) < 1, `pixel ${i} of the wall`);
+  });
+  assert.ok(smooth > 0);
 });
