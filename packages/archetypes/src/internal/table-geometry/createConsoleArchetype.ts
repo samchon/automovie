@@ -4,6 +4,8 @@ import type { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovie
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
+import { dressModel } from "../detail-forms/dressModel";
+import { CONSOLE_DRESS } from "./CONSOLE_DRESS";
 import { CONSOLE_FITS } from "./CONSOLE_FITS";
 import { CONSOLE_REFERENCE } from "./CONSOLE_REFERENCE";
 import { CONSOLE_SIZES } from "./CONSOLE_SIZES";
@@ -12,13 +14,13 @@ import { declareConsole } from "./declareConsole";
 
 /** A control console of a listed or an author's width. */
 export function createConsoleArchetype(
-  params: AutoMovieArchetypeConsole.IParams,
+  { detail, ...params }: AutoMovieArchetypeConsole.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeConsole.Affordance,
   Dimension
 > {
-  return declareConsole(
+  return dressModel(declareConsole(
     params,
     withReference<Dimension>(
       {
@@ -38,7 +40,7 @@ export function createConsoleArchetype(
       },
       CONSOLE_REFERENCE,
     ),
-  );
+  ), detail, CONSOLE_DRESS);
 }
 
 type Dimension = AutoMovieArchetypeConsole.Dimension;
