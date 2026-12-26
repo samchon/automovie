@@ -23,7 +23,7 @@ Rejected:
 
 ## The frame
 
-Nextra draws the logo, Docs, Archetypes, Motions, search and the repository link in the navigation bar. Its theme switch sits above the footer. The guide at `/docs/` serves the person who makes a film. Its sidebar opens with the Introduction, Setup and How AutoMovie works, follows the making of a film under Making a film, and ends with Development, which links the SDK guides and TypeDoc API reference. The archetype and motion catalogues have their own indexes.
+Nextra draws the logo, Docs, Archetypes, Motions, search and the repository link in the navigation bar. Its theme switch sits above the footer. The guide at `/docs/` serves the person who makes a film. Its sidebar opens with the Introduction, Setup and How AutoMovie works, follows the making of a film under Making a film, and ends with Development, which links the SDK guides and TypeDoc API reference. The archetype catalogue has its own index, and the motions are one page of cards.
 
 The footer holds the brand line and three columns of links: Learn, Tools and Project.
 
@@ -35,15 +35,19 @@ The page follows one scene, the kickboxing round, from its brief to its hint. Se
 2. Why. Two columns: the timing of the feint and how to check it in a generated take.
 3. The chain. Pair Decide, Write, Program and Render with the brief, the beat record, the scene modules with the beats they play, and the channels of a hint.
 4. The scene graph. Point at a node or press Tab to trace a choice from the brief to the screenplay, the module and the film. Toggle the final beat to inspect the gap in coverage.
-5. The library. Show how to compose an action from primitives and link to the archetypes and motion studies. Omit catalogue counts because the contents change with each release.
+5. The library. Show how to compose an action from primitives and link to the archetypes and the motions. Omit catalogue counts because the contents change with each release.
 6. Change the cast. Check the reach. What to verify after changing a performer or adding clothing. The landing page creates no WebGL context.
 7. Start. The commands, the kind of sentence to say to the agent, and links to Setup and Your first film.
 
 Below 960 px every pair of columns stacks and nothing sticks.
 
-## Motion studies
+## Motions
 
-The catalogue at `/motions/` offers search and a category filter beside a single stage. Selecting a scene loads the inspector and adds the scene id to the address. Keep the findings and the contacts with the picture. On narrow screens, put the open scene above the list. The player owns its local styles in `src/showcase/player/showcase.module.css`.
+`/motions/` is a gallery for a visitor who knows nothing of 3D or animation. A short grid of large cards shows people in action. Each card holds a still pose, a plain title and one plain sentence, and plays while pointed at or focused. An opened card puts its motion above the grid at 16:9, or 4:3 below 760 px, and adds its name to the address. It plays at once, and Play or Pause, a time slider, dragging, the arrow keys and the zoom buttons are all its controls. Under reduced motion the cards keep still and an opened motion waits for Play.
+
+Keep ids, seeds, findings, contacts, loads and every other word of the engine off this page. Choose an example because it is pleasant to watch, and leave out one that loads slowly.
+
+`pnpm run motions` plays the examples when the site is built, so a browser only fetches poses and draws them. Every card and the opened motion draw on the page's one WebGL renderer. The styles that only this page needs are in `src/showcase/player/motions.module.css`.
 
 ## Archetypes
 
@@ -88,7 +92,7 @@ Motion. One ease-out curve and 180 ms for interface responses; a block rises 14 
 - A page has at most one dark band, and the landing page one engineered moment, the scene graph.
 - Things move only through `transform` and `opacity`; a colour may fade.
 - Every image and canvas has its size before it loads, and an image below the first screen loads lazily.
-- A card's model turns only while pointed at or focused.
+- A card's picture moves only while pointed at or focused.
 
 ## Accessibility
 

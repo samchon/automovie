@@ -1,0 +1,69 @@
+.grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1.75rem 1.25rem;
+}
+
+.text,
+.opened p {
+  color: var(--am-fg-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.stage {
+  max-width: 64rem;
+  margin: 0 auto 3rem;
+}
+
+.opened {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.stage .opened h2 {
+  margin: 0 0 0.25rem;
+  font-family: var(--am-font-display);
+  font-size: 2.25rem;
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+.opened h2:focus {
+  outline: none;
+}
+
+.view {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--am-radius);
+  background: var(--am-viewport);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--am-space-2);
+  margin-block: var(--am-space-3) var(--am-space-2);
+}
+
+.controls input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  accent-color: var(--am-accent);
+}
+
+/* The label changes between two words of different width. */
+.stage .play {
+  min-width: 5rem;
+}
+
+@media (max-width: 760px) {
+  .view {
+    aspect-ratio: 4 / 3;
+  }
+}

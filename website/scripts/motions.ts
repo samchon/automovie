@@ -1,0 +1,35 @@
+// Play every example of the motion gallery once and write what a browser needs
+// to draw it into `public/baked/motions/`, which git ignores.
+//
+//   pnpm run motions [<id>...]
+//
+// A visitor's browser only draws the prepared poses. `build:export` runs this
+// before `next build` copies `public/`. Name examples to prepare only those.
+import type { IPreparedMotion } from "../src/showcase/runtime/IPreparedMotion";
+import { MOTIONS } from "../src/showcase/catalog/MOTIONS";
+import { RECIPES } from "../src/showcase/catalog/RECIPES";
+import { prepareMotion } from "../src/showcase/runtime/prepareMotion";
+import { bake } from "./bake";
+
+async function main(): Promise<void> {
+  const only: readonly string[] = process.argv.slice(2);
+  for (const id of only)
+    if (!MOTIONS.some((motion): boolean => motion.id === id)) throw new Error(`No example is called ${id}`);
+  for (const { id } of MOTIONS) {
+    if (only.length !== 0 && !only.includes(id)) continue;
+    const started: number = Date.now();
+    const { value, errors } = prepareMotion(id, RECIPES[id]());
+    for (const { path: at, reason } of errors) console.error(`  ${id}: ${at}: ${reason}`);
+    if (value === null) throw new Error(`${id} does not play`);
+    const size: number = await bake<IPreparedMotion>("motions", id, value);
+    console.log(
+      `${id}: ${value.motion.interval.end.toFixed(2)} s of motion, ${size} KiB, ` +
+        `${errors.length} errors, prepared in ${((Date.now() - started) / 1000).toFixed(1)} s`,
+    );
+  }
+}
+
+main().catch((error: unknown): void => {
+  console.error(error);
+  process.exitCode = 1;
+});

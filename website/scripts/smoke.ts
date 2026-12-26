@@ -13,7 +13,6 @@
 // `.shots/smoke-<n>.png`, which git ignores. The browser draws on the GPU
 // unless `--backend software` asks for SwiftShader, as CI does on its GPU-less
 // runner.
-import type { IAutoMoviePlayback } from "@automovie/interface";
 import fs from "node:fs";
 import type http from "node:http";
 import path from "node:path";
@@ -26,8 +25,9 @@ import {
   type Request,
 } from "playwright-core";
 
-import { manifest } from "../src/showcase/catalog/manifest";
+import { MOTIONS } from "../src/showcase/catalog/MOTIONS";
 import { archetypeSmokeCases } from "../src/smoke/catalogue/archetypeSmokeCases";
+import { checkMotionCards, checkOpenedMotion, checkReducedMotion } from "../src/smoke/checkMotions";
 import { checkPhotoWorker } from "../src/smoke/checkPhotoWorker";
 import { type IContrastFinding, type IContrastReport, measureContrast } from "../src/smoke/measureContrast";
 import {
@@ -139,25 +139,28 @@ const CASES: readonly ICase[] = [
   },
   ...archetypeSmokeCases(),
   {
-    name: "motion studies list every scene without a drawing context",
+    name: "motions draw every card on one drawing context",
     path: "motions/",
-    shows: [
-      'main [aria-label="Motion catalogue"]',
-      '[data-scene-id="idle-quiet-stand"]',
-    ],
-    lacks: ["canvas", '[data-scene-status="error"]'],
-    contexts: 0,
-    check: checkStudies,
+    shows: [`[data-motion-card="${MOTIONS[0].id}"][data-state="ready"]`],
+    lacks: ['[data-state="failed"]', "[data-motion]"],
+    contexts: 1,
+    check: checkMotionCards,
   },
   {
-    name: "motion studies open a shared scene and seek in both directions",
-    path: "motions/?scene=idle-quiet-stand",
-    shows: [
-      '[data-showcase][data-active-scene="idle-quiet-stand"][data-scene-status="ready"] canvas',
-      '[role="group"][aria-label="Playback"] [aria-label="Second"]',
-    ],
-    lacks: ['[data-scene-status="error"]'],
-    check: checkPlayback,
+    name: "a shared motion opens, plays and turns",
+    path: `motions/?motion=${MOTIONS[0].id}`,
+    shows: [`[data-motion="${MOTIONS[0].id}"][data-state="ready"]`],
+    lacks: ['[data-state="failed"]'],
+    contexts: 1,
+    check: checkOpenedMotion,
+  },
+  {
+    name: "a motion waits for its button under reduced motion",
+    path: `motions/?motion=${MOTIONS[0].id}`,
+    shows: [`[data-motion="${MOTIONS[0].id}"][data-state="ready"]`],
+    lacks: ['[data-state="failed"]'],
+    reduced: true,
+    check: checkReducedMotion,
   },
   {
     name: "the former Human address arrives at the landing page",
@@ -251,117 +254,6 @@ async function checkContrastMeasure(page: Page): Promise<void> {
     )
   )
     throw new Error("The contrast measure missed a planted pale text");
-}
-
-/** A title on the second line must still fit inside its button. */
-async function checkStudies(page: Page, problems: string[]): Promise<void> {
-  const original = page.viewportSize()!;
-  for (const width of [390, original.width]) {
-    await page.setViewportSize({ width, height: original.height });
-    const buttons = await page.evaluate(async () => {
-      await document.fonts.ready;
-      return Array.from(document.querySelectorAll("[data-scene-id]"), (button) => {
-        const title: Element | null = button.querySelector("[data-scene-title]");
-        const text: DOMRect | undefined = title?.getBoundingClientRect();
-        const box: DOMRect = button.getBoundingClientRect();
-        return {
-          id: button.getAttribute("data-scene-id"),
-          title: title?.textContent,
-          fits: text !== undefined && text.width > 0 && text.height > 0 &&
-            text.left >= box.left && text.right <= box.right &&
-            text.top >= box.top && text.bottom <= box.bottom,
-        };
-      });
-    });
-    if (buttons.length !== manifest.length)
-      problems.push(`${width}px: expected ${manifest.length} scenes, found ${buttons.length}`);
-    const missing: string[] = manifest.flatMap(({ id, title }, index) => {
-      const button = buttons[index];
-      return button?.id === id && button.title === title && button.fits ? [] : [id];
-    });
-    if (missing.length)
-      problems.push(`${width}px: missing or clipped scene titles: ${missing.join(", ")}`);
-  }
-}
-
-/** A shared scene must play, seek and accept history without reopening its worker. */
-async function checkPlayback(page: Page, problems: string[]): Promise<void> {
-  await page.evaluate(async (): Promise<void> => {
-    const playback: IAutoMoviePlayback | undefined =
-      (window as IAutoMoviePlayback.IHost).__automoviePlayback;
-    if (playback === undefined) throw new Error("The inspector has no playback.");
-    await playback.ready;
-    if (playback.duration <= 0) throw new Error("The scene has no duration.");
-    playback.pause();
-    for (const second of [playback.duration, 0]) {
-      await new Promise<void>((resolve, reject) => {
-        const stop = playback.presented(({ mediaTime }) => {
-          if (mediaTime !== second) return;
-          stop();
-          clearTimeout(timer);
-          resolve();
-        });
-        const timer = setTimeout(() => {
-          stop();
-          reject(new Error(`The inspector did not show second ${second}.`));
-        }, 30000);
-        playback.currentTime = second;
-      });
-      if (playback.currentTime !== second)
-        throw new Error(`The playhead disagrees with the frame at ${second}.`);
-    }
-  });
-  await page.getByRole("button", { name: "Play", exact: true }).click();
-  await page.waitForFunction((): boolean =>
-    (window as IAutoMoviePlayback.IHost).__automoviePlayback!.currentTime > 0,
-  );
-  await page.evaluate((): void =>
-    (window as IAutoMoviePlayback.IHost).__automoviePlayback!.pause(),
-  );
-  await checkContrast(page, problems);
-  const original = page.viewportSize()!;
-  await page.setViewportSize({ width: 390, height: original.height });
-  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
-    problems.push("The open inspector is wider than the phone.");
-  const search = page.getByRole("searchbox", { name: "Search scenes" });
-  const selected = page.locator('[data-scene-id="idle-quiet-stand"]');
-  await search.fill("pour");
-  await selected.waitFor({ state: "detached" });
-  const stage = await page.getByRole("region", { name: "Selected scene" }).boundingBox();
-  const catalogue = await page.getByRole("complementary", { name: "Motion catalogue" }).boundingBox();
-  if (!stage || !catalogue || stage.y + stage.height > catalogue.y)
-    problems.push("Filtering the catalogue moved the open scene below it on the phone.");
-  await search.clear();
-  await selected.waitFor();
-  await page.setViewportSize(original);
-
-  const workers = page.workers();
-  await page.evaluate((): void => {
-    const address: URL = new URL(location.href);
-    address.searchParams.set("views", "front@ortho");
-    address.searchParams.set("shade", "clay");
-    history.pushState(history.state, "", address);
-  });
-  await page.goBack();
-  await page.goForward();
-  await page.waitForFunction((): boolean => {
-    const link = document.querySelector<HTMLAnchorElement>("a[data-scene-link]");
-    if (!link) return false;
-    const params: URLSearchParams = new URL(link.href).searchParams;
-    const view = document.querySelector<HTMLSelectElement>('select[aria-label="View"]');
-    const shade = document.querySelector<HTMLSelectElement>('select[aria-label="Shade"]');
-    return params.get("scene") === "idle-quiet-stand" &&
-      params.get("views") === "front@ortho" && params.get("shade") === "clay" &&
-      view?.selectedOptions[0]?.textContent === "front" && shade?.value === "clay";
-  });
-  await page.goBack();
-  await page.waitForFunction((): boolean =>
-    document.querySelector<HTMLSelectElement>('select[aria-label="View"]')
-      ?.selectedOptions[0]?.textContent === "film" &&
-    document.querySelector<HTMLSelectElement>('select[aria-label="Shade"]')?.value === "beauty",
-  );
-  if (workers.length !== 1 || page.workers().length !== 1 || page.workers()[0] !== workers[0])
-    problems.push("A change of view must keep the scene's single worker.");
 }
 
 /** Follow the graph by keyboard, then check the missing beat and its repair. */

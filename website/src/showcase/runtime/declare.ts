@@ -18,29 +18,28 @@ function actor({ id }: IActor): IAutoMovieHumanInput {
   };
 }
 
-function standing({ id, x, y = 0, z, facing, values }: IActor): IAutoMovieStagingBody {
+function standing({ id, x, z, facing }: IActor): IAutoMovieStagingBody {
   return {
     id,
     rig: { type: "reference", target: "human", id },
     start: {
       in: {
         type: "offset",
-        from: { type: "offset", from: { type: "world" }, by: place(x, y, z, facing).place },
+        from: { type: "offset", from: { type: "world" }, by: place(x, 0, z, facing).place },
         by: { position: { x: 0.1, y: 0, z: 0.04 }, rotation: { x: 0, y: 0, z: 1, w: 0 } },
       },
       frame: "leftSole",
       place: place(0, 0, 0).place,
-      ...(values === undefined ? {} : { values }),
     },
   };
 }
 
 /** The contact patch and slab share the top of the wooden stage. */
-function floor(height = 0): IAutoMovieStagingBody {
+function floor(): IAutoMovieStagingBody {
   const radius = 10;
   const depth = 0.15;
   return {
-    id: "floor", fixed: true, start: place(0, height, 0),
+    id: "floor", fixed: true, start: place(0, 0, 0),
     rig: {
       type: "rig", id: "floor",
       materials: [{ id: "wood", friction: 0.6, restitution: 0, compliance: 0 }],
@@ -64,11 +63,12 @@ function floor(height = 0): IAutoMovieStagingBody {
   };
 }
 
+/** What the compiler is given for one example. */
 export function declare(id: string, recipe: ISceneRecipe): {
   declarations: readonly IAutoMovieDeclaration[];
   staging: IAutoMovieStaging;
 } {
-  const { actors, props = [], bodies = [], end, statements } = recipe;
+  const { actors, props = [], end, statements } = recipe;
   return {
     declarations: [...actors.map(actor), ...props.map(({ model }) => model)],
     staging: {
@@ -77,11 +77,10 @@ export function declare(id: string, recipe: ISceneRecipe): {
       clearance: null,
       end,
       bodies: [
-        floor(recipe.floorY), ...actors.map(standing),
+        floor(), ...actors.map(standing),
         ...props.map(({ model, ...body }): IAutoMovieStagingBody => ({
           ...body, id: model.id, rig: { type: "reference", id: model.id, target: "model" },
         })),
-        ...bodies,
       ],
       statements: [{ ...START, at: { type: "second", second: 0 } }, ...statements],
     },

@@ -255,11 +255,11 @@ export function Landing(): ReactElement {
             <Link className="am-text-link" href="/archetypes/">
               archetype catalogue
             </Link>{" "}
-            or declare one with the contact sites the scene needs. Open a{" "}
+            or declare one with the contact sites the scene needs. Watch some{" "}
             <Link className="am-text-link" href="/motions/">
-              motion study
+              example motions
             </Link>{" "}
-            to play a scene and inspect its contacts.
+            and look at them from any side.
           </p>
         </header>
       </section>
