@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMaterial,
   IAutoMovieMaterialOverlay,
+  IAutoMovieRenderStyleBands,
 } from "@automovie/interface";
 
 import type { ExportFieldRules } from "../admission/ExportFieldRules";
@@ -20,6 +21,13 @@ export const MATERIAL_FIELDS: ExportFieldRules<IAutoMovieMaterial> = {
   baseColor: null,
   metallic: null,
   roughness: null,
+  bands: {
+    feature: "material",
+    reason: "glTF holds the physical material without its cartoon shading.",
+    path: ["bands"],
+    neutral: (bands: IAutoMovieRenderStyleBands): boolean =>
+      Object.values(bands).every((value): boolean => value === undefined),
+  },
   emissive: null,
   opacity: null,
   baseColorTexture: null,

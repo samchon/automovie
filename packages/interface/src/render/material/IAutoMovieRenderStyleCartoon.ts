@@ -1,4 +1,5 @@
 import type { IAutoMovieColor } from "../../color/IAutoMovieColor";
+import type { IAutoMovieRenderStyleBands } from "./IAutoMovieRenderStyleBands";
 import type { IAutoMovieRenderStyleLine } from "./IAutoMovieRenderStyleLine";
 
 /**
@@ -50,6 +51,9 @@ export interface IAutoMovieRenderStyleCartoon {
    * ignored.
    */
   shadow: IAutoMovieColor;
+
+  /** Custom diffuse stops and accents, inherited by each lit material. */
+  bands?: IAutoMovieRenderStyleBands;
 
   /** The outline, or null for none. */
   line: IAutoMovieRenderStyleLine | null;

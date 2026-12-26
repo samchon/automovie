@@ -2,6 +2,18 @@ import type * as THREE from "three";
 
 /** Uniform values of one material drawn as a cartoon. */
 export interface ICartoonCells {
+  /** Diffuse RGB multipliers and their threshold cosines, in ascending order. */
+  readonly automovieCartoonStops?: THREE.IUniform<THREE.Vector4[]>;
+
+  /** Diffuse and highlight half-widths in cosine units. */
+  readonly automovieCartoonSoftness?: THREE.IUniform<THREE.Vector2>;
+
+  /** Minimum half-vector cosine for an authored highlight. */
+  readonly automovieCartoonSpecular?: THREE.IUniform<number>;
+
+  /** Rim radiance times strength in linear RGB, and the view exponent. */
+  readonly automovieCartoonRim?: THREE.IUniform<THREE.Vector4>;
+
   /** What a shadow multiplies the lit colour by. */
   readonly automovieCartoonShadow: THREE.IUniform<THREE.Color>;
 

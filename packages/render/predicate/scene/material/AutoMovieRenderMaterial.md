@@ -106,7 +106,7 @@ No test calls `AutoMovieRenderMaterial.applyShaderPatches` or a delegate of it b
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Searched the code of `src/scene/material/AutoMovieRenderMaterial.ts` and the 55 internal modules reachable from `buildRenderMaterial` for subject words. Words found: eye. They name traversal trees and walks, view geometry, text characters, geometric feet, tone-curve knees, colour wheels, carried-part riders and the ids of any performing body. No branch or table found there chooses by action, body, body part or kind of object.
+`buildRenderMaterial` dispatches authored material channels through `MATERIAL_INPUTS`. The `bands` row admits paint by linear colour, cosine and power alone. It attaches the declaration directly to the material, so unrelated models can use the same local material name.
 
 - satisfied: true
 
@@ -118,13 +118,13 @@ Cited works on its call path: DirectXTex, Humanoit, three.js. The docs of the un
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
-Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object metadata and stages are carried via stateless non-enumerable symbol slots/tags via `createSymbolSlot`/`createSymbolTag` on owned objects and explicitly disposed handles), and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import.
+The built material owns its admitted band declaration and any admission faults. Ordinary material clones carry the plain declaration. `prepareCartoonLook` shares a source's uniforms across repeated draws of the same variant, restores the source metadata in `finally` and releases the copy from the source's disposal listener. The band declaration itself owns no texture or GPU allocation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Called through the public name in 3 test blocks, among them "reads an authored translucent shell as a solid without making it an opaque blocker" (`internal/collision-inspection/persistentCollisionWorld.test.ts:543`); "registers a detail normal map with its own UV transform or as the normal-map fallback" (`internal/material-textures/buildRenderMaterial.test.ts:198`); "compiles one procedural patch whose uniforms match the engine's CPU reference sample points" (`internal/material-textures/buildRenderMaterial.test.ts:320`). CI job 160235514070 (`unit (rest)`, commit 0c3c9c9833, 2496 of 2496 render tests passed; this call path is unchanged since).
+`buildRenderMaterial.test.ts` exercises a detail normal map with separate UVs and a procedural patch against CPU samples. `drawCartoonScene.test.ts` calls `AutoMovieRenderMaterial.build` in “keeps material overrides local across sharing, cloning and removal” to compare local and inherited paint, a clone and a rebuilt material. “reports invalid and collapsed stops beside inherited shading and clears faults on rebind” also verifies separate material faults for softness, specular threshold and rim exponent.
 
 - satisfied: true
 

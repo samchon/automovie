@@ -1,4 +1,5 @@
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
+import type { IAutoMovieRenderStyleBands } from "../render/material/IAutoMovieRenderStyleBands";
 import type { AutoMovieTextureBinding } from "./AutoMovieTextureBinding";
 import type { IAutoMovieMaterialOverlay } from "./IAutoMovieMaterialOverlay";
 import type { IAutoMovieMaterialWear } from "./IAutoMovieMaterialWear";
@@ -50,6 +51,12 @@ export interface IAutoMovieMaterial {
    * @maximum 1
    */
   roughness: number;
+
+  /**
+   * Cartoon beauty overrides for this material alone. Each omitted field
+   * follows the scene. Physical beauty, guide passes and glTF ignore them.
+   */
+  bands?: IAutoMovieRenderStyleBands;
 
   /**
    * Emissive RGB multiplier, or `null`. The viewer uses white when null and an

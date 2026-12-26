@@ -5,6 +5,7 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/inspection/IAutoMovieRenderMaterialOverlayShading";
+import { readCartoonBands } from "../cartoon-drawing/readCartoonBands";
 import { applySubsurfaceShading } from "../subsurface-scattering/applySubsurfaceShading";
 import { applyAnisotropyFrameShading } from "../surface-shaders/applyAnisotropyFrameShading";
 import { applyDetailNormalShading } from "../surface-shaders/applyDetailNormalShading";
@@ -54,6 +55,13 @@ export const MATERIAL_INPUTS: {
   roughness: {
     write: (target, roughness) => {
       target.roughness = roughness;
+    },
+  },
+  bands: {
+    write: (target, bands) => {
+      // Plain data follows a material clone, including copies for morph pieces.
+      const paint = readCartoonBands(target, bands);
+      if (paint !== undefined) target.userData.automovieCartoonBands = paint;
     },
   },
   // The two fields below say how the opacity is drawn, and its row reads them.

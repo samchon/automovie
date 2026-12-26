@@ -97,6 +97,30 @@ async function told(model: IAutoMovieModel, extensions: string[]): Promise<reado
 }
 
 describe("portable surface delivery", (): void => {
+  test("names cartoon shading lost from both physical material deliveries", async (): Promise<void> => {
+    for (const format of ["gltf", "glb"] as const) {
+      const model: IAutoMovieModel = createModel(null);
+      const write = () => AutoMovieExport.write(
+        AutoMovieExport.model({ model, format, recipient: "Three r187" }),
+      );
+      const plain = await write();
+      assert.ok(plain.success);
+      model.materials[0]!.bands = { specular: 0.5, rim: null };
+      const painted = await write();
+      assert.ok(painted.success);
+      assert.deepEqual(painted.value.files, plain.value.files);
+      assert.deepEqual(
+        painted.value.report.outcomes
+          .filter((row) => row.feature === "material" && row.status === "unsupported")
+          .map((row) => row.source),
+        [["model", model.id, "part", "part-1", "bands"]],
+      );
+      assert.ok(painted.warnings?.some((warning) =>
+        warning.kind === "loss" && warning.path.endsWith('"bands"]'),
+      ));
+    }
+  });
+
   test("imports an absorbing volume, and names an open boundary, missing reader support and a black channel", async (): Promise<void> => {
     const model: IAutoMovieModel = createModel(null);
     const material: IAutoMovieMaterial = model.materials[0]!;

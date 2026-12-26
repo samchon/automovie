@@ -1,4 +1,8 @@
-import type { IAutoMovieRenderStyleCartoon } from "@automovie/interface";
+import type {
+  IAutoMovieColor,
+  IAutoMovieRenderStyleBands,
+  IAutoMovieRenderStyleCartoon,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
@@ -45,12 +49,25 @@ export function prepareCartoonLook(
     looks = new Map();
     CARTOON_LOOKS.set(source, looks);
   }
-  const key: string = [
+  const local: IAutoMovieRenderStyleBands | undefined =
+    source.userData.automovieCartoonBands;
+  const bands: IAutoMovieRenderStyleBands | undefined =
+    local === undefined ? style.bands : { ...style.bands, ...local };
+  const count: number =
+    form === "surface" || form === "mass" ? bands?.stops?.length ?? 0 : 0;
+  const specular: number | null | undefined =
+    form === "surface" || form === "flat" ? bands?.specular : undefined;
+  const rim: IAutoMovieRenderStyleBands.IRim | null | undefined =
+    form === "surface" ? bands?.rim : undefined;
+  // The program depends on which operations it runs, never on their values.
+  const revision: string = [
     form,
-    style.steps,
+    count === 0 ? style.steps : `stops:${count}`,
     smoothed,
-    form === "mass" ? mesh.geometry.id : "",
+    typeof specular,
+    typeof rim === "object" && rim !== null ? "rim" : String(rim),
   ].join(" ");
+  const key: string = form === "mass" ? `${revision} ${mesh.geometry.id}` : revision;
   const patches: readonly IAutoMovieRenderMaterialShaderPatch[] =
     MATERIAL_SHADER_PATCHES.get(source) ?? NO_PATCHES;
   let look: ICartoonLook | undefined = looks.get(key);
@@ -59,19 +76,36 @@ export function prepareCartoonLook(
     look = undefined;
   }
   if (look === undefined) {
-    look = createLook(looks, key, source, patches);
+    look = createLook(looks, key, source, patches, count, specular, rim);
     if (form === "mass") measureMass(mesh.geometry, look.cells);
     addRenderShaderPatch(
       look.material,
-      createCartoonPatch(form, style.steps, smoothed, look.cells),
+      createCartoonPatch(
+        form, style.steps, smoothed, look.cells, revision,
+        specular === null, rim === null,
+      ),
     );
   }
   const { cells }: ICartoonLook = look;
-  cells.automovieCartoonShadow.value.setRGB(
-    style.shadow.r,
-    style.shadow.g,
-    style.shadow.b,
+  const shadow: IAutoMovieColor = bands?.shadow ?? style.shadow;
+  cells.automovieCartoonShadow.value.setRGB(shadow.r, shadow.g, shadow.b);
+  if (cells.automovieCartoonStops !== undefined)
+    for (const [i, vector] of cells.automovieCartoonStops.value.entries()) {
+      const { at, tint } = bands!.stops![i]!;
+      vector.set(tint.r, tint.g, tint.b, at);
+    }
+  cells.automovieCartoonSoftness?.value.set(
+    bands?.softness ?? CARTOON_TONES.soft.edge,
+    bands?.softness ?? CARTOON_TONES.soft.spot,
   );
+  if (cells.automovieCartoonSpecular !== undefined)
+    cells.automovieCartoonSpecular.value = specular!;
+  if (rim !== undefined && rim !== null) {
+    const { color, strength, exponent } = rim;
+    cells.automovieCartoonRim!.value.set(
+      color.r * strength, color.g * strength, color.b * strength, exponent,
+    );
+  }
   cells.automovieCartoonEdge.value = style.edge ?? CARTOON_TONES.edge;
   cells.automovieCartoonBright.value = style.bright ?? CARTOON_TONES.bright;
   cells.automovieCartoonDetail.value = style.detail ?? CARTOON_TONES.detail;
@@ -129,8 +163,21 @@ function createLook(
   key: string,
   source: THREE.Material,
   patches: readonly IAutoMovieRenderMaterialShaderPatch[],
+  count: number,
+  specular: number | null | undefined,
+  rim: IAutoMovieRenderStyleBands.IRim | null | undefined,
 ): ICartoonLook {
   const cells: ICartoonCells = {
+    ...(count === 0 ? {} : {
+      automovieCartoonStops: {
+        value: Array.from({ length: count }, () => new THREE.Vector4()),
+      },
+    }),
+    automovieCartoonSoftness: { value: new THREE.Vector2() },
+    ...(typeof specular === "number" ? { automovieCartoonSpecular: { value: specular } } : {}),
+    ...(rim === undefined || rim === null ? {} : {
+      automovieCartoonRim: { value: new THREE.Vector4() },
+    }),
     automovieCartoonShadow: { value: new THREE.Color() },
     automovieCartoonEdge: { value: 0 },
     automovieCartoonBright: { value: 1 },

@@ -1,12 +1,18 @@
-import type { IAutoMovieRenderStyleCartoon } from "@automovie/interface";
+import type {
+  IAutoMovieRenderStyleBands,
+  IAutoMovieRenderStyleCartoon,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { AutoMovieRenderMaterial } from "../../scene/material/AutoMovieRenderMaterial";
 import { AutoMovieRenderStyle } from "../../scene/material/AutoMovieRenderStyle";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { drawBeautyScene } from "../film-compositing/drawBeautyScene";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { addDrawBinding } from "../skeletal-pose/addDrawBinding";
+import { createModel } from "../test/engine/createModel";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import { disposeCartoonStage } from "./disposeCartoonStage";
@@ -204,5 +210,110 @@ describe("drawCartoonScene", (): void => {
       set.untouched();
       disposeCartoonStage(set.gl);
     }
+  });
+
+  const BANDS: IAutoMovieRenderStyleBands = {
+    stops: [
+      { at: 0, tint: { r: 0.25, g: 0.5, b: 0, a: null, hex: null } },
+      { at: 1, tint: { r: 1, g: 0.75, b: 1, a: null, hex: null } },
+    ],
+    softness: 0,
+    specular: 1,
+    rim: { color: { r: 0.25, g: 0, b: 1, a: null, hex: null }, strength: 0.5, exponent: 2 },
+  };
+
+  test("keeps material overrides local across sharing, cloning and removal", (): void => {
+    const set = harness();
+    const first = createModel(null);
+    const second = createModel(null);
+    second.id = "other";
+    const local: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build({
+      ...first.materials[0]!,
+      bands: { specular: null, rim: null, shadow: BANDS.stops![0]!.tint },
+    });
+    const inherited: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build(second.materials[0]!);
+    const unlit: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    set.body.material = [local, inherited, local, local.clone(), unlit];
+    AutoMovieRenderStyle.bind(set.scene, { ...STYLE, line: null, bands: BANDS });
+    drawBeautyScene(set.gl, set.scene, set.camera);
+    const worn = set.draws[0]!.worn.get(set.body) as unknown as THREE.Material[];
+    assert.equal(worn[0], worn[2]);
+    assert.equal(worn[4], unlit);
+    assert.equal(set.draws[0]!.worn.get(set.glass), set.glass.material);
+    assert.equal(worn[0]!.customProgramCacheKey(), worn[3]!.customProgramCacheKey());
+    assert.notEqual(worn[0]!.customProgramCacheKey(), worn[1]!.customProgramCacheKey());
+    const copy = compileMaterialShaderSource(worn[3]!);
+    assert.deepEqual(copy.uniforms.automovieCartoonShadow!.value, new THREE.Color(0.25, 0.5, 0));
+    assert.doesNotMatch(copy.fragmentShader, /cartoonHalf|cartoonSide/u);
+    const shared = compileMaterialShaderSource(worn[1]!);
+    assert.deepEqual(shared.uniforms.automovieCartoonRim!.value, new THREE.Vector4(0.125, 0, 0.5, 2));
+    assert.deepEqual(shared.uniforms.automovieCartoonStops!.value, [
+      new THREE.Vector4(0.25, 0.5, 0, 0), new THREE.Vector4(1, 0.75, 1, 1),
+    ]);
+    assert.match(shared.fragmentShader, /cartoonBest > 0\.0 && cartoonFacing > 0\.0/u);
+    assert.match(shared.fragmentShader, /cartoonOpen \* cartoonSpot/u);
+    assert.match(shared.fragmentShader, /1\.0 - saturate\( dot\( cartoonNormal, cartoonView \) \)/u);
+    // Rebuilding the same named material without its override inherits the scene.
+    set.body.material = AutoMovieRenderMaterial.build(first.materials[0]!);
+    drawBeautyScene(set.gl, set.scene, set.camera);
+    assert.equal(set.draws[1]!.worn.get(set.body)!.customProgramCacheKey(), worn[1]!.customProgramCacheKey());
+  });
+
+  test("separates band uniforms from shader variants and releases each with its source", (): void => {
+    const set = harness();
+    const source = set.body.material as THREE.Material;
+    function draw(bands: IAutoMovieRenderStyleBands, steps: 2 | 3): THREE.Material {
+      AutoMovieRenderStyle.bind(set.scene, { ...STYLE, line: null, bands, steps });
+      drawBeautyScene(set.gl, set.scene, set.camera);
+      set.untouched();
+      return set.draws.at(-1)!.worn.get(set.body)!;
+    }
+    const full: THREE.Material = draw(BANDS, 2);
+    const before = compileMaterialShaderSource(full);
+    assert.equal(before.uniforms.automovieCartoonSpecular!.value, 1);
+    const edited: THREE.Material = draw({ ...BANDS, specular: 0, softness: 0.25 }, 3);
+    assert.equal(full, edited);
+    assert.equal(before.uniforms.automovieCartoonSpecular!.value, 0);
+    assert.deepEqual(before.uniforms.automovieCartoonSoftness!.value, new THREE.Vector2(0.25, 0.25));
+    const one: THREE.Material = draw({ ...BANDS, stops: BANDS.stops!.slice(1) }, 2);
+    const off: THREE.Material = draw({ stops: null, specular: null, rim: null }, 2);
+    assert.equal(new Set([full, one, off].map((m) => m.customProgramCacheKey())).size, 3);
+    assert.equal(draw(BANDS, 3), full);
+    assert.equal(before.uniforms.automovieCartoonSpecular!.value, 1);
+    let count: number = 0;
+    for (const copy of [full, one, off])
+      copy.addEventListener("dispose", (): void => { ++count; });
+    source.dispose();
+    source.dispose();
+    assert.equal(count, 3);
+  });
+
+  test("reports invalid and collapsed stops beside inherited shading and clears faults on rebind", (): void => {
+    const set = harness();
+    const stop = BANDS.stops![1]!;
+    for (const stops of [
+      [], [stop, stop], [stop, BANDS.stops![0]!],
+      [{ ...stop, at: 1 - Number.EPSILON }, stop],
+      Array.from({ length: 9 }, (_, i) => ({ ...stop, at: i / 8 })),
+    ]) {
+      AutoMovieRenderStyle.bind(set.scene, { ...STYLE, line: null, bands: { stops } });
+      drawBeautyScene(set.gl, set.scene, set.camera);
+      assert.deepEqual(readDrawFaults(set.scene).map(({ code }) => code), ["cartoon-bands-invalid"]);
+      const shader = compileMaterialShaderSource(set.draws.at(-1)!.worn.get(set.body)!);
+      assert.doesNotMatch(shader.fragmentShader, /automovieCartoonStops/u);
+      set.untouched();
+    }
+    const invalid: THREE.Material = AutoMovieRenderMaterial.build({
+      ...createModel(null).materials[0]!,
+      bands: { softness: -1, specular: 2, rim: { ...BANDS.rim!, exponent: Number.MAX_VALUE } },
+    });
+    assert.deepEqual(readDrawFaults(invalid).map(({ about }) => about), [
+      "bands.softness", "bands.specular", "bands.rim.exponent",
+    ]);
+    AutoMovieRenderStyle.bind(set.scene, { ...STYLE, line: null, bands: BANDS });
+    assert.deepEqual(readDrawFaults(set.scene), []);
+    set.renderer.render = (): never => { throw new Error("failed beauty"); };
+    assert.throws(() => drawBeautyScene(set.gl, set.scene, set.camera), /failed beauty/u);
+    set.untouched();
   });
 });

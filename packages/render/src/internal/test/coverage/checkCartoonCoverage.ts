@@ -6,6 +6,7 @@ import type { IAutoMovieRenderCartoonForm } from "../../../scene/mesh/IAutoMovie
 import { CARTOON_TONES } from "../../cartoon-drawing/CARTOON_TONES";
 import { disposeCartoonStage } from "../../cartoon-drawing/disposeCartoonStage";
 import { drawBeautyScene } from "../../film-compositing/drawBeautyScene";
+import { checkCartoonBands } from "./checkCartoonBands";
 
 /**
  * Draw one lit ball in each form of a cartoon and compare its tones with the
@@ -18,7 +19,7 @@ import { drawBeautyScene } from "../../film-compositing/drawBeautyScene";
  * @returns What differs, one line each; empty when all agree.
  */
 export function checkCartoonCoverage(): string[] {
-  const errors: string[] = [];
+  const errors: string[] = checkCartoonBands();
   const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({ antialias: false });
   renderer.setSize(SIZE, SIZE, false);
   renderer.shadowMap.enabled = true;
