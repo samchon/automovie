@@ -60,7 +60,9 @@ export function openRenderMeter(
       info.autoReset = running.autoReset;
       running = null;
     },
-    costs: (): IAutoMovieRenderCost[] => {
+    costs: (
+      explains: (name: string, value: number | null) => boolean = (): boolean => true,
+    ): IAutoMovieRenderCost[] => {
       const held: readonly IAutoMovieRenderAllocations.IAllocation[] | undefined =
         allocations?.list();
       return [
@@ -69,12 +71,16 @@ export function openRenderMeter(
             name,
             unit: "count",
             value: sums[at]!,
-            owners: [...shares]
-              .filter(([, share]): boolean => share[at]! > 0)
-              .map(([object, share]): IAutoMovieRenderCost.IOwner => ({
-                name: nameDrawnObject(scene, object),
-                value: share[at]!,
-              })),
+            ...(explains(name, sums[at]!)
+              ? {
+                  owners: [...shares]
+                    .filter(([, share]): boolean => share[at]! > 0)
+                    .map(([object, share]): IAutoMovieRenderCost.IOwner => ({
+                      name: nameDrawnObject(scene, object),
+                      value: share[at]!,
+                    })),
+                }
+              : {}),
           }),
         ),
         { name: "drawTime", unit: "seconds", value: seconds },
@@ -88,9 +94,12 @@ export function openRenderMeter(
         hold(
           "textureBytes",
           held?.filter(({ type }): boolean => type !== "buffer"),
-          held === undefined ? null : nameGraphicsTextures(renderer.properties, scene),
+          (value: number | null): ReadonlyMap<object, string> | null =>
+            explains("textureBytes", value)
+              ? nameGraphicsTextures(renderer.properties, scene)
+              : null,
         ),
-        hold("geometryBytes", held?.filter(({ type }): boolean => type === "buffer"), null),
+        hold("geometryBytes", held?.filter(({ type }): boolean => type === "buffer"), () => null),
       ];
     },
   };
@@ -100,11 +109,13 @@ export function openRenderMeter(
 function hold(
   name: string,
   held: readonly IAutoMovieRenderAllocations.IAllocation[] | undefined,
-  names: ReadonlyMap<object, string> | null,
+  nameThem: (value: number | null) => ReadonlyMap<object, string> | null,
 ): IAutoMovieRenderCost {
   let value: number | null = held === undefined ? null : 0;
   for (const { bytes } of held ?? [])
     value = bytes === null || value === null ? null : value + bytes;
+  const names: ReadonlyMap<object, string> | null =
+    held === undefined ? null : nameThem(value);
   return {
     name,
     unit: "bytes",

@@ -40,8 +40,12 @@ export function openPictureBudget(
         return draw();
       } finally {
         stop();
-        // Read now: the next picture may change what the context holds.
-        costs = meter.costs();
+        // Read now: the next picture may change what the context holds. Only a cost
+        // over its limit is told with its owners.
+        costs = meter.costs((name: string, value: number | null): boolean =>
+          value !== null &&
+          limits.some(({ cost, maximum }): boolean => cost === name && value > maximum),
+        );
       }
     },
     prepare: async <Output>(draw: () => Promise<Output>): Promise<Output> => {
