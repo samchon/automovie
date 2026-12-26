@@ -6,6 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { WOODWORKING_TOOL_DRESS } from "../../../internal/woodworking-tools/WOODWORKING_TOOL_DRESS";
+import { detailWoodworkingTool } from "../../../internal/woodworking-tools/detailWoodworkingTool";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { WOODWORKING_TOOLS_BANDS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_BANDS";
 import { WOODWORKING_TOOLS_REFERENCE } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_REFERENCE";
 import { WOODWORKING_TOOLS_UNITS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_UNITS";
@@ -34,13 +38,14 @@ export namespace AutoMovieArchetypeWoodworkingTool {
    * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeWoodworkingTool.IParams,
+    { detail, ...params }: AutoMovieArchetypeWoodworkingTool.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWoodworkingTool.Affordance,
     AutoMovieArchetypeWoodworkingTool.Dimension
   > {
-    return createWoodworkingToolArchetype(params, seed);
+    const model = createWoodworkingToolArchetype(params, seed);
+    return dressModel(model, detail, WOODWORKING_TOOL_DRESS, () => detailWoodworkingTool(model, params));
   }
 
   /** The three woodworking-tool kinds. */
@@ -256,10 +261,8 @@ export namespace AutoMovieArchetypeWoodworkingTool {
   }
 
   /** Parameters of any woodworking tool. */
-  export type IParams =
-    | ISandingBlockParams
-    | IMeasuringTapeParams
-    | IChiselParams;
+  export type IParams = AutoMovieArchetypeDetail.IOptions &
+    (ISandingBlockParams | IMeasuringTapeParams | IChiselParams);
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

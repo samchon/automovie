@@ -11,7 +11,11 @@ import { GARDEN_TOOLS_COLORS } from "../../../internal/garden-tools/GARDEN_TOOLS
 import { GARDEN_TOOLS_FORMS } from "../../../internal/garden-tools/GARDEN_TOOLS_FORMS";
 import { GARDEN_TOOLS_REFERENCE } from "../../../internal/garden-tools/GARDEN_TOOLS_REFERENCE";
 import { GARDEN_TOOLS_UNITS } from "../../../internal/garden-tools/GARDEN_TOOLS_UNITS";
+import { GARDEN_TOOL_DRESS } from "../../../internal/garden-tools/GARDEN_TOOL_DRESS";
 import { createGardenToolArchetype } from "../../../internal/garden-tools/createGardenToolArchetype";
+import { detailGardenTool } from "../../../internal/garden-tools/detailGardenTool";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares garden tools: a hand trowel, a pair of bypass pruning shears, and a
@@ -35,13 +39,14 @@ export namespace AutoMovieArchetypeGardenTool {
    * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeGardenTool.IParams,
+    { detail, ...params }: AutoMovieArchetypeGardenTool.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeGardenTool.Affordance,
     AutoMovieArchetypeGardenTool.Dimension
   > {
-    return createGardenToolArchetype(params, seed);
+    const model = createGardenToolArchetype(params, seed);
+    return dressModel(model, detail, GARDEN_TOOL_DRESS, () => detailGardenTool(model, params));
   }
 
   /** The garden-tool kinds. */
@@ -391,12 +396,13 @@ export namespace AutoMovieArchetypeGardenTool {
   }
 
   /** Parameters of any garden tool. */
-  export type IParams =
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (
     | IHandTrowelParams
     | IPruningShearsParams
     | ISeedlingParams
     | ISeedlingPlugParams
-    | INurseryPotParams;
+    | INurseryPotParams
+  );
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

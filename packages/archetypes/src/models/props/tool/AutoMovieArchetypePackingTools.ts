@@ -6,6 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PACKING_TOOL_DRESS } from "../../../internal/packing-tools/PACKING_TOOL_DRESS";
+import { detailPackingTool } from "../../../internal/packing-tools/detailPackingTool";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { BOX_CUTTER_BUILD } from "../../../internal/packing-tools/BOX_CUTTER_BUILD";
 import { PACKING_TOOLS_BANDS } from "../../../internal/packing-tools/PACKING_TOOLS_BANDS";
 import { PACKING_TOOLS_COLORS } from "../../../internal/packing-tools/PACKING_TOOLS_COLORS";
@@ -35,13 +39,14 @@ export namespace AutoMovieArchetypePackingTools {
    * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypePackingTools.IParams,
+    { detail, ...params }: AutoMovieArchetypePackingTools.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePackingTools.Affordance,
     AutoMovieArchetypePackingTools.Dimension
   > {
-    return createPackingToolsArchetype(params, seed);
+    const model = createPackingToolsArchetype(params, seed);
+    return dressModel(model, detail, PACKING_TOOL_DRESS, () => detailPackingTool(model, params));
   }
 
   /** The two packing-tool kinds. */
@@ -185,7 +190,7 @@ export namespace AutoMovieArchetypePackingTools {
   }
 
   /** Parameters of either packing tool. */
-  export type IParams = IBoxCutterParams | IPackingTapeDispenserParams;
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (IBoxCutterParams | IPackingTapeDispenserParams);
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
