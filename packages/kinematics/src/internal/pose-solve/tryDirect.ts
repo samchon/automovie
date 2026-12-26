@@ -7,6 +7,7 @@ import { MET } from "./MET";
 import { SETTLED } from "./SETTLED";
 import { SMALL } from "./SMALL";
 import { compareMisses } from "./compareMisses";
+import { isBeyondRoot } from "./isBeyondRoot";
 import { keyRows } from "./keyRows";
 import { linesToward } from "./linesToward";
 import { movePose } from "./movePose";
@@ -74,6 +75,8 @@ export function tryDirect(
   let best: IPoseState = start;
   let stalled: number = 0;
   let noProgress: number = 0;
+  /** The least that any pose on the way has missed at most. */
+  let nearest: number = Infinity;
 
   let linear: boolean | undefined;
   const last: number = Math.min(ROUNDS, limit);
@@ -198,6 +201,7 @@ export function tryDirect(
       true,
     );
     if (stands) return { state: worstMiss(next) < worstMiss(start) ? next : start, rounds: round };
+    if (round === 1 && isBeyondRoot(problem, next)) return { state: null, rounds: round, contradicts: true };
     if (join(next)) anew = true;
     const small: boolean = step.every(
       (change: number, unknown: number): boolean => Math.abs(change) <= SMALL * freedoms[unknown]!.width,
@@ -227,7 +231,12 @@ export function tryDirect(
     }
     const gains: boolean = compareMisses(next.misses, best.misses, 0) > 0;
     if (gains) best = next;
-    if (gains || worstMiss(next) <= 1) {
+    // Within the tolerance a way that ends comes nearer fast. About a chain that is a little too short the poses swing from
+    // side to side there and never end.
+    const worst: number = worstMiss(next);
+    const nears: boolean = holds(next) || (worst <= 1 && worst < nearest / 2);
+    nearest = Math.min(nearest, worst);
+    if (gains || nears) {
       stalled = 0;
       noProgress = 0;
     } else {
@@ -313,6 +322,9 @@ interface IDirectTry {
    * for the ranks to share out. A pose on the way there is none, as it only shows how far the steps came.
    */
   readonly nearest?: IPoseState;
+
+  /** Set where the length of a limb proves that no pose serves all wishes. */
+  readonly contradicts?: true;
 
   /** Rounds that it took. */
   readonly rounds: number;

@@ -12,7 +12,7 @@ import type { IPoseProblem } from "./IPoseProblem";
  * @returns `null` where no joint moves the frame, or where the last one also slides.
  */
 export function pivotFrame(
-  { bodies }: IPoseProblem,
+  { bodies }: Pick<IPoseProblem, "bodies">,
   { pose }: IMeasuringScene,
   frame: IAutoMovieResolvedFrame,
 ): IAutoMovieResolvedFrame | null {

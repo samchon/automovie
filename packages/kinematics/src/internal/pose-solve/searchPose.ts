@@ -80,10 +80,12 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   const beyond: NonNullable<IPoseProblem["beyond"]> = findBeyond(problem, begun);
   if (beyond.size > 0) return searchBeyond({ ...problem, beyond }, begun, restored);
 
-  const { rounds, state, nearest } = tryDirect(problem, begun, limit - restored);
+  const { rounds, state, nearest, contradicts } = tryDirect(problem, begun, limit - restored);
   const spent: number = restored + rounds;
   if (state !== null)
     return { state, rounds: spent, stopped: "settled", eased: true };
+  // Parts of the way would all contradict each other as the whole one does.
+  if (contradicts === true) return searchBeyond(problem, begun, spent);
 
   const stated: boolean = isPosed(problem);
   const solved: ISolvedSteps = nearest !== undefined
@@ -106,7 +108,7 @@ function findBeyond(problem: IPoseProblem, state: IPoseState): NonNullable<IPose
     : []);
 }
 
-/** Search the nearest pose to places that no pose can meet. The ranks count from the first step. */
+/** Search the nearest pose to wishes that no pose can meet together. The ranks count from the first step. */
 function searchBeyond(problem: IPoseProblem, begun: IPoseState, spent: number): ISolvedSteps {
   const solved: ISolvedSteps = solveSteps(problem, begun, problem.props.rounds - spent, undefined, true);
   return shareOut(problem, begun, { ...solved, rounds: spent + solved.rounds }, isPosed(problem));

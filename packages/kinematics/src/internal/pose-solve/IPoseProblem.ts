@@ -1,5 +1,6 @@
 import type {
   AutoMovieStagingUnit,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedRig,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -9,6 +10,7 @@ import type { IComfortPart } from "../motion-measuring/IComfortPart";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IMeasuringGround } from "../statement-measuring/IMeasuringGround";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
+import type { IAskedPlace } from "./IAskedPlace";
 
 /** Everything of one solve that stays while the pose is searched. */
 export interface IPoseProblem {
@@ -44,6 +46,9 @@ export interface IPoseProblem {
 
   /** Chains whose free turn has a rule that counts here. */
   readonly bends: readonly IPoseProblem.IBend[];
+
+  /** Limbs that bear on a place while the root of their body moves, by what asks for that place. */
+  readonly limbs: ReadonlyMap<StatementAsk, IPoseProblem.ILimb>;
 
   /** Numbers of the common masses in the ground, in their order. */
   readonly masses: readonly number[];
@@ -174,6 +179,21 @@ export namespace IPoseProblem {
 
     /** The outline of `a` in its own plane that `b` may not leave, or `null` where there is none. */
     readonly outline: readonly (readonly [x: number, z: number])[] | null;
+  }
+
+  /** How far a limb reaches from the first joint that moves it. */
+  export interface ILimb {
+    /** The place that its end shall have. */
+    readonly placed: IAskedPlace;
+
+    /** The frame of its first joint. */
+    readonly from: IAutoMovieResolvedFrame;
+
+    /** Where its last joint lies in the frame that is placed, metres. The zero vector where the attitude of that frame is not asked. */
+    readonly arm: IAutoMovieVector3;
+
+    /** Greatest distance between both joints, metres. */
+    readonly most: number;
   }
 
   /** The free turn of one chain. */

@@ -30,7 +30,8 @@ export function answerPose(
   stopped: AutoMovieKinematicsPoseSolve.ISolved["stopped"],
 ): readonly AutoMovieKinematicsPoseSolve.IAnswer[] {
   const { ranks, findings } = problem;
-  const wishes = state.rows.flatMap(
+  const asked: readonly (readonly IPoseRow[])[] = state.rows.map((rows) => rows.filter(({ implied }) => implied !== true));
+  const wishes = asked.flatMap(
     (rows: readonly IPoseRow[], rank: number) =>
       (isWished(ranks[rank]!)
         ? rows.map((row: IPoseRow) => ({
@@ -80,7 +81,7 @@ export function answerPose(
     const prunedList: readonly IPoseState.IPrunedPair[] | undefined =
       prunedByRank?.get(rank);
     let prunedCursor: number = 0;
-    const rankCount: number = state.rows[rank]!.length;
+    const rankCount: number = asked[rank]!.length;
     for (let i: number = 0; i < rankCount; ++i) {
       const { row, error } = wishes[wishCursor++]!;
       const { statement, pair, part, tolerance, unit } = row;

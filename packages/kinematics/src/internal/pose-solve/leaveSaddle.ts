@@ -55,7 +55,7 @@ export function leaveSaddle(
   const unmet: number = missed(1);
   const rank: number = unmet < 0 ? missed(MET) : unmet;
   if (rank < 0) return stays;
-  const wish: readonly IPoseRow[] = state.rows[rank]!.filter((row) => Math.abs(rowError(row)) > MET);
+  const wish: readonly IPoseRow[] = state.rows[rank]!.filter((row) => row.implied !== true && Math.abs(rowError(row)) > MET);
   const pressed = takeStaged(pressWish(problem, state, rank, wish), findings);
   if (pressed === null) return stays;
 

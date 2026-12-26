@@ -3,6 +3,7 @@ import type { IAutoMovieRigidTransform, IAutoMovieStagingValue } from "@automovi
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { acceptStaged } from "../test/acceptStaged";
 import { askPose } from "../test/askPose";
 import { stateBodies } from "../test/stateBodies";
@@ -10,13 +11,20 @@ import { supportRig } from "../test/support/supportRig";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
+import { beginPose } from "./beginPose";
+import { readState } from "./readState";
 import { solvePose } from "./solvePose";
+import { stateProblem } from "./stateProblem";
+import { tryDirect } from "./tryDirect";
 
 /** Metres from a hip to its ankle at full stretch. */
 const LEG: number = 0.875;
 
-/** Lead the pelvis of a body whose feet stay to a place or an attitude, and tell its root. */
-function lead(legs: Readonly<Record<"left" | "right", readonly [hip: number, knee: number]>>, wanted: IAutoMovieRigidTransform, turn: boolean): IAutoMovieRigidTransform {
+/** Degrees of a hip and a knee by their sides. */
+type Legs = Readonly<Record<"left" | "right", readonly [hip: number, knee: number]>>;
+
+/** Ask the pelvis of a body whose feet stay for a place or an attitude. */
+function ask(legs: Legs, wanted: IAutoMovieRigidTransform, turn: boolean): AutoMovieKinematicsPoseSolve.IProps {
   const rig = supportRig();
   const stated = stateBodies({
     bodies: [{
@@ -31,11 +39,16 @@ function lead(legs: Readonly<Record<"left" | "right", readonly [hip: number, kne
     }],
   });
   const { links } = stated.staging.bodies[0]!.rig;
-  const solved = acceptStaged(solvePose(askPose(stated, {
+  return askPose(stated, {
     rounds: 20,
     moved: [{ statement: stated.numbers.get("leads")!, target: 0, at: wanted, velocity: null, shift: !turn, turn, keeps: true }],
     stays: ["leftFoot", "rightFoot"].map((id) => ({ body: 0, link: links.findIndex((one) => one.id === id), interval: { start: 0, end: 1 } })),
-  })));
+  });
+}
+
+/** Lead the pelvis of a body whose feet stay, and tell its root. */
+function lead(legs: Legs, wanted: IAutoMovieRigidTransform, turn: boolean): IAutoMovieRigidTransform {
+  const solved = acceptStaged(solvePose(ask(legs, wanted, turn)));
   assert.equal(solved.stopped, "settled");
   assert.ok(solved.answers.length > 0 && solved.answers.every(({ outcome }) => outcome.type === "met"), JSON.stringify(solved.answers));
   return solved.pose.bodies[0]!.root;
@@ -60,5 +73,23 @@ describe("What an addition leaves of a pelvis over held feet", (): void => {
     const drop: number = LEG * Math.cos(spread) - Math.sqrt(LEG * LEG - aside * aside - ahead * ahead);
     assert.ok(V.distance(position, { x: 0, y: 1 - drop, z: 0 }) <= 1e-5, `${JSON.stringify(position)} for a drop of ${drop}`);
     assert.ok(Q.angle(rotation, turnBy("y", 20)) <= 1e-6, JSON.stringify(rotation));
+  });
+
+  test("a leg with little slack shows after the first step that the turned pelvis has to give way", (): void => {
+    const [legs, wanted] = [{ left: [-25, 35], right: [2.35, 4.5] }, { position: { x: 0, y: 1, z: 0 }, rotation: turnBy("y", 20) }] as const;
+    const problem = stateProblem(ask(legs, wanted, true));
+    const { state, contradicts, rounds } = tryDirect(problem, readState(problem, beginPose(problem)), 20);
+    assert.deepEqual([state, contradicts, rounds], [null, true, 1]);
+
+    const { position, rotation } = lead(legs, wanted, true);
+    // The pelvis goes to the nearest place from which the right leg still reaches its ankle.
+    const [hip, knee] = [2.35, 6.85].map((angle) => (angle * Math.PI) / 180) as [number, number];
+    const leg = { x: 0, y: -0.375 * Math.cos(hip) - 0.5 * Math.cos(knee), z: -0.375 * Math.sin(hip) - 0.5 * Math.sin(knee) };
+    const side = { x: -0.125, y: 0, z: 0 };
+    const centre = V.add(wanted.position, V.subtract(V.add(side, leg), Q.rotateVector(wanted.rotation, side)));
+    const nearest = V.addScaled(centre, V.normalize(V.subtract(wanted.position, centre)), LEG);
+    assert.ok(V.distance(wanted.position, centre) > LEG + 1e-3);
+    assert.ok(V.distance(position, nearest) <= 1e-5, `${JSON.stringify(position)} for ${JSON.stringify(nearest)}`);
+    assert.ok(Q.angle(rotation, wanted.rotation) <= 1e-6, JSON.stringify(rotation));
   });
 });

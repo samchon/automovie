@@ -24,10 +24,9 @@ export function pressWish(
   wish: readonly IPoseRow[],
 ): IAutoMovieStagingResult<IPressedWish> {
   const size: number = freedoms.length;
-  const stronger: readonly (readonly IPoseRow[])[] = [
-    ...rows.slice(0, rank),
-    rows[rank]!.filter((row: IPoseRow): boolean => !wish.includes(row)),
-  ];
+  // What other rows imply holds nothing back. Its load belongs to them and to the joints behind them.
+  const stronger: readonly (readonly IPoseRow[])[] = rows.slice(0, rank + 1).map((own, place) =>
+    own.filter((row: IPoseRow): boolean => row.implied !== true && (place < rank || !wish.includes(row))));
   const ask = (
     asked: readonly IPoseRow[],
     keeps: boolean,

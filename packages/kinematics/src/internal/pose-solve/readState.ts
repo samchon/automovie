@@ -3,6 +3,7 @@ import type { IAutoMovieResolvedPose } from "@automovie/interface";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
+import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import { measureAsk } from "../statement-measuring/measureAsk";
 import { readSolids } from "../statement-measuring/readSolids";
 import { sweepScene } from "../statement-measuring/sweepScene";
@@ -18,6 +19,7 @@ import { easeWeights } from "./easeWeights";
 import { massRows } from "./massRows";
 import { pairRows } from "./pairRows";
 import { poseRow } from "./poseRow";
+import { reachRow } from "./reachRow";
 import { readBox } from "./readBox";
 import { rigRows } from "./rigRows";
 import { rowError } from "./rowError";
@@ -42,7 +44,7 @@ export function readState(
   spared?: ReadonlyMap<number, readonly number[]>,
   prune: boolean = false,
 ): IPoseState {
-  const { props, ground, statements, ties, additions, freedoms, bodies, ranks, bends } = problem;
+  const { props, ground, statements, ties, additions, freedoms, bodies, ranks, limbs, bends } = problem;
   const { staging, part, near, solids } = props;
   const scene: IMeasuringScene = sweepScene(ground, pose, part.unknowns);
   const findings: StagedFinding[] = [];
@@ -76,6 +78,21 @@ export function readState(
     }
   }
 
+  if (limbs.size > 0)
+    for (const own of rows) {
+      const read: Map<StatementAsk, IPoseRow[]> = new Map();
+      for (const row of own)
+        if (row.ask !== undefined && limbs.has(row.ask)) {
+          const some: IPoseRow[] | undefined = read.get(row.ask);
+          if (some === undefined) read.set(row.ask, [row]);
+          else some.push(row);
+        }
+      for (const [ask, some] of read) {
+        const row: IPoseRow | null = reachRow(problem, scene, ask, limbs.get(ask)!, some);
+        if (row !== null) own.push(row);
+      }
+    }
+
   const departure: Float64Array = departPose(problem, pose, near);
   const { posture } = problem;
   if (posture !== undefined)
@@ -107,15 +124,16 @@ export function readState(
   }
 
   const misses: readonly IPoseMiss[] = rows.map(
-    (own: readonly IPoseRow[]): IPoseMiss => {
+    (all: readonly IPoseRow[]): IPoseMiss => {
+      const own: readonly IPoseRow[] = all.filter(({ implied }) => implied !== true);
       const most: number = own.reduce(
         (greatest: number, row: IPoseRow): number =>
           Math.max(greatest, Math.abs(rowError(row))),
         0,
       );
-      const sum: number = own.reduce((all: number, row: IPoseRow): number => {
+      const sum: number = own.reduce((before: number, row: IPoseRow): number => {
         const error: number = rowError(row);
-        return all + row.weight * error * error;
+        return before + row.weight * error * error;
       }, 0);
       return { most, sum: most <= MET ? 0 : sum };
     },
