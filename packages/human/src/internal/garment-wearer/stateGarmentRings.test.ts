@@ -58,6 +58,34 @@ test("each part states its own tape and the line of its joints", (): void => {
   assert.deepEqual(rings.leftArm!.line.map(({ y }) => y), [1.38, 1.1, 0.8]);
 });
 
+test("a hand and each finger with its joints state a part that looks where the palm does", (): void => {
+  // Both hands hang with the thumb ahead, so the palms look at the trunk.
+  for (const [side, inward] of [["left", 1], ["right", -1]] as const) {
+    const rings = stateGarmentRings({
+      ...prisms([
+        { z: 0, radius: 0.04, low: 0.7, high: 0.8 },
+        { z: 0.2, radius: 0.008, low: 0.61, high: 0.7 },
+      ]),
+      joints: {
+        [`${side}Hand`]: { x: 0, y: 0.8, z: 0 },
+        [`${side}IndexProximal`]: { x: 0, y: 0.7, z: 0.2 },
+        [`${side}IndexIntermediate`]: { x: 0, y: 0.66, z: 0.2 },
+        [`${side}IndexDistal`]: { x: 0, y: 0.64, z: 0.2 },
+        [`${side}MiddleProximal`]: { x: 0, y: 0.7, z: 0 },
+        [`${side}LittleProximal`]: { x: -0.04, y: 0.7, z: 0.2 },
+      },
+    }, () => FRONT);
+    assert.deepEqual(Object.keys(rings).sort(), [`${side}Hand`, `${side}Index`]);
+    const { points, line, front } = rings[`${side}Index`]!;
+    assert.ok(Math.abs(front.z - inward) < 1e-12 && Math.abs(front.x) < 1e-12, JSON.stringify(front));
+    for (const [i, y] of [0.7, 0.66, 0.64, 0.62].entries()) assert.ok(Math.abs(line[i]!.y - y) < 1e-12);
+    for (const { x, y, z } of points) {
+      assert.ok(Math.abs(y - 0.68) < 1e-12);
+      assert.ok(Math.abs(Math.hypot(x, z - 0.2) - 0.008) < 1e-9);
+    }
+  }
+});
+
 test("a wearer without joints has no part to name", (): void => {
   assert.deepEqual(stateGarmentRings({ ...body, joints: {} }, () => FRONT), {});
 });

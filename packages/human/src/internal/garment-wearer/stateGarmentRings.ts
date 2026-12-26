@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_FINGERS } from "../model/HUMAN_FINGERS";
 import type { IHumanSkinPlane } from "./IHumanSkinPlane";
 import { findHumanSkinTape } from "./findHumanSkinTape";
 import { prepareHumanSkinContours } from "./prepareHumanSkinContours";
@@ -14,7 +15,8 @@ import { prepareHumanSkinContours } from "./prepareHumanSkinContours";
  * Each part has the line of its joints and a taut tape around the skin, square to
  * that line at the middle of its first bone. A part whose joints or skin are absent
  * is left out. The trunk's line begins between the hip joints and a leg's at the
- * foot, so levels rise along both. An arm's begins at the shoulder.
+ * foot, so levels rise along both. An arm's begins at the shoulder, a hand's at the wrist and
+ * a finger's at its first joint. A hand and its fingers look where the palm does.
  *
  * @param front Way that a joint's segment looks now. In the neutral stance all look
  *   forward.
@@ -28,7 +30,7 @@ export function stateGarmentRings(
   const found: Record<string, NonNullable<IAutoMovieGarmentWearer["rings"]>[string]> = {};
   function state(
     name: string,
-    joint: string,
+    ahead: IAutoMovieVector3,
     way: readonly (IAutoMovieVector3 | undefined)[],
   ): void {
     const line: IAutoMovieVector3[] = [];
@@ -41,7 +43,6 @@ export function stateGarmentRings(
     const [from, to] = line as [IAutoMovieVector3, IAutoMovieVector3];
     const middle: IAutoMovieVector3 = V.scale(V.add(from, to), 0.5);
     const up: IAutoMovieVector3 = V.normalize(V.subtract(to, from));
-    const ahead: IAutoMovieVector3 = front(joint);
     const across: IAutoMovieVector3 = V.cross(up, ahead);
     if (!(V.length(across) > 0)) return;
     const left: IAutoMovieVector3 = V.normalize(across);
@@ -57,14 +58,14 @@ export function stateGarmentRings(
   }
 
   const { neck, head, leftUpperLeg, rightUpperLeg } = joints;
-  state("trunk", "spine", [
+  state("trunk", front("spine"), [
     leftUpperLeg && rightUpperLeg && V.scale(V.add(leftUpperLeg, rightUpperLeg), 0.5),
     joints.spine,
     joints.chest,
     ...(joints.upperChest ? [joints.upperChest] : []),
     neck,
   ]);
-  state("neck", "neck", [neck, head]);
+  state("neck", front("neck"), [neck, head]);
   if (neck && head) {
     const up: IAutoMovieVector3 = V.normalize(V.subtract(head, neck));
     let crown: number = 0;
@@ -76,19 +77,35 @@ export function stateGarmentRings(
           head,
         )),
       );
-    state("head", "head", [head, V.addScaled(head, up, crown)]);
+    state("head", front("head"), [head, V.addScaled(head, up, crown)]);
   }
   for (const side of ["left", "right"] as const) {
-    state(`${side}Arm`, `${side}UpperArm`, [
+    const [wrist, index, middle, little] =
+      [`${side}Hand`, `${side}IndexProximal`, `${side}MiddleProximal`, `${side}LittleProximal`].map((name) => joints[name]);
+    state(`${side}Arm`, front(`${side}UpperArm`), [
       joints[`${side}UpperArm`],
       joints[`${side}LowerArm`],
-      joints[`${side}Hand`],
+      wrist,
     ]);
-    state(`${side}Leg`, `${side}LowerLeg`, [
+    state(`${side}Leg`, front(`${side}LowerLeg`), [
       joints[`${side}Foot`],
       joints[`${side}LowerLeg`],
       joints[`${side}UpperLeg`],
     ]);
+    if (!wrist || !index || !middle || !little) continue;
+    const palm: IAutoMovieVector3 = V.scale(
+      V.cross(V.subtract(little, index), V.subtract(middle, wrist)),
+      side === "left" ? 1 : -1,
+    );
+    if (!(V.length(palm) > 0)) continue;
+    const ahead: IAutoMovieVector3 = V.normalize(palm);
+    state(`${side}Hand`, ahead, [wrist, middle]);
+    for (const { name, phalanges } of HUMAN_FINGERS) {
+      const way = phalanges.map((phalanx) => joints[`${side}${name}${phalanx}`]);
+      const [before, last] = way.slice(-2);
+      // No joint ends a finger. Its last bone and pad reach about as far as the bone before.
+      state(`${side}${name}`, ahead, [...way, before && last && V.addScaled(last, V.subtract(last, before), 1)]);
+    }
   }
   return found;
 }

@@ -10,11 +10,22 @@ import { declareStrip } from "../garment-assembly/declareStrip";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 
+/** The parts of a hand that the four stalls go round, in the order of the finger roots. */
+const FINGERS: readonly string[] = ["Index", "Middle", "Ring", "Little"];
+
 /** Walk the thumb side first, then the finger roots from index to little finger. */
 export function declareHandwear(location: IAutoMovieCompilerLocation | undefined, params: Hand.IParams): D {
   const { kind, side, palm, thumbBase, thumb, fingers, allowance, density, fabric, spacing } = params;
   const width: number = fingers.reduce((total, digit) => total + digit.width, 0);
   const mirror: boolean = side === "left";
+  /** The way of the thumb across a part of this hand, which looks where the palm does. */
+  const out: number = side === "left" ? -1 : 1;
+  const hand: string = `${side}Hand`;
+  /** Before or behind a part, facing away from it. */
+  const face = (around: string, before: boolean, wide: number, level: number): D.IPlacement => ({
+    around, within: true, pivot: { x: wide / 2, y: 0 },
+    translation: { x: 0, y: level, z: before ? wide : -wide }, turn: { y: before ? 0 : 180 },
+  });
   const count: number = kind === "mitten" ? 1 : 4;
   const limits: IAutoMovieGarmentLimit[] = [
     { path: "fingers", value: fingers.length, minimum: count, maximum: count, reason: "each finger or shared pouch needs a root" },
@@ -34,26 +45,34 @@ export function declareHandwear(location: IAutoMovieCompilerLocation | undefined
   }
   runs.push({ id: "outside", from: { x: 0, y: palm }, allowance });
   const grain = { x: 0, y: 1 };
-  const pieces: D.IPiece[] = [{ id: "palm", grain, runs, mirror }, { id: "back", grain, runs, mirror: !mirror }];
+  const pieces: D.IPiece[] = [
+    { id: "palm", grain, runs, mirror, placement: face(hand, true, width, 0) },
+    { id: "back", grain, runs, mirror: !mirror, placement: face(hand, false, width, 0) },
+  ];
   const seams: IAutoMovieGarmentSeam[] = ["lower", "upper", "outside"].map((key) =>
     sewRuns(key, "palm", "back", [key]));
   for (const [i, digit] of [thumb, ...fingers].entries()) {
     const id: string = i ? `finger${i - 1}` : "thumb";
     const path: string = i ? `fingers[${i - 1}]` : "thumb";
-    const { width: w, length, gusset } = digit;
+    const { width: w, length, gusset, root = 0 } = digit;
+    // The shared pouch goes on along the hand.
+    const [around, level]: readonly [string, number] = i && kind === "mitten"
+      ? [hand, palm]
+      : [`${side}${i ? FINGERS[i - 1] : "Thumb"}`, root];
     limits.push(
       ...garmentLimits(path, digit, ["width", "length"], { above: 0, reason: "each digit has positive dimensions" }),
       { path: `${path}.gusset`, value: gusset, above: 0, below: length, reason: "the gusset tapers to both ends" },
     );
     const front: string = `${id}.palm`;
     const back: string = `${id}.back`;
-    for (const face of ["palm", "back"]) {
-      const panel: string = `${id}.${face}`;
+    for (const part of ["palm", "back"]) {
+      const panel: string = `${id}.${part}`;
       pieces.push(...declareStrip({
-        id: panel, width: w, length, allowance, mirror: face === "palm" ? mirror : !mirror,
+        id: panel, width: w, length, allowance, mirror: part === "palm" ? mirror : !mirror,
+        placement: face(around, part === "palm", w, level),
         free: { top: kind === "fingerless" ? `${id}.tip` : undefined },
       }).pieces);
-      seams.push(sewRuns(panel, face, panel, [id], ["bottom"]));
+      seams.push(sewRuns(panel, part, panel, [id], ["bottom"]));
     }
     if (kind !== "fingerless") seams.push(sewRuns(`${id}.tip`, front, back, ["top"]));
     // Each half of the diamond's edge has half the seam length.
@@ -62,8 +81,10 @@ export function declareHandwear(location: IAutoMovieCompilerLocation | undefined
     for (const edge of ["left", "right"]) {
       const panel: string = `${id}.${edge}`;
       const other: string = edge === "left" ? "right" : "left";
+      const way: number = edge === "right" ? out : -out;
       pieces.push({
         id: panel, grain, mirror,
+        placement: { around, within: true, translation: { x: way * w, y: level, z: 0 }, turn: { y: way * 90 } },
         runs: [
           { id: "right", from: { x: 0, y: 0 }, through: [{ x: gusset / 2, y: rise / 2 }], allowance },
           { id: "left", from: { x: 0, y: rise }, through: [{ x: -gusset / 2, y: rise / 2 }], allowance },
@@ -75,7 +96,7 @@ export function declareHandwear(location: IAutoMovieCompilerLocation | undefined
   }
   return {
     type: "garment", location, id: "handwear", name: kind, density, fabric, spacing,
-    pieces, seams, limits, holds: [{ opening: "wrist" }],
+    pieces, seams, limits, holds: [{ opening: "wrist", around: hand }],
     sites: [{ type: "socket", id: "mouth", at: { type: "opening", opening: "wrist" }, depth: palm }],
   };
 }
