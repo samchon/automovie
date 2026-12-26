@@ -5,8 +5,12 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
+import {
+  AutoMoviePhysicsClearance,
+  AutoMoviePhysicsClearanceReading,
+} from "@automovie/physics";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { samplePlaced } from "../clearance-measuring/samplePlaced";
 import { playStated } from "../test/playStated";
@@ -529,27 +533,58 @@ describe("Phase 1 articulated finite maxSpeed in placeUnits", (): void => {
       start: 0,
       end: 2,
     });
-    let reads: number = 0;
-    const [farSampled] = samplePlaced(
-      {
-        ...farPlaced,
-        place: (second, out) => {
-          ++reads;
-          farPlaced.place(second, out);
+    let placements: number = 0;
+    let snapshots: number = 0;
+    let preparedReads: number = 0;
+    let selectedPairs: number = 0;
+    const prepare = AutoMoviePhysicsClearance.prepare;
+    const prepared = vi.spyOn(AutoMoviePhysicsClearance, "prepare").mockImplementation((props) => {
+      const read = prepare(props);
+      return (places, near, selection) => {
+        ++preparedReads;
+        selectedPairs += selection?.length ?? props.pairs.length;
+        return read(places, near, selection);
+      };
+    });
+    const direct = vi.spyOn(AutoMoviePhysicsClearanceReading, "read");
+    try {
+      const [farSampled] = samplePlaced(
+        {
+          ...farPlaced,
+          bodies: {
+            ...farPlaced.bodies,
+            get trees() {
+              ++snapshots;
+              return farPlaced.bodies.trees;
+            },
+          },
+          place: (second, out) => {
+            ++placements;
+            farPlaced.place(second, out);
+          },
         },
-      },
-      asked,
-      ({ law }) => law.gap,
-      { start: 0, end: 2 },
-    );
-    assert.ok(farSampled !== undefined);
-    assert.equal(farSampled.missing, null);
-    assert.ok(reads > 0);
-    assert.equal(reads, farSampled.seconds.length);
-    assert.ok(
-      reads <= 8,
-      `expected conservative advancement over 2s clear articulated sweep to take <= 8 reads (not 48+ frames), got ${reads}`,
-    );
+        asked,
+        ({ law }) => law.gap,
+        { start: 0, end: 2 },
+      );
+      assert.ok(farSampled !== undefined);
+      assert.equal(farSampled.missing, null);
+      assert.ok(placements > 0 && placements <= 8);
+      assert.equal(placements, farSampled.seconds.length);
+      assert.equal(snapshots, 1);
+      assert.equal(prepared.mock.calls.length, 1);
+      assert.equal(direct.mock.calls.length, 0);
+      const reads: number = preparedReads + direct.mock.calls.length;
+      assert.equal(reads, placements);
+      assert.equal(selectedPairs, reads);
+      assert.ok(
+        reads <= 8,
+        `expected conservative advancement over 2s clear articulated sweep to take <= 8 reads (not 48+ frames), got ${reads}`,
+      );
+    } finally {
+      direct.mockRestore();
+      prepared.mockRestore();
+    }
   });
 
   test("pairLaw does not fabricate solid constraint from touch when clearance is null and no rig rule exists", (): void => {
