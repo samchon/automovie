@@ -30,9 +30,9 @@ export function sampleStatement(
   { number, wanted, bounds, rolled }: IStatementLook,
   second: number,
   side: AutoMovieCompilerSide,
+  stood: ReturnType<typeof poseStatement> = poseStatement(props, number, second, side),
 ): ISampled | string {
   const { staging, schedule } = props;
-  const stood = poseStatement(props, number, second, side);
   if (typeof stood === "string") return stood;
   const asked = wanted === null
     ? null
@@ -64,12 +64,13 @@ export function sampleStatement(
   const { rows, drift } = measured.value;
   const isTurn = (part: string | null): boolean => part !== null &&
     part.startsWith("turn");
-  const left: readonly number[] = rows.filter(({ part }): boolean => isTurn(part)).map(
-    ({ value }): number => value,
-  );
-  const follows: readonly number[] | null = asked === null || left.length < 3
-    ? null
-    : leftRates(left, asked.spin);
+  let follows: readonly number[] | null = null;
+  if (asked !== null) {
+    const left: readonly number[] = rows.filter(({ part }): boolean => isTurn(part)).map(
+      ({ value }): number => value,
+    );
+    if (left.length >= 3) follows = leftRates(left, asked.spin);
+  }
   let turns: number = 0;
   return weighRows(
     second,
