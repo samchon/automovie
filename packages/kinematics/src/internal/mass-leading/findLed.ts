@@ -24,17 +24,14 @@ import { isWeighed } from "./isWeighed";
  * once, because what comes later decides how it sets off.
  */
 export function findLed(timed: ITimed): readonly IMovement.ILed[] {
-  const { staging, schedule, holders, rolling, requests } = timed;
+  const { staging, schedule, rolling, requests } = timed;
   const found: IMovement.ILed[] = [];
   for (const { body, interval, by } of rootSections(timed, true)) {
     const { fixed, rig } = staging.bodies[body]!;
     if (by !== "rest" || fixed || !isWeighed(rig)) continue;
     const isJointed: boolean = rig.links.some(({ count }) => count > 0);
-    if (!isJointed && !holders.some((held) => {
-      const phase = schedule.phases[held.phase]!.interval;
-      return held.body === body && held.relations.length === 0 &&
-        interval.start <= phase.start && phase.end <= interval.end;
-    })) continue;
+    const free = unanchored(timed, body, interval, isJointed);
+    if (free.length === 0) continue;
     const driven: readonly IMovement.ILed[] = [
       ...rolling.led,
       ...requests.flatMap(({ members }) => members.flatMap((
@@ -42,8 +39,6 @@ export function findLed(timed: ITimed): readonly IMovement.ILed[] {
       ) =>
         part.loose === null ? [{ body: part.body, interval: { start: schedule.seconds[from]!, end: schedule.seconds[to]! } }] : [])),
     ].filter((one) => one.body === body);
-    const free: readonly IAutoMovieMotionInterval[] = isJointed
-      ? unanchored(timed, body, interval) : [interval];
     for (const { start, end } of driven.reduce(without, free)) {
       const before: number = found.findIndex(
         (one) => one.body === body && one.interval.end === start,
@@ -57,13 +52,15 @@ export function findLed(timed: ITimed): readonly IMovement.ILed[] {
 }
 
 /**
- * A contact through a joint can give the same axes before, during and after a rigid hold.
- * Remove only the phases in which one stationary relation fixes the root in all six directions.
+ * A section in one frame may cover both a guided and a free phase. A rigid body needs
+ * no mass trajectory while guided. A jointed body keeps one unless a single stationary
+ * relation fixes the root in all six directions.
  */
 function unanchored(
   { staging, schedule, holders }: ITimed,
   body: number,
   interval: IAutoMovieMotionInterval,
+  isJointed: boolean,
 ): readonly IAutoMovieMotionInterval[] {
   const free: IAutoMovieMotionInterval[] = [];
   let from: number = interval.start;
@@ -71,17 +68,20 @@ function unanchored(
     if (held.body !== body) continue;
     const { start, end } = schedule.phases[held.phase]!.interval;
     if (end <= interval.start || interval.end <= start) continue;
-    let anchors: number = 0;
-    for (const index of held.relations) {
-      const relation: IAutoMovieResolvedStatement = staging.statements[index]!;
-      if (!holdsRootWhole(staging, relation, body)) continue;
-      const link: ReturnType<typeof holderLink> = holderLink(staging, body, index);
-      if (link === null || (link.body >= 0 &&
-        (!staging.bodies[link.body]!.fixed || !holdsRootWhole(staging, relation, link.body))))
-        continue;
-      if (++anchors > 1) break;
+    if (held.relations.length === 0) continue;
+    if (isJointed) {
+      let anchors: number = 0;
+      for (const index of held.relations) {
+        const relation: IAutoMovieResolvedStatement = staging.statements[index]!;
+        if (!holdsRootWhole(staging, relation, body)) continue;
+        const link: ReturnType<typeof holderLink> = holderLink(staging, body, index);
+        if (link === null || (link.body >= 0 &&
+          (!staging.bodies[link.body]!.fixed || !holdsRootWhole(staging, relation, link.body))))
+          continue;
+        if (++anchors > 1) break;
+      }
+      if (anchors !== 1) continue;
     }
-    if (anchors !== 1) continue;
     if (from < start) free.push({ start: from, end: start });
     from = end;
   }

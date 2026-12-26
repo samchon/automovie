@@ -17,6 +17,33 @@ import { timeStaging } from "../test/trial/timeStaging";
 import { turnBy } from "../test/trial/turnBy";
 import { findLed } from "./findLed";
 
+test("a rigid load is led by its mass only outside its sliding guide", (): void => {
+  const block = createBlockRig({ id: "block", mass: 1, half: { x: 0.1, y: 0.05, z: 0.2 }, sites: [] });
+  const guide: IAutoMovieStagingRelation = {
+    type: "relation", id: "guide", meet: "frames", a: TRIAL_WORLD, b: onBody("block"),
+    during: spanOf(atMoment("early"), atMoment("late")),
+    lead: 1, hold: { x: { type: "open" } },
+  };
+  const moving = (...relations: readonly IAutoMovieStagingRelation[]) => {
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "guided", bodies: [placeBody("block", block)], end: atMoment("end"),
+      statements: [
+        momentAt("begin", 0), momentAt("early", 0.5), momentAt("mid", 1),
+        momentAt("late", 1.5), momentAt("end", 2), ...relations,
+      ],
+    });
+    return findLed(timed).map(({ interval }) => interval);
+  };
+  const waits = { ...guide, id: "waits", during: spanOf(atMoment("begin"), atMoment("early")), hold: {} };
+  const after = { ...guide, id: "after", during: spanOf(atMoment("late"), atMoment("end")), hold: {} };
+  assert.deepEqual(moving(), [{ start: 0, end: 2 }]);
+  assert.deepEqual(moving(waits, guide, after), []);
+  assert.deepEqual(moving(waits, guide), [{ start: 1.5, end: 2 }]);
+  assert.deepEqual(moving(guide, after), [{ start: 0, end: 0.5 }]);
+  assert.deepEqual(moving(guide), [{ start: 0, end: 0.5 }, { start: 1.5, end: 2 }]);
+  assert.deepEqual(moving({ ...guide, a: guide.b, b: guide.a, lead: 0 }), moving(guide));
+});
+
 test("a fixed root stays on its support when another contact acts through a joint", (): void => {
   const bed = createBlockRig({ id: "block", mass: 8, half: { x: 0.5, y: 0.1, z: 1 }, sites: [] });
   for (const steers of [false, true]) {
