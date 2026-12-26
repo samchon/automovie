@@ -280,9 +280,11 @@ test("the upper lip of averageWoman runs back beside the philtrum in a round, an
   const { head, mouth, landmarks: { stomion } } = lay(person("averageWoman"));
   const { subnasale } = head.landmarks;
   const deep: number[] = Array.from({ length: 12 }, (_, i): number => subnasale[2] - head.front(2 * i, subnasale[1]));
-  // Pictures showed a block with walls of an eighth of a turn beside the philtrum. ESTIMATE: 5 degrees less is a slope. The lip does not
-  // lie as deep as the hollow beside the wing, 12.8 mm behind the subnasale by the survey of `DEPTHS`, before it is past it.
-  assert.ok(deep.every((far, i) => i === 0 || far - deep[i - 1]! <= 2 * AutoMovieGeometryMath.sin(40 * Math.PI / 180) / AutoMovieGeometryMath.cos(40 * Math.PI / 180))
+  // Pictures showed a block with walls of an eighth of a turn beside the philtrum, up to 12 mm aside. ESTIMATE: 5 degrees less is a slope.
+  // Farther aside the arch of the teeth is steeper: a parabola that lies 12.8 mm behind its top at 22 aside leans by 49 degrees there. The lip
+  // does not lie as deep as the hollow beside the wing, 12.8 mm behind the subnasale by the survey of `DEPTHS`, before it is past it.
+  const steepest = (i: number): number => (2 * i <= 12 ? 40 : 49) * Math.PI / 180;
+  assert.ok(deep.every((far, i) => i === 0 || far - deep[i - 1]! <= 2 * AutoMovieGeometryMath.sin(steepest(i)) / AutoMovieGeometryMath.cos(steepest(i)))
     && deep.every((far, i) => 2 * i > head.landmarks.alarBase[0] || far < 12.8), `every 2 mm aside the skin lies ${deep.map((far) => far.toFixed(1)).join(" ")} behind the subnasale`);
   const row = drawHumanLips(head, mouth).rows.reduce((best, now) => Math.abs(now[0]![0]) < Math.abs(best[0]![0]) ? now : best);
   const contact = row.reduce((best, now) => Math.abs(now[1] - stomion[1]) < Math.abs(best[1] - stomion[1]) ? now : best);
@@ -292,8 +294,13 @@ test("the upper lip of averageWoman runs back beside the philtrum in a round, an
   assert.ok(fall >= 35, `the lower lip falls by ${fall.toFixed(0)} degrees from ${contact.map((part) => part.toFixed(1)).join()} to ${under.map((part) => part.toFixed(1)).join()}`);
 });
 
-test.each([["averageWoman", 336.4], ["averageMan", 353.3]] as const)("a tape over the head of %s who states none is as long as the survey's mean", (name: "averageWoman" | "averageMan", mean: number): void => {
-  const drawn: number = tapes(lay(person(name))).bitragionCoronalArc;
+// The survey's tapes of 336.4 and 353.3 mm lie over the pressed hair and the roots of the ears. An oval of the power 2.1 over the mean breadth and
+// height over the tragion, as living men and the head forms of helmets have it, is 331 and 350 mm long from ear to ear.
+test.each([["averageWoman", 331, 144.4, 123.5], ["averageMan", 350, 151.7, 131]] as const)("the skin over the head of %s who states no tape is as long as that of the survey's mean head", (name: "averageWoman" | "averageMan", long: number, broad: number, high: number): void => {
+  const face: Laid = lay(person(name));
+  const { tragion, landmarks: { eurion, vertex } } = face.head;
+  const mean: number = long * (2 * eurion[0] / broad + (vertex[1] - tragion[1]) / high) / 2;
+  const drawn: number = tapes(face).bitragionCoronalArc;
   // ESTIMATE: a third of the 12.9 mm by which that tape spreads over people.
   assert.ok(Math.abs(drawn - mean) < 4.3, `${drawn.toFixed(1)} for ${mean}`);
 });
@@ -400,11 +407,10 @@ test.for(VAULTS)("the vault of %s is half an ellipse over the glabella and over 
   const [, level]: AutoMovieVector3Tuple = landmarks.eurion;
   // The published surface of a small woman departs from the two ellipses by as much, in millimetres (Robbins 1983, UMTRI-83-53-2 tables 4 and 9).
   // ESTIMATE: that is one head and no spread over people. For men and children the bound is borrowed until more surfaces are read.
-  // The tape over the head is 11.6 and 11.5 mm longer than the ellipse on 2,208 women and 1,774 men (Gordon et al. 1989), so the parietal
-  // bones stand out of it. A corner that lengthens it by that lies a tenth of half the breadth outside.
+  // The head forms of helmets have an oval of the power 2.1 (IS 7692:1993, table 2), which stands 1.7 % outside halfway between side and vertex.
   const lines = [
     { seen: "midline", points: midline, off: misfit(midline, flat(landmarks.glabella), flat(landmarks.opisthocranion), flat(landmarks.vertex)), least: -4, most: 4 },
-    { seen: "sides", points: sides, off: misfit(sides, [landmarks.eurion[0], level], [-landmarks.eurion[0], level], [0, top]), least: -2, most: 2 + 0.1 * landmarks.eurion[0] },
+    { seen: "sides", points: sides, off: misfit(sides, [landmarks.eurion[0], level], [-landmarks.eurion[0], level], [0, top]), least: -2, most: 2 + 0.017 * landmarks.eurion[0] },
   ];
   const [ahead, brow]: Flat = flat(landmarks.glabella);
   const forehead: string = midline.filter(([z, y]) => z > 0.5 * (ahead + landmarks.opisthocranion[2]) && y > brow)
