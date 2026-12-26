@@ -13,12 +13,14 @@ import { secondsWithin } from "../schedule-setting/secondsWithin";
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
 import { massOver } from "./massOver";
+import { prepareMassReaders } from "./prepareMassReaders";
 
 /** Write the way on which the bodies of a group already move their common mass. */
 export function wayOfMass(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   { body, phases }: IMassGroup,
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
 ): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
   const { staging } = timed;
   const curves: IAutoMovieStagedCurve[] = [];
@@ -26,7 +28,7 @@ export function wayOfMass(
     // Whoever bears the mass reads its acceleration from this way.
     const { seconds, read } = joinInstants(
       secondsWithin(interval, bendsOf(staging, pieces, bodies)),
-      massOver(timed, pieces, bodies),
+      massOver(timed, pieces, bodies, massOf),
     );
     const curve: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitCurve({
       kind: "place",

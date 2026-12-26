@@ -18,7 +18,6 @@ import type { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematic
 import { fitCurve } from "../curve-writing/fitCurve";
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
-import { readPose } from "../frame-moving/readPose";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { bendsOf } from "../frame-owners/bendsOf";
@@ -26,8 +25,8 @@ import { movesLink } from "../frame-owners/movesLink";
 import type { ITimed } from "../leg-solving/ITimed";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import type { IMassGroup } from "./IMassGroup";
-import type { IMassState } from "./IMassState";
-import { massAt } from "./massAt";
+import type { IMassReader } from "./IMassReader";
+import { prepareMassReaders } from "./prepareMassReaders";
 import { supportAnchor } from "./supportAnchor";
 
 /** A frame at rest in its own axes. */
@@ -57,6 +56,7 @@ export function reachMass(
   { body, isLed, phases }: Pick<IMassGroup, "body" | "isLed" | "phases">,
   { bodies, contacts, interval }: IMassGroup.IPhase,
   up: IAutoMovieVector3,
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IReach[]> {
   const { passes, staging } = timed;
   if (!isLed) return { success: true, value: [] };
@@ -68,6 +68,7 @@ export function reachMass(
     if (support.value) supports.push({ support: support.value, relation });
   }
   if (supports.length === 0) return { success: true, value: [] };
+  const readBodies: IMassReader = massOf(bodies);
   const seconds: readonly number[] = secondsWithin(
     interval,
     bendsOf(staging, pieces, [...bodies, ...supports.flatMap(({ support }) => bodiesOfFrame(support.anchor))]),
@@ -164,22 +165,9 @@ export function reachMass(
     side: AutoMovieCompilerSide,
     markOpen: () => void,
   ): ReturnType<Parameters<typeof fitCurve>[0]["read"]> {
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-      passes,
-      staging,
-      pieces,
-      bodies,
-      second,
-      side,
-    });
-    if (!pose.success) return pose;
-    const mass: IAutoMovieStagingResult<IMassState> = massAt(
-      passes,
-      staging,
-      pose.value,
-      bodies,
-    );
-    if (!mass.success) return mass;
+    const found: ReturnType<IMassReader> = readBodies(second, side);
+    if (!found.success) return found;
+    const { pose, mass } = found.value;
     const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
       timed,
       pieces,
@@ -188,7 +176,7 @@ export function reachMass(
       side,
     );
     if (!placed.success) return placed;
-    const { root, velocity }: IAutoMovieResolvedPose.IBody = pose.value.bodies.find(
+    const { root, velocity }: IAutoMovieResolvedPose.IBody = pose.bodies.find(
       (one) => one.body === body,
     )!;
     const { add, subtract } = AutoMovieGeometryVector3;
@@ -200,11 +188,11 @@ export function reachMass(
       ? rotateVector(anchor.rotation, last)
       : STILL.position;
     const at: IAutoMovieVector3 = add(
-      subtract(mass.value.centre, add(root.position, begin)),
+      subtract(mass.centre, add(root.position, begin)),
       add(anchor.position, end),
     );
     const rate: IAutoMovieVector3 = add(
-      subtract(mass.value.velocity, speedOfPoint(velocity!, begin)),
+      subtract(mass.velocity, speedOfPoint(velocity!, begin)),
       speedOfPoint({ linear: anchor.velocity, angular: anchor.angular }, end),
     );
     return {

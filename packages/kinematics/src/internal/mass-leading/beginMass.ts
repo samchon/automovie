@@ -16,6 +16,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
 import { massOver } from "./massOver";
+import { prepareMassReaders } from "./prepareMassReaders";
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -37,6 +38,7 @@ export function beginMass(
     readonly isHeldAtStart?: boolean;
     readonly hasStartPush?: boolean;
   },
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
 ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IState> {
   const { passes, staging, schedule } = timed;
   const firstPhase = phases[0]!;
@@ -45,7 +47,7 @@ export function beginMass(
   const isFirst: boolean = start ===
     schedule.seconds[staging.bodies[body]!.from]!;
   if (!isFirst || !isLed) {
-    const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, bodies)(
+    const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, bodies, massOf)(
       start,
       isFirst ? "right" : "left",
     );

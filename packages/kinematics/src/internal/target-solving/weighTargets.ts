@@ -142,6 +142,8 @@ export function weighTargets(
     [],
     [],
     "/before",
+    undefined,
+    { pieces: movement.pieces, outside: movement.outside, asked, groups, holds },
   );
   if (!moved.success) return moved;
   if (onMoved) {

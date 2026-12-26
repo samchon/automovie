@@ -8,6 +8,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
 import { massOver } from "./massOver";
+import { prepareMassReaders } from "./prepareMassReaders";
 
 /**
  * List the bodies that a group takes up or lets go where one phase follows another.
@@ -19,6 +20,7 @@ export function joinsBetween(
   pieces: readonly IAutoMovieResolvedPieces[],
   before: IMassGroup.IPhase,
   after: IMassGroup.IPhase,
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IJoin[]> {
   const { start } = after.interval;
   const joins: AutoMovieKinematicsMassMovement.IJoin[] = [];
@@ -26,7 +28,7 @@ export function joinsBetween(
     body: number,
     sign: 1 | -1,
   ): IAutoMovieStagingResult<null> => {
-    const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, [body])(
+    const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, [body], massOf)(
       start,
       "left",
     );

@@ -24,6 +24,7 @@ import type { IMassState } from "./IMassState";
 import { forceOfBurden } from "./forceOfBurden";
 import { joinsBetween } from "./joinsBetween";
 import { massOver } from "./massOver";
+import { prepareMassReaders } from "./prepareMassReaders";
 import { reachMass } from "./reachMass";
 
 /**
@@ -45,6 +46,7 @@ export function weighPhase(
   group: IMassGroup,
   index: number,
   outside: IOutside = EMPTY_OUTSIDE,
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
 ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> {
   const { staging } = timed;
   const { gravity, tolerance } = staging.staging;
@@ -54,7 +56,7 @@ export function weighPhase(
   const up: IAutoMovieVector3 = fall === 0
     ? { x: 0, y: 1, z: 0 }
     : AutoMovieGeometryVector3.scale(gravity, -1 / fall);
-  const read = massOver(timed, pieces, bodies);
+  const read = massOver(timed, pieces, bodies, massOf);
   const secondsOf = (ones: readonly number[]): readonly number[] => secondsWithin(
     interval,
     bendsOf(staging, pieces, ones),
@@ -83,6 +85,7 @@ export function weighPhase(
       timed,
       pieces,
       burden.bodies,
+      massOf,
     );
     const force: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IApplied> = forceOfBurden(
       {
@@ -105,12 +108,12 @@ export function weighPhase(
     ...burdens.flatMap((burden) => burden.bodies),
   ];
   applied.push(...forcesDuring(outside, all, interval));
-  const reaches: ReturnType<typeof reachMass> = reachMass(timed, pieces, group, own, up);
+  const reaches: ReturnType<typeof reachMass> = reachMass(timed, pieces, group, own, up, massOf);
   if (!reaches.success) return reaches;
   const joins: ReturnType<typeof joinsBetween> =
     index === 0
       ? { success: true, value: [] }
-      : joinsBetween(timed, pieces, group.phases[index - 1]!, own);
+      : joinsBetween(timed, pieces, group.phases[index - 1]!, own, massOf);
   if (!joins.success) return joins;
   // The state at the begin of a group is that behind a stop.
   const stops: IAutoMovieStagingResult<readonly IStop[]> =

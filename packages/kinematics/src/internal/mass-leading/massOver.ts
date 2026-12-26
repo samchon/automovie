@@ -1,33 +1,31 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedPieces,
-  IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { readPose } from "../frame-moving/readPose";
 import type { ITimed } from "../leg-solving/ITimed";
+import type { IMassReader } from "./IMassReader";
 import type { IMassState } from "./IMassState";
-import { massAt } from "./massAt";
+import { prepareMassReaders } from "./prepareMassReaders";
 
-/** Prepare to read the common mass of some bodies from their movement at any second. */
+/**
+ * Prepare to read the common mass of some bodies from their movement at any second.
+ *
+ * @param massOf The readers that one call shares over this movement. Absent, this one keeps its own.
+ */
 export function massOver(
-  { passes, staging }: Pick<ITimed, "passes" | "staging">,
+  timed: Pick<ITimed, "passes" | "staging">,
   pieces: readonly IAutoMovieResolvedPieces[],
   bodies: readonly number[],
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
 ): (
   second: number,
   side: AutoMovieCompilerSide,
 ) => IAutoMovieStagingResult<IMassState> {
+  const read: IMassReader = massOf(bodies);
   return (second, side) => {
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-      passes,
-      staging,
-      pieces,
-      bodies,
-      second,
-      side,
-    });
-    return pose.success ? massAt(passes, staging, pose.value, bodies) : pose;
+    const found: ReturnType<IMassReader> = read(second, side);
+    return found.success ? { success: true, value: found.value.mass } : found;
   };
 }

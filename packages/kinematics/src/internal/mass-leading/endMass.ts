@@ -13,6 +13,7 @@ import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
 import { massAlong } from "./massAlong";
 import { massOver } from "./massOver";
+import { prepareMassReaders } from "./prepareMassReaders";
 
 /** How the movement of a mass ends. */
 interface IEnd {
@@ -38,6 +39,7 @@ export function endMass(
   pieces: readonly IAutoMovieResolvedPieces[],
   { body, isLed, isAhead, phases }: IMassGroup,
   isHeld: boolean,
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
 ): IAutoMovieStagingResult<IEnd> {
   const { staging, schedule } = timed;
   const { bodies, interval, contacts, burdens } = phases.at(-1)!;
@@ -45,7 +47,7 @@ export function endMass(
   const stateAt = (
     side: "left" | "right",
   ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IState> => {
-    const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, bodies)(
+    const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, bodies, massOf)(
       end,
       side,
     );

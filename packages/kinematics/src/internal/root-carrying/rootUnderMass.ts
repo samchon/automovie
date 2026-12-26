@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedMass,
   IAutoMovieResolvedPieces,
-  IAutoMovieResolvedPose,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
@@ -20,17 +19,16 @@ import { chainCurves } from "../curve-writing/chainCurves";
 import { cutCurve } from "../curve-writing/cutCurve";
 import { fitMotion } from "../curve-writing/fitMotion";
 import { WORLD } from "../frame-moving/WORLD";
-import { readPose } from "../frame-moving/readPose";
 import { relativeMotion } from "../frame-moving/relativeMotion";
 import { bendsOf } from "../frame-owners/bendsOf";
 import { addCurves } from "../least-work/addCurves";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassGroup } from "../mass-leading/IMassGroup";
-import type { IMassState } from "../mass-leading/IMassState";
-import { massAt } from "../mass-leading/massAt";
+import type { IMassReader } from "../mass-leading/IMassReader";
 import { massDuring } from "../mass-leading/massDuring";
+import { prepareMassReaders } from "../mass-leading/prepareMassReaders";
 import { readMass } from "../mass-leading/readMass";
-import { findPieces } from "../piece-joining/findPieces";
+import { findPieces } from "../pose-joining/findPieces";
 import { turnRoot } from "./turnRoot";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -45,6 +43,7 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * @param pieces The movement from which the mass was read.
  * @param masses The records of this group alone, in order of time.
  * @param isHeld Whether another group holds this one at a second.
+ * @param massOf Readers of these pieces, shared with whoever read the masses before.
  * @returns Its curves in the world over the time of the group that is finished now.
  */
 export function rootUnderMass(
@@ -53,6 +52,7 @@ export function rootUnderMass(
   group: IMassGroup,
   masses: readonly IAutoMovieResolvedMass[],
   isHeld: (second: number) => boolean,
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
 ): IAutoMovieStagingResult<IRootCurves> {
   const { passes, staging } = timed;
   const { body, phases, until } = group;
@@ -79,33 +79,18 @@ export function rootUnderMass(
     readonly angular: IAutoMovieVector3;
   }> => {
     const record: IAutoMovieResolvedMass = recordAt(second, side)!;
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-      passes,
-      staging,
-      pieces,
-      bodies: record.bodies,
-      second,
-      side,
-    });
-    if (!pose.success) return pose;
-    const mass: IAutoMovieStagingResult<IMassState> = massAt(
-      passes,
-      staging,
-      pose.value,
-      record.bodies,
-    );
-    if (!mass.success) return mass;
-    const { root, velocity } = pose.value.bodies.find(
-      (one) => one.body === body,
-    )!;
+    const there: ReturnType<IMassReader> = massOf(record.bodies)(second, side);
+    if (!there.success) return there;
+    const { pose, mass } = there.value;
+    const { root, velocity } = pose.bodies.find((one) => one.body === body)!;
     const { place: seen } = relativeMotion(
       { at: root, velocity: velocity! },
       {
         at: {
-          position: mass.value.centre,
+          position: mass.centre,
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         },
-        velocity: { linear: mass.value.velocity, angular: NONE },
+        velocity: { linear: mass.velocity, angular: NONE },
       },
     );
     const { rotation, angular } = turned.value.read(second, side, {
