@@ -660,8 +660,22 @@ describe("Stagings of a session", (): void => {
         };
         const left = record("left");
         const right = record("right");
+        // Facing normals lay the box upside down, 2 * size deep in its carrier. The release
+        // sets it free there, which is a conflict even though nothing pushes it at once.
+        const told = (errors: readonly {
+          readonly kind: string;
+          readonly segments: readonly (string | number)[];
+          readonly value: unknown;
+        }[]): boolean => {
+          if (!release || lock !== "opposed") return errors.length === 0;
+          const [error] = errors;
+          const overlap = error?.value;
+          return errors.length === 1 && error!.kind === "conflict" && error!.segments.join("/") === "bodies/1" &&
+            Array.isArray(overlap) && overlap[0] === 1 && Math.abs(overlap[1] - 2 * size) < stage.tolerance.distance;
+        };
         // Across the clock tolerance, a 0.02 N force residual contributes at most this impulse.
-        trial.sound = replaced.success && motion.success && reader.success && play.success &&
+        trial.sound = replaced.success && play.success &&
+          told(motion.success ? [] : motion.errors) && told(reader.success ? [] : reader.errors) &&
           left?.sound === true && right?.sound === true &&
           mass * Math.abs(left.vx - right.vx) <= 0.02 * stage.tolerance.time;
       } catch (error) {
@@ -832,7 +846,12 @@ describe("Stagings of a session", (): void => {
         const direct = compiler.staging.loads({ ...request, second, side });
         assert.deepEqual(direct, after[i]);
         for (const [result, mass] of [[before[i]!, 2], [after[i]!, 7]] as const) {
-          if ((second > 0 && second < 1) || (second === 0 && side === "right") || (second === 1 && side === "left")) {
+          if (second > 0 && second < 1) {
+            // The mass lies h above its point, which cannot take the moment h m a of the acceleration.
+            const [load] = result.value;
+            if (result.value.length === 1 && load?.type === "unknown" &&
+              load.missing === "contacts that can bear what relation stands holds") continue;
+          } else if ((second === 0 && side === "right") || (second === 1 && side === "left")) {
             const [load] = result.value;
             if (load?.type === "loaded" && Math.abs(load.force.y - mass * 9.81) < 0.02 && Math.abs(load.point.y - 1) < 0.001)
               continue;
