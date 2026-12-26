@@ -13,31 +13,54 @@ import type { IPairTable } from "./IPairTable";
  * @param first Number of the first link of each body among all links.
  */
 export function pairLinks(
-  { units, lawOf }: IPairTable.IDuring,
+  { units, lawOf, candidates }: IPairTable.IDuring,
   moves: readonly boolean[],
   first: Int32Array,
 ): readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] {
-  const links: Map<number, ISolidUnit[]> = new Map();
-  for (const unit of units) {
+  const links = new Map<number, { index: number; parts: ISolidUnit[] }>();
+  for (let index = 0; index < units.length; ++index) {
+    const unit = units[index]!;
     const number: number = first[unit.body]! + unit.link;
-    links.set(number, [...(links.get(number) ?? []), unit]);
+    const link = links.get(number);
+    if (link === undefined) links.set(number, { index, parts: [unit] });
+    else link.parts.push(unit);
   }
-  const all: readonly (readonly [number, readonly ISolidUnit[]])[] = [...links];
-  return all.flatMap(([a, ones], index) =>
-    all.slice(index + 1).flatMap((
-      [b, others],
-    ): readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] => {
-      if (!moves[ones[0]!.body] && !moves[others[0]!.body]) return [];
+  const partners = candidates?.();
+  const all = [...links];
+  const result: AutoMovieKinematicsClearanceMeasuring.IStagePair[] = [];
+  for (let i = 0; i < all.length; ++i) {
+    const [a, { index, parts: ones }] = all[i]!;
+    // A whole link needs a law for every combination, including the two first
+    // units. Their order also gives the original order of the whole links.
+    const row = partners?.(index);
+    next: for (let k = row === undefined ? i + 1 : 0; k < (row?.length ?? all.length); ++k) {
+      let b: number;
+      let others: readonly ISolidUnit[];
+      if (row === undefined) {
+        b = all[k]![0];
+        others = all[k]![1].parts;
+      } else {
+        const j = row[k]!;
+        if (j <= index) continue;
+        const unit = units[j]!;
+        b = first[unit.body]! + unit.link;
+        const link = links.get(b)!;
+        if (link.index !== j) continue;
+        others = link.parts;
+      }
+      if (!moves[ones[0]!.body] && !moves[others[0]!.body]) continue;
       let least: IPairLaw | null = null;
       for (const one of ones)
         for (const other of others) {
           const law: IPairLaw | string | null = lawOf(one, other);
-          if (law === null || typeof law === "string") return [];
+          if (law === null || typeof law === "string") continue next;
           if (least === null || law.gap < least.gap) least = law;
         }
-      if (least === null) return [];
+      if (least === null) continue;
       const { away, gap, isFirstInside, statement, type, yields } = least;
       const isTurned: boolean = type === "inside" && !isFirstInside;
-      return [{ pair: { type: type === "inside" ? "inside" : "apart", a: isTurned ? b : a, b: isTurned ? a : b, gap }, statement, away, yields }];
-    }));
+      result.push({ pair: { type: type === "inside" ? "inside" : "apart", a: isTurned ? b : a, b: isTurned ? a : b, gap }, statement, away, yields });
+    }
+  }
+  return result;
 }

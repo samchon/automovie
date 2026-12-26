@@ -1,16 +1,26 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
-import type { IPairTable } from "./IPairTable";
-import { pairLinks } from "./pairLinks";
 
 /** List the pairs of links that count over a time, one entry for each part of it with the same gaps. */
 export function listStages(
-  { during, moves, times }: IPairTable,
-  first: Int32Array,
+  times: readonly IAutoMovieMotionInterval[],
+  pairsAt: (index: number) => readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[],
   { start, end }: IAutoMovieMotionInterval,
 ): readonly AutoMovieKinematicsClearanceMeasuring.IStage[] {
-  return times
-    .filter((time) => time.start < end && start < time.end)
-    .map((time) => ({ until: Math.min(time.end, end), pairs: pairLinks(during(time), moves, first) }));
+  if (start >= end) return [];
+  let low = 0;
+  let high = times.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (times[middle]!.end <= start) low = middle + 1;
+    else high = middle;
+  }
+  const stages: AutoMovieKinematicsClearanceMeasuring.IStage[] = [];
+  for (let i = low; i < times.length && times[i]!.start < end; ++i)
+    stages.push({
+      until: Math.min(times[i]!.end, end),
+      pairs: pairsAt(i).map((one) => ({ ...one, pair: { ...one.pair } })),
+    });
+  return stages;
 }

@@ -84,7 +84,8 @@ export function measureClearances(
       if (one.interval.start <= interval.start && interval.end <= one.interval.end)
         open.add(one.body);
     }
-    const { lawOf, units }: IPairTable.IDuring = during(interval);
+    const { lawOf, units, candidates }: IPairTable.IDuring = during(interval);
+    const others = candidates?.();
     const asked: { readonly a: ISolidUnit; readonly b: ISolidUnit; readonly law: IPairLaw }[] = [];
     const add = (
       a: ISolidUnit,
@@ -122,7 +123,10 @@ export function measureClearances(
       if (open.has(a.body)) continue;
       const aOwn: boolean = own.has(a.body);
       const aUnmoved: boolean = !isMoved(a.body, a.link);
-      for (let j: number = i + 1; j < nUnits; ++j) {
+      const row = others?.(i);
+      for (let k = row === undefined ? i + 1 : 0; k < (row?.length ?? nUnits); ++k) {
+        const j = row === undefined ? k : row[k]!;
+        if (j <= i) continue;
         const b: ISolidUnit = units[j]!;
         if ((!aOwn && !own.has(b.body)) || open.has(b.body)) continue;
         const law: IPairLaw | string | null = lawOf(a, b);
@@ -324,6 +328,9 @@ function clip(
   )
     return [];
   const { answer, least, missing, worst } = one;
+  // An earlier answer records the minimum but not the state at a new cut.
+  // Reobserve a split breach so that joining the two sides has both witnesses.
+  if (answer === "below" && (from !== one.interval.start || to !== one.interval.end)) return null;
   if (worst !== null && (worst < from || worst > to)) return null;
   return [
     {

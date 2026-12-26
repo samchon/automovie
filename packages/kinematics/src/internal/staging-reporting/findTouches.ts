@@ -13,30 +13,22 @@ import { anchorFrame } from "../motion-measuring/anchorFrame";
 import { boundNumber } from "../motion-measuring/boundNumber";
 import { findSite } from "../motion-measuring/findSite";
 import { frameParts } from "../motion-measuring/frameParts";
-import { listSolids } from "../motion-measuring/listSolids";
 import { sourceMeasure } from "../motion-measuring/sourceMeasure";
-import type { IPairMeeting } from "./IPairMeeting";
 import type { ITouch } from "./ITouch";
 import type { ITouchLink } from "./ITouchLink";
 import { askedTime } from "./askedTime";
-import { groupBodies } from "./groupBodies";
 import { statementBodies } from "./statementBodies";
 
 /**
  * Find which links may touch each other and when.
  *
- * A relation joins the links of its frames, a goal brings its frame to another one, and what
- * goes through something else comes to its surface and leaves from it. The way to such a
- * touch and the way from it belong to it, up to the next second at which another statement
- * decides where one of both bodies is. Otherwise every approach would break the distance that
- * all others keep.
+ * A relation joins the links of its frames and a goal brings its frame to another one.
+ * Their approaches and departures extend to the next decision about either body.
+ * A passage permits overlap only during its declared meeting. The pair law handles it.
  *
  * A goal whose links keep the distance at its moment means no touch.
  */
-export function findTouches(
-  context: IMeasureContext,
-  meetings: readonly IPairMeeting[],
-): readonly ITouch[] {
+export function findTouches(context: IMeasureContext): readonly ITouch[] {
   const { motion, staging } = context;
   const decisions: readonly IDecision[] = staging.statements.flatMap(
     (resolved) => findDecisions(context, resolved),
@@ -80,8 +72,6 @@ export function findTouches(
       const [a, b] = resolved.frames.map(linksOf);
       return meet(context, a!, b!, time.interval.start) ? join("goal", a!, b!, time.interval, 0) : [];
     }),
-    ...meetings.flatMap(({ a, b, interval, law }) =>
-      law.type === "pass" ? join("passage", setTouchLinks(context, a, interval.start), setTouchLinks(context, b, interval.start), interval, 0) : []),
   ];
 }
 
@@ -166,24 +156,4 @@ function meet(
     { least: boundNumber(margin), most: null, tolerance: tolerance.distance }, tolerance.distance / 4,
   )!.read(second, second > context.motion.interval.start ? "left" : "right");
   return value.type === "range" && value.first < margin;
-}
-
-/** All links of a group, with those of what it carries. */
-function setTouchLinks(
-  context: IMeasureContext,
-  set: IAutoMovieResolvedSet,
-  second: number,
-): readonly ITouchLink[] {
-  return [...groupBodies(context, set, second, "right")].flatMap((body) => {
-    const { rig } = context.motion.bodies[body]!;
-    const own = set.parts.find((part) => part.body === body);
-    const single: ReadonlySet<number> = new Set(own?.solids);
-    const links: Iterable<number> = own
-      ? [
-          ...own.links,
-          ...listSolids(rig).flatMap(({ link }, number) => (single.has(number) ? [link] : [])),
-        ]
-      : rig.links.keys();
-    return [...new Set(links)].map((link) => ({ body, link }));
-  });
 }

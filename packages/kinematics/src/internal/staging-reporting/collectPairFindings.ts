@@ -46,7 +46,7 @@ export function collectPairFindings(
   const rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[] =
     staging.bodies.map(({ rig }) => findRigRules(rig));
   const meetings: readonly IPairMeeting[] = findMeetings(context);
-  const touches: readonly ITouch[] = findTouches(context, meetings);
+  const touches: readonly ITouch[] = findTouches(context);
 
   const all: readonly ISolidUnit[] = staging.bodies.flatMap(({ rig }, body) => {
     const sets = meetings
