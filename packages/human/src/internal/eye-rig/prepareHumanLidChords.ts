@@ -7,6 +7,18 @@ import type { IHumanLidPoint } from "./IHumanLidPoint";
 import type { IHumanLidSample } from "./IHumanLidSample";
 
 /**
+ * Metres to which a chord meets its clearance: a nanometre, under which `prepareHumanLidTargets` keeps no shift of a lid, and a
+ * thousandth of the least depth that a picture could show.
+ */
+const DEPTH: number = 1e-9;
+/**
+ * Metres to which the nearest place of a chord is found. Beside it the clearance grows by the square of the way over the diameter of
+ * the globe, so on 11 mm this is the way over which it grows by `DEPTH`. At the edge of the cornea, where the globe has a bend, it
+ * grows by no more than the way itself.
+ */
+const PLACE: number = 4.7e-6;
+
+/**
  * Bind virtual collision samples along the lining's edges.
  *
  * The shortest radius of the chord and the least clearance from a nonspherical globe can
@@ -63,14 +75,8 @@ export function prepareHumanLidChords(
       const z: number = u * p[2] + t * q[2];
       return Math.hypot(x, y, z) - surface(x, y, z);
     }
-    // Convert the picometre depth resolution to a fraction of this edge.
     const inner: AutoMovieGeometryMath.IBracketedMinimumResult =
-      AutoMovieGeometryMath.bracketedMinimum(
-        evalClearance,
-        0,
-        1,
-        1e-12 / length,
-      );
+      AutoMovieGeometryMath.bracketedMinimum(evalClearance, 0, 1, PLACE / length);
     if (start <= inner.value && start <= end) return { at: 0, value: start };
     if (end <= inner.value) return { at: 1, value: end };
     return inner;
@@ -160,7 +166,7 @@ export function prepareHumanLidChords(
   for (const [a, b, freeA, freeB] of restEdges) {
     const p: IHumanLidPoint = points.get(a)!;
     const q: IHumanLidPoint = points.get(b)!;
-    const floor: number = offset + 1e-12;
+    const floor: number = offset - DEPTH;
     if (
       radius.bound === undefined ||
       p.gap < floor ||
@@ -243,9 +249,8 @@ export function prepareHumanLidChords(
       // A chord cannot leave the globe while its pinned end lies inside.
       // Its free end would take an arbitrarily long way for a small weight.
       if (target < 0) continue;
-      // A chord clear by one depth step more than the target needs no
-      // projection. Minimize the others.
-      const floor: number = target + 1e-12;
+      // A chord that meets the target needs no projection. Minimize the others.
+      const floor: number = target - DEPTH;
       if (
         bound !== undefined &&
         gap(la) >= floor &&
@@ -257,7 +262,7 @@ export function prepareHumanLidChords(
       for (;;) {
         const minimum: AutoMovieGeometryMath.IBracketedMinimumResult =
           nearest(p, q, gap(la), gap(lb), surface);
-        if (minimum.value >= target || minimum.value <= previous) break;
+        if (minimum.value >= floor || minimum.value - previous < DEPTH) break;
         previous = minimum.value;
         const t: number = minimum.at;
         const u: number = 1 - t;

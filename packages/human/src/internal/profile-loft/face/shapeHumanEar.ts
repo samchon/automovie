@@ -187,7 +187,7 @@ export function shapeHumanEar(
           least = Math.abs(gap);
           best = out;
         }
-        if (gap === 0) break;
+        if (Math.abs(gap) < SEEN) break;
         const step: number = i && gap !== prior
           ? gap * (previous - out) / (gap - prior)
           : gap * cos;
