@@ -4,7 +4,6 @@ import { ANIMAL_ACTS } from "../../../internal/legged/ANIMAL_ACTS";
 import { ANIMAL_GAITS } from "../../../internal/legged/ANIMAL_GAITS";
 import type { IAnimalAct } from "../../../internal/legged/IAnimalAct";
 import type { IAnimalGait } from "../../../internal/legged/IAnimalGait";
-import { legsHelpers } from "../../../internal/legged/legsHelpers";
 import { mirrorAct } from "../../../internal/legged/mirrorAct";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -14,6 +13,7 @@ import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
+import { gone } from "../../../internal/statement/gone";
 import { held } from "../../../internal/statement/held";
 import { leaning } from "../../../internal/statement/leaning";
 import { onPart } from "../../../internal/statement/onPart";
@@ -98,17 +98,17 @@ export namespace AutoMovieMotionAnimal {
         ? rides
         : { type: "carried", frame: pivotAtBegin, from: base, to: rides };
       const near = { distance: 0.02 * size, angle: 4 } as const;
-      const foothold = (foot: string, goes?: IAnimalAct.IPlace, turn: number = 0): IAutoMovieFrameReference => {
-        const stood: IAutoMovieFrameReference = legsHelpers.foothold({ body, foot, stood: at("begin"), ...(goes === undefined ? {} : { goes: scaled(goes, size) }) });
+      const foothold = (foot: string, goes: IAnimalAct.IPlace, turn: number): IAutoMovieFrameReference => {
+        const stood: IAutoMovieFrameReference = gone(facing(held(onPart(body, foot), at("begin"))), scaled(goes, size), base);
         return turn === 0 ? stood : { type: "carried", frame: stood, from: pivotAtBegin, to: shifted(pivotAtBegin, undefined, leaning({ yaw: turn })) };
       };
-      const carriedFoot = (foot: string): IAutoMovieFrameReference => ({
-        type: "carried", frame: facing(held(onPart(body, foot), at("begin"))), from: base, to: rides,
-      });
+      /** Where a foot stood, in the axes that the trunk then had. */
+      const levelFoot = (foot: string): IAutoMovieFrameReference => ({ type: "aligned", place: held(onPart(body, foot), at("begin")), attitude: base });
+      const carriedFoot = (foot: string): IAutoMovieFrameReference => ({ type: "carried", frame: levelFoot(foot), from: base, to: rides });
       const [first, ...others] = beats.map(({ name, raised = {}, tucked = {}, sets = null }) => beat(name, at(name), {
         sets,
         named: [
-          ...Object.entries(raised).map(([foot, place]) => ({ frame: onPart(body, foot), in: foothold(foot), place: scaled(place, size), spread: { distance: 0.03 * size, angle: 40 } })),
+          ...Object.entries(raised).map(([foot, place]) => ({ frame: onPart(body, foot), in: levelFoot(foot), place: scaled(place, size), spread: { distance: 0.03 * size, angle: 40 } })),
           ...Object.entries(tucked).map(([foot, place]) => ({ frame: onPart(body, foot), in: carriedFoot(foot), place: scaled(place, size), spread: { distance: 0.03 * size, angle: 40 } })),
         ],
       }));

@@ -9,6 +9,7 @@ import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { bounded } from "../../../internal/statement/bounded";
 import { during } from "../../../internal/statement/during";
+import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
@@ -80,7 +81,7 @@ export namespace AutoMovieMotionLegs {
         id: foot, phase, hangs: leaves === 0, limb: null,
         contacts: [{
           a: {
-            type: "carried", frame: legsHelpers.foothold({ body, foot, stood: start }), from: world,
+            type: "carried", frame: facing(held(onPart(body, foot), start)), from: world,
             to: {
               type: "aligned", attitude: world,
               place: held(shifted(axes, { x: sized.times(x, phase + 1 - duty / 2), z: sized.times(z, phase + 1 - duty / 2) }), start),
@@ -111,7 +112,7 @@ export namespace AutoMovieMotionLegs {
             id: "steps", location, from: start, period: { least: period, most: period }, count: passes, carrier: null, balanced: [], ends: [first!, ...others],
             shift: { in: axes, by: { position: ORIGIN, rotation: LEVEL }, shift: { x, z } },
             beside: stands.filter(({ leaves }) => leaves > 0).map(({ foot, leaves }) => ({
-              a: legsHelpers.foothold({ body, foot, stood: start }), b: onPart(body, foot), hold: STANDS, from: start, to: passesOn(leaves),
+              a: facing(held(onPart(body, foot), start)), b: onPart(body, foot), hold: STANDS, from: start, to: passesOn(leaves),
             })),
           }),
         ],
