@@ -150,21 +150,27 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     ...arms,
   );
 
-  /** The level between two others where the trunk's contour scores highest. */
+  /** The levels between two others, upwards. */
+  const between = (from: number, to: number): number[] => {
+    const levels: number[] = [];
+    for (let y: number = from + CLAD.sweep; y < to; y += CLAD.sweep) levels.push(y);
+    return levels;
+  };
+
+  /** The level with the highest score. One that has nothing to measure, with null for a score, cannot win. */
   const peak = (
     path: string,
-    from: number,
-    to: number,
-    score: (y: number) => number,
-  ): number => {
+    levels: readonly number[],
+    score: (y: number) => number | null,
+  ): { readonly y: number; readonly score: number } => {
     let best: { readonly y: number; readonly score: number } | null = null;
-    for (let y: number = from + CLAD.sweep; y < to; y += CLAD.sweep) {
-      const value: number = score(y);
-      if (!best || value > best.score) best = { y, score: value };
+    for (const y of levels) {
+      const value: number | null = score(y);
+      if (value !== null && (!best || value > best.score)) best = { y, score: value };
     }
     if (!best)
       throw new Missing(path, "The skin leaves no level to measure there.");
-    return best.y;
+    return best;
   };
   const girth = (y: number): number => level(y, trunk)[0]!.girth;
 
@@ -172,28 +178,27 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
   const crest: number = (pelvis + joint("spine").y) / 2;
   const ribs: number = pelvis + HUMAN_LUMBAR_SHARE * (joint("neck").y - pelvis);
   // "Around the fullest part of your bum", above the legs.
-  const seat: number = peak("seat", crotch, crest, girth);
+  const seat: number = peak("seat", between(crotch, crest), girth).y;
   // "Around the narrowest part of your waist", between the hip bone and the ribs.
-  const waist: number = peak("waist", crest, ribs, (y) => -girth(y));
+  const waist: number = peak("waist", between(crest, ribs), (y) => -girth(y)).y;
   // "Your chest at the fullest part" is the level of the bust points (ISO 8559-1).
   // The girth itself can go on growing towards the arms.
-  const chest: number = peak("chest", ribs, armpit, (y) =>
-    trunk(y).x + Math.max(...level(y, trunk)[0]!.flat.map((point) => point.y)));
+  const chest: number = peak("chest", between(ribs, armpit), (y) =>
+    trunk(y).x + Math.max(...level(y, trunk)[0]!.flat.map((point) => point.y))).y;
   // The top hip girth of ISO 8559-1 5.3.12, between the waist and the hip.
   const hips: number = (waist + seat) / 2;
   // No tape goes around one of two thighs that the cut shows as joined.
-  const thigh = (y: number): number => {
+  const thigh = (y: number): number | null => {
     const [one, other] = level(y, ...legs);
     return one!.contour === other!.contour
-      ? -Infinity
+      ? null
       : (one!.girth + other!.girth) / 2;
   };
-  const upperLeg: number = peak(
-    "upperLeg",
-    Math.max(joint("leftLowerLeg").y, joint("rightLowerLeg").y),
+  // The legs stand apart at the crotch, even where they touch all the way down.
+  const upperLeg = peak("upperLeg", [
+    ...between(Math.max(joint("leftLowerLeg").y, joint("rightLowerLeg").y), crotch),
     crotch,
-    thigh,
-  );
+  ], thigh);
 
   const { neck, shoulder, slope, sides } = measureShoulders(
     wearer,
@@ -230,7 +235,7 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
       hips: girth(hips),
       seat: girth(seat),
       seatBack: back(seat),
-      upperLeg: thigh(upperLeg),
+      upperLeg: upperLeg.score,
       chest: girth(chest),
       neck,
       shoulderToShoulder: shoulder,
@@ -242,7 +247,7 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
       waistToHips: waist - hips,
       waistToSeat: waist - seat,
       waistToSeatSide: traceSide(trunk, level, waist, seat),
-      waistToUpperLeg: waist - upperLeg,
+      waistToUpperLeg: waist - upperLeg.y,
       crossSeam: seam.front + seam.back,
       crossSeamFront: seam.front,
     },

@@ -206,6 +206,25 @@ it("measures touching thighs and the crumbs of a fold as it measures the same bo
   assert.ok(waistToUpperLeg < below);
 });
 
+it("measures thighs that touch from the knees up at the crotch", () => {
+  const plain = measureGarmentWearer(FIGURE);
+  assert.ok(plain.success);
+  // One outline around both thighs at every level between the knees and the crotch, which is found at 0.798.
+  const touching = build([[0, [[0.44, 0.18, 0.08, 0.08], [0.7975, 0.18, 0.08, 0.08]]]]);
+  const base: number = FIGURE.positions.length / 3;
+  const measured = measureGarmentWearer({
+    ...FIGURE, positions: [...Array.from(FIGURE.positions), ...Array.from(touching.positions)],
+    indices: [...Array.from(FIGURE.indices), ...Array.from(touching.indices, (i) => base + i)],
+  });
+  assert.ok(measured.success, JSON.stringify(measured));
+  const { upperLeg, waistToUpperLeg, ...rest } = measured.value.measures;
+  const { upperLeg: _, waistToUpperLeg: __, ...expected } = plain.value.measures;
+  assert.deepEqual(rest, expected);
+  // The leg narrows from 0.08 at 0.7 to 0.07 at 0.8, and a square has eight times its half.
+  assert.ok(Math.abs(upperLeg - 8 * 0.0702) < 1e-9, `${upperLeg}`);
+  assert.ok(Math.abs(waistToUpperLeg - (measured.value.waist.y - 0.798)) < 1e-9, `${waistToUpperLeg}`);
+});
+
 it("joins the cross seam in the middle of the median plane where the buttocks lie behind it", () => {
   // The trunk's middle behind is hollow, so its edges beside the middle lie farther back.
   const positions = Array.from(FIGURE.positions);
