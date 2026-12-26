@@ -36,6 +36,8 @@ export namespace IHumanLimbForm {
     readonly girth: Readonly<Partial<Record<HumanLimbTape | "headCircumference", number>>>;
     /** The person's own girth at the level. Where it is stated, it takes the place of the sum. */
     readonly own?: "highHipCircumference";
+    /** The girth of a person of the usual weight, as a share of the stature. With it `padHumanStation` lays any other flesh beside and behind the bones. */
+    readonly usual?: number;
     /** Depth against breadth of the skin without its swellings. */
     readonly ratio: number;
     /** Multiplies the ratio where the sexes differ. `layHumanNeckBase` applies that of the neck. */
@@ -182,6 +184,8 @@ export namespace IHumanLimbForm {
     readonly lean?: ILean;
     /** A limb that stands has level sections, as the tapes round it are, however its bones lean. */
     readonly upright?: true;
+    /** Up to the first place the sections lie level, as the tapes round the trunk do. From there they turn to those across the bones, which they reach at the second one. */
+    readonly level?: { readonly until: number; readonly turned: number };
   }
 
   /** The skin narrows from the first place to nothing at the second one, as a superellipse of the power does. */

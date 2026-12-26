@@ -23,12 +23,13 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     { place: 0.252, girth: { thighCircumference: 1 }, ratio: 0.905, square: 0.003, side: -0.12, front: -0.115 },
     // Halfway from the trochanter to the knee women measure 0.87 and men 0.92 of the greatest girth, women 1.0 and men 1.09 as deep as broad.
     { place: 0.53, girth: { thighCircumference: 0.68, lowerThighCircumference: 0.34 }, ratio: 1.13, square: 0.003, side: -0.006, front: -0.083 },
-    { place: 0.905, girth: { lowerThighCircumference: 1 }, ratio: 1.117, square: 0.004, side: 0.013, front: 0.101 },
-    { place: 1.015, girth: { kneeCircumference: 1 }, ratio: 1.16, square: -0.004, side: 0.025, front: -0.128 },
+    // The usual girths are the means of women and men of `HUMAN_MEASURE_TABLE` against their stature.
+    { place: 0.905, girth: { lowerThighCircumference: 1 }, usual: 0.2275, ratio: 1.117, square: 0.004, side: 0.013, front: 0.101 },
+    { place: 1.015, girth: { kneeCircumference: 1 }, usual: 0.2222, ratio: 1.16, square: -0.004, side: 0.025, front: -0.128 },
     // The tape finds the calf where it is greatest, so on both sides of it the girth is less, and more so towards the knee, whose girth draws the line up.
-    { place: 1.261, girth: { calfCircumference: 0.983 }, ratio: 1.095, square: 0.009, side: -0.2, front: -0.31 },
-    { place: 1.311, girth: { calfCircumference: 1 }, ratio: 1.085, square: 0.011, side: -0.25, front: -0.339 },
-    { place: 1.361, girth: { calfCircumference: 0.987 }, ratio: 1.1, square: 0.013, side: -0.26, front: -0.35 },
+    { place: 1.261, girth: { calfCircumference: 0.983 }, usual: 0.2122, ratio: 1.095, square: 0.009, side: -0.2, front: -0.31 },
+    { place: 1.311, girth: { calfCircumference: 1 }, usual: 0.2159, ratio: 1.085, square: 0.011, side: -0.25, front: -0.339 },
+    { place: 1.361, girth: { calfCircumference: 0.987 }, usual: 0.2131, ratio: 1.1, square: 0.013, side: -0.26, front: -0.35 },
     { place: 1.876, girth: { ankleCircumference: 1 }, ratio: 1.419, square: 0.045, side: -0.1, front: -0.135 },
     // The joint has the height of the outer ankle bone, and the calliper is laid there.
     { place: 2, girth: { ankleCircumference: 1.1 }, ratio: 1.31, square: 0.051, side: 0, front: 0.12, calipers: ["bimalleolarBreadth"] },

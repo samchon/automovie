@@ -27,6 +27,7 @@ import { clearHumanThigh } from "./clearHumanThigh";
 import { layHumanLimbOnTrunk } from "./layHumanLimbOnTrunk";
 import { layHumanShoulder } from "./layHumanShoulder";
 import { layHumanThigh } from "./layHumanThigh";
+import { padHumanStation } from "./padHumanStation";
 import { placeHumanHeight } from "./placeHumanHeight";
 import { placeHumanSketches } from "./placeHumanSketches";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
@@ -195,9 +196,10 @@ export function sketchHumanBody(
     const { sole, parts } = sketchHumanFoot(own, body, ankle, told, drawing);
     return { told, parts, leg: { ...drawLeg(leg, tapes, ankle, sole, detail, step), half: leg.girdle } };
   });
-  // The throat meets the breastbone and the nape the back at an angle. Between two sketches a straight line would cut it off.
-  const angles: number[] = trunkForm.stations.flatMap(({ place, corner }) => (corner ? [place] : [])).sort((a, b) => a - b);
-  const torso: ISketch = drawTrunk(trunk, detail, step, undefined, angles);
+  // A straight line between two sketches would cut off the tapes of the waist and the chest, and the angles in which the throat
+  // meets the breastbone and the nape the back.
+  const held: number[] = trunkForm.stations.flatMap(({ place, corner, section }) => (corner || section ? [place] : [])).sort((a, b) => a - b);
+  const torso: ISketch = drawTrunk(trunk, detail, step, undefined, held);
   const limbs = sides.map((_, side) => {
     const a = upper.length === 1 ? 0 : side;
     const b = lower.length === 1 ? 0 : side;
@@ -252,12 +254,12 @@ function backArc(trunk: ISketch, waist: number, neck: number): number {
 
 /**
  * @param range Places between which the trunk is drawn. Without it the whole trunk is.
- * @param angles Places above the hip, upwards, at which the whole trunk has a sketch of its own.
+ * @param held Places from the hip upwards at which the whole trunk has a sketch of its own.
  */
-function drawTrunk(trunk: IHumanLimbTube, detail: number, step: number, range?: readonly [number, number], angles: readonly number[] = []): ISketch {
+function drawTrunk(trunk: IHumanLimbTube, detail: number, step: number, range?: readonly [number, number], held: readonly number[] = []): ISketch {
   const turns: number[] = Array.from({ length: HALF }, (_, i) => -90 + 180 * i / (HALF - 1));
   const { from, to, root } = trunk.reach;
-  const places: readonly number[] = range ? placeHumanSketches(trunk, turns, step, range) : placeAcross(trunk, turns, step, [from, to], [root, ...angles]);
+  const places: readonly number[] = range ? placeHumanSketches(trunk, turns, step, range) : placeAcross(trunk, turns, step, [from, to], [root, ...held]);
   const rows: AutoMovieVector3Tuple[][] = places.map((place) => {
     const left: AutoMovieVector3Tuple[] = turns.map((turn, i) => {
       const [x, y, z]: AutoMovieVector3Tuple = buryHumanEnd(trunk, place, turn, KEPT.trunk);
@@ -347,13 +349,13 @@ function meanOf(points: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple
 }
 
 /**
- * Take the tapes of the knee, the calf and the thigh to the person's stated heights, and
- * give the leg the plane that parts it from the other one.
+ * Take the tapes of the knee, the calf and the thigh to the person's stated heights, lay the
+ * person's flesh round the bones, and give the leg the plane that parts it from the other one.
  */
 function adaptLegForm(
   form: IHumanLimbForm,
   [upperLeg, knee, ankle]: readonly AutoMovieVector3Tuple[],
-  body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>
+  body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape | "stature">
     & Partial<Pick<IAutoMovieHumanBodyMeasures, "calfHeight" | "inseam" | "midpatellaHeight" | "glutealFurrowHeight">>,
 ): IHumanLimbForm {
   const placeOf = (height: number): number | null => placeHumanHeight([upperLeg!, knee!, ankle!], height);
@@ -380,7 +382,7 @@ function adaptLegForm(
   // Each thigh ends at a plane beside the middle.
   const clear: number = clearHumanThigh(body.thighCircumference);
   const stations: IHumanLimbForm.IStation[] = form.stations.map((station) => {
-    let next: IHumanLimbForm.IStation = station;
+    let next: IHumanLimbForm.IStation = padHumanStation(station, body);
     if (kneeShift !== 0 && station === kneeStation)
       next = { ...next, place: station.place + kneeShift };
     // The girths on both sides of the calf go with it.
