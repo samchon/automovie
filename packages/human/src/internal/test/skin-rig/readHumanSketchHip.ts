@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import type { AutoMovieVector3Tuple, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanSkinContour } from "../../garment-wearer/IHumanSkinContour";
-import { findHumanSkinTape } from "../../garment-wearer/findHumanSkinTape";
 import { prepareHumanSkinContours } from "../../garment-wearer/prepareHumanSkinContours";
 import type { IHumanSkinSketch } from "../../profile-loft/IHumanSkinSketch";
 import { HUMAN_TRUNK_FORM } from "../../profile-loft/limb/HUMAN_TRUNK_FORM";
@@ -23,7 +22,6 @@ interface ISection {
   readonly sideOwner: string;
   readonly trunkBreadth: number;
   readonly trunkGirth: number;
-  readonly medial: readonly [number, number];
 }
 
 interface IReading {
@@ -31,12 +29,8 @@ interface IReading {
   readonly station: ISection;
   readonly widest: ISection;
   readonly trunkMaximum: number;
-  readonly picked: ISection;
-  readonly pickedAtSeat: ISection;
   readonly withoutLeft: number;
   readonly withoutRight: number;
-  readonly posterior: readonly (readonly [x: number, z: number, side: number])[];
-  readonly gaps: readonly (readonly [number, number])[];
 }
 
 /** Cut the trunk and both unjoined thighs in the same planes, in millimetres left, up and forward. */
@@ -47,7 +41,7 @@ export function readHumanSketchHip(
   flip: boolean,
   trunkDiagonal: "same" | "opposite" | "paired",
 ): IReading {
-  const plane = { left: { x: 1, y: 0, z: 0 }, up: { x: 0, y: 1, z: 0 }, front: { x: 0, y: 0, z: 1 } };
+  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   // Keep each part separate so that a shared point inside two hulls cannot
   // cause the larger one to take the place of both parts.
   const trunk = slice(sketches.trunk!, 1, trunkDiagonal === "opposite" ? !flip : flip, trunkDiagonal === "paired");
@@ -64,48 +58,36 @@ export function readHumanSketchHip(
   let station: ISection | undefined;
   let widest: ISection | undefined;
   let trunkMaximum: number = 0;
-  const gaps: (readonly [number, number])[] = [];
-  let seat: Omit<IReading, "station" | "widest" | "trunkMaximum" | "gaps"> | undefined;
-  let picked: ISection | undefined;
+  let seat: Pick<IReading, "both" | "withoutLeft" | "withoutRight"> | undefined;
   // Read the form's fitting plane separately from all 49 levels of the survey.
   const levels: number[] = Array.from({ length: 49 }, (_, i) => furrow + i * (joints.spine![1] - furrow) / 48);
   for (const [index, y] of [stationY, ...levels].entries()) {
     const centre: IAutoMovieVector3 = at("hips", "neck", y);
-    const body = trunk(centre, plane.up);
-    const leg = left(centre, plane.up);
-    const other = right(centre, plane.up);
+    const body = trunk(centre, up);
+    const leg = left(centre, up);
+    const other = right(centre, up);
     const all = [...body, ...leg, ...other];
     const torso: IAutoMovieVector3[] = body.flatMap((line) => line.points);
     const sides: number[] = torso.map((point) => point.x);
     const trunkBreadth: number = sides.length ? Math.max(...sides) - Math.min(...sides) : 0;
     const trunkGirth: number = torso.length ? tapeHumanPoints(torso.map(({ x, z }) => [x, z])) : 0;
-    const medial: readonly [number, number] = [
-      Math.min(...leg.flatMap((line) => line.points.map(({ x }) => x))),
-      Math.min(...other.flatMap((line) => line.points.map(({ x }) => -x))),
-    ];
     const part = (line: IHumanSkinContour): string =>
       body.includes(line) ? "trunk" : leg.includes(line) ? "left" : "right";
-    function read(lines: readonly IHumanSkinContour[], reflect: boolean): ISection {
+    function read(lines: readonly IHumanSkinContour[]): ISection {
       const points = lines.flatMap((line) => line.points);
       const xs: number[] = points.map((point) => point.x);
-      const pairs = points.map(({ x, z }) => [x, z] as const);
-      if (reflect) {
-        pairs.push(...points.map(({ x, z }) => [-x, z] as const));
-        xs.push(...points.map((point) => -point.x));
-      }
       const zs: number[] = points.map((point) => point.z);
       const back: number = Math.min(...zs);
       const side: number = Math.max(...xs);
       return {
-        trunkBreadth, trunkGirth, medial,
+        trunkBreadth, trunkGirth,
         y, back, depth: Math.max(...zs) - back,
         backOwner: part(lines.find((line) => line.points.some((point) => point.z === back))!),
-        sideOwner: part(lines.find((line) => line.points.some((point) => point.x === side || (reflect && -point.x === side)))!),
-        girth: tapeHumanPoints(pairs), breadth: Math.max(...xs) - Math.min(...xs), owners: lines.map(part),
+        sideOwner: part(lines.find((line) => line.points.some((point) => point.x === side))!),
+        girth: tapeHumanPoints(points.map(({ x, z }) => [x, z])), breadth: side - Math.min(...xs), owners: lines.map(part),
       };
     }
-    const both: ISection = read(all, false);
-    gaps.push(medial);
+    const both: ISection = read(all);
     const actual: ReturnType<typeof readHumanHipTape> = readHumanHipTape(all, centre);
     assert.ok(Math.abs(actual.girth - both.girth) <= 1e-8, JSON.stringify({ y, tape: actual.girth, both }));
     if (index === 0) {
@@ -114,27 +96,15 @@ export function readHumanSketchHip(
     }
     if (!widest || both.breadth > widest.breadth) widest = both;
     trunkMaximum = Math.max(trunkMaximum, trunkBreadth);
-    // Repeat the two point selections of the joined-skin reader with the
-    // same left-only input as the separate sketch survey.
-    const candidates = [...body, ...leg];
-    const chosen = [at("leftLowerLeg", "leftUpperLeg", y), centre].map((point) => {
-      const tape = findHumanSkinTape(candidates, point, plane);
-      assert.ok(tape);
-      return tape.contour;
-    });
-    const current: ISection = read(chosen, true);
-    if (!picked || current.back < picked.back) picked = current;
     if (!seat || both.back < seat.both.back)
       seat = {
-        both, picked: current, pickedAtSeat: current,
-        posterior: all.flatMap((line) => line.points.map(({ x, z }) =>
-          [x, z, body.includes(line) ? 0 : leg.includes(line) ? 1 : -1] as const)),
-        withoutLeft: read([...body, ...other], false).girth,
-        withoutRight: read(candidates, false).girth,
+        both,
+        withoutLeft: read([...body, ...other]).girth,
+        withoutRight: read([...body, ...leg]).girth,
       };
   }
-  assert.ok(seat && picked && station && widest);
-  return { ...seat, picked, station, widest, trunkMaximum, gaps };
+  assert.ok(seat && station && widest);
+  return { ...seat, station, widest, trunkMaximum };
 }
 
 /** Triangulate the closed sketch, reversing the lateral coordinate for a right thigh. */
