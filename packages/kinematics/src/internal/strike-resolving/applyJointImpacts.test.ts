@@ -1,0 +1,73 @@
+import type { IAutoMovieStagedCurve, IAutoMovieStaging } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { playSteps } from "../leg-solving/playSteps";
+import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { createRowRig } from "../test/trial/createRowRig";
+import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { withTimed } from "../test/trial/withTimed";
+import { applyJointImpacts } from "./applyJointImpacts";
+
+/**
+ * Two hinges. The keys turn the lower one by 10 degrees each second up to 20 degrees at 2 s and let it
+ * come to rest at 25 degrees at 3 s. Nothing leads the upper one.
+ */
+const STAGING: IAutoMovieStaging = {
+  ...TRIAL_SETTING, id: "struck", end: atMoment("end"),
+  bodies: [placeBody("row", createRowRig("row", ["low", "high"]), {}, true)],
+  statements: [
+    momentAt("begin", 0), momentAt("next", 2), momentAt("end", 3),
+    {
+      type: "base", id: "turns", body: "row", during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "keyed" },
+      keys: ([["begin", 0, 10], ["next", 20, 10], ["end", 25, 0]] as const).map(([moment, value, rate]) => ({
+        at: atMoment(moment), values: [{ of: "low", axis: "turn", value, rate }],
+      })),
+    },
+  ],
+};
+
+describe("The rates that an impact gives to joints", (): void => {
+  const HIT: number = 1.5;
+
+  test("fade at the next key where a base leads and run on where nothing does", (): void => {
+    const [low, high] = strike(HIT, new Map([[0, 0], [1, 8]]));
+    // The lower one stands at 15 degrees and is back at its key with the rate of it.
+    for (const [second, value, rate] of [[1, 10, 10], [HIT, 15, 0], [2, 20, 10], [2.5, 23.75, 5], [3, 25, 0]] as const)
+      reads(low, second, value, rate, "low");
+    // The upper one rested at 0 and turns on by 8 degrees each second.
+    for (const [second, value, rate] of [[1, 0, 0], [HIT, 0, 8], [2, 4, 8], [3, 12, 8]] as const)
+      reads(high, second, value, rate, "high");
+  });
+
+  test("change nothing where they are those of the movement", (): void => {
+    const [low, high] = strike(HIT, new Map([[0, 10], [1, 0]]));
+    for (const [second, value, rate] of [[1, 10, 10], [HIT, 15, 10], [2, 20, 10], [2.5, 23.75, 5], [3, 25, 0]] as const) {
+      reads(low, second, value, rate, "low");
+      reads(high, second, 0, 0, "high");
+    }
+  });
+});
+
+/** The curves of both hinges behind an impact that gives them some rates. */
+function strike(second: number, rates: ReadonlyMap<number, number>): readonly (IAutoMovieStagedCurve | null)[] {
+  return withTimed(STAGING, (timed) => {
+    const played = playSteps(timed, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
+    assert.ok(played.type === "played");
+    const step: number = timed.steps.findIndex(({ stretches }) => stretches.some(({ body }) => body === 0));
+    const applied = applyJointImpacts(timed, played.movement, [], step, second, new Map([[0, rates]]));
+    assert.ok(applied.success);
+    return applied.value.pieces.find(({ body }) => body === 0)!.coordinates;
+  });
+}
+
+/** A hinge stands at a value and turns at a rate. One without a curve stands at 0. */
+function reads(curve: IAutoMovieStagedCurve | null | undefined, second: number, value: number, rate: number, name: string): void {
+  near(curve ? evaluateStagedCurve(curve, second)[0]! : 0, value, 1e-9, `${name} at ${second} s`);
+  near(curve ? evaluateStagedCurve(curve, second, 1)[0]! : 0, rate, 1e-9, `the rate of ${name} at ${second} s`);
+}

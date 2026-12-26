@@ -5,13 +5,19 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKinematicsStretchOrder";
+import type { ITouch } from "../contact-resting/ITouch";
 import { fadeCurve } from "../curve-writing/fadeCurve";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { readJointValues } from "../frame-moving/readJointValues";
+import type { IStated } from "../joint-keeping/IStated";
+import { statedBy } from "../joint-keeping/statedBy";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
 import { findPieces } from "../piece-joining/findPieces";
+import { basesAt } from "../root-carrying/basesAt";
+import { countsOnSide } from "../schedule-setting/countsOnSide";
+import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 
 /**
@@ -19,7 +25,9 @@ import type { IPosedTarget } from "../target-solving/IPosedTarget";
  *
  * An impulse changes the rate at a single instant. Add its difference from the right-hand
  * curve, preserving the acceleration of the underlying movement. At a later target for the
- * same coordinate, join both its value and rate by cubic Hermite interpolation. Fold the
+ * same coordinate, join both its value and rate by cubic Hermite interpolation. A base that leads
+ * the coordinate behind the impact is joined in the same way: at the second at which the touch lets
+ * go of the body, or without such a one at the next boundary of the curve. Fold the
  * correction before checking limits and contacts, like the other corrections of the step.
  */
 export function applyJointImpacts(
@@ -30,8 +38,13 @@ export function applyJointImpacts(
   second: number,
   changed: ReadonlyMap<number, ReadonlyMap<number, number>>,
 ): IAutoMovieStagingResult<IMovement> {
-  const { steps, schedule: { seconds } }: ITimed = timed;
+  const { staging, steps, schedule: { seconds } }: ITimed = timed;
   const corrections: IAutoMovieResolvedPieces[] = [];
+  // What a base leads behind the impact goes back to it. A coordinate that nothing leads runs on.
+  const led: IStated = statedBy(
+    staging,
+    basesAt(staging, seconds, second).filter((number: number): boolean => countsOnSide(timed, number, second, "right")),
+  );
   for (const [body, outgoing] of changed) {
     // A strike can be read in several steps. Only the one owning its right side writes it.
     const stretch: AutoMovieKinematicsStretchOrder.IStretch | undefined = steps[step]!.stretches.find(
@@ -43,14 +56,15 @@ export function applyJointImpacts(
     if (piece === null) continue;
     const rates: Float64Array = new Float64Array(piece.still.length);
     readJointValues(piece, second, "right", rates);
-    const life: number = seconds[timed.staging.bodies[body]!.to]!;
+    const life: number = seconds[staging.bodies[body]!.to]!;
     const until: number = seconds[stretch.to]!;
     const byEnd: Map<number, (IAutoMovieStagedCurve | null)[]> = new Map();
     for (const [coordinate, rate] of outgoing) {
       const delta: number = rate - rates[coordinate]!;
       if (delta === 0) continue;
-      let end: number = until;
-      let joins: boolean = until < life;
+      const isLed: boolean = led(body, coordinate);
+      let end: number = isLed ? Math.min(until, keptUntil(body) ?? nextCut(piece.coordinates[coordinate] ?? null)) : until;
+      let joins: boolean = isLed || until < life;
       for (const target of targets)
         if (second < target.second && target.second <= end &&
           target.laid.some((one: IPosedTarget["laid"][number]): boolean => one.body === body && one.coordinates.includes(coordinate))) {
@@ -75,4 +89,18 @@ export function applyJointImpacts(
   return corrections.length === 0
     ? { success: true, value: movement }
     : playMovement(timed, { ...movement, corrections: [...movement.corrections, ...corrections] });
+
+  /** The last second up to which a touch of now keeps a body outside of another one, or `null`. */
+  function keptUntil(body: number): number | null {
+    const ends: readonly number[] = (timed.touches ?? []).flatMap((touch: ITouch): readonly number[] =>
+      touch.outside === undefined || touch.second !== second || (touch.a.body !== body && touch.b.body !== body)
+        ? []
+        : [statementInterval(staging, seconds, touch.outside).end]);
+    return ends.length === 0 ? null : Math.max(...ends);
+  }
+
+  /** The next second at which a curve changes, or no end. */
+  function nextCut(curve: IAutoMovieStagedCurve | null): number {
+    return curve?.times.find((time: number): boolean => time > second + staging.staging.tolerance.time) ?? Infinity;
+  }
 }
