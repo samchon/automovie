@@ -21,7 +21,6 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BREATH_FACES } from "./BREATH_FACES";
-import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -145,7 +144,7 @@ function astride(name: string, from: number): IStagedCase {
     ],
     does: () => [
       ...sitsOn(seat, (side) => ({ a: onPart("bike", `${side}Footrest`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), barGrip.join("left", { on: onPart("bike", "leftGrip"), radius: diameter / 2 })),
-      propAct.shapes("left closes", STAGE_START, "left", FINGERS.gripped, 0.3, null), ...shows("a", from, BEFORE),
+      propAct.shapes("left closes", STAGE_START, "left", barGrip.closed(diameter / 2), 0.3, null), ...shows("a", from, BEFORE),
     ],
   });
 }
@@ -177,7 +176,7 @@ function bentPole(): IStagedCase {
   return companyCase("custody-bend-pole", {
     seconds: 0.3 + 0.9 + 0.8 + 0.8, things: () => [inHand.loose(AutoMovieArchetypeVaultingPole.create({ ...POLE, location: here(), id: "pole" }, 1))],
     does: () => [
-      inHand.holds("pole", barGrip.join("right", { on: grip, radius: POLE.diameter / 2 })), propAct.shapes("closes", STAGE_START, "right", FINGERS.gripped, 0.2, null),
+      inHand.holds("pole", barGrip.join("right", { on: grip, radius: POLE.diameter / 2 })), propAct.shapes("closes", STAGE_START, "right", barGrip.closed(POLE.diameter / 2), 0.2, null),
       propAct.brings("plants", at(STAGE_START.id, 0.3), [propAct.comes(palm, worldAt(hand), 0.9, propAct.ANYHOW), propAct.comes(tip, planted, 0.9, propAct.ANYHOW)], 0),
       AutoMovieMotionContact.hold({ a: planted, b: tip, hold: propAct.ANYHOW, id: "tip stays", location: here(), from: at("plants/brought"), lead: 0, lasts: null, stance: UNSTATED }),
       propAct.keeps("bends", at("plants/end"), propAct.comes(palm, worldAt({ ...hand, z: hand.z + ahead(0.999) - ahead(bent) }), 0.8, propAct.ANYHOW)),

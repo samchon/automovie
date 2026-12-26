@@ -178,7 +178,7 @@ function fires(soldier: ISoldier, id: string, from: IAutoMovieInstantReference, 
 /** The hand of the firing side has the wrist of the stock from the begin on, and the other one closes for the fore-end. */
 function hasRifle({ person, rifle: thing, side }: ISoldier): readonly IAutoMovieStagingGroup[] {
   const closes = (hand: AutoMovieBodySide, free: readonly string[]): IAutoMovieStagingGroup => {
-    const [first, ...others] = digitBends(person, hand, "gripped").filter(({ coordinate: { of } }) => !free.some((digit) => of.includes(digit)));
+    const [first, ...others] = digitBends(person, hand, "grippedWide").filter(({ coordinate: { of } }) => !free.some((digit) => of.includes(digit)));
     return AutoMovieMotionPosture.show({ id: `${person} ${hand} holds`, location: here(), from: STAGE_START, bends: [first!, ...others], arrives: 0.3, lasts: null });
   };
   return [

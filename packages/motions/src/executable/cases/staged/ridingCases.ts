@@ -34,6 +34,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
+import type { fingerBends } from "./fingerBends";
 import { goesWay } from "./goesWay";
 import { gripOf } from "./gripOf";
 import { handAt } from "./handAt";
@@ -195,7 +196,7 @@ function trotted(): IStagedCase {
           id: "trots", location: here(), from: STAGE_START, ends: [leg("leftFore", 0), leg("rightHind", 0), leg("rightFore", 0.5), leg("leftHind", 0.5)], period: { least: period, most: period }, count: passes,
           shift: { in: gone.axes({ type: "world" }), by: { position: { x: 0, y: 0, z: stride }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }, beside: [], carrier: null, balanced: [],
         }),
-        ...closes(),
+        ...closes(FINGERS.gripped),
         AutoMovieMotionPassage.ride({
           id: "rides", location: here(), from: STAGE_START, arrives: 0.4, lasts: null, balanced: [], pose: UNSTATED, carrier: null,
           seats: [stirrup("left"), stirrup("right"), rein("left"), rein("right")],
@@ -303,9 +304,9 @@ function sits(seat: IAutoMovieFrameReference, lasts: IAutoMovieInstantReference 
   return AutoMovieMotionContact.bear({ id: "a sits", location: here(), from: STAGE_START, lasts, balanced: [], pose: UNSTATED, ends: [{ a: seat, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }] });
 }
 
-/** Both hands close and stay so. */
-function closes(): readonly IAutoMovieStagingStatement[] {
-  return SIDES.map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, FINGERS.gripped, 0.8, null));
+/** Both hands close and stay so, on a grip of 2 to 3 cm where no other shape is stated. */
+function closes(fingers: fingerBends.IFingers = FINGERS.grippedThick): readonly IAutoMovieStagingStatement[] {
+  return SIDES.map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, fingers, 0.8, null));
 }
 
 /** A palm on its grip, face to face. */

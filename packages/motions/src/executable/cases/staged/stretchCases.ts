@@ -82,7 +82,7 @@ function calf(): IStagedCase {
 function quadriceps(): IStagedCase {
   const over: setCase.IPose = { hips: limbs.legs({ x: 0.086 }), arms: HANGING };
   const pose: setCase.IPose = {
-    hips: limbs.legs({ x: 0.086, z: 0.022 }), chest: limbs.legs({ x: 0.086, z: -0.011 }), arms: HANGING, hands: { left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.gripped } }, feet: [floorWay.raised("rightLowerLeg", limbs.legs({ x: -0.011, y: 0.556, z: -0.059 })), floorWay.raised("rightFoot", limbs.legs({ y: 0.952, z: -0.29 }))],
+    hips: limbs.legs({ x: 0.086, z: 0.022 }), chest: limbs.legs({ x: 0.086, z: -0.011 }), arms: HANGING, hands: { left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.rounded } }, feet: [floorWay.raised("rightLowerLeg", limbs.legs({ x: -0.011, y: 0.556, z: -0.059 })), floorWay.raised("rightFoot", limbs.legs({ y: 0.952, z: -0.29 }))],
   };
   return setCase("stretch-quadriceps", {
     positions: [

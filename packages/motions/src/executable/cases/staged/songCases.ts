@@ -146,7 +146,7 @@ function sung(): IStagedCase {
     seconds: 0.3 + 0.8 + 2.5 + 0.6 + 2.5 + 1,
     things: () => [inHand.loose(AutoMovieArchetypeMicrophone.create({ location: here(), id: "mic", kind: "handheld", ...AutoMovieArchetypeMicrophone.REFERENCE.handheld }, 1))],
     does: () => [
-      inHand.round("right", "mic", "grip", 0.017), handShown({ shape: "gripped", from: STAGE_START, lasts: null }), ...phrases(1.1, 0.6, 1),
+      inHand.round("right", "mic", "grip", 0.017), handShown({ shape: "grippedWide", from: STAGE_START, lasts: null }), ...phrases(1.1, 0.6, 1),
       propAct.brings("softly", BEGIN, [off(0.04, 0.8)], 2.5), propAct.brings("loudly", at("softly/end"), [off(0.1, 0.6)], 2.5), propAct.home(at("loudly/end"), "right", 0.9),
     ],
   });

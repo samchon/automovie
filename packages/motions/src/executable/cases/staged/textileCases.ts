@@ -9,7 +9,6 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { worldAt } from "../../../internal/test/staging/worldAt";
-import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
@@ -105,7 +104,7 @@ function wavesFlag(): IStagedCase {
     seconds: 0.3 + 0.9 + 3 * 1.6 + 0.7 + 0.4,
     boxes: [softThing.sewn(stick.loose(stick({ id: "flag", radius, length, mass: 0.35 })), { x: radius, y: length / 2 - hoist, z: 0 }, { id: "panel", width: hoist, length: 0.5, matter: "bunting" })],
     does: () => [
-      inHand.holds("flag", barGrip.join("right", { on: upright(staff), radius, hold: "firm" })), propAct.shapes("right grips", STAGE_START, "right", FINGERS.gripped, 0.3, null),
+      inHand.holds("flag", barGrip.join("right", { on: upright(staff), radius, hold: "firm" })), propAct.shapes("right grips", STAGE_START, "right", barGrip.closed(radius), 0.3, null),
       propAct.leads("raises", BEGIN, staff, [[left, 0.9]], propAct.within(8)), propAct.rounds({ id: "waves", from: at("raises/arrival0"), end: staff, places: [[right, 0.5], [left, 1]], count: 3, seconds: 1.6, hold: propAct.within(8) }),
       propAct.leads("stands", at("waves/end"), staff, [[leaning(0), 0.7]], propAct.within(5)),
       seen.leans(bottom, top, AXES.up, "raises/arrival0", { least: 20, most: 40 }), seen.leans(bottom, top, AXES.up, "stands/end", { most: 6 }),

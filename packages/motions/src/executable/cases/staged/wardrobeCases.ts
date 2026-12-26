@@ -108,7 +108,7 @@ function shoe(way: "on" | "off"): IStagedCase {
   const before = facing(shifted(heel, { y: 0.04, z: 0.24 }));
   const declared = AutoMovieArchetypeStageFootwear.create({ location: here(), id: "shoe", kind: "shoe", length: 0.29, width: 0.11, height: 0.07, mass: 0.35 });
   const acts = (): ReturnType<IStagedCase["stage"]>["statements"] => way === "on" ? [
-    inHand.holds("shoe", grip, at("puts/leaves")), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.2, at("puts/leaves")),
+    inHand.holds("shoe", grip, at("puts/leaves")), propAct.shapes("grips", STAGE_START, "right", FINGERS.grippedThick, 0.2, at("puts/leaves")),
     propAct.puts({ id: "puts", from: at("set/raised"), thing: "shoe", on: heel, base: "wear", hold: propAct.within(8), arrives: 0.7, clear: 0, releases: 0.4, returns: { arrives: 0.6 }, through: [propAct.comes(onPart("shoe", "wear"), before, 0.7, propAct.within(30))] }),
     seen.apart(onPart("shoe", "wear"), "leftHeel", ["puts/contact", "puts/end"], { most: 0.03 }),
   ] : [
@@ -249,7 +249,7 @@ function packOn(): IStagedCase {
   return companyCase("wardrobe-backpack-on", {
     seconds: 7.8, things: () => [inHand.loose(pack())],
     does: () => [
-      inHand.holds("pack", barGrip.join("left", HANDLE), at("puts/leaves")), propAct.shapes("grips", STAGE_START, "left", FINGERS.gripped, 0.2, at("puts/leaves")),
+      inHand.holds("pack", barGrip.join("left", HANDLE), at("puts/leaves")), propAct.shapes("grips", STAGE_START, "left", barGrip.closed(HANDLE.radius), 0.2, at("puts/leaves")),
       propAct.puts({
         id: "puts", from: BEGIN, thing: "pack", on: ON_BACK, base: "wear", arrives: 0.6, clear: 0.1, releases: 1.4, returns: null,
         through: [propAct.comes(onPart("pack", "wear"), facing(panelAt(-0.17, -0.61)), 1, propAct.within(25))],
