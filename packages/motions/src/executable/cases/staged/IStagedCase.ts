@@ -25,12 +25,6 @@ export interface IStagedCase {
   readonly name: string;
 
   /**
-   * True when every person in the case is explicitly fixed so `stage(person)` does not depend on
-   * its `person` argument and can be built and played once.
-   */
-  readonly invariant?: boolean;
-
-  /**
    * The bodies and what they do. It is called when the case is played, because a rig costs a compilation.
    *
    * @param person Who each person is that the case does not name.
@@ -42,12 +36,5 @@ export namespace IStagedCase {
   export type PersonName = Parameters<typeof placePerson>[0]["person"];
 
   /** What is compiled. */
-  export interface IStage extends Omit<Parameters<typeof compileActs>[0], "gravity"> {
-    /**
-     * Statements that no motion of these bodies can reach, by their ids from the act on, such
-     * as `points/way/aims0/way/points`. The report has to name each as missed, and the motion
-     * is drawn all the same. Absent, everything is reached.
-     */
-    readonly misses?: readonly [string, ...string[]];
-  }
+  export type IStage = Omit<Parameters<typeof compileActs>[0], "gravity">;
 }

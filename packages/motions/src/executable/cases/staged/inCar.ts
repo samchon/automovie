@@ -27,7 +27,7 @@ import { withJoints } from "./withJoints";
  * The car stands at the origin and faces +Z, with the wheel on its left. Whoever sits has both
  * feet on the floor ahead of the knees and both hands over the lap.
  */
-export function inCar(name: string, { seconds, start = "key", side = "driver", car = [], bears = ["left"], things = () => [], misses, does }: inCar.IRide): IStagedCase {
+export function inCar(name: string, { seconds, start = "key", side = "driver", car = [], bears = ["left"], things = () => [], does }: inCar.IRide): IStagedCase {
   return {
     name,
     stage: (person) => {
@@ -37,7 +37,7 @@ export function inCar(name: string, { seconds, start = "key", side = "driver", c
         inCar.sedan(start, car), { ...sitter, body: { ...body, start: { ...sits!, in: onPart("car", `${side}Seat`) } } }, ...things(person),
       ];
       return {
-        seconds, bodies: [GROUND, ...placed.map((one) => one.body)], declarations: placed.map(({ declaration }) => declaration), ...(misses === undefined ? {} : { misses }),
+        seconds, bodies: [GROUND, ...placed.map((one) => one.body)], declarations: placed.map(({ declaration }) => declaration),
         statements: [
           ...(bears === null ? [] : [
             borne("a sits", null, ["a"], [seat(side), ...bears.flatMap(sole)]),
@@ -52,7 +52,7 @@ export function inCar(name: string, { seconds, start = "key", side = "driver", c
 }
 export namespace inCar {
   /** What happens in the car. */
-  export interface IRide extends Pick<IStagedCase.IStage, "seconds" | "misses"> {
+  export interface IRide extends Pick<IStagedCase.IStage, "seconds"> {
     /** What starts the engine. A key when absent. */
     readonly start?: "key" | "button";
     /** The seat. That of the driver when absent. */

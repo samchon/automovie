@@ -94,7 +94,7 @@ export function reachCases(): readonly IStagedCase[] {
       stage: (person) => {
         const placed: IPlacedModel = placePerson({ id: "a", person, at: ORIGIN });
         return {
-          seconds: 1.3, bodies: [GROUND, placed.body], declarations: [placed.declaration], misses: ["points/way/points"],
+          seconds: 1.3, bodies: [GROUND, placed.body], declarations: [placed.declaration],
           statements: [AutoMovieMotionReach.look({
             id: "points", location: here(), from: STAGE_START, frame: onPart("a", "rightIndexTip"), axis: AXES.up,
             toward: fromChest({ x: 0, y: 0.1, z: -0.5 }), within: 2, arrives: 0.6, lasts: 0.4,
@@ -129,7 +129,7 @@ export function reachCases(): readonly IStagedCase[] {
         const placed: IPlacedModel = placePerson({ id: "a", person, at: ORIGIN });
         const load: IPlacedModel = crate({ x: -0.2, y: 0, z: 3 });
         return {
-          seconds: 1.4, bodies: [GROUND, placed.body, load.body], declarations: [placed.declaration, load.declaration], misses: ["reaches/way/arrives"],
+          seconds: 1.4, bodies: [GROUND, placed.body, load.body], declarations: [placed.declaration, load.declaration],
           statements: [AutoMovieMotionReach.bring({
             id: "reaches", location: here(), from: BEGIN, arrives: 0.8, end: onPart("a", "rightPalm"), target: onPart("load", "rightGrip"),
             stance: { ...UNSTATED, bearings: feetStay("a"), balanced: ["a"] },

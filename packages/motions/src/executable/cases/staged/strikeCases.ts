@@ -114,7 +114,7 @@ function liftedAt(side: AutoMovieBodySide, when: string): IAutoMovieStagingState
 /** The partner is five metres away, so the fist stops where the arm ends and the report says so. */
 function beyondReach(): IStagedCase {
   return companyCase("strike-punch-beyond-reach", {
-    seconds: 2.6, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: 5 }, facing: 180 }], misses: ["blow/hits/way/back", "blow/hits/way/arrives"],
+    seconds: 2.6, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: 5 }, facing: 180 }],
     does: () => [
       fightWay({ lead: "left", drives: 0.14, faces: [-5, -14] }), ...fightAct.guards({ arrives: at("goes/guard"), lasts: { left: at("blow/begin") } }),
       ...fightAct.blows({ from: at("goes/guard"), end: fightAct.knuckles("left"), on: onPart("b", "sternum"), back: v(0.08, -0.06, -0.45), along: STRAIGHT, speed: null, preparation: at("goes/winds"), delivery: at("goes/drives"), returns: [fightAct.raised("left")], comes: null }),

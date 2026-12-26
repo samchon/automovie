@@ -31,7 +31,6 @@ export function tradeCases(): readonly IStagedCase[] {
   return [companyCase("strike-trade", {
     seconds: 0.8 + 3.2, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 1 }, facing: 180 }],
     // The parried cross and the counter are stopped before their targets.
-    misses: ["trade/blow1/hits/way/arrives", "trade/blow2/hits/way/arrives"],
     does: () => [
       ...fightAct.guards({ arrives: 0.4, lasts: { left: at("trade/set0"), right: at("trade/set1") } }), ...fightAct.guards({ person: "b", arrives: 0.4, lasts: { left: at("trade/answer1x0/read"), right: at("trade/set2") } }),
       AutoMovieMotionStriking.exchange({

@@ -35,7 +35,7 @@ export namespace wayCase {
   }
 
   /** What there is beside the way. */
-  export interface IShown extends Pick<companyCase.ICompany, "things" | "boxes" | "misses"> {
+  export interface IShown extends Pick<companyCase.ICompany, "things" | "boxes"> {
     readonly goes: IGoes;
 
     /** Seconds of standing after it. */
