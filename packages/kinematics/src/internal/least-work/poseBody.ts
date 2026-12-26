@@ -30,6 +30,8 @@ import { standingFrame } from "./standingFrame";
  * link is placed first.
  *
  * @param seen Bodies that were read at this second already, by number. New ones are added.
+ * @param asked The coordinates that are read of each body, from {@link coordinatesOnWay}. Another coordinate has no
+ * value that counts. Absent, or for a body that it does not name, all of them are read. One `seen` belongs to one `asked`.
  */
 export function poseBody(
   staging: IAutoMovieResolvedStaging,
@@ -38,6 +40,7 @@ export function poseBody(
   second: number,
   side: AutoMovieCompilerSide,
   seen: Map<number, IBody>,
+  asked?: ReadonlyMap<number, ReadonlySet<number>>,
 ): IBody | string {
   const known: IBody | undefined = seen.get(body);
   if (known !== undefined) return known;
@@ -52,9 +55,9 @@ export function poseBody(
     own?.still ?? start?.values ?? rig.coordinates.map(({ rest }): number => rest),
   );
   const rates: Float64Array = new Float64Array(values.length);
-  own?.coordinates.forEach(
-    (curve: IAutoMovieStagedCurve | null, number: number): void => {
-      if (curve === null) return;
+  for (const number of asked?.get(body) ?? values.keys()) {
+    const curve: IAutoMovieStagedCurve | null | undefined = own?.coordinates[number];
+    if (curve)
       AutoMovieGeometryCubicPieceOperations.readStagedCurve(
         curve,
         second,
@@ -63,8 +66,7 @@ export function poseBody(
         rates,
         number,
       );
-    },
-  );
+  }
 
   const root: Pick<IBody, "root" | "velocity"> | string = placeRoot(
     staging,
@@ -74,6 +76,7 @@ export function poseBody(
     second,
     side,
     seen,
+    asked,
   );
   if (typeof root === "string")
     return `${root} ${id} has no place at ${second} s.`;
@@ -101,6 +104,7 @@ function placeRoot(
   second: number,
   side: AutoMovieCompilerSide,
   seen: Map<number, IBody>,
+  asked: ReadonlyMap<number, ReadonlySet<number>> | undefined,
 ): Pick<IBody, "root" | "velocity"> | string {
   const nothing: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   if (own === undefined || own.place === null || own.attitude === null) {
@@ -142,6 +146,7 @@ function placeRoot(
     second,
     side,
     seen,
+    asked,
   );
   if (typeof holder === "string") return holder;
   const swept = AutoMovieKinematicsTreeSweep.sweep({

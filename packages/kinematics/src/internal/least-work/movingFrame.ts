@@ -17,9 +17,11 @@ import { trackKnots } from "../frame-reading/trackKnots";
 import { holdingRelations } from "../statement-measuring/holdingRelations";
 import type { IMovingPlace } from "./IMovingPlace";
 import type { IPlaceState } from "./IPlaceState";
+import { coordinatesOnWay } from "./coordinatesOnWay";
 import { curveKnots } from "./curveKnots";
 import { firstLaid } from "./firstLaid";
 import { frameLeaves } from "./frameLeaves";
+import { frameUnknowns } from "./frameUnknowns";
 import { joinedRelations } from "./joinedRelations";
 import { poseBody } from "./poseBody";
 import { readsMass } from "./readsMass";
@@ -54,14 +56,26 @@ export function movingFrame(
       ({ body }): number => body,
     ),
   );
+  // Only what lies between a root and the link of the frame moves it. A mass counts every joint of its bodies.
+  const asked: ReadonlyMap<number, ReadonlySet<number>> = coordinatesOnWay(
+    staging,
+    pieces,
+    frameUnknowns(staging, frame).filter(({ body }) => bodies.has(body)),
+    readsMass(frame) ? bodies : undefined,
+  );
   return {
     knots: [
       ...pieces
-        .filter(({ body }: IAutoMovieResolvedPieces): boolean => bodies.has(body))
+        .filter(({ body }: IAutoMovieResolvedPieces): boolean => bodies.has(body) || asked.has(body))
         .flatMap((
-          { place, attitude, coordinates, parted = [] }: IAutoMovieResolvedPieces,
-        ): number[] =>
-          [place, attitude, ...coordinates, ...parted.flatMap((one) => [one.place, one.attitude])].flatMap((curve): number[] => (curve === null ? [] : curveKnots(curve)))),
+          { body, place, attitude, coordinates, parted = [] }: IAutoMovieResolvedPieces,
+        ): number[] => {
+          const own: ReadonlySet<number> | undefined = asked.get(body);
+          return [
+            place, attitude, ...coordinates.filter((_, coordinate) => own?.has(coordinate) ?? true),
+            ...parted.flatMap((one) => [one.place, one.attitude]),
+          ].flatMap((curve): number[] => (curve === null ? [] : curveKnots(curve)));
+        }),
       ...trackKnots(tracks, [frame]),
       ...late.flatMap(({ frame: { rule }, frame: one, way }) => {
         const wait: number = rule.type === "delayed" ? rule.seconds : 0;
@@ -86,7 +100,7 @@ export function movingFrame(
       const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
       for (const { body } of frameLeaves(staging, relations, frame)) {
         if (body < 0 || links[body] !== null) continue;
-        const pose: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, body, second, side, seen);
+        const pose: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, body, second, side, seen, asked);
         if (typeof pose === "string") return pose;
         const swept = AutoMovieKinematicsTreeSweep.sweep({ rig: staging.bodies[body]!.rig, pose, want: { velocities: true, mass } });
         if (!swept.success) return swept.errors[0]!.reason;
