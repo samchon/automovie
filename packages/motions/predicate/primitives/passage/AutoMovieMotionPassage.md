@@ -34,9 +34,9 @@ The only repetition is one naming instant per authored pass. Shares, values and 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` and `AutoMovieMotionPassage.bodies.test.ts:28` observe touches, bends, joint bases, push-ups of two people, `symmetries` of a part, `named` frames of a position, and a missed position finding (`AutoMovieMotionPassage.ts:310`). Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionPassage.test.ts` observes touches in a pass and over the border of two, bends, joint bases, an end at its target, `symmetries` of a part, `named` frames of a position and a missed position finding. No case observes the `balanced` weight of a pass.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.jump
 

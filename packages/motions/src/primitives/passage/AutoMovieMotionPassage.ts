@@ -41,6 +41,7 @@ import { stated } from "../../internal/statement/stated";
 import { stood } from "../../internal/statement/stood";
 import { touchesOf } from "../../internal/statement/touchesOf";
 import { valued } from "../../internal/statement/valued";
+import { wished } from "../../internal/statement/wished";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionBend } from "../act/IAutoMovieMotionBend";
 import type { IAutoMovieMotionCarrier } from "../act/IAutoMovieMotionCarrier";
@@ -300,12 +301,18 @@ export namespace AutoMovieMotionPassage {
        */
       readonly positions: readonly IRepeat.IPosition[];
 
-      /** What touches in every pass alone, such as a foot that steps out. What stays is stated beside the act. */
+      /** What touches in every pass alone, such as a foot that steps out, or that stays from one pass into the next. What stays all the time is stated beside the act. */
       readonly contacts: readonly AutoMovieMotionReach.IRepeat.ITouch[];
+
+      /** When in every pass whose weight stays over what bears it. Absent, a statement beside the act says it or the weight may fall. */
+      readonly balanced?: readonly IRepeat.IBalance[];
 
       /** Joints over the pass, as bases: how the body goes between its positions, or how a machine moves. */
       readonly joints: readonly ISteps.ILimb[];
     }
+
+    /** Between which shares of every pass a common weight stays over what bears the bodies. */
+    export interface IBalance extends Pick<ICourse.IBalance, "bodies">, Pick<AutoMovieMotionReach.IRepeat.ITouch, "from" | "to" | "of"> {}
 
     /** How a body stands at a share of the pass. */
     export interface IPosition extends Pick<
@@ -339,6 +346,9 @@ export namespace AutoMovieMotionPassage {
        * @exclusiveMinimum 0
        */
       readonly of?: number | IAutoMovieNumberSum;
+
+      /** Ends that are at a target there, such as a hand at the shoulder. Absent, none. */
+      readonly ends?: readonly AutoMovieMotionReach.ITarget[];
 
       /** Joints whose values are meant there. Each gives way to those before it. */
       readonly bends: readonly IAutoMovieMotionBend[];
@@ -485,10 +495,10 @@ export namespace AutoMovieMotionPassage {
   export namespace ICourse {
     /** Between which beats something counts. */
     export interface ISpan {
-      /** Name of the beat with which it begins, or `begin`. */
+      /** Name of the beat with which it begins, or `begin`. A moment beside the act has its path from there, such as `../reps/end`. */
       readonly from: string;
 
-      /** Name of the later beat with which it ends. `null`, it lasts to the end of the staging. */
+      /** Name of the later beat with which it ends, or such a path. `null`, it lasts to the end of the staging. */
       readonly to: string | null;
     }
 
@@ -712,15 +722,16 @@ export namespace AutoMovieMotionPassage {
 
   /** One part of a pass that repeats. */
   function taken(
-    { id, positions, contacts, joints }: Omit<IRepeat.IPart, "phase" | "symmetries">,
+    { id, positions, contacts, balanced = [], joints }: Omit<IRepeat.IPart, "phase" | "symmetries">,
   ): readonly StatementDraft[] {
     const left = (index: number): string => `${id}Left${index}`;
+    const shareIn = (value: number | IAutoMovieNumberSum, of?: number | IAutoMovieNumberSum): IAutoMovieInstantReference => shareOf("pass", value, passedBy(id), of);
     return [
       ...positions.flatMap((
-        { name, share: arrives, until, of, root, named, bends }: IRepeat.IPosition,
+        { name, share: arrives, until, of, root, named, ends = [], bends }: IRepeat.IPosition,
         index: number,
       ): readonly StatementDraft[] => {
-        const share = (value: number | IAutoMovieNumberSum): IAutoMovieInstantReference => shareOf("pass", value, passedBy(id), of);
+        const share = (value: number | IAutoMovieNumberSum): IAutoMovieInstantReference => shareIn(value, of);
         const when = until === undefined ? share(arrives) : during(share(arrives), share(until));
         const before: IRepeat.IPosition | undefined = positions[index - 1];
         // The first pass has none before it, and then this moment is the begin of the act.
@@ -734,6 +745,10 @@ export namespace AutoMovieMotionPassage {
             placing: IAutoMovieMotionPlacing,
             order: number,
           ): StatementDraft => settled(`named${order}${name}`, when, placing, from(before?.named.some(({ frame }) => isSame(frame, placing.frame))))),
+          ...ends.map((
+            target: AutoMovieMotionReach.ITarget,
+            order: number,
+          ): StatementDraft => wished(`end${order}${name}`, when, target, from(before?.ends?.some(({ end }) => isSame(end, target.end))))),
           ...bends.map((
             bend: IAutoMovieMotionBend,
             order: number,
@@ -744,6 +759,10 @@ export namespace AutoMovieMotionPassage {
         ];
       }),
       ...touchesOf(`${id}Touch`, contacts),
+      ...balanced.map((
+        { bodies, from, to, of }: IRepeat.IBalance,
+        index: number,
+      ): StatementDraft => measured(`${id}Balance${index}`, during(shareIn(from, of), shareIn(to, of)), { type: "support", bodies }, { least: 0 })),
       ...joints.map((limb: ISteps.ILimb, index: number): StatementDraft => swung(`${id}${index}`, limb)),
     ];
   }

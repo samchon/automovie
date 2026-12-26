@@ -197,6 +197,30 @@ describe("A body that goes from place to place", (): void => {
     assert.ok(played.frame("arm", "tip", 1).position.y > place.y + 0.005, "it is lifted between the passes");
   });
 
+  test("an end goes to its target and from there into a touch that lasts over the border of two passes, at seconds of the pass", (): void => {
+    const place: IAutoMovieVector3 = { x: 0, y: 0.6, z: 0.65 };
+    const table: IAutoMovieStagingBody = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { ...place, y: 0.3 } });
+    const above: IAutoMovieFrameOffset = { type: "offset", from: onPart("table", "top"), by: { position: { x: 0, y: 0.1, z: 0 }, rotation: STILL } };
+    const played = playActs({
+      seconds: 4.2, bodies: [table, placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } })],
+      statements: [AutoMovieMotionPassage.repeat({
+        id: "dips", from: STAGE_START, period: { least: 2, most: 2 }, count: 2,
+        parts: [{
+          id: "tip", phase: 0, joints: [],
+          positions: [{ name: "up", share: 1, of: 2, root: null, named: [], ends: [{ end: onPart("arm", "tip"), target: above }], bends: [] }],
+          contacts: [{
+            a: onPart("table", "top"), b: onPart("arm", "tip"), from: 1.5, to: 2.3, of: 2, comes: 1, sets: null, begin: { over: 0, clear: 0 }, end: { over: 0, clear: 0 },
+            hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          }],
+        }],
+      })],
+    });
+    assertNear(played.second("dips/end"), 4, "end");
+    const height = (second: number): number => played.frame("arm", "tip", second).position.y - place.y;
+    for (const second of [1, 3]) assertNear(height(second), 0.1, `up at ${second}`, 0.002);
+    for (const second of [1.5, 2, 2.29, 3.5, 3.99]) assertNear(distanceOf(played.frame("arm", "tip", second).position, place), 0, `down at ${second}`);
+  });
+
   test("an end that hangs sets out with the act, and later where it let go", (): void => {
     const place: IAutoMovieVector3 = { x: 0, y: 0.6, z: 0.65 };
     const table: IAutoMovieStagingBody = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { ...place, y: 0.3 } });
