@@ -9,6 +9,7 @@ import { ORIGIN } from "../statement/ORIGIN";
 import { at } from "../statement/at";
 import { bodyOf } from "../statement/bodyOf";
 import { facing } from "../statement/facing";
+import { gone } from "../statement/gone";
 import { held } from "../statement/held";
 import { leaning } from "../statement/leaning";
 import { onPart } from "../statement/onPart";
@@ -251,13 +252,14 @@ export namespace walkHelpers {
       const staysOver = massOver({ [`${otherOf(side)}Sole`]: 1 }, carries);
       const stepTrunk: AutoMovieMotionWalk.ITrunk | null = ownTrunk !== undefined ? ownTrunk : trunk;
       const { pelvis, chest: shoulders } = (last && settles === undefined) || stepTrunk === null ? { pelvis: 0, chest: 0 } : stepTrunk;
+      // A turn of nothing is added to 0, since a declaration has no -0 as JSON.
       const sign: number = outOf(side);
       const endArms: readonly IAutoMovieMotionBend[] = last ? hanging : [];
       return [
         // From standing the weight goes over the foot that stays before the other one leaves.
         beat(`off${index}`, (index === 1 ? loads : shared * own) + waits, index === 1 ? { root: facingAt(left, half, 0.5), named: [staysOver], sets: begun } : waits > 0 ? { root: facingAt(left, lowers, 1), named: [staysOver, ...straight(left)], ...(hanging.length === 0 ? {} : { bends: hanging }) } : {}),
         beat(`mid${index}`, swings, { root: root(between(left, comes, 0.5), higher, 1), named: [raised(side, leaves, to, up), ...chest(between(left, comes, 0.5))] }),
-        beat(`land${index}`, swings, { root: last && settles === undefined && led !== "ToePads" ? root(comes, 0, 0) : root(comes, lowers, 1, -sign * pelvis), named: [...chest(comes, sign * shoulders, anyChest), ...hands(side, last)], ...(endArms.length === 0 ? {} : { bends: endArms }) }),
+        beat(`land${index}`, swings, { root: last && settles === undefined && led !== "ToePads" ? root(comes, 0, 0) : root(comes, lowers, 1, 0 - sign * pelvis), named: [...chest(comes, 0 + sign * shoulders, anyChest), ...hands(side, last)], ...(endArms.length === 0 ? {} : { bends: endArms }) }),
       ];
     });
     /** The step with which a foot leaves again, 0 where it stays. */
@@ -348,7 +350,7 @@ export namespace walkHelpers {
     return {
       // The first swing of each foot sets out from its stand beside the passes.
       ends: [foot(first, 0, 1), foot(other, 0.5, 2)], period: { least: 2 * seconds, most: 2 * seconds }, count: count / 2,
-      shift: { in: root, by: { position: ORIGIN, rotation: LEVEL }, shift: limbs.ways(by, { z: 2 * step }) },
+      shift: { in: gone.axes(onPart(body)), by: { position: ORIGIN, rotation: LEVEL }, shift: limbs.ways(by, { z: 2 * step }) },
       beside: treaded.flatMap((tread): readonly AutoMovieMotionPassage.IContact[] => {
         const early: boolean = tread.bears === "first";
         // What leaves first leaves the foot that stays as the other one lands, and stays down after the last landing.

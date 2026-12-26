@@ -99,7 +99,7 @@ export namespace AutoMovieMotionAnimal {
         : { type: "carried", frame: pivotAtBegin, from: base, to: rides };
       const near = { distance: 0.02 * size, angle: 4 } as const;
       const foothold = (foot: string, goes: IAnimalAct.IPlace, turn: number): IAutoMovieFrameReference => {
-        const stood: IAutoMovieFrameReference = gone(facing(held(onPart(body, foot), at("begin"))), scaled(goes, size), base);
+        const stood: IAutoMovieFrameReference = gone(facing(held(onPart(body, foot), at("begin"))), scaled(goes, size), rides, at("begin"));
         return turn === 0 ? stood : { type: "carried", frame: stood, from: pivotAtBegin, to: shifted(pivotAtBegin, undefined, leaning({ yaw: turn })) };
       };
       /** Where a foot stood, in the axes that the trunk then had. */

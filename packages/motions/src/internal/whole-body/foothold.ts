@@ -27,7 +27,7 @@ export function foothold({ body, stood, part, goes: { x = 0, y = 0, z = 0, turn 
   const siteUp: IAutoMovieFrameReference = facing(held(site, stood));
   const placed: IAutoMovieFrameReference = turn !== 0 || toes !== 0 || slope !== 0
     ? carried(siteUp, { body, stood, side, x, y, z, turn, toes, slope, about })
-    : x === 0 && y === 0 && z === 0 ? siteUp : gone(siteUp, { x, y, z }, held(onPart(body), stood));
+    : x === 0 && y === 0 && z === 0 ? siteUp : gone(siteUp, { x, y, z }, onPart(body), stood);
   return { a: placed, b: site, hold: hold ?? HOLDS[end], ...span };
 }
 export namespace foothold {

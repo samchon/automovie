@@ -106,8 +106,9 @@ test("at a landing the pelvis is ahead on the side of the foot, the chest on the
 });
 
 test("the trunk is not turned where nothing is stated, and turns when TRUNK is passed", (): void => {
-  for (const way of [{}, { arms: null }, { trunk: null }]) {
-    near(facings(way).land1, 0);
+  for (const way of [{}, { arms: null }, { trunk: null }, { trunk: { pelvis: 0, chest: 0 } }]) {
+    // A declaration that is kept as JSON has no -0.
+    for (const [name, turn] of Object.entries(facings(way))) assert.ok(turn === undefined || Object.is(turn, 0), `${name} turns by ${Object.is(turn, -0) ? "-0" : turn}`);
     assert.ok(Object.values(facings(way, "chest")).every((turn) => turn === undefined));
   }
   near(facings({ trunk: AutoMovieMotionWalk.TRUNK }, "chest").land1, -AutoMovieMotionWalk.TRUNK.chest);
@@ -145,7 +146,8 @@ test("even steps roll within a pass, emit authored periodic knee bases when supp
 });
 
 /** A walker with two legs that goes so many even steps of 0.16 m, one each half second. */
-const evenSteps = (count: number) => playActs({
+const evenSteps = (count: number) => playActs(stepsEvenly(count));
+const stepsEvenly = (count: number): Parameters<typeof playActs>[0] => ({
   bodies: [GROUND, placeWalker({ id: "walker", legs: 2, height: 0.52, speed: 0 })],
   statements: [AutoMovieMotionPassage.steps({
     ...walkHelpers.cycle({
@@ -168,6 +170,16 @@ test("both feet stand before the first even step and after the last one", (): vo
     assertNear(distanceOf(frame("walker", foot, 0.04).position, stood), 0, `${foot} before it leaves`);
     assertNear(distanceOf(frame("walker", foot, end).position, { ...stood, z: stood.z + goes }), 0, `${foot} at the end ${JSON.stringify({ stood, places, stands })}`);
   }
+});
+
+test("foot number n of even steps stands n steps ahead in every pass", (): void => {
+  const { motion, frame } = drawActs(stepsEvenly(6)).played;
+  const stands = motion.relations.filter(({ statement }) => statement.path.includes("pass"))
+    .map(({ statement, interval }) => ({ foot: statement.path.at(-1)!.startsWith("left") ? "foot0" : "foot1", middle: (interval.start + interval.end) / 2 }))
+    .sort((a, b) => a.middle - b.middle);
+  assert.equal(stands.length, 6);
+  for (const [index, { foot, middle }] of stands.entries())
+    assertNear(frame("walker", foot, middle).position.z - frame("walker", foot, 0).position.z, (index + 1) * 0.16, `the way of foot ${index + 1}`, 0.002);
 });
 
 test.each([4, 12])("of %d even steps each foot is passed half way through its stand, and the body rests between the last two", (count): void => {
