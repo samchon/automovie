@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { holdOf } from "../contact-resting/holdOf";
+import { activeAt } from "../frame-moving/activeAt";
 import { isEdge } from "../frame-moving/isEdge";
 import { readPose } from "../frame-moving/readPose";
 import type { ILocked } from "../joint-keeping/ILocked";
@@ -30,7 +31,9 @@ import type { ISpanWork } from "./ISpanWork";
 import { easeInteriorNear } from "./easeInteriorNear";
 import { groupLockedSeconds } from "./groupLockedSeconds";
 import { joinSpan } from "./joinSpan";
+import { matchesContactRate } from "./matchesContactRate";
 import { relevantCorrections } from "./relevantCorrections";
+import { withContactRates } from "./withContactRates";
 
 /**
  * Solve the seconds of one span and join them to its correction.
@@ -100,6 +103,7 @@ export function solveSpan(
     const add = (
       unit: string,
       knot: ISolvedKnot,
+      replay?: Parameters<typeof rateSides>[1]["replay"],
     ): IAutoMovieStagingResult<ISolvedKnot> => {
       const rated: IAutoMovieStagingResult<ISolvedKnot> = rateSides(
         timed,
@@ -107,6 +111,7 @@ export function solveSpan(
           unit,
           pieces,
           open: span.unknowns,
+          ...(replay === undefined ? {} : { replay }),
           solved: firsts ?? [...before, ...knots],
         },
         knot,
@@ -176,23 +181,33 @@ export function solveSpan(
           : { success: true, value: false };
         if (!fits.success) return fits;
         if (replay !== null && fits.value) {
-          let pose = replay;
-          const contact = unratedContact(target.knot, replay);
+          let knot: ISolvedKnot = { ...target.knot, pose: replay };
+          let contact: AutoMovieCompilerSide | null = unratedContact(target.knot, replay);
+          const active: readonly number[] | null = contact === null
+            ? null
+            : Array.from(activeAt(staging, schedule.seconds, second));
+          const plain: boolean = masses.value.length === 0 && !below.gaps?.length;
+          if (active?.length === 1 && plain && movementLocks.length === 0 && staging.staging.clearance === null) {
+            const matched: IAutoMovieStagingResult<boolean> = matchesContactRate(timed, replay, active[0]!);
+            if (!matched.success) return matched;
+            if (matched.value) contact = null;
+          }
           if (contact !== null) {
             // The pose is known. Only the rates on the held side have to
             // follow the root motion that was laid after the target solve.
-            const rated = solveSecond(timed, {
+            const rated: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
               unit, second, pieces, plan, open: span.unknowns, near: replay,
               stated: () => true, solved: firsts ?? [...before, ...knots],
               masses: masses.value, solids, locks: movementLocks, rated: contact,
             });
             if (!rated.success) return rated;
-            pose = rated.value.pose;
+            knot = withContactRates(target.knot, rated.value);
           }
-          const taken: IAutoMovieStagingResult<ISolvedKnot> = add(unit, {
-            ...target.knot,
-            pose,
-          });
+          // The separate side solves have neither mass places nor earlier
+          // gaps, so a solve carrying those cannot stand in for one.
+          const taken: IAutoMovieStagingResult<ISolvedKnot> = add(
+            unit, knot, active === null ? undefined : { active, rated: plain ? contact : null },
+          );
           if (!taken.success) return taken;
           continue;
         }

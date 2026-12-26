@@ -9,11 +9,13 @@ import { describe, test } from "vitest";
 
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
+import { stagingFinding } from "../finding-placing/stagingFinding";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import { readPose } from "../frame-moving/readPose";
 import type { ILocked } from "../joint-keeping/ILocked";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { collectHeld } from "../leg-solving/collectHeld";
 import { playMovement } from "../leg-solving/playMovement";
 import { beginPose } from "../pose-solve/beginPose";
 import { readState } from "../pose-solve/readState";
@@ -513,6 +515,246 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
       }
     }
     assert.ok(results.every(({ tip }) => Math.abs(tip) <= 1e-8), JSON.stringify(results));
+  });
+
+  test("a reused release reports an unattainable speed and delivers rate findings once", (): void => {
+    const open = { type: "open" } as const;
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "speedAtRelease", end: atMoment("end"),
+      bodies: [placeBody("arm", createReachRig("arm", ["y"], 1, 0), {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("edge", 1), momentAt("end", 2),
+        {
+          type: "relation", id: "pin", a: { type: "world" }, b: onBody("arm", "tip"), meet: "frames",
+          during: spanOf(atMoment("begin"), atMoment("edge")),
+          hold: { z: { type: "held", value: 1 }, turnX: open, turnY: open, turnZ: open },
+        },
+        {
+          type: "goal", id: "raise", when: { type: "moment", at: atMoment("edge") },
+          aim: {
+            type: "frame", in: { type: "world" }, frame: onBody("arm", "tip"),
+            hold: { z: { type: "held", value: 1 }, turnX: open, turnY: open, turnZ: open },
+            velocity: { linear: { x: 0, y: 0.25, z: 0 } }, speedTolerance: 0.01,
+          },
+        },
+      ],
+    });
+    const below = acceptStaged(playMovement(timed, {
+      ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+    }));
+    const statements = timed.staging.statements.flatMap(({ statement }, i) =>
+      statement.type === "relation" || statement.type === "goal" ? [i] : []);
+    const unknowns = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+    const target = acceptStaged(poseTarget(timed, below, { second: 1, statements, open: unknowns, roots: [] }, [], [], []))!;
+    const interval = { start: 0, end: 1 };
+    const work: ISpanWork = {
+      span: {
+        interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.from(statements),
+        worst: 1, seconds: Float64Array.of(1), price: 1, unknowns,
+      },
+      between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+    };
+    const pieces = below.pieces.map((one) => ({
+      ...one, place: lineCurve("place", 0, 2, [-0.5, 0, 0], [0.5, 0, 0]),
+    }));
+    const warning = stagingFinding({
+      kind: "missing", severity: "warning", segments: ["bodies", 0], value: null,
+      expected: "A mass", reason: "The link has no mass.", fix: "State the mass.",
+    });
+    const issues: string[] = [];
+    const error = stagingFinding({ ...warning, severity: "error", reason: "The load has no mass." });
+    const rates: unknown[] = [];
+    const measured: ITimed = { ...timed, passes: {
+      ...timed.passes, tell: (issue) => issues.push(issue.reason),
+      solvePose: (unit, props) => {
+        const solved = timed.passes.solvePose(unit, props);
+        if (props.rounds !== 0) return solved;
+        rates.push(solved.value?.answers);
+        return { ...solved, warnings: [...(solved.warnings ?? []), warning] };
+      },
+    } };
+    const result = acceptStaged(solveSpan(measured, { ...below, pieces }, work, [target]));
+    assert.deepEqual(issues, [warning.reason]);
+    const fallback = acceptStaged(solveSpan({ ...measured, passes: {
+      ...measured.passes, solvePose: (unit, props) => {
+        const solved = measured.passes.solvePose(unit, props);
+        return props.rounds === 0 ? { ...solved, success: false, errors: [error] } : solved;
+      },
+    } }, { ...below, pieces }, work, [target]));
+    assert.deepEqual(issues, [warning.reason, error.reason, warning.reason]);
+    assert.deepEqual(fallback.knots, result.knots);
+    const knot = result.knots[0]!;
+    assert.deepEqual(knot.asked.slice(0, target.knot.asked.length), target.knot.asked);
+    assert.equal(knot.asked.length, target.knot.asked.length);
+    assert.equal(knot.parts.length, knot.asked.length);
+    for (const [i, part] of knot.parts.entries()) {
+      assert.ok(knot.asked[i]!.after.every((prior) => prior >= 0 && prior < i));
+      assert.ok(part.answers.every(({ statement }) => knot.asked[i]!.statements.includes(statement)));
+    }
+    const answers = knot.parts.flatMap((part) => part.answers);
+    assert.deepEqual(answers.filter((one) => one.part !== "velocity.linear"),
+      target.knot.parts.flatMap((part) => part.answers));
+    const speed = answers.filter((one) => one.part === "velocity.linear");
+    assert.equal(speed.length, 1, JSON.stringify({ rates, answers }));
+    const { outcome } = speed[0]!;
+    assert.equal(outcome.type, "nearest");
+    near(outcome.remains.value, 0.25, 1e-8, "a horizontal hinge cannot raise its tip");
+    assert.equal(speed[0]!.statement, statements[1]);
+    assert.deepEqual(outcome.against, [{ type: "statement", statement: { path: ["pin"], passes: [] } }]);
+    assert.deepEqual(collectHeld(result.knots), [{
+      type: "nearest", second: 1, statement: statements[1], reason: null, against: outcome.against,
+    }]);
+
+    // A rate that ran out of rounds cannot borrow the pose's proof.
+    const limited = acceptStaged(solveSpan({ ...timed, passes: {
+      ...timed.passes, solvePose: (unit, props) => {
+        const solved = timed.passes.solvePose(unit, props);
+        return props.rounds === 0 ? { ...solved, value: { ...solved.value, stopped: "rounds" } } : solved;
+      },
+    } }, { ...below, pieces }, work, [target])).knots[0]!;
+    assert.deepEqual(limited.parts.slice(0, target.knot.parts.length), target.knot.parts);
+    assert.deepEqual(limited.parts.slice(target.knot.parts.length).flatMap((part) => part.answers), speed);
+    assert.deepEqual(collectHeld([limited]), []);
+  });
+
+  test("a reused landing keeps the proof for an unreachable mark on its other side", (): void => {
+    const open = { type: "open" } as const;
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "markAtLanding", end: atMoment("end"),
+      bodies: [placeBody("arm", createReachRig("arm", ["y"], 1, 0), {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("edge", 1), momentAt("end", 2),
+        {
+          type: "relation", id: "pin", a: { type: "world" }, b: onBody("arm", "tip"), meet: "frames",
+          during: spanOf(atMoment("edge")),
+          hold: { z: { type: "held", value: 1 }, turnX: open, turnY: open, turnZ: open },
+        },
+        goalOnPlace("mark", atMoment("edge"), onBody("arm", "tip"), { x: 0, y: 0, z: 2 }),
+      ],
+    });
+    const below = acceptStaged(playMovement(timed, {
+      ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+    }));
+    const statements = timed.staging.statements.flatMap(({ statement }, i) =>
+      statement.type === "relation" || statement.type === "goal" ? [i] : []);
+    const unknowns = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+    const target = acceptStaged(poseTarget(timed, below, { second: 1, statements, open: unknowns, roots: [] }, [], [], []))!;
+    const interval = { start: 1, end: 2 };
+    const work: ISpanWork = {
+      span: {
+        interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.from(statements),
+        worst: 1, seconds: Float64Array.of(1), price: 1, unknowns,
+      },
+      between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+    };
+    const pieces = below.pieces.map((one) => ({
+      ...one, place: lineCurve("place", 0, 2, [-0.5, 0, 0], [0.5, 0, 0]),
+    }));
+    const result = acceptStaged(solveSpan(timed, { ...below, pieces }, work, [target]));
+    const knot = result.knots[0]!;
+    const proof = target.knot.parts.flatMap((part) => part.answers)
+      .find(({ statement, part }) => statement === statements[1] && part === "z")!;
+    assert.equal(proof.outcome.type, "impossible", JSON.stringify(proof));
+    near(proof.outcome.remains.value, 1, 1e-8, "the mark is twice the length of the arm");
+    assert.deepEqual(knot.asked, target.knot.asked);
+    assert.deepEqual(knot.parts.flatMap((part) => part.answers), target.knot.parts.flatMap((part) => part.answers));
+    assert.deepEqual(collectHeld(result.knots), collectHeld([target.knot]));
+    const frames = timed.staging.statements[statements[0]!]!.frames.filter((frame) => frame.type === "fixed" && frame.body === 0);
+    const tip = acceptStaged(placeFramesIn({ ...timed, pose: knot.pose, frames, relations: [] }))[0]!;
+    near(tip.velocity!.linear.x, 0, 1e-8, "the landing still holds");
+  });
+
+  test("an already matched relative contact needs no rate solve and a transfer asks each side once", (): void => {
+    // The pin is on the first link. The next joint can turn without moving the pin.
+    const arm: IAutoMovieRig = {
+      ...createReachRig("arm", ["y", "x"], 1, 0),
+      sites: createReachRig("tip", ["y"], 1, 0).sites!,
+    };
+    const open = { type: "open" } as const;
+    const samples = [];
+    for (const mode of ["still", "unrelated", "together", "cancelled", "drift", "transfer"]) {
+      const transfer = mode === "transfer";
+      const timed = timeStaging({
+        ...TRIAL_SETTING, id: "relative", end: atMoment("end"),
+        bodies: [
+          placeBody("arm", arm, {}, true),
+          placeBody("rail", createReachRig("rail", ["x"], 1, 0), {}, true),
+        ],
+        statements: [
+          momentAt("begin", 0), momentAt("edge", 1), momentAt("end", 2),
+          {
+            type: "relation", id: "pin", a: onBody("rail"), b: onBody("arm", "tip"), meet: "frames",
+            during: spanOf(atMoment("edge")),
+            hold: { z: { type: "held", value: 1 }, turnX: open, turnY: open, turnZ: open },
+          },
+          ...(transfer ? [goalOnPlace("mark", atMoment("edge"), onBody("arm", "tip"), { x: 0, y: 0, z: 1 })] : []),
+        ],
+      });
+      const below = acceptStaged(playMovement(timed, {
+        ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+      }));
+      const statements = timed.staging.statements.flatMap(({ statement }, i) =>
+        statement.type === "relation" || statement.type === "goal" ? [i] : []);
+      const unknowns = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+      const target = acceptStaged(poseTarget(timed, below, { second: 1, statements, open: unknowns, roots: [] }, [], [], []))!;
+      const interval = { start: 1, end: 2 };
+      const work: ISpanWork = {
+        span: {
+          interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.from(statements),
+          worst: 1, seconds: Float64Array.of(1), price: 1, unknowns,
+        },
+        between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+      };
+      const speed = mode === "still" || mode === "unrelated" ? 0 : 0.5;
+      const rail = mode === "together" ? speed : 0;
+      const turn = mode === "cancelled" ? -speed * 180 / Math.PI : 0;
+      const distal = mode === "unrelated" ? 12 : 0;
+      const pieces = below.pieces.map((one) => {
+        const dx = one.body === 0 ? speed : rail;
+        return {
+          ...one, place: lineCurve("place", 0, 2, [-dx, 0, 0], [dx, 0, 0]),
+          coordinates: one.body === 1 ? one.coordinates : [turn, distal].map((rate) =>
+            rate === 0 ? null : lineCurve("scalar", 0, 2, [-rate], [rate])),
+        };
+      });
+      const calls: (readonly [string, number, number | undefined, number | undefined])[] = [];
+      const issues: string[] = [];
+      let orders = 0;
+      let sweeps = 0;
+      let placements = 0;
+      const measured: ITimed = { ...timed, passes: {
+        ...timed.passes, tell: (issue) => issues.push(issue.reason),
+        sweepTree: (props) => { ++sweeps; return timed.passes.sweepTree(props); },
+        placeFrames: (props) => { ++placements; return timed.passes.placeFrames(props); },
+        orderSolve: (props) => { ++orders; return timed.passes.orderSolve(props); },
+        solvePose: (unit, props) => {
+          const answer = timed.passes.solvePose(unit, props);
+          calls.push([props.side, props.rounds, props.near.bodies[0]!.rates?.[0], answer.value.pose.bodies[0]!.rates?.[0]]);
+          return answer;
+        },
+      } };
+      const frames = timed.staging.statements[statements[0]!]!.frames.slice(0, 2);
+      const initial = acceptStaged(readPose({ ...timed, pieces, bodies: [0, 1], second: 1, side: "right" }));
+      const start = acceptStaged(placeFramesIn({ ...timed, pose: initial, frames, relations: [] }));
+      const result = acceptStaged(solveSpan(measured, { ...below, pieces }, work, [target]));
+      const knot = result.knots[0]!;
+      const final = acceptStaged(placeFramesIn({ ...timed, pose: knot.pose, frames, relations: [] }));
+      const relative = (pair: typeof start): number => pair[1]!.velocity!.linear.x - pair[0]!.velocity!.linear.x;
+      const expected = transfer || mode === "drift" ? speed : 0;
+      near(relative(start), expected, 1e-8, "incoming relative rate");
+      near(relative(final), 0, 1e-8, "matched relative rate");
+      near(final[1]!.at.position.z - final[0]!.at.position.z, 1, 1e-10, "fixed pin");
+      near(knot.pose.bodies[0]!.rates![1]!, distal, 1e-8, "unrelated motion");
+      assert.deepEqual(knot.parts.flatMap((one) => one.answers), target.knot.parts.flatMap((one) => one.answers));
+      assert.deepEqual(issues, []);
+      assert.deepEqual(calls.map(([side]) => side), transfer ? ["right", "left"] : expected === 0 ? [] : ["right"]);
+      samples.push({ mode, incoming: relative(start), outgoing: relative(final), sweeps, placements, orders, calls,
+        maximum: transfer ? 2 : expected === 0 ? 0 : 1 });
+    }
+    assert.ok(samples.every(({ calls, maximum }) => calls.length <= maximum), JSON.stringify(samples));
+    assert.deepEqual(samples.map(({ sweeps, placements, orders, calls }) => [sweeps, placements, orders, calls.length]), [
+      [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [1, 0, 0, 0], [0, 0, 1, 1], [0, 0, 2, 2],
+    ], JSON.stringify(samples));
   });
 
   test("a reused target keeps the tip on its mark when small joint turns add up", (): void => {

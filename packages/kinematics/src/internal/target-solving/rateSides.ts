@@ -53,6 +53,8 @@ export function rateSides(
     readonly open: readonly IAutoMovieResolvedPart.IUnknown[];
     /** Seconds that were solved before and that a statement may read. */
     readonly solved: readonly ISolvedKnot[];
+    /** Active statements and the side already solved at a replayed contact. */
+    readonly replay?: { readonly active: readonly number[]; readonly rated: AutoMovieCompilerSide | null };
   },
   knot: ISolvedKnot,
 ): IAutoMovieStagingResult<ISolvedKnot> {
@@ -76,7 +78,7 @@ export function rateSides(
   if (!below.success) return below;
   const behind: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read("right");
   if (!behind.success) return behind;
-  const active: readonly number[] = Array.from(
+  const active: readonly number[] = props.replay?.active ?? Array.from(
     activeAt(staging, seconds, second),
   );
   const [left, right] = (["left", "right"] as const).map((side) =>
@@ -202,6 +204,9 @@ export function rateSides(
     near: IAutoMovieResolvedPose,
     side: AutoMovieCompilerSide,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
+    // A jump below can change the incoming rates even at the same pose.
+    if (props.replay?.rated === side && near === knot.pose)
+      return { success: true, value: near };
     const one: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
       ...props,
       unit: `${props.unit}/${side}`,
