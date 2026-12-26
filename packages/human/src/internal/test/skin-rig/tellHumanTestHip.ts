@@ -15,6 +15,6 @@ export function tellHumanTestHip({ joints, body, sketches, notes }: IHumanTestBo
       .slice(0, 37).filter((_, i) => i % 3 === 0).flatMap(([x, , z]) => [x, z]))}`,
     "level: girth breadth depth back front, thigh over trunk from behind to the front",
     ...[...course].reverse().map(({ level, sizes: own, back, front, over }) => `${level.toFixed(0)}: ${list([...own, back, front])}, ${list(over)}`),
-    ...notes.filter(({ detail }) => /hip|buttock/iu.test(detail)).map(({ node, detail }) => `${node}: ${detail}`),
+    ...notes.filter(({ detail }) => /hip|buttock|thigh|outer side|median/iu.test(detail)).map(({ node, detail }) => `${node}: ${detail}`),
   ].join("\n");
 }

@@ -1,5 +1,5 @@
 /**
- * Print the sections of the leg round the knee and the ankle and those of the arm across the wrist, before the parts are joined.
+ * Print the sections of the leg from the thigh to the ankle and those of the arm across the wrist, before the parts are joined.
  *
  * Run
  * `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts src/internal/test/skin-rig/tellHumanLimbs.ts averageWoman averageMan`
@@ -17,8 +17,8 @@ import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
 import type { IHumanTestBody } from "./IHumanTestBody";
 import { drawHumanTestBody } from "./drawHumanTestBody";
 
-/** Places of the leg in bones, from above the knee to the ankle. */
-const PLACES: readonly number[] = [0.5, 0.8, 0.85, 0.905, 0.95, 1, 1.015, 1.05, 1.084, 1.12, 1.2, 1.311, 1.4, 1.5, 1.7, 1.9, 1.965];
+/** Places of the leg in bones, from below the fold of the buttock to the ankle. */
+const PLACES: readonly number[] = [0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.45, 0.5, 0.55, 0.6, 0.7, 0.8, 0.85, 0.905, 0.95, 1, 1.015, 1.05, 1.084, 1.12, 1.2, 1.28, 1.29, 1.3, 1.311, 1.32, 1.33, 1.34, 1.4, 1.5, 1.7, 1.9, 2];
 /** Way on both sides of the wrist whose sections are told. */
 const BESIDE: number = 60;
 
@@ -33,7 +33,7 @@ function main([first, ...rest]: readonly string[]): void {
     const drawn: IHumanTestBody = drawHumanTestBody(params);
     console.log([
       `== ${name}: knee ${drawn.body.kneeBreadth.toFixed(1)}, both ankle bones ${drawn.body.bimalleolarBreadth.toFixed(1)}, wrist ${drawn.body.wristCircumference.toFixed(1)}`,
-      ...tellLeg(drawn), ...tellWrist(drawn),
+      ...tellLeg(drawn), ...tellWrist(drawn), ...drawn.notes.map(({ node, detail }) => `not met, ${node}: ${detail}`),
     ].join("\n"));
   }
 }

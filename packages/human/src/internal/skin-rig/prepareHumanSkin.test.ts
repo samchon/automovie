@@ -489,8 +489,10 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     // Restore snapshot brings A back to neutral.
     assert.equal(a.restore(snapA0).success, true);
     const restoredA = a.positions();
-    for (let i: number = 0; i < restoredA.length; ++i)
-      assert.ok(Math.abs(restoredA[i]! - prepared.bodyMesh.positions[i]!) < 1e-12);
+    for (let i: number = 0; i < restoredA.length; ++i) {
+      const off: number = restoredA[i]! - prepared.bodyMesh.positions[i]!;
+      assert.ok(Math.abs(off) < 1e-12, `axis ${i % 3} of ${JSON.stringify(prepared.coordinate(Math.floor(i / 3)))}: ${off}`);
+    }
 
     // Disposal blocks subsequent reads and updates on A without affecting B.
     a.dispose();
