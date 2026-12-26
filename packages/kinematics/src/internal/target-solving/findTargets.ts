@@ -69,7 +69,7 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
     const moments: readonly number[] =
       type === "keys"
         ? listKeys(resolved).map(({ moment }) => seconds[moment]!).filter(
-            (second) => !Number.isNaN(second),
+            (second) => second < Infinity,
           )
         : [start, end];
     for (const second of new Set(moments)) {

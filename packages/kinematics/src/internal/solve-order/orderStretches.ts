@@ -44,7 +44,7 @@ export function orderStretches(
   ): IAutoMovieMotionInterval | null => {
     const [declared, stated] = [seconds[from]!, seconds[to]!];
     // An end that never comes is that of the staging, and a begin that never comes is no life.
-    const end: number = Number.isNaN(stated) ? seconds[1]! : stated;
+    const end: number = stated < Infinity ? stated : seconds[1]!;
     if (isNew[mover]) return declared <= end ? { start: declared, end } : null;
     return declared < first && first < end ? { start: first, end } : null;
   });

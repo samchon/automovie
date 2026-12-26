@@ -29,16 +29,16 @@ export function answerInstant(
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { at, bounds = [] } = resolved.statement as AutoMovieResolvedNumbers<IAutoMovieStagingInstant>;
   const second: number = resolved.from < 0
-    ? Number.NaN
+    ? Infinity
     : seconds[resolved.from]!;
   const isOwn = ({ statement }: IAutoMovieResolvedDuration): boolean => statement !== null &&
     sameAddress(statement, resolved.address);
   const own: readonly IAutoMovieResolvedDuration[] = staging.durations.filter(
     isOwn,
   );
-  if (Number.isNaN(second)) {
+  if (!(second < Infinity)) {
     const waits: IAutoMovieResolvedDuration | undefined = own.find(({ from }) =>
-      Number.isNaN(seconds[from]),
+      !(seconds[from]! < Infinity),
     );
     if (at?.type !== "event")
       return [untestedAnswer(motion.interval, null, waits ? nameMoment(staging, waits.from) : "second of this moment")];
@@ -46,12 +46,12 @@ export function answerInstant(
     const after: number = at.after === undefined
       ? 0
       : resolved.moments[resolved.moments.length - bounds.length - 1]!;
-    if (after < 0 || Number.isNaN(seconds[after]))
+    if (after < 0 || !(seconds[after]! < Infinity))
       return [untestedAnswer(motion.interval, null, nameMoment(staging, after))];
     const latest: readonly number[] = own.filter(({ to }) => to === resolved.from).map((
       { from, most },
     ) => seconds[from]! + most).filter(
-      (one) => !Number.isNaN(one),
+      (one) => one < Infinity,
     );
     const start: number = Math.max(motion.interval.start, seconds[after]!);
     const end: number = Math.min(motion.interval.end, ...latest);
@@ -67,8 +67,9 @@ export function answerInstant(
   const misses: readonly number[] = [
     at?.type === "second" ? Math.abs(second - at.second) : 0,
     ...own.flatMap(({ from, least, most, to }) => {
+      if (!(seconds[from]! < Infinity && seconds[to]! < Infinity)) return [];
       const lasts: number = seconds[to]! - seconds[from]!;
-      return Number.isNaN(lasts) ? [] : [least - lasts, lasts - most];
+      return [least - lasts, lasts - most];
     }),
   ];
   const value: number = Math.max(...misses);

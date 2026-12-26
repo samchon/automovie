@@ -37,7 +37,7 @@ export function keyedRuns(
       const k = keys[i]!;
       if (!k.use.coordinates.includes(coordinate)) continue;
       const sec: number = schedule.seconds[k.moment]!;
-      if (!Number.isNaN(sec)) seconds.push(sec);
+      if (sec < Infinity) seconds.push(sec);
     }
     const strongerEnd: number = stronger.length;
     let last: IKeyedRun | null = null;

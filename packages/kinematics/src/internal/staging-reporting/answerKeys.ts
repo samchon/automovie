@@ -40,7 +40,7 @@ export function answerKeys(
     for (const { of, axis, value } of values) {
       const use: IAutoMovieResolvedCoordinateUse = walk.coordinate();
       const part: string = axis === undefined ? of : `${of}.${axis}`;
-      if (second > time.whole.end) continue;
+      if (second > time.whole.end && second < Infinity) continue;
       if (!(second >= motion.interval.start && second <= motion.interval.end)) {
         answers.push(
           untestedAnswer(motion.interval, part, nameMoment(staging, moment)),

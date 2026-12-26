@@ -128,7 +128,7 @@ export function readAddition(
   for (const [index, target] of on.entries()) {
     if (target.type === "frame") {
       // A start that never comes leaves nothing to add.
-      if (law.type !== "decay" || law.start !== "motion" || (given as number) > -Infinity) frames.push(index);
+      if (law.type !== "decay" || law.start !== "motion" || (given as number) < Infinity) frames.push(index);
       continue;
     }
     const use: IAutoMovieResolvedCoordinateUse = read.coordinates[named++]!;
@@ -161,7 +161,7 @@ export function readAddition(
       let weight: number = target.factor * parts[part]!;
       if (law.type === "decay" && law.start === "motion") {
         const speed: number = rateBefore(track, given as number);
-        // A start that never comes is not a number and leaves nothing to tell.
+        // A start that never comes leaves nothing to tell.
         if (speed === 0 && (given as number) <= end) tell({
           kind: "conflict", value: 0, expected: "A target that moves just before the swing starts",
           reason: `${coordinateName(staging, use.body, coordinate)} rests just before the start, so it has no speed to swing on with.`, fix: "Start the swing where the target moves, or state its start as speed.",
@@ -194,7 +194,7 @@ export function readAddition(
   };
 
   function rateBefore(track: IAutoMovieStagedCurve, second: number): number {
-    if (second > -Infinity) {
+    if (second < Infinity) {
       const [value, rate]: readonly Float64Array[] = [
         new Float64Array(1),
         new Float64Array(1),

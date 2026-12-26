@@ -105,7 +105,7 @@ function findDecisions(
         (moment) => context.schedule.seconds[moment]!,
       )
     : [];
-  return [start, end, ...keys].filter((second) => !Number.isNaN(second)).map(
+  return [start, end, ...keys].filter((second) => second < Infinity).map(
     (second) => ({ second, bodies }),
   );
 }

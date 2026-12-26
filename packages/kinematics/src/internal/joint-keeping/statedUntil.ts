@@ -23,8 +23,7 @@ export function statedUntil(
   for (const one of staging.statements) {
     if (one.statement.type !== "keys") continue;
     for (const { moment, use } of listKeys(one)) {
-      const at: number = seconds[moment]!;
-      if (Number.isNaN(at) || !(at < second)) continue;
+      if (!(seconds[moment]! < second)) continue;
       for (const coordinate of use.coordinates)
         keyed.add(`${use.body}/${coordinate}`);
     }

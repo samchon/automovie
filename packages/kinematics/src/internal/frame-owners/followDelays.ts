@@ -52,7 +52,7 @@ export function followDelays(
       of: [frame],
     };
     for (const second of new Set(seconds)) {
-      if (Number.isNaN(second)) continue;
+      if (!(second < Infinity)) continue;
       const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
         timed,
         pieces,

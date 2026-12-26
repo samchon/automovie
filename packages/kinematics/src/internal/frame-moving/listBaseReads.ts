@@ -36,7 +36,7 @@ export function listBaseReads(
       const { moment, rule } = frame;
       const wait: number = rule.type === "delayed" ? rule.seconds : 0;
       // A moment that never comes leaves nothing to read.
-      if (moment !== -1 && Number.isNaN(seconds[moment]!)) return;
+      if (moment !== -1 && !(seconds[moment]! < Infinity)) return;
       const time: IAutoMovieMotionInterval = moment === -1
         ? {
             start:
@@ -78,7 +78,7 @@ export function listBaseReads(
       prefers.type === "curve"
     )
       continue;
-    if (Number.isNaN(seconds[from]!) || Number.isNaN(seconds[to]!)) continue;
+    if (!(seconds[from]! < Infinity && seconds[to]! < Infinity)) continue;
     const segments: IBaseRead["segments"] = statement === null
       ? []
       : locateStatement(staging.staging.statements, statement);

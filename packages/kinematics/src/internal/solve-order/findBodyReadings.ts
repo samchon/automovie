@@ -141,7 +141,7 @@ export function findBodyReadings(
       for (const reader of sides.changed) for (const body of sides.read) {
         if (body === reader) continue;
         const stated: number = seconds[bodies[body]!.to]!;
-        const last: number = Number.isNaN(stated) ? seconds[1]! : stated;
+        const last: number = stated < Infinity ? stated : seconds[1]!;
         const at: number = Math.min(last, ...Array.from(seconds).filter((
           second: number,
         ): boolean => second >= interval.end + sides.ahead));
@@ -201,7 +201,7 @@ export function findBodyReadings(
     request: number,
   ): void {
     const own: number = bodies.length + request;
-    const end: number = Number.isNaN(seconds[to]!) ? seconds[1]! : seconds[to]!;
+    const end: number = seconds[to]! < Infinity ? seconds[to]! : seconds[1]!;
     for (const body of leaders)
       readings.push({ reader: own, body, from: seconds[from]!, to: end, closed: true, at: null, mutual: false });
     for (const statement of readers) {

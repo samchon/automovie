@@ -76,7 +76,7 @@ export function passesOnWays(
     way: IAutoMovieResolvedDuration.IWay,
     start: number,
   ): IRun | undefined {
-    if (Number.isNaN(start)) return undefined;
+    if (!(start < Infinity)) return undefined;
     const last: number = seconds[1]!;
     const covered: IAutoMovieStagingResult<ICoveredWay> = coverWay(
       world.value!,
@@ -90,7 +90,7 @@ export function passesOnWays(
     const until: number = seconds[cycles.get(cycle) ?? 1]!;
     return {
       covered: covered.value,
-      end: Number.isNaN(until) ? last : until,
+      end: until < Infinity ? until : last,
       next: start,
     };
   }
