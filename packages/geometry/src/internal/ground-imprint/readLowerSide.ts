@@ -36,13 +36,17 @@ export function readLowerSide(
       for (let z: number = near; z <= far; ++z) {
         const px: number = x * spacing,
           pz: number = z * spacing;
-        const u: number = way * orient2d(bx, bz, cx, cz, px, pz),
-          v: number = way * orient2d(cx, cz, ax, az, px, pz),
-          w: number = way * orient2d(ax, az, bx, bz, px, pz);
-        if (u < 0 || v < 0 || w < 0) continue;
+        // From the point itself, the two directions of an edge give the same number with opposite
+        // signs, so of two triangles at an edge one always holds the point.
+        const [ux, uz, vx, vz, wx, wz]: [number, number, number, number, number, number] =
+          [ax - px, az - pz, bx - px, bz - pz, cx - px, cz - pz];
+        const u: number = way * (vx * wz - vz * wx),
+          v: number = way * (wx * uz - wz * ux),
+          w: number = way * (ux * vz - uz * vx);
+        const whole: number = u + v + w;
+        if (u < 0 || v < 0 || w < 0 || whole === 0) continue;
         const height: number =
-          (u * positions[a + 1]! + v * positions[b + 1]! + w * positions[c + 1]!) /
-          (u + v + w);
+          (u * positions[a + 1]! + v * positions[b + 1]! + w * positions[c + 1]!) / whole;
         const row: Map<number, number> = lower.get(x) ?? new Map();
         lower.set(x, row);
         const before: number | undefined = row.get(z);

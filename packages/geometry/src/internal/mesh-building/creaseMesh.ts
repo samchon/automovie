@@ -1,5 +1,7 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
+import { weldPoints } from "../mesh-topology/weldPoints";
+
 /**
  * Cosine of 30 degrees. A drawn curve turns at most 20 degrees from one flat to the next,
  * so faces that meet more steeply meet in an edge.
@@ -42,15 +44,8 @@ export function creaseMesh(mesh: IAutoMovieMesh): IAutoMovieMesh {
     weights.set([1 / (ab * ca), 1 / (ab * bc), 1 / (bc * ca)], at);
   }
   // Seams and rims repeat a point, so the corners are gathered by place.
-  const places: Map<string, number[]> = new Map();
-  const around: number[][] = Array.from({ length: count }, (_, i): number[] => {
-    const key: string = `${p[3 * i]! + 0},${p[3 * i + 1]! + 0},${p[3 * i + 2]! + 0}`;
-    const known: number[] | undefined = places.get(key);
-    if (known) return known;
-    const fresh: number[] = [];
-    places.set(key, fresh);
-    return fresh;
-  });
+  const places: number[][] = [];
+  const around: number[][] = Array.from(weldPoints(p, 0), (place): number[] => (places[place] ??= []));
   for (let i: number = 0; i < indices.length; ++i) around[indices[i]!]!.push(i);
 
   const positions: number[] = [];

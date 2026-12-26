@@ -1,3 +1,4 @@
+import { weldPoints } from "../mesh-topology/weldPoints";
 import type { ISizedSpan } from "./ISizedSpan";
 
 /**
@@ -36,18 +37,12 @@ export function divideNear(
 ): IDivided {
   const at: number[] = Array.from(positions);
   const middles: number[] = [];
-  const spots: Map<string, number> = new Map();
   /** The number of the place of each corner. Corners at a seam share it. */
-  const spot: number[] = [];
-  for (let corner: number = 0; 3 * corner < at.length; ++corner) {
-    const key: string = `${at[3 * corner]} ${at[3 * corner + 1]} ${at[3 * corner + 2]}`;
-    if (!spots.has(key)) spots.set(key, spots.size);
-    spot.push(spots.get(key)!);
-  }
-  let count: number = spots.size;
+  const spot: number[] = Array.from(weldPoints(positions, 0));
+  let count: number = spot.length;
   /** The middle of two corners, and the place in the middle of two places. */
-  const added: Map<string, number> = new Map();
-  const halves: Map<string, number> = new Map();
+  const added: Map<number, number> = new Map();
+  const halves: Map<number, number> = new Map();
 
   let open: { readonly corners: readonly number[]; readonly near: readonly ISizedSpan[] }[] = [];
   const done: number[] = [];
@@ -57,8 +52,9 @@ export function divideNear(
   }
   let whole: boolean = true;
   for (;;) {
-    const marks: Set<string> = new Set();
+    const marks: Set<number> = new Set();
     for (const { corners, near } of open) {
+      if (near.length === 0) continue;
       const [side, length]: readonly [number, number] = longest(corners);
       if (near.some(({ size }) => length > size))
         marks.add(pair(spot[corners[side]!]!, spot[corners[(side + 1) % 3]!]!));
@@ -89,46 +85,49 @@ export function divideNear(
   };
 
   function meeting(
-    corners: readonly number[],
+    [a, b, c]: readonly number[],
     those: readonly ISizedSpan[],
   ): readonly ISizedSpan[] {
-    return those.filter(({ least, most }) =>
-      [0, 1, 2].every((axis) => {
-        const values: readonly number[] = corners.map((corner) => at[3 * corner + axis]!);
-        return Math.max(...values) >= least[axis]! && Math.min(...values) <= most[axis]!;
-      }));
+    return those.filter(({ least, most }) => {
+      for (let axis: number = 0; axis < 3; ++axis) {
+        const [p, q, r]: readonly [number, number, number] = [at[3 * a! + axis]!, at[3 * b! + axis]!, at[3 * c! + axis]!];
+        if (Math.max(p, q, r) < least[axis]! || Math.min(p, q, r) > most[axis]!) return false;
+      }
+      return true;
+    });
   }
 
   function longest(corners: readonly number[]): readonly [number, number] {
-    let found: readonly [number, number] = [0, -1];
-    for (const side of [0, 1, 2]) {
-      const [a, b]: readonly number[] = [corners[side]!, corners[(side + 1) % 3]!];
-      const length: number = Math.sqrt([0, 1, 2].reduce(
-        (sum, axis) => sum + (at[3 * a! + axis]! - at[3 * b! + axis]!) ** 2,
-        0,
-      ));
-      if (length > found[1]) found = [side, length];
+    let [found, most]: [number, number] = [0, -1];
+    for (let side: number = 0; side < 3; ++side) {
+      const [a, b]: readonly [number, number] = [3 * corners[side]!, 3 * corners[(side + 1) % 3]!];
+      const x: number = at[a]! - at[b]!;
+      const y: number = at[a + 1]! - at[b + 1]!;
+      const z: number = at[a + 2]! - at[b + 2]!;
+      const square: number = x * x + y * y + z * z;
+      if (square > most) [found, most] = [side, square];
     }
-    return found;
+    return [found, Math.sqrt(most)];
   }
 
   function middle(a: number, b: number): number {
-    const key: string = pair(a, b);
+    const key: number = pair(a, b);
     const known: number | undefined = added.get(key);
     if (known !== undefined) return known;
     const corner: number = spot.length;
     added.set(key, corner);
     middles.push(a, b);
     for (const axis of [0, 1, 2]) at.push((at[3 * a + axis]! + at[3 * b + axis]!) / 2);
-    const between: string = pair(spot[a]!, spot[b]!);
+    const between: number = pair(spot[a]!, spot[b]!);
     if (!halves.has(between)) halves.set(between, count++);
     spot.push(halves.get(between)!);
     return corner;
   }
 }
 
-function pair(a: number, b: number): string {
-  return a < b ? `${a} ${b}` : `${b} ${a}`;
+/** One number for two, which are far below the 26 bits that each has here. */
+function pair(a: number, b: number): number {
+  return a < b ? a * 0x4000000 + b : b * 0x4000000 + a;
 }
 
 /** The parts of a triangle some of whose sides are cut in the middle, turned the same way. */
