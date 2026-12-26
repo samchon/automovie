@@ -9,7 +9,9 @@ import type { IHumanMark } from "./IHumanMark";
  *
  * A place counts the bones along the limb: 0 is the first joint, 1 the second
  * one. A direction turns about the bones in degrees, from the side axis towards
- * the front.
+ * the front. The side axis of the trunk, which runs up, points to the left. That
+ * of a left limb, which runs down, points to the body: 0 is its inner side and
+ * 180 its outer one.
  */
 export interface IHumanLimbForm {
   /** Skin at the levels of the tapes, in the order of the limb. */
@@ -18,6 +20,8 @@ export interface IHumanLimbForm {
   /** Fat under the skin, from the first station it is stated at to the last one. Swellings with a tissue need it. */
   readonly layer?: readonly IHumanLimbForm.ILayer[];
   readonly breast?: IHumanLimbForm.IBreast;
+  /** Where the levels of the hip lie, which `layHumanHipLevels` takes to the person's heights. */
+  readonly hip?: IHumanLimbForm.IHip;
   readonly reach: IHumanLimbForm.IReach;
 }
 
@@ -38,9 +42,18 @@ export namespace IHumanLimbForm {
     readonly sex?: { readonly female: number; readonly male: number };
     /** How far the skin between the axes stands out of the ellipse. */
     readonly square: number;
+    /** The same before the bones alone, where it differs. The hollow over a collar bone lies before the ridge of the shoulder. */
+    readonly squareAhead?: number;
     /** From the bone to the middle of the skin. */
     readonly side: number;
     readonly front: number;
+    /**
+     * Skin of the outer side of a hanging limb from the bone, in millimetres, where the
+     * person's own points set it. It lies at 180 degrees, against the side axis. The section
+     * moves sideways to it, and `side` only starts the search. Only a form that is laid on a
+     * person has it.
+     */
+    readonly outside?: number;
     /**
      * The person's own breadth and depth, where they are stated, set the section
      * here. `ratio` and `square` then only start the search. Those of the chest are
@@ -49,7 +62,7 @@ export namespace IHumanLimbForm {
      */
     readonly section?: "waist" | "chest" | "forearm" | "hip";
     /** Independent calipers in local side, front order. The palm turns the wrist axes. */
-    readonly calipers?: readonly ["thumbBreadth" | "heelBreadth"] |
+    readonly calipers?: readonly ["thumbBreadth" | "heelBreadth" | "ballBreadth"] |
       readonly ["wristSkinBreadth", "wristDepth"] | readonly ["wristDepth", "wristSkinBreadth"];
     /**
      * From the bone back to the skin without its swellings. The sections of a sharp
@@ -92,6 +105,16 @@ export namespace IHumanLimbForm {
     readonly upper: number;
   }
 
+  /** Places of the levels at which the trunk and the thigh lie side by side. */
+  export interface IHip {
+    readonly crotch: number;
+    /** Where the buttocks stand out farthest. */
+    readonly seat: number;
+    readonly highHip: number;
+    /** Nothing from here on moves with the levels. */
+    readonly end: number;
+  }
+
   /** A muscle, a bone or a hollow that the skin follows. */
   export interface ISwelling {
     readonly place: number;
@@ -130,6 +153,8 @@ export namespace IHumanLimbForm {
     readonly sides?: true;
     /** How deep an end dives. */
     readonly depth: number;
+    /** The same of the last end, where it differs. */
+    readonly tipDepth?: number;
     /** The limb has left the trunk here. The station next to it sizes the join. Without it the end of the band or the root does. */
     readonly seat?: number;
     /** Where the skin passes into its neighbour's. */
