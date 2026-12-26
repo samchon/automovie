@@ -6,7 +6,7 @@ import type { IGarmentLevel } from "./IGarmentLevel";
 /**
  * List the particles the support holds, each with its height.
  *
- * The vertices of a waist stay at the waist's level and are free to slide along
+ * The vertices of a held rim stay at its level and are free to slide along
  * it. A held band hangs below its rim by its flat distance.
  *
  * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode):

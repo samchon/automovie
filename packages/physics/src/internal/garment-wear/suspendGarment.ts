@@ -11,7 +11,7 @@ import { passesObstacle } from "./passesObstacle";
  * Suspend the seams of an otherwise unsupported garment during
  * assembly. Each sewn particle hangs at the mean height of its copies.
  * A corner shared by several seams contributes only once per copy.
- * This keeps a shoulder from falling below the arm before it closes.
+ * This keeps an open seam from falling past what it will close over.
  * Remove these assembly springs once the seam has become one particle.
  *
  * A height serves a seam only as long as its copies can meet there. Where

@@ -6,10 +6,9 @@ import type { IGarmentRing } from "./IGarmentRing";
  * Share the surface of a wearer among the parts that a garment goes round.
  *
  * A point belongs to the part whose line is nearest, each distance taken as a share of the part's
- * mean radius. A part that the garment does not name goes with the named one that it carries on at an end,
- * as the legs below a trunk do under a long coat. A part that joins another one at its side, as an arm
- * does a trunk, belongs to nothing here. What two named parts both carry on into is
- * shared by nearness, as the hips are between two legs.
+ * mean radius. A part that the garment does not name goes with the named one that it carries on at an end.
+ * A part that joins another one at its side belongs to nothing here. What two named parts both carry
+ * on into, as branches do into their stem, is shared by nearness.
  *
  * @param rings Every part that the wearer states.
  * @param names The parts that the garment goes round.

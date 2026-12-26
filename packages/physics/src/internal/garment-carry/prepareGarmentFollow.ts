@@ -34,7 +34,7 @@ const { refuseGeometry } = AutoMovieGeometryResultOperations;
  * stitching and the cloth below so move by one field without a step and do not
  * part.
  *
- * A cell in an armpit or between the thighs reaches the skin of two limbs, which
+ * A cell in a narrow gap reaches skin on both sides of it, which
  * part in a pose. A point therefore takes a corner's nearest skin only where
  * that hangs together with the point's own place, and otherwise the nearest skin
  * round that place. Such a corner exists once for each skin it follows.
@@ -42,7 +42,7 @@ const { refuseGeometry } = AutoMovieGeometryResultOperations;
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the binding of tailored
  *   clothes, ported. There the offset of a corner turns with the joint of the nearest skin.
  *   Here it turns with the face, as the pins do there, because a posed skin comes without its
- *   joints. The skin of one limb is told from another here by the way over the surface
+ *   joints. The skin on one side of a gap is told from the other here by the way over the surface
  *
  * @param skin The neutral skin, whose copies of a row along a seam its indices name as one.
  * @returns The binding of `XYZ` triples in metres, or why the skin cannot

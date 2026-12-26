@@ -4,7 +4,7 @@ import type { IGarmentWall } from "./IGarmentWall";
 
 /**
  * Move whole patches of a cloth together. A round over single edges carries a
- * pull one edge far, so cloth that has to slide from the shin to the waist would
+ * pull one edge far, so cloth that has to slide over hundreds of edges would
  * take thousands of them.
  *
  * Every particle follows the patches near it by weights that fall to nothing at
