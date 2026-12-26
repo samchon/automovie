@@ -275,6 +275,14 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
     assert.ok(Math.abs(outSheet.panels![0]!.thickness! - (0.006 + near)) < 1e-12);
     assert.ok(Math.abs(outSheet.panels![1]!.thickness! - (thickness + near)) < 1e-12);
 
+    // A level across another direction is kept along it. The second point already lies 0.1 m out.
+    const up = { x: 1, y: 0, z: 0 };
+    const aside = requestGarment(sheet, thickness, [], [{ particle: 1, height: 0.1, up }], [], gravity, 0.5);
+    assert.equal(aside.holds[0]!.closes, undefined);
+    assert.deepEqual([...aside.holds[0]!.directions], [1, 0, 0]);
+    const { b } = aside.holds[0]!;
+    assert.ok(b.type === "link" && b.at.position.x === 0.1 && b.at.position.y === 0);
+
     // 2. Level error > near enables closing ramp = min(0.125, seconds / 2), subtracting closes from settling.
     const levelShort = requestGarment(sheet, thickness, [], [{ particle: 0, height: 2 * near }], [], gravity, 0.1);
     assert.ok(Math.abs(levelShort.holds[0]!.closes! - 0.05) < 1e-12);

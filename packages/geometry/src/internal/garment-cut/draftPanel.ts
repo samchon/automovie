@@ -204,6 +204,7 @@ export function draftPanel(
     translation: { x: read(place.translation.x), y: read(place.translation.y), z: read(place.translation.z) },
     turn: { ...(place.turn?.x === undefined ? {} : { x: read(place.turn.x) }), y: read(place.turn?.y ?? 0), z: read(place.turn?.z ?? 0) },
     ...(place.around === undefined ? {} : { around: place.around }),
+    ...(place.within && { within: true }),
     ...(place.layer === undefined ? {} : { layer: place.layer }),
   };
   if (!piece.id || hypotBinary64(piece.grain.x, piece.grain.y) <= 0)

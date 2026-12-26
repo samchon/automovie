@@ -102,7 +102,9 @@ export function wearGarment(
 
   let rings: Map<string, IGarmentRing> | undefined;
   const placements: IAutoMovieGarmentCut["placements"] = placeAll();
-  const placed: Float64Array = placeGarment(topology, placements, at, left);
+  for (const [i, { around }] of cut.holds.entries())
+    if (around !== undefined) hasRing(`holds[${i}].around`, around, "Nothing holds the opening");
+  const placed: Float64Array = placeGarment(topology, placements, at, left, rings);
   for (
     const { id, side, above, below } of
     findMisplacedOverlays(topology, placed)
@@ -133,7 +135,7 @@ export function wearGarment(
     }
   }
   const gap: number = readGarmentGap(obstacles, fabric.thickness);
-  const levels: readonly IGarmentLevel[] = levelGarment(cut, topology, at.y);
+  const levels: readonly IGarmentLevel[] = levelGarment(cut, topology, at.y, rings && { rings, places: placed });
   const heights: ReadonlySet<number> = new Set(levels.map(({ particle }) => particle));
   const measured = AutoMovieGeometryGarment.measureThickness(topology, pattern, fabric.thickness);
   const wrapped: boolean = rings !== undefined && wrapGarment({
@@ -202,28 +204,33 @@ export function wearGarment(
     }
     for (const [id, placement] of Object.entries(all)) {
       if (placement.around === undefined) continue;
-      // Even unnamed rings determine which surface belongs to a named one.
-      if (!rings) {
-        rings = new Map();
-        for (const [name, ring] of Object.entries(wearer.rings ?? {})) {
-          const prepared: IGarmentRing | null = prepareGarmentRing(ring);
-          if (prepared) rings.set(name, prepared);
-        }
-      }
-      if (!rings.has(placement.around)) {
-        const { around, ...flat } = placement;
-        tell(
-          `pieces[${id}].placement.around`,
-          around,
-          wearer.rings?.[around]
-            ? `the wearer's ring "${around}" goes round no line. The piece begins flat`
-            : `the wearer states no ring "${around}", only ${[...rings.keys()].join(", ") || "none at all"}. The piece begins flat`,
-          "Name one of the wearer's rings, or state that ring on the wearer.",
-        );
-        all[id] = flat;
-      }
+      if (hasRing(`pieces[${id}].placement.around`, placement.around, "The piece begins flat")) continue;
+      const { around, within, ...flat } = placement;
+      all[id] = flat;
     }
     return all;
+  }
+
+  /** Whether the wearer states a ring, with what is left out without it told. */
+  function hasRing(axis: string, name: string, otherwise: string): boolean {
+    // Even unnamed rings determine which surface belongs to a named one.
+    if (!rings) {
+      rings = new Map();
+      for (const [other, ring] of Object.entries(wearer.rings ?? {})) {
+        const prepared: IGarmentRing | null = prepareGarmentRing(ring);
+        if (prepared) rings.set(other, prepared);
+      }
+    }
+    if (rings.has(name)) return true;
+    tell(
+      axis,
+      name,
+      wearer.rings?.[name]
+        ? `the wearer's ring "${name}" goes round no line. ${otherwise}`
+        : `the wearer states no ring "${name}", only ${[...rings.keys()].join(", ") || "none at all"}. ${otherwise}`,
+      "Name one of the wearer's rings, or state that ring on the wearer.",
+    );
+    return false;
   }
 
   /** Keep the findings in the order of the two solves, even if the joined cloth hangs without trouble. */
@@ -256,8 +263,8 @@ export function wearGarment(
       placed,
       solids,
       levels.length
-        ? levels.flatMap(({ particle, height }) =>
-            open.copies[particle]!.map((copy): IGarmentLevel => ({ particle: copy, height })))
+        ? levels.flatMap(({ particle, ...level }) =>
+            open.copies[particle]!.map((copy): IGarmentLevel => ({ ...level, particle: copy })))
         : wrapped
           ? []
           : suspendGarment(sewn, placed, open.copies, surfaces, readGarmentNear(fabric.thickness)),

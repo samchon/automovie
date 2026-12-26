@@ -14,9 +14,14 @@ import { segmentShare } from "../segment-geometry/segmentShare";
 export function heldGarmentParticles(
   cut: Pick<IAutoMovieGarmentCut, "holds" | "pattern">,
   topology: IAutoMovieGarmentTopology,
-): readonly { readonly particle: number; readonly below: number }[] {
-  const offsets: Map<number, number> = new Map();
-  for (const { opening, depth } of cut.holds) {
+): readonly {
+  readonly particle: number;
+  readonly below: number;
+  readonly hold: IAutoMovieGarmentCut.IHold;
+}[] {
+  const offsets: Map<number, readonly [below: number, hold: IAutoMovieGarmentCut.IHold]> = new Map();
+  for (const hold of cut.holds) {
+    const { opening, depth } = hold;
     if (depth !== undefined)
       for (const { id, edges, openings = [] } of cut.pattern.panels) {
         const runs = [...edges, ...openings.flatMap(({ lips }) => lips)].flatMap((edge) =>
@@ -31,17 +36,17 @@ export function heldGarmentParticles(
           let below: number = Infinity;
           for (const { from, along } of runs)
             below = Math.min(below, measureOff(point, from, along));
-          if (below <= depth) offsets.set(topology.particles[i]!, below);
+          if (below <= depth) offsets.set(topology.particles[i]!, [below, hold]);
         }
       }
     for (const { particles, names } of topology.rims)
       for (const [i, name] of names.entries())
         if (name === opening) {
-          offsets.set(particles[i]!, 0);
-          offsets.set(particles[(i + 1) % particles.length]!, 0);
+          offsets.set(particles[i]!, [0, hold]);
+          offsets.set(particles[(i + 1) % particles.length]!, [0, hold]);
         }
   }
-  return Array.from(offsets, ([particle, below]) => ({ particle, below }));
+  return Array.from(offsets, ([particle, [below, hold]]) => ({ particle, below, hold }));
 
   function measureOff(point: IAutoMovieVector2, from: IAutoMovieVector2, along: IAutoMovieVector2): number {
     const x: number = point.x - from.x;

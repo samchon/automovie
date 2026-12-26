@@ -37,11 +37,15 @@ export namespace AutoMovieGeometryGarment {
     return measureGarmentThickness(topology, pattern, base);
   }
 
-  /** Held particles and their flat distance in metres below the held opening. */
+  /** Held particles, the hold of each and their flat distance in metres below its opening. */
   export function heldParticles(
     cut: Pick<IAutoMovieGarmentCut, "holds" | "pattern">,
     topology: IAutoMovieGarmentTopology,
-  ): readonly { readonly particle: number; readonly below: number }[] {
+  ): readonly {
+    readonly particle: number;
+    readonly below: number;
+    readonly hold: IAutoMovieGarmentCut.IHold;
+  }[] {
     return heldGarmentParticles(cut, topology);
   }
 
@@ -134,7 +138,8 @@ export namespace AutoMovieGeometryGarment {
 
   /**
    * Put the solids of a cut garment on its cloth, as parts of a model with their materials. A
-   * solid whose site is folded to nothing is left out.
+   * solid whose site is folded to nothing is left out. `carriers` is, for each part, the point of
+   * the cloth that carries it.
    *
    * @param positions Where each draw vertex of the cloth lies, as `XYZ` triples.
    * @param fastened Ids of closures that are shut, moving any solid whose site lists stops for them.

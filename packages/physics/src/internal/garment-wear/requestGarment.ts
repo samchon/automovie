@@ -21,7 +21,7 @@ import { readGarmentNear } from "./readGarmentNear";
  * @param sheet The cloth, whose rest shape is where it begins.
  * @param thickness Metres of the cloth.
  * @param solids What it lies on, raised by `raiseObstacles`.
- * @param levels Points that stay at a height of the wearer's frame, whichever way the weight acts.
+ * @param levels Points that stay at a level of the wearer's frame, whichever way the weight acts.
  * @param stitches Pairs that are one point of the cloth, drawn together where they stand apart.
  * @param seconds How long it moves at most, the time included in which its holds shut.
  */
@@ -49,7 +49,10 @@ export function requestGarment(
     return { type: "points", body: CLOTH, part: 0, points: Uint32Array.of(point), weights: Float64Array.of(1) };
   }
   const levelCloses: boolean = levels.some(
-    ({ particle, height }) => Math.abs(sheet.rest[3 * particle + 1]! - height) > near,
+    ({ particle, height, up = UP }) => {
+      const [x, y, z] = [0, 1, 2].map((axis) => sheet.rest[3 * particle + axis]!) as [number, number, number];
+      return Math.abs(x * up.x + y * up.y + z * up.z - height) > near;
+    },
   );
   const hasClosing: boolean = stitches.length > 0 || levelCloses;
   const closes: number = hasClosing
@@ -85,10 +88,13 @@ export function requestGarment(
       ...stitches.map(([a, b], index): AutoMoviePhysicsLooseSimulation.IHold => ({
         statement: index, during: always, a: pointOf(a), b: pointOf(b), directions: EVERY, turns: false, closes, breaks: null,
       })),
-      ...levels.map(({ particle, height }, index): AutoMoviePhysicsLooseSimulation.IHold => ({
+      ...levels.map(({ particle, height, up = UP }, index): AutoMoviePhysicsLooseSimulation.IHold => ({
         statement: stitches.length + index, during: always, a: pointOf(particle),
-        b: { type: "link", body: WORLD, link: 0, at: { position: { x: 0, y: height, z: 0 }, rotation: STILL } },
-        directions: UP, turns: false, ...(closes > 0 ? { closes } : {}), breaks: null,
+        b: {
+          type: "link", body: WORLD, link: 0,
+          at: { position: { x: height * up.x, y: height * up.y, z: height * up.z }, rotation: STILL },
+        },
+        directions: Float64Array.of(up.x, up.y, up.z), turns: false, ...(closes > 0 ? { closes } : {}), breaks: null,
       })),
     ],
     contacts: [{ body: WORLD, link: null, loose: null }, part].map((other, index) => ({
@@ -123,7 +129,7 @@ const DRAWN: number = 1 / 8;
 const SECONDS = { start: 0, end: 1 / 60 } as const;
 
 const EVERY: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
-const UP: Float64Array = Float64Array.of(0, 1, 0);
+const UP = { x: 0, y: 1, z: 0 } as const;
 const STILL = { x: 0, y: 0, z: 0, w: 1 } as const;
 
 function still(kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve {

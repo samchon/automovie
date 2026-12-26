@@ -74,7 +74,9 @@ function wrap(
   };
   const placements: Record<string, Placement> = Object.fromEntries(Object.entries(pieces).map(([id, { placement }]) =>
     [id, { pivot: { x: 0, y: 0 }, turn: { y: 0, z: 0 }, ...placement }]));
-  const places: Float64Array = placeGarment({ flat, panels }, placements, { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
+  const rings: ReadonlyMap<string, IGarmentRing> =
+    new Map(Object.entries(wearer.rings).map(([name, ring]) => [name, prepareGarmentRing(ring)!]));
+  const places: Float64Array = placeGarment({ flat, panels }, placements, { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, rings);
   wrapGarment({
     topology: {
       flat, panels, indices,
@@ -91,7 +93,7 @@ function wrap(
       ],
     },
     placements,
-    rings: new Map(Object.entries(wearer.rings).map(([name, ring]) => [name, prepareGarmentRing(ring)!])),
+    rings,
     surfaces: [wearer], places, shut: [], ...clearance,
     held: new Set(Object.entries(pieces).flatMap(([id, { xs, held }]) => held === undefined ? [] : [...xs.keys()].map((column) => drawOf(id, held, column)))),
   });
@@ -145,6 +147,33 @@ describe("wrapGarment", () => {
       assert.ok(z > 0 && AutoMovieGeometryMath.hypot(x, z) > radius + 0.001 - CHORD);
     }
     assert.ok(AutoMovieGeometryMath.hypot(at("patch", 1, 1)[0], at("patch", 1, 1)[2]) > AutoMovieGeometryMath.hypot(at("front", 6, 8)[0], at("front", 6, 8)[2]));
+  });
+
+  it("lays pieces that are stated within a part along it, whichever way the part points", () => {
+    const from: Point = [0.3, 1, 0.2];
+    const half: number = 0.085;
+    const radius: number = 4 * half / (2 * Math.PI);
+    for (const [way, front] of [
+      [[0.6, 0, -0.8], [0, 1, 0]], [[0, -1, 0], [1, 0, 0]], [[-1, 0, 0], [0, 0, -1]],
+    ] as readonly (readonly [Point, Point])[]) {
+      const limb = post(from, from.map((value, k) => value + way[k]!) as Point, 0.05, front);
+      const [xs, ys] = [steps(-half, half, 16), steps(0.3, 0.7, 8)];
+      const { at } = wrap({
+        front: { xs, ys, placement: { translation: { x: 0, y: 0, z: 0.1 }, around: "limb", within: true } },
+        back: { xs, ys, placement: { translation: { x: 0, y: 0, z: -0.1 }, turn: BACK, around: "limb", within: true } },
+      }, { ...limb, rings: { limb: limb.ring } }, [["front", -1, "back", 0], ["front", 0, "back", -1]]);
+      for (const [row, level] of ys.entries()) {
+        assert.ok(apart(at("front", row, -1), at("back", row, 0)) < CHORD);
+        for (const column of xs.keys()) {
+          const off: number[] = at("front", row, column).map((value, k) => value - from[k]!);
+          const dot = (axis: Point): number => off[0]! * axis[0] + off[1]! * axis[1] + off[2]! * axis[2];
+          assert.ok(Math.abs(dot(way) - level) < 1e-9, `level ${dot(way)} of ${level}`);
+          assert.ok(dot(front) > -CHORD);
+          const out: number = Math.sqrt(off.reduce((sum, value) => sum + value * value, 0) - dot(way) * dot(way));
+          assert.ok(Math.abs(out - radius) < CHORD, `${out} from the axis`);
+        }
+      }
+    }
   });
 
   it("closes equal panels on a noncircular post with surplus cloth on both sides", () => {

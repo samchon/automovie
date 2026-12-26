@@ -639,6 +639,14 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly around?: string;
 
     /**
+     * Read `translation` and `turn` in the frame of the part named by `around`, however the part
+     * lies: from the beginning of its line, `+Y` along the line, `+Z` to where the part looks and `+X`
+     * to the side that completes them. So the stall of a glove, a gaiter or a boot of a horse
+     * states no direction of the limb. Defaults to the garment's frame.
+     */
+    readonly within?: true;
+
+    /**
      * Cloths of this garment that lie between the wrapped piece and the body.
      * Where two pieces of one layer cover the same place, the one stated first lies outside.
      * Defaults to zero.
@@ -739,9 +747,18 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly opening: string;
 
     /**
+     * The part of the wearer along whose line the opening is held, by its name in
+     * `IAutoMovieGarmentWearer.rings`, such as the cuff of a glove on a hand that lies level.
+     * Its level is then counted from the beginning of that line. Absent: the opening is held at a height.
+     *
+     * @minLength 1
+     */
+    readonly around?: string;
+
+    /**
      * Height of the opening above the support's point in metres, such as a
-     * waistband worn below the waist, below zero. It may read the figures and
-     * the unknowns. Absent: at the support's point.
+     * waistband worn below the waist, below zero. With `around` the distance along that part's
+     * line from its beginning. It may read the figures and the unknowns. Absent: zero.
      */
     readonly level?: Coordinate;
 

@@ -149,9 +149,11 @@ export function placeDressingLayers(
         layer.at.offset ? AutoMovieGeometryVector3.add(base, layer.at.offset) : base;
     } else origin = layer.at;
     const initialErrors: number = errors.length;
-    if (cut.holds.length) {
+    // What is held round a part has its level on that part and not at this origin.
+    const holds: readonly IAutoMovieGarmentCut.IHold[] = cut.holds.filter(({ around }) => around === undefined);
+    if (holds.length) {
       // One origin places the garment, so it gives the level of one opening.
-      if (cut.holds.length !== 1) {
+      if (holds.length !== 1) {
         refuse(
           "unsupported",
           "Missing a registered support plane for each held opening.",
@@ -159,7 +161,7 @@ export function placeDressingLayers(
         continue;
       }
       // The pieces stand about the centre of the held opening.
-      const { level } = cut.holds[0]!;
+      const { level } = holds[0]!;
       if (level !== undefined) origin = { ...origin, y: origin.y + level };
       if (!section) {
         const selected: Set<number> | undefined = vertices && new Set(vertices);
@@ -167,7 +169,7 @@ export function placeDressingLayers(
           ? { ...wearer, accepts: (vertex: number): boolean => selected.has(vertex) } : wearer);
       }
       const support = section(origin);
-      for (const hold of cut.holds) {
+      for (const hold of holds) {
         if (!support.success) {
           refuse("closure", `${hold.opening}: ${support.errors[0]!.reason}`);
           continue;

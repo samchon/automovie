@@ -64,7 +64,7 @@ export namespace IAutoMovieGarmentCut {
     IAutoMovieGarmentDeclaration.IHold,
     "level"
   > {
-    /** Metres above the support's point. Absent: at that point. */
+    /** Metres above the support's point, or along the line of `around` from its beginning. Absent: zero. */
     readonly level?: number;
   }
 
@@ -80,6 +80,9 @@ export namespace IAutoMovieGarmentCut {
 
     /** The ring of the wearer that the piece goes round, by its name. Absent: it stands flat. */
     readonly around?: string;
+
+    /** Whether it stands in the frame of that ring's part. Absent: in the garment's frame. */
+    readonly within?: true;
 
     /** Cloths between the wrapped piece and the body. Absent: none. */
     readonly layer?: number;
