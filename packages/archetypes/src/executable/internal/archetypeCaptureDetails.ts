@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
 import { AutoMovieArchetypeQuadruped } from "../../models/animals/domestic/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import { AutoMovieArchetypeFoal } from "../../models/animals/equid/AutoMovieArchetypeFoal";
@@ -19,6 +20,7 @@ import { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetyp
 import type { IArchetypeCase } from "../cases/IArchetypeCase";
 import { BICYCLE_INPUTS } from "../cases/internal/BICYCLE_INPUTS";
 import { BLADE_PROP_INPUTS } from "../cases/internal/BLADE_PROP_INPUTS";
+import { CHAIN_INPUTS } from "../cases/internal/CHAIN_INPUTS";
 import { EQUID_INPUTS } from "../cases/internal/EQUID_INPUTS";
 import type { IArchetypeFamily } from "../cases/internal/IArchetypeFamily";
 import { INSTRUMENT_INPUTS } from "../cases/internal/INSTRUMENT_INPUTS";
@@ -59,10 +61,6 @@ export function archetypeCaptureDetails(
         return AutoMovieArchetypeFoal.create({ age, body, saddleBehind, ...options }, 11);
       },
     },
-    "AutoMovieArchetypeBird-folded": {
-      create: (options) => AutoMovieArchetypeBird.create({ length: 0.3, span: 0.67, ...options }, 13),
-      state: { leftWrist: [90], rightWrist: [90] },
-    },
     "AutoMovieArchetypeTree-whiteOak-branched": {
       create: (options) => AutoMovieArchetypeTree.create({
         kind: "whiteOak", branches: 2, branchHeight: 2, branchGap: 0.75,
@@ -95,6 +93,23 @@ export function archetypeCaptureDetails(
       }, 29),
     },
   };
+  for (const [pose, fold, stroke] of [
+    ["spread", 0, 0], ["folding", 45, 0], ["folded", 90, 0], ["downstroke", 90, -90],
+  ] as const)
+    paired[`AutoMovieArchetypeBird-${pose}`] = {
+      create: (options) => AutoMovieArchetypeBird.create({ length: 0.3, span: 0.67, ...options }, 13),
+      state: { leftWrist: [fold], rightWrist: [fold], leftShoulder: [stroke], rightShoulder: [stroke] },
+    };
+  for (const [pose, turn] of [["straight", 0], ["turn", 45]] as const)
+    paired[`AutoMovieArchetypeFish-${pose}`] = {
+      create: (options) => AutoMovieArchetypeFish.create({ ...CHAIN_INPUTS.fish, ...options }, 13),
+      state: { segment1: [turn], leftPectoral: [turn], rightPectoral: [-turn] },
+    };
+  for (const [pose, tilt] of [["raised", -30], ["lowered", 15]] as const)
+    paired[`AutoMovieArchetypeEquid-${pose}`] = {
+      create: paired.AutoMovieArchetypeEquid!.create,
+      state: { head: [tilt, 0, 0] },
+    };
   for (const [seed, params] of Object.values(QUADRUPED_INPUTS).entries())
     paired[`AutoMovieArchetypeQuadruped-${params.kind}`] = {
       create: (options) => AutoMovieArchetypeQuadruped.create({ ...params, ...options }, seed),
