@@ -127,6 +127,15 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
     productionSecond: number,
   ): IAutoMovieResult<Pick<IAutoMovieFilmView, "camera" | "projection">, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
+   * Read the bodies of a layer without its picture.
+   *
+   * They are also given where the layer has no picture because its camera has no place.
+   */
+  layerStaged(
+    entryId: string,
+    productionSecond: number,
+  ): IAutoMovieResult<IAutoMovieFilmView.IStaged, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  /**
    * Sample the selected play for a shutter exposure, independently of the live cut.
    *
    * Hold the opening right limit before the active span and the closing left

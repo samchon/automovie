@@ -244,6 +244,20 @@ export class ProductionReader implements IAutoMovieProductionReader {
       : placed;
   }
 
+  public layerStaged(
+    entryId: string,
+    second: number,
+  ): ReturnType<IAutoMovieProductionReader["layerStaged"]> {
+    const at: IFilmResult<IShutter> = this.shutter(entryId, second);
+    if (!at.success) return at;
+    const { play: { staged }, filmSecond, side } = at.value;
+    const { motion } = staged;
+    if (filmSecond < motion.interval.start || filmSecond > motion.interval.end)
+      return refuse("film.layerStaged", "presentation", ["productionSecond"], second, "A time that the staging of the play reaches",
+        "The staging of this play has no pose there.", "Select a time inside the staging.");
+    return { success: true, value: { motion, sample: staged.read(filmSecond, side) } };
+  }
+
   /** Where a shutter time falls in a play, held at the ends of its active span. */
   private shutter(entryId: string, second: number): IFilmResult<IShutter> {
     const index: number | undefined = this.entryIndex(entryId);

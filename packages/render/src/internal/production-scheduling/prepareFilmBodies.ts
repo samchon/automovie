@@ -143,10 +143,10 @@ export function prepareFilmBodies(
           model.write({ type: "absent" }, seconds);
       shown = entryId !== null && staged.has(entryId) ? entryId : null;
       if (shown === null) return;
-      const layer: ReturnType<IAutoMovieProductionReader["layer"]> = production.layer(shown, seconds);
-      staging = layer.value?.view.staged ?? null;
+      const read: ReturnType<IAutoMovieProductionReader["layerStaged"]> = production.layerStaged(shown, seconds);
+      staging = read.value;
       if (staging) write(shown, staging);
-      const told: ReturnType<typeof projectInspectionResult> = projectInspectionResult(CHECK, layer);
+      const told: ReturnType<typeof projectInspectionResult> = projectInspectionResult(CHECK, read);
       diagnostics = {
         findings: [...told.findings, ...diagnostics.findings],
         coverage: [...told.coverage, ...diagnostics.coverage],

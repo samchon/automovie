@@ -34,12 +34,11 @@ export function replayMotionTake(
               entry.entryId === cut.occurrence.entryId,
           )?.layer
         : picture.type === "play" ? picture : undefined;
-  const alone: ReturnType<IAutoMovieProductionReader["layer"]> | null =
+  const alone: ReturnType<IAutoMovieProductionReader["layerStaged"]> | null =
     shown?.entryId === cut.occurrence.entryId
       ? null
-      : cut.production.layer(cut.occurrence.entryId, cut.anchor.outputSeconds);
+      : cut.production.layerStaged(cut.occurrence.entryId, cut.anchor.outputSeconds);
   if (alone !== null && !alone.success) return alone;
-  const layer: IAutoMovieFilmLayer = alone === null ? shown! : alone.value;
   const staging: ReturnType<IAutoMovieProductionReader["staging"]> =
     cut.production.staging(cut.occurrence.entryId);
   if (!staging.success) return staging;
@@ -56,7 +55,7 @@ export function replayMotionTake(
       anchor: cut.anchor,
       entryId: cut.occurrence.entryId,
       motion: staging.value.motion.digest,
-      staged: layer.view.staged,
+      staged: alone === null ? shown!.view.staged : alone.value,
     },
   };
 }

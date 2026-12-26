@@ -89,6 +89,39 @@ test("a play whose shot cannot be drawn leaves its time and its part of a blend 
   assert.deepEqual(layer.errors.map(({ segments }) => segments), [["entryId"]]);
 });
 
+test("the bodies of a layer are read without its camera, light and surfaces", (): void => {
+  const sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
+    id: "film", name: null, type: "sequence", rate: { numerator: 24, denominator: 1 },
+    entries: [{ type: "play", id: "a", shot: { type: "reference", target: "shot", id: "s" }, trim: { type: "seconds", start: 1, duration: 1 },
+      playbackRate: 1, transition: null }],
+  };
+  const edit: ReturnType<typeof layoutEdit> =
+    layoutEdit(sequence, new Map([["a", { start: exactSeconds(0), end: exactSeconds(3), events: [] }]]));
+  assert.ok(edit.success);
+  const asked: (readonly [string, number, string | undefined])[] = [];
+  const motion = { interval: { start: 0, end: 1.75 } };
+  const played = {
+    read: (second: number, side?: string) => {
+      asked.push(["picture", second, side]);
+      return { success: true, value: { shotSecond: second, staged: { motion, sample: { second } } } };
+    },
+    staged: { motion, read: (second: number, side?: string) => {
+      asked.push(["bodies", second, side]);
+      return { second };
+    } },
+  } as unknown as IShotReader;
+  const reader: ProductionReader = new ProductionReader({ edit: edit.value, sequence, bindings: new Map() }, new Map([["a", played]]), []);
+  assert.deepEqual(reader.layerStaged("a", 0.5), { success: true, value: { motion, sample: { second: 1.5 } } });
+  assert.deepEqual(reader.layerStaged("a", -1), { success: true, value: { motion, sample: { second: 1 } } });
+  assert.deepEqual(asked, [["bodies", 1.5, undefined], ["bodies", 1, "right"]]);
+  // The staging ends before the play, and no other entry has one.
+  for (const [entryId, second, path] of [["a", 0.875, "productionSecond"], ["b", 0.5, "entryId"]] as const) {
+    const told: ReturnType<typeof reader.layerStaged> = reader.layerStaged(entryId, second);
+    assert.ok(!told.success);
+    assert.deepEqual(told.errors.map(({ segments }) => segments), [[path]]);
+  }
+});
+
 test("keeps the opening sample apart from the encoded grid", (): void => {
   for (const numerator of [24, 30, 60]) {
     const grid = { origin: 0, rate: { numerator, denominator: 1 } };

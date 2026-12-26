@@ -30,34 +30,33 @@ export function stageTestProduction(
       ...plays[entryId]!.motion,
     } as unknown as IAutoMovieStagedMotion;
   }
-  function stage(entryId: string, view: IAutoMovieFilmView): IAutoMovieFilmView {
-    const play = plays[entryId];
-    if (!play) return view;
+  function stage(entryId: string, second: number): IAutoMovieFilmView.IStaged {
+    const play = plays[entryId]!;
     const bodies: readonly IAutoMovieStagedSampleBody[] = play.bodies.map((id): IAutoMovieStagedSampleBody =>
       play.gone?.includes(id) ? { type: "absent" } : {
-        type: "present", frames: Float64Array.of(view.shotSecond, 0, 0, 0, 0, 0, 1), values: Float64Array.from(play.values ?? []),
+        type: "present", frames: Float64Array.of(second, 0, 0, 0, 0, 0, 1), values: Float64Array.from(play.values ?? []),
         velocities: null, rates: null, loose: [], looseSpeeds: null, cells: [],
       });
-    return {
-      ...view,
-      staged: { motion: motionOf(entryId), sample: { second: view.shotSecond, side: "right", bodies, relations: new Int32Array(0) } },
-    };
+    return { motion: motionOf(entryId), sample: { second, side: "right", bodies, relations: new Int32Array(0) } };
   }
-  const staged: Pick<IAutoMovieProductionReader, "staging" | "layer" | "frame"> = {
+  const staged: Pick<IAutoMovieProductionReader, "staging" | "layerStaged" | "frame"> = {
     staging: (entryId) => plays[entryId]
       ? { success: true, value: { motion: motionOf(entryId), report: {
           asked: [], statements: [], corrections: null, limits: [], pairs: [], comfort: null, rounds: [], ...plays[entryId]!.report,
         } } } as unknown as ReturnType<IAutoMovieProductionReader["staging"]>
       : production.staging(entryId),
-    layer: (entryId, second) => {
-      const read: ReturnType<IAutoMovieProductionReader["layer"]> = production.layer(entryId, second);
-      return read.success ? { success: true, value: { ...read.value, view: stage(entryId, read.value.view) } } : read;
+    layerStaged: (entryId, second) => {
+      if (!plays[entryId]) return production.layerStaged(entryId, second);
+      const at: ReturnType<IAutoMovieProductionReader["layerClock"]> = production.layerClock(entryId, second);
+      return at.success ? { success: true, value: stage(entryId, at.value.shotSecond) } : at;
     },
     frame: (index) => {
       const read: ReturnType<IAutoMovieProductionReader["frame"]> = production.frame(index);
       if (!read.success || read.value.picture.type !== "play") return read;
       const picture: IAutoMovieFilmLayer = read.value.picture;
-      return { success: true, value: { ...read.value, picture: { ...picture, view: stage(picture.entryId, picture.view) } } };
+      const { entryId, view } = picture;
+      if (!plays[entryId]) return read;
+      return { success: true, value: { ...read.value, picture: { ...picture, view: { ...view, staged: stage(entryId, view.shotSecond) } } } };
     },
   };
   // The edit, its clocks and its identity stay those of the retained reader.
