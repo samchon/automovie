@@ -60,7 +60,7 @@ export function readStatementUnknowns(
   return {
     ...found,
     world: all.some(({ world }): boolean => world),
-    changes: listChanged(staging, statement, found),
+    changes: listChanged(staging, statement, found, sources.loose),
     values: keptValues(atoms),
     statements: Int32Array.from(sources.statements),
     loose: Int32Array.from(sources.loose),

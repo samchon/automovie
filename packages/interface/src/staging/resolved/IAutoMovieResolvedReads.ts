@@ -34,7 +34,7 @@ export namespace IAutoMovieResolvedReads {
 
     /**
      * Numbers of the bodies whose movement it states, moves or pushes, rising. A body that
-     * it only reads is not among them.
+     * it only reads is not among them, nor is a fixed one that only bears another.
      */
     readonly changes: Int32Array;
 
