@@ -86,7 +86,7 @@ export function humanHeadJointsOf(
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
   const size: number = head.length / HUMAN_MEASURE_TABLE[measures.sex].headLength[0]!;
 
-  const forward: number = humanSuprasternaleForward(measures.neckBaseCircumference);
+  const forward: number = humanSuprasternaleForward(measures);
   const down: number = measures.cervicaleHeight - measures.suprasternaleHeight;
   const cos: number = Math.cos(NECK_RISE);
   const sin: number = Math.sin(NECK_RISE);
@@ -109,13 +109,9 @@ export function humanHeadJointsOf(
     0,
   ];
 
-  const nasion: number = humanHeadMidlineOf(measures, head).n - ear;
-  const canthus: AutoMovieVector3Tuple = [
-    (mean.ectocanthus[0] - mean.tragion[0]) * size,
-    nasion - (head.exocanthionBelowNasion ??
-      (mean.ectocanthus[1] - mean.sellion[1]) * head.height / mean.menton[1]),
-    0,
-  ];
+  const { n, corner } = humanHeadMidlineOf(measures, head);
+  const nasion: number = n - ear;
+  const canthus: AutoMovieVector3Tuple = [(mean.ectocanthus[0] - mean.tragion[0]) * size, corner - ear, 0];
   const hinge: number = JAW_FORWARD * size / Math.hypot(canthus[0], canthus[1]);
   const front: number = tragion[0] + humanHeadNasionDepth(measures.sex, head, nasion)
     - (head.corneaBehindNasion ?? CORNEA_SHARE * humanNasalBridgeLength(measures.sex, head));

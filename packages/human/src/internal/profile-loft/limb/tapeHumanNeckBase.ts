@@ -22,7 +22,8 @@ const ROUNDS: number = 30;
  * says of the back only that the tape goes across it. Cervicale stands for that place.
  *
  * @param at Skin of the neck, the same on both sides.
- * @param places Places of the sections that hold cervicale and the side neck points, and the two between which the tape lies.
+ * @param places Place of the section that holds cervicale, height of the side neck points in millimetres, and the two
+ *   places between which the tape lies.
  */
 export function tapeHumanNeckBase(
   at: IHumanLimbTube["at"],
@@ -31,10 +32,12 @@ export function tapeHumanNeckBase(
   },
 ): number {
   const back: AutoMovieVector3Tuple = at(cervicale, -90);
-  let side: AutoMovieVector3Tuple = at(sideNeck, 0);
+  // The sides narrow by more than they rise, so a section that leans is widest at another height than the points have.
+  let side: AutoMovieVector3Tuple = [0, sideNeck, back[2]];
   for (let turn: number = TURN - 90; turn < 90; turn += TURN) {
-    const point: AutoMovieVector3Tuple = at(sideNeck, turn);
-    if (point[0] > side[0]) side = point;
+    const level: number | null = AutoMovieGeometryIllinois.root((place) => at(place, turn)[1] - sideNeck, low, high, PLANE, ROUNDS);
+    const point: AutoMovieVector3Tuple | null = level === null ? null : at(level, turn);
+    if (point && point[0] > side[0]) side = point;
   }
   const way: AutoMovieVector3Tuple = [0, side[1] - back[1], side[2] - back[2]];
   const reach: number = V.norm(way);

@@ -46,10 +46,12 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
   const cervicale: AutoMovieVector3Tuple = [measures.cervicaleForward, measures.cervicaleHeight, 0];
 
   test("reaches the neck's joint 0.55 of the way to the breastbone's notch, turned up 8 degrees", () => {
+    const [apart, down]: [number, number] = [(measures.sex === "female" ? 0.318 : 0.353) * measures.biacromialBreadth, measures.cervicaleHeight - measures.suprasternaleHeight];
     const notch: AutoMovieVector3Tuple = [
-      cervicale[0] + 0.2736 * measures.neckBaseCircumference, measures.suprasternaleHeight, 0,
+      cervicale[0] + Math.sqrt(apart * apart - down * down), measures.suprasternaleHeight, 0,
     ];
     const [whole, slope] = line(cervicale, notch);
+    near(whole, apart, "breastbone's notch");
     const [reach, rise] = line(cervicale, joints.neck);
     near(reach, 0.55 * whole, "reach");
     near(rise, slope + 8, "rise");
@@ -107,9 +109,10 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
     near(apart.eyes.right.centre[2], -31, "right by the pupils");
   });
 
-  test("hangs the eyes under the person's own nasion", () => {
-    const { n } = humanHeadMidlineOf(measures, head);
-    near(n - joints.eyes.left.centre[1], (mean.ectocanthus[1] - mean.sellion[1]) / mean.menton[1] * head.height, "the survey's share of the head");
+  test("stands the eyes on the person's own nose", () => {
+    const { n, sn, root } = humanHeadMidlineOf(measures, head);
+    near((joints.eyes.left.centre[1] - sn) / (root - sn),
+      (mean.subnasale[1] - mean.ectocanthus[1]) / (mean.subnasale[1] - mean.sellion[1]), "the survey's share of the way up to the sellion");
     const own: IHumanSkeletonLaw.IHead = place({ exocanthionBelowNasion: 3 });
     near(n - own.eyes.left.centre[1], 3, "own drop");
     assert.deepEqual(own.tragion, joints.tragion);

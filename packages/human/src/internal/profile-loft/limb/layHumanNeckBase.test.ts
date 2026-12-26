@@ -42,11 +42,11 @@ const indexOf = ({ stations }: IHumanLimbForm, level: IHumanLimbForm.IStation["l
   stations.findIndex((station) => station.level === level);
 const placeOf = (form: IHumanLimbForm, level: IHumanLimbForm.IStation["level"]): number => form.stations[indexOf(form, level)]!.place;
 /** The level at which the neck has its own section. */
-const neckOf = (form: IHumanLimbForm): number => form.stations.find(({ median, place }) => !median && place > placeOf(form, "sideNeck"))!.place;
+const neckOf = (form: IHumanLimbForm): number => form.stations.find(({ median, place }) => median?.front === undefined && place > placeOf(form, "sideNeck"))!.place;
 
-function tapeOf({ form, tube }: ILaid): number {
+function tapeOf({ body, form, tube }: ILaid): number {
   return tapeHumanNeckBase(tube.at, {
-    cervicale: placeOf(form, "cervicale"), sideNeck: placeOf(form, "sideNeck"), low: placeOf(form, "suprasternale"), high: neckOf(form),
+    cervicale: placeOf(form, "cervicale"), sideNeck: body.sideNeckPointHeight, low: placeOf(form, "suprasternale"), high: neckOf(form),
   });
 }
 
@@ -66,23 +66,31 @@ describe("layHumanNeckBase", (): void => {
     ["a lower front point", { suprasternaleHeight: 1320 }],
   ])("draws the back and the front through %s", (_, change): void => {
     const { tube, body } = lay(change);
-    // Robbins 1983 has 138 mm between the two points where their heights differ by 81 mm and the neck base measures 408.4 mm round.
-    const front: number = body.cervicaleForward + Math.sqrt(138 * 138 - 81 * 81) / 408.4 * body.neckBaseCircumference;
+    // Both points end on bones of the upper chest: Robbins 1983 has them 0.318 of a woman's breadth over the acromia apart.
+    const [way, down]: [number, number] = [0.318 * body.biacromialBreadth, body.cervicaleHeight - body.suprasternaleHeight];
+    const front: number = body.cervicaleForward + Math.sqrt(way * way - down * down);
     const [back, before]: [number, number] = [median(tube, body.cervicaleHeight, -90), median(tube, body.suprasternaleHeight, 90)];
     assert.ok(Math.abs(back - body.cervicaleForward) < CALLIPER, `${back} for ${body.cervicaleForward}`);
     assert.ok(Math.abs(before - front) < CALLIPER, `${before} for ${front}`);
   });
 
-  test("runs the throat straight from the notch to the front of the neck", (): void => {
+  test.each([
+    ["throat straight from the notch", "suprasternale", 90], ["nape straight from the back point", "cervicale", -90],
+  ] as const)("runs the %s through the neck's own section", (_, level, direction): void => {
     const { form, tube } = lay();
-    const [low, high]: [number, number] = [placeOf(form, "suprasternale"), neckOf(form)];
-    const [from, to]: AutoMovieVector3Tuple[] = [low, high].map((place) => tube.at(place, 90));
+    const [low, high]: [number, number] = [placeOf(form, level), form.stations.at(-1)!.place];
+    const [from, to]: AutoMovieVector3Tuple[] = [low, neckOf(form)].map((place) => tube.at(place, direction));
     const off: string[] = between(low, high).flatMap((place) => {
-      const [, y, z]: AutoMovieVector3Tuple = tube.at(place, 90);
+      const [, y, z]: AutoMovieVector3Tuple = tube.at(place, direction);
       const straight: number = from![2] + (to![2] - from![2]) * (y - from![1]) / (to![1] - from![1]);
       return Math.abs(z - straight) > BUDGET ? [`${(z - straight).toFixed(1)} at ${y.toFixed(1)}`] : [];
     });
     assert.deepEqual(off, []);
+  });
+
+  test("lets the trunk dive into the head only above the ring of the base", (): void => {
+    const { form } = lay();
+    assert.ok(form.reach.tip! >= placeOf(form, "cervicale") && form.reach.to > form.reach.tip!);
   });
 
   test("narrows the sides from the shoulders into the neck without widening again", (): void => {

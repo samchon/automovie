@@ -2,8 +2,8 @@ import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automo
 import assert from "node:assert/strict";
 
 import type { IHumanSkinSketch } from "../../profile-loft/IHumanSkinSketch";
-import { readHumanHip } from "../../profile-loft/limb/readHumanHip";
 import { sliceHumanSkin } from "../../profile-loft/limb/sliceHumanSkin";
+import { readHumanHip } from "./readHumanHip";
 
 type Rows = IHumanSkinSketch["rows"];
 

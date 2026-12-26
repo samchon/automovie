@@ -1,15 +1,22 @@
-/**
- * Suprasternale ahead of cervicale, per neck base girth: 138 mm between the two
- * on the midsize man (Robbins 1983, UMTRI-83-53-2) over ANSUR 1988's men's mean
- * height difference, 81 mm, and neck base girth, 408.4 mm.
- */
-const SHARE: number = 0.2736;
+import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
 /**
- * Level distance from cervicale forward to suprasternale, in the unit of the girth.
+ * The straight way from cervicale to suprasternale over the breadth between the acromia.
+ * Both end on bones of the upper chest, so no flesh round the neck moves the one from the other.
  *
- * @param neckBaseCircumference Girth of the neck base, which measures the size of the person's neck here.
+ * Three seated groups have 108.4 mm on the small woman, 138.0 on the midsize man and 155.7 on
+ * the large man, which are 0.318, 0.348 and 0.358 of the breadth of people of their size. The
+ * share of men lies between their two, 2 mm from either.
+ *
+ * @reference Robbins (1983), UMTRI-83-53-2; ANSUR 1988 (NATICK/TR-89/044) biacromial breadth.
  */
-export function humanSuprasternaleForward(neckBaseCircumference: number): number {
-  return SHARE * neckBaseCircumference;
+const SHARE: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = { female: 0.318, male: 0.353 };
+
+/** Level distance from cervicale forward to suprasternale, in the unit of the measures. */
+export function humanSuprasternaleForward(
+  { sex, biacromialBreadth, cervicaleHeight, suprasternaleHeight }:
+  Pick<IAutoMovieHumanBodyMeasures, "sex" | "biacromialBreadth" | "cervicaleHeight" | "suprasternaleHeight">,
+): number {
+  const [way, down]: [number, number] = [SHARE[sex] * biacromialBreadth, cervicaleHeight - suprasternaleHeight];
+  return Math.sqrt(Math.max(0, way * way - down * down));
 }

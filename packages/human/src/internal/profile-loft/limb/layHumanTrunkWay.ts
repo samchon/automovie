@@ -6,16 +6,18 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  *
  * The skin of the back bends far less than the spine under it, and the front follows
  * the ribs and the belly. So the skin runs round the straight way from the hips to
- * the neck, and its form states what stands out from it.
+ * the neck, and its form states what stands out from it. The lowest piece of the way
+ * stands upright, so the sections of the hip lie level, as its tapes do.
  *
  * @param hips Middle of the hip joints.
  * @param neck The neck's joint with the trunk.
- * @returns The hips, the two points between, and the neck.
+ * @returns The height of the hips, the two points between, and the neck.
  */
 export function layHumanTrunkWay(
   hips: AutoMovieVector3Tuple, neck: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple[] {
-  return [0, ...BETWEEN, 1].map((share) => V.combine([[1 - share, hips], [share, neck]]));
+  const [first, second]: AutoMovieVector3Tuple[] = BETWEEN.map((share) => V.combine([[1 - share, hips], [share, neck]]));
+  return [[first![0], hips[1], first![2]], first!, second!, neck];
 }
 
 /** Where the places 1 and 2 lie on the way. Own: on the woman to whom the form was fitted. */

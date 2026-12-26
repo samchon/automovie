@@ -57,7 +57,8 @@ function fitFrom(
     Object.entries(sizes).flatMap(([i, size]) => (Number(i) < first ? [] : [[Number(i) - first, size]])));
   const stations: readonly IHumanLimbForm.IStation[] = form.stations.slice(first);
   const bust: boolean = form.breast !== undefined && form.breast.place >= stations[0]!.place;
-  return fitHumanLimb({ ...form, stations, ...(!bust && { breast: undefined }) }, {
+  // Only the first station of the whole limb is its greatest section.
+  return fitHumanLimb({ ...form, stations, reach: { ...form.reach, even: undefined }, ...(!bust && { breast: undefined }) }, {
     girths: girths.slice(first), owns: later(owns), sections: later(sections), swellings,
     ...(bust && chest && { chest }), ...(bust && breast && { breast }),
   }, miss);

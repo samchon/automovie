@@ -39,6 +39,17 @@ describe("tapeHumanNeckBase", (): void => {
     near(tapeHumanNeckBase(neck(), { cervicale, sideNeck: SIDE, ...BETWEEN }), 9.688448220547675 * RADIUS);
   });
 
+  test("takes the side points at their height on sections that lean", (): void => {
+    // The same skin, whose sections fall by a quarter of their way to the front, has the same tape.
+    const upright = neck();
+    const lean = (place: number, direction: number): AutoMovieVector3Tuple => {
+      const [x, , z]: AutoMovieVector3Tuple = upright(place, direction);
+      return [x, place - z / 4, z];
+    };
+    const drawn: number = tapeHumanNeckBase(lean, { cervicale: SIDE - RADIUS / 4, sideNeck: SIDE, ...BETWEEN });
+    near(drawn, 2 * Math.PI * RADIUS);
+  });
+
   test("spans a hollow of the skin", (): void => {
     // Over the hollow the tape runs straight, so a third of the circle gives way to its chord.
     const drawn: number = tapeHumanNeckBase(neck({ hollow: true }), { cervicale: SIDE, sideNeck: SIDE, ...BETWEEN });

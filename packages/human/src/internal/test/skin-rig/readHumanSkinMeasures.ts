@@ -161,13 +161,16 @@ export function readHumanSkinMeasures(input: {
   const thighMid: number = mix(knee!, at("leftUpperLeg"), 0.5).y;
   const thighTop: number = Math.max(thighMid, Math.min(stated.glutealFurrowHeight, crotch - 1));
   const thigh: number = best(thighMid, thighTop, (y) => leg(y).girth);
-  const forearm: number = best(0.05, 0.5, (share) => round("leftLowerArm", "leftHand", share).girth);
   const wrist: ISection = round("leftLowerArm", "leftHand", best(0.85, 1, (share) => -round("leftLowerArm", "leftHand", share).girth), "wristCircumference");
   // Elbow girth lies in the bisector plane of upper arm and forearm (ANSUR II #43).
-  const elbowBisector: IAutoMovieVector3 = V.normalize(V.add(
-    V.normalize(V.subtract(at("leftLowerArm"), at("leftUpperArm"))),
-    V.normalize(V.subtract(at("leftHand"), at("leftLowerArm"))),
-  ));
+  const [upperArm, lowerArm]: readonly IAutoMovieVector3[] =
+    [V.subtract(at("leftLowerArm"), at("leftUpperArm")), V.subtract(at("leftHand"), at("leftLowerArm"))];
+  const elbow: ISection = tape(at("leftLowerArm"), V.add(V.normalize(upperArm!), V.normalize(lowerArm!)));
+  // The greatest girth below the elbow is taken on an extended arm (Heinz et al. 2003). The skin is laid with a bent one, so
+  // the search begins where a plane across the forearm has left the flesh of the bend: the reach of the elbow by the sine of its bend.
+  const bend: number = Math.max(...elbow.points.map((point) => V.length(V.subtract(point, at("leftLowerArm"))))) *
+    V.length(V.cross(V.normalize(upperArm!), V.normalize(lowerArm!))) / V.length(lowerArm!);
+  const forearm: number = best(Math.max(0.05, bend), 0.5, (share) => round("leftLowerArm", "leftHand", share).girth);
   // Hand girth runs obliquely across the metacarpal heads just proximal to the webs (ANSUR II #55).
   const handKnuckles: IAutoMovieVector3 = V.subtract(at("leftIndexProximal"), at("leftLittleProximal"));
   const handBack: IAutoMovieVector3 = V.cross(handKnuckles, V.subtract(at("leftMiddleProximal"), at("leftHand")));
@@ -176,8 +179,9 @@ export function readHumanSkinMeasures(input: {
   // A fifth of the way from radiale to stylion. Both lie on the bone from the elbow to the wrist.
   const calliper: ISection = round("leftLowerArm", "leftHand", 1 - (0.8 * stated.forearmLength + HUMAN_ARM_BONES_STYLION_WRIST) /
     V.length(V.subtract(at("leftHand"), at("leftLowerArm"))));
+  // The armpit's height is taken with a hanging arm, so it lies that far down the bone of a raised one.
   const armpit: IAutoMovieVector3 = [at("leftUpperArm"), at("leftLowerArm")].reduce((a, b) =>
-    mix(a, b, (stated.axillaHeight - a.y) / (b.y - a.y)));
+    V.add(a, V.scale(V.normalize(V.subtract(b, a)), a.y - stated.axillaHeight)));
   const mtpHeads: readonly IAutoMovieVector3[] =
     ["leftHalluxProximal", "leftToe2Proximal", "leftToe3Proximal", "leftToe4Proximal", "leftToe5Proximal"].map(at);
   const ballJoint: IAutoMovieVector3 = input.joints.leftToes ? at("leftToes") : {
@@ -232,7 +236,7 @@ export function readHumanSkinMeasures(input: {
     forearmLength: NO_BONE,
     upperArmCircumference: round("leftUpperArm", "leftLowerArm", 0.5, "upperArmCircumference").girth,
     axillaryArmCircumference: tape(armpit, V.subtract(at("leftLowerArm"), at("leftUpperArm")), "axillaryArmCircumference").girth,
-    elbowCircumference: tape(at("leftLowerArm"), elbowBisector).girth,
+    elbowCircumference: elbow.girth,
     forearmCircumference: round("leftLowerArm", "leftHand", forearm, "forearmCircumference").girth,
     forearmBreadth: hullSpan(calliper, "x"),
     forearmDepth: hullSpan(calliper, "y"),

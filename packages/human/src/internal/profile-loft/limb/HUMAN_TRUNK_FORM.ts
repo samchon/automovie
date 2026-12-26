@@ -20,31 +20,29 @@ const NECK = { female: 103 / 106, male: 123 / 117 } as const;
  */
 export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
   stations: [
-    { place: -0.506, girth: { hipCircumference: 0.573 }, ratio: 0.37, square: 0.12, side: 0, front: -0.31 },
-    { place: -0.351, girth: { hipCircumference: 0.855 }, ratio: 0.602, square: -0.026, side: 0, front: -0.222 },
-    { place: -0.132, girth: { hipCircumference: 0.992 }, ratio: 0.785, square: 0.021, side: 0, front: -0.153, section: "hip" },
-    { place: 0.189, girth: { hipCircumference: 0.98 }, ratio: 0.808, square: -0.003, side: 0, front: -0.128, section: "hip" },
+    // The greatest section of the hip, which both thighs share. Below it the trunk is only the floor between them.
+    { place: 0.196, girth: { hipCircumference: 1 }, ratio: 0.8, square: 0, side: 0, front: -0.1, section: "hip", calipers: ["hipBreadth", "buttockDepth"] },
     { place: 0.773, girth: { hipCircumference: 0.45, waistCircumference: 0.55 }, ratio: 0.78, square: -0.019, side: 0, front: 0.039, own: "highHipCircumference" },
     { place: 1.346, girth: { waistCircumference: 1 }, ratio: 0.823, square: 0.02, side: 0, front: 0.083, section: "waist" },
     { place: 1.804, girth: { underbustCircumference: 1 }, ratio: 0.79, square: 0.026, side: 0, front: 0.096 },
     { place: 2.018, girth: { underbustCircumference: 1.036 }, ratio: 0.781, square: 0.007, side: 0, front: 0.094, section: "chest" },
-    { place: 2.445, girth: { underbustCircumference: 0.727, neckBaseCircumference: 0.814 }, ratio: 0.604, square: 0.045, side: 0, front: 0.049 },
-    { place: 2.744, girth: { underbustCircumference: 0.375, neckBaseCircumference: 1.245 }, ratio: 0.565, square: -0.005, side: 0, front: 0.002, level: "suprasternale" },
-    { place: 3.005, girth: { neckBaseCircumference: 1.38 }, ratio: 0.58, square: -0.015, side: 0, front: -0.06 },
-    { place: 3.188, girth: { neckBaseCircumference: 0.60, neckCircumference: 0.52 }, ratio: 0.68, square: 0.04, side: 0, front: -0.02 },
-    { place: 3.433, girth: { neckCircumference: 1 }, ratio: 0.76, square: 0.03, side: 0, front: 0.04, level: "sideNeck" },
-    { place: 3.816, girth: { neckCircumference: 1 }, ratio: 0.85, square: 0.01, side: 0, front: 0.11, level: "cervicale" },
-    { place: 4.187, girth: { neckCircumference: 1 }, ratio: 1, sex: NECK, square: -0.02, side: 0, front: 0.13 },
+    // From here on no measure tells how square a section is, so each is an ellipse. Values that differed would swell and fall
+    // between the axes from station to station, where no point of the person holds the skin.
+    { place: 2.445, girth: { underbustCircumference: 0.727, neckBaseCircumference: 0.814 }, ratio: 0.604, square: 0, side: 0, front: 0.049 },
+    { place: 2.744, girth: { underbustCircumference: 0.375, neckBaseCircumference: 1.245 }, ratio: 0.565, square: 0, side: 0, front: 0.002, level: "suprasternale" },
+    { place: 3.005, girth: { neckBaseCircumference: 1.38 }, ratio: 0.58, square: 0, side: 0, front: -0.06 },
+    { place: 3.188, girth: { neckBaseCircumference: 0.60, neckCircumference: 0.52 }, ratio: 0.68, square: 0, side: 0, front: -0.02 },
+    { place: 3.433, girth: { neckCircumference: 1 }, ratio: 0.76, square: 0, side: 0, front: 0.04, level: "sideNeck" },
+    { place: 3.816, girth: { neckCircumference: 1 }, ratio: 0.85, square: 0, side: 0, front: 0.11, level: "cervicale" },
+    { place: 4.187, girth: { neckCircumference: 1 }, ratio: 1, sex: NECK, square: 0, side: 0, front: 0.13 },
     // The neck keeps its section up into the head.
-    { place: 4.7, girth: { neckCircumference: 1 }, ratio: 1, sex: NECK, square: -0.02, side: 0, front: 0.13 },
+    { place: 4.7, girth: { neckCircumference: 1 }, ratio: 1, sex: NECK, square: 0, side: 0, front: 0.13 },
   ],
   swellings: {
     mons: { place: 0.034, direction: 90, tissue: "fat", height: 0.12, above: 0.18, below: 0.25, width: 22, sex: { female: 1, male: 0.65 } },
     inguinalCrease: { place: 0.007, direction: 61.4, tissue: "fold", height: 0.12, above: 0.22, below: 0.24, width: 18, paired: true },
-    trochanter: { place: -0.061, direction: 2, tissue: "bone", bone: "bicristalBreadth", height: 0.1, above: 0.22, below: 0.65, width: 34, paired: true },
     buttock: { place: 0.196, direction: 306, tissue: "muscle", height: 0.20, above: 0.612, below: 0.999, width: 28, paired: true, sex: { female: 1, male: 0.90 } },
     glutealCleft: { place: 0.145, direction: 270, tissue: "fold", height: 0.86, above: 1.233, below: 0.277, width: 10 },
-    glutealFold: { place: -0.35, direction: 302, tissue: "fold", height: 0.38, above: 0.24, below: 0.28, width: 24, paired: true },
     iliacCrest: { place: 1.07, direction: 31.7, tissue: "bone", bone: "bicristalBreadth", height: 0.078, above: 0.282, below: 0.4, width: 50.3, paired: true },
     belly: { place: 0.67, direction: 90, tissue: "fat", height: 0.30, above: 0.45, below: 0.7, width: 45 },
     navel: { place: 1.057, direction: 90, tissue: "fold", height: 0.724, above: 0.089, below: 0.1, width: 8.6 },
@@ -73,6 +71,8 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     { place: 2, female: 0.8, male: 0.5 },
     { place: 3, female: 0.7, male: 0.5 },
   ],
+  hip: { crotch: -0.526, seat: 0.196, highHip: 0.773, end: 1.346 },
   breast: { place: 2.068, half: 34.5, fold: 0.242, upper: 0.48 },
-  reach: { from: -0.526, root: -0.526, seat: -0.197, tip: 3.488, to: 4.086, sides: true, depth: 0.153 },
+  // The floor runs in half an ellipse from the front of the seat over the crotch to its back.
+  reach: { from: -0.515, root: 0.196, tip: 3.488, to: 4.086, sides: true, even: true, depth: 0.38, round: [{ from: 0.196, to: -0.526, power: 2 }] },
 };

@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelProducts as Products,
 } from "@automovie/interface";
 
-import { HUMAN_TRUNK_LANDMARKS_BUTTOCK } from "../trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_BUTTOCK";
+import { humanSeatHeightOf } from "../body-anatomy/body-anatomy/humanSeatHeightOf";
 import { HUMAN_TRUNK_LANDMARKS_OMPHALION } from "../trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_OMPHALION";
 import { humanTrunkLandmarksAt } from "../trunk/trunk-landmarks/humanTrunkLandmarksAt";
 import { humanFinding } from "./humanFinding";
@@ -69,6 +69,19 @@ export function humanTailorMeasurements(
       height,
     );
   }
+  // The seat is the person's own, else that of the resolved body, else the likeliest one above this crotch.
+  const { buttockHeight, sex, stature } = anatomy;
+  const seat: number | undefined =
+    buttockHeight.type === "missing" || (designed && resolved) ? resolved?.buttockHeight : buttockHeight.value;
+  let seatAbove = (_: number): number => seat!;
+  if (seat === undefined) {
+    if (sex.type !== "missing" && stature.type !== "missing")
+      seatAbove = (crotchHeight) => humanSeatHeightOf(sex.value, { stature: stature.value, crotchHeight });
+    else for (const [name, item] of Object.entries({ sex, stature }))
+      if (item.type === "missing")
+        errors.push(humanFinding("human.tailorMeasurements", "unsupported",
+          ["parameters", "body", "anatomy", name], "a measured or estimated " + name, item.reason));
+  }
   if (errors.length) return { success: false, value: null, errors };
   const crotch = tape.get("inseam")! + (left + right) / 2;
   const height = (share: number): number => humanTrunkLandmarksAt(
@@ -83,7 +96,7 @@ export function humanTailorMeasurements(
     waist: tape.get("waistCircumference")! / 1000,
     waistHeight: waist / 1000,
     hip: tape.get("hipCircumference")! / 1000,
-    waistToSeat: (waist - height(HUMAN_TRUNK_LANDMARKS_BUTTOCK)) / 1000,
+    waistToSeat: (waist - seatAbove(crotch)) / 1000,
     crotchFront: (tape.get("crotchLength")! - back + above) / 1000,
     crotchBack: (back + above) / 1000,
     glutealFurrow: tape.get("glutealFurrowHeight")! / 1000,

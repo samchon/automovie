@@ -20,6 +20,7 @@ import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { drawHumanDigit } from "./drawHumanDigit";
 import { layHumanDigit } from "./layHumanDigit";
+import { leadHumanPalm } from "./leadHumanPalm";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { raiseHumanDigit } from "./raiseHumanDigit";
 import { sizeHumanDigit } from "./sizeHumanDigit";
@@ -32,20 +33,21 @@ import { sizeHumanDigit } from "./sizeHumanDigit";
  * @param joints Joints of the person, in millimetres: left, up and forward.
  * @param notes Takes what the hand does not reach.
  * @param girths The girths that were taken of single fingers of this hand.
+ * @param arm Skin of the arm out of which the palm runs. A hand alone has none.
  * @returns The skin of the palm, which the arm goes on into, and the digits with their nails by name.
  */
 export function sketchHumanHand(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
   body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape> & Partial<Pick<IAutoMovieHumanBodyMeasures, "wristSkinBreadth" | "wristDepth" | "thumbBreadth">>,
   notes: IAutoMovieConstructionDiagnostic[], girths: IAutoMovieHumanFingerGirths = {},
-  forms?: Pick<IHumanSkinForms, "palm" | "fingers">,
+  forms?: Pick<IHumanSkinForms, "palm" | "fingers">, arm?: IHumanLimbTube,
 ): { readonly palm: IHumanLimbTube; readonly digits: Readonly<Record<string, IHumanSkinSketch>> } {
   const [wrist, middle, index, little]: AutoMovieVector3Tuple[] =
     ["leftHand", "leftMiddleProximal", "leftIndexProximal", "leftLittleProximal"].map((name) => readHumanJoint(joints, name));
   // The knuckles lie on a line, and the back of the hand holds it and the metacarpal.
   const line: AutoMovieVector3Tuple = V.sub(index!, little!);
   const back: AutoMovieVector3Tuple = V.cross(line, V.sub(middle!, wrist!));
-  const palm: IHumanLimbTube = prepareHumanLimbTube(
+  const own: IHumanLimbTube = prepareHumanLimbTube(
     forms?.palm ?? HUMAN_PALM_FORM,
     [wrist!, middle!],
     back,
@@ -53,6 +55,7 @@ export function sketchHumanHand(
     noteHumanGirths(notes, "palm"),
     line,
   );
+  const palm: IHumanLimbTube = arm ? leadHumanPalm(own, arm) : own;
   const digitDetail: number = HUMAN_DIGIT_DETAIL * Math.min(1.2, Math.max(0.7, body.handCircumference / HAND_SCALE_REF));
   const digits: Record<string, IHumanSkinSketch> = {};
   for (const [name, usual] of Object.entries(forms?.fingers ?? HUMAN_FINGER_FORMS)) {

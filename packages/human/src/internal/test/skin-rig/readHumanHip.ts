@@ -1,8 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { sliceHumanSkin } from "../../profile-loft/limb/sliceHumanSkin";
+import { tapeHumanPoints } from "../../profile-loft/limb/tapeHumanPoints";
 import type { HumanHipSizes } from "./HumanHipSizes";
-import { sliceHumanSkin } from "./sliceHumanSkin";
-import { tapeHumanPoints } from "./tapeHumanPoints";
 
 /**
  * Level measures of the hip: the trunk and both thighs together, as a tailor

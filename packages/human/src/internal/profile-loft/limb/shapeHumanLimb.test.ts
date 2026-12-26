@@ -7,10 +7,10 @@ import { shapeHumanLimb } from "./shapeHumanLimb";
 
 const RADIUS: number = 50;
 
-/** A limb of three equal stations, of which the middle one may state its depth behind the bones. */
-function shape(behind?: number): IHumanLimbSkin {
+/** A limb of three equal stations, of which the middle one may state something of its own. */
+function shape(own: Partial<IHumanLimbForm.IStation> = {}): IHumanLimbSkin {
   const stations: IHumanLimbForm.IStation[] = [0, 1, 2].map((place) => ({
-    place, girth: {}, ratio: 1.2, square: 0, side: 0, front: 0.1, ...(place === 1 && behind !== undefined ? { behind } : {}),
+    place, girth: {}, ratio: 1.2, square: 0, side: 0, front: 0.1, ...(place === 1 && own),
   }));
   return shapeHumanLimb({ stations, swellings: {}, reach: { from: 0, root: 0, to: 2, depth: 0 } }, stations.map(() => RADIUS), {});
 }
@@ -19,15 +19,48 @@ function shape(behind?: number): IHumanLimbSkin {
 const back = (skin: IHumanLimbSkin, place: number): number => skin.radius(place, 270) - skin.middle(place)[1];
 
 test("a station's depth behind the bones is what it states", (): void => {
-  assert.ok(Math.abs(back(shape(0.9), 1) - 0.9 * RADIUS) < 1e-9);
-  assert.ok(Math.abs(back(shape(1.2), 1) - 1.2 * RADIUS) < 1e-9);
+  assert.ok(Math.abs(back(shape({ behind: 0.9 }), 1) - 0.9 * RADIUS) < 1e-9);
+  assert.ok(Math.abs(back(shape({ behind: 1.2 }), 1) - 1.2 * RADIUS) < 1e-9);
+});
+
+test("a hollow before the bones alone leaves the sides, the front and the back", (): void => {
+  const [plain, hollow] = [shape(), shape({ squareAhead: -0.2 })];
+  for (const direction of [0, 90, 180, 225, 270, 315])
+    assert.ok(Math.abs(hollow.radius(1, direction) - plain.radius(1, direction)) < 1e-9, `${direction}`);
+  // Halfway between two axes the skin stands a fifth inside the ellipse.
+  for (const direction of [45, 135])
+    assert.ok(Math.abs(hollow.radius(1, direction) - 0.8 * plain.radius(1, direction)) < 1e-9, `${direction}`);
 });
 
 test("it changes nothing before the bones, beside them or at the other stations", (): void => {
-  const [plain, flat] = [shape(), shape(0.9)];
+  const [plain, flat] = [shape(), shape({ behind: 0.9 })];
   for (const place of [0, 1, 2]) for (const direction of [0, 45, 90, 135, 180])
     assert.ok(Math.abs(plain.radius(place, direction) - flat.radius(place, direction)) < 1e-9);
   for (const place of [0, 2]) assert.ok(Math.abs(back(plain, place) - back(flat, place)) < 1e-9);
+});
+
+test("a limb that is even at its first station is greatest there and runs alike on both sides", (): void => {
+  const stations: IHumanLimbForm.IStation[] = [0, 1, 2].map((place) => ({ place, girth: {}, ratio: 1.2, square: 0, side: 0, front: 0.1 }));
+  const skin: IHumanLimbSkin = shapeHumanLimb(
+    { stations, swellings: {}, reach: { from: -0.5, root: 0, to: 2, even: true, depth: 0 } }, [50, 40, 45], {});
+  for (const direction of [0, 45, 90, 200, 270]) {
+    for (const off of [0.01, 0.2, 0.5])
+      assert.ok(Math.abs(skin.radius(off, direction) - skin.radius(-off, direction)) < 1e-9, `${off} at ${direction}`);
+    assert.ok(skin.radius(0, direction) > skin.radius(0.2, direction));
+  }
+});
+
+test("a limb beside a wall lies flat before it and keeps its other side", (): void => {
+  const stations: IHumanLimbForm.IStation[] = [0, 1, 2].map((place) => ({ place, girth: {}, ratio: 1.2, square: 0, side: 0, front: 0.1 }));
+  const shapeAt = (wall?: readonly number[]): IHumanLimbSkin => shapeHumanLimb(
+    { stations, swellings: {}, reach: { from: 0, root: 0, to: 2, depth: 0, ...(wall && { wall }) } }, stations.map(() => RADIUS), {});
+  const WALL: number = 40;
+  const [plain, flat] = [shapeAt(), shapeAt([WALL, WALL, WALL])];
+  assert.ok(plain.radius(1, 0) > WALL);
+  for (const direction of [-60, -30, 0, 30, 60])
+    assert.ok(flat.radius(1, direction) * Math.cos(direction * Math.PI / 180) < WALL, `${direction}`);
+  for (const direction of [120, 180, 240])
+    assert.ok(Math.abs(flat.radius(1, direction) - plain.radius(1, direction)) < 1e-9, `${direction}`);
 });
 
 test("a station that states none is an ellipse, as deep behind its middle as before it", (): void => {

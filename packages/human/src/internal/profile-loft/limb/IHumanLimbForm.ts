@@ -57,13 +57,12 @@ export namespace IHumanLimbForm {
     /**
      * The person's own breadth and depth, where they are stated, set the section
      * here. `ratio` and `square` then only start the search. Those of the chest are
-     * taken over the breasts. Those of the hip are taken round the trunk and both
-     * thighs, which `fitHumanHip` sizes together.
+     * taken over the breasts. A section with `calipers` takes those.
      */
     readonly section?: "waist" | "chest" | "forearm" | "hip";
     /** Independent calipers in local side, front order. The palm turns the wrist axes. */
-    readonly calipers?: readonly ["thumbBreadth" | "heelBreadth" | "ballBreadth"] |
-      readonly ["wristSkinBreadth", "wristDepth"] | readonly ["wristDepth", "wristSkinBreadth"];
+    readonly calipers?: readonly ["thumbBreadth" | "heelBreadth" | "ballBreadth" | "bimalleolarBreadth"] |
+      readonly ["hipBreadth", "buttockDepth"] | readonly ["wristSkinBreadth", "wristDepth"] | readonly ["wristDepth", "wristSkinBreadth"];
     /**
      * From the bone back to the skin without its swellings. The sections of a sharp
      * bend lie close together on its inner side, so what shapes the skin before the
@@ -151,6 +150,14 @@ export namespace IHumanLimbForm {
     readonly tip?: number;
     /** The first end dives at its sides alone, where the legs leave the trunk. */
     readonly sides?: true;
+    /** The first station is the greatest section: the skin before it runs as it does behind it. */
+    readonly even?: true;
+    /**
+     * Way on the side axis from each joint to a plane that the skin does not pass, in
+     * millimetres, as from one thigh to the other. The skin lies flat against it and keeps
+     * its tapes. Only a form that is laid on a person has it.
+     */
+    readonly wall?: readonly number[];
     /** How deep an end dives. */
     readonly depth: number;
     /** The same of the last end, where it differs. */

@@ -10,41 +10,45 @@ type Lengths = Readonly<Record<keyof typeof grown, number>>;
 
 /** Lengths of three bodies of other builds, millimetres. */
 const grown = {
+  stature: 1750, buttockHeight: 860,
   inseam: 720, cervicaleHeight: 1500, waistHeight: 1050, waistCircumference: 800,
   hipCircumference: 950, crotchLength: 650, posteriorCrotchLength: 350,
   glutealFurrowHeight: 760, thighCircumference: 550, kneeCircumference: 380,
   midpatellaHeight: 460, heelAnkleCircumference: 330,
 };
 const child: Lengths = {
+  stature: 1180, buttockHeight: 585,
   inseam: 480, cervicaleHeight: 980, waistHeight: 690, waistCircumference: 540,
   hipCircumference: 620, crotchLength: 470, posteriorCrotchLength: 250,
   glutealFurrowHeight: 510, thighCircumference: 340, kneeCircumference: 260,
   midpatellaHeight: 300, heelAnkleCircumference: 230,
 };
 const heavy: Lengths = {
-  ...grown, inseam: 800, cervicaleHeight: 1660, waistHeight: 1160, waistCircumference: 1300,
+  ...grown, stature: 1930, buttockHeight: 940, inseam: 800, cervicaleHeight: 1660, waistHeight: 1160, waistCircumference: 1300,
   hipCircumference: 1280, crotchLength: 960, posteriorCrotchLength: 520,
 };
 
-/** Measures a body of which nothing else than these lengths is known. */
+/** Measures a woman of whom nothing else than these lengths is known. */
 function measure(lengths: Partial<Lengths>, left: number, right: number): ReturnType<typeof humanTailorMeasurements> {
   const anatomy = Object.fromEntries(Object.keys(grown).map((name) => {
     const value: number | undefined = lengths[name as keyof Lengths];
     return [name, value === undefined ? { type: "missing", reason: "not surveyed" } : { type: "observed", value }];
-  })) as unknown as IAutoMovieModelProducts.IAnthropometry;
-  return humanTailorMeasurements(anatomy, left, right);
+  }));
+  return humanTailorMeasurements(
+    { ...anatomy, sex: { type: "observed", value: "female" } } as unknown as IAutoMovieModelProducts.IAnthropometry, left, right,
+  );
 }
 
-function block(lengths: Lengths, left: number, right: number): IAutoMovieModelProducts.ITailorMeasurements {
+function block(lengths: Partial<Lengths>, left: number, right: number): IAutoMovieModelProducts.ITailorMeasurements {
   const result = measure(lengths, left, right);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   return result.value;
 }
 
 test("the seat and the seams are measured from the waist", (): void => {
-  // A crotch at 800 mm and a trunk of 700 mm put the seat at 851.1 mm and the navel at 1022.6 mm.
+  // The seat is stated, and a crotch at 800 mm with a trunk of 700 mm puts the navel at 1022.6 mm.
   const value = block(grown, 75, 85);
-  assert.ok(nclose(value.waistToSeat, 0.1989, 1e-9));
+  assert.ok(nclose(value.waistToSeat, 0.19, 1e-9));
   assert.ok(nclose(value.crotchFront, 0.3274, 1e-9));
   assert.ok(nclose(value.crotchBack, 0.3774, 1e-9));
 });
@@ -56,8 +60,11 @@ test.each([["grown", grown], ["child", child], ["heavy", heavy]] as const)("the 
     value.crotchFront + value.crotchBack - lengths.crotchLength / 1000,
     2 * (value.crotchBack - lengths.posteriorCrotchLength / 1000), 1e-9,
   ));
-  // The crotch is a height above the floor, so what the ankle gains the inseam loses.
-  assert.ok(nclose(block({ ...lengths, inseam: lengths.inseam - 20 }, 90, 90).waistToSeat, value.waistToSeat, 1e-9));
+  // A seat that nobody measured follows the crotch, a height above the floor: what the ankle gains the inseam loses.
+  const { buttockHeight: _own, ...rest } = lengths;
+  const likely: number = block(rest, 70, 70).waistToSeat;
+  assert.ok(nclose(block({ ...rest, inseam: rest.inseam - 20 }, 90, 90).waistToSeat, likely, 1e-9));
+  assert.ok(nclose(block({ ...rest, inseam: rest.inseam - 20 }, 70, 70).waistToSeat, likely + 0.02, 1e-9));
   // Only the mean of both ankles counts.
   assert.deepEqual(block(lengths, 60, 80), value);
 });

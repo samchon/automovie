@@ -1,0 +1,97 @@
+/**
+ * Print the sections of the leg round the knee and the ankle and those of the arm across the wrist, before the parts are joined.
+ *
+ * Run
+ * `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts src/internal/test/skin-rig/tellHumanLimbs.ts averageWoman averageMan`
+ * from packages/human. A first word `sides` compares the leg with its mirrored forms instead. Every length is in millimetres and tells how far the skin lies from the straight line between the joints.
+ */
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanParameters } from "@automovie/interface";
+
+import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
+import { HUMAN_LEG_FORM } from "../../profile-loft/limb/HUMAN_LEG_FORM";
+import type { IHumanLimbForm } from "../../profile-loft/limb/IHumanLimbForm";
+import { sliceHumanSkin } from "../../profile-loft/limb/sliceHumanSkin";
+import { tapeHumanPoints } from "../../profile-loft/limb/tapeHumanPoints";
+import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
+import type { IHumanTestBody } from "./IHumanTestBody";
+import { drawHumanTestBody } from "./drawHumanTestBody";
+
+/** Places of the leg in bones, from above the knee to the ankle. */
+const PLACES: readonly number[] = [0.5, 0.8, 0.85, 0.905, 0.95, 1, 1.015, 1.05, 1.084, 1.12, 1.2, 1.311, 1.4, 1.5, 1.7, 1.9, 1.965];
+/** Way on both sides of the wrist whose sections are told. */
+const BESIDE: number = 60;
+
+function main([first, ...rest]: readonly string[]): void {
+  const sides: boolean = first === "sides";
+  for (const name of sides ? rest : [first!, ...rest]) {
+    const params = name in HUMAN_TEST_PEOPLE ? HUMAN_TEST_PEOPLE[name as keyof typeof HUMAN_TEST_PEOPLE].params : HUMAN_CAST[name]!.parameters;
+    if (sides) {
+      tellSides(name, params);
+      continue;
+    }
+    const drawn: IHumanTestBody = drawHumanTestBody(params);
+    console.log([
+      `== ${name}: knee ${drawn.body.kneeBreadth.toFixed(1)}, both ankle bones ${drawn.body.bimalleolarBreadth.toFixed(1)}, wrist ${drawn.body.wristCircumference.toFixed(1)}`,
+      ...tellLeg(drawn), ...tellWrist(drawn),
+    ].join("\n"));
+  }
+}
+
+/** The leg as its form states it, with every mark on the other side, and with the middles of the sections there too. */
+function tellSides(name: string, params: IAutoMovieHumanParameters): void {
+  const swellings: IHumanLimbForm["swellings"] = Object.fromEntries(Object.entries(HUMAN_LEG_FORM.swellings)
+    .map(([key, swelling]) => [key, { ...swelling, direction: (540 - swelling.direction) % 360 }]));
+  const forms: Readonly<Record<string, IHumanLimbForm>> = {
+    "as stated": HUMAN_LEG_FORM,
+    "marks on the other side": { ...HUMAN_LEG_FORM, swellings },
+    "marks and middles on the other side":
+      { ...HUMAN_LEG_FORM, swellings, stations: HUMAN_LEG_FORM.stations.map((station) => ({ ...station, side: -station.side })) },
+  };
+  for (const [form, leg] of Object.entries(forms)) {
+    const { joints, sketches }: IHumanTestBody = drawHumanTestBody(params, { leg });
+    const [hip, knee, ankle]: AutoMovieVector3Tuple[] = [joints.leftUpperLeg!, joints.leftLowerLeg!, joints.leftFoot!];
+    const rows = Array.from({ length: 29 }, (_, i) => {
+      const place: number = 0.3 + i * 0.06;
+      const [from, to, share] = place < 1 ? [hip!, knee!, place] : [knee!, ankle!, place - 1];
+      const [x, level, z]: AutoMovieVector3Tuple = V.add(from, V.scale(V.sub(to, from), share));
+      const points: number[][] = sliceHumanSkin(level, [sketches.leg!.rows], []).map((point) => [point[0] - x, point[1] - z]);
+      const by = (axis: number, sign: number): number[] => points.reduce((far, point) => (sign * point[axis]! > sign * far[axis]! ? point : far));
+      return [place, by(0, 1), by(0, -1), by(1, 1), by(1, -1)] as const;
+    });
+    console.log([`== ${name}, ${form}. place: outside (its way forwards), inside (its way forwards), front (its way outwards), back (its way outwards)`,
+      ...rows.map(([place, ...ends]) => `${place.toFixed(2)}: ${ends.map((end, i) => `${end[i < 2 ? 0 : 1]!.toFixed(1)} (${end[i < 2 ? 1 : 0]!.toFixed(0)})`).join(", ")}`)].join("\n"));
+  }
+}
+
+function tellLeg({ joints, sketches: { leg } }: IHumanTestBody): string[] {
+  const bones: readonly AutoMovieVector3Tuple[] = [joints.leftUpperLeg!, joints.leftLowerLeg!, joints.leftFoot!];
+  return ["place, level: girth, breadth, depth; outside, inside, front, back", ...PLACES.map((place) => {
+    const bone: number = Math.min(1, Math.floor(place));
+    const [x, level, z]: AutoMovieVector3Tuple = V.add(bones[bone]!, V.scale(V.sub(bones[bone + 1]!, bones[bone]!), place - bone));
+    const points = sliceHumanSkin(level, [leg!.rows], []);
+    const [across, along]: [number[], number[]] = [points.map((point) => point[0] - x), points.map((point) => point[1] - z)];
+    const [inside, outside, back, front]: number[] = [Math.min(...across), Math.max(...across), Math.min(...along), Math.max(...along)];
+    return `${place}, ${level.toFixed(0)}: ${[tapeHumanPoints(points), outside! - inside!, front! - back!].map((size) => size.toFixed(1)).join(", ")}; ${[outside, inside, front, back].map((size) => size!.toFixed(1)).join(", ")}`;
+  })];
+}
+
+function tellWrist({ joints, sketches: { arm } }: IHumanTestBody): string[] {
+  const [elbow, wrist]: AutoMovieVector3Tuple[] = [joints.leftLowerArm!, joints.leftHand!];
+  const along: AutoMovieVector3Tuple = V.unit(V.sub(wrist!, elbow!))!;
+  const line: AutoMovieVector3Tuple = V.sub(joints.leftIndexProximal!, joints.leftLittleProximal!);
+  const across: AutoMovieVector3Tuple = V.unit(V.sub(line, V.scale(along, V.dot(line, along))))!;
+  const beside: AutoMovieVector3Tuple = V.cross(along, across);
+  const [thumb, back]: [string, string] = ["thumb's side", V.dot(beside, V.cross(line, V.sub(joints.leftMiddleProximal!, wrist!))) > 0 ? "back" : "palm"];
+  return [`way past the wrist, tilt: girth, breadth, depth; ${thumb}, little finger's side, ${back}, other side`, ...arm!.rows.flatMap((row): string[] => {
+    const places: number[] = row.map((point) => V.dot(V.sub(point, wrist!), along));
+    const way: number = places.reduce((sum, one) => sum + one, 0) / row.length;
+    if (Math.abs(way) > BESIDE) return [];
+    const [a, b]: number[][] = [across, beside].map((axis) => row.map((point) => V.dot(V.sub(point, wrist!), axis)));
+    const [left, right, low, high]: number[] = [Math.max(...a!), Math.min(...a!), Math.max(...b!), Math.min(...b!)];
+    const girth: number = row.reduce((sum, point, i) => sum + V.distance(point, row[(i + 1) % row.length]!), 0);
+    return [`${way.toFixed(1)}, ${(Math.max(...places) - Math.min(...places)).toFixed(1)}: ${[girth, left! - right!, low! - high!, left!, right!, low!, high!].map((size) => size.toFixed(1)).join(", ")}`];
+  })];
+}
+
+main(process.argv.slice(2));

@@ -6,7 +6,7 @@ import type { HumanLimbTape } from "./HumanLimbTape";
 /** Measures of one person that the skin reads, in millimetres. Only the skin of the head reads the head's own girth. */
 export interface IHumanGirths extends Readonly<Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>>, Readonly<Partial<Pick<IAutoMovieHumanBodyMeasures,
   HumanBoneBreadth | "highHipCircumference" | "sex" | "bodyFatPercentage" | "bustPointWidth" | "waistBreadth" | "waistDepth" | "forearmBreadth" | "forearmDepth" | "chestBreadth" | "chestDepth" | "lordoticAngle" | "kyphoticAngle"
-  | "wristSkinBreadth" | "wristDepth" | "thumbBreadth" | "heelBreadth">>> {
+  | "hipBreadth" | "buttockDepth" | "wristSkinBreadth" | "wristDepth" | "thumbBreadth" | "heelBreadth">>> {
   readonly headCircumference?: number;
   /** Breadth of the foot along the line of the metatarsal heads, whose bones the stated breadth has placed. */
   readonly ballBreadth?: number;

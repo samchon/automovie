@@ -1,13 +1,10 @@
 import assert from "node:assert/strict";
 
-import type { AutoMovieVector3Tuple, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanSkinContour } from "../../garment-wearer/IHumanSkinContour";
 import { prepareHumanSkinContours } from "../../garment-wearer/prepareHumanSkinContours";
 import type { IHumanSkinSketch } from "../../profile-loft/IHumanSkinSketch";
-import { HUMAN_TRUNK_FORM } from "../../profile-loft/limb/HUMAN_TRUNK_FORM";
-import { frameHumanLimb } from "../../profile-loft/limb/frameHumanLimb";
-import { layHumanTrunkWay } from "../../profile-loft/limb/layHumanTrunkWay";
 import { tapeHumanPoints } from "../../profile-loft/limb/tapeHumanPoints";
 import { readHumanHipTape } from "./readHumanHipTape";
 
@@ -25,19 +22,23 @@ interface ISection {
 }
 
 interface IReading {
+  /** Where the skin lies farthest behind. */
   readonly both: ISection;
+  /** At the person's own seat. */
   readonly station: ISection;
+  /** The broadest of all levels from the fold of the buttock to the spine's first joint. */
   readonly widest: ISection;
-  readonly trunkMaximum: number;
   readonly withoutLeft: number;
   readonly withoutRight: number;
+  /** The tape round both thighs, and round either with the trunk, at the fold of the buttock. */
+  readonly fold: { readonly both: number; readonly withoutLeft: number; readonly withoutRight: number };
 }
 
 /** Cut the trunk and both unjoined thighs in the same planes, in millimetres left, up and forward. */
 export function readHumanSketchHip(
   sketches: Readonly<Record<string, IHumanSkinSketch>>,
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
-  furrow: number,
+  { glutealFurrowHeight: furrow, buttockHeight }: Pick<IAutoMovieHumanBodyMeasures, "glutealFurrowHeight" | "buttockHeight">,
   flip: boolean,
   trunkDiagonal: "same" | "opposite" | "paired",
 ): IReading {
@@ -53,15 +54,13 @@ export function readHumanSketchHip(
     const t: number = (y - p[1]) / (q[1] - p[1]);
     return { x: p[0] + t * (q[0] - p[0]), y, z: p[2] + t * (q[2] - p[2]) };
   };
-  const way: AutoMovieVector3Tuple[] = layHumanTrunkWay(joints.hips!, joints.neck!);
-  const stationY: number = frameHumanLimb(way, [0, 0, 1])(HUMAN_TRUNK_FORM.swellings.buttock!.place).origin[1];
   let station: ISection | undefined;
   let widest: ISection | undefined;
-  let trunkMaximum: number = 0;
+  let fold: IReading["fold"] | undefined;
   let seat: Pick<IReading, "both" | "withoutLeft" | "withoutRight"> | undefined;
-  // Read the form's fitting plane separately from all 49 levels of the survey.
+  // Read the person's own seat separately from all 49 levels of the survey.
   const levels: number[] = Array.from({ length: 49 }, (_, i) => furrow + i * (joints.spine![1] - furrow) / 48);
-  for (const [index, y] of [stationY, ...levels].entries()) {
+  for (const [index, y] of [buttockHeight, ...levels].entries()) {
     const centre: IAutoMovieVector3 = at("hips", "neck", y);
     const body = trunk(centre, up);
     const leg = left(centre, up);
@@ -94,17 +93,14 @@ export function readHumanSketchHip(
       station = both;
       continue;
     }
+    const single = (): Pick<IReading, "withoutLeft" | "withoutRight"> =>
+      ({ withoutLeft: read([...body, ...other]).girth, withoutRight: read([...body, ...leg]).girth });
+    if (index === 1) fold = { both: both.girth, ...single() };
     if (!widest || both.breadth > widest.breadth) widest = both;
-    trunkMaximum = Math.max(trunkMaximum, trunkBreadth);
-    if (!seat || both.back < seat.both.back)
-      seat = {
-        both,
-        withoutLeft: read([...body, ...other]).girth,
-        withoutRight: read([...body, ...leg]).girth,
-      };
+    if (!seat || both.back < seat.both.back) seat = { both, ...single() };
   }
-  assert.ok(seat && station && widest);
-  return { ...seat, station, widest, trunkMaximum };
+  assert.ok(seat && station && widest && fold);
+  return { ...seat, station, widest, fold };
 }
 
 /** Triangulate the closed sketch, reversing the lateral coordinate for a right thigh. */

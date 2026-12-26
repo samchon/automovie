@@ -1,0 +1,57 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
+import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
+import type { IHumanHipHeights } from "./IHumanHipHeights";
+import type { IHumanLimbForm } from "./IHumanLimbForm";
+import { frameHumanLimb } from "./frameHumanLimb";
+import { layHumanHipLevels } from "./layHumanHipLevels";
+
+/** A trunk that leans forward from hips at 850 mm, with bones of different lengths. */
+const WAY: readonly AutoMovieVector3Tuple[] = [[0, 850, 0], [0, 990, 10], [0, 1200, 0], [0, 1390, -20], [0, 1450, -5]];
+const HEIGHTS: IHumanHipHeights = { crotch: 760, seat: 825, highHip: 940 };
+
+const heightOf = (place: number): number => frameHumanLimb(WAY, [0, 0, 1])(place).origin[1];
+
+const first: IHumanLimbForm.IHip = HUMAN_TRUNK_FORM.hip!;
+const laid: IHumanLimbForm = layHumanHipLevels(HUMAN_TRUNK_FORM, WAY, HEIGHTS)!;
+const own: IHumanLimbForm.IHip = laid.hip!;
+
+test("the trunk has the crotch, the seat and the high hip at the person's heights", (): void => {
+  for (const level of ["crotch", "seat", "highHip"] as const)
+    assert.ok(Math.abs(heightOf(own[level]) - HEIGHTS[level]) < 1e-9, `${level} at ${heightOf(own[level])}`);
+});
+
+test("what lies between two levels keeps its share of the way", (): void => {
+  const share = (place: number, { seat, highHip }: IHumanLimbForm.IHip): number => (place - seat) / (highHip - seat);
+  const { place, tissue } = HUMAN_TRUNK_FORM.swellings.belly!;
+  assert.ok(tissue !== "bone" && place > first.seat && place < first.highHip);
+  assert.ok(Math.abs(share(laid.swellings.belly!.place, own) - share(place, first)) < 1e-12);
+  const places: number[] = laid.stations.map((station) => station.place);
+  assert.deepEqual(places, [...places].sort((a, b) => a - b));
+});
+
+test("the hip's section, the start of its closing and its dive lie at the seat, and it closes at the crotch", (): void => {
+  assert.equal(laid.stations[0]!.place, own.seat);
+  assert.equal(laid.reach.root, own.seat);
+  assert.deepEqual(laid.reach.round, [{ from: own.seat, to: own.crotch, power: 2 }]);
+});
+
+test("the bones stay with the joints and everything from the end on stays", (): void => {
+  for (const [key, { place, tissue }] of Object.entries(HUMAN_TRUNK_FORM.swellings))
+    if (tissue === "bone" || place >= first.end) assert.equal(laid.swellings[key]!.place, place, key);
+    else assert.notEqual(laid.swellings[key]!.place, place, key);
+  const above = ({ stations }: IHumanLimbForm): readonly IHumanLimbForm.IStation[] => stations.filter(({ place }) => place >= first.end);
+  assert.deepEqual(above(laid), above(HUMAN_TRUNK_FORM));
+});
+
+test("there is no form where the levels lie in another order", (): void => {
+  for (const wrong of [{ seat: 755 }, { highHip: 820 }])
+    assert.equal(layHumanHipLevels(HUMAN_TRUNK_FORM, WAY, { ...HEIGHTS, ...wrong }), null);
+});
+
+test("a form without the levels stays as it is", (): void => {
+  assert.equal(layHumanHipLevels(HUMAN_ARM_FORM, WAY, HEIGHTS), HUMAN_ARM_FORM);
+});

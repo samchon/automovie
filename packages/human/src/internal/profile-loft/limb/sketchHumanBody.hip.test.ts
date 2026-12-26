@@ -1,0 +1,65 @@
+import type { IAutoMovieHumanParameters } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import type { IHumanTestBody } from "../../test/skin-rig/IHumanTestBody";
+import type { IHumanTestHip } from "../../test/skin-rig/IHumanTestHip";
+import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
+import { readHumanTestHip } from "../../test/skin-rig/readHumanTestHip";
+import { tellHumanTestHip } from "../../test/skin-rig/tellHumanTestHip";
+
+const PEOPLE: readonly (readonly [string, IAutoMovieHumanParameters])[] = [
+  ...(["averageWoman", "averageMan", "largeMan", "heavyMan", "child"] as const).map((name) => [name, HUMAN_TEST_PEOPLE[name].params] as const),
+  // A slight and a heavy woman of one stature, an old man, and the young of 8 and 14 years.
+  ...["hana", "imani", "oscar", "eli", "alex"].map((name) => [name, HUMAN_CAST[name]!.parameters] as const),
+];
+
+/** Length of the outline over which its slope is taken, in millimetres. */
+const SPAN: number = 10;
+/** Change of the slope over that length on a skin with a radius of 30 mm. A sharper turn shows as an edge. */
+const EDGE: number = SPAN / 30;
+
+/**
+ * Turn at the seat of a smooth skin that takes half of the hip down to the thigh. The heavier a person
+ * and the closer the fold lies under the seat, the sharper the stated girths themselves make it.
+ */
+function turnOf({ joints, body }: IHumanTestBody): number {
+  const drop: number = body.hipBreadth / 2 * (1 - body.thighCircumference / (body.hipCircumference / 2 + body.buttockDepth));
+  const share: number = SPAN / (body.buttockHeight - Math.min(body.glutealFurrowHeight, joints.leftFoot![1] + body.inseam));
+  // It bends evenly to halfway and back again, and over the seat as much as under it.
+  return 4 * drop * share * share / SPAN;
+}
+
+describe.each(PEOPLE)("the hip of %s", (_, params): void => {
+  // All cases read the same drawing.
+  let drawn: readonly [IHumanTestBody, IHumanTestHip] | undefined;
+  const drawOnce = (): readonly [IHumanTestBody, IHumanTestHip] => {
+    if (drawn) return drawn;
+    const body: IHumanTestBody = drawHumanTestBody(params);
+    return (drawn = [body, readHumanTestHip(body)]);
+  };
+
+  test("stands out farthest behind at the height of the seat", (): void => {
+    const [body, hip] = drawOnce();
+    const { buttockHeight } = body.body;
+    assert.ok(Math.abs(hip.seat - buttockHeight) <= Math.max(2, 0.005 * buttockHeight), tellHumanTestHip(body, hip));
+  });
+
+  test("runs from the waist into the thigh without an edge", (): void => {
+    const [body, hip] = drawOnce();
+    const seat: number = Math.max(EDGE, turnOf(body));
+    const edges: string[] = hip.turns.flatMap(({ line, level, change }) =>
+      (Math.abs(change) > (Math.abs(level - hip.seat) > SPAN ? EDGE : seat) ? [`${change.toFixed(3)} at ${level.toFixed(0)}, ${line} degrees`] : []));
+    assert.deepEqual(edges, [], tellHumanTestHip(body, hip));
+  });
+
+  test("has its girth, breadth and depth at the seat", (): void => {
+    const [body, hip] = drawOnce();
+    const { hipCircumference, hipBreadth, buttockDepth } = body.body;
+    const wrong: string[] = [hipCircumference, hipBreadth, buttockDepth].flatMap((asked, i) =>
+      (Math.abs(hip.sizes[i]! - asked) > Math.max(2, 0.005 * asked) ? [`${["girth", "breadth", "depth"][i]} ${(hip.sizes[i]! - asked).toFixed(1)}`] : []));
+    assert.deepEqual(wrong, [], tellHumanTestHip(body, hip));
+  });
+});
