@@ -32,6 +32,11 @@ describe("copyGeometryPhysicalVertices", (): void => {
     assert.equal(copy.sources[1]!.id, 4);
   });
 
+  test("keeps the length of a run of points", (): void => {
+    const input: Physical = { sources: [{ domain: "skin", id: 3, count: 2 }], vertices: [0, 1] };
+    assert.deepEqual(copyGeometryPhysicalVertices(input), input);
+  });
+
   test("refuses a negative source identity and accepts zero", (): void => {
     assert.doesNotThrow(() => copyGeometryPhysicalVertices({ sources: [{ domain: "edge", id: 0 }], vertices: [0] }));
     assert.throws(
