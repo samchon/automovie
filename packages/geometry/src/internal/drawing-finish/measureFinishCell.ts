@@ -1,0 +1,44 @@
+import type {
+  IAutoMovieGeometry,
+  IAutoMovieModelShape,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { restExtent } from "../model-runtime/restExtent";
+import type { IFinishCell } from "./IFinishCell";
+
+/**
+ * Measure the box round a solid. A round shape has straight sides and may cover an arc, so
+ * its own radii tell how wide its circle is.
+ *
+ * @param pieces The cells of the solid in the frame of the drawing.
+ * @param shape The shape whose frame that is, if the pieces are all of it.
+ */
+export function measureFinishCell(
+  pieces: readonly { readonly geometry: IAutoMovieGeometry; readonly transform: IAutoMovieTransform | null }[],
+  shape?: IAutoMovieModelShape,
+): IFinishCell {
+  const { min, max } = restExtent(pieces);
+  const middle: IAutoMovieVector3 = {
+    x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, z: (min.z + max.z) / 2,
+  };
+  const half: IAutoMovieVector3 = {
+    x: (max.x - min.x) / 2, y: (max.y - min.y) / 2, z: (max.z - min.z) / 2,
+  };
+  if (!shape) return { half, middle };
+  const radii: Readonly<Record<"x" | "z", number>> | null = radiiOf(shape);
+  return radii === null ? { half, middle, shape }
+    : { half: { x: radii.x, y: half.y, z: radii.z }, middle: { x: 0, y: middle.y, z: 0 }, shape };
+}
+
+function radiiOf(shape: IAutoMovieModelShape): Readonly<Record<"x" | "z", number>> | null {
+  if (shape.type === "tube") return round(Math.max(...shape.stations.map(({ outer }) => outer)));
+  if (shape.type === "ring") return round(Math.max(...shape.profile.map(({ x }) => x)));
+  if (shape.type === "torus") return round(shape.radius + shape.tube);
+  return shape.type === "ellipsoid" || shape.type === "dome" ? shape.radii : null;
+}
+
+function round(radius: number): Readonly<Record<"x" | "z", number>> {
+  return { x: radius, z: radius };
+}
