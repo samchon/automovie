@@ -33,13 +33,13 @@ export function releaseLocks(
   locked: readonly ILocked[],
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
   const runs: IAutoMovieResolvedPieces[] = [];
-  const stands: readonly IStand[] = joinStands(locked);
+  const stands: ReadonlyMap<number, readonly IStand[]> = joinStands(locked);
   const laid: readonly IAutoMovieResolvedPieces[] = pieces.map((entry) => {
-    const own: readonly IStand[] = stands.filter(
-      ({ body }) => body === entry.body,
-    );
-    if (own.length === 0) return entry;
+    const own: readonly IStand[] | undefined = stands.get(entry.body);
+    if (own === undefined) return entry;
     const coordinates: (IAutoMovieStagedCurve | null)[] = [...entry.coordinates];
+    /** What runs out in one stretch of time, for all joints that are let go together. */
+    const fades: IFade[] = [];
     for (const { coordinate, interval, value } of own) {
       const life: IAutoMovieMotionInterval = entry.interval;
       const time: IAutoMovieMotionInterval = {
@@ -83,18 +83,20 @@ export function releaseLocks(
         until,
       );
       if (run === null) continue;
+      let fade: IFade | undefined = fades.find((one) => one.interval.start === time.end && one.interval.end === until);
+      if (fade === undefined)
+        fades.push(fade = { interval: { start: time.end, end: until }, coordinates: entry.coordinates.map(() => null) });
+      fade.coordinates[coordinate] = run;
+    }
+    for (const fade of fades)
       runs.push({
+        ...fade,
         body: entry.body,
-        interval: { start: time.end, end: until },
         holder: entry.holder,
         place: null,
         attitude: null,
-        coordinates: entry.coordinates.map((_, index) => (index === coordinate
-          ? run
-          : null)),
         still: new Float64Array(entry.still.length),
       });
-    }
     return { ...entry, coordinates };
   });
   return runs.length === 0
@@ -104,26 +106,33 @@ export function releaseLocks(
 
 /** A time in which one coordinate stands, with the locks that follow each other in it as one. */
 interface IStand {
-  readonly body: number;
   readonly coordinate: number;
   readonly interval: IAutoMovieMotionInterval;
   readonly value: number;
 }
 
-/** Locks of one coordinate that touch or overlap hold one value, so they are one. */
-function joinStands(locked: readonly ILocked[]): readonly IStand[] {
-  const stands: IStand[] = [];
+/** What the released joints of a body run out by in one stretch of time. */
+interface IFade {
+  readonly interval: IAutoMovieMotionInterval;
+  readonly coordinates: (IAutoMovieStagedCurve | null)[];
+}
+
+/** The stands of each body in order of time. Locks of one coordinate that touch or overlap hold one value, so they are one. */
+function joinStands(locked: readonly ILocked[]): ReadonlyMap<number, readonly IStand[]> {
+  const stands: Map<number, IStand[]> = new Map();
   for (
     const { body, coordinate, interval, value } of
     [...locked].sort((a, b) => a.interval.start - b.interval.start)
   ) {
-    const before: number = stands.findIndex(
-      (one) => one.body === body && one.coordinate === coordinate && interval.start <= one.interval.end,
+    let own: IStand[] | undefined = stands.get(body);
+    if (own === undefined) stands.set(body, (own = []));
+    const before: number = own.findIndex(
+      (one) => one.coordinate === coordinate && interval.start <= one.interval.end,
     );
-    if (before === -1) stands.push({ body, coordinate, interval, value });
+    if (before === -1) own.push({ coordinate, interval, value });
     else {
-      const old: IStand = stands[before]!;
-      stands[before] =
+      const old: IStand = own[before]!;
+      own[before] =
         { ...old, interval: { start: old.interval.start, end: Math.max(old.interval.end, interval.end) } };
     }
   }

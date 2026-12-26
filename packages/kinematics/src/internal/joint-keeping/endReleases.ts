@@ -42,27 +42,19 @@ export function endReleases(
   const members: readonly ILooseRequest.IMember[] = requests.flatMap(
     (request) => request.members,
   );
+  if (members.length === 0 || runs.length === 0) return { success: true, value: pieces };
+  /** The pieces of each body in their order. */
+  const own: Map<number, IAutoMovieResolvedPieces[]> = new Map();
+  for (const one of pieces) {
+    const known: IAutoMovieResolvedPieces[] | undefined = own.get(one.body);
+    if (known === undefined) own.set(one.body, [one]);
+    else known.push(one);
+  }
   const fades: readonly IAutoMovieResolvedPieces[] = members.flatMap(
     (member) => {
       const { body } = member.part;
       const second: number = seconds[member.to]!;
-      const [last, next] = [
-        pieces.find(
-          (one) =>
-            one.body === body &&
-            one.interval.start < second &&
-            second <= one.interval.end,
-        ),
-        pieces.find(
-          (one) =>
-            one.body === body &&
-            one.interval.start <= second &&
-            second < one.interval.end,
-        ),
-      ];
       if (
-        last === undefined ||
-        next === undefined ||
         !runs.some(({ run }) =>
           run.pieces.some(
             (one) => one.body === body && one.interval.end === second,
@@ -70,6 +62,13 @@ export function endReleases(
         )
       )
         return [];
+      const last: IAutoMovieResolvedPieces | undefined = own.get(body)?.find(
+        ({ interval: { start, end } }) => start < second && second <= end,
+      );
+      const next: IAutoMovieResolvedPieces | undefined = own.get(body)?.find(
+        ({ interval: { start, end } }) => start <= second && second < end,
+      );
+      if (last === undefined || next === undefined) return [];
       return root
         ? rootBack(member, second, last, next)
         : jointsBack(member, second, last, next);
@@ -85,48 +84,46 @@ export function endReleases(
     last: IAutoMovieResolvedPieces,
     next: IAutoMovieResolvedPieces,
   ): readonly IAutoMovieResolvedPieces[] {
-    return staging.bodies[body]!.rig.coordinates.flatMap(
-      ({ of }, coordinate) => {
-        if (!joints.includes(of)) return [];
-        const begins: readonly number[] = members
-          .filter((one) => one.part.body === body && one.joints?.includes(of))
-          .map(({ from }) => seconds[from]!);
-        const [before, behind] = [
-          last.coordinates[coordinate] ?? null,
-          next.coordinates[coordinate] ?? null,
-        ];
-        if (begins.includes(second) || before === null || behind === null)
-          return [];
-        const end: number = nextReadingOf(
-          timed,
-          next,
-          coordinate,
-          second,
-          begins,
-        );
-        const fade: IAutoMovieStagedCurve | null = fadeCurve(
-          "scalar",
-          awayAt(before, behind, second),
-          second,
-          end,
-        );
-        return fade === null
-          ? []
-          : [
-              {
-                body,
-                interval: { start: second, end },
-                holder: next.holder,
-                place: null,
-                attitude: null,
-                coordinates: next.coordinates.map((_, index) =>
-                  index === coordinate ? fade : null,
-                ),
-                still: new Float64Array(next.still.length),
-              },
-            ];
-      },
-    );
+    /** The curves of the joints that run out until the same second. */
+    const fades: Map<number, (IAutoMovieStagedCurve | null)[]> = new Map();
+    for (const [coordinate, { of }] of staging.bodies[body]!.rig.coordinates.entries()) {
+      if (!joints.includes(of)) continue;
+      const begins: readonly number[] = members
+        .filter((one) => one.part.body === body && one.joints?.includes(of))
+        .map(({ from }) => seconds[from]!);
+      const [before, behind] = [
+        last.coordinates[coordinate] ?? null,
+        next.coordinates[coordinate] ?? null,
+      ];
+      if (begins.includes(second) || before === null || behind === null)
+        continue;
+      const end: number = nextReadingOf(
+        timed,
+        next,
+        coordinate,
+        second,
+        begins,
+      );
+      const fade: IAutoMovieStagedCurve | null = fadeCurve(
+        "scalar",
+        awayAt(before, behind, second),
+        second,
+        end,
+      );
+      if (fade === null) continue;
+      let curves: (IAutoMovieStagedCurve | null)[] | undefined = fades.get(end);
+      if (curves === undefined) fades.set(end, (curves = next.coordinates.map(() => null)));
+      curves[coordinate] = fade;
+    }
+    return Array.from(fades, ([end, coordinates]): IAutoMovieResolvedPieces => ({
+      body,
+      interval: { start: second, end },
+      holder: next.holder,
+      place: null,
+      attitude: null,
+      coordinates,
+      still: new Float64Array(next.still.length),
+    }));
   }
 
   function rootBack(

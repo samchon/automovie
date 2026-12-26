@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieKinematicsMotionFolding } from "../../services/AutoMovieKinematicsMotionFolding";
 import { correctCurve } from "./correctCurve";
 import { foldCurve } from "./foldCurve";
+import { meetsCorrection } from "./meetsCorrection";
 import { refuseLeastWork } from "./refuseLeastWork";
 import { repeatCurve } from "./repeatCurve";
 import { shareKnots } from "./shareKnots";
@@ -35,9 +36,9 @@ export function foldMotion({
     return refuseLeastWork("AutoMovieKinematicsMotionFolding.fold", {
       kind: "conflict",
       value: corrections.length,
-      expected: "Corrections of one body that follow each other, each in the frame of the movement that it lies on",
+      expected: "Corrections of one body that follow each other or move unlike joints, each in the frame of the movement that it lies on",
       reason: fault,
-      fix: "Join the corrections that overlap, and state each in the frame of its movement.",
+      fix: "Join the corrections that change one number at one time, and state each in the frame of its movement.",
     });
   return {
     success: true,
@@ -167,7 +168,7 @@ function foldBody(
   };
 }
 
-/** Say which correction has no movement to lie on, or lies on another correction. */
+/** Say which correction has no movement to lie on, or changes what another one changes. */
 function findFault(
   pieces: readonly IAutoMovieResolvedPieces[],
   corrections: readonly IAutoMovieResolvedPieces[],
@@ -176,9 +177,9 @@ function findFault(
     const { start, end } = correction.interval;
     const other: IAutoMovieResolvedPieces | undefined = corrections
       .slice(index + 1)
-      .find((one: IAutoMovieResolvedPieces): boolean => overlap(one, correction) !== null);
+      .find((one: IAutoMovieResolvedPieces): boolean => meetsCorrection(one, correction));
     if (other !== undefined)
-      return `Two corrections of body ${correction.body} overlap, from ${start} to ${end} s and from ${other.interval.start} to ${other.interval.end} s.`;
+      return `Two corrections of body ${correction.body} change one number at one time, from ${start} to ${end} s and from ${other.interval.start} to ${other.interval.end} s.`;
     for (const piece of pieces) {
       if (overlap(piece, correction) === null) continue;
       if (correction.place === null && correction.attitude === null) continue;

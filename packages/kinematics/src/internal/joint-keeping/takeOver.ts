@@ -80,9 +80,14 @@ export function takeOver(props: {
   }
   if (faded.every(({ coefficients }) => coefficients.every((one) => one === 0)))
     return { success: true, value: pieces };
+  // Nothing else of the body gets another curve, so only that of the freedom is folded.
+  const own = (curves: IAutoMovieResolvedPieces["coordinates"]): IAutoMovieResolvedPieces["coordinates"] =>
+    curves.map((curve, coordinate) => (coordinate === freedom ? curve : null));
   const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = passes.foldMotion(
     {
-      pieces: [pieces],
+      pieces: [freedom === "root"
+        ? { ...pieces, coordinates: own(pieces.coordinates) }
+        : { ...pieces, place: null, attitude: null, coordinates: own(pieces.coordinates) }],
       corrections: [
         {
           body: pieces.body,
@@ -90,9 +95,7 @@ export function takeOver(props: {
           holder: pieces.holder,
           place: freedom === "root" ? faded[0]! : null,
           attitude: freedom === "root" ? faded[1]! : null,
-          coordinates: pieces.coordinates.map(
-            (_, coordinate) => (coordinate === freedom ? faded[0]! : null),
-          ),
+          coordinates: own(pieces.coordinates.map(() => faded[0]!)),
           still: new Float64Array(pieces.still.length),
         },
       ],
@@ -100,7 +103,14 @@ export function takeOver(props: {
       tolerance,
     },
   );
-  return folded.success ? { success: true, value: folded.value[0]! } : folded;
+  if (!folded.success) return folded;
+  const { place, attitude, coordinates, still } = folded.value[0]!;
+  return {
+    success: true,
+    value: freedom === "root"
+      ? { ...pieces, place, attitude }
+      : { ...pieces, still, coordinates: pieces.coordinates.map((curve, index) => (index === freedom ? coordinates[index]! : curve)) },
+  };
 }
 
 function nameOf(

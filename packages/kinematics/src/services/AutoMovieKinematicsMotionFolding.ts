@@ -14,7 +14,7 @@ export namespace AutoMovieKinematicsMotionFolding {
     /** The movement of every body. */
     readonly pieces: readonly IAutoMovieResolvedPieces[];
 
-    /** Corrections that lie on it. Those of one body never overlap. */
+    /** Corrections that lie on it. Those of one body that overlap move unlike joints. */
     readonly corrections: readonly IAutoMovieResolvedPieces[];
 
     /** What is read of it, or `null` for everything. */

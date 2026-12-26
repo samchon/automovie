@@ -91,6 +91,24 @@ describe("A lock", (): void => {
     assert.equal(hingeAt(pieces, 3.5, "left")[0], locked[1]!.value);
   });
 
+  test("on two hinges lets both go in one correction and one fold", (): void => {
+    const timed: ITimed = time([lock("both", "1", "2", ["h0", "h1"])]);
+    const [piece]: readonly IAutoMovieResolvedPieces[] = PIECES;
+    const both: readonly IAutoMovieResolvedPieces[] = [{ ...piece!, coordinates: [piece!.coordinates[0]!, lineCurve("scalar", 0, 4, [0], [2 * SPEED])] }];
+    const folds: number[] = [];
+    const laid = releaseLocks({
+      ...timed, passes: { ...timed.passes, foldMotion: (props) => { folds.push(props.corrections.length); return timed.passes.foldMotion(props); } },
+    }, both, holdLocks(timed, both));
+    assert.ok(laid.success);
+    assert.deepEqual(folds, [1]);
+    laid.value[0]!.coordinates.forEach((curve, coordinate) => {
+      const [value, rate]: readonly [Float64Array, Float64Array] = [new Float64Array(1), new Float64Array(1)];
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve!, 2, "right", value, rate);
+      near(value[0]!, SPEED / (1 + coordinate), angle, "it sets out from its value");
+      near(rate[0]!, 0, angle, "and from rest");
+    });
+  });
+
   test("on what would not have moved changes nothing", (): void => {
     const timed: ITimed = time([lock("still", "1", "2", ["h1"])]);
     const locked: readonly ILocked[] = holdLocks(timed, PIECES);

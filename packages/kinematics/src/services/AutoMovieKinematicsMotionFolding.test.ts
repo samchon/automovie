@@ -227,4 +227,15 @@ describe("A correction on a laid base", (): void => {
     assert.equal(refuseStaged(ask([correction(base, 1, [0]), correction(base, 2, [1])])).length, 1);
     assert.equal(refuseStaged(ask([{ ...correction(base, 1, [0]), holder: 0 }])).length, 1);
   });
+
+  test("corrections of unlike joints lie over each other, and one that moves the same joint is refused", (): void => {
+    const base = body(TWO_LEGGED_RIG);
+    const joint = (index: number, start: number) => ({ ...correction(base, start, [index]), place: null });
+    const fold = (pieces: readonly IAutoMovieResolvedPieces[], corrections: readonly IAutoMovieResolvedPieces[]) =>
+      AutoMovieKinematicsMotionFolding.fold({ pieces, corrections, demand: null, tolerance });
+    const bends = [joint(0, 1), joint(1, 1), joint(2, 2)];
+    const single = bends.reduce<readonly IAutoMovieResolvedPieces[]>((pieces, one) => acceptStaged(fold(pieces, [one])), [base]);
+    assert.deepEqual(acceptStaged(fold([base], bends)), single);
+    assert.equal(refuseStaged(fold([base], [...bends, joint(1, 2)])).length, 1);
+  });
 });
