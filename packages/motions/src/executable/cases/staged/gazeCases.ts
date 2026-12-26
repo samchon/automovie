@@ -11,7 +11,7 @@ import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placePerson } from "../../../internal/test/staging/placePerson";
-import { turnedBy } from "../../../internal/statement/turnedBy";
+import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -138,7 +138,7 @@ function aims(person: string, place: IAutoMovieVector3, lead: number): readonly 
 
 /** A place 3 m from a person who faces +Z, at eye height and by some degrees to the left. */
 function aside({ x, z }: IAutoMovieVector3, degrees: number): IAutoMovieFrameOffset {
-  const way: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turnedBy("y", degrees), { x: 0, y: 1.6, z: 3 });
+  const way: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(rotatedBy("y", degrees), { x: 0, y: 1.6, z: 3 });
   return worldAt({ x: x + way.x, y: way.y, z: z + way.z });
 }
 

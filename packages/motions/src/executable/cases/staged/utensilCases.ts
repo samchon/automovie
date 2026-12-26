@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeChopsticks, AutoMovieArchetypeFork, AutoMovieArchetypeScissors, AutoMovieArchetypeSpoon, AutoMovieArchetypeTableKnife, AutoMovieArchetypeWheelService } from "@automovie/archetypes";
 import type { IAutoMovieFrameReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -12,6 +13,7 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
+import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AXES } from "./AXES";
@@ -249,8 +251,8 @@ function drills(): IStagedCase {
 
 /** A drill with an upright grip, a barrel along `+Z` and a trigger that slides back by two millimetres. Its origin is below the grip. */
 function drillBody(): IAutoMovieStagingBody {
-  const level = turnedBy("y", 0);
-  const ahead = turnedBy("x", 90);
+  const level = LEVEL;
+  const ahead = rotatedBy("x", 90);
   const mass = (kilograms: number, centre: IAutoMovieVector3, radius: number) => {
     const moment: number = kilograms * radius ** 2;
     return { mass: kilograms, centre, products: ORIGIN, moments: { x: moment, y: moment, z: moment } };

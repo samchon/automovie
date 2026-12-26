@@ -1,7 +1,7 @@
 import type { IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieRigLooseMatter, IAutoMovieRigSite, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
-import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AXES } from "./AXES";
 import { softMatter } from "./softMatter";
 import { WEIGHTLESS } from "./WEIGHTLESS";
@@ -66,14 +66,14 @@ export namespace softThing {
       ...woven(size, (x, z) => ({ x: x - width / 2, y: 0, z: z - length / 2 })), lag: AT_ONCE, fixed: [{ link: ROOT, points: BORDER }, { link: SUNK, points: MIDDLE }],
     };
     const body: IAutoMovieStagingBody = free(size, WORLD, at, [sheet], Object.entries(sites).map(([id, x]) => ({
-      id, material: size.matter, surface: { type: "point" }, on: { type: "link", id: SUNK, frame: { position: { x, y: 0, z: 0 }, rotation: turnedBy("y", 0) } },
+      id, material: size.matter, surface: { type: "point" }, on: { type: "link", id: SUNK, frame: { position: { x, y: 0, z: 0 }, rotation: LEVEL } },
     })));
     const rig: IAutoMovieRig = rigOf(body);
     return {
       ...body, fixed: true, rig: {
         ...rig, links: [...rig.links, { id: SUNK, mass: WEIGHTLESS, solids: [] }],
         joints: [{
-          id: SUNK, parent: ROOT, child: SUNK, frame: { position: ORIGIN, rotation: turnedBy("y", 0) },
+          id: SUNK, parent: ROOT, child: SUNK, frame: { position: ORIGIN, rotation: LEVEL },
           motion: { type: "axes", axes: [{ id: "down", motion: "slide", direction: AXES.down, range: { least: 0, most: Math.min(width, length) / 2 }, rest: 0 }] },
         }],
       },
@@ -232,7 +232,7 @@ function passed(places: NonNullable<softThing.ICord["begins"]>, share: number): 
 /** A body of loose matter alone. The link in whose frame it lies weighs nothing. */
 function free({ id, matter }: INamed, from: IAutoMovieFrameReference, at: IAutoMovieVector3, loose: NonNullable<IAutoMovieRig["loose"]>, sites: readonly IAutoMovieRigSite[]): IAutoMovieStagingBody {
   return {
-    id, start: { in: from, place: { position: at, rotation: turnedBy("y", 0) } },
+    id, start: { in: from, place: { position: at, rotation: LEVEL } },
     rig: { type: "rig", id, links: [{ id: ROOT, mass: WEIGHTLESS, solids: [] }], sites, materials: [surfaceOf({ id, matter })], loose },
   };
 }

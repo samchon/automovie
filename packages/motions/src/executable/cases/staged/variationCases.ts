@@ -9,6 +9,7 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
+import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
@@ -90,7 +91,7 @@ function rapped(level: ILevel): IStagedCase {
   const flat = { x: place, z: place };
   const [half, count] = [0.1, 5] as const;
   const { start: _, ...plate } = placeBox({ id: "board", half: { x: half, y: 0.01, z: half }, mass: null, at: ORIGIN });
-  const board: IAutoMovieStagingBody = { ...plate, start: { in: { type: "world" }, place: { position: { x: -0.17, y: 1.3, z: 0.5 }, rotation: turnedBy("x", -90) } } };
+  const board: IAutoMovieStagingBody = { ...plate, start: { in: { type: "world" }, place: { position: { x: -0.17, y: 1.3, z: 0.5 }, rotation: rotatedBy("x", -90) } } };
   const knuckles = shifted(onPart("a", "rightPalm"), { y: -0.01, z: 0.05 }, turnedBy("x", 90));
   const top = onPart("board", "top");
   return companyCase(`variation-rap-${level}`, {

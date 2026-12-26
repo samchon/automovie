@@ -1,6 +1,6 @@
 import type { IAutoMovieStagingBody, IAutoMovieStagingChangeShape, IAutoMovieStagingInterval, IAutoMovieVector3 } from "@automovie/interface";
 
-import { turnedBy } from "../../../internal/statement/turnedBy";
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { here } from "../../../internal/test/here";
 
 /**
@@ -16,7 +16,7 @@ export function softBlock({ id, at, form, density, stiffness, contraction, sites
     corners.map(([i, j, k]) => pointAt(x + i, y + j, z + k)))))));
   const matter: string = matterOf(id);
   return {
-    id, start: { in: { type: "world" }, place: { position: at, rotation: turnedBy("y", 0) } },
+    id, start: { in: { type: "world" }, place: { position: at, rotation: LEVEL } },
     rig: {
       type: "rig", id, links: [{ id: ROOT, mass: null, solids: [] }], materials: [{ id: "soft", friction: 0.5 }],
       sites: Object.entries(sites).map(([site, [x, z]]) => ({
