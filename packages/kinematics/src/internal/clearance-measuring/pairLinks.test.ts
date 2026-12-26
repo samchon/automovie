@@ -1,10 +1,20 @@
-import type { IAutoMovieRig, IAutoMovieStagingMeeting } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieRig,
+  IAutoMovieRigLink,
+  IAutoMovieRigSolid,
+  IAutoMovieStaging,
+  IAutoMovieStagingMeeting,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import type { IPairLaw } from "../staging-reporting/IPairLaw";
+import type { ISolidUnit } from "../staging-reporting/ISolidUnit";
 import { acceptStaged } from "../test/acceptStaged";
 import { playStated } from "../test/playStated";
 import { atMoment } from "../test/trial/atMoment";
@@ -15,20 +25,25 @@ import { openContext } from "./openContext";
 import { pairLinks } from "./pairLinks";
 import { preparePairTable } from "./preparePairTable";
 
-const whole = { start: 0, end: 1 };
+const whole: IAutoMovieMotionInterval = { start: 0, end: 1 };
 
-function blocks(count: number, scale: number, reversed: boolean, statements: IAutoMovieStagingMeeting[]) {
-  const half = { x: scale, y: scale / 2, z: scale / 4 };
-  const bodies = Array.from({ length: count }, (_, i): playStated.IBody => {
-    const id = `part${i}`;
-    const rig = createBlockRig({ id, half, mass: 1, sites: [] });
+function blocks(
+  count: number,
+  scale: number,
+  reversed: boolean,
+  statements: IAutoMovieStagingMeeting[],
+): AutoMovieKinematicsClearanceMeasuring.IMovement {
+  const half: IAutoMovieVector3 = { x: scale, y: scale / 2, z: scale / 4 };
+  const bodies: playStated.IBody[] = Array.from({ length: count }, (_, i): playStated.IBody => {
+    const id: string = `part${i}`;
+    const rig: IAutoMovieRig = createBlockRig({ id, half, mass: 1, sites: [] });
     return { id, rig, place: [[0, scale], scale * i, 0] };
   });
   const { staging, schedule, motion } = playStated({
     end: 1, bodies: reversed ? bodies.reverse() : bodies, instants: { split: 0.5 }, statements,
   });
-  const pieces = viewPieces(staging, motion);
-  const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+  const pieces: readonly IAutoMovieResolvedPieces[] = viewPieces(staging, motion);
+  const prepared: AutoMovieKinematicsClearanceMeasuring.IPrepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
   return { staging, schedule, pieces, prepared };
 }
 
@@ -37,37 +52,41 @@ function law(type: "solid" | "pass", a: string[], b: string[]): IAutoMovieStagin
 }
 
 /** The comparison reader visits all links, without the table's optional list of candidates. */
-function compare(table: IPairTable.IDuring, moves: readonly boolean[], first: Int32Array) {
-  let checks = 0;
+function compare(table: IPairTable.IDuring, moves: readonly boolean[], first: Int32Array): {
+  readonly all: number;
+  readonly checks: number;
+  readonly pairs: readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[];
+} {
+  let checks: number = 0;
   const { present, units, lawOf } = table;
-  const read = (input: IPairTable.IDuring) => pairLinks({
-    ...input, lawOf(a, b) {
+  const read = (input: IPairTable.IDuring): readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] => pairLinks({
+    ...input, lawOf(a: ISolidUnit, b: ISolidUnit): IPairLaw | string | null {
       ++checks;
       return table.lawOf(a, b);
     },
   }, moves, first);
-  const expected = read({ present, units, lawOf });
-  const all = checks;
+  const expected: readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] = read({ present, units, lawOf });
+  const all: number = checks;
   checks = 0;
-  const pairs = read(table);
+  const pairs: readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] = read(table);
   assert.deepEqual(pairs, expected);
   return { all, checks, pairs };
 }
 
 test("only meetings that can impose a gap need a law lookup among moving links", (): void => {
-  const counts = [8, 16].flatMap((n) => {
-    const one = ["part1"];
-    const other = [`part${n - 1}`];
-    const simple = law("solid", one, other);
-    const pass = law("pass", other, one);
-    const group = law("solid", [...one, "part3"], ["part4", ...other]);
+  const counts: number[] = [8, 16].flatMap((n) => {
+    const one: string[] = ["part1"];
+    const other: string[] = [`part${n - 1}`];
+    const simple: IAutoMovieStagingMeeting = law("solid", one, other);
+    const pass: IAutoMovieStagingMeeting = law("pass", other, one);
+    const group: IAutoMovieStagingMeeting = law("solid", [...one, "part3"], ["part4", ...other]);
     return [[], [simple], [pass], [simple, pass], [group]].map((statements, i) => {
-      const movement = blocks(n, n === 8 ? 0.01 : 1, n === 16, statements);
-      const table = preparePairTable(openContext(movement), movement.prepared.rules);
+      const movement: AutoMovieKinematicsClearanceMeasuring.IMovement = blocks(n, n === 8 ? 0.01 : 1, n === 16, statements);
+      const table: IPairTable = preparePairTable(openContext(movement), movement.prepared.rules);
       const { all, checks, pairs } = compare(table.during(whole), table.moves, movement.prepared.first);
       assert.equal(all, n === 8 ? 28 : 120);
       assert.equal(pairs.length, [0, 1, 0, 0, 4][i]);
-      const reader = AutoMovieKinematicsClearanceMeasuring.read(movement, "stages");
+      const reader: Pick<AutoMovieKinematicsClearanceMeasuring.IReader, "during" | "seconds"> = AutoMovieKinematicsClearanceMeasuring.read(movement, "stages");
       assert.deepEqual(reader.during(whole), [{ until: 1, pairs }]);
       return checks;
     });
@@ -77,13 +96,13 @@ test("only meetings that can impose a gap need a law lookup among moving links",
 });
 
 test("a whole link keeps its least gap unless one solid passes or lacks a law", (): void => {
-  const base = blocks(2, 0.25, false, []);
+  const base: AutoMovieKinematicsClearanceMeasuring.IMovement = blocks(2, 0.25, false, []);
   const rig: IAutoMovieRig = base.staging.bodies[0]!.rig.rig;
-  const first = rig.links[0]!;
-  const extra = { ...first.solids[0]!, id: "extra" };
-  const split = { ...rig, links: [{ ...first, solids: [...first.solids, extra] }] };
-  const all = law("solid", ["moving"], ["fixed"]);
-  const partial = { ...law("pass", ["moving"], ["fixed"]), a: { bodies: ["moving"], only: [{ body: "moving", part: "extra" }] } };
+  const first: IAutoMovieRigLink = rig.links[0]!;
+  const extra: IAutoMovieRigSolid = { ...first.solids[0]!, id: "extra" };
+  const split: IAutoMovieRig = { ...rig, links: [{ ...first, solids: [...first.solids, extra] }] };
+  const all: IAutoMovieStagingMeeting = law("solid", ["moving"], ["fixed"]);
+  const partial: IAutoMovieStagingMeeting = { ...law("pass", ["moving"], ["fixed"]), a: { bodies: ["moving"], only: [{ body: "moving", part: "extra" }] } };
   const deeper: IAutoMovieStagingMeeting = { ...partial, id: "deeper", law: { type: "solid", depth: 0.004 } };
   for (const reversed of [false, true]) {
     const bodies: playStated.IBody[] = [
@@ -92,26 +111,26 @@ test("a whole link keeps its least gap unless one solid passes or lacks a law", 
     if (reversed) bodies.reverse();
     for (const statements of [[deeper], [all, partial], [all, deeper], [deeper, all]]) {
       const { staging, schedule, motion } = playStated({ bodies, statements, end: 1 });
-      const pieces = viewPieces(staging, motion);
-      const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
-      const table = preparePairTable(openContext({ staging, schedule, pieces }), prepared.rules);
+      const pieces: readonly IAutoMovieResolvedPieces[] = viewPieces(staging, motion);
+      const prepared: AutoMovieKinematicsClearanceMeasuring.IPrepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+      const table: IPairTable = preparePairTable(openContext({ staging, schedule, pieces }), prepared.rules);
       const { pairs } = compare(table.during(whole), table.moves, prepared.first);
-      const gaps = statements.length === 1 || statements[1] === partial ? [] : [statements[1] === all ? -0.0005 : -0.004];
+      const gaps: number[] = statements.length === 1 || statements[1] === partial ? [] : [statements[1] === all ? -0.0005 : -0.004];
       assert.deepEqual(pairs.map(({ pair }) => pair.gap), gaps);
     }
   }
 });
 
 test("a dense table retains direction, original link order, equal-gap precedence and immobile exclusions", (): void => {
-  const units = [0, 0, 1, 2].map((body, index) => ({ body, link: 0, numbers: [index], solids: [] }));
+  const units: ISolidUnit[] = [0, 0, 1, 2].map((body, index) => ({ body, link: 0, numbers: [index], solids: [] }));
   const table: IPairTable.IDuring = {
     units, present: [0, 1, 2],
-    lawOf(a, b): IPairLaw {
+    lawOf(a: ISolidUnit, b: ISolidUnit): IPairLaw {
       return { type: "inside", gap: -0, isFirstInside: false, slack: 0, statement: a.numbers[0]!,
         away: true, yields: b.body === 1 ? "a" : "both" };
     },
   };
-  const first = Int32Array.of(0, 3, 5);
+  const first: Int32Array = Int32Array.of(0, 3, 5);
   const { checks, pairs } = compare(table, [true, false, false], first);
   assert.equal(checks, 4);
   assert.deepEqual(pairs, [
@@ -122,30 +141,30 @@ test("a dense table retains direction, original link order, equal-gap precedence
 });
 
 test("overlapping stage requests share each law decision and keep their own pairs", (): void => {
-  const rig = createBlockRig({ id: "box", half: { x: 1, y: 1, z: 1 }, mass: 1, sites: [] });
+  const rig: IAutoMovieRig = createBlockRig({ id: "box", half: { x: 1, y: 1, z: 1 }, mass: 1, sites: [] });
   const { staging, schedule, motion } = playStated({
     end: 1, instants: { split: 0.5 }, clearance: { margin: 0.02 },
     bodies: [{ id: "a", rig }, { id: "b", rig }, { id: "c", rig, place: [[0, 1], 0, 0] }],
     statements: [{ ...law("pass", ["a"], ["c"]), during: spanOf(atMoment("split")) }],
   });
-  const pieces = viewPieces(staging, motion);
-  const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
-  const counts = [false, true].map((onlyStages) => {
-    let reads = 0;
-    const input = { ...staging.staging, get clearance() {
+  const pieces: readonly IAutoMovieResolvedPieces[] = viewPieces(staging, motion);
+  const prepared: AutoMovieKinematicsClearanceMeasuring.IPrepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+  const counts: number[][] = [false, true].map((onlyStages) => {
+    let reads: number = 0;
+    const input: IAutoMovieStaging = { ...staging.staging, get clearance(): IAutoMovieStaging["clearance"] {
       ++reads;
       return staging.staging.clearance;
     } };
-    const movement = { staging: { ...staging, staging: input }, schedule, pieces, prepared };
-    const reader = onlyStages
+    const movement: AutoMovieKinematicsClearanceMeasuring.IMovement = { staging: { ...staging, staging: input }, schedule, pieces, prepared };
+    const reader: Pick<AutoMovieKinematicsClearanceMeasuring.IReader, "during" | "seconds"> = onlyStages
       ? AutoMovieKinematicsClearanceMeasuring.read(movement, "stages")
       : AutoMovieKinematicsClearanceMeasuring.read(movement);
-    const preparedReads = reads;
-    const late = { start: 0.5, end: 0.8 };
-    const second = reader.during(late);
-    const first = reader.during({ start: 0, end: 0.5 });
-    const afterBoth = reads;
-    const row = (a: number) => ({
+    const preparedReads: number = reads;
+    const late: IAutoMovieMotionInterval = { start: 0.5, end: 0.8 };
+    const second: readonly AutoMovieKinematicsClearanceMeasuring.IStage[] = reader.during(late);
+    const first: readonly AutoMovieKinematicsClearanceMeasuring.IStage[] = reader.during({ start: 0, end: 0.5 });
+    const afterBoth: number = reads;
+    const row = (a: number): AutoMovieKinematicsClearanceMeasuring.IStagePair => ({
       pair: { type: "apart", a, b: 2, gap: 0.02 }, statement: -1, away: true, yields: null,
     });
     assert.deepEqual(first, [{ until: 0.5, pairs: [row(0), row(1)] }]);
@@ -163,7 +182,7 @@ test("overlapping stage requests share each law decision and keep their own pair
 });
 
 test("a passage leaves the shared gap in force on both sides of its declared time", (): void => {
-  const rig = createBlockRig({ id: "unit", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const rig: IAutoMovieRig = createBlockRig({ id: "unit", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
   for (const reversed of [false, true]) {
     const bodies: playStated.IBody[] = [
       { id: "base", rig, fixed: true }, { id: "slider", rig, place: [[-0.5, 1], 0, 0] },
@@ -175,9 +194,9 @@ test("a passage leaves the shared gap in force on both sides of its declared tim
         ...law("pass", ["slider"], ["base"]), during: spanOf(atMoment("enter"), atMoment("leave")),
       }],
     });
-    const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
-    const movement = { staging, schedule, prepared, pieces: viewPieces(staging, motion) };
-    const outside = [{
+    const prepared: AutoMovieKinematicsClearanceMeasuring.IPrepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+    const movement: AutoMovieKinematicsClearanceMeasuring.IMovement = { staging, schedule, prepared, pieces: viewPieces(staging, motion) };
+    const outside: readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] = [{
       pair: { type: "apart", a: 0, b: 1, gap: 0.04 }, statement: -1, away: true, yields: null,
     }];
     for (const reader of [AutoMovieKinematicsClearanceMeasuring.read(movement, "stages"),
@@ -197,7 +216,7 @@ test("an explicit clear meeting before and after a passage keeps its direction a
     law: { type: "clear", margin: 0.07, yields: "a" },
   };
   for (const reversed of [false, true]) {
-    const rig = createBlockRig({ id: "unit", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+    const rig: IAutoMovieRig = createBlockRig({ id: "unit", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
     const bodies: playStated.IBody[] = [
       { id: "part0", rig, fixed: true }, { id: "part1", rig, place: [[-0.5, 1], 0, 0] },
     ];
@@ -208,9 +227,9 @@ test("an explicit clear meeting before and after a passage keeps its direction a
         ...law("pass", ["part0"], ["part1"]), during: spanOf(atMoment("enter"), atMoment("leave")),
       }],
     });
-    const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
-    const movement = { staging, schedule, prepared, pieces: viewPieces(staging, motion) };
-    const outside = [{
+    const prepared: AutoMovieKinematicsClearanceMeasuring.IPrepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+    const movement: AutoMovieKinematicsClearanceMeasuring.IMovement = { staging, schedule, prepared, pieces: viewPieces(staging, motion) };
+    const outside: readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] = [{
       pair: { type: "apart", a: 0, b: 1, gap: 0.07 },
       statement: staging.statements.findIndex(({ statement }) => statement.id === "outside"),
       away: true, yields: reversed ? "a" : "b",

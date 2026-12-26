@@ -53,11 +53,11 @@ export function sinkContacts(
   /** What the relations of a phase bear, worked out where a contact asks for it. */
   const weights: Map<number, readonly IBearing[]> = new Map();
   const weightsIn = (phase: number): readonly IBearing[] => {
-    const before = weights.get(phase);
+    const before: readonly IBearing[] | undefined = weights.get(phase);
     if (before !== undefined) return before;
     const { interval, relations } = phases[phase]!;
-    const second = interval.start + (interval.end - interval.start) / 2;
-    const found = bearingWeights(staging, relations, (relation, bearer) =>
+    const second: number = interval.start + (interval.end - interval.start) / 2;
+    const found: readonly IBearing[] = bearingWeights(staging, relations, (relation, bearer) =>
       leanOf(sideOf(staging.bodies, staging.statements[relation]!.frames[bearer]!), second),
     );
     weights.set(phase, found);

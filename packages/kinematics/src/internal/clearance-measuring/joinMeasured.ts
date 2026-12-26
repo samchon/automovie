@@ -1,4 +1,4 @@
-import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { IMeasured } from "./IMeasured";
 
 /**
  * Join entries of one pair with one answer, and order all by both links and by time.
@@ -65,7 +65,3 @@ export function joinMeasured(
     one.a.body - other.a.body || one.a.link - other.a.link || one.b.body - other.b.body || one.b.link - other.b.link ||
     one.interval.start - other.interval.start || one.statement - other.statement);
 }
-
-type IMeasured = AutoMovieKinematicsClearanceMeasuring.IMeasured & {
-  readonly clearance: { readonly startsBelow?: boolean | undefined; readonly endsBelow?: boolean | undefined };
-};

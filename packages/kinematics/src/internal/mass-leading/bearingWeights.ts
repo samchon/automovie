@@ -4,6 +4,9 @@ import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 import { statedMost } from "../curve-writing/statedMost";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
 import type { IBearing } from "./IBearing";
+import type { IBearingEdge } from "./IBearingEdge";
+import type { IBearingSupport } from "./IBearingSupport";
+import type { ILoadEdge } from "./ILoadEdge";
 
 /**
  * Tell what each of some relations bears while all of them hold.
@@ -21,8 +24,8 @@ export function bearingWeights(
   relations: Iterable<number>,
   upward: (relation: number, bearer: 0 | 1) => number = () => 1,
 ): readonly IBearing[] {
-  const edges: readonly IEdge[] = Array.from(relations).flatMap(
-    (relation): readonly IEdge[] => {
+  const edges: readonly ILoadEdge[] = Array.from(relations).flatMap(
+    (relation): readonly ILoadEdge[] => {
       const { statement, frames } = statements[relation]!;
       if (statement.type !== "relation" || statement.hold?.y?.type === "open")
         return [];
@@ -43,20 +46,20 @@ export function bearingWeights(
 
   // Visit each directed contact once. A wall cannot provide a shorter route to the ground.
   const order: number[] = [-1];
-  const steps = new Int32Array(bodies.length).fill(-1);
-  const supports: ISupport[][] = bodies.map(() => []);
+  const steps: Int32Array = new Int32Array(bodies.length).fill(-1);
+  const supports: IBearingSupport[][] = bodies.map(() => []);
   bodies.forEach(({ fixed }, body) => {
     if (!fixed) return;
     order.push(body);
     steps[body] = 0;
   });
   for (const below of order) {
-    const depth = below === -1 ? 0 : steps[below]!;
+    const depth: number = below === -1 ? 0 : steps[below]!;
     for (const edge of neighbours[below + 1]!) {
       const { ends, bearer, relation } = edge;
-      const body = ends[1 - bearer]!;
+      const body: number = ends[1 - bearer]!;
       if (body < 0 || (steps[body] !== -1 && steps[body]! <= depth)) continue;
-      const lean = upward(relation, bearer);
+      const lean: number = upward(relation, bearer);
       if (lean <= 0) continue;
       if (steps[body] === -1) {
         steps[body] = depth + 1;
@@ -68,53 +71,31 @@ export function bearingWeights(
 
   // From the top down, pass the vertical load to the next layer. A stated force is
   // normal to its patch. Only its component against gravity carries the body.
-  const pull = AutoMovieGeometryVector3.length(staging.gravity);
-  const weights = bodies.map(({ rig: { mass } }) => mass === null ? null : mass * pull);
+  const pull: number = AutoMovieGeometryVector3.length(staging.gravity);
+  const weights: (number | null)[] = bodies.map(({ rig: { mass } }) => mass === null ? null : mass * pull);
   const loads: IBearing[][] = bodies.map(() => []);
-  for (let i = order.length - 1; i > 0; --i) {
-    const body = order[i]!;
-    const own = supports[body]!;
+  for (let i: number = order.length - 1; i > 0; --i) {
+    const body: number = order[i]!;
+    const own: readonly IBearingSupport[] = supports[body]!;
     if (own.length === 0) continue;
-    const weight = weights[body] ?? null;
-    let open = 0;
-    let stated = 0;
+    const weight: number | null = weights[body] ?? null;
+    let open: number = 0;
+    let stated: number = 0;
     for (const { force, share, lean } of own) {
       if (force !== null) stated += force * lean;
       else if (share !== null) stated += share * (weight ?? 0);
       else ++open;
     }
-    const rest = open === 0 ? 0 : Math.max(0, (weight ?? 0) - stated) / open;
+    const rest: number = open === 0 ? 0 : Math.max(0, (weight ?? 0) - stated) / open;
     for (const { relation, ends, bearer, force, share, lean } of own) {
-      const carried = force !== null ? force * lean
+      const carried: number | null = force !== null ? force * lean
         : weight === null ? null : share === null ? rest : weight * share;
       loads[body]!.push({ relation, bearer, weight: carried, normal: force ?? (carried === null ? null : carried * lean) });
-      const below = ends[bearer];
+      const below: number = ends[bearer];
       if (below >= 0 && weights[below] !== null)
         weights[below] = carried === null ? null : weights[below]! + carried;
     }
   }
-  const rank = new Map(edges.map(({ relation }, index) => [relation, index]));
+  const rank: ReadonlyMap<number, number> = new Map(edges.map(({ relation }, index) => [relation, index]));
   return loads.flatMap((row) => row.sort((a, b) => rank.get(a.relation)! - rank.get(b.relation)!));
-}
-
-/** A relation between two bodies, -1 for the world. */
-interface IEdge {
-  readonly relation: number;
-  readonly ends: readonly [a: number, b: number];
-
-  /** Normal force in newtons, when declared independently of mass. */
-  readonly force: number | null;
-
-  /** The stated share of the weight, or `null`. */
-  readonly share: number | null;
-}
-
-/** A relation on which the other end stands. */
-interface IBearingEdge extends IEdge {
-  readonly bearer: 0 | 1;
-}
-
-/** A contact able to transmit weight to a nearer layer. */
-interface ISupport extends IBearingEdge {
-  readonly lean: number;
 }

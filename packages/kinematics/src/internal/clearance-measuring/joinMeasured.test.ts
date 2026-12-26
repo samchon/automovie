@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { IPairLaw } from "../staging-reporting/IPairLaw";
 import { joinMeasured } from "./joinMeasured";
 import { spansBelow } from "./spansBelow";
 
 test("matching worst samples on both sides of a knot do not say whether it separates the breaches", (): void => {
-  const measure = (shared: number) => {
-    const law = {
+  const measure = (shared: number): AutoMovieKinematicsClearanceMeasuring.IMeasured[] => {
+    const law: IPairLaw = {
       type: "solid" as const, statement: 13, gap: 0, slack: 0.001,
       isFirstInside: false, away: false, yields: null,
     };
@@ -21,9 +22,9 @@ test("matching worst samples on both sides of a knot do not say whether it separ
       },
     })));
   };
-  const one = measure(-0.01);
-  const two = measure(0.01);
-  const rows = (list: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[]) =>
+  const one: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = measure(-0.01);
+  const two: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = measure(0.01);
+  const rows = (list: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[]): (number | null)[][] =>
     list.map(({ clearance: { interval, worst, least } }) => [interval.start, interval.end, worst, least]);
   assert.deepEqual(rows(one), rows(two));
   for (const reverse of [false, true]) {
@@ -34,7 +35,7 @@ test("matching worst samples on both sides of a knot do not say whether it separ
 
 test("two breach brackets sharing a clear observation retain both minima and their order", (): void => {
   const measure = (seconds: number[], depths: number[]): AutoMovieKinematicsClearanceMeasuring.IMeasured[] => {
-    const law = {
+    const law: IPairLaw = {
       type: "solid" as const, statement: 4, gap: 0, slack: 0.001,
       isFirstInside: false, away: false, yields: null,
     };
@@ -48,11 +49,11 @@ test("two breach brackets sharing a clear observation retain both minima and the
       },
     }));
   };
-  const separate = measure([0, 0.5, 1], [-0.02, 0.01, -0.05]);
-  const continuous = [...measure([0, 0.5], [-0.02, -0.03]), ...measure([0.5, 1], [-0.03, -0.05])];
-  const rows = (input: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[]) =>
+  const separate: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = measure([0, 0.5, 1], [-0.02, 0.01, -0.05]);
+  const continuous: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = [...measure([0, 0.5], [-0.02, -0.03]), ...measure([0.5, 1], [-0.03, -0.05])];
+  const rows = (input: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[]): (number | null)[][] =>
     input.map(({ clearance: { interval: { start, end }, worst, least } }) => [start, end, worst, least]);
-  const expected = [[0, 0.5, 0, -0.02], [0.5, 1, 1, -0.05]];
+  const expected: number[][] = [[0, 0.5, 0, -0.02], [0.5, 1, 1, -0.05]];
   assert.deepEqual(rows(separate), expected);
   assert.deepEqual(rows(joinMeasured(continuous)), [[0, 1, 1, -0.05]]);
   assert.deepEqual(rows(joinMeasured(separate)), expected);

@@ -85,7 +85,7 @@ export function measureClearances(
         open.add(one.body);
     }
     const { lawOf, units, candidates }: IPairTable.IDuring = during(interval);
-    const others = candidates?.();
+    const others: ((unit: number) => readonly number[]) | undefined = candidates?.();
     const asked: { readonly a: ISolidUnit; readonly b: ISolidUnit; readonly law: IPairLaw }[] = [];
     const add = (
       a: ISolidUnit,
@@ -123,9 +123,9 @@ export function measureClearances(
       if (open.has(a.body)) continue;
       const aOwn: boolean = own.has(a.body);
       const aUnmoved: boolean = !isMoved(a.body, a.link);
-      const row = others?.(i);
-      for (let k = row === undefined ? i + 1 : 0; k < (row?.length ?? nUnits); ++k) {
-        const j = row === undefined ? k : row[k]!;
+      const row: readonly number[] | undefined = others?.(i);
+      for (let k: number = row === undefined ? i + 1 : 0; k < (row?.length ?? nUnits); ++k) {
+        const j: number = row === undefined ? k : row[k]!;
         if (j <= i) continue;
         const b: ISolidUnit = units[j]!;
         if ((!aOwn && !own.has(b.body)) || open.has(b.body)) continue;

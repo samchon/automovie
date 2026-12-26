@@ -3,10 +3,11 @@ import type { IAutoMovieMotionInterval } from "@automovie/interface";
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { existenceEdges } from "../motion-measuring/existenceEdges";
+import type { IPairLaw } from "../staging-reporting/IPairLaw";
+import type { IPairRules } from "../staging-reporting/IPairRules";
 import type { IPairMeeting } from "../staging-reporting/IPairMeeting";
 import type { ISolidUnit } from "../staging-reporting/ISolidUnit";
 import type { ITouch } from "../staging-reporting/ITouch";
-import { containsUnit } from "../staging-reporting/containsUnit";
 import { findMeetings } from "../staging-reporting/findMeetings";
 import { findTouches } from "../staging-reporting/findTouches";
 import { groupBodies } from "../staging-reporting/groupBodies";
@@ -14,6 +15,7 @@ import { movesLink } from "../staging-reporting/movesLink";
 import { pairLaw } from "../staging-reporting/pairLaw";
 import { splitSolids } from "../staging-reporting/splitSolids";
 import type { IPairTable } from "./IPairTable";
+import { indexMeetings } from "./indexMeetings";
 
 /**
  * Prepare what every pair of a motion has to keep.
@@ -31,7 +33,7 @@ export function preparePairTable(
 ): IPairTable {
   const { motion, staging } = context;
   const meetings: readonly IPairMeeting[] = findMeetings(context);
-  const onlyMeetings = staging.staging.clearance === null && rigs.every((rules) => rules.length === 0);
+  const onlyMeetings: boolean = staging.staging.clearance === null && rigs.every((rules) => rules.length === 0);
   const touches: readonly ITouch[] = findTouches(context);
   const all: readonly ISolidUnit[] = staging.bodies.flatMap(({ rig }, body) => {
     const sets = meetings.flatMap(({ a, b }) => [...a.parts, ...b.parts]).filter((
@@ -59,7 +61,7 @@ export function preparePairTable(
       const present: readonly number[] = [...motion.bodies.keys()].filter(
         (body) => motion.bodies[body]!.exists.some(isNow),
       );
-      const rules: Parameters<typeof pairLaw>[0] = {
+      const rules: IPairRules = {
         staging,
         rigs,
         second,
@@ -72,13 +74,13 @@ export function preparePairTable(
           }),
         ),
       };
-      const units = all.filter(({ body }) => present.includes(body));
+      const units: readonly ISolidUnit[] = all.filter(({ body }) => present.includes(body));
       return {
         present,
         units,
         ...(onlyMeetings ? { candidates: () => indexMeetings(units, rules.meetings) } : {}),
         lawOf: (a, b) => {
-          const law = pairLaw(rules, a, b);
+          const law: IPairLaw | string | null = pairLaw(rules, a, b);
           if (
             law !== null &&
             typeof law !== "string" &&
@@ -119,44 +121,6 @@ export function preparePairTable(
       end: to,
     }));
   }
-}
-
-/**
- * Without a shared gap or rig rules, touches alone cannot impose a gap. Only meetings
- * other than passages can. Keep both directions and let the full law decide precedence.
- * Each side shares one list, so even two large groups need no table of their product.
- */
-function indexMeetings(
-  units: readonly ISolidUnit[],
-  meetings: Parameters<typeof pairLaw>[0]["meetings"],
-): (unit: number) => readonly number[] {
-  const rows = new Map<number, number[][]>();
-  const append = (from: number[], to: number[]): void => {
-    if (to.length === 0) return;
-    for (const index of from) {
-      const lists = rows.get(index);
-      if (lists === undefined) rows.set(index, [to]);
-      else lists.push(to);
-    }
-  };
-  for (const { a, b, bodiesA, bodiesB, law } of meetings) {
-    if (law.type === "pass") continue;
-    const first: number[] = [];
-    const second: number[] = [];
-    for (let index = 0; index < units.length; ++index) {
-      const unit = units[index]!;
-      if (containsUnit(a, bodiesA, unit)) first.push(index);
-      if (containsUnit(b, bodiesB, unit)) second.push(index);
-    }
-    append(first, second);
-    append(second, first);
-  }
-  return (unit) => {
-    const lists = rows.get(unit);
-    if (lists === undefined) return [];
-    if (lists.length === 1) return lists[0]!;
-    return [...new Set(lists.flat())].sort((a, b) => a - b);
-  };
 }
 
 /** Whether a same-body pair has a declared rig relation covering both units. */

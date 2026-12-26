@@ -9,15 +9,15 @@ export function listStages(
   { start, end }: IAutoMovieMotionInterval,
 ): readonly AutoMovieKinematicsClearanceMeasuring.IStage[] {
   if (start >= end) return [];
-  let low = 0;
-  let high = times.length;
+  let low: number = 0;
+  let high: number = times.length;
   while (low < high) {
-    const middle = (low + high) >>> 1;
+    const middle: number = (low + high) >>> 1;
     if (times[middle]!.end <= start) low = middle + 1;
     else high = middle;
   }
   const stages: AutoMovieKinematicsClearanceMeasuring.IStage[] = [];
-  for (let i = low; i < times.length && times[i]!.start < end; ++i)
+  for (let i: number = low; i < times.length && times[i]!.start < end; ++i)
     stages.push({
       until: Math.min(times[i]!.end, end),
       pairs: pairsAt(i).map((one) => ({ ...one, pair: { ...one.pair } })),
