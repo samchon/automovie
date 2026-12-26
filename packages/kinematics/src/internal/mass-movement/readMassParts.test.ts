@@ -188,6 +188,23 @@ describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
     }
   });
 
+  // A knot of the body beside a frame of the forces on it cuts a movement into such a part.
+  test.each([1e-12, 1e-9])("places that round apart add no force to an even motion of %d seconds", (duration): void => {
+    const zero = { x: 0, y: 0, z: 0 };
+    const mass: IMassPart = {
+      body: 0, link: 0, mass: 20, spread: zero,
+      at: { position: zero, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const rates = Float64Array.of(8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    // The end is off by 64 units in the last place of a metre, as after a chain of links.
+    const sample = (x: number): IMassReading => ({ values: Float64Array.of(x, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1), rates });
+    for (const last of [false, true])
+      assert.deepEqual(
+        readMassLoad([mass], { x: 0, y: -9.81, z: 0 }, sample(1), sample(1 + 8 * duration + 64 * Number.EPSILON), duration, last, { share: 0.5, rates }).force,
+        { x: 0, y: 20 * 9.81, z: 0 },
+      );
+  });
+
   test("hoists placing.now to B lookups for B bodies regardless of part count, preserves first-failure order, streams bends without 12P allocation, and matches reference Object.is-identically", (): void => {
     const bodyCount: number = 3;
     const partsPerBody: number = 16;

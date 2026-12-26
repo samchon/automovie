@@ -546,6 +546,31 @@ describe("The support of a movement at single seconds", (): void => {
     }
   });
 
+  test("a knot of the body beside a frame of what presses on it leaves steady support unchanged", (): void => {
+    // The forces of loose bodies change at each sixtieth. The body has a knot of its own, found beside the 24th.
+    const [frame, knot, speed] = [24 / 60, 24 / 60 + 1e-12, 0.4];
+    // Its mass passes the origin there, so its place is the difference of two that are rounded apart.
+    const rig: IAutoMovieRig = chain([{ mass: point(20, { x: -speed * frame, y: 0.5, z: 0 }) }], 0.3, 0.8);
+    const steady: IAsked = stand(rig, [], 1, plate(100, 0.8), speed);
+    const place: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, knot, 1),
+      coefficients: Float64Array.from([0, speed * knot].flatMap((x) => [x, speed, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])),
+    };
+    const force: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.from({ length: 61 }, (_, index) => index / 60),
+      coefficients: Float64Array.from(Array.from({ length: 60 }, () => [0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0]).flat()),
+    };
+    const { parts, read } = prepare({
+      ...steady, applied: [{ statement: 0, force, moment: null }],
+      pieces: steady.pieces.map((one) => (one.body === 1 ? { ...one, place } : one)),
+    });
+    assert.ok(parts.some(({ start, end }) => start === frame && end === knot));
+    for (const [second, side] of [[frame, "left"], [frame, "right"], [knot, "left"], [knot, "right"]] as const) {
+      const reserve: number = acceptStaged(read(second, side));
+      assert.ok(Math.abs(reserve - (0.3 - speed * frame)) < 1e-6, `${second} ${side}: ${reserve} m`);
+    }
+  });
+
   test("a real acceleration between equal endpoint rates still exceeds friction", (): void => {
     const rig = chain([{ mass: point(20, { x: 0, y: 0.5, z: 0 }) }], 0.3, 0.8);
     const steady = stand(rig, [], 1, plate(100, 0.8));

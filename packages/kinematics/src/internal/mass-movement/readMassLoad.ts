@@ -11,8 +11,8 @@ import type { IMassReading } from "./IMassReading";
  * By Newton and Euler it is the sum of `m (c'' - g)`, and about the centre that of
  * `m c x (c'' - g)` and of `s a x a''`, with `c` the centre of a part, `a` its principal axes and
  * `s` its spread along each. The second rates are those of the cubics through the places and rates
- * at both ends. Where subtracting places loses the displacement, use the velocity
- * inside the step as well, provided its integral agrees with the places to roundoff.
+ * at both ends. In a step so short that its square loses half the digits, the rounding of the
+ * places would count as an acceleration, so there the rates alone tell it, with one inside the step.
  * A step without a length has no acceleration.
  *
  * Streams each cubic second derivative inline after the centre pass without allocating a
@@ -56,12 +56,9 @@ export function readMassLoad(
   const short: boolean = seconds * seconds <= CANCELLATION;
   const bend = (at: number): number => {
     if (seconds === 0) return 0;
-    const from: number = beginValues[at]!;
-    const to: number = finishValues[at]!;
-    const distance: number = to - from;
     const leaves: number = beginRates[at]!;
     const comes: number = finishRates[at]!;
-    if (short && Math.abs(distance) <= CANCELLATION * Math.max(Math.abs(from), Math.abs(to))) {
+    if (short) {
       // Velocity at fraction u is leaves + u change + u (1 - u) bow.
       // Two rates alone determine only its linear part.
       const change: number = comes - leaves;
@@ -69,16 +66,9 @@ export function readMassLoad(
       const bow: number = interior === undefined
         ? 0
         : (interior.rates[at]! - leaves - u * change) / (u * (1 - u));
-      const travel: number = seconds * ((leaves + comes) / 2 + bow / 6);
-      const precision: number = Number.EPSILON * (Math.abs(from) + Math.abs(to));
-      if (
-        (leaves !== 0 || comes !== 0 || bow !== 0) &&
-        Math.abs(travel - distance) <= precision &&
-        Math.abs(from + travel - to) <= precision
-      )
-        return (last ? change - bow : change + bow) / seconds;
+      return (last ? change - bow : change + bow) / seconds;
     }
-    const rise: number = (3 * distance) / seconds;
+    const rise: number = (3 * (finishValues[at]! - beginValues[at]!)) / seconds;
     return (
       (2 *
         (last
@@ -156,5 +146,12 @@ export function readMassLoad(
   };
 }
 
-/** The displacement may have lost at least half its significant bits. */
+/**
+ * Squared seconds up to which the rates alone tell a second rate.
+ *
+ * A place of `x` metres is rounded by `EPSILON x`, which `6 distance / seconds^2` turns into an
+ * acceleration of `6 EPSILON x / seconds^2`. At this length that is `6 sqrt(EPSILON) x`, below
+ * 1e-7 m/s^2 for each metre and a hundred millionth of gravity, and it grows without an end in
+ * shorter steps. The rates err by only `EPSILON rate / seconds`.
+ */
 const CANCELLATION: number = Math.sqrt(Number.EPSILON);
