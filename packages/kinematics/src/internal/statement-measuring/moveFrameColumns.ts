@@ -91,7 +91,25 @@ export function moveFrameColumns(
       : scene.moves.get(body)!.get(link)!;
     const rows: number = mass ? 3 : 6;
     const stride: number = moves.length / rows;
+    const isRigid: boolean = !mass && goesAlong(matrix);
     const add = (freedom: number, rate: number, column: number): void => {
+      if (isRigid) {
+        const p: number = moves[3 * stride + freedom]! * rate * RADIAN;
+        const q: number = moves[4 * stride + freedom]! * rate * RADIAN;
+        const r: number = moves[5 * stride + freedom]! * rate * RADIAN;
+        columns[column] = columns[column]! + moves[freedom]! * rate;
+        columns[r1 + column] = columns[r1 + column]! + moves[stride + freedom]! * rate;
+        columns[r2 + column] = columns[r2 + column]! + moves[2 * stride + freedom]! * rate;
+        // A shift and a joint beside the chain turn nothing.
+        if (p === 0 && q === 0 && r === 0) return;
+        columns[column] = columns[column]! + matrix[3]! * p + matrix[4]! * q + matrix[5]! * r;
+        columns[r1 + column] = columns[r1 + column]! + matrix[9]! * p + matrix[10]! * q + matrix[11]! * r;
+        columns[r2 + column] = columns[r2 + column]! + matrix[15]! * p + matrix[16]! * q + matrix[17]! * r;
+        columns[r3 + column] = columns[r3 + column]! + p;
+        columns[r4 + column] = columns[r4 + column]! + q;
+        columns[r5 + column] = columns[r5 + column]! + r;
+        return;
+      }
       for (let inner: number = 0; inner < rows; ++inner) {
         const moved: number =
           moves[stride * inner + freedom]! *
@@ -135,4 +153,12 @@ export function moveFrameColumns(
     }
   }
   return { ...placed, value: { at, columns, drifts } };
+}
+
+/** Whether a frame goes along with its link as one rigid part, so that beside the lever its twist is that of the link. */
+function goesAlong(matrix: Float64Array): boolean {
+  for (let row: number = 0; row < 6; ++row)
+    for (let inner: number = 0; inner < (row < 3 ? 3 : 6); ++inner)
+      if (matrix[6 * row + inner] !== (row === inner ? 1 : 0)) return false;
+  return true;
 }
