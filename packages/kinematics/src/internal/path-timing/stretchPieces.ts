@@ -1,4 +1,5 @@
 import type { ITimingPieces } from "./ITimingPieces";
+import { stretchCurve } from "./stretchCurve";
 
 /** The same course with its time multiplied by a factor. */
 export function stretchPieces(
@@ -11,19 +12,9 @@ export function stretchPieces(
     factor * factor,
     factor * factor * factor,
   ];
-  const scale = (one: number, at: number): number => one / scales[at % 4]!;
   return {
     times: times.map((second: number): number => second * factor),
-    coefficients: coefficients.map(scale),
-    ...(scalar && {
-      scalar: {
-        track: scalar.track,
-        curve: {
-          ...scalar.curve,
-          times: scalar.curve.times.map((second) => second * factor),
-          coefficients: scalar.curve.coefficients.map(scale),
-        },
-      },
-    }),
+    coefficients: coefficients.map((one: number, at: number): number => one / scales[at % 4]!),
+    ...(scalar && { scalar: { ...scalar, curve: stretchCurve(scalar.curve, factor) } }),
   };
 }

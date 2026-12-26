@@ -17,6 +17,9 @@ export interface ITimingRun {
   /** Greatest seconds, or `null` when nothing bounds them. */
   readonly most: number | null;
 
+  /** Whether every longer course is that of the least seconds, played slower. Absent, it is not. */
+  readonly scales?: boolean;
+
   /** The limit that forbids less time, or `null` when none does. */
   readonly tight: Pick<ITimingReach, "track" | "by"> | null;
 

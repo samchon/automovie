@@ -243,9 +243,11 @@ export function timePath(
     most,
     tight,
   );
-  return told.length === 0
-    ? { success: true, value }
-    : { success: false, value, errors: told };
+  if (told.length > 0) return { success: false, value, errors: told };
+  // A longer time is divided in proportion to the least ones where each stretch has its own.
+  const scales: boolean = duration === null && !keyed && waits === 0 &&
+    runs.every((run: ITimingRun): boolean => run.scales === true && run.most === null && run.free === run.least);
+  return { success: true, value: scales ? { ...value, scales } : value };
 }
 
 /** Turn at one place that is no corner when none is stated, radians: the tolerance of an angle past its range. */

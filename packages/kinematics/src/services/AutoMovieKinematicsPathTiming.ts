@@ -122,6 +122,12 @@ export namespace AutoMovieKinematicsPathTiming {
      */
     readonly most: number | null;
 
+    /**
+     * Whether this is the least timing and every longer one is the same course played slower, so
+     * that none of them has to be asked for. Absent, that is not known.
+     */
+    readonly scales?: boolean;
+
     /** The parameter over the seconds since the begin. It never falls. */
     readonly progress: IAutoMovieStagedCurve;
 

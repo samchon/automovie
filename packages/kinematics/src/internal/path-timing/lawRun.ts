@@ -76,6 +76,7 @@ export function lawRun(
       proven: least === law.least ? least : least * (1 - DURATION_CLOSENESS),
       free: least,
       most: law.most,
+      scales: law.scales,
       tight: first === null ? null : { track: first.track, by: first.by },
       draw: (
         duration: number,

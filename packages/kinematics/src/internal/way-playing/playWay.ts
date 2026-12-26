@@ -21,6 +21,7 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IPasses } from "../leg-solving/IPasses";
 import { composeWay } from "../path-playing/composeWay";
+import { stretchTiming } from "../path-timing/stretchTiming";
 import { missingTime } from "../schedule-setting/missingTime";
 import { unitOf } from "../staging-opening/unitOf";
 import type { IPlayedWay } from "./IPlayedWay";
@@ -210,6 +211,9 @@ function timeIn(props: {
 }): IAutoMovieStagingResult<ITimedWay, ITimedWay | null> {
   const { way, laid, interval, seconds } = props;
   const duration: number = interval.end - interval.start;
+  const { shortest } = way;
+  if (shortest?.scales === true && way.marks.length === 0 && duration >= shortest.least - props.staging.staging.tolerance.time)
+    return { success: true, value: { timing: duration > shortest.least ? stretchTiming(shortest, duration) : shortest, slower: 0 } };
   const request: Parameters<typeof timeWay>[0] = {
     passes: props.passes,
     staging: props.staging,
