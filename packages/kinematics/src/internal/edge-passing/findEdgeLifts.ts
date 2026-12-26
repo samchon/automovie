@@ -144,8 +144,7 @@ export function findEdgeLifts(
         findings.push(...findingsOf(held));
         continue;
       }
-      const rise: number = RISE_SHARE * (gap.end - gap.start);
-      const second: number = edge === "end" ? gap.start + rise : gap.end - rise;
+      const second: number = riseIn(gap, edge);
       const there: IAutoMovieStagingResult<Float64Array> = placeAt(
         second,
         "left",
@@ -227,7 +226,8 @@ export function findEdgeLifts(
       )
         return false;
       const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
-      return start <= middle && middle <= end && holdsSame(number, relation) && keepsDown(number, relation, moving, contact, edge === "end" ? "right" : "left");
+      return start <= middle && middle <= end && holdsSame(number, relation) &&
+        keepsDown(number, relation, moving, [[contact, edge === "end" ? "right" : "left"], [riseIn(gap, edge), "left"]]);
     });
     return isHeld ? null : gap;
   }
@@ -237,9 +237,14 @@ export function findEdgeLifts(
    *
    * One that holds place and turns does so wherever its own frame is. One that leaves a turn open
    * does so only at the same point of the body, as a heel rises over toes that stay. Along the ground
-   * it may leave the place open, as long as both have the same normal there.
+   * it may leave the place open, as long as both have the same normal at all these times.
    */
-  function keepsDown(one: number, other: number, moving: 0 | 1, contact: number, outside: AutoMovieCompilerSide): boolean {
+  function keepsDown(
+    one: number,
+    other: number,
+    moving: 0 | 1,
+    times: readonly (readonly [second: number, side: AutoMovieCompilerSide])[],
+  ): boolean {
     const hold: ReturnType<typeof holdOf> = holdOf(staging, one);
     const holds = (name: (typeof Reading.DIRECTION_NAMES)[number]): boolean => {
       const type: string | undefined = hold[name]?.type;
@@ -256,11 +261,13 @@ export function findEdgeLifts(
     if (own.link !== point.link || AutoMovieGeometryVector3.distance(own.transform.position, point.transform.position) > distance)
       return false;
     if (holds("x") && holds("z")) return true;
-    const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [under, theirs![1 - moving]!], contact, outside);
-    if (!read.success) return false;
-    const [first, second] = read.value.map(({ at: { rotation } }) =>
-      AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }));
-    return (AutoMovieGeometryVector3.angleBetween(first!, second!) * 180) / Math.PI <= staging.staging.tolerance.angle;
+    return times.every(([second, side]): boolean => {
+      const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [under, theirs![1 - moving]!], second, side);
+      if (!read.success) return false;
+      const [mine, asked] = read.value.map(({ at: { rotation } }) =>
+        AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }));
+      return (AutoMovieGeometryVector3.angleBetween(mine!, asked!) * 180) / Math.PI <= staging.staging.tolerance.angle;
+    });
   }
 
   /** Whether two relations are between the same bodies. What holds a carried thing elsewhere may lift it. */
@@ -280,6 +287,12 @@ export function findEdgeLifts(
 /** Number of the body of a frame, -1 for the world and -2 for one that is made of others. */
 function bodyOf(frame: IAutoMovieResolvedFrame): number {
   return frame.type === "derived" ? -2 : frame.body;
+}
+
+/** The second at which a frame that leaves or comes in this time has its height. */
+function riseIn({ start, end }: IAutoMovieMotionInterval, edge: "begin" | "end"): number {
+  const rise: number = RISE_SHARE * (end - start);
+  return edge === "end" ? start + rise : end - rise;
 }
 
 /** Share of the time between two contacts after which the height is reached. ASSUMED: by then an eased way has covered less than a sixth. */
