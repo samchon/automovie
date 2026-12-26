@@ -4,10 +4,11 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
+import { CAR_DRESS } from "../vehicle-detail/CAR_DRESS";
 import { declareVehicleLamps } from "../vehicle-structures/declareVehicleLamps";
 import { CAR_BANDS } from "./CAR_BANDS";
 import { CAR_BANDS_DATA_SHARED } from "./CAR_BANDS_DATA_SHARED";
@@ -217,7 +218,7 @@ export function createCarArchetype(
       acoustic: "metal",
     },
   };
-  return Detail.apply(model, { detail, drawings: shell.drawings });
+  return dressModel(model, detail, CAR_DRESS, () => shell.drawings);
 }
 
 /** What a body has: its author's sizes or the reference of each, and what they have to meet. */
