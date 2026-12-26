@@ -13,7 +13,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { contentsOf } from "../vessel-contents/contentsOf";
-import type { IDrinkwareStation } from "./IDrinkwareStation";
 import { outlineDrinkware } from "./outlineDrinkware";
 
 type Dimension = AutoMovieArchetypeDrinkware.Dimension;
@@ -73,20 +72,12 @@ export function declareDrinkware(
   const rise: Length = stemmed ? difference(below, base) : below;
   /** The height inside the body, from its floor to its rim or its neck. */
   const body = difference(rise, wall);
-  const outerAt = (station: IDrinkwareStation): Length =>
-    sum(
-      sum(scaled(station.floor, floor), scaled(station.widest, radius)),
-      scaled(station.end, end),
-    );
-  const outline = outlineDrinkware(form, belly);
-  const inside = (stations: readonly IDrinkwareStation[]) =>
-    stations.map((station) => ({
-      y: scaled(station.at, body),
-      outer: difference(outerAt(station), wall),
-    }));
+  const stations = outlineDrinkware(form, belly, body, floor, radius, end).map(
+    ({ y, outer }) => ({ y, outer, inner: difference(outer, wall) }),
+  );
   /** All that is open to a drink, up to the rim or the mouth. */
-  const room = [
-    ...inside(outline),
+  const room = () => [
+    ...stations.map(({ y, inner }) => ({ y, outer: inner })),
     ...(necked
       ? [{ y: sum(body, dim("neckHeight")), outer: difference(end, wall) }]
       : []),
@@ -96,7 +87,7 @@ export function declareDrinkware(
       ? null
       : contentsOf<Dimension>({
           id: "drinkRoom",
-          shape: { type: "tube", stations: room },
+          shape: { type: "tube", stations: room() },
           color: colors?.drink ?? form.drinkColor,
           on: { part: "bottom", align: { y: "max" } },
           depth: scaled(level, body),
@@ -122,14 +113,7 @@ export function declareDrinkware(
       {
         id: "body",
         ...coat,
-        shape: {
-          type: "tube",
-          stations: outline.map((station) => ({
-            y: scaled(station.at, body),
-            outer: outerAt(station),
-            inner: difference(outerAt(station), wall),
-          })),
-        },
+        shape: { type: "tube", stations },
       },
       ...(contents?.parts ?? []).map((part) => ({ roughness: 0.8, ...part })),
       ...fitted.flatMap((each) => each.parts),

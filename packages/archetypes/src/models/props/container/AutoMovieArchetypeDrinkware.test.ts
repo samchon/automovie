@@ -308,3 +308,86 @@ for (const params of [
       (stemmed ? params.baseDiameter : params.diameter)) <= 1e-12);
     assert.ok(Math.abs(site("lip").y - model.dimensions.height!) <= 1e-12);
   });
+
+const wineGlassArcs = [
+  {},
+  { opens: 0, closes: 90 },
+  { opens: 89.999999999 },
+  { opens: 89.99999999999999 },
+  { closes: 1e-9 },
+  { closes: 1e-15 },
+  { opens: 89.99999999999999, closes: Number.MIN_VALUE },
+] as const;
+
+for (const angles of wineGlassArcs)
+  test(`elliptical drinkware keeps its hollow at ${JSON.stringify(angles)}`, () => {
+    const { REFERENCE, FORMS, create } = AutoMovieArchetypeDrinkware;
+    const sizes = REFERENCE.wineGlass;
+    assert.ok(
+      sizes.stemLength !== undefined && sizes.wall !== undefined &&
+      sizes.height !== undefined && sizes.belly !== undefined &&
+      sizes.diameter !== undefined && sizes.floorDiameter !== undefined &&
+      sizes.rimDiameter !== undefined,
+    );
+    const form = { ...FORMS.wineGlass, ...angles };
+    const params = { ...sizes, form, mass: 0.19 };
+    const compile = (detail: "low" | "high") => {
+      const result = archetypeFamilyCompiler.model.compile(create({ ...params, detail }, 33));
+      assert.deepEqual(result.warnings ?? [], []);
+      return requireArchetypeFixture(result);
+    };
+    const low = compile("low");
+    const high = compile("high");
+    const { model } = high;
+    assert.deepEqual(model.cells, low.model.cells);
+    assert.deepEqual(model.properties, low.model.properties);
+    assert.deepEqual(model.affordances, low.model.affordances);
+
+    const rings = new Map<number, number>();
+    for (const part of model.parts) {
+      if (part.name !== "body") continue;
+      const cell = model.cells.get(part.id)!;
+      assert.ok(cell.volume > 0 && Number.isFinite(cell.volume));
+      for (const point of cell.points) {
+        const y = point.y + part.transform!.translation.y;
+        const r = Math.sqrt(point.x * point.x + point.z * point.z);
+        rings.set(y, Math.max(rings.get(y) ?? 0, r));
+      }
+    }
+    const rows = [...rings].sort(([a], [b]) => a - b);
+    assert.equal(rows.length, 8);
+    const first = sizes.stemLength + sizes.wall;
+    const widest = first + (sizes.height - first) * sizes.belly;
+    const radius = sizes.diameter / 2;
+    near(rows[0]![0], first);
+    near(rows[0]![1], sizes.floorDiameter / 2);
+    near(rows[4]![0], widest);
+    near(rows[4]![1], radius);
+    near(rows[7]![0], sizes.height);
+    near(rows[7]![1], sizes.rimDiameter / 2);
+    // Eliminate the angle from the ellipse equation. The endpoint cosine
+    // is 1/2 for the default arc, zero for a quadrant and tends to one
+    // in the limit. All the small arcs here have cosine rounding to one.
+    for (const [i, [y, r]] of rows.entries()) {
+      const lower = i < 4;
+      const [endY, endR] = rows[lower ? 0 : 7]!;
+      const arc = lower ? 90 - (form.opens ?? 30) : form.closes ?? 60;
+      const cosine = arc === 60 ? 0.5 : arc === 90 ? 0 : 1;
+      const height = (y - widest) / (endY - widest);
+      const inset = (radius - r) / (radius - endR);
+      near(height * height, inset * (2 - inset * (1 - cosine)) / (1 + cosine));
+      if (cosine === 1) near(height, lower ? (4 - i) / 4 : (i - 4) / 3);
+    }
+    // Probe the wall halfway between rings, away from both axial and
+    // angular seams. A shared face is a surface of each adjacent cell.
+    const [beforeY, beforeR] = rows[3]!;
+    const y = (beforeY + widest) / 2;
+    const r = (beforeR + radius - sizes.wall) / 2;
+    const z = sizes.wall;
+    const report = requireArchetypeFixture(archetypeFamilyCompiler.model.checkForm(high, {
+      empty: [{ x: 0, y: widest, z: 0 }],
+      solid: [{ x: Math.sqrt(r * r - z * z), y, z }],
+    }));
+    assert.deepEqual(report.loose, []);
+    assert.deepEqual(report.findings.filter(({ subject }) => subject === "form"), []);
+  });
