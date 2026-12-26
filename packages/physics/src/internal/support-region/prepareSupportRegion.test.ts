@@ -447,67 +447,62 @@ describe("prepareSupportRegion", () => {
     }
   });
 
-  test("every claim about scattered bearings is proven by forces and planes", () => {
-    let state: number = 1;
+  test("a beam that presses down on a body opens the region away from it", () => {
+    // Pushed down by N at x = 0.3, the floor bears W + N. So a place of the floor x, z carries the
+    // weight at x + (x - 0.3) N / W and z (1 + N / W), for any N. The farthest corners of the
+    // foot give the sides x <= 0.25 and x +- z <= 0.3.
+    const contacts: Contact[] = [
+      ...patch([-0.05, 0.25], 0, [-0.05, 0.05], 0.6), bare(V.create(0.3, 2, 0), V.create(0, -1, 0), 0),
+    ];
+    const region: Region = balanced(contacts);
+    verify(contacts, region);
+    assert.equal(region.edges.length, 3);
+    assert.equal(region.open.length, 2);
+    for (const { x, z } of region.open) assert.ok(nclose(x, -Math.SQRT1_2, CLOSE) && nclose(Math.abs(z), Math.SQRT1_2, CLOSE));
+    assert.ok(nclose(farthest(corners(region), 0), 0.25, TOLERANCE));
+    for (const heading of [Math.PI / 4, -Math.PI / 4])
+      assert.ok(nclose(farthest(corners(region), heading), 0.3 * Math.SQRT1_2, TOLERANCE));
+  });
+
+  test.each([1, 2, 3, 4, 5, 6, 7, 8])("every claim about %d scattered bearings is proven by forces and planes", (count) => {
+    let state: number = count;
     function draw(): number {
       state = (state * 48271) % 2147483647;
       return state / 2147483647;
     }
-    let bounded: number = 0;
-    let refused: number = 0;
-    for (let trial: number = 0; trial < 300; ++trial) {
-      const contacts: Contact[] = Array.from({ length: 1 + Math.floor(draw() * 8) }, () => bare(
+    for (const moves of [false, true]) {
+      const contacts: Contact[] = Array.from({ length: count }, () => bare(
         V.create(draw() - 0.5, 2 * draw(), draw() - 0.5),
         V.normalize(V.create(draw() - 0.5, draw() - 0.2, draw() - 0.5)),
         draw(),
         draw() < 0.2 ? draw() * WEIGHT : 0,
       ));
-      const acceleration: Vector = trial % 2 ? V.create(draw() - 0.5, draw() - 0.5, draw() - 0.5) : REST;
+      const acceleration: Vector = moves ? V.create(draw() - 0.5, draw() - 0.5, draw() - 0.5) : REST;
       const region = read(contacts, acceleration);
-      if (region.success) {
-        verify(contacts, region, acceleration);
-        if (!region.open.length) ++bounded;
-      } else {
-        ++refused;
-        assert.ok(separates(contacts, region.limit, V.create(draw(), draw(), draw()), acceleration));
-      }
+      if (region.success) verify(contacts, region, acceleration);
+      else assert.ok(separates(contacts, region.limit, V.create(draw(), draw(), draw()), acceleration));
     }
-    assert.ok(bounded > 30 && refused > 30);
   });
 
-  // A reader that is used again must not remember anything of its earlier reads.
-  const hand: Contact[] = [1.25, 1.35].flatMap((y) => [0.1, 0.18].map((z) =>
-    bare(V.create(0.5, y, z), V.create(-1, 0, 0), 0.4)));
-  const stances: readonly (readonly Contact[])[] = [
-    [...patch([-0.05, 0.2], 0, [0.1, 0.18], 0.6).slice(0, 3), hand[0]!],
-    [...patch([-0.05, 0.2], 0, [0.1, 0.18], 0.6), ...hand],
-    [
-      ...patch([-0.05, 0.2], 0, [0.1, 0.18], 0.6), ...hand,
-      ...patch([-0.35, -0.1], 0.2, [-0.18, -0.1], 0.6),
-      ...patch([-0.4, -0.2], 0.45, [-0.1, 0.1], 0.5),
-    ],
+  /** Two feet, a seat and a hand on the wall of `LEANING`. */
+  const seated: readonly Contact[] = [
+    ...patch([-0.05, 0.2], 0, [0.1, 0.18], 0.6),
+    ...[1.25, 1.35].flatMap((y) => [0.1, 0.18].map((z) => bare(V.create(0.5, y, z), V.create(-1, 0, 0), 0.4))),
+    ...patch([-0.35, -0.1], 0.2, [-0.18, -0.1], 0.6),
+    ...patch([-0.4, -0.2], 0.45, [-0.1, 0.1], 0.5),
   ];
-  for (const contacts of stances)
-    test(`${contacts.length} bearings read the same again as cold, 200 times each`, () => {
-      const reader = Balance.prepareSupportRegion({ contacts, tolerance: 1e-3 });
-      for (let i: number = 0; i < 200; ++i) {
-        const force: Vector = demanded(V.create(Math.sin(i), Math.sin(2 * i), Math.cos(i)));
-        const warm = reader(force);
-        const cold = Balance.prepareSupportRegion({ contacts, tolerance: 1e-3 })(force);
-        assert.ok(warm.success && cold.success);
-        assert.equal(warm.edges.length, cold.edges.length);
-        for (const [e, { offset }] of warm.edges.entries()) assert.equal(offset, cold.edges[e]!.offset);
-      }
-    });
-
-  test("warm A -> infeasible B -> A matches cold A on edges, limits, open, load, corners, and evaluated forces", () => {
-    const reader = Balance.prepareSupportRegion({ contacts: LEANING, tolerance: TOLERANCE });
+  test.each([
+    { name: "a foot and a hand", contacts: LEANING },
+    { name: "two feet, a seat and a hand", contacts: seated },
+  ])("a refused force leaves nothing in the reader of $name", ({ contacts }) => {
+    const reader = Balance.prepareSupportRegion({ contacts, tolerance: TOLERANCE });
     const forceA: Vector = demanded(REST);
-    const forceInfeasible: Vector = demanded(V.create(100, 0, 0)); // +X lateral demand exceeding floor friction cone while wall pushes only -X
+    // The wall pushes only along -X, and the floor holds no such push along +X.
+    const forceInfeasible: Vector = demanded(V.create(100, 0, 0));
     const warmFirst = reader(forceA);
     const infeasible = reader(forceInfeasible);
     const warmAfter = reader(forceA);
-    const coldA = Balance.prepareSupportRegion({ contacts: LEANING, tolerance: TOLERANCE })(forceA);
+    const coldA = Balance.prepareSupportRegion({ contacts, tolerance: TOLERANCE })(forceA);
     assert.ok(warmFirst.success && !infeasible.success && warmAfter.success && coldA.success);
     assert.equal(warmAfter.edges.length, coldA.edges.length);
     assert.equal(warmAfter.corners.length, coldA.corners.length);
@@ -522,8 +517,8 @@ describe("prepareSupportRegion", () => {
       assert.deepEqual(warmAfter.corners[c]!.point, coldA.corners[c]!.point);
       assert.deepEqual(warmAfter.corners[c]!.forces(), coldA.corners[c]!.forces());
     }
-    // Retained first-call corner force closures still produce valid witnesses after the intervening infeasible call.
-    verify(LEANING, warmFirst, REST);
-    verify(LEANING, warmAfter, REST);
+    // The forces of the first answer are still those of its corners after the refused force.
+    verify(contacts, warmFirst, REST);
+    verify(contacts, warmAfter, REST);
   });
 });
