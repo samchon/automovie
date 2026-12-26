@@ -151,15 +151,15 @@ function joinMeshes(meshes: readonly IAutoMovieMesh[]): { readonly mesh: IAutoMo
   return {
     starts,
     mesh: {
-      positions: meshes.flatMap(({ positions }) => positions),
-      normals: meshes.every(({ normals }) => normals) ? meshes.flatMap(({ normals }) => normals!) : null,
+      positions: meshes.flatMap(({ positions }) => Array.from(positions)),
+      normals: meshes.every(({ normals }) => normals) ? meshes.flatMap(({ normals }) => Array.from(normals!)) : null,
       uvs: null,
       indices: meshes.flatMap((mesh, index) =>
         Array.from(triangleIndicesOf(mesh, "garment"), (vertex) => vertex + starts[index]! / 3)),
       skin: {
         ...meshes[0]!.skin!,
-        boneIndices: meshes.flatMap(({ skin }) => skin!.boneIndices),
-        weights: meshes.flatMap(({ skin }) => skin!.weights),
+        boneIndices: meshes.flatMap(({ skin }) => Array.from(skin!.boneIndices)),
+        weights: meshes.flatMap(({ skin }) => Array.from(skin!.weights)),
       },
     },
   };
@@ -197,10 +197,8 @@ function prepareRider(
   [first, last]: readonly [number, number],
   [from, to]: readonly [number, number],
 ): (settled: Float64Array) => void {
-  const faces: readonly number[] = indices!.flatMap((_, corner) => {
-    const own: readonly number[] = corner % 3 ? [] : indices!.slice(corner, corner + 3);
-    return own.every((vertex) => 3 * vertex >= first && 3 * vertex < last) ? own : [];
-  });
+  // The faces of one mesh name its own vertices alone.
+  const faces: readonly number[] = Array.from(indices!).filter((vertex) => 3 * vertex >= first && 3 * vertex < last);
   const middle: readonly number[] = [0, 1, 2].map((axis) => {
     let sum: number = 0;
     for (let at: number = from + axis; at < to; at += 3) sum += positions[at]!;
@@ -254,7 +252,8 @@ function listCarried(
   { rig: { links, coordinates } }: IRigPoser,
   { joints, boneIndices, weights }: IAutoMovieMeshSkin,
 ): readonly number[] {
-  const names: ReadonlySet<string> = new Set(boneIndices.flatMap((joint, slot) => weights[slot]! > 0 ? [joints[joint]!] : []));
+  const names: ReadonlySet<string> = new Set(
+    Array.from(boneIndices).flatMap((joint, slot) => weights[slot]! > 0 ? [joints[joint]!] : []));
   const ways: readonly ReadonlySet<number>[] = links.flatMap(({ id }, link) => {
     if (!names.has(id)) return [];
     const way: Set<number> = new Set();

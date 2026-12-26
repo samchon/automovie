@@ -40,7 +40,7 @@ function flat(positions: number[]): IAutoMovieMesh {
 function part(id: string, mesh: IAutoMovieMesh): IAutoMovieModelPart {
   return { id, name: id, geometry: { type: "mesh", mesh }, material: null, attachedBone: null, transform: null };
 }
-function turn(id: string, parent: string | null, child: string, y: number) {
+function turn(id: string, parent: string, child: string, y: number) {
   return {
     id, parent, child, frame: { position: { x: 0, y, z: 0 }, rotation: STILL },
     motion: { type: "axes" as const, axes: [{ id: "bend", motion: "turn" as const, direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0 }] },
@@ -67,14 +67,14 @@ function dress(
 ): { readonly bare: IModelSkins; readonly dressed: IModelSkins; readonly seen: number[][] } {
   const seen: number[][] = [];
   const bare: IModelSkins = prepareModelSkins(model);
-  const color = { r: 1, g: 1, b: 1, a: 1 };
+  const color = { r: 1, g: 1, b: 1, a: 1, hex: null };
   return {
     bare,
     seen,
     dressed: dressModelSkins(model, bare, {
       wearer: { skin: "body", obstacles: [] },
-      layers: [["patch", patch], ["band", band]].map(([name, { positions }]) =>
-        ({ name, color, positions: Float64Array.from(positions), indices: [0, 1, 2] })) as unknown as IAutoMovieGarmentStretchFit["layers"],
+      layers: ([["patch", patch], ["band", band]] as const).map(([name, { positions }]) =>
+        ({ name, color, positions: Float64Array.from(positions), indices: [0, 1, 2] })),
       update: (posed, layers) => {
         seen.push(Array.from(posed));
         return lay(posed, layers);

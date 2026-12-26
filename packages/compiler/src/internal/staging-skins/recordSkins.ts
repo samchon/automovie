@@ -71,7 +71,8 @@ export function recordSkins(
       if (drawn.value === null) return { success: false, value: null, ...queryFindings([drawn]) };
       const prepared: AutoMovieGeometrySkinKeys.IModel = AutoMovieGeometrySkinKeys.prepareModel(drawn.value);
       // The garments of a dressing settle on the skin that wears them.
-      const fit = typeof model === "object" && model.target === "dressing" ? models.product(model, { type: "fit" }).value : null;
+      const fit: IAutoMovieGarmentStretchFit | null = typeof model === "object" && model.target === "dressing"
+        ? models.product({ ...model, target: "dressing" }, { type: "fit" }).value : null;
       return {
         success: true,
         value: {
