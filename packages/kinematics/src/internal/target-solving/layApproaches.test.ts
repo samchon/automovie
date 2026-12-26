@@ -11,18 +11,22 @@ import { readPose } from "../frame-moving/readPose";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import { checkMovement } from "../leg-solving/checkMovement";
 import { firstWay } from "../leg-solving/firstWay";
 import { playMovement } from "../leg-solving/playMovement";
 import { layBase } from "../root-carrying/layBase";
 import { setTimes } from "../schedule-setting/setTimes";
 import { readDeclaration } from "../staging-opening/readDeclaration";
+import { joinSpan } from "../span-correcting/joinSpan";
 import { bindPasses } from "../test/bindPasses";
+import { drawChain } from "../test/drawChain";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBarLink } from "../test/trial/createBarLink";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { createReachRig } from "../test/trial/createReachRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
@@ -33,9 +37,299 @@ import { layWays } from "../way-playing/layWays";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IPosedTarget } from "./IPosedTarget";
 import { layApproaches } from "./layApproaches";
+import { leadTargets } from "./leadTargets";
 import { planApproaches } from "./planApproaches";
 
 describe("Dependency-gated movement replays in layApproaches", (): void => {
+  test.each([10, -10])("a moving holder joined by another keeps the root rate through both cuts at %d", (rate) => {
+    const times = ["begin", "join", "leave", "end"];
+    const pins = [{ id: "upper", y: 0.06 }, { id: "lower", y: -0.06 }];
+    const arm = 0.4;
+    const frame = (y: number, z: number) => ({ ...TRIAL_ORIGIN, position: { x: 0, y, z } });
+    const value = (time: number) => ({ of: "h0", axis: "turn", rate, value: rate * time });
+    for (const both of [false, true]) {
+      const { timed, first } = prepare({
+        ...TRIAL_SETTING, id: "transfer", end: atMoment("end"),
+        bodies: [
+          ...pins.map(({ id, y }) => placeBody(id, createReachRig(id, ["y"], arm, 0), {
+            place: frame(y, 0), values: [value(0)],
+          }, true)),
+          placeBody("bar", createBlockRig({
+            id: "bar", mass: 0.5, half: { x: 0.02, y: 0.06, z: 0.04 },
+            sites: pins.map(({ id, y }) => ({ id, frame: frame(y, 0) })),
+          }), {
+            place: frame(0, arm),
+            velocity: { linear: { x: arm * rate * Math.PI / 180, y: 0, z: 0 }, angular: { x: 0, y: rate, z: 0 } },
+          }),
+        ],
+        statements: [
+          ...times.map((id, i) => momentAt(id, i)),
+          ...pins.map(({ id }) => ({
+            type: "keys" as const, id: "keys-" + id, body: id, pace: { type: "keyed" as const },
+            keys: times.map((name, i) => ({ at: atMoment(name), values: [value(i)] })),
+          })),
+          ...pins.slice(0, both ? 2 : 1).map(({ id }, i) => ({
+            type: "relation" as const, meet: "frames" as const, id: "grasp-" + id,
+            during: spanOf(atMoment(i === 0 ? "begin" : "join"), atMoment(i === 0 && both ? "leave" : "end")),
+            a: onBody(id, "tip"), b: onBody("bar", id),
+          })),
+        ],
+      });
+      let movement = first;
+      for (const step of timed.steps.keys())
+        movement = leadTargets(timed, movement, step).movement;
+      for (const second of [1, 2])
+        for (const side of ["left", "right"] as const) {
+          const state = valueOf(readPose({
+            passes: timed.passes, staging: timed.staging, pieces: movement.pieces, bodies: [0, 1, 2], second, side,
+          })).bodies;
+          const where = `${both ? "shared" : "single"} at ${second} on the ${side}`;
+          for (const arm of state.slice(0, 2))
+            near(arm.rates![0]!, rate, 1e-6, "arm rate " + where);
+          near(state[2]!.velocity!.angular.y, rate, 1e-6, "bar rate " + where);
+        }
+      // Move both tips together inside their overlap. Solving the tool as
+      // well must not apply the same displacement a second time.
+      if (both) {
+        const second = 1.5;
+        const read = (motion: IMovement) => valueOf(readPose({
+          passes: timed.passes, staging: timed.staging, pieces: motion.pieces,
+          bodies: [0, 1, 2], second, side: "right",
+        }));
+        const desired = read(movement).bodies.map((one) =>
+          one.body === 2 ? one : { ...one, values: Float64Array.of(rate * (second + 0.1)) });
+        const joints = [0, 1].map((body) => ({ body, root: false, coordinates: Int32Array.of(0) }));
+        const move = (pose: IAutoMovieResolvedPose, root: boolean) => {
+          const joined = joinSpan(timed, {
+            interval: { start: 1, end: 2 }, violated: { start: second, end: second },
+            unknowns: root ? [...joints, { body: 2, root: true, coordinates: new Int32Array() }] : joints,
+          }, movement.pieces, [{ second, pose, asked: [], parts: [] }], movement);
+          assert.deepEqual(joined.findings, []);
+          return read(valueOf(playMovement(timed, {
+            ...movement, corrections: [...movement.corrections, ...joined.corrections],
+          })));
+        };
+        const shifted = move({ bodies: desired }, false);
+        const together = move(shifted, true);
+        const expected = shifted.bodies[2]!.root.position.x;
+        assert.ok(Math.abs(expected - desired[2]!.root.position.x) > TRIAL_SETTING.tolerance.distance);
+        near(together.bodies[2]!.root.position.x, expected, 1e-6, "shared displacement");
+      }
+    }
+  });
+
+  test.each([-1, 1])("a later approach does not remove a solved terminal correction in direction %d", (sign) => {
+    const { timed, first } = prepare({
+      ...TRIAL_SETTING, id: "held-end", end: atMoment("end"),
+      bodies: [placeBody("arm", drawChain("rod", [{ length: 0.45 }]), {}, true)],
+      statements: [
+        momentAt("start", 0), momentAt("begin", 1), momentAt("next", 2), momentAt("end", 3),
+        {
+          type: "goal", id: "later", when: { type: "moment", at: atMoment("next") },
+          aim: { type: "measure", measure: { type: "coordinate", coordinate: { body: "arm", of: "joint-1" } },
+            within: { least: 0, most: 0 } },
+          approach: { from: atMoment("begin") },
+        },
+      ],
+    });
+    const pose = (angle: number): IAutoMovieResolvedPose => ({
+      bodies: [{
+        body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(angle), rates: Float64Array.of(0),
+        velocity: { linear: TRIAL_ORIGIN.position, angular: TRIAL_ORIGIN.position },
+      }],
+    });
+    const open = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+    const correction = joinSpan(timed, {
+      interval: { start: 0, end: 3 }, violated: { start: 1, end: 3 }, unknowns: open,
+    }, first.pieces, [
+      { second: 1, pose: pose(-sign * 10), asked: [], parts: [] },
+      { second: 3, pose: pose(sign * 10), asked: [], parts: [] },
+    ], first);
+    assert.deepEqual(correction.findings, []);
+    const corrected = valueOf(playMovement(timed, { ...first, corrections: correction.corrections }));
+    const index = timed.staging.statements.findIndex(({ statement }) => statement.id === "later");
+    const target = { ...makeTarget(2, [index], [], pose(0)), open, laid: open };
+    const { movement } = valueOf(layApproaches(timed, corrected, [target], [{
+      body: 0, freedom: 0, start: 1, until: 3, stands: true, paced: null,
+      meets: [{
+        target: 0, statement: index, time: { begin: 1, peak: 0.5, share: null, stop: null },
+        isBeginStated: true, beside: [],
+      }],
+    }]));
+    // The earlier cubic already crosses the newly requested point.
+    // Its terminal value is a solved angle, not a return to the base.
+    for (const { pieces } of [corrected, movement])
+      for (const second of [1, 2, 3]) {
+        const state = valueOf(readPose({
+          passes: timed.passes, staging: timed.staging, pieces, bodies: [0], second, side: "left",
+        })).bodies[0]!;
+        near(state.values[0]!, (second - 2) * sign * 10, 1e-9, `at ${second}`);
+      }
+  });
+
+  test.each([0.5, 2])("the checked and timed pieces agree on the two sides of a keyed stop at %d", (end) => {
+    const failures: string[] = [];
+    for (const sign of [-1, 1]) {
+      const turn = (value: number) => ({ of: "joint-1", axis: "turn", value: sign * value, rate: sign * 10 / end });
+      const { timed, first } = prepare({
+        ...TRIAL_SETTING, id: "clock-boundary", end: atMoment("end"),
+        bodies: [placeBody("link", drawChain("pivot", [{ length: 0.4 }]), { values: [turn(0)] }, true)],
+        statements: [
+          momentAt("start", 0), momentAt("half", end / 2), momentAt("end", end),
+          {
+            type: "keys", id: "turn", body: "link", pace: { type: "keyed" },
+            keys: ["start", "half", "end"].map((name, i) => ({ at: atMoment(name), values: [turn(5 * i)] })),
+          },
+          {
+            type: "goal", id: "band", when: spanOf(atMoment("half"), atMoment("end")),
+            aim: {
+              type: "measure", measure: { type: "coordinate", coordinate: { body: "link", of: "joint-1", axis: "turn" } },
+              within: { least: -30, most: 30 },
+            },
+          },
+        ],
+      });
+      const { movement } = leadTargets(timed, first, 0);
+      const { pieces, checked, timing } = valueOf(checkMovement(timed, movement, null, null));
+      assert.deepEqual(timing.violations, checked.violations);
+      for (const [stage, tracks] of [["planned", movement.pieces], ["checked", pieces]] as const)
+        for (const second of [end / 2, end * 0.75, end])
+          for (const side of ["left", "right"] as const) {
+            const pose = valueOf(readPose({
+              passes: timed.passes, staging: timed.staging, pieces: tracks, bodies: [0], second, side,
+            })).bodies[0]!;
+            const rate = second === end && side === "right" ? 0 : sign * 10 / end;
+            if (!(Math.abs(pose.rates![0]! - rate) <= 1e-6 && Math.abs(pose.values[0]! - sign * 10 * second / end) <= 1e-6))
+              failures.push(`${stage} ${second} ${side} got ${pose.values[0]}, ${pose.rates![0]} expected rate ${rate}`);
+          }
+    }
+    assert.deepEqual(failures, []);
+  });
+
+  test.each([10, -10, 0])("a compatible bound keeps the keyed pace through its start at %d degrees per second", (rate) => {
+    const failures: string[] = [];
+    const names = ["start", "bound", "end"] as const;
+    for (const mode of ["alone", "instant", "interval"] as const) {
+      const hinge = (second: number) => ({ of: "joint-1", axis: "turn", value: second * rate, rate });
+      const { timed, first } = prepare({
+        ...TRIAL_SETTING, id: "through-bound", end: atMoment("end"),
+        bodies: [placeBody("chain", drawChain("hinge", [{ length: 0.45 }]), { values: [hinge(0)] }, true)],
+        statements: [
+          ...names.map((name, second) => momentAt(name, second)),
+          {
+            type: "keys", id: "motion", body: "chain", pace: { type: "keyed" },
+            keys: names.map((name, second) => ({ at: atMoment(name), values: [hinge(second)] })),
+          },
+          ...(mode === "alone" ? [] : [{
+            type: "goal" as const, id: "inside",
+            when: mode === "instant" ? { type: "moment" as const, at: atMoment("bound") } : spanOf(atMoment("bound"), atMoment("end")),
+            aim: {
+              type: "measure" as const,
+              measure: { type: "coordinate" as const, coordinate: { body: "chain", of: "joint-1", axis: "turn" } },
+              within: { least: -30, most: 30 },
+            },
+          }]),
+        ],
+      });
+      const { movement, plans } = leadTargets(timed, first, 0);
+      const runs = plans.map(({ start, stands, paced }) => [start, stands, paced?.statement]);
+      for (const second of [0.5, 1, 1.5, 2])
+        for (const side of ["left", "right"] as const) {
+          const read = valueOf(readPose({
+            passes: timed.passes, staging: timed.staging, pieces: movement.pieces, bodies: [0], second, side,
+          })).bodies[0]!;
+          // A staged curve is constant outside its final interval.
+          const expectedRate = second === timed.schedule.seconds[1] && side === "right" ? 0 : rate;
+          if (!(Math.abs(read.values[0]! - second * rate) <= 1e-6 && Math.abs(read.rates![0]! - expectedRate) <= 1e-6))
+            failures.push(`${mode} ${second} ${side} got ${read.values[0]}, ${read.rates![0]} under ${JSON.stringify(runs)}`);
+        }
+    }
+    assert.deepEqual(failures, []);
+  });
+
+  test.each([
+    { root: false, sign: 1 }, { root: false, sign: -1 },
+    { root: true, sign: 1 }, { root: true, sign: -1 },
+  ])("a later approach preserves earlier corrections only where it must, root=$root sign=$sign", ({ root, sign }) => {
+    const { timed, first } = prepare({
+      ...TRIAL_SETTING, id: "next-target", end: atMoment("end"),
+      bodies: [placeBody("rod", drawChain("linkage", [{ length: 0.4 }, { length: 0.3 }]), {}, !root)],
+      statements: [
+        momentAt("begin", 0), momentAt("release", 1), momentAt("next", 2), momentAt("back", 3), momentAt("end", 4),
+        ...(["next", "back"] as const).map((id, i) => ({
+          ...(root
+            ? goalOnPlace(id + "-target", atMoment(id), onBody("rod"), { x: 0, y: sign * (i + 1) / 10, z: 0 })
+            : {
+                type: "goal" as const, id: id + "-target", when: { type: "moment" as const, at: atMoment(id) },
+                aim: {
+                  type: "measure" as const,
+                  measure: { type: "coordinate" as const, coordinate: { body: "rod", of: "joint-1" } },
+                  within: { least: -sign * i * 10, most: -sign * i * 10 },
+                },
+              }),
+          approach: { from: atMoment(i === 0 ? "release" : "next") },
+        })),
+      ],
+    });
+    const make = (turn: number, y: number, other: number): IAutoMovieResolvedPose => ({
+      bodies: [{
+        body: 0, root: { ...TRIAL_ORIGIN, position: { x: 0, y, z: 0 } },
+        values: Float64Array.of(turn, other), rates: new Float64Array(2),
+        velocity: { linear: TRIAL_ORIGIN.position, angular: TRIAL_ORIGIN.position },
+      }],
+    });
+    // An earlier correction of the same body has one component on the
+    // approaching freedom and another on a joint the approach never writes.
+    const joined = joinSpan(timed, {
+      interval: { start: 0, end: 4 }, violated: { start: 1, end: 1 },
+      unknowns: [{ body: 0, root, coordinates: root ? Int32Array.of(1) : Int32Array.of(0, 1) }],
+    }, first.pieces, [{
+      second: 1, pose: make(root ? 0 : sign * 27, root ? sign * 0.27 : 0, 12), asked: [], parts: [],
+    }], first);
+    assert.deepEqual(joined.findings, []);
+    const previous = valueOf(playMovement(timed, { ...first, corrections: joined.corrections }));
+    const open = [{ body: 0, root, coordinates: root ? new Int32Array() : Int32Array.of(0) }];
+    const targets = ["next", "back"].map((id, i): IPosedTarget => {
+      const index = timed.staging.statements.findIndex(({ statement }) => "id" in statement && statement.id === id + "-target");
+      assert.ok(index >= 0);
+      return {
+        ...makeTarget(i + 2, [index], root ? [0] : [], make(root ? 0 : -sign * i * 10, root ? sign * (i + 1) / 10 : 0, 0)),
+        open, laid: open,
+      };
+    });
+    const plans = targets.map(({ statements, second }, target): IApproachPlan => ({
+      body: 0, freedom: root ? "root" : 0,
+      start: second - 1, until: target === 0 ? second : 4, stands: true, paced: null,
+      meets: [{
+        target, statement: statements[0]!, time: { begin: second - 1, peak: 0.5, share: null, stop: null },
+        isBeginStated: true, beside: [],
+      }],
+    }));
+    const read = (movement: IMovement, second: number, side: "left" | "right") =>
+      valueOf(readPose({ passes: timed.passes, staging: timed.staging, pieces: movement.pieces, bodies: [0], second, side })).bodies[0]!;
+    const misses: string[] = [];
+    const check = (actual: number, expected: number, tolerance: number, where: string): void => {
+      if (!(Math.abs(actual - expected) <= tolerance))
+        misses.push(`${where}: ${actual} instead of ${expected} within ${tolerance}`);
+    };
+    for (const start of [first, previous]) {
+      const { movement } = valueOf(layApproaches(timed, start, targets, plans));
+      for (const side of ["left", "right"] as const)
+        for (const second of [0.5, 1, 1.5, 2, 2.5, 3, 4]) {
+          const before = read(start, second, side);
+          const after = read(movement, second, side);
+          const where = `${second} ${side} ${start === first ? "bare" : "corrected"}`;
+          check(after.values[1]!, before.values[1]!, 1e-9, "other angle " + where);
+          check(after.rates![1]!, before.rates![1]!, 1e-9, "other rate " + where);
+          if (second > 1 && second !== 2 && second !== 3 && second !== 4) continue;
+          const target = second <= 1 ? before : targets[second === 2 ? 0 : 1]!.knot.pose.bodies[0]!;
+          check(root ? after.root.position.y : after.values[0]!, root ? target.root.position.y : target.values[0]!, 1e-9, "place " + where);
+          check(root ? after.velocity!.linear.y : after.rates![0]!, root ? target.velocity!.linear.y : target.rates![0]!, 1e-9, "speed " + where);
+        }
+    }
+    assert.deepEqual(misses, []);
+  });
+
   test("independent bodies with multi-beat root groups skip redundant mid-loop playMovement replays", (): void => {
     const staging: IAutoMovieStaging = {
       ...TRIAL_SETTING, id: "independent-roots", end: atMoment("t3"),

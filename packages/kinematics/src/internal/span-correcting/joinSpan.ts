@@ -65,7 +65,7 @@ export function joinSpan(
     unknown: IAutoMovieResolvedPart.IUnknown,
     time: IAutoMovieMotionInterval,
     holder: number,
-    out: IAutoMovieResolvedPieces[],
+    out: IMovement.ICorrection[],
   ): void => {
     // A border between two holders keeps its whole difference when it is a solved second.
     const grows: boolean = time.start === within.start &&
@@ -99,7 +99,10 @@ export function joinSpan(
     const parts: readonly IAutoMovieResolvedPieces[] = unknown.root || between === "clear"
       ? one.value
       : one.value.map((part) => keepFreeKeys(timed, part));
-    out.push(...parts);
+    if (ends[1].type === "nothing") {
+      const fadeFrom: number = own.at(-1)!.second;
+      for (const part of parts) out.push({ ...part, fadeFrom });
+    } else out.push(...parts);
     swings.push(
       ...parts.flatMap((pieces) => findSwings(pieces, ends[0].type === "nothing", ends[1].type === "nothing")),
     );
@@ -370,7 +373,7 @@ function dependentCoordCorrections(
 
 /** The difference that a span lays on the movement. */
 interface IJoined {
-  readonly corrections: readonly IAutoMovieResolvedPieces[];
+  readonly corrections: readonly IMovement.ICorrection[];
 
   /** Where it leaves the way between nothing and its first or last pose. */
   readonly swings: readonly ISwing[];

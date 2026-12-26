@@ -46,7 +46,7 @@ export interface IMovement {
    * their order. What lifts a frame over an edge comes before the spans of its step, and no two spans
    * of one step share a coordinate at one time. An entry has either a root or coordinates.
    */
-  readonly corrections: readonly IAutoMovieResolvedPieces[];
+  readonly corrections: readonly IMovement.ICorrection[];
 
   /**
    * What was solved so that frames are where additions want them, as differences from everything
@@ -107,6 +107,12 @@ export interface IMovement {
   readonly resumed?: readonly IAutoMovieResolvedPieces[];
 }
 export namespace IMovement {
+  /** A solved difference that a later approach can inherit where it fades. */
+  export interface ICorrection extends IAutoMovieResolvedPieces {
+    /** Last solved second before a return to the base. Absent when no return was joined. */
+    readonly fadeFrom?: number;
+  }
+
   /** A moving mass needs the relations that bear it, including shared holds, only outside flight. */
   export type IMass = IAutoMovieResolvedMass & (
     | { readonly load: null }
