@@ -1,7 +1,6 @@
 import { AutoMovieRenderSceneRenderMode } from "@automovie/render";
 
 import type { IViewerTransportState } from "./IViewerTransportState";
-import { closeViewerClock } from "./closeViewerClock";
 import { publishViewerTransport } from "./publishViewerTransport";
 
 /**
@@ -17,7 +16,6 @@ export function stopViewerTransport(state: IViewerTransportState): void {
   state.starting = false;
   state.sounding = false;
   state.clock.transport = { ...state.clock.transport, playing: false };
-  closeViewerClock(state.clock);
   try {
     state.options.audio?.pause();
   } catch (error: unknown) {

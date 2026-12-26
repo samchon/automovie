@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieRenderSceneRenderMode } from "@automovie/render";
 
 import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
@@ -31,13 +30,8 @@ export function createAudioSource(
   let origin: number = 0;
   let started: boolean = false;
   let stop: AutoMovieViewerAudio.Stop | null = null;
-  let compiler: AutoMovieCompiler | undefined;
   let cachedLoop: ICachedLoop | null = null;
   let disposed: boolean = false;
-
-  function ownCompiler(): AutoMovieCompiler {
-    return (compiler ??= new AutoMovieCompiler());
-  }
 
   function pause(): void {
     ++generation;
@@ -53,9 +47,6 @@ export function createAudioSource(
       pause();
     } finally {
       cachedLoop = null;
-      const owned: AutoMovieCompiler | undefined = compiler;
-      compiler = undefined;
-      owned?.close();
     }
   }
 
@@ -150,7 +141,6 @@ export function createAudioSource(
         buffer = await renderAudioLoop({
           ...{ decoded, cues, rate, loop, clock: request.clock },
           sampleRate: context.sampleRate,
-          compiler: ownCompiler(),
           report: (items: readonly AutoMovieViewerAudio.IFinding[]): void =>
             void findings.push(...items),
         });
@@ -179,22 +169,19 @@ export function createAudioSource(
       started = true;
       return;
     }
-    const playing: ReturnType<typeof playAudioCues> = playAudioCues(
-      {
-        ...{ context, decoded, cues },
-        at: origin,
-        clock: {
-          clock: request.clock ?? cues[0]!.clock,
-          interval: [Math.min(0, seconds), OPEN_ONCE_END],
-          second: seconds,
-          grid: null,
-          rate,
-          mode: "once",
-          playing: true,
-        },
+    const playing: ReturnType<typeof playAudioCues> = playAudioCues({
+      ...{ context, decoded, cues },
+      at: origin,
+      clock: {
+        clock: request.clock ?? cues[0]!.clock,
+        interval: [Math.min(0, seconds), OPEN_ONCE_END],
+        second: seconds,
+        grid: null,
+        rate,
+        mode: "once",
+        playing: true,
       },
-      ownCompiler(),
-    );
+    });
     stop = playing.value;
     started = true;
     const findings: readonly AutoMovieViewerAudio.IFinding[] = [

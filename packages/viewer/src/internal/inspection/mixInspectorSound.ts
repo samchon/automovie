@@ -1,10 +1,11 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieMixFilmSound } from "@automovie/interface";
+import type { IAutoMovieCompilerFilm, IAutoMovieMixFilmSound } from "@automovie/interface";
 import {
   AutoMovieRenderAudio,
   AutoMovieRenderVideo,
   type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
+
+import { statelessFilm } from "../compiler-services/statelessFilm";
 
 /**
  * Mix the soundtrack delivery would mix for a subject, with what it had to
@@ -19,21 +20,14 @@ export async function mixInspectorSound(
   const rate: ReturnType<typeof AutoMovieRenderVideo.frameRate> =
     AutoMovieRenderVideo.frameRate(instance.fps);
   if (!rate.success) throw refusal(rate.errors);
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  let totalFrames: number;
-  try {
-    const count: ReturnType<typeof compiler.film.clock.frameCount> =
-      compiler.film.clock.frameCount(instance.durationSeconds, rate.value);
-    if (!count.success) throw refusal(count.errors);
-    totalFrames = count.value;
-  } finally {
-    compiler.close();
-  }
+  const count: ReturnType<IAutoMovieCompilerFilm["clock"]["frameCount"]> =
+    statelessFilm().clock.frameCount(instance.durationSeconds, rate.value);
+  if (!count.success) throw refusal(count.errors);
   const mixed: Awaited<ReturnType<typeof AutoMovieRenderAudio.mixFilmSound>> =
     await AutoMovieRenderAudio.mixFilmSound({
       sound: instance.sound ?? { lines: [], cues: [], speakers: [] },
       frameRate: rate.value,
-      totalFrames,
+      totalFrames: count.value,
       read:
         props.read ??
         ((path: string): Promise<never> =>

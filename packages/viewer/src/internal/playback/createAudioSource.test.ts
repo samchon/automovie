@@ -370,7 +370,7 @@ describe("createAudioSource", (): void => {
     assert.equal(told.panners[0]!.disconnected, 1);
   });
 
-  test("dispose still clears cache and closes compiler when active stop throws", async (): Promise<void> => {
+  test("dispose still clears cache when active stop throws", async (): Promise<void> => {
     const device: AudioRecording.Context = new AudioRecording.Context();
     const audio = open(device, [{ ...cue, start: 0 }]);
     await audio.play(1, 1, { start: 0.5, end: 3.5 });

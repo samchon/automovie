@@ -1,5 +1,4 @@
 import type { IViewerClockStep } from "../playback/IViewerClockStep";
-import { closeViewerClock } from "../playback/closeViewerClock";
 import { readViewerClock } from "../playback/readViewerClock";
 import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 import { pauseInspectorPlayhead } from "./pauseInspectorPlayhead";
@@ -26,6 +25,5 @@ export function advanceInspectorPlayhead(
   clock.transport = step.next;
   state.seconds = step.second;
   if (step.wrapped) ++clock.jump;
-  if (!step.next.playing) closeViewerClock(clock);
   publishInspectorPlayhead(state);
 }

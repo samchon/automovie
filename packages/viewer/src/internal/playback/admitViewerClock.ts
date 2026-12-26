@@ -2,7 +2,6 @@ import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 
 import type { IViewerClock } from "./IViewerClock";
 import type { ViewerClockChange } from "./ViewerClockChange";
-import { closeViewerClock } from "./closeViewerClock";
 import { readViewerClock } from "./readViewerClock";
 
 /**
@@ -36,15 +35,10 @@ export function admitViewerClock(
     throw new RangeError(
       `The transport cannot advance: playback grid must have a positive rate, got ${changed.grid.rate.numerator}/${changed.grid.rate.denominator} at ${changed.grid.origin}.`,
     );
-  const probe: IViewerClock = {
+  readViewerClock({
     transport: { ...changed, second: changed.interval[0], playing: false },
     jump: 0,
-  };
-  try {
-    readViewerClock(probe, 0);
-  } finally {
-    closeViewerClock(probe);
-  }
+  }, 0);
   // A placement belongs to the domain, grid and interval it was made in.
   return placed === undefined ||
     change.clock !== undefined ||
