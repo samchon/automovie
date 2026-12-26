@@ -801,11 +801,12 @@ describe("A recorded chain on a chain", (): void => {
     const late = touch({ type: "stated", spans: [{ start: 0.5, end: 9 }] }, {});
     assert.deepEqual(refused({ contacts: [{ ...late, chain: "tail" }, late] }), [["reference", ["map", "contacts", 0, "chain"]], ["range", ["map", "contacts", 1, "when", "spans", 0]]]);
     const { clip, links } = recordChain(recorded);
-    const broken: IAutoMovieClip = { ...clip, tracks: clip.tracks.map((track, index) => (index ? track : { ...track, values: track.values.map((value, key) => (key === 4 ? Number.NaN : value)) })) };
+    // Four zeros are the numbers of a key without an attitude. It is the fifth key of the turn of `link-0`.
+    const broken: IAutoMovieClip = { ...clip, tracks: clip.tracks.map((track, index) => (index === 1 ? { ...track, values: track.values.map((value, at) => (Math.floor(at / 4) === 4 ? 0 : value)) } : track)) };
     assert.deepEqual(
       refuseStaged(AutoMovieKinematicsClipFitting.fit({ clip: broken, links, rig, body: "chain", from: { type: "instant", id: "start" }, map: mapOf([1], {}), tolerance: TOLERANCE }))
         .map(({ kind, segments, value }) => [kind, segments, value]),
-      [["range", ["clip", "tracks", 0, "values"], 4]],
+      [["range", ["clip", "tracks", 1, "values"], 4]],
     );
   });
 

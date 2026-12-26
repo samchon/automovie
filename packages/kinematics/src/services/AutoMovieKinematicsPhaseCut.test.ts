@@ -13,6 +13,7 @@ import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING"
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { clockSeconds } from "../internal/test/clockSeconds";
 import { readStaged } from "../internal/test/readStaged";
 import { missStaged } from "../internal/test/missStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
@@ -140,7 +141,7 @@ describe("Phases between changes", (): void => {
     const least = 1e-3 * (1 - 1 / 512);
     for (let list = 0; list < 1000; ++list) {
       const last = 20e-3 * (1 + draw());
-      const seconds = [0, last, ...Array.from({ length: 40 }, () => (draw() < 0.08 ? Number.NaN : last * draw()))];
+      const seconds = [0, last, ...Array.from({ length: 40 }, () => last * draw())];
       const statements: IAutoMovieResolvedStatement[] = [];
       for (let one = 0; one < 25; ++one) {
         const from = 2 + Math.floor(40 * draw());
@@ -156,7 +157,7 @@ describe("Phases between changes", (): void => {
         assert.ok(found[from] === interval.start && found[to] === interval.end);
         if (at > 0) assert.ok(interval.start === phases[at - 1].interval.end);
       });
-      seconds.forEach((second, moment) => assert.ok(second === second ? Math.abs(found[moment] - second) < 1e-3 : Number.isNaN(found[moment])));
+      seconds.forEach((second, moment) => assert.ok(Math.abs(found[moment] - second) < 1e-3));
       for (let ask = 0; ask < 20; ++ask) {
         const second = last * draw();
         const phase = phases.find(({ interval }) => interval.start <= second && second < interval.end);
@@ -245,11 +246,11 @@ describe("Phases between changes", (): void => {
 
   test("what waits for a moment that never comes is in no phase, and what ends there stays", (): void => {
     const { phases, seconds } = acceptStaged(divide({
-      bodies: [ground, { id: "door" }], seconds: [0, 2, Number.NaN, 1],
+      bodies: [ground, { id: "door" }], seconds: clockSeconds(0, 2, null, 1),
       statements: [holds("opened", 2, 1, 0, 1), holds("shut", 0, 2, 0, 1), holds("late", 1, 2, 0, 1)],
     }));
     assert.deepEqual(relationsOf({ phases, seconds, missed: [] }), [[1]]);
-    assert.ok(Number.isNaN(seconds[2]));
+    assert.deepEqual([...seconds.keys()].filter((moment) => seconds[moment]! >= 0), [0, 1, 3]);
   });
 
   test("a staging whose end is its begin has one phase with all that is stated there", (): void => {
@@ -312,7 +313,7 @@ describe("Phases between changes", (): void => {
       moments: Int32Array.of(0, 1, ...keys.map(([moment]) => moment)),
     });
     const lift = (...shares: readonly IAutoMovieResolvedStatement[]): IAnswer => divide({
-      bodies: [ground, { id: "beam" }, { id: "crane" }, { id: "other crane" }], seconds: [0, 4, 2, Number.NaN], statements: shares,
+      bodies: [ground, { id: "beam" }, { id: "crane" }, { id: "other crane" }], seconds: clockSeconds(0, 4, 2, null), statements: shares,
     });
     const steady = (share: number): IAutoMovieResolvedStatement => holds("steady", 0, 1, 3, 1, { load: { type: "share", share } });
     acceptStaged(lift(changes("rises", 2, [[0, 0.5], [1, 0.8]]), changes("falls", 3, [[0, 0.4], [1, 0.1]])));
@@ -339,7 +340,7 @@ describe("Phases between changes", (): void => {
   });
 
   test("a called off statement ends at the first cut that comes", (): void => {
-    const parts = { bodies: [ground, { id: "crate" }], seconds: [0, 4, 1, 3, 2, Number.NaN, 2.5] };
+    const parts = { bodies: [ground, { id: "crate" }], seconds: clockSeconds(0, 4, 1, 3, 2, null, 2.5) };
     const called = (from: number, to: number, ...cuts: readonly number[]): IAutoMovieResolvedStatement =>
       ({ ...holds("stays", from, to, 0, 1), cuts: Int32Array.from(cuts) });
     const spans = (statement: IAutoMovieResolvedStatement): readonly (readonly number[])[] =>

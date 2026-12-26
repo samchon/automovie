@@ -137,7 +137,7 @@ describe("Ways of every kind", (): void => {
       for (let axis = 0; axis < 3; axis += 1) {
         const [k0 = 0, k1 = 0, k2 = 0, k3 = 0] = curve.coefficients.slice(4 * (3 * (piece - 1) + axis));
         const u = (curve.times[piece] ?? 0) - (curve.times[piece - 1] ?? 0);
-        near(k0 + u * (k1 + u * (k2 + u * k3)), curve.coefficients[4 * (3 * piece + axis)] ?? Number.NaN, 1e-6);
+        near(k0 + u * (k1 + u * (k2 + u * k3)), curve.coefficients[4 * (3 * piece + axis)]!, 1e-6);
       }
   };
   /** Greatest jump of a derivative at the inner knots. */
@@ -161,7 +161,7 @@ describe("Ways of every kind", (): void => {
   test("two moments at one place are a stand, and near places are passed without a way back", (): void => {
     const stood = acceptStaged(lay(through([200, 200, 300].map((x) => onLine(x)), [10, 20, 30]))).place;
     for (let index = 0; index <= 90; index += 1) {
-      const [x = Number.NaN] = place(stood, index / 90);
+      const x: number = place(stood, index / 90)[0]!;
       assert.ok(index < 30 ? x <= 200 + 1e-9 : index <= 60 ? Math.abs(x - 200) < 1e-9 : x >= 200 - 1e-9);
     }
     const crept = acceptStaged(lay(through([100, 101, 200].map((x) => onLine(x)), [10, 20, 30]))).place;
@@ -579,13 +579,13 @@ describe("Ways of every kind", (): void => {
     for (const [way, told] of [[over({ type: "point" }, null, [[1, 0.5]], follow), "conflict"], [over(of, null, [[1, 0.5]], follow), "missing"]] as const) {
       assert.equal(kind(way), told);
       whole(drawn(way));
-      place(drawn(way).place, 1).forEach((value, axis) => near(value, [1, 0, 0.5][axis] ?? Number.NaN, 1e-9));
+      place(drawn(way).place, 1).forEach((value, axis) => near(value, [1, 0, 0.5][axis]!, 1e-9));
     }
     const notched: Surface = { type: "patch", outline: [[-1, -1], [1, -1], [1, 1], [0.6, 1], [0.6, -0.5], [0.4, -0.5], [0.4, 1], [-1, 1]].map(([x = 0, z = 0]) => ({ x, z })) };
     assert.equal(kind(over(notched, null, [[0.8, 0]])), "missed");
     assert.equal(kind(over(patch, null, [[1.2, 0]])), "missed");
     assert.equal(kind(over(of, roll, [[2.1, 0]])), "missed");
-    place(drawn(over(patch, null, [[1.2, 0]])).place, 1).forEach((value, axis) => near(value, [1.2, 0, 0][axis] ?? Number.NaN, 1e-9));
+    place(drawn(over(patch, null, [[1.2, 0]])).place, 1).forEach((value, axis) => near(value, [1.2, 0, 0][axis]!, 1e-9));
 
     // A frame above the surface begins where it is and has come down at the first place.
     const above = { ...over(patch, null, [[0.5, 0], [0.5, 0.5]], follow), start: end(0, 0.2, 0) };
@@ -616,7 +616,7 @@ describe("Ways of every kind", (): void => {
     const ahead = end(0, 0, 0, { x: 1, y: 0, z: 0 });
     const met = (way: AutoMovieKinematicsPathLaying.IWay, at: number, wanted: readonly number[]): void => {
       whole(drawn(way));
-      place(drawn(way).place, at).forEach((value, axis) => near(value, wanted[axis] ?? Number.NaN, 1e-9));
+      place(drawn(way).place, at).forEach((value, axis) => near(value, wanted[axis]!, 1e-9));
     };
     // Nothing is missed where the way passes one place once, or never leaves the begin.
     assert.deepEqual(assumed(through([onLine(1), onLine(1)])), ["missing"]);
@@ -685,7 +685,7 @@ describe("Ways of every kind", (): void => {
     // Raised from +Z by a quarter of a turn about X, so its upright axis points to -Z.
     const raised: End = { ...end(0, 0, 0), at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } };
     assert.deepEqual(assumed(along([straight], raised)), ["missing"]);
-    place(drawn(along([straight], raised)).place, 1).forEach((value, axis) => near(value, [0, 0, 2][axis] ?? Number.NaN, 1e-9));
+    place(drawn(along([straight], raised)).place, 1).forEach((value, axis) => near(value, [0, 0, 2][axis]!, 1e-9));
   });
 
   test("keys without a place on the way lie evenly between the others, and half a turn goes to the left", (): void => {
