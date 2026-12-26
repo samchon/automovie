@@ -7,6 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { MAKEUP_ITEM_DRESSES } from "../../../internal/makeup-item/MAKEUP_ITEM_DRESSES";
+import { detailMakeupItem } from "../../../internal/makeup-item/detailMakeupItem";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { MAKEUP_ITEM_REFERENCE } from "../../../internal/makeup-item/MAKEUP_ITEM_REFERENCE";
 import { MAKEUP_ITEM_UNITS } from "../../../internal/makeup-item/MAKEUP_ITEM_UNITS";
 import { createMakeupBrush } from "../../../internal/makeup-item/createMakeupBrush";
@@ -34,6 +38,16 @@ export namespace AutoMovieArchetypeMakeupItem {
    * @returns A model declaration for the compiler.
    */
   export function create(
+    { detail, ...params }: AutoMovieArchetypeMakeupItem.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeMakeupItem.Affordance,
+    AutoMovieArchetypeMakeupItem.Dimension
+  > {
+    return dressModel(createKind(params, seed), detail, MAKEUP_ITEM_DRESSES[params.kind], () => detailMakeupItem(params));
+  }
+
+  function createKind(
     params: AutoMovieArchetypeMakeupItem.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
@@ -261,11 +275,12 @@ export namespace AutoMovieArchetypeMakeupItem {
   export const BUILDS: Readonly<IBuilds> = MAKEUP_ITEM_BUILDS;
 
   /** Any kind's parameters. */
-  export type IParams =
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (
     | ICompactParams
     | IBrushParams
     | IMascaraTubeParams
-    | IMascaraWandParams;
+    | IMascaraWandParams
+  );
 
   /** The compact's parameters. */
   export interface ICompactParams extends Record<CompactDimension, number> {
