@@ -7,7 +7,6 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 export function measureArchetypeBody(
   compiler: Pick<AutoMovieCompiler, "model">,
   publication: IAutoMovieModelPublication,
-  consumers?: (compiler: Pick<AutoMovieCompiler, "model">, publication: IAutoMovieModelPublication) => unknown,
 ): string {
   const { model } = publication;
   const bounds = requireArchetypeFixture(compiler.model.product(publication, { type: "restExtent" }));
@@ -18,6 +17,5 @@ export function measureArchetypeBody(
     model.properties,
     model.affordances,
     model.parts,
-    consumers?.(compiler, publication) ?? null,
   ]);
 }
