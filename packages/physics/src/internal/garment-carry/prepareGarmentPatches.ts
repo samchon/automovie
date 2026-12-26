@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IGarmentWall } from "./IGarmentWall";
+import { orderPatches } from "./orderPatches";
 
 /**
  * Move whole patches of a cloth together. A round over single edges carries a
@@ -46,8 +47,8 @@ export function prepareGarmentPatches(props: {
   clear: () => void,
 ) => void {
   const { count, sides, lengths, held, hold, grip } = props;
-  const { size, starts, patches, weights } = layPatches(count, sides, lengths);
-  const wide: number = 3 * size;
+  const { firsts, starts, patches, weights } = layPatches(count, sides, lengths);
+  const wide: number = firsts.length;
   const lower: Float64Array = new Float64Array(wide * wide);
   const rightScratch: Float64Array = new Float64Array(wide);
   const solScratch: Float64Array = new Float64Array(wide);
@@ -81,7 +82,7 @@ export function prepareGarmentPatches(props: {
           factored = factor(positions, walls);
         if (!factored) return;
         restrict(rightScratch);
-        solveFlatCholesky(lower, wide, rightScratch, solScratch);
+        solveFlatCholesky(lower, firsts, rightScratch, solScratch);
         move(positions, solScratch);
         clear();
       }
@@ -121,16 +122,17 @@ export function prepareGarmentPatches(props: {
     walls: readonly IGarmentWall[],
   ): boolean {
     for (let i: number = 0; i < count; ++i) release(positions, walls, i);
-    lower.fill(0);
+    for (let i: number = 0; i < wide; ++i) lower.fill(0, i * wide + firsts[i]!, i * wide + i + 1);
     for (let i: number = 0; i < count; ++i) join(i, i, stiffness[i]!);
     for (let i: number = 0; i < sides.length; i += 2)
       join(sides[i]!, sides[i + 1]!, -1);
     for (let i: number = 0; i < wide; ++i) {
       const offI: number = i * wide;
-      for (let j: number = 0; j < i; ++j) {
+      const first: number = firsts[i]!;
+      for (let j: number = first; j < i; ++j) {
         let sum: number = lower[offI + j]!;
         const offJ: number = j * wide;
-        for (let k: number = 0; k < j; ++k)
+        for (let k: number = Math.max(first, firsts[j]!); k < j; ++k)
           sum -= lower[offI + k]! * lower[offJ + k]!;
         const entry: number = sum / lower[offJ + j]!;
         if (AutoMovieGeometryMath.overflowsBinary64(entry)) return false;
@@ -139,7 +141,7 @@ export function prepareGarmentPatches(props: {
       let diag: number = lower[offI + i]! + RIDGE;
       if (AutoMovieGeometryMath.overflowsBinary64(diag)) return false;
       let taken: number = 0;
-      for (let k: number = 0; k < i; ++k) {
+      for (let k: number = first; k < i; ++k) {
         const value: number = lower[offI + k]!;
         diag -= value * value;
         taken += value * value;
@@ -264,28 +266,26 @@ export function prepareGarmentPatches(props: {
   }
 }
 
-/** Solve `L L^T x = b` in place using flat lower-triangular typed arrays. */
+/** Solve `L L^T x = b`. Row `i` of `L` holds nothing before column `firsts[i]`. */
 function solveFlatCholesky(
   lower: Float64Array,
-  size: number,
+  firsts: Uint32Array,
   right: Float64Array,
   out: Float64Array,
 ): void {
+  const size: number = firsts.length;
   for (let i: number = 0; i < size; ++i) {
     let sum: number = right[i]!;
     const offI: number = i * size;
-    for (let j: number = 0; j < i; ++j)
+    for (let j: number = firsts[i]!; j < i; ++j)
       sum -= lower[offI + j]! * out[j]!;
     out[i] = sum / lower[offI + i]!;
   }
   for (let i: number = size - 1; i >= 0; --i) {
-    let sum: number = out[i]!;
-    let idx: number = (i + 1) * size + i;
-    for (let j: number = i + 1; j < size; ++j) {
-      sum -= lower[idx]! * out[j]!;
-      idx += size;
-    }
-    out[i] = sum / lower[i * size + i]!;
+    const offI: number = i * size;
+    const value: number = out[i]! / lower[offI + i]!;
+    out[i] = value;
+    for (let j: number = firsts[i]!; j < i; ++j) out[j]! -= lower[offI + j]! * value;
   }
 }
 
@@ -317,10 +317,11 @@ const APART: number = 0.01;
  * Lay patches over the cloth, each round a particle that no earlier one lies
  * within `SPREAD` of, measured along the edges. The patches of particle `i` and
  * their weights, which sum to one, stand from `starts[i]` to `starts[i + 1]`.
+ * `firsts` tells for each of the three rows of a patch the first column that may hold something.
  */
 function layPatches(
   count: number, sides: Uint32Array, lengths: Float64Array,
-): { size: number; starts: Uint32Array; patches: Uint32Array; weights: Float64Array } {
+): { firsts: Uint32Array; starts: Uint32Array; patches: Uint32Array; weights: Float64Array } {
   const [rows, fill]: [Uint32Array, Uint32Array] = [
     new Uint32Array(count + 1),
     new Uint32Array(count),
@@ -361,6 +362,27 @@ function layPatches(
     ++size;
   }
 
+  // Two patches act on each other where one particle, or both of a pair, follow them.
+  const beside: Set<number>[] = Array.from({ length: size }, () => new Set());
+  const couple = (some: readonly [number, number][], others: readonly [number, number][]): void => {
+    for (const [a] of some)
+      for (const [b] of others)
+        if (a !== b) {
+          beside[a]!.add(b);
+          beside[b]!.add(a);
+        }
+  };
+  for (const list of found) couple(list, list);
+  for (let i: number = 0; i < sides.length; i += 2) couple(found[sides[i]!]!, found[sides[i + 1]!]!);
+  const seats: Uint32Array = orderPatches(beside);
+  const firsts: Uint32Array = new Uint32Array(3 * size);
+  for (const [patch, others] of beside.entries())
+    firsts.fill(
+      3 * [...others].reduce((least, other) => Math.min(least, seats[other]!), seats[patch]!),
+      3 * seats[patch]!,
+      3 * seats[patch]! + 3,
+    );
+
   const starts: Uint32Array = new Uint32Array(count + 1);
   for (let i: number = 0; i < count; ++i)
     starts[i +
@@ -372,9 +394,9 @@ function layPatches(
   for (const [i, list] of found.entries()) {
     const sum: number = list.reduce((total, [, weight]) => total + weight, 0);
     for (const [k, [patch, weight]] of list.entries()) {
-      patches[starts[i]! + k] = patch;
+      patches[starts[i]! + k] = seats[patch]!;
       weights[starts[i]! + k] = weight / sum;
     }
   }
-  return { size, starts, patches, weights };
+  return { firsts, starts, patches, weights };
 }
