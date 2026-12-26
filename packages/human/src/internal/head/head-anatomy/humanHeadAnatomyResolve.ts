@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { HUMAN_FACE_GROWTH } from "../../measure-estimate/HUMAN_FACE_GROWTH";
 import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import { estimateHumanMeasures } from "../../measure-estimate/estimateHumanMeasures";
 import { readHumanMeasures } from "../../measure-estimate/readHumanMeasures";
@@ -19,14 +20,11 @@ import { shareHumanHeadMean } from "./shareHumanHeadMean";
 /**
  * What the breadth of the jaw follows, women then men.
  *
- * With each share of the adult stature that a person lacks, face and jaw lack these shares of their adult breadths: the least squares
- * over the means at 1, 4, 8 and 12 years against those at 18 (PMC13796033, 183 boys and 192 girls). What the person's own face differs
- * from that, the jaw follows by the correlation of the two among adults, 0.40 and 0.37, times the ratio of their relative spreads
- * (Lewin and Hedegård 1970; the face's own from `HUMAN_MEASURE_TABLE`).
+ * With each share of the adult stature that a person lacks, the jaw lacks this share of its adult breadth, from the same means as
+ * `HUMAN_FACE_GROWTH`. What the person's own face differs from its growth, the jaw follows by the correlation of the two among
+ * adults, 0.40 and 0.37, times the ratio of their relative spreads (Lewin and Hedegård 1970; the face's own from `HUMAN_MEASURE_TABLE`).
  */
-const JAW: Readonly<Record<"face" | "jaw" | "own", readonly [women: number, men: number]>> = {
-  face: [0.425, 0.442], jaw: [0.389, 0.402], own: [0.56, 0.516],
-};
+const JAW: Readonly<Record<"growth" | "own", readonly [women: number, men: number]>> = { growth: [0.389, 0.402], own: [0.56, 0.516] };
 
 /**
  * Every head measure of a person, supplied or derived. The body predicts the length, the
@@ -57,7 +55,7 @@ export function humanHeadAnatomyResolve(
   const { menton: [, meanHeight] }: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[k];
   const height: number = given.height ?? length * meanHeight / meanLength!;
   const sizes: Record<"length" | "breadth" | "height" | "face" | "jaw", number> = {
-    jaw: 1 - JAW.jaw[k] * lack + JAW.own[k] * (likely.faceWidth.value / meanFace! - 1 + JAW.face[k] * lack),
+    jaw: 1 - JAW.growth[k] * lack + JAW.own[k] * (likely.faceWidth.value / meanFace! - 1 + HUMAN_FACE_GROWTH[body.sex] * lack),
     length: length / meanLength!,
     breadth: length * cephalicIndex / 100 / meanBreadth!,
     height: height / meanHeight,

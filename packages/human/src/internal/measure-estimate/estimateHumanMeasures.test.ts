@@ -3,9 +3,13 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { HUMAN_BONE_MEASURES } from "./HUMAN_BONE_MEASURES";
+import { HUMAN_MEASURE_EDGE } from "./HUMAN_MEASURE_EDGE";
 import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "./HumanMeasureName";
 import { estimateHumanMeasures } from "./estimateHumanMeasures";
+
+/** Mean stature and breadth of the face at 3, 8 and 12 years as shares of those at 18 (PMC13796033, tables 2 and 4). */
+const GROWTH = { female: [[0.5778, 0.8234], [0.7748, 0.8969], [0.9286, 0.9553]], male: [[0.5412, 0.7986], [0.7266, 0.8712], [0.8571, 0.9252]] } as const;
 
 for (const sex of ["female", "male"] as const) {
   const names: readonly HumanMeasureName[] = Object.keys(HUMAN_MEASURE_TABLE[sex]) as HumanMeasureName[];
@@ -74,6 +78,24 @@ for (const sex of ["female", "male"] as const) {
     const [mass] = HUMAN_MEASURE_TABLE[sex].mass;
     const wide: number = breadth! + 5 * spread!;
     assert.deepEqual(estimateHumanMeasures({ biacromialBreadth: wide, mass: 3 * mass! }, sex).biacromialBreadth, { value: wide, deviation: 0 });
+  });
+
+  test(`the face of a ${sex} person grows with the stature below the smallest adult`, (): void => {
+    const { stature: [tall, run], faceWidth: [broad, spread] } = HUMAN_MEASURE_TABLE[sex];
+    const face = (stature: number): number => estimateHumanMeasures({ stature }, sex).faceWidth.value;
+    // Girth and breadth against those at 18 years, and what a mean may miss. Someone as tall as at 12 years may be a small adult as well,
+    // whose face is broader, so there the estimate stays within one spread.
+    for (const [years, growth, off] of [[3, 0, 0.015], [8, 1, 0.015], [12, 2, spread! / broad!]] as const) {
+      const [stature, measured]: readonly [number, number] = GROWTH[sex][growth]!;
+      const drawn: number = face(stature * tall!) / broad!;
+      assert.ok(Math.abs(drawn - measured) < off, `${years} years: ${drawn.toFixed(3)} of the adult breadth, measured ${measured}`);
+    }
+    // Among adults the breadth follows the stature on one line, and below them it goes on without a jump.
+    const edge: number = tall! - HUMAN_MEASURE_EDGE[sex] * run!;
+    const line = (stature: number): number => broad! + ((face(tall! + run!) - broad!) * (stature - tall!)) / run!;
+    for (const stature of [edge, tall! - run!, tall! + 2 * run!]) assert.ok(nclose(face(stature), line(stature), 1e-9), `${stature}`);
+    const falls: number[] = Array.from({ length: 60 }, (_, i) => face(edge + 10 - 10 * i) - face(edge - 10 * i));
+    assert.ok(falls.every((fall) => fall > 0 && fall < 1.5), falls.map((fall) => fall.toFixed(2)).join(" "));
   });
 
   test(`a measure at its own estimate leaves the rest of a ${sex} person as it was`, (): void => {

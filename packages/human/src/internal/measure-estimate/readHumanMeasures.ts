@@ -15,6 +15,7 @@ import { HUMAN_BODY_RELATIONS } from "../body-anatomy/body-anatomy/HUMAN_BODY_RE
 import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "./HumanMeasureName";
 import { holdHumanMeasure } from "./holdHumanMeasure";
+import { shiftHumanMeasure } from "./shiftHumanMeasure";
 
 /**
  * The known measures of a person under the names of the joint distribution. A value that
@@ -146,7 +147,7 @@ function solveBiacromialFromBackWidth(
     const stated: number | undefined = known[name];
     if (stated === undefined) continue;
     // The breadth and the three heights are bones, which learn of flesh only as far as the survey reaches.
-    const value: number = holdHumanMeasure(name, stated, sex, known.stature);
+    const value: number = holdHumanMeasure(name, stated - shiftHumanMeasure(name, sex, known.stature), sex, known.stature);
     loadings.forEach((loading, i): void => {
       right0[i]! += (loading * (value - mean)) / spread / own;
       loadings.forEach((other, j): void => {

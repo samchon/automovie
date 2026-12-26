@@ -6,6 +6,7 @@ import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "./HumanMeasureName";
 import type { IHumanMeasureEstimate } from "./IHumanMeasureEstimate";
 import { holdHumanMeasure } from "./holdHumanMeasure";
+import { shiftHumanMeasure } from "./shiftHumanMeasure";
 
 /**
  * Every measure of a person, from those that are known.
@@ -15,7 +16,7 @@ import { holdHumanMeasure } from "./holdHumanMeasure";
  * distribution. Any set of known measures serves, also an empty one, which gives the
  * averages. A measure far from its mean is taken as it is, and the flesh that depends on it
  * is carried along the same straight lines. The bones learn of flesh only as far as the
- * survey reaches.
+ * survey reaches, and below its smallest people the mean of the face follows a survey of growth.
  *
  * The traits are one symmetric system of twelve equations, about 20,000 products in all
  * for one person. A person whose flesh lies beyond the survey has it solved for two right sides.
@@ -38,8 +39,9 @@ export function estimateHumanMeasures(
   const right: number[] = new Array<number>(size).fill(0);
   const held: number[] = new Array<number>(size).fill(0);
   for (const [name, { mean, spread, loadings, own }] of measures) {
-    const value: number | undefined = given[name];
-    if (value === undefined) continue;
+    const stated: number | undefined = given[name];
+    if (stated === undefined) continue;
+    const value: number = stated - shiftHumanMeasure(name, sex, given.stature);
     const hold: number = holdHumanMeasure(name, value, sex, given.stature);
     loadings.forEach((loading, i): void => {
       right[i]! += (loading * (value - mean)) / spread / own;
@@ -62,7 +64,7 @@ export function estimateHumanMeasures(
         name,
         value === undefined
           ? {
-              value: mean + spread * dot(loadings, HUMAN_BONE_MEASURES.has(name) ? bones : flesh),
+              value: mean + shiftHumanMeasure(name, sex, given.stature) + spread * dot(loadings, HUMAN_BONE_MEASURES.has(name) ? bones : flesh),
               // Few readers ask how far a person may lie from it, and each answer is a solution of its own.
               get deviation(): number {
                 return spread * Math.sqrt(own + dot(loadings, solve(loadings)));
