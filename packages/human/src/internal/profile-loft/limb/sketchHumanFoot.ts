@@ -1,6 +1,7 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 import type { IHumanSkinForms } from "../IHumanSkinForms";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { noteHumanGirths } from "../noteHumanGirths";
@@ -26,6 +27,8 @@ const UP: AutoMovieVector3Tuple = [0, 1, 0];
  * under the ankle at this share of its height. ESTIMATE: read on one woman.
  */
 const HEEL: number = 0.42;
+/** Share of the foot's breadth that the outer metatarsal heads stand apart. */
+const HEADS: number = HUMAN_FOOT_PRIOR_PRIOR.toes.at(-1)!.head - HUMAN_FOOT_PRIOR_PRIOR.toes[0]!.head;
 
 /** Points of a sketch, reference distance of sketches and finest cell of the foot at adult scale, in millimetres. */
 const POINTS: number = 36;
@@ -57,7 +60,8 @@ export function sketchHumanFoot(
   const footForm = forms?.foot ?? HUMAN_FOOT_FORM;
   const across: AutoMovieVector3Tuple = V.sub(big!, little!);
   const heel0: AutoMovieVector3Tuple = [joint![0], HEEL * joint![1], joint![2]];
-  const position: ReturnType<typeof prepareHumanLimbFit> = prepareHumanLimbFit(footForm, body, noteHumanGirths(notes, "foot"));
+  const position: ReturnType<typeof prepareHumanLimbFit> =
+    prepareHumanLimbFit(footForm, { ...body, ballBreadth: V.norm(across) / HEADS }, noteHumanGirths(notes, "foot"));
   const trial: IHumanLimbTube = position([heel0, ball!], UP, across);
   // Seat the heel pad and forefoot pad on the floor (y = 0) so stature and standing contact
   // do not sink below the ground when ankle height is low relative to foot girth.

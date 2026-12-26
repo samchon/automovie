@@ -6,6 +6,12 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
  * Among adults this skin differs little beside its girths, so all share it. ESTIMATE:
  * the places are those of the named muscles and bones, and the shares were fitted to
  * one woman.
+ *
+ * The section at the ball carries the stated breadth itself. Derived: its middle lies as far
+ * from the second metatarsal head as the middle of the breadth does, 0.5 - 0.4459 of it. The
+ * heads of the first and the fifth metatarsal and the muscle behind the latter only round its
+ * sides, or the skin between them would lie flat. The skin closes before the ball by its round
+ * end. A girth that fell there as well would swell the foot behind the ball beyond its tape.
  */
 export const HUMAN_FOOT_FORM: IHumanLimbForm = {
   stations: [
@@ -13,9 +19,10 @@ export const HUMAN_FOOT_FORM: IHumanLimbForm = {
     { place: -0.043, girth: { ballOfFootCircumference: 0.905 }, ratio: 0.857, square: 0.143, side: -0.317, front: -0.193, calipers: ["heelBreadth"] },
     { place: 0.173, girth: { ballOfFootCircumference: 1.09 }, ratio: 0.741, square: 0.143, side: -0.228, front: -0.131 },
     { place: 0.413, girth: { ballOfFootCircumference: 1.027 }, ratio: 0.631, square: 0.143, side: -0.177, front: 0 },
-    { place: 0.68, girth: { ballOfFootCircumference: 0.979 }, ratio: 0.576, square: 0.143, side: -0.204, front: 0.085 },
-    { place: 0.99, girth: { ballOfFootCircumference: 1 }, ratio: 0.566, square: 0.143, side: -0.028, front: 0.064 },
-    { place: 1.1, girth: { ballOfFootCircumference: 0.639 }, ratio: 0.602, square: 0.143, side: -0.203, front: -0.312 },
+    { place: 0.68, girth: { ballOfFootCircumference: 0.979 }, ratio: 0.53, square: 0.143, side: -0.17, front: 0.085 },
+    { place: 0.87, girth: { ballOfFootCircumference: 0.985 }, ratio: 0.47, square: 0.143, side: -0.15, front: 0.078 },
+    { place: 0.99, girth: { ballOfFootCircumference: 1 }, ratio: 0.45, square: 0.143, side: -0.138, front: 0.064, calipers: ["ballBreadth"] },
+    { place: 1.1, girth: { ballOfFootCircumference: 0.8 }, ratio: 0.5, square: 0.143, side: -0.15, front: -0.25 },
   ],
   swellings: {
     instep: { place: 0.183, direction: 81.4, height: 0.902, above: 0.245, below: 0.367, width: 43.8 },
@@ -24,11 +31,11 @@ export const HUMAN_FOOT_FORM: IHumanLimbForm = {
     fifthMetatarsalBase: { place: 0.494, direction: 207.3, height: 0.329, above: 0.328, below: 0.448, width: 23 },
     heelPad: { place: -0.284, direction: 279.4, height: 0.365, above: 0.108, below: 0.51, width: 122.6 },
     calcaneus: { place: -0.08, direction: 208.8, height: 0.225, above: 0.242, below: 0.357, width: 32 },
-    abductorDigitiMinimi: { place: 0.894, direction: 196.9, height: 0.457, above: 0.368, below: 0.143, width: 19 },
-    halluxBall: { place: 0.978, direction: 344.4, height: 0.406, above: 0.286, below: 0.103, width: 32.9 },
-    littleBall: { place: 1.065, direction: 189.1, height: 0.926, above: 0.239, below: 0.114, width: 21.4 },
+    abductorDigitiMinimi: { place: 0.8, direction: 196.9, height: 0.12, above: 0.3, below: 0.143, width: 25 },
+    halluxBall: { place: 0.978, direction: 344.4, height: 0.12, above: 0.16, below: 0.103, width: 32.9 },
+    littleBall: { place: 0.98, direction: 189.1, height: 0.1, above: 0.14, below: 0.114, width: 30 },
     metatarsalPad: { place: 0.853, direction: 255.1, height: 0.207, above: 0.374, below: 0.34, width: 72.2 },
     extensorTendons: { place: 0.637, direction: 55, height: 0.212, above: 0.161, below: 0.4, width: 47.6 },
   },
-  reach: { from: -0.42, root: -0.42, to: 1.257, depth: 0, round: [{ from: -0.043, to: -0.42, power: 2.4 }, { from: 1.024, to: 1.257, power: 2.5 }], lean: { from: 0.446, to: 1.045 } },
+  reach: { from: -0.42, root: -0.42, to: 1.17, depth: 0, round: [{ from: -0.043, to: -0.42, power: 2.4 }, { from: 0.99, to: 1.17, power: 2 }], lean: { from: 0.446, to: 1.045 } },
 };
