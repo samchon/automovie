@@ -26,6 +26,7 @@ import { prepareStagedMarks } from "../surface-marks/prepareStagedMarks";
 import type { IModelSkinDrawing } from "./IModelSkinDrawing";
 import type { IRigOutputs } from "./IRigOutputs";
 import { bindRigPlaces } from "./bindRigPlaces";
+import { bindRigidGroups } from "./bindRigidGroups";
 import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
 import { prepareRigOutputs } from "./prepareRigOutputs";
 import { prepareStagedNodes } from "./prepareStagedNodes";
@@ -57,7 +58,13 @@ import { stagedLinkFrames } from "./stagedLinkFrames";
 export function bindStagedBody(
   target:
     & Pick<IAutoMovieRenderModelObject, "object" | "bones" | "rig" | "parts" | "outputs" | "materials" | "lights" | "expressionTargets">
-    & { readonly doubles?: ReadonlyMap<string, THREE.Object3D>; readonly plain?: boolean; readonly linksOnly?: boolean },
+    & {
+      readonly doubles?: ReadonlyMap<string, THREE.Object3D>;
+      /** Rigid carriers when the drawing starts at the bind, before the rig rests. */
+      readonly bind?: Parameters<typeof bindRigidGroups>[1];
+      readonly plain?: boolean;
+      readonly linksOnly?: boolean;
+    },
   { rig: staged, joints = [] }: IAutoMovieRenderBody,
   own?: (resource: IOwnedResource) => void,
 ): IAutoMovieRenderBodyBinding {
@@ -80,9 +87,12 @@ export function bindStagedBody(
         const node: THREE.Object3D | undefined = target.parts.get(part);
         return node ? [node] : [];
       }));
+  const bind: Float64Array | undefined = target.bind
+    ? bindRigidGroups(object, target.bind, nodes, rig)
+    : undefined;
   const root: THREE.Matrix4 = drawn
     ? matrixOf(drawn.root)
-    : rootOf(object, nodes.get(base)?.[0]);
+    : bind ? matrixOf(frameOf(bind, 0)) : rootOf(object, nodes.get(base)?.[0]);
   const still: Float64Array = drawn?.rest.frames ?? stagedLinkFrames(
     rig,
     rigidOf(root),
@@ -93,8 +103,9 @@ export function bindStagedBody(
     object,
     nodes,
     [...rig.links, ...(drawn?.poser.rig.links ?? [])].map(({ id }): string => id),
-    drawn ? join(still, drawn.poser.rest.frames) : still,
+    drawn ? join(still, drawn.poser.rest.frames) : bind ?? still,
   );
+  if (bind) place(still, still);
   const stand: (frames: Float64Array) => void = bindRigPlaces(object, rig);
   const outputs: IRigOutputs = target.linksOnly
     ? { shown: new Set(), rest: (): void => undefined, write: (): void => undefined }

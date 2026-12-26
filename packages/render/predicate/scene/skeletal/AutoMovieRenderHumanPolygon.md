@@ -176,9 +176,13 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderHumanPolygon.IFigure.bindBody` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+`AutoMovieRenderHumanPolygonPlayback.test.ts` binds a synthetic two-link rig
+with expression channels and a measured figure with links that carry several
+rigid groups. It checks the initial placement, diagnostics, offsets
+through a turn and the return to rest. A reduced rig reports the unbound groups
+and the original one clears those faults on rebinding.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/skeletal/AutoMovieRenderHumanPolygon.ts#AutoMovieRenderHumanPolygon.IFigure.dispose
 
@@ -280,6 +284,9 @@ Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object m
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Only one test block calls it through the public name: "moves a figure, its diagnostics and its face by the samples of any rig that names its bones" (`scene/skeletal/AutoMovieRenderHumanPolygonPlayback.test.ts:17`). Repair: add a case on an unrelated scene, shape, size or format through the public export.
+`scene/skeletal/AutoMovieRenderHumanPolygonPlayback.test.ts` creates a figure
+from an evaluator with two moving links and another from measured bind centres
+and their rigid carriers. It checks both the placed surface and the diagnostic
+groups, including several groups sharing a link without a matching node.
 
-- satisfied: false
+- satisfied: true

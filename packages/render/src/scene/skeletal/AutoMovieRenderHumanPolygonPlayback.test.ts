@@ -1,19 +1,96 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
   IAutoMovieStagedSamplePresent,
 } from "@automovie/interface";
-import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
+import { AutoMovieKinematicsRigAdmission, AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import { AutoMovieRenderHumanPolygon, type IAutoMovieRenderBodyBinding } from "../../index";
 
-import { Box3, Mesh, type Object3D } from "three";
+import { Box3, Mesh, type Object3D, Quaternion, Vector3 } from "three";
 
+import { readDrawFaults } from "../../internal/draw-faults/readDrawFaults";
 import { createHumanPolygonFixture } from "../../internal/test/human/createHumanPolygonFixture";
 import type { IAutoMovieRenderFigureBonePlacement } from "./IAutoMovieRenderFigureBonePlacement";
 
 describe("AutoMovieRenderHumanPolygon playback", (): void => {
+  it("places the bind at rig rest and keeps every group on its carrier through turns and a return", (): void => {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    const person = {
+      id: "performer", type: "human", massKg: 78.5,
+      prior: { type: "mass", ageYears: 27, massKg: 78.5 },
+      parameters: { body: { anatomy: { sex: "male", stature: 1755.8 } } },
+    } as const;
+    try {
+      compiler.replace([person]);
+      const body = compiler.model.product(person, { type: "rig" }).value;
+      const bones = compiler.model.product(person, { type: "polygonBind" }).value;
+      const humanoid = compiler.model.product(person, { type: "humanoid" }).value;
+      assert(body && bones && humanoid);
+      const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: body });
+      assert(admitted.success);
+      const rig: IAutoMovieResolvedRig = admitted.value;
+      // The first measured station on a carrier is its pivot, independent
+      // of the parent-relative transforms used to bind the drawing.
+      const pivots: Map<string, Vector3> = new Map();
+      for (const { carrier, position } of humanoid.joints)
+        if (!pivots.has(carrier)) pivots.set(carrier, new Vector3(...position));
+      const figure = AutoMovieRenderHumanPolygon.createFigure({ bones, humanoid, profile: body });
+      try {
+        const binding = figure.bindBody({ rig });
+        assert.deepEqual(binding.bare, []);
+        assert.deepEqual(readDrawFaults(figure.object), []);
+        const links = new Map(rig.links.map(({ id }, i) => [id, i]));
+        const rest: Float64Array = Float64Array.from(rig.coordinates, ({ rest }) => rest);
+        for (const stage of ["opening", "turn", "return"]) {
+          const values: Float64Array = rest.slice();
+          if (stage === "turn")
+            for (const [i, { of, axis }] of rig.coordinates.entries()) {
+              if (axis === "flexion" && ["spine", "leftFoot", "rightToes"].includes(of)) values[i] = 12;
+              if (axis === "flexion" && ["chest", "rightFoot", "leftToes"].includes(of)) values[i] = 8;
+            }
+          const root: IAutoMovieRigidTransform = stage === "turn"
+            ? { position: { x: 0.42, y: 1.2, z: -2.3 }, rotation: { x: 0, y: 1, z: 0, w: 0 } }
+            : { position: pivots.get(rig.links[0]!.id)!, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+          const swept = AutoMovieKinematicsTreeSweep.sweep({
+            rig, want: {}, pose: { body: 0, root, values, velocity: null, rates: null },
+          });
+          assert(swept.success);
+          const { frames } = swept.value;
+          if (stage !== "opening") {
+            binding.write(sample([...frames], [...values]));
+            figure.object.updateMatrixWorld(true);
+          }
+          for (const { bone, position, carrier } of humanoid.joints) {
+            const at: number = 7 * links.get(carrier)!;
+            const turn: Quaternion = new Quaternion().fromArray(frames, at + 3);
+            const expected: Vector3 = new Vector3(...position).sub(pivots.get(carrier)!)
+              .applyQuaternion(turn).add(new Vector3().fromArray(frames, at));
+            for (const group of figure.drawing.bindings.get(bone)!) {
+              // Same binary64 metre and unit rotation allowance as the two-link rig below.
+              assert.ok(group.getWorldPosition(new Vector3()).distanceTo(expected) <= 1e-12, bone);
+              assert.ok(Math.abs(1 - Math.abs(group.getWorldQuaternion(new Quaternion()).dot(turn))) <= 1e-12, bone);
+            }
+          }
+        }
+        // A reduced rig cannot carry all these parts. A complete rebind
+        // reports no stale faults, even after an unrelated placement.
+        figure.bindBody({ rig: simpleRig() });
+        assert.ok(readDrawFaults(figure.object).some(
+          ({ code, about }) => code === "carrier-unbound" && about === "leftHand",
+        ));
+        figure.bindBody({ rig });
+        assert.deepEqual(readDrawFaults(figure.object), []);
+      } finally {
+        figure.dispose();
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+
   it("moves a figure, its diagnostics and its face by the samples of any rig that names its bones", (): void => {
     const fixture: ReturnType<typeof createHumanPolygonFixture> = createHumanPolygonFixture();
     const figure: AutoMovieRenderHumanPolygon.IFigure = AutoMovieRenderHumanPolygon.createFigure({
@@ -22,7 +99,7 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
     try {
       // The binding brings the figure to rest again before it measures it.
       figure.place({ posed: translatedPose(fixture.posed, 5) });
-      const binding: IAutoMovieRenderBodyBinding = figure.bindBody({ rig: rig() });
+      const binding: IAutoMovieRenderBodyBinding = figure.bindBody({ rig: simpleRig() });
       assert.deepEqual(binding.bare, []);
       // The cartoon has a mark for the jaw and none for a pucker.
       assert.deepEqual(binding.silent, ["mouthPucker"]);
@@ -59,7 +136,7 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
     } finally {
       figure.dispose();
     }
-    assert.throws((): unknown => figure.bindBody({ rig: rig() }), /disposed/u);
+    assert.throws((): unknown => figure.bindBody({ rig: simpleRig() }), /disposed/u);
   });
 
   it("validates ordered placements and resolves shuffled placements by name", (): void => {
@@ -112,7 +189,7 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
 });
 
 /** Hips and a head that turns on them, with two channels of a face. */
-function rig(): IAutoMovieResolvedRig {
+function simpleRig(): IAutoMovieResolvedRig {
   function at(y: number): IAutoMovieRigidTransform {
     return { position: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   }
