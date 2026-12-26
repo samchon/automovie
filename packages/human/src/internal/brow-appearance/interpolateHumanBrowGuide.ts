@@ -18,7 +18,7 @@ export function interpolateHumanBrowGuide(
   const last: number = stations.length - 1;
   const arc: number[] = [0];
   for (let i: number = 1; i <= last; ++i)
-    arc.push(arc[i - 1]! + Math.hypot(
+    arc.push(arc[i - 1]! + AutoMovieGeometryMath.hypot(
       stations[i]![0] - stations[i - 1]![0],
       stations[i]![1] - stations[i - 1]![1],
     ));

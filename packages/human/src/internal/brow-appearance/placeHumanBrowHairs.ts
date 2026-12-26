@@ -66,7 +66,7 @@ export function placeHumanBrowHairs(
     const ny: number = uz * vx - ux * vz;
     const nz: number = ux * vy - uy * vx;
     // A collapsed triangle has no normal.
-    const size: number = (Math.hypot(nx, ny, nz) || 1) *
+    const size: number = (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1) *
       (Math.sign(nx * forward.x + ny * forward.y + nz * forward.z) || 1);
     normals[i] = nx / size;
     normals[i + 1] = ny / size;

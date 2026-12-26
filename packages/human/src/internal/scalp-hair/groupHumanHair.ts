@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairGroup } from "./IHumanHairGroup";
@@ -294,7 +295,7 @@ function describe({ positions, points }: IHumanHairStrands, hair: number): Float
   const arc: Float64Array = new Float64Array(points);
   for (let k: number = 1; k < points; ++k) {
     const at: number = start + 3 * k;
-    arc[k] = arc[k - 1]! + Math.hypot(
+    arc[k] = arc[k - 1]! + AutoMovieGeometryMath.hypot(
       positions[at]! - positions[at - 3]!, positions[at + 1]! - positions[at - 2]!, positions[at + 2]! - positions[at - 1]!,
     );
   }

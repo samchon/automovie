@@ -79,9 +79,9 @@ function rank({ rows, rails, columns }: IHumanHairLockCard, centre: AutoMovieVec
       across[1]! * down[2]! - across[2]! * down[1]!, across[2]! * down[0]! - across[0]! * down[2]!,
       across[0]! * down[1]! - across[1]! * down[0]!,
     ];
-    const distance: number = Math.hypot(...middle);
+    const distance: number = AutoMovieGeometryMath.hypot(middle[0]!, middle[1]!, middle[2]!);
     const facing: number = Math.abs(cross[0]! * middle[0]! + cross[1]! * middle[1]! + cross[2]! * middle[2]!) /
-      (distance * Math.hypot(...cross) || 1);
+      (distance * AutoMovieGeometryMath.hypot(cross[0]!, cross[1]!, cross[2]!) || 1);
     sum += distance + 0.076 * facing;
   }
   return sum / (rows.length - 1);

@@ -59,7 +59,7 @@ export function shadeHumanHair(
       const dy: number = (positions[at + 1]! - oy!) * scale - y;
       const dz: number = (positions[at + 2]! - oz!) * scale - z;
       const share: number = extinction * (radii[points * i + k - 1]! + radii[points * i + k]!) / (2 * roots);
-      const length: number = Math.hypot(dx, dy, dz);
+      const length: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
       const steps: number = Math.ceil(length);
       const amount: number = length * share * scale / steps;
       for (let s: number = 0; s < steps; ++s) {
@@ -115,8 +115,8 @@ export function shadeHumanHair(
     const rx: number = px - centre[0];
     const ry: number = Math.max(0, py - centre[1]);
     const rz: number = pz - centre[2];
-    const up: number = ry + 0.55 * Math.hypot(rx, ry, rz) + 1e-7;
-    const norm: number = Math.hypot(rx, up, rz);
+    const up: number = ry + 0.55 * Math.sqrt(rx * rx + ry * ry + rz * rz) + 1e-7;
+    const norm: number = Math.sqrt(rx * rx + up * up + rz * rz);
     const dx: number = rx / norm;
     const dy: number = up / norm;
     const dz: number = rz / norm;
@@ -132,7 +132,7 @@ export function shadeHumanHair(
   function reach(point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple): number {
     const step: number = Math.min(1, 0.0062 * scale);
     const [nx, ny, nz]: AutoMovieVector3Tuple = normal;
-    const size: number = Math.hypot(nx, ny + 0.82, nz) || 1;
+    const size: number = Math.sqrt(nx * nx + (ny + 0.82) * (ny + 0.82) + nz * nz) || 1;
     const x: number = (point[0] - ox!) * scale + 0.20 * step * nx;
     const y: number = (point[1] - oy!) * scale + 0.20 * step * ny;
     const z: number = (point[2] - oz!) * scale + 0.20 * step * nz;
@@ -150,7 +150,7 @@ export function shadeHumanHair(
     // Light also comes in from the side, and the source lets four tenths through
     // whatever lies over the skin. Skin between hairs on every side has none.
     const [ax, ay, az]: AutoMovieVector3Tuple = nx * nx < 0.5 ? [0, nz, -ny] : [-nz, 0, nx];
-    const flat: number = Math.hypot(ax, ay, az);
+    const flat: number = Math.sqrt(ax * ax + ay * ay + az * az);
     let least: number = Infinity;
     for (let turn: number = 0; turn < ROUND.length; turn += 2) {
       const c: number = ROUND[turn]! / flat;

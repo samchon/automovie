@@ -195,7 +195,8 @@ export function coverHumanBrow(
         out.positions[3 * i] = posed[at]! + lifts[i]! * forward.x;
         out.positions[3 * i + 1] = posed[at + 1]! + lifts[i]! * forward.y;
         out.positions[3 * i + 2] = posed[at + 2]! + lifts[i]! * forward.z;
-        const size: number = Math.hypot(normals[3 * i]!, normals[3 * i + 1]!, normals[3 * i + 2]!) || 1;
+        const [x, y, z]: [number, number, number] = [normals[3 * i]!, normals[3 * i + 1]!, normals[3 * i + 2]!];
+        const size: number = Math.sqrt(x * x + y * y + z * z) || 1;
         for (let axis: number = 0; axis < 3; ++axis)
           normals[3 * i + axis]! /= size;
       }

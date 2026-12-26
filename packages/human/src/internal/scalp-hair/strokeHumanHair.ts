@@ -131,7 +131,10 @@ export function strokeHumanHair(
     const nodes: number[] = [];
     for (let j: number = 0; j < points; ++j) {
       const at: number = base + 3 * j;
-      arc[j] = j === 0 ? 0 : arc[j - 1]! + Math.hypot(way[at]! - way[at - 3]!, way[at + 1]! - way[at - 2]!, way[at + 2]! - way[at - 1]!);
+      const [dx, dy, dz]: [number, number, number] = j === 0
+        ? [0, 0, 0]
+        : [way[at]! - way[at - 3]!, way[at + 1]! - way[at - 2]!, way[at + 2]! - way[at - 1]!];
+      arc[j] = (arc[j - 1] ?? 0) + Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (j < from || j > to) continue;
       if (nodes.length === 0 || arc[j]! - arc[nodes[nodes.length - 1]!]! > 0.00001) nodes.push(j);
       else if (j === end) nodes[nodes.length - 1] = j;
@@ -235,7 +238,7 @@ interface IStroke {
 }
 
 function unit(x: number, y: number, z: number): AutoMovieVector3Tuple | null {
-  const norm: number = Math.hypot(x, y, z);
+  const norm: number = Math.sqrt(x * x + y * y + z * z);
   return norm < 1e-6 ? null : [x / norm, y / norm, z / norm];
 }
 

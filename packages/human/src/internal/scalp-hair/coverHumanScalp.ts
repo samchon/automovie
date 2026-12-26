@@ -41,7 +41,7 @@ export function coverHumanScalp(
         continue;
       }
       if (arc >= REACH) continue;
-      const length: number = Math.hypot(
+      const length: number = AutoMovieGeometryMath.hypot(
         positions[3 * to]! - positions[3 * from]!,
         positions[3 * to + 1]! - positions[3 * from + 1]!,
         positions[3 * to + 2]! - positions[3 * from + 2]!,
@@ -59,7 +59,7 @@ export function coverHumanScalp(
           place[axis] = positions[3 * from + axis]! +
             share * (positions[3 * to + axis]! - positions[3 * from + axis]!) - centre[axis]!;
         // Straight under the hair, as far out as its root.
-        const down: number = far / (Math.hypot(...place) || 1);
+        const down: number = far / (AutoMovieGeometryMath.hypot(...place) || 1);
         for (let axis: number = 0; axis < 3; ++axis)
           place[axis] = centre[axis]! + down * place[axis]!;
         const key: string = place.map(bin).join();
@@ -89,7 +89,7 @@ export function coverHumanScalp(
   };
 
   function away(point: number): number {
-    return Math.hypot(
+    return AutoMovieGeometryMath.hypot(
       positions[3 * point]! - centre[0],
       positions[3 * point + 1]! - centre[1],
       positions[3 * point + 2]! - centre[2],
