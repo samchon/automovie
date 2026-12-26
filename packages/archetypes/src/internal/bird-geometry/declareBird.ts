@@ -9,6 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import type { ILeggedContact } from "../entity-rigs/ILeggedContact";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { BIRD_BUILD } from "./BIRD_BUILD";
@@ -349,14 +353,14 @@ export function declareBird(
       },
     );
   }
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeBird.Affordance, Dim> = {
     type: "model",
     location: params.location,
     id: params.id ?? "bird",
     name: "bird",
     draw,
     stands: true,
-    parts,
+    parts: parts.map((part) => ({ roughness: 0.8, ...part })),
     connections,
     fits: [
       { parts: ["trunk", "breast", "rump"], depth: radius },
@@ -414,6 +418,68 @@ export function declareBird(
     }),
     physics: { mass, material: "skin", acoustic: "soft" },
   };
+  if (params.detail !== "high") return model;
+  const bill: Bind<number> = lengthOf(build.bill + (1 - build.billRoot) * build.headRadius);
+  const billRing = (at: number, width: number, depth: number): Sketch.ISection<Dim> =>
+    Sketch.section(scaled(at, bill), [
+      { point: [lengthOf(width * build.billRadius), 0] },
+      { point: [0, lengthOf(depth * build.billRadius)] },
+      { point: [lengthOf(-width * build.billRadius), 0] },
+      { point: [0, lengthOf(-depth * build.billRadius)] },
+    ]);
+  // Chord runs aft from the leading edge. Opposite knots at mid-chord
+  // keep the two feather layers tangent at the wrist. Fullness is estimated.
+  const feather = (
+    station: Bind<number>, front: Bind<number>, chord: Bind<number>, fullness: number,
+  ): Sketch.ISection<Dim> => {
+    const thick = difference(front, scaled(0.5, chord));
+    return Sketch.section(station, [
+      { point: [front, 0] },
+      { point: [thick, scaled(fullness, thickness)] },
+      { point: [difference(front, chord), 0] },
+      { point: [thick, scaled(-fullness, thickness)] },
+    ]);
+  };
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail: params.detail,
+    drawings: [
+      {
+        part: "bill",
+        form: Sketch.loft([
+          billRing(-0.5, 1, 1), billRing(-0.15, 0.95, 0.84),
+          billRing(0.28, 0.52, 0.45), billRing(0.5, 0.1, 0.12),
+        ]),
+      },
+      ...SIDES.flatMap(([side, x]) => {
+        const inner = [
+          feather(scaled(-0.5 * x, arm), scaled(0.5, armChord), armChord, 0.5),
+          feather(0, scaled(0.5, armChord), scaled(1.08, armChord), 0.5),
+          feather(scaled(0.5 * x, arm), scaled(0.5, armChord), armChord, 0.5),
+        ];
+        const outer = [
+          feather(0, lead, armChord, 0.5),
+          feather(scaled(0.6, hand(x)), scaled(0.75, lead), scaled(0.8, armChord), 0.38),
+          feather(hand(x), 0, spanOf(build.tipChord * CHORD), 0.18),
+        ];
+        // The hand wing turns 90 degrees around X below the arm wing.
+        const origin = { x: 0, y: 0, z: 0 };
+        return [
+          {
+            part: `${side}-arm-wing`,
+            form: Sketch.loft(x > 0 ? inner : inner.reverse(), {
+              type: "straight", origin, u: { x: 0, y: 0, z: 1 }, v: { x: 0, y: 1, z: 0 },
+            }),
+          },
+          {
+            part: `${side}-hand-wing`,
+            form: Sketch.loft(x > 0 ? outer : outer.reverse(), {
+              type: "straight", origin, u: { x: 0, y: 1, z: 0 }, v: { x: 0, y: 0, z: -1 },
+            }),
+          },
+        ];
+      }),
+    ],
+  });
 }
 type Dim = AutoMovieArchetypeBird.Dimension;
 

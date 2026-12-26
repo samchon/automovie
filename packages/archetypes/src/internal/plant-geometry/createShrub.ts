@@ -13,7 +13,7 @@ export function createShrub(
   params: AutoMovieArchetypeShrub.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeShrub.Affordance, Dimension> {
-  const { location, id, source, form: stated, colors, ...fixed } = params;
+  const { location, id, source, form: stated, colors, detail, ...fixed } = params;
   const form: AutoMovieArchetypeShrub.IForm = {
     ...SHRUB_PROPORTIONS,
     ...stated,
@@ -44,6 +44,7 @@ export function createShrub(
     id,
     form,
     { ...SHRUB_COLORS, ...colors },
+    detail,
   );
 }
 

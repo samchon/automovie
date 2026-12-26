@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { TREE_BREAST_HEIGHT } from "./TREE_BREAST_HEIGHT";
@@ -80,6 +82,7 @@ export function declareTree(
       : [
           {
             id: "branch",
+            roughness: 0.8,
             color: bark,
             density: { as: "trunk" },
             shape: {
@@ -95,7 +98,7 @@ export function declareTree(
             },
           },
         ];
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeTree.Affordance, AutoMovieArchetypeTree.Dimension> = {
     type: "model",
     location,
     id,
@@ -104,6 +107,7 @@ export function declareTree(
     parts: [
       {
         id: "trunk",
+        roughness: 0.8,
         color: bark,
         mass: trunk,
         shape: { type: "cylinder", radius, height: base },
@@ -111,6 +115,7 @@ export function declareTree(
       ...limbs,
       {
         id: "crown",
+        roughness: 0.8,
         color: colors.leaf,
         // The drawn limbs and leaves stand in its place; the ball keeps the
         // crown's mass and collider and draws nothing.
@@ -122,6 +127,7 @@ export function declareTree(
       },
       {
         id: "wood",
+        roughness: 0.8,
         color: bark,
         drawn: true,
         shape: {
@@ -139,6 +145,7 @@ export function declareTree(
       },
       {
         id: "leaves",
+        roughness: 0.8,
         drawn: true,
         color: colors.leaf,
         shape: {
@@ -263,4 +270,30 @@ export function declareTree(
       material: "wood",
     },
   };
+  if (params.detail !== "high") return model;
+  // Buttresses flare between the cardinal radii. The front remains at the
+  // measured radius throughout, including the trunk contact at breast height.
+  const ring = (at: number, diagonal: number): Sketch.ISection<AutoMovieArchetypeTree.Dimension> => {
+    const wide = scaled(diagonal, radius);
+    const back = scaled(-diagonal, radius);
+    const opposite = scaled(-1, radius);
+    return Sketch.section(scaled(at, base), [
+      { point: [radius, 0] }, { point: [wide, wide] },
+      { point: [0, radius] }, { point: [back, wide] },
+      { point: [opposite, 0] }, { point: [back, back] },
+      { point: [0, opposite] }, { point: [wide, back] },
+    ]);
+  };
+  // Estimated spread of the roots, fading into a round upper trunk.
+  const flare: number = kind === "whiteOak" ? 0.98 : 0.88;
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail: params.detail,
+    drawings: [{
+      part: "trunk",
+      form: Sketch.loft([
+        ring(-0.5, flare), ring(-0.45, 0.78), ring(-0.35, 0.72),
+        ring(-0.15, Math.SQRT1_2), ring(0.5, Math.SQRT1_2),
+      ]),
+    }],
+  });
 }

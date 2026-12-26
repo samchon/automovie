@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import { HORSE_COLORS } from "../../../internal/quadruped-anatomy/HORSE_COLORS";
 import { HORSE_JENSEN_MEANS } from "../../../internal/quadruped-anatomy/HORSE_JENSEN_MEANS";
@@ -385,7 +386,7 @@ export namespace AutoMovieArchetypeEquid {
   }
 
   /** An equid and what it wears. */
-  export interface IParams extends IBody {
+  export interface IParams extends IBody, AutoMovieArchetypeDetail.IOptions {
     /** The animal is bare when absent. */
     tack?: ITack;
   }

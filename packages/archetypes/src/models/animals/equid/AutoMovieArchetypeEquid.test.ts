@@ -3,12 +3,22 @@ import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { EQUID_INPUTS } from "../../../executable/cases/internal/EQUID_INPUTS";
+import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
+
+test("a saddled equid keeps its rein and stirrup frames as the head turns", () => {
+  const params = { ...EQUID_INPUTS.horse, tack: EQUID_INPUTS.equipment.saddle };
+  assertArchetypeDetail(
+    AutoMovieArchetypeEquid.equid("equid", { ...params, detail: "low" }, 17),
+    AutoMovieArchetypeEquid.equid("equid", { ...params, detail: "high" }, 17),
+    [{ head: [-30, 0, 0], leftStirrupSwing: [35] }, { head: [15, 0, 0], rightStirrupSwing: [35] }],
+  );
+});
 
 // As in MuJoCo, an explicit mass factor of one keeps mass fixed when lengths double.
 test("changes body size independently of its measured mass", () => {

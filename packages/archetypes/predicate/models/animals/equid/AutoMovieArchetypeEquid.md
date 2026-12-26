@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `tack`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+Omitting `detail` keeps the original surfaces. `detail: "high"` selects rigid lofts. The poll and nose define the head axis. The two ear plates, when present, taper above their own hinges.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 77 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes.
+The head profiles use the body measurements. Tack, collision shapes and the coat chains stay in the physical declaration.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/models/animals/equid/AutoMovieArchetypeEquid.test.ts` calls it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/models/animals/equid/AutoMovieArchetypeEquid.test.ts` compares a saddled animal's sites as the head and stirrups move in both modes. The shared checks cover poses, sites, mass properties, solids, closed outward meshes and deterministic compilation.
 
 - satisfied: true

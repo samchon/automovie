@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { FISH_BANDS } from "./FISH_BANDS";
@@ -193,7 +195,7 @@ export function declareFish(
     ...widths.slice(2).map((w) => w - widths[1]!),
   );
   const sizes = specimenChoice<Dimension>(params.sizes, FISH_BANDS, FISH_UNITS);
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeFish.Affordance, Dimension> = {
     type: "model",
     location: params.location,
     id: params.id ?? "fish",
@@ -237,7 +239,7 @@ export function declareFish(
       ],
 
     },
-    parts,
+    parts: parts.map((part) => ({ roughness: 0.8, ...part })),
     connections,
     ...(bulge > 0
       ? {
@@ -253,6 +255,29 @@ export function declareFish(
     joints,
     physics: { mass: { dimension: "mass" }, material: "skin", acoustic: "soft" },
   };
+  if (params.detail !== "high") return model;
+  // Neighbours share the outline at their hinge. Symmetric shoulder knots
+  // keep the tangents at the four measured extremes parallel to the axes.
+  // Local +Z points towards the dorsal fin.
+  const profiles = widths.map((x, i): Sketch.ISection<Dimension>["outline"] => {
+    const z: number = depths[i]!;
+    // Estimated fullness between the flanks and the dorsal and ventral ridges.
+    const flank: number = 0.69 * x;
+    const ridge: number = 0.73 * z;
+    return [
+      { point: [x, 0] }, { point: [flank, ridge] },
+      { point: [0, z] }, { point: [-flank, ridge] },
+      { point: [-x, 0] }, { point: [-flank, -ridge] },
+      { point: [0, -z] }, { point: [flank, -ridge] },
+    ];
+  });
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail: params.detail,
+    drawings: profiles.slice(1).map((end, i) => ({
+      part: `segment-${i}`,
+      form: Sketch.loft([Sketch.section(0, profiles[i]!), Sketch.section(step, end)]),
+    })),
+  });
 }
 
 type Dimension = AutoMovieArchetypeFish.Dimension;

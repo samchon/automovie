@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -26,6 +27,7 @@ import { changeQuadrupedBody } from "./changeQuadrupedBody";
 import { declareQuadrupedBody } from "./declareQuadrupedBody";
 import { declareQuadrupedFrame } from "./declareQuadrupedFrame";
 import { declareQuadrupedLead } from "./declareQuadrupedLead";
+import { drawQuadrupedHead } from "./drawQuadrupedHead";
 import { measureQuadruped } from "./measureQuadruped";
 import { reshapesQuadruped } from "./reshapesQuadruped";
 
@@ -117,17 +119,20 @@ export function declareQuadrupedAnimal<Id extends string>(
     };
     return {
       key, option, contacts: skeleton.contacts,
+      drawings: props.detail === "high"
+        ? drawQuadrupedHead(body.head, withers).map((drawing) => ({ ...drawing, when }))
+        : [],
       worn: drawTack(worn),
       parts: [...skeleton.parts, ...[...fragments, ...worn].flatMap((f) => f.parts ?? [])].map((
         part,
-      ) => ({ ...part, when })),
+      ) => ({ roughness: 0.8, ...part, when })),
       connections: [...skeleton.connections, ...[...fragments, ...worn].flatMap((f) => f.connections ?? [])].map(
         (connection) => ({ ...connection, when }),
       ),
       fits: [...skeleton.fits, ...[...fragments, ...worn].flatMap((f) => f.fits ?? [])].map(
         (fit) => ({ ...fit, when }),
       ),
-      lines: worn.flatMap((f) => f.lines ?? []).map((line) => ({ ...line, when })),
+      lines: worn.flatMap((f) => f.lines ?? []).map((line) => ({ roughness: 0.8, ...line, when })),
       unknowns: skeleton.unknowns.map((unknown) => ({ ...unknown, when })),
       equations: skeleton.equations.map((equation) => ({ ...equation, when })),
       joints: [...skeleton.joints, ...worn.flatMap((f) => f.joints ?? [])].map((joint) => ({ ...joint, when })),
@@ -141,7 +146,7 @@ export function declareQuadrupedAnimal<Id extends string>(
     };
   });
   const { worn } = variants[0]!;
-  return {
+  const model: IAutoMovieModelDeclaration<Id | CreateCohortQuadrupedAffordance> = {
     type: "model", location: props.location, id: props.id ?? props.family, name: props.name,
     draw: {
       family: props.family, seed: props.seed,
@@ -198,6 +203,10 @@ export function declareQuadrupedAnimal<Id extends string>(
     }),
     physics: { mass: { dimension: "mass" }, material: "skin" },
   };
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail: props.detail,
+    drawings: variants.flatMap((variant) => variant.drawings),
+  });
 }
 
 /**

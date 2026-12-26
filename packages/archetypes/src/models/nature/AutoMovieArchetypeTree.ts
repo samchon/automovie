@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelShapePattern,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 import { TREE_BANDS } from "../../internal/vegetation-geometry/TREE_BANDS";
 import { TREE_BREAST_HEIGHT } from "../../internal/vegetation-geometry/TREE_BREAST_HEIGHT";
@@ -233,7 +234,7 @@ export namespace AutoMovieArchetypeTree {
    * The parameters: the kind, the source, and any free dimension, inside its band
    * where the source is published.
    */
-  export type IParams = Partial<Record<TreeDimension, number>> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Partial<Record<TreeDimension, number>> & {
     readonly location?: IAutoMovieCompilerLocation;
     readonly kind: Kind;
     readonly id?: string;

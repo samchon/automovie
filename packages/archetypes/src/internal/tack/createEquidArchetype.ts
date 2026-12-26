@@ -5,6 +5,7 @@ import type {
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { touching } from "../contact-surfaces/touching";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { HORSE_COLORS } from "../quadruped-anatomy/HORSE_COLORS";
@@ -15,6 +16,7 @@ import { QUADRUPED_PAIRS } from "../quadruped-anatomy/QUADRUPED_PAIRS";
 import { barrelLaws } from "../quadruped-anatomy/barrelLaws";
 import { bendQuadrupedJoints } from "../quadruped-anatomy/bendQuadrupedJoints";
 import { declareQuadrupedBody } from "../quadruped-anatomy/declareQuadrupedBody";
+import { drawQuadrupedHead } from "../quadruped-anatomy/drawQuadrupedHead";
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 import { declareTackSites } from "./declareTackSites";
 import { declareTack } from "./declareTack";
@@ -99,7 +101,7 @@ export function createEquidArchetype(
     ...forms.flatMap(({ joints }) => joints ?? []),
   ];
   const sites = forms.flatMap(({ sites }) => sites ?? []);
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeEquid.Affordance> = {
     type: "model",
     id: params.id ?? family,
     name: family,
@@ -121,7 +123,8 @@ export function createEquidArchetype(
         ...(ears ? { earDiagonal: { type: "distance" as const, offsets: ["earWidth", "earThickness"] as const } } : {}),
       },
     },
-    parts: [...animal.parts, ...forms.flatMap(({ parts }) => parts ?? [])],
+    parts: [...animal.parts, ...forms.flatMap(({ parts }) => parts ?? [])]
+      .map((part) => ({ roughness: 0.8, ...part })),
     connections: [
       ...animal.connections,
       ...forms.flatMap(({ connections }) => connections ?? []),
@@ -131,7 +134,7 @@ export function createEquidArchetype(
     equations: animal.equations,
     joints,
     sites: touching(sites),
-    lines: forms.flatMap(({ lines }) => lines ?? []),
+    lines: forms.flatMap(({ lines }) => lines ?? []).map((line) => ({ roughness: 0.8, ...line })),
     rig: stateLeggedRig({
       root: "trunk",
       contacts: animal.contacts,
@@ -152,4 +155,8 @@ export function createEquidArchetype(
       ...(body.foot === undefined ? {} : { rests: body.foot }),
     },
   };
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail: params.detail,
+    drawings: params.detail === "high" ? drawQuadrupedHead(body.head, withersHeight) : [],
+  });
 }

@@ -5,6 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 
 /**
@@ -17,6 +20,7 @@ export function declareShrub(
   id: string | undefined,
   form: Readonly<AutoMovieArchetypeShrub.IForm>,
   colors: Readonly<Record<AutoMovieArchetypeShrub.Colored, string>>,
+  detail?: AutoMovieArchetypeDetail.TMode,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeShrub.Affordance, Dimension> {
   const { stems, crownBase, stemFoot, stemHeart, stemRadius } = form;
   const color: string = colors.crown;
@@ -31,7 +35,7 @@ export function declareShrub(
   // Half the turn that one stem's sector takes, degrees, about its bearing `+Z`.
   const share: number = 180 / stems;
   const order: number[] = Array.from({ length: stems }, (_, k) => k);
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeShrub.Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "shrub",
@@ -40,6 +44,7 @@ export function declareShrub(
     parts: [
       {
         id: "sector",
+        roughness: 0.8,
         color,
         opacity: 0,
         shape: {
@@ -50,6 +55,7 @@ export function declareShrub(
       },
       {
         id: "stem",
+        roughness: 0.8,
         color: colors.stem,
         shape: {
           type: "strut",
@@ -60,6 +66,7 @@ export function declareShrub(
       },
       {
         id: "crown",
+        roughness: 0.8,
         color,
         shape: {
           type: "skin",
@@ -106,10 +113,33 @@ export function declareShrub(
     ],
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
+  if (detail !== "high") return model;
+  // The stem's own Y follows the sloping strut from the foot to the crown.
+  const run: Expr = difference(heart, root);
+  const length: Expr = {
+    function: "sqrt",
+    of: {
+      operator: "+",
+      left: { operator: "*", left: middle, right: middle },
+      right: { operator: "*", left: run, right: run },
+    },
+  };
+  // Estimated root flare and taper, in shares of the stem radius.
+  const ring = (at: number, radius: number): Sketch.ISection<Dimension> =>
+    Sketch.section(scaled(at, length), [
+      { point: [scaled(radius, thickness), 0] },
+      { point: [0, scaled(radius, thickness)] },
+      { point: [scaled(-radius, thickness), 0] },
+      { point: [0, scaled(-radius, thickness)] },
+    ]);
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail,
+    drawings: [{
+      part: "stem",
+      form: Sketch.loft([ring(-0.5, 1.35), ring(-0.42, 1), ring(-0.2, 0.85), ring(0.5, 0.45)]),
+    }],
+  });
 }
 type Dimension = AutoMovieArchetypeShrub.Dimension;
 
-type Expr =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+type Expr = IAutoMovieModelDeclaration.IExpression<Dimension>;

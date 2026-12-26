@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `sizes`, `mass`, `peduncle`, `sections`, `caudalSpread`, `dorsalHeight`, `pectoralLength`, `finThickness`, `build` and `colors`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+Omitting `detail` keeps the original surfaces. `detail: "high"` selects rigid lofts. Each body link shares a cross section with the next at the hinge. The outline keeps the measured width and depth.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 10 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes. The 1 hand-written constraint row in those files bounds the order and containment of those sizes for the compiler to check.
+The physical links and fins retain their original shapes. The compiler draws the visible contours after assembly.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/animalAndAircraftModels.test.ts` and `src/executable/cases/wildlifeCases.ts` and `src/models/animals/aquatic/AutoMovieArchetypeFish.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/internal/fish-geometry/declareFish.test.ts` checks section dimensions and compares body and fin travel in both modes. The shared checks cover poses, sites, mass properties, solids, closed outward meshes and deterministic compilation. See also `src/executable/cases/animalAndAircraftModels.test.ts`, `src/executable/cases/wildlifeCases.ts`, `src/models/animals/aquatic/AutoMovieArchetypeFish.test.ts`.
 
 - satisfied: true
