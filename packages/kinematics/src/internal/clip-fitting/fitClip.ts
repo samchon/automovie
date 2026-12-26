@@ -272,7 +272,8 @@ export function fitClip(
       ? [index]
       : [],
   );
-  const contactSides: Map<number, Map<number, -1 | 1>> = new Map();
+  // Zero records both sides. Later contacts cannot make that coordinate one-sided again.
+  const contactSides: Map<number, Map<number, -1 | 0 | 1>> = new Map();
   const timeToFrame: Map<number, number> = new Map(
     frames.map(({ time }, index) => [time, index]),
   );
@@ -288,15 +289,15 @@ export function fitClip(
   });
   const markSide = (frame: number | undefined, coords: readonly number[], side: -1 | 1): void => {
     if (frame === undefined || coords.length === 0) return;
-    let mapAt: Map<number, -1 | 1> | undefined = contactSides.get(frame);
+    let mapAt: Map<number, -1 | 0 | 1> | undefined = contactSides.get(frame);
     if (mapAt === undefined) {
       mapAt = new Map();
       contactSides.set(frame, mapAt);
     }
     for (const c of coords) {
-      const prev: -1 | 1 | undefined = mapAt.get(c);
+      const prev: -1 | 0 | 1 | undefined = mapAt.get(c);
       if (prev === undefined) mapAt.set(c, side);
-      else if (prev !== side) mapAt.delete(c);
+      else if (prev === -side) mapAt.set(c, 0);
     }
   };
   for (const { contact, during: { start, end } } of spans) {

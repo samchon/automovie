@@ -21,16 +21,15 @@ import { weighClipNeighbours } from "./weighClipNeighbours";
 /**
  * How fast the rig changes at one sample. A recording that repeats has equal rates at both ends.
  *
- * @param sides Optional per-coordinate stance-side stencil direction (`-1` ending stance, `1`
- *   beginning stance) so coordinates on a contact chain do not straddle a touchdown/liftoff
- *   curvature jump.
+ * @param sides For each coordinate, use the samples before an ending contact (`-1`) or
+ *   after a starting one (`1`). Where both meet (`0`), keep the centered rate.
  */
 export function measurePoseRate(
   frames: readonly IClipFrame[],
   poses: readonly IClipPose[],
   index: number,
   repeats: boolean,
-  sides?: ReadonlyMap<number, -1 | 1>,
+  sides?: ReadonlyMap<number, -1 | 0 | 1>,
   keys?: ReadonlySet<number>,
 ): IClipPoseRate {
   const neighbours: readonly IClipNeighbour[] = findClipNeighbours(
@@ -82,7 +81,7 @@ export function measurePoseRate(
           findClipNeighbours(frames, index, repeats, -1, keys),
         );
         values[coordinate] = left[coordinate]!;
-      } else {
+      } else if (side === 1) {
         right ??= measureClipRate(
           (at) => poses[at]!.values,
           width,
