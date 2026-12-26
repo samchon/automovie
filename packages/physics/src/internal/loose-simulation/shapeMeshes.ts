@@ -37,6 +37,8 @@ export function shapeMeshes(
     sheets: meshes!.sheets.map(({ sheet }) => sheet),
     volumes: meshes!.volumes.map(({ volume }) => volume),
   };
+  /** The declared form of each sheet whose shape has changed, laid once since nothing of it changes. */
+  const laid: Map<ILooseSheet, ILaidSheet> = new Map();
   let last: { readonly second: number; readonly now: Float64Array; readonly shape: ILooseMeshShape } | null = null;
   /** Share of the way to a new shape that is done, 1 behind it. */
   function shareAt({ part }: ILooseMatter, second: number): number {
@@ -66,7 +68,13 @@ export function shapeMeshes(
     const shape: ILooseMeshShape = {
       sheets: declared.sheets.map((sheet) => {
         const own: Float64Array | null = placesOf(sheet);
-        return own ? shapeSheet(sheet, own, shareAt(sheet, second)) : sheet;
+        if (!own) return sheet;
+        let old: ILaidSheet | undefined = laid.get(sheet);
+        if (!old) laid.set(sheet, old = {
+          facets: layFacets(sheet.sheet, sheet),
+          angles: new Map(sheet.folds.map(({ points, angle }) => [points.join(), angle])),
+        });
+        return shapeSheet(sheet, old, own, shareAt(sheet, second));
       }),
       volumes: declared.volumes.map((volume) => {
         const own: Float64Array | null = placesOf(volume);
@@ -95,16 +103,24 @@ export function shapeMeshes(
   }
 }
 
+/** What a sheet is before its shape changes. */
+interface ILaidSheet {
+  readonly facets: readonly ILooseFacet[];
+
+  /** The angle at rest of each fold, by its points. */
+  readonly angles: ReadonlyMap<string, number>;
+}
+
 /** Give a sheet another rest shape. */
 function shapeSheet(
   sheet: ILooseSheet,
+  { facets: old, angles }: ILaidSheet,
   now: Float64Array,
   share: number,
 ): ILooseSheet {
   const { mesh, sheet: { flat: _flat, ...declared }, slopes, areas } = sheet;
   const pieces: number = isLaidFlat(sheet.sheet) ? share : 1;
   const laid: readonly ILooseFacet[] = layFacets(declared, { mesh, rest: now });
-  const old: readonly ILooseFacet[] = layFacets(sheet.sheet, sheet);
   const facets: readonly ILooseFacet[] = laid.map(
     (facet, cell) => (facet.area > 0
       ? pieces < 1
@@ -135,9 +151,6 @@ function shapeSheet(
         false,
       )
     : null;
-  const angles: ReadonlyMap<string, number> = new Map(
-    sheet.folds.map(({ points, angle }) => [points.join(), angle]),
-  );
   /** The angle of a fold on its way from the old one, the short way across the closed state. */
   function bendTo({ points, angle }: ILooseFold): number {
     const from: number = angles.get(points.join()) ?? 0;
