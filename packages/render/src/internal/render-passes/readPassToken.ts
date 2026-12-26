@@ -1,6 +1,7 @@
 import type { IAutoMovieInspectionPass } from "@automovie/interface";
 
 import { readInspectionNumber } from "../inspection-identity/readInspectionNumber";
+import { unescapeInspectionText } from "../inspection-identity/unescapeInspectionText";
 import { admitPassValue } from "./admitPassValue";
 import { writePassToken } from "./writePassToken";
 
@@ -28,7 +29,7 @@ export function readPassToken(
         parameter.choices.find(
           ({ id }: IAutoMovieInspectionPass.IOption): boolean =>
             writePassToken(parameter, id) === text,
-        )?.id ?? text,
+        )?.id ?? (parameter.extensible === true ? unescapeInspectionText(text) : text),
       );
     case "switch":
       return admitPassValue(

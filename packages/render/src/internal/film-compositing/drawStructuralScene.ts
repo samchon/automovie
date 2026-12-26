@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderScenePassRenderer } from "../../scene/viewer/IAutoMovieRenderScenePassRenderer";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { POSE_PASS } from "../render-passes/POSE_PASS";
 import { findRenderPass } from "../render-passes/findRenderPass";
 import { readPassSettings } from "../render-passes/readPassSettings";
@@ -42,9 +43,10 @@ export function drawStructuralScene(
       width: view.z,
       height: view.w,
     });
-  } finally {
-    drawer.dispose();
+  } catch (error) {
+    restoreRenderModeState([() => drawer.dispose()], { error });
   }
+  drawer.dispose();
 }
 
 function isWebGLRenderer(

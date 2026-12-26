@@ -20,7 +20,9 @@ export function prepareFilmMediumTarget(
     pass.target.height === height
   )
     return pass.target;
-  pass.target?.dispose();
+  const retired: THREE.WebGLRenderTarget | null = pass.target;
+  pass.target = null;
+  retired?.dispose();
   pass.target = createFilmPassTarget(
     AutoMovieGeometryFilmPassOperations.planFilmMediumTarget(width, height),
     THREE.NearestFilter,

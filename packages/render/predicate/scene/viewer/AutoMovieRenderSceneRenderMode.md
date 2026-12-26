@@ -20,9 +20,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderSceneRenderMode.IReplaceMaterialsProps.keep` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+The grouped-cutout test in `scene/viewer/AutoMovieRenderSceneRenderMode.test.ts` keeps a separate quad untouched while replacing a single box slot and a two-slot box in turn. Letting that quad reach the factory on the next call provokes the intended fault and exercises rollback in both layouts.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderSceneRenderMode.ts#AutoMovieRenderSceneRenderMode.IReplaceMaterialsProps.make
 
@@ -46,9 +46,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderSceneRenderMode.IReplaceMaterialsProps.make` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+“Preserves grouped cutouts” in `scene/viewer/AutoMovieRenderSceneRenderMode.test.ts` counts one new material for a scalar source and two for a repeated slot. Each retains the back side and alpha threshold. The test observes disposal of every factory output when a later source throws.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderSceneRenderMode.ts#AutoMovieRenderSceneRenderMode.apply
 
@@ -72,9 +72,9 @@ Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object m
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `applyRenderMode` is tested directly (`internal/render-modes/hairGuideCoverage.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderSceneRenderMode.apply` through the public export on two unrelated inputs.
+“Updates every visible bone segment” in `scene/viewer/AutoMovieRenderSceneRenderMode.test.ts` checks the applied pose overlay at repeated and reversed seeks. “Keeps semantic owners” in `scene/viewer/AutoMovieRenderSemanticMask.test.ts` instead applies a mask and inspects the surface colours, omitted coverage and restored fog.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderSceneRenderMode.ts#AutoMovieRenderSceneRenderMode.guardRetirement
 
@@ -98,9 +98,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `guardRenderModeRetirement` is tested directly (`internal/render-modes/guardRenderModeRetirement.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderSceneRenderMode.guardRetirement` through the public export on two unrelated inputs.
+“Retires nested owners” in `scene/viewer/AutoMovieRenderSceneRenderMode.test.ts` attempts to apply beauty while a guard is active. It checks that the scene is usable after successful cleanup despite a primary failure, while a failed nested cleanup retains the precise fault for later attempts.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderSceneRenderMode.ts#AutoMovieRenderSceneRenderMode.markHelper
 
@@ -124,9 +124,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `markSceneHelper` is tested directly (`internal/render-modes/hideSceneHelpers.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderSceneRenderMode.markHelper` through the public export on two unrelated inputs.
+In `scene/viewer/AutoMovieRenderSceneRenderMode.test.ts` the bone-segment test marks a group containing a line and a quad beside rigs with one, three and two branches. Both helper children disappear during the pose pass and return afterward. Only the independent point cloud appears in the list of omissions.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderSceneRenderMode.ts#AutoMovieRenderSceneRenderMode.replaceMaterials
 
@@ -150,9 +150,9 @@ Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object m
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `overrideRenderModeMaterials` is tested directly (`internal/render-passes/listRenderPasses.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderSceneRenderMode.replaceMaterials` through the public export on two unrelated inputs.
+The grouped-cutout case in `scene/viewer/AutoMovieRenderSceneRenderMode.test.ts` compares installed materials to factory outputs and checks exact source identity after double restoration or a failed second mesh. It covers both a scalar material and a shared source appearing twice in an array.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderSceneRenderMode.ts#AutoMovieRenderSceneRenderMode.restoreOnce
 
@@ -176,9 +176,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `restoreSceneRenderModeOnce` is tested directly (`internal/render-modes/restoreSceneRenderModeOnce.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderSceneRenderMode.restoreOnce` through the public export on two unrelated inputs.
+The nested-owner case in `scene/viewer/AutoMovieRenderSceneRenderMode.test.ts` calls the returned function during its own execution and again after it throws. The three logged actions run only once, and the next call throws the identical primary error or aggregate, depending on whether the inner owner failed.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderSceneRenderMode.ts#AutoMovieRenderSceneRenderMode.restoreState
 
@@ -202,6 +202,6 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderSceneRenderMode.restoreState` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+In “retires nested owners” (`scene/viewer/AutoMovieRenderSceneRenderMode.test.ts`), the last independent operation runs whether the preceding retirement succeeds or fails. The test checks that the enclosing primary error stays first and the independent failure is present only when raised.
 
-- satisfied: false
+- satisfied: true

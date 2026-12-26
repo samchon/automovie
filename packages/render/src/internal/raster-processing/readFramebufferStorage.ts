@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderFramebufferStorage } from "../../scene/viewer/IAutoMovieRenderFramebufferStorage";
@@ -32,6 +33,11 @@ const FLOAT_CHANNELS: Readonly<
  *
  * Nothing is bound, allocated or changed. The renderer's declared context may
  * be WebGL1, so its own member is asked for before the queries of WebGL2.
+ *
+ * @reference [OpenGL ES 3.0.6](https://registry.khronos.org/OpenGL/specs/es/3.0/es_spec_3.0.pdf),
+ *   section 6.1.13. FRAMEBUFFER queries the draw binding. The default
+ *   framebuffer names its back buffer BACK, while a user framebuffer
+ *   names the first colour image COLOR_ATTACHMENT0.
  */
 export function readFramebufferStorage(
   renderer: Pick<THREE.WebGLRenderer, "getContext">,
@@ -46,10 +52,13 @@ export function readFramebufferStorage(
     throw new Error(
       "The selected display destination framebuffer is incomplete.",
     );
+  const attachment: number = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) === null
+    ? gl.BACK
+    : gl.COLOR_ATTACHMENT0;
   const read = (parameter: number): number =>
     gl.getFramebufferAttachmentParameter(
       gl.FRAMEBUFFER,
-      gl.COLOR_ATTACHMENT0,
+      attachment,
       parameter,
     );
   const bits: readonly [number, number, number, number] = [
@@ -91,7 +100,9 @@ export function readFramebufferStorage(
       ...colour.map((size: number): number => {
         if (kind === "normalized") return 1;
         const { mantissa, exponent } = floatOf(size);
-        return (2 - 2 ** -mantissa) * 2 ** (2 ** (exponent - 1) - 1);
+        const bias: number = AutoMovieGeometryMath.pow(2, exponent - 1) - 1;
+        return (2 - AutoMovieGeometryMath.pow(2, -mantissa)) *
+          AutoMovieGeometryMath.pow(2, bias);
       }),
     ),
   };
@@ -100,8 +111,8 @@ export function readFramebufferStorage(
 function stepOf(kind: "normalized" | "float", size: number): number {
   // Floating-point values below one are farthest apart in the last octave.
   return kind === "normalized"
-    ? 1 / (2 ** size - 1)
-    : 2 ** -(floatOf(size).mantissa + 1);
+    ? 1 / (AutoMovieGeometryMath.pow(2, size) - 1)
+    : AutoMovieGeometryMath.pow(2, -floatOf(size).mantissa - 1);
 }
 
 function floatOf(size: number): (typeof FLOAT_CHANNELS)[number] {

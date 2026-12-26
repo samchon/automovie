@@ -20,9 +20,9 @@ Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object m
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `applySceneSemanticMask` is tested directly (`internal/render-modes/hairGuideCoverage.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderSemanticMask.apply` through the public export on two unrelated inputs.
+“Keeps semantic owners” in `scene/viewer/AutoMovieRenderSemanticMask.test.ts` applies a palette to a plane with either a box or sphere and an unclaimed mesh. It checks the two painted entries, reserved background and absent fog. The index-colour case also applies a complete palette and checks every resulting material.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderSemanticMask.ts#AutoMovieRenderSemanticMask.attach
 
@@ -46,9 +46,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderSemanticMask.attach` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+The reordered-build test in `scene/viewer/AutoMovieRenderSemanticMask.test.ts` attaches a different design and palette to each assembled scene. The built-in mask report exposes that same palette, and the public render mode recovers the expected material colours without being given another binding.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderSemanticMask.ts#AutoMovieRenderSemanticMask.auditScene
 
@@ -72,9 +72,9 @@ Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object m
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `auditSceneSemanticMask` is tested directly (`internal/semantic-mask/auditSceneSemanticMask.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderSemanticMask.auditScene` through the public export on two unrelated inputs.
+In `scene/viewer/AutoMovieRenderSemanticMask.test.ts` the reordered-build case finds one hidden unclaimed mesh and one missing palette entry without changing the wall material. Moving the mesh under a claimed root clears the first gap. Explicitly rebinding the prop changes which entry lacks a root.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderSemanticMask.ts#AutoMovieRenderSemanticMask.bindNode
 
@@ -98,9 +98,9 @@ Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object m
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-One helper in `maskRoots.test.ts` calls it, to set up one kind of scene. Repair: assert what a mask finds for bound objects of unrelated shapes, including a rebound and an unbound one.
+“Keeps semantic owners” in `scene/viewer/AutoMovieRenderSemanticMask.test.ts` gives a group a misleading name and explicitly binds the group to a wall and the nested prop to its own id. Both sphere and box take the nearer green identity. Rebinding the prop turns it blue and leaves the wall red. A separate unbound mesh starts black.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderSemanticMask.ts#AutoMovieRenderSemanticMask.colorForIndex
 
@@ -112,9 +112,9 @@ Searched the code of `src/scene/viewer/AutoMovieRenderSemanticMask.ts` and the 1
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-This unit computes, but no `@reference` on its call path (1 internal modules) names the method it uses or the work it comes from. Its docs also do not state how the cost grows and what a limit returns. Repair: cite the published method at the code in `src/internal/semantic-mask/colorForSemanticMaskIndex.ts` that applies it (or show it is plain arithmetic), and state origin, unit, valid sizes and cost there.
+`colorForSemanticMaskIndex` uses [the golden angle](https://mathworld.wolfram.com/GoldenAngle.html) rounded to 137.508 degrees. Dividing the wrapped hue by 360 gives turns for Three's HSL conversion at full saturation and half lightness. Each nonnegative index takes constant work. The operation has no image-size cutoff or uniqueness guarantee. Even distinct mathematical hues can quantize to the same displayed colour.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
@@ -124,9 +124,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderSemanticMask.colorForIndex` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+“Paints index colours” in `scene/viewer/AutoMovieRenderSemanticMask.test.ts` compares successive hue increments across a wrap to the angle derived from the square root of five. It checks repeated indices for equal, independent colours and compares material colours to the supplied indexed palette after application.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderSemanticMask.ts#AutoMovieRenderSemanticMask.of
 
@@ -150,6 +150,6 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderSemanticMask.of` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+The scene-ownership case in `scene/viewer/AutoMovieRenderSemanticMask.test.ts` queries both traversal orders before and after attachment. Each fresh scene returns null because no binding has been supplied. Once attached, the query returns that scene's exact design and palette wrapper.
 
-- satisfied: false
+- satisfied: true

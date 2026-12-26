@@ -27,6 +27,14 @@ import { drawStructuralScene } from "./drawStructuralScene";
  * restored independently, even after drawing or one restore fails. The primary
  * failure remains first rather than being replaced by a secondary restoration
  * error. Caller-owned scene and renderer are retained.
+ *
+ * The scene supplies the pass and camera. Setup and restoration visit the
+ * affected objects and material slots. An ordinary camera requests one view.
+ * A panorama requests the six faces of a cube and a raster copy per face,
+ * with each face sized by drawPanorama to match the central angular density.
+ * Geometry, shadow and medium costs remain those of the selected drawer.
+ * No view is skipped for cost. A failed view ends the draw and the caller
+ * receives the failure together with any cleanup errors.
  */
 export function renderScenePass(
   renderer: IAutoMovieRenderScenePassRenderer,

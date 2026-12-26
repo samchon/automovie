@@ -1,3 +1,4 @@
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 
 /**
@@ -5,11 +6,14 @@ import type { IFilmMediumPass } from "./IFilmMediumPass";
  * quad's geometry. The pass compiles and allocates afresh if applied again.
  */
 export function disposeFilmMediumPass(pass: IFilmMediumPass): void {
-  pass.target?.dispose();
+  const { target } = pass;
   pass.target = null;
-  for (const program of pass.programs.values()) program.dispose();
+  const releases: (() => void)[] = [];
+  if (target !== null) releases.push(() => target.dispose());
+  for (const program of pass.programs.values())
+    releases.push(() => program.dispose());
   pass.programs.clear();
   pass.hazes.clear();
-  pass.copy.dispose();
-  pass.quad.geometry.dispose();
+  releases.push(() => pass.copy.dispose(), () => pass.quad.geometry.dispose());
+  restoreRenderModeState(releases);
 }

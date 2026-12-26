@@ -6,6 +6,7 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/
 import { applyFilmMediumPass } from "./applyFilmMediumPass";
 import { applySceneMedia } from "./applySceneMedia";
 import { createFilmMediumPass } from "./createFilmMediumPass";
+import { disposeFilmMediumPass } from "./disposeFilmMediumPass";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 
 interface IDraw {
@@ -47,6 +48,33 @@ function hazy(): THREE.Scene {
 }
 
 describe("applyFilmMediumPass", (): void => {
+  test("keeps a march failure and restores clearing when rebinding also fails", () => {
+    const pass = createFilmMediumPass();
+    const destination = new THREE.WebGLRenderTarget(32, 32);
+    const primary = new Error("march");
+    const secondary = new Error("rebind");
+    const renderer: IAutoMovieRenderFilmResponseRenderer = {
+      ...host(pass, destination).renderer,
+      render: () => { throw primary; },
+      setRenderTarget: (target) => {
+        if (target === destination) throw secondary;
+      },
+    };
+    const linear = new THREE.WebGLRenderTarget(8, 4);
+    let errors: unknown[] = [];
+    try {
+      applyFilmMediumPass(pass, {
+        renderer, scene: hazy(), camera: new THREE.PerspectiveCamera(), linear, index: 1,
+      });
+    } catch (error) {
+      errors = error instanceof AggregateError ? error.errors : [error];
+    } finally {
+      disposeFilmMediumPass(pass);
+      destination.dispose();
+      linear.dispose();
+    }
+    assert.deepEqual({ errors, clear: renderer.autoClear }, { errors: [primary, secondary], clear: false });
+  });
   test("draws nothing and allocates nothing for a scene without a medium", (): void => {
     const pass: IFilmMediumPass = createFilmMediumPass();
     const { renderer, draws } = host(pass, null);

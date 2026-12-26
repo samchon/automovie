@@ -20,6 +20,6 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. No test reaches it. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderViewerSubjectViewRequest`, on two unrelated scenes.
+“Resolves the current eye” in `scene/camera/AutoMovieRenderSubjectViewpoint.test.ts` transforms the origin inside `resolveForCamera`. A 480-row front view and a 512-row side view both see it one metre ahead before the renderer runs. The failed-inspection case also verifies that a rejected resolution stops the draw and encoding.
 
-- satisfied: false
+- satisfied: true

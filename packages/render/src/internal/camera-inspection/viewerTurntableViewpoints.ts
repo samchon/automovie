@@ -8,11 +8,17 @@ import { degreeLabel } from "./degreeLabel";
  * rounded whole-degree ids. Positive integer count, a nonempty ring list,
  * positive multiplier and duplicate ids are checked; finite angles/multiplier
  * and a practical output bound remain caller premises.
+ *
+ * Each of A azimuths takes one equal part of a 360 degree turn, omitting
+ * the repeated endpoint. With R rings the list and id set each take A R
+ * entries and the work is linear in that count. Labels round to the nearest
+ * degree. A collision throws instead of skipping a view. The default distance
+ * factor of 1.25 leaves one fifth of the tighter picture dimension for margin.
  */
 export function viewerTurntableViewpoints(
   options: IAutoMovieRenderViewerTurntableOptions,
 ): IAutoMovieRenderViewerViewpoint[] {
-  if (options.azimuthCount < 1)
+  if (!Number.isSafeInteger(options.azimuthCount) || options.azimuthCount < 1)
     throw new RangeError(
       `turntable azimuth count must be a positive integer, not ${options.azimuthCount}`,
     );

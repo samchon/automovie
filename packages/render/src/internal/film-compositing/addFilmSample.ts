@@ -6,6 +6,7 @@ import type { IFilmSampleSumProps } from "./IFilmSampleSumProps";
 import { collectFilmOverlays } from "./collectFilmOverlays";
 import { drawBeautyScene } from "./drawBeautyScene";
 import { prepareFilmSampleSumTargets } from "./prepareFilmSampleSumTargets";
+import { restoreFilmResponse } from "./restoreFilmResponse";
 
 /**
  * Render sample `index` of `count` into `linear` and add it to the sum; after
@@ -43,6 +44,7 @@ export function addFilmSample(
     props.scene,
   );
   const uniforms: Record<string, THREE.IUniform> = sum.material.uniforms;
+  let failures: unknown[] | undefined;
   try {
     for (const object of overlays.keys()) object.layers.mask = 0;
     renderer.toneMapping = THREE.NoToneMapping;
@@ -68,11 +70,9 @@ export function addFilmSample(
       renderer.autoClear = false;
       renderer.render(sum.frame, sum.camera);
     }
-  } finally {
-    for (const [object, mask] of overlays) object.layers.mask = mask;
-    renderer.setRenderTarget(prior.target);
-    renderer.toneMapping = prior.toneMapping;
-    renderer.toneMappingExposure = prior.exposure;
-    renderer.autoClear = prior.autoClear;
+  } catch (error) {
+    failures = [error];
   }
+  for (const [object, mask] of overlays) object.layers.mask = mask;
+  restoreFilmResponse(renderer, prior, failures);
 }

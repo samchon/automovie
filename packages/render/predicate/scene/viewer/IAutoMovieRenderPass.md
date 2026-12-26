@@ -20,9 +20,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. Tests that mention a member of this name: `renderScenePass.test.ts`, `createPosePass.test.ts`, `filmToneCurves.test.ts`; they reach it in at most one block through a public export, or only through internal functions. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderPass.IDrawer`, on two unrelated scenes.
+The structural-drawer case in `scene/viewer/AutoMovieRenderScenePass.test.ts` records one close between each draw attempt and surface restoration. A failed close is the sole error after a good draw and the second error after a failed one. The test varies projection and raster shape.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/IAutoMovieRenderPass.ts#IAutoMovieRenderPass.IDrawer.draw
 
@@ -46,9 +46,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. Tests that mention a member of this name: `drawFilmPicture.test.ts`, `holdDrawFilmLayer.test.ts`, `renderDrawFilmLayer.test.ts`; they reach it in at most one block through a public export, or only through internal functions. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderPass.IDrawer`, on two unrelated scenes.
+“Keeps every structural drawer failure” in `scene/viewer/AutoMovieRenderScenePass.test.ts` checks the applied scene, renderer, camera, parameter default and viewport dimensions inside the drawer. A second case draws a supplied pose through an orthographic camera after a bone moves and observes the updated line endpoint.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/IAutoMovieRenderPass.ts#IAutoMovieRenderPass.admit
 
@@ -72,9 +72,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. No test reaches it. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderPass`, on two unrelated scenes.
+In `scene/viewer/AutoMovieRenderPass.test.ts`, “applies the depth law” submits linear and inverse settings through `AutoMovieRenderInspection.applyShade`. Both ordered ranges install a measurement surface. Reversing near and far produces the admission error while the original material stays in place.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/IAutoMovieRenderPass.ts#IAutoMovieRenderPass.apply
 
@@ -98,9 +98,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. Tests that mention a member of this name: `createPosePass.test.ts`; they reach it in at most one block through a public export, or only through internal functions. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderPass`, on two unrelated scenes.
+The supplied-landmark case in `scene/viewer/AutoMovieRenderPass.test.ts` hides each named part while the pose pass owns it. In `scene/viewer/AutoMovieRenderScenePass.test.ts`, a custom structural pass swaps a surface before drawing. Both uses of the pass callback return a handle that restores the original scene.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/IAutoMovieRenderPass.ts#IAutoMovieRenderPass.open
 
@@ -124,9 +124,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. No test reaches it. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderPass`, on two unrelated scenes.
+The structural and supplied-pose cases in `scene/viewer/AutoMovieRenderScenePass.test.ts` reach `open` through the public scene pass. The first records one opening before the draw for each success and failure combination. The second submits the live segment through the pose drawer's camera and leaves no helper in the scene.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/IAutoMovieRenderPass.ts#IAutoMovieRenderPass.recolor
 
@@ -150,9 +150,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. No test reaches it. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderPass`, on two unrelated scenes.
+“Distinguishes a recolourable lit picture” in `scene/viewer/AutoMovieRenderPass.test.ts` assigns two colours to a matching wall through `AutoMovieRenderInspectionMaterial.colorObjects`. The last colour wins on both the beauty and clay materials. Each temporary material is disposed once. The depth control keeps the original surface.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/IAutoMovieRenderPass.ts#IAutoMovieRenderPass.report
 
@@ -176,6 +176,6 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. No test reaches it. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderPass`, on two unrelated scenes.
+The public pose pass in `scene/viewer/AutoMovieRenderPass.test.ts` reports the selected landmark set on two different rigs without revealing hidden parts. The mask pass obtained through `AutoMovieRenderPass.list` in `scene/viewer/AutoMovieRenderSemanticMask.test.ts` instead reports the scene's attached palette by identity.
 
-- satisfied: false
+- satisfied: true

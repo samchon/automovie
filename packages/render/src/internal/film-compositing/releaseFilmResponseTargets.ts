@@ -1,3 +1,4 @@
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 import { releaseFilmGlareTargets } from "./releaseFilmGlareTargets";
 
@@ -5,9 +6,12 @@ import { releaseFilmGlareTargets } from "./releaseFilmGlareTargets";
 export function releaseFilmResponseTargets(
   stage: Pick<IFilmResponseStage, "targets">,
 ): void {
-  if (stage.targets === null) return;
-  stage.targets.linear.depthTexture?.dispose();
-  stage.targets.linear.dispose();
-  releaseFilmGlareTargets(stage.targets);
+  const { targets } = stage;
+  if (targets === null) return;
   stage.targets = null;
+  restoreRenderModeState([
+    () => targets.linear.depthTexture?.dispose(),
+    () => targets.linear.dispose(),
+    () => releaseFilmGlareTargets(targets),
+  ]);
 }

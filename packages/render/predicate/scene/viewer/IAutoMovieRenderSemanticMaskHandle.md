@@ -20,6 +20,6 @@ Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object m
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. No test reaches it. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderSemanticMaskHandle`, on two unrelated scenes.
+The reordered-build case in `scene/viewer/AutoMovieRenderSemanticMask.test.ts` restores the public handle twice for both sphere and box scenes. Each run observes three material releases and recovers the borrowed fog and original material references. A later application with a different prop binding restores the same original prop material.
 
-- satisfied: false
+- satisfied: true

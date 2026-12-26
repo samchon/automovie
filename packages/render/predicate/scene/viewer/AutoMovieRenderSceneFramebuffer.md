@@ -20,9 +20,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderSceneFramebuffer.readDestinationEncoding` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+The bound-target case in `scene/viewer/AutoMovieRenderSceneFramebuffer.test.ts` checks the public encoding query against a linear float attachment and an sRGB default back buffer. A second case refuses an incomplete framebuffer before the host receives any channel query. These tests supply the WebGL context interface in memory.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderSceneFramebuffer.ts#AutoMovieRenderSceneFramebuffer.readStorage
 
@@ -46,6 +46,6 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `readFramebufferStorage` is tested directly (`internal/raster-processing/readFramebufferStorage.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderSceneFramebuffer.readStorage` through the public export on two unrelated inputs.
+In `scene/viewer/AutoMovieRenderSceneFramebuffer.test.ts` the context checks the draw binding and attachment for every query. `readStorage` reports a step of 1/64, no alpha step and a maximum of 64512 for the 11/11/10 float target. The normalized canvas instead has steps of 1/255 and a maximum of one. Incomplete storage raises an error.
 
-- satisfied: false
+- satisfied: true

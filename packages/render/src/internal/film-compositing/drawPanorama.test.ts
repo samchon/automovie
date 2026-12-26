@@ -5,6 +5,30 @@ import { test } from "vitest";
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
 import { drawPanorama } from "./drawPanorama";
 
+test("retires the panorama face and clear state even if returning to the canvas fails", () => {
+  const draw = new Error("camera submission");
+  const bind = new Error("framebuffer lost");
+  let retired = 0;
+  const renderer = {
+    autoClear: false,
+    getCurrentViewport: (box: THREE.Vector4) => box.set(0, 0, 128, 64),
+    getRenderTarget: () => null,
+    setRenderTarget: (target: THREE.WebGLRenderTarget | null) => {
+      if (!target) throw bind;
+      target.addEventListener("dispose", () => { ++retired; });
+    },
+    render: () => assert.fail("no face to copy"),
+  };
+  let errors: unknown[] = [];
+  try {
+    drawPanorama(renderer, new PanoramaCamera(), false, () => { throw draw; });
+  } catch (error) {
+    errors = error instanceof AggregateError ? error.errors : [error];
+  }
+  assert.deepEqual({ errors, retired, clear: renderer.autoClear },
+    { errors: [draw, bind], retired: 1, clear: false });
+});
+
 test("draws six views and copies each over the picture that was the target", (): void => {
   const picture: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(628, 314);
   let target: THREE.WebGLRenderTarget | null = picture;
