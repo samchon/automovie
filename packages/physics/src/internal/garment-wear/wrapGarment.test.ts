@@ -521,7 +521,7 @@ describe("wrapGarment", () => {
         // The stem's front lies at the root of 0.2² - 0.11² over the line of a branch, so between the two sections beside
         // its lower end the cloth goes out by the rest over the branch's radius. 0.6 m in 15 sections, a mean edge of the
         // cloth each, lie 0.04 m apart. What the slant is longer than that is missing at the upper edge.
-        const out: number = Math.sqrt(0.2 ** 2 - 0.11 ** 2) - radius;
+        const out: number = Math.sqrt(0.2 * 0.2 - 0.11 * 0.11) - radius;
         const top: number = 0.1 - (Math.sqrt(0.04 * 0.04 + out * out) - 0.04);
         assert.ok(Math.abs(paired.at(piece, ys.length - 1, 2)[1] - top) < CHORD, String([piece, top, paired.at(piece, ys.length - 1, 2)]));
       }

@@ -119,7 +119,9 @@ describe("prepareGarmentDistance closed/open surface queries, touch threshold, a
 
     // Float64Array vs number[] precision: box top z = 1 + 2^-25, query at z = 1 + 2^-26 must yield exact -2^-26 for both.
     const boxHi = closedUnitBox();
-    const topZ: number = 1 + 2 ** -25;
+    // 2^-26, written as a quotient of whole numbers.
+    const half: number = 1 / 67_108_864;
+    const topZ: number = 1 + 2 * half;
     for (let i: number = 2; i < boxHi.positions.length; i += 3)
       if (boxHi.positions[i]! > 0) boxHi.positions[i] = topZ;
     const qHiArr = prepareGarmentDistance(boxHi, false);
@@ -127,10 +129,10 @@ describe("prepareGarmentDistance closed/open surface queries, touch threshold, a
       { positions: Float64Array.from(boxHi.positions), indices: Uint32Array.from(boxHi.indices) },
       false,
     );
-    const probe: readonly [number, number, number] = [0, 0, 1 + 2 ** -26];
+    const probe: readonly [number, number, number] = [0, 0, 1 + half];
     const rHiArr = qHiArr(probe);
     const rHiF64 = qHiF64(probe);
-    assert.ok(Math.abs(rHiArr.gap - -(2 ** -26)) < 1e-12, `arr gap=${rHiArr.gap}`);
-    assert.ok(Math.abs(rHiF64.gap - -(2 ** -26)) < 1e-12, `f64 gap=${rHiF64.gap}`);
+    assert.ok(Math.abs(rHiArr.gap + half) < 1e-12, `arr gap=${rHiArr.gap}`);
+    assert.ok(Math.abs(rHiF64.gap + half) < 1e-12, `f64 gap=${rHiF64.gap}`);
   });
 });
