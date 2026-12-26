@@ -21,7 +21,7 @@ import { readClearanceEnd } from "./readClearanceEnd";
  * below `(a + b - L) / 2`. A point leaves the straight line between its two places by at
  * most `h² K / 8` when its acceleration stays below `K`, which gives a second bound for
  * two parts that slide past each other. A span that neither of them clears is halved,
- * the earlier half first. Where the deepest place of each breach is asked, every breach but
+ * the earlier half first, down to the resolution and only then below it. Where the deepest place of each breach is asked, every breach but
  * the deepest one is walked again on its own.
  *
  * @reference [hpp-core](https://github.com/humanoid-path-planner/hpp-core): the margin
@@ -98,8 +98,13 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         }),
       },
     ];
-    while (stack.length > 0) {
-      const span: ISpan = stack.pop()!;
+    // Open spans at the resolution wait for all others, each one halved before any of its halves.
+    // So a pair that stays at its limit does not spend the poses of what comes after it.
+    const late: ISpan[] = [];
+    let next: number = 0;
+    while (stack.length > 0 || next < late.length) {
+      const isLate: boolean = stack.length === 0;
+      const span: ISpan = isLate ? late[next++]! : stack.pop()!;
       const [one, other]: readonly [number, number] = [
         span.from.at[0]!,
         span.to.at[0]!,
@@ -126,6 +131,11 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         (open) => !settles(open, span, fine, last, bends),
       );
       if (kept.length === 0) continue;
+      // The first breach is the earliest one only when nothing waits.
+      if (fine && !isLate && until !== "first") {
+        late.push({ ...span, pairs: kept });
+        continue;
+      }
       if (placed >= most) {
         stack.push({ ...span, pairs: kept });
         break;
@@ -135,34 +145,35 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       const readings: readonly IClearanceEnd[] = kept.map(({ index }) =>
         read(index, between, travelOf(index, span.from, span.to)),
       );
-      stack.push(
-        {
-          from: between,
-          to: span.to,
-          pairs: kept.map(({ index, last: end }, i) => ({
-            index,
-            first: readings[i]!,
-            last: end,
-          })),
-        },
-        {
-          from: span.from,
-          to: between,
-          pairs: kept.map(({ index, first }, i) => ({
-            index,
-            first,
-            last: readings[i]!,
-          })),
-        },
-      );
+      const earlier: ISpan = {
+        from: span.from,
+        to: between,
+        pairs: kept.map(({ index, first }, i) => ({
+          index,
+          first,
+          last: readings[i]!,
+        })),
+      };
+      const later: ISpan = {
+        from: between,
+        to: span.to,
+        pairs: kept.map(({ index, last: end }, i) => ({
+          index,
+          first: readings[i]!,
+          last: end,
+        })),
+      };
+      if (isLate) late.push(earlier, later);
+      else stack.push(later, earlier);
     }
-    for (const span of [...stack].reverse())
+    const left: readonly ISpan[] = [...stack.reverse(), ...late.slice(next)];
+    for (const span of left)
       for (const open of span.pairs) {
         const finding: IClearanceFinding = found[open.index]!;
         if (finding.done) continue;
         leave(finding, span, { ...open, worst: deeperBreach(open.first.breach, open.last.breach) });
       }
-    return stack.length === 0;
+    return left.length === 0;
   }
 
   /** Nothing is known of how near a pair comes in a span but what was read at its ends. */

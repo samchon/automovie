@@ -650,5 +650,29 @@ describe("The distance of solids over time", (): void => {
       for (const breach of [before.spans[0]!.missed.to, behind.spans[0]!.missed.from])
         assert.ok(Math.abs(breach!.distance + 0.15) <= 1e-9);
     });
+
+    test("both are found behind a time in which the pair stays at its limit", (): void => {
+      // For 1 s one ball rolls aside at the least distance that is let pass, which no step proves or refutes.
+      const [radius, gap, slack, dip, resolution] = [1 / 16, 1 / 32, 1 / 64, 1 / 128, 0.001];
+      const hits = [1.5, 1.8] as const;
+      const distance = (second: number): number =>
+        gap - slack + Math.min(slack, Math.max(0, second - 1), ...hits.map((hit) => Math.abs(second - hit) - dip));
+      const { type, spans } = one({
+        bodies: prepare([ball(radius), ball(radius)]), pairs: [{ type: "apart", a: 0, b: 1, gap }], domain: [{ from: 0, to: 2 }], slack,
+        resolution: Float64Array.of(resolution), until: "each", most: 8_000,
+        place: ([second], out) => lay(out, [[0, 0, 0], [2 * radius + distance(second!), 0, 0]]),
+        vary: (from, to, out) => out.set([0, 0, 0, to[0]! - from[0]!, 0, 0]),
+      });
+      assert.equal(type, "below");
+      const [open, breaches] = [spans.filter(({ worst }) => worst === null), spans.filter(({ worst }) => worst !== null)];
+      assert.ok(open.length > 0 && open.every(({ to }) => to[0]! <= 1 + resolution));
+      assert.equal(breaches.length, hits.length);
+      for (const [k, { from, to, worst }] of breaches.entries()) {
+        const hit: number = hits[k]!;
+        assert.ok(Math.abs(worst!.at[0]! - hit) <= resolution && Math.abs(worst!.distance - distance(hit)) <= resolution);
+        for (const [border, side] of [[from[0]!, -1], [to[0]!, 1]] as const)
+          assert.ok(Math.abs(border - hit - side * dip) <= resolution, `border ${border}`);
+      }
+    });
   });
 });
