@@ -97,17 +97,41 @@ export function composeWay(
     const write = (first: number, last: number, bound: number): boolean => {
       // A part that is shorter than a step of the clock is none.
       if (begin + last <= begin + first) return true;
-      const [low, high] = [at(first), at(last)];
-      const [slow, fast] = [first, last].map((second) =>
-        cubicRate(progress.coefficients, 4 * pace, second - start),
-      );
+      // Write the change in progress as t P(t) from the start of this part. For a way
+      // q in this local progress the composition is q0 + q1 p1 t + t² R(t). The Hermite
+      // cubic needs only the tangent of R at the end. This avoids subtracting absolute
+      // positions and dividing the rounding error by the square of a short duration.
+      const h: number = last - first;
+      const low: number = at(first);
+      const p1: number = cubicRate(progress.coefficients, 4 * pace, first - start);
+      const p2: number = cubicAcceleration(progress.coefficients, 4 * pace, first - start) / 2;
+      const p3: number = progress.coefficients[4 * pace + 3]!;
+      const p: number = p1 + h * (p2 + h * p3);
+      const slope: number = p2 + 2 * h * p3;
       const out: Float64Array = new Float64Array(4 * width);
-      for (const c of components)
-        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-          out, 4 * c, last - first,
-          cubicValue(way.coefficients, cubic(c), low), cubicRate(way.coefficients, cubic(c), low) * slow!,
-          cubicValue(way.coefficients, cubic(c), high), cubicRate(way.coefficients, cubic(c), high) * fast!,
-        );
+      const elapsed: number = progress.times[pace + 1]! - start;
+      for (const c of components) {
+        const offset: number = cubic(c);
+        out[4 * c] = cubicValue(way.coefficients, offset, low);
+        // A constant clock gives one value, independent of every derivative of the way.
+        if (p1 === 0 && p2 === 0 && p3 === 0) continue;
+        const q1: number = cubicRate(way.coefficients, offset, low);
+        const q2: number = cubicAcceleration(way.coefficients, offset, low) / 2;
+        const q3: number = way.coefficients[offset + 3]!;
+        if (p2 === 0 && p3 === 0) {
+          // An affine clock only changes the units. Scale the distance first so that
+          // travelling one whole way divides its length directly by its duration.
+          out[4 * c + 1] = q1 * (p1 * elapsed) / elapsed;
+          out[4 * c + 2] = q2 * p1 * p1;
+          out[4 * c + 3] = q3 * p1 * p1 * p1;
+          continue;
+        }
+        const r: number = q1 * (p2 + h * p3) + p * p * (q2 + h * p * q3);
+        const rate: number = q1 * p3 + p * (2 * q2 * slope + q3 * p * (p + 3 * h * slope));
+        out[4 * c + 1] = q1 * p1;
+        out[4 * c + 2] = r - h * rate;
+        out[4 * c + 3] = rate;
+      }
       const fit = limits === undefined ? null : fitJointPiece(out, last - first, limits);
       if (fit !== null && fit.error + bound > tolerance) {
         // The fourth-derivative bound over this whole span applies to either half.
