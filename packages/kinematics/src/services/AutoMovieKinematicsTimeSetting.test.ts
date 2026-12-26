@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStaging, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -7,12 +8,60 @@ import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { bindPasses } from "../internal/test/bindPasses";
+import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { readStaged } from "../internal/test/readStaged";
 import { stageSixLegged } from "../internal/test/stageSixLegged";
+import { atMoment } from "../internal/test/trial/atMoment";
+import { momentAt } from "../internal/test/trial/momentAt";
+import { near } from "../internal/test/trial/near";
+import { turnBy } from "../internal/test/trial/turnBy";
 import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
 import { AutoMovieKinematicsTimeSetting } from "./AutoMovieKinematicsTimeSetting";
+import { AutoMovieKinematicsWayLaying } from "./AutoMovieKinematicsWayLaying";
 
 describe("AutoMovieKinematicsTimeSetting", (): void => {
+  test("turns at each keyed second from a shifted start, including between points", (): void => {
+    for (const start of [0, 0.7]) for (const last of [3, 2.2]) {
+      const at = (time: number) => atMoment("origin", start + time);
+      const keys = [0, 0.2, 3].map((time, index) => ({
+        at: at(time), rotation: turnBy("y", 50 * index), rate: { x: 0, y: 20, z: 0 },
+      }));
+      const staging = acceptStaged(readStaged({
+        ...stageSixLegged([
+          momentAt("origin", 0),
+          {
+            type: "path", id: "cross", during: { type: "interval", from: at(0), to: at(3) }, pace: { type: "keyed" },
+            course: {
+              type: "points", frame: { type: "body", body: "walker" }, in: { type: "world" },
+              points: [0, 1.3, last].map((time) => ({ at: at(time), place: { x: time, y: 0.4, z: 0 } })),
+              attitude: { type: "keyed", keys },
+            },
+          },
+        ]),
+        end: at(3),
+      }));
+      const findings: string[] = [];
+      const passes: ReturnType<typeof bindPasses> = {
+        ...bindPasses(), tell: ({ reason }) => { findings.push(reason); },
+      };
+      const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+      const ways = acceptStaged(AutoMovieKinematicsWayLaying.lay({ passes, staging, reads }));
+      const timed = acceptStaged(AutoMovieKinematicsTimeSetting.set({
+        passes, staging, reads, ways, state: { durations: [], limits: new Map(), wanted: [] },
+      }));
+      const { attitude, place } = timed.ways[0]!;
+      for (const [index, second] of [start, start + 0.2, start + 3].entries()) {
+        const [, y = 0, , w = 0] = evaluateStagedCurve(attitude, second);
+        const [, dy = 0, , dw = 0] = evaluateStagedCurve(attitude, second, 1);
+        near(2 * AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(y, w)), 50 * index, 1e-8, "turn in degrees");
+        near(2 * AutoMovieGeometryMath.degrees(w * dy - y * dw), 20, 1e-8, "degrees per second");
+      }
+      for (const second of [1.3, last, 3])
+        near(evaluateStagedCurve(place, start + second)[0]!, Math.min(second, last), 1e-9, "keyed position");
+      assert.deepEqual(findings, []);
+    }
+  });
+
   test("open, settle, and set schedule moments, unresolved events, and cuts across unrelated stagings and time scales", (): void => {
     const passes = bindPasses();
     for (const declared of [PERSON_LIFTS_STAGING, HORSE_TROTS_STAGING, EXCAVATOR_DIGS_STAGING]) {

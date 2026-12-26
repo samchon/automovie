@@ -2,13 +2,19 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the statements and their ranks (declaration), the rigs, the near pose and the second. The call path has 1453 declarations in 818 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+The result is decided by the statements and their ranks, the rigs, the near pose and the second. `warmPose` reads chain topology, joint axes, allowed room and site offsets. `stepRanks` identifies a free turn by its phase. Neither calculation reads a motion name or a part name to choose a method.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Solves prioritized pose statements by Gauss-Newton steps over ranked linear programs with warm-start initialization. Every internal solver tolerance and limit in the call path states its origin, unit, and scale (`pose-solve/{warmPose,followBase,stepRanks,softminReach,compareMisses}.ts` and `ranked-program/{loadStructuredRanks,solveStructuredRanks}.ts` in `904118e9b1` and Wave 5, plus `packages/geometry/src/internal/dense-linear-algebra/prepareIncrementalLdl.ts` and `quadratic-program/*` in `a89d772a9c`).
+`pose-solve/hingeTurn.ts` intersects the circle swept by a rigid site or counterturn pivot with the sphere of requested reach. It compares the two branches within the available joint range. The nearest attainable radius supplies an initial guess when the sphere misses the allowed arc. An open distal joint changes the radius, so `warmPose` estimates the local change in interior angle there.
+
+`pose-solve/stepRanks.ts` takes ranked Gauss-Newton steps. Coupled free turns request Levenberg-Marquardt damping in `ranked-program/serveRank.ts` when the connected component has only angular unknowns. The mean inverse angular cost then has common units. Each component measures its own squared residual after the stronger ranks move. The positive bias is the existing dimensionless pivot softness. The step preserves the stronger rows and leaves the null space of the achieved preference to subsequent ranks. The original pose measurements and tolerances decide acceptance.
+
+`rateOfPose` checks dependent rows with a free direction before accepting the Cholesky solution. When the rates conflict it projects them by weighted least squares in rank order. `pose-solve/rateOfPose.test.ts` checks radial and tangential velocities at three link lengths and directions. `schedule-setting/boundApproaches.test.ts` checks the played arc near an axis-aligned tangent in both directions.
+
+`rateRows` projects an active path's Cartesian velocity as a vector even when one or more position components are outside reach. Dropping only those axes would change the tangent with the choice of frame. The exclusion of missed scalar wishes and the priority of explicit speeds remain in force. `pose-solve/rateRows.test.ts` checks a missed row with almost no freedom left by the stronger rank.
 
 - satisfied: true
 
@@ -22,6 +28,6 @@ Code inspection (`packages/kinematics/src/internal/pose-solve/solvePose.ts:18-62
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsClipFitting.test.ts` (31 cases), `packages/kinematics/src/services/AutoMovieKinematicsPoseSolve.test.ts` (43 cases). Since CI commit d7d2963f66, 8 files of the call path, such as `packages/kinematics/src/internal/pose-solve/solvePose.ts` changed (compared to 89e1166bbc), and no finished CI run has reported on this source, so the promise is unverified. Repair: run unit (engine) on the head and judge again.
+`pose-solve/warmPose.test.ts` exercises the public solve on fixed and translating roots with reversed axes, offset sites and unequal targets. `ranked-program/solveStructuredRanks.test.ts` checks that the preferred step respects stops and leaves another direction for a weaker rank. The broader promise on unrelated rigs remains unverified until the engine job runs `AutoMovieKinematicsPoseSolve.test.ts` and `AutoMovieKinematicsClipFitting.test.ts` on the changed source.
 
 - satisfied: false

@@ -7,6 +7,9 @@ import { multiplyTurns } from "./multiplyTurns";
  *
  * Both the place and the four numbers of the attitude follow one formula that looks back
  * over two steps, so the turning speed is of the same order as the speed.
+ * The two backward weights from the variable-step formula in stepLoose sum to one.
+ * Weight the two displacements from the current state so that a common origin
+ * cancels before multiplication, even on a very short step.
  *
  * @param states Thirteen numbers for each rigid body. The last six are written.
  * @param near Share of the state at the begin of the step.
@@ -58,15 +61,7 @@ export function writeRigidSpeeds(
   }
   for (let at: number = 0; at < states.length; at += STATE) {
     for (let axis: number = 0; axis < 3; ++axis)
-      states[at +
-        7 +
-        axis] =
-        (states[at +
-        axis]! -
-        near * rigids[at +
-        axis]! -
-        far * rigidsBefore[at +
-        axis]!) / reach;
+      states[at + 7 + axis] = rateAt(at + axis, 1);
     // Both signs of a quaternion are one attitude.
     const dot: number =
       rigids[at + 3]! * rigidsBefore[at + 3]! +
@@ -75,10 +70,10 @@ export function writeRigidSpeeds(
       rigids[at + 6]! * rigidsBefore[at + 6]!;
     const side: number = dot < 0 ? -1 : 1;
     const rate: readonly [number, number, number, number] = [
-      (states[at + 3]! - near * rigids[at + 3]! - side * far * rigidsBefore[at + 3]!) / reach,
-      (states[at + 4]! - near * rigids[at + 4]! - side * far * rigidsBefore[at + 4]!) / reach,
-      (states[at + 5]! - near * rigids[at + 5]! - side * far * rigidsBefore[at + 5]!) / reach,
-      (states[at + 6]! - near * rigids[at + 6]! - side * far * rigidsBefore[at + 6]!) / reach,
+      rateAt(at + 3, side),
+      rateAt(at + 4, side),
+      rateAt(at + 5, side),
+      rateAt(at + 6, side),
     ];
     const turning: readonly [number, number, number, number] = multiplyTurns(rate, [
       -states[at + 3]!,
@@ -89,5 +84,11 @@ export function writeRigidSpeeds(
     states[at + 10] = 2 * turning[0];
     states[at + 11] = 2 * turning[1];
     states[at + 12] = 2 * turning[2];
+  }
+
+  function rateAt(index: number, side: number): number {
+    const current: number = states[index]!;
+    return (near * (current - rigids[index]!) +
+      far * (current - side * rigidsBefore[index]!)) / reach;
   }
 }

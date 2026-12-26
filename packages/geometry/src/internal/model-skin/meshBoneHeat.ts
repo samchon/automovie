@@ -1,11 +1,15 @@
 import type {
   IAutoMovieDetailedMeshRayCaster,
   IAutoMovieMesh,
+  IAutoMovieMeshRayQueryOptions,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { castRayHierarchy } from "../mesh-ray-query/castRayHierarchy";
 import { createMeshRayCaster } from "../mesh-ray-query/createMeshRayCaster";
+import { refitRayHierarchyBoxes } from "../mesh-ray-query/refitRayHierarchyBoxes";
 import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
+import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import type { IBoneHeat } from "./IBoneHeat";
 import type { IBoneHeatInput } from "./IBoneHeatInput";
 import { boneHeat } from "./boneHeat";
@@ -64,6 +68,52 @@ export function meshBoneHeat(
   });
   const origin: [number, number, number] = [0, 0, 0];
   const direction: [number, number, number] = [0, 0, 0];
+  // A run of hidden bars often lies behind one face. Retest that face with
+  // the same ray kernel and travel interval before entering the full tree.
+  let witness: ReturnType<typeof prepareWitness> | undefined;
+  let blocker: number = -1;
+  const record: IAutoMovieMeshRayQueryOptions = {
+    acceptTriangle(triangle: number): boolean {
+      blocker = triangle;
+      return true;
+    },
+  };
+  function prepareWitness(): (maximum: number) => boolean {
+    const leaf: IRayHierarchy = {
+      box: new Float64Array(6),
+      leftChild: Int32Array.of(-1),
+      rightChild: Int32Array.of(-1),
+      first: Int32Array.of(0),
+      span: Int32Array.of(1),
+      order: Int32Array.of(-1),
+      corner: new Float64Array(9),
+    };
+    const one: IAutoMovieDetailedMeshRayCaster = castRayHierarchy(leaf);
+    // Refit from the three copied corners. The caster keeps the mesh ordinal.
+    const local: IRayHierarchy = { ...leaf, order: Int32Array.of(0) };
+    const corners: number[] = [0, 1, 2];
+    return (maximum: number): boolean => {
+      if (leaf.order[0] !== blocker) {
+        for (let k: number = 0; k < 3; ++k) {
+          const v: number = 3 * indices[3 * blocker + k]!;
+          for (let a: number = 0; a < 3; ++a)
+            leaf.corner[3 * k + a] = positions[v + a]!;
+        }
+        refitRayHierarchyBoxes(local, leaf.corner, corners, undefined, leaf.box);
+        leaf.order[0] = blocker;
+      }
+      return one.blocked(origin, direction, maximum, tolerance);
+    };
+  }
+  function blocked(maximum: number): boolean {
+    if (blocker >= 0) {
+      if ((witness ??= prepareWitness())(maximum)) return true;
+      blocker = -1;
+    }
+    return caster.blocked(origin, direction, maximum, tolerance, record);
+  }
+  let rayVertex: number = -1;
+  let visible: boolean = false;
   return boneHeat({
     vertices,
     triangles: indices,
@@ -79,11 +129,22 @@ export function meshBoneHeat(
       if (lenSq <= twiceTolSq) return true;
       if (wx * facing[p]! + wy * facing[p + 1]! + wz * facing[p + 2]! > 0)
         return false;
+      // Bars meeting at a joint can produce a run of identical rays. Each
+      // bone still gets its own vote, but the mesh is crossed once per run.
+      if (
+        rayVertex === i &&
+        Object.is(direction[0], wx) &&
+        Object.is(direction[1], wy) &&
+        Object.is(direction[2], wz)
+      ) return visible;
       const length: number = Math.sqrt(lenSq);
       // The triangles at the vertex are met at its own place, which counts for none.
+      if (rayVertex !== i) blocker = -1;
+      rayVertex = i;
       origin[0] = fx; origin[1] = fy; origin[2] = fz;
       direction[0] = wx; direction[1] = wy; direction[2] = wz;
-      return !caster.blocked(origin, direction, length - tolerance, tolerance);
+      visible = !blocked(length - tolerance);
+      return visible;
     },
   });
 }

@@ -6,4 +6,5 @@ export interface IServiceHost {
   readonly database: Pick<IDatabase, "seen" | "store">;
   readonly identity: AutoMovieCompiler.IProps["identity"];
   readonly generators: NonNullable<AutoMovieCompiler.IProps["generators"]>;
+  readonly modelFactories?: AutoMovieCompiler.IProps["modelFactories"];
 }

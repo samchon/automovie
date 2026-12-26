@@ -548,6 +548,25 @@ export function layMassTrack(
   function findRun(key: number, last: number): readonly IDrive[] {
     const known: Vector | null = leaves[key]!;
     if (known) return driveFrom(key, last, known);
+    // A pass that begins with it has the mean speed of all passes.
+    const before: Vector = key
+      ? V.add(slopeOver(key - 1), carriedAt(key - 1, seconds[key]!, "left").rate)
+      : V.scale(V.subtract(only(end!.place), goes[0]!), 1 / (to - from));
+    const onward: Vector = V.add(before, kicks[key]!);
+    let led: boolean = false;
+    for (let one: number = last; one <= count && !led; ++one) led = isAnchor(one);
+    if (!led) {
+      // The end of playback is not a landing. Only a flight with a receiving
+      // support or an airborne goal needs a departure speed solved here.
+      let flies: boolean = true;
+      let released: boolean = last === count;
+      for (let own: number = key; own < last && flies; ++own) {
+        flies = lawOf(own) === "free";
+        released &&= wanted[own + 1]!.length === 0;
+      }
+      if (!flies || released) return driveFrom(key, last, onward);
+    }
+
     const still: readonly IDrive[] = driveFrom(key, last, NONE);
     const axes: readonly Vector[] = level ? [Y] : [X, Z];
     const moved = axes.map((axis) => driveFrom(key, last, axis));
@@ -557,17 +576,6 @@ export function layMassTrack(
       axes.map((axis, index) => [axis, V.subtract(moved[index]![own - key]!.comes.place, still[own - key]!.comes.place)]),
       seconds[own]! - seconds[key]!,
     );
-    // A pass that begins with it has the mean speed of all passes.
-    const before: Vector = key
-      ? V.add(slopeOver(key - 1), carriedAt(key - 1, seconds[key]!, "left").rate)
-      : V.scale(V.subtract(only(end!.place), goes[0]!), 1 / (to - from));
-    const onward: Vector = V.add(before, kicks[key]!);
-    let led: boolean = false;
-    for (let one: number = last; one <= count; ++one) led ||= isAnchor(one);
-    const flies: boolean = still.every(({ key: own }) => own === last || lawOf(own) === "free");
-    // With nothing to get to, a slide or a swing goes on with the speed that it comes with.
-    if (!led && !flies) return driveFrom(key, last, onward);
-
     let place: Vector = aim(key, last);
     if (!led) {
       const pushed: Vector = driveFrom(key, last, kicks[key]!)[last - key]!.comes.place;

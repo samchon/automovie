@@ -39,7 +39,7 @@ export function pressSolids(
   const { solids, masses, meshes, distance: tolerance, props: { gravity } } = one;
   const { length, places } = sweep;
   const weight: number = Math.sqrt(
-    gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
+    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   const slow: number = 2 * weight * RISES * tolerance;
   const read: Float64Array = places.slice();
@@ -120,7 +120,7 @@ export function pressSolids(
         (value, axis) => value + carryPlace(sweep, rigid, at)[axis],
       );
     }
-    const radius: number = middle ? 0 : radii[item];
+    const radius: number = middle ? 0 : Math.max(radii[item], one.props.wallRadii?.minimum[solid] ?? 0);
     const begun: readonly [number, number, number] = turnInto(
       before,
       0,

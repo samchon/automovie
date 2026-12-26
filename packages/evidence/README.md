@@ -22,6 +22,6 @@ export default AutoMovieEvidenceConfig.create({
 });
 ```
 
-By default each layer maps to a folder under `docs/body`. The [scaffold configuration](../cli/scaffold/production/evidence.config.ts) also defines development sources, including scene and entity files. Use `development.sources` to describe how code cites the story.
+By default each layer maps to a folder under `docs/body`. The [scaffold configuration](https://github.com/samchon/automovie/blob/master/packages/cli/scaffold/production/evidence.config.ts) also defines development sources, including scene and entity files. Use `development.sources` to describe how code cites the story.
 
 `AutoMovieEvidenceConfig.create` assembles the configuration. Run `pnpm run evidence` in a scaffolded production to invoke `@wrtnlabs/evidence`. The [package exports](src/index.ts) include types for layers, citations, source selection, narrative scope and production stages.

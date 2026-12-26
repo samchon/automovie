@@ -1,28 +1,11 @@
 import type {
   IAutoMovieCompilerLocation,
-  IAutoMovieGarmentDeclaration,
   IAutoMovieHumanUnderwear,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { UNDERWEAR_COVERAGE } from "./UNDERWEAR_COVERAGE";
-import { declareBoxerBriefs } from "./declareBoxerBriefs";
-import { declareBra } from "./declareBra";
-import { declareBriefs } from "./declareBriefs";
-
-const GARMENTS: Readonly<
-  Record<
-    "bra" | "briefs" | "boxerBriefs",
-    (
-      location: IAutoMovieCompilerLocation | undefined,
-      params: Underwear.IParams,
-    ) => IAutoMovieGarmentDeclaration
-  >
-> = {
-  bra: declareBra,
-  briefs: declareBriefs,
-  boxerBriefs: declareBoxerBriefs,
-};
+import { UNDERWEAR_PANELS } from "./UNDERWEAR_PANELS";
 
 /**
  * A fitted sports set on the skin: the chosen lower and upper garment in one
@@ -35,7 +18,7 @@ export function declareUnderwear(
   underwear: IAutoMovieHumanUnderwear,
 ): Underwear.ISet {
   const { bottom, top, color } = underwear;
-  const layers = [bottom, top].flatMap((name) =>
+  const layers: Underwear.ILayer[] = [bottom, top].flatMap((name) =>
     name === "none"
       ? []
       : [
@@ -43,7 +26,15 @@ export function declareUnderwear(
             id: name,
             location,
             color,
-            garment: GARMENTS[name](location, params),
+            garment: {
+              type: "garment" as const,
+              id: name,
+              name,
+              location,
+              density: params.support.fabric.density,
+              spacing: params.spacing,
+              ...UNDERWEAR_PANELS[name](params),
+            },
             ...params.support,
           },
         ],

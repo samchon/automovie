@@ -6,10 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
-import { HUMAN_PARAMETER_FIELDS } from "./HUMAN_PARAMETER_FIELDS";
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { applyHumanEstimate } from "./applyHumanEstimate";
 import { averageHumanOf } from "./averageHumanOf";
 import { describeHumanAuthor } from "./describeHumanAuthor";
+import { humanParameterFieldsFor } from "./humanParameterFieldsFor";
 import { inferHumanBody } from "./inferHumanBody";
 import { noteUnusualHumanMeasures } from "./noteUnusualHumanMeasures";
 import { readHumanParameterGroup } from "./readHumanParameterGroup";
@@ -19,11 +20,12 @@ import { readHumanSurveyPrior } from "./readHumanSurveyPrior";
 export function resolveHumanParameters(
   input: IAutoMovieHumanParameters,
   prior: IAutoMovieHumanSurveyPrior,
+  factories?: IAutoMovieHumanPartFactories,
 ): IAutoMovieResult<AutoMovieHumanParameters.IResolution, IAutoMovieHumanError, AutoMovieHumanParameters.IResolution | null> {
   const errors: IAutoMovieHumanError[] = [];
   const record: unknown = readHumanParameterGroup(
     input,
-    HUMAN_PARAMETER_FIELDS,
+    humanParameterFieldsFor(factories),
     "$",
     false,
     errors,
@@ -49,14 +51,17 @@ export function resolveHumanParameters(
   // The typed caller supplies the shape. The reader checked every field domain.
   const neutral = record as unknown as IAutoMovieHumanParameters;
   const inferenceWarnings: IAutoMovieHumanError[] = [];
+  const findings: IAutoMovieHumanError[] = [];
   const value: AutoMovieHumanParameters.IResolution = applyHumanEstimate(
     describeHumanAuthor(neutral),
     inferHumanBody(neutral.body.anatomy, covariates, "$.body.anatomy", undefined, inferenceWarnings),
+    findings,
   );
-  if (errors.length !== 0) return { success: false, value, errors };
+  if (errors.length !== 0) return { success: false, value, errors: [...errors, ...findings] };
   const warnings: IAutoMovieHumanError[] = [
     ...noteUnusualHumanMeasures(neutral.body.anatomy, covariates),
     ...inferenceWarnings,
+    ...findings.map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
   ];
   return { success: true, value, ...(warnings.length ? { warnings } : {}) };
 }

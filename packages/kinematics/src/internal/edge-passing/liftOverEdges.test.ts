@@ -1,7 +1,8 @@
 import type {
   IAutoMovieRig,
-  IAutoMovieStaging,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingBody,
+  IAutoMovieStagingRelation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -9,71 +10,33 @@ import { describe, test } from "vitest";
 
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
+import { relativeMotion } from "../frame-moving/relativeMotion";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { firstWay } from "../leg-solving/firstWay";
 import { foldAll } from "../leg-solving/foldAll";
+import { playMovement } from "../leg-solving/playMovement";
 import { layBase } from "../root-carrying/layBase";
+import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
-import { baseOf } from "../test/trial/baseOf";
-import { meetAt } from "../test/trial/meetAt";
+import { createBlockRig } from "../test/trial/createBlockRig";
+import { createReachRig } from "../test/trial/createReachRig";
+import { goalOnValue } from "../test/trial/goalOnValue";
+import { liftStage as stage } from "../test/trial/liftStage";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
-import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
 import { withTimed } from "../test/trial/withTimed";
 import { liftOverEdges } from "./liftOverEdges";
+import { openForLift } from "./openForLift";
 
-const OPEN = { type: "open" } as const;
+type IStage = Parameters<typeof stage>[0];
 const TOLERANCE: number = TRIAL_SETTING.tolerance.distance;
-
-/** A gantry: a pad that slides along Z and up and down below a fixed beam. */
-const gantry = (most: number): IAutoMovieRig => ({
-  type: "rig", id: "gantry",
-  links: [{ id: "beam", mass: null, solids: [] }, { id: "pad", mass: null, solids: [] }],
-  joints: [{
-    id: "slide", parent: "beam", child: "pad", frame: TRIAL_ORIGIN,
-    motion: {
-      type: "axes",
-      axes: [
-        { id: "along", motion: "slide", direction: { x: 0, y: 0, z: 1 }, range: { least: -5, most: 5 }, rest: 0 },
-        { id: "up", motion: "slide", direction: { x: 0, y: 1, z: 0 }, range: { least: -1, most }, rest: 0 },
-      ],
-    },
-  }],
-  sites: [{
-    id: "face", on: { type: "link", id: "pad", frame: { position: TRIAL_ORIGIN.position, rotation: turnBy("z", 180) } }, surface: { type: "point" },
-  }],
-});
-
-interface IStage {
-  readonly clear: number;
-
-  /** Metres that the pad goes between both contacts. */
-  readonly way: number;
-
-  /** Metres that the base lifts the pad half way. */
-  readonly own?: number;
-
-  /** The end of the range of the upright slide, metres. */
-  readonly most?: number;
-
-  /** Whether the pad comes down again. */
-  readonly lands?: boolean;
-
-  /** Clearance at the end of the first contact, defaults to `clear`. */
-  readonly firstClear?: number;
-
-  /** Named moment where the approach to the second contact begins. */
-  readonly approachFrom?: string;
-
-  /** What the pad touches. The ground if it is absent. */
-  readonly on?: { readonly body: IAutoMovieStagingBody; readonly site: string };
-}
 
 /** A cord along X at the height of the ground, with a spot in its middle, on a post that stands turned about X. */
 const lineOf = (turn: number): NonNullable<IStage["on"]> => ({
@@ -88,36 +51,6 @@ const lineOf = (turn: number): NonNullable<IStage["on"]> => ({
   }, { place: { position: TRIAL_ORIGIN.position, rotation: turnBy("x", turn) } }, true),
 });
 
-/** The pad lies on the ground until 1 s and again from 3 s on. A base leads it there. */
-const stage = ({ clear, way, own = 0, most = 1, lands = true, firstClear = clear, approachFrom, on = { body: placeGround(), site: "floor" } }: IStage): IAutoMovieStaging => {
-  const contact = (id: string, from: string, to: string, z: number) =>
-    meetAt(id, spanOf(atMoment(from), atMoment(to)), {
-      type: "offset", from: onBody(on.body.id, on.site), by: { position: { x: 0, y: 0, z }, rotation: TRIAL_ORIGIN.rotation },
-    }, onBody("gantry", "face"), {
-      hold: { turnX: OPEN, turnY: OPEN, turnZ: OPEN },
-      begin: {
-        over: 0,
-        clear: id === "first" ? firstClear : clear,
-        ...(id === "second" && approachFrom !== undefined ? { approach: { from: atMoment(approachFrom) } } : {}),
-      },
-      end: { over: 0, clear: id === "first" ? firstClear : clear },
-    });
-  const key = (at: string, along: number, up: number) =>
-    ({ at: atMoment(at), values: [{ of: "slide", axis: "along", value: along }, { of: "slide", axis: "up", value: up }] });
-  return {
-    ...TRIAL_SETTING, id: "lifts", end: atMoment("end"),
-    bodies: [on.body, placeBody("gantry", gantry(most), {}, true)],
-    statements: [
-      momentAt("begin", 0), momentAt("leaves", 1), momentAt("half", 2), momentAt("lands", 3), momentAt("end", 4),
-      baseOf("goes", "gantry", spanOf(atMoment("begin"), atMoment("end")), [
-        key("begin", 0, 0), key("leaves", 0, 0), key("half", way / 2, own), key("lands", way, 0), key("end", way, 0),
-      ]),
-      contact("first", "begin", "leaves", 0),
-      ...(lands ? [contact("second", "lands", "end", way)] : []),
-    ],
-  };
-};
-
 const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value => {
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
   return result.value;
@@ -125,8 +58,10 @@ const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value 
 
 interface ILifted {
   readonly laid: ReturnType<typeof liftOverEdges>;
+  readonly lifted: IMovement["pieces"];
+  readonly solves: number;
   readonly before: (second: number) => IMoving;
-  readonly after: (second: number) => IMoving;
+  readonly after: (second: number, side?: "left" | "right") => IMoving;
 }
 
 const lift = <Value>(props: IStage, work: (lifted: ILifted) => Value): Value =>
@@ -134,14 +69,59 @@ const lift = <Value>(props: IStage, work: (lifted: ILifted) => Value): Value =>
     const movement: Pick<IMovement, "pieces" | "runs"> = valueOf(layBase(timed));
     const body: number = timed.staging.bodies.findIndex(({ id }) => id === "gantry");
     const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));
-    const laid = liftOverEdges(timed, movement, step);
+    let solves: number = 0;
+    const laid = liftOverEdges({
+      ...timed,
+      passes: {
+        ...timed.passes,
+        solvePose: (unit, request) => {
+          ++solves;
+          return timed.passes.solvePose(unit, request);
+        },
+      },
+    }, movement, step);
     const lifted = valueOf(foldAll(timed.passes, movement.pieces, laid.value, timed.staging.staging.tolerance));
     const face = timed.staging.statements.find(({ statement }) => statement.type === "relation")!.frames[1]!;
-    const read = (pieces: IMovement["pieces"]) => (second: number): IMoving => valueOf(frameMotion(timed, pieces, [face], second, "left"))[0]!;
-    return work({ laid, before: read(movement.pieces), after: read(lifted) });
+    const read = (pieces: IMovement["pieces"]) => (second: number, side: "left" | "right" = "left"): IMoving =>
+      valueOf(frameMotion(timed, pieces, [face], second, side))[0]!;
+    return work({ laid, lifted, solves, before: read(movement.pieces), after: read(lifted) });
   });
 
 describe("The way that keeps clear of a surface just outside a contact", (): void => {
+  test.each([false, true])("a base key inside the requested lift cannot cancel its height, lands=%s", (lands) => {
+    const clear = 0.1;
+    withTimed(stage({ clear, lands, way: 0.3, own: 0.01 }), (timed) => {
+      const movement = valueOf(layBase(timed));
+      const body = timed.staging.bodies.findIndex(({ id }) => id === "gantry");
+      const step = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));
+      const joined: IAutoMovieStagedCurve[] = [];
+      const corrections = valueOf(liftOverEdges({
+        ...timed, passes: {
+          ...timed.passes,
+          joinPoses: (props) => {
+            const answer = timed.passes.joinPoses(props);
+            for (const part of answer.value) {
+              const up = part.coordinates[1];
+              if (part.body === body && up) joined.push(up);
+            }
+            return answer;
+          },
+        },
+      }, movement, step));
+      const folded = valueOf(foldAll(timed.passes, movement.pieces, corrections, timed.staging.staging.tolerance));
+      const face = timed.staging.statements.find(({ statement }) => statement.type === "relation")!.frames[1]!;
+      const second = 2;
+      const actual = valueOf(frameMotion(timed, folded, [face], second, "left"))[0]!.at.position.y;
+      const compare = (curve: IAutoMovieStagedCurve) => ({
+        times: Array.from(curve.times), height: evaluateStagedCurve(curve, second)[0],
+      });
+      assert.ok(actual >= clear - TOLERANCE, JSON.stringify({
+        actual, joined: joined.map(compare),
+        corrections: corrections.flatMap((part) => part.body === body && part.coordinates[1] ? [compare(part.coordinates[1])] : []),
+      }));
+    });
+  });
+
   for (const [clear, way] of [[0.03, 0.6], [0.2, 1.5]] as const)
     test(`it is ${clear} m high from a quarter of the time after one contact to a quarter before the other`, (): void => {
       lift({ clear, way }, ({ laid, before, after }) => {
@@ -201,6 +181,53 @@ describe("The way that keeps clear of a surface just outside a contact", (): voi
     lift({ clear: 0.1, way: 0.2, own: 0.9 }, ({ laid }) => assert.deepEqual(laid, { success: true, value: [] }));
   });
 
+  for (const [scale, height] of [[1, 0.075], [2, 0.075], [1, 0.2], [2, 0.2]] as const)
+    test(`a descending approach clears ${height} m without a second speed peak at scale ${scale}`, (): void => {
+      const clear: number = height * scale;
+      const own: number = 0.35 * scale;
+      const approach = { way: 0.08 * scale, own, firstClear: 0, approachFrom: "half",
+        ...(height === 0.2 ? { most: own } : {}) };
+      lift({ ...approach, clear: 0.02 * scale }, ({ solves, laid }) => {
+        assert.equal(solves, 0);
+        assert.deepEqual(laid, { success: true, value: [] });
+      });
+      lift({ ...approach, clear }, ({ solves, laid, lifted, before, after }) => {
+        assert.ok(laid.success);
+        assert.equal(solves, 1);
+        for (const at of [2, 3]) {
+          near(after(at).at.position.y, before(at).at.position.y, 1e-6, "endpoint height");
+          near(after(at).velocity.linear.y, 0, 1e-6, "stationary end");
+        }
+        near(after(2.75).at.position.y, clear, TOLERANCE, "clearance a quarter before landing");
+        const peaks = (read: ILifted["after"]) => {
+          const result: number[] = [];
+          let previous: number = 0;
+          let rising: boolean = false;
+          for (let i: number = 0; i <= 400; ++i) {
+            const at: number = 2 + i / 400;
+            const frame: IMoving = read(at);
+            near(frame.at.position.z, before(at).at.position.z, 1e-6, "independent slide");
+            const { y } = frame.velocity.linear;
+            if (y > 0) {
+              const correction: IAutoMovieStagedCurve = laid.value[0]!.coordinates[1]!;
+              const sum: IAutoMovieStagedCurve = lifted.find(({ body }) => body === laid.value[0]!.body)!.coordinates[1]!;
+              assert.fail(`the slide reversed at ${at} s with ${y} m/s on the left and ${read(at, "right").velocity.linear.y} on the right, ` +
+                `base ${before(at).velocity.linear.y}, peaks at ${result.join(", ")} s, lift ${correction.coefficients.join(", ")}, ` +
+                `unfolded lift rate ${evaluateStagedCurve(correction, at, 1)[0]}, folded ${sum.times.join(", ")} at ${sum.coefficients.join(", ")}`);
+            }
+            assert.ok(y <= 0, `the slide reversed at ${at} s`);
+            if (rising && -y < previous) result.push(at - 1 / 400);
+            if (-y !== previous) rising = -y > previous;
+            previous = -y;
+          }
+          return result;
+        };
+        assert.equal(peaks(before).length, 1);
+        const final = peaks(after);
+        assert.equal(final.length, 1, `peaks at ${final.join(", ")} s`);
+      });
+    });
+
   test("what a range forbids is played as high as it goes, and the rest is told at both contacts", (): void => {
     lift({ clear: 0.3, way: 1, most: 0.1 }, ({ laid, after }) => {
       assert.ok(!laid.success);
@@ -217,5 +244,60 @@ describe("The way that keeps clear of a surface just outside a contact", (): voi
       assert.ok(after(2.75).at.position.y >= 0.1 - TOLERANCE, `lifted inside approach: ${after(2.75).at.position.y}`);
       near(after(3).at.position.y, before(3).at.position.y, 1e-6, "at landing");
     });
+  });
+
+  test("a direct branch lifts against a load carried by its sibling in either declaration order", (): void => {
+    const chain: IAutoMovieRig = createReachRig("fork", ["x", "x", "x", "x"], 1, 0);
+    const fork: IAutoMovieStagingBody = placeBody("fork", {
+      ...chain,
+      joints: chain.joints!.map((joint, index) => index < 2 ? joint : { ...joint, parent: "h0Link" }),
+    }, {}, true);
+    const load: IAutoMovieStagingBody = placeBody("load", createBlockRig({
+      id: "load", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 0.5, sites: [],
+    }));
+    const contact = (id: string, link: string, from: string, to: string): IAutoMovieStagingRelation => ({
+      type: "relation", id, meet: "frames", during: spanOf(atMoment(from), atMoment(to)),
+      a: onBody("load"),
+      b: { type: "offset", from: onBody("fork", link), by: { ...TRIAL_ORIGIN, position: { x: 0, y: 0, z: 1 } } },
+    });
+    for (const held of [true, false]) {
+      const carry: IAutoMovieStagingRelation = contact("carry", "h1Link", "begin", held ? "end" : "free");
+      const lift: IAutoMovieStagingRelation = { ...contact("lift", "h2Link", "meet", "end"), begin: { over: 0, clear: 0.05 } };
+      for (const bodies of [[fork, load], [load, fork]])
+        for (const contacts of [[carry, lift], [lift, carry]])
+          withTimed({
+            ...TRIAL_SETTING, id: "relay", end: atMoment("end"), bodies,
+            statements: [
+              momentAt("begin", 0), momentAt("free", 0.25), momentAt("meet", 1), momentAt("end", 2),
+              ...contacts,
+              goalOnValue({
+                id: "level", at: atMoment("begin", 0.5), body: "fork", of: "h0", axis: "turn", value: 0, spread: 0,
+              }),
+            ],
+          }, (timed: ITimed): void => {
+            const { staging } = timed;
+            const body: number = staging.bodies.findIndex(({ id }) => id === "fork");
+            const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));
+            const base = valueOf(layBase(timed));
+            const start: IMovement = { ...base, led: [], corrections: [], masses: [] };
+            const movement: IMovement = valueOf(firstWay(timed, start, step));
+            const index: number = staging.statements.findIndex(({ statement }) => statement.type === "relation" && statement.id === "lift");
+            const axesAt = (second: number): readonly string[] => {
+              const { moved } = openForLift(timed, movement.pieces, index, second);
+              const opened = moved.find((one) => one.body === body)!;
+              return Array.from(opened.coordinates, (axis) => staging.bodies[body]!.rig.coordinates[axis]!.of);
+            };
+            assert.deepEqual(axesAt(0.5), ["h0", "h2"], "the independent goal keeps the shared hinge open");
+            assert.deepEqual(axesAt(0.75), held ? ["h2"] : ["h0", "h2"]);
+            const corrections = valueOf(liftOverEdges(timed, held ? movement : base, step));
+            const played = valueOf(playMovement(timed, { ...movement, corrections }));
+            const gap = (second: number): number => {
+              const [a, b] = valueOf(frameMotion(timed, played.pieces, staging.statements[index]!.frames, second, "left"));
+              return relativeMotion(a!, b!).place.values[1]!;
+            };
+            near(gap(0.75), 0.05, TOLERANCE, "height above the load");
+            near(gap(1), 0, 1e-6, "return to contact");
+          });
+    }
   });
 });

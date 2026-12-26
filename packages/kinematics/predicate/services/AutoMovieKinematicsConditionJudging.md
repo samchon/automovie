@@ -22,7 +22,7 @@ Repair for the rate: derive the spacing from the curves and the declared toleran
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) is read by `seenSeconds` (packages/kinematics/src/internal/motion-measuring/seenSeconds.ts). Repair: derive keys and checks from the motion and its tolerance.
+`halveMeasure` checks departures from neighbouring chords against the requested resolution and preserves the sampled status. `sourceLoad` prepares the value once when `hasStandingLoads` establishes a single stationary phase. The public load condition tests in `AutoMovieKinematicsLoadReading.test.ts` count the same mass reads as a first-instant query and keep absent or incompatible relation references untested. Other measures and changing loads still need evidence that every observation beyond the motion-derived cuts is necessary.
 
 - satisfied: false
 

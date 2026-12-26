@@ -15,8 +15,8 @@ const SIDES = ["left", "right"] as const;
  * The kangaroo pocket, a patch that both hands enter from the sides. It crosses a
  * closed front. On a zipper it ends beside both facings, half on each side.
  */
-export function hoodiePocket(params: Hoodie.IParams): IGarmentPart {
-  const { pocket, placket } = params;
+export function hoodiePocket(params: Hoodie.IParams, pocket: Hoodie.IPocket): IGarmentPart {
+  const { placket } = params;
   const { seam, hem } = params.allowance;
   const { level } = pocket;
   const top: number = level + pocket.height;

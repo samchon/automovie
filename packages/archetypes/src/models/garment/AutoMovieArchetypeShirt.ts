@@ -9,6 +9,9 @@ import { BRIAN_BLOCK } from "../../internal/garment-shirt/BRIAN_BLOCK";
 import { JAEGER_POCKET } from "../../internal/garment-shirt/JAEGER_POCKET";
 import { SIMON_COLLAR } from "../../internal/garment-shirt/SIMON_COLLAR";
 import { declareShirt } from "../../internal/garment-shirt/declareShirt";
+import { shirtStyle } from "../../internal/garment-shirt/shirtStyle";
+import { upperBlock } from "../../internal/garment-shirt/upperBlock";
+import type { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
 
 /**
  * Shirt, closed T-shirt, or sleeveless vest drafted from measured body arcs and ease.
@@ -354,6 +357,35 @@ export namespace AutoMovieArchetypeShirt {
 
   /** Any shirt, closed T-shirt, or sleeveless vest. */
   export type IDraft = IParams | IClosed | ISleeveless;
+
+  /** How this upper cut joins the rest of a garment. */
+  export interface IBlockOptions {
+    /** Prefix local names when combining cuts that share names. */
+    readonly id?: string;
+    /**
+     * End the fronts at centre and replace the free hem and any hem band with
+     * four waist ports. Supply the hem and wear site on the lower part.
+     */
+    readonly attachedWaist?: boolean;
+  }
+
+  /**
+   * Expose the lower edge in chart order, one port per garment quarter.
+   *
+   * Join `waist.frontLeft` and its three peers when `attachedWaist` is true.
+   * Otherwise the ports measure the free hem, starting with `hem.frontLeft`.
+   * Set the assembly's density, fabric and spacing on the garment draft.
+   */
+  export function block(
+    params: IDraft,
+    options?: IBlockOptions,
+  ): AutoMovieArchetypeGarment.IBlock {
+    return upperBlock(
+      params,
+      (cut, attached) => declareShirt(undefined, cut, shirtStyle(cut, attached)),
+      options,
+    );
+  }
 
   /**
    * Declare a shirt, closed T-shirt, or sleeveless vest.

@@ -36,6 +36,29 @@ function maskOf(input: IAutoMovieRenderContent = subject()): IAutoMovieSemanticM
 }
 
 describe("AutoMovieFilmRenderSemanticMask", (): void => {
+  test("population slots and explicit drawables share one semantic identity space", (): void => {
+    const populations = [
+      { id: "α", count: 3, heroes: [{ slot: 1, actor: "a" }] },
+      { id: "β", count: 1, heroes: [] },
+    ] as unknown as readonly IAutoMovieCompiledPopulation[];
+    const drawable = (id: string) => ({ id, kind: "custom", label: null, owner: null, nodes: ["ink"] });
+    const valid = [drawable("population-slot:α#1"), drawable("other")];
+    const forward = maskOf({ ...subject(), populations, drawables: valid });
+    const reverse = maskOf({ ...subject(), populations: [...populations].reverse(), drawables: [...valid].reverse() });
+    assert.deepEqual(forward, reverse);
+    assert.equal(new Set(forward.entries.map(({ id }) => id)).size, forward.entries.length);
+    for (const id of ["population-slot:α#0", "population-slot:β#0"]) {
+      const result = AutoMovieFilmRenderSemanticMask.deriveAutoMovieSemanticMask({
+        ...subject(), populations, drawables: [...valid, drawable(id)],
+      });
+      assert.ok(!result.success, id);
+      assert.equal(result.value, null);
+      assert.deepEqual(result.errors.map((error) => [
+        error.kind, error.path, error.kind === "duplicate-identity" ? error.semanticId : null,
+      ]), [["duplicate-identity", "$input", id]]);
+    }
+  });
+
   /**
    * `deriveSemanticMask` gives every drawable of a render subject its own colour
    * under its own id, so a pixel can be read back as the thing it shows.

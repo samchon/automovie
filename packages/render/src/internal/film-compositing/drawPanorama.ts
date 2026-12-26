@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { createFullFrame } from "../raster-processing/createFullFrame";
 import type { IFullFrame } from "../raster-processing/IFullFrame";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
 import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
 import { createBeautyDisplayTarget } from "./createBeautyDisplayTarget";
@@ -52,6 +53,13 @@ export function drawPanorama(
       blending: THREE.NoBlending,
     }),
   );
+  const release: (() => void)[] = [
+    () => renderer.setRenderTarget(prior),
+    () => { renderer.autoClear = autoClear; },
+    () => target.dispose(),
+    () => full.quad.geometry.dispose(),
+    () => full.quad.material.dispose(),
+  ];
   try {
     for (const { camera: view, turn } of camera.views()) {
       renderer.autoClear = true;
@@ -62,13 +70,10 @@ export function drawPanorama(
       renderer.autoClear = false;
       renderer.render(full.frame, full.camera);
     }
-  } finally {
-    renderer.setRenderTarget(prior);
-    renderer.autoClear = autoClear;
-    target.dispose();
-    full.quad.geometry.dispose();
-    full.quad.material.dispose();
+  } catch (error) {
+    restoreRenderModeState(release, { error });
   }
+  restoreRenderModeState(release);
 }
 
 /** A target that takes a picture as the current one does. */

@@ -6,6 +6,8 @@ export interface IClearanceReadout {
   near: number;
   /** And at most this. Both points and the direction belong to it. */
   far: number;
+  /** Signed separation of the selected witnesses before rounding their world positions. */
+  distance: number;
   /** World unit direction from A to B. Moving B along it adds to the distance. */
   readonly normal: IAutoMovieVector3;
   readonly pointA: IAutoMovieVector3;

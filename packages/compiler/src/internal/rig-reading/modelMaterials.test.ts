@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import { modelSource } from "../test/modelSource";
 import { modelMaterials } from "./modelMaterials";
+import { modelRig } from "./modelRig";
 import { ownSurface } from "./ownSurface";
 
 const pair = (against: string, rest: number, kinetic: number = rest): IAutoMovieModelFriction =>
@@ -14,6 +15,21 @@ const ball = (id: string, material: string) => ({
 const links: readonly IAutoMovieRigLink[] = [{ id: "root", mass: null, solids: [ball("a", "felt"), ball("b", "slate"), ball("c", "tin")] }];
 
 describe("The materials of a model", (): void => {
+  test("keeps zero rolling resistance and reports a rejected coefficient once", (): void => {
+    const source = modelSource({
+      fixedParts: ["a"], solids: { a: [ball("a", "felt")] }, masses: { a: 1 },
+      outcome: { rolling: 0 },
+    });
+    const zero = modelRig(source);
+    assert.equal(zero.value.materials?.[0]?.rolling, 0);
+    const invalid = modelRig({ ...source, outcome: { rolling: -1 } });
+    assert.equal(invalid.success, false);
+    assert.deepEqual(invalid.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
+      ["range", ["outcome", "rolling"], -1],
+    ]);
+    assert.equal(invalid.value.materials?.[0]?.rolling, undefined);
+  });
+
   test("state each measured pair once and leave what nobody measured unknown", (): void => {
     const materials = modelMaterials({
       outcome: null,

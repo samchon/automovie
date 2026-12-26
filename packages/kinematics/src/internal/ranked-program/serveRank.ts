@@ -6,17 +6,21 @@ import { leastDistance } from "./leastDistance";
 /**
  * Serve the rows `start` to `end` as far as all rows before them allow.
  *
- * Afterwards the misses are those of least squares: the softness that made them
- * possible is taken out by moving the centre to the answer and asking again.
+ * Ordinary ranks refine away the numerical softness by recentering on their answer.
+ * A damped preference takes one Levenberg-Marquardt step about the stronger
+ * solution. The next rank inherits only the achieved rows, so it can still move
+ * in their null space.
  *
  * @returns Whether a miss was found to its last digit (`"exact"`), none needed
  * that (`"met"`), or the rounds were used up.
  * @reference [DAQP](https://github.com/darnstrom/daqp): proximal hierarchical rank solve.
+ * @reference [Sugihara](https://doi.org/10.7210/jrsj.29.269) squared residual damping with a positive bias.
  */
 export function serveRank(
   state: IRankedState,
   start: number,
   end: number,
+  damp: boolean = false,
 ): "exact" | "met" | "rounds" {
   const {
     rows,
@@ -35,16 +39,6 @@ export function serveRank(
     settled,
     misses,
   } = state;
-  for (let row: number = start; row < end; ++row) {
-    soft[row] = 1;
-    if (status[row] === 0 && most[row]! - least[row]! < RANKED_LIMITS.width) {
-      held[row] = 1;
-      side[row] = 1;
-      enterRow(state, row, 0);
-    }
-  }
-  if (leastDistance(state, end) !== "met") return "rounds";
-
   const move = (by: Float64Array, sign: number): void => {
     for (let row: number = 0; row < end; ++row) {
       if (status[row] === 2) continue;
@@ -68,10 +62,38 @@ export function serveRank(
     }
   };
   let centre: Float64Array | null = null;
+  let softness: number = RANKED_LIMITS.softness;
+  if (damp) {
+    centre = vector.slice();
+    move(centre, -1);
+    vector.fill(0, settled);
+    // Use the mean squared residual left in this component. The mean inverse
+    // cost cancels the common weight factor introduced by row normalization.
+    let error: number = 0;
+    for (let row: number = start; row < end; ++row) {
+      const miss: number = Math.max(0, least[row]!, -most[row]!);
+      error += miss * miss;
+    }
+    let inverse: number = 0;
+    for (const value of state.invSqrtWeights) inverse += value * value;
+    softness += (error / (end - start)) * (inverse / size);
+  }
+  for (let row: number = start; row < end; ++row) {
+    soft[row] = 1;
+    if (status[row] === 0 && most[row]! - least[row]! < RANKED_LIMITS.width) {
+      held[row] = 1;
+      side[row] = 1;
+      enterRow(state, row, 0, softness);
+    }
+  }
+  if (leastDistance(state, end, softness) !== "met") {
+    if (centre !== null) move(centre, 1);
+    return "rounds";
+  }
   let exact: boolean = false;
   for (
     let round: number = 0;
-    round < state.exactRounds && !exact;
+    !damp && round < state.exactRounds && !exact;
     ++round
   ) {
     const activeRows: readonly number[] = state.active;
@@ -108,11 +130,13 @@ export function serveRank(
       vector[column] = vector[column]! + centre[column]!;
   }
   const finalActive: readonly number[] = state.active;
-  const finalMults: readonly number[] = state.multipliers;
+  const finalMults: number[] = state.multipliers;
   for (let position: number = 0; position < finalActive.length; ++position) {
     const row: number = finalActive[position]!;
-    if (soft[row])
-      misses[row] = RANKED_LIMITS.softness * finalMults[position]!;
+    const load: number = softness * finalMults[position]!;
+    if (soft[row]) misses[row] = load;
+    // Pressure attribution reads multipliers in the ordinary rank's units.
+    if (damp) finalMults[position] = load / RANKED_LIMITS.softness;
   }
   return exact ? "exact" : "met";
 }

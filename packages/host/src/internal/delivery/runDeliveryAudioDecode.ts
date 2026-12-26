@@ -9,7 +9,6 @@ import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
 import type { IDeliveryAudioTrack } from "./IDeliveryAudioTrack";
 import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
 import { planDeliveryAudioDecode } from "./planDeliveryAudioDecode";
-import { readDeliveryAudioTrack } from "./readDeliveryAudioTrack";
 
 /**
  * Audits audio from the same encoded artifact as the video decode. Uses
@@ -20,7 +19,7 @@ import { readDeliveryAudioTrack } from "./readDeliveryAudioTrack";
  * @param binary The FFmpeg executable already resolved by the delivery host.
  * @param path The encoded artifact to decode without modification.
  * @param place The audio stream observed in the input listing: its index in the
- *   file and its place among the audio streams.
+ *   file, its place among the audio streams and its container evidence.
  * @param thresholds The audio silence threshold and minimum duration.
  * @param run The established FFmpeg process owner with separate output
  *   consumers.
@@ -31,15 +30,11 @@ import { readDeliveryAudioTrack } from "./readDeliveryAudioTrack";
 export async function runDeliveryAudioDecode(
   binary: string,
   path: string,
-  { streamIndex, order }: { streamIndex: number; order: number },
+  { streamIndex, order, track }: IAudioPlace,
   thresholds: IAutoMovieDeliveryContentAudit.IThresholdsSilence,
   run: typeof runFfmpeg,
   meter?: DeliveryLoudnessMeter,
 ): Promise<IAutoMovieDeliveryContentAudit.IStream> {
-  const track: IAutoMovieResult<IDeliveryAudioTrack, IAutoMovieDeliveryDecodeError, null> = await readDeliveryAudioTrack(
-    path,
-    streamIndex,
-  );
   if (!track.success || track.value === null)
     return {
       success: false,
@@ -66,4 +61,10 @@ export async function runDeliveryAudioDecode(
         ...(language === undefined ? {} : { language }),
       }
     : stream;
+}
+
+interface IAudioPlace {
+  streamIndex: number;
+  order: number;
+  track: IAutoMovieResult<IDeliveryAudioTrack, IAutoMovieDeliveryDecodeError, null>;
 }

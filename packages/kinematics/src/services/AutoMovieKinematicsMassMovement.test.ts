@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedMass,
   IAutoMovieStagedCurve,
@@ -225,6 +226,20 @@ describe("Movement of a common mass", (): void => {
     near(read(masses, 2.4)[1], 1.17, 1e-6, "height");
   });
 
+  test("a release without a destination does not aim back at a height when the staging ends", (): void => {
+    const off: number = 0.6;
+    for (const horizon of [1.4, 2.1]) {
+      const { masses } = alone({
+        bodies: Int32Array.of(0), wishes: [], start: rest(0, 1), end: null,
+        phases: [phase(0, 0, off, 72, [region(0, 0, 0.12)]), phase(1, off, horizon, 72, [])],
+      });
+      const flight = masses[1]!;
+      near(evaluateStagedCurve(flight.centre, off, 1)[1], 0, 1e-9, "release speed");
+      for (const elapsed of [0.1, 0.2])
+        near(read(masses, off + elapsed)[1], 1 - (FALL * elapsed * elapsed) / 2, 1e-9, "unforced descent");
+    }
+  });
+
   test("a leap leaves the ground with the speed that brings it to its landing", (): void => {
     const [off, on] = [0.8, 0.8 + 2 * Math.sqrt(0.6 / FALL)];
     const { masses } = alone({
@@ -403,6 +418,41 @@ describe("Movement of a common mass", (): void => {
         const second: number = after.interval.start;
         for (const [order, more] of [[0, centre[name]], [1, velocity[name]]] as const)
           near(before.mass * evaluateStagedCurve(before.centre, second, order)[axis]! + mass * more, after.mass * evaluateStagedCurve(after.centre, second, order)[axis]!, 1e-8, name);
+      }
+    }
+  });
+
+  test("a short turn of the parts keeps the mass continuous at both knots", (): void => {
+    for (const end of [0.5 + 5e-10, 0.500001, 0.501]) for (const mass of [2, 70]) {
+      const duration: number = end - 0.5;
+      for (const direction of [-1, 0, 1]) {
+        // The derivative of angular momentum is -p u (1-u) about Z for u in [0, 1].
+        const p: number = (direction * mass * FALL) / 10;
+        const coefficients: Float64Array = new Float64Array(36);
+        coefficients[22] = -p / (2 * duration);
+        coefficients[23] = p / (3 * duration * duration);
+        coefficients[32] = (-p * duration) / 6;
+        const inner: IAutoMovieStagedCurve = { kind: "place", width: 3, times: Float64Array.of(0, 0.5, end, 1), coefficients };
+        const { masses } = alone({
+          bodies: Int32Array.of(0), wishes: [], start: rest(0, 1), end: rest(0, 1),
+          phases: [{ ...phase(0, 0, 1, mass, [region(0, 0, 0.3)]), inner }],
+        });
+        assert.equal(masses.length, 1);
+        const { phase: id, centre, interval } = masses[0]!;
+        assert.equal(id, 0);
+        assert.deepEqual(interval, { start: 0, end: 1 });
+        for (const second of [0.5, end]) {
+          assert.ok(centre.times.includes(second));
+          const [left, right, before, after] = Array.from({ length: 4 }, () => new Float64Array(3));
+          AutoMovieGeometryCubicPieceOperations.readStagedCurve(centre, second, "left", left!, before!);
+          AutoMovieGeometryCubicPieceOperations.readStagedCurve(centre, second, "right", right!, after!);
+          for (let i = 0; i < 3; ++i) {
+            near(left![i], right![i]!, 1e-12, "place at a load knot");
+            near(before![i], after![i]!, 1e-12, "rate at a load knot");
+          }
+          if (direction === 0) assert.equal(right![0], 0);
+          else assert.ok(direction * right![0]! > 0);
+        }
       }
     }
   });

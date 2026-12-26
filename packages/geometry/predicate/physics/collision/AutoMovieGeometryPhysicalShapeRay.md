@@ -2,21 +2,21 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-`read` (src/physics/collision/AutoMovieGeometryPhysicalShapeRay.ts:100) declares a signature only. Its name and parameters carry no action, body, body part or kind of object, and it has no constant or branch.
+The [surface reader](../../../src/internal/physical-shape/ray/preparePhysicalShapeSurface.ts) uses the caller's point and direction and each declared solid's dimensions and pose. The id labels the answer. Declaration order breaks a tie.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven at the declaration. `read` (src/physics/collision/AutoMovieGeometryPhysicalShapeRay.ts:100) is a type member that computes nothing; its implementers hold the method, constants and no-value results, and none is cited here. Repair: cite the implementers' statements, or take type declarations out of the claim.
+The [line intervals](../../../src/internal/physical-shape/ray/preparePhysicalShapeSpan.ts) use [Cyrus and Beck clipping](https://www.sciencedirect.com/science/article/pii/0097849378900213) for plane sets and the [sphere quadratic](https://pbr-book.org/4ed/Shapes/Spheres) for balls and capsule ends. A capsule also includes its cylindrical side. For an inward unit direction the entry parameter is in metres. Negating it gives the outer distance along the opposite ray. The reader takes the largest nonnegative distance in one pass. No interval means a miss, and a positive entry lies wholly behind the requested ray. Both leave the result undefined if no other solid answers.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven at the declaration. `read` (src/physics/collision/AutoMovieGeometryPhysicalShapeRay.ts:100) is a type member that computes nothing; its implementers hold the method, constants and no-value results, and none is cited here. No test is attributed to the signature. Repair: cite the implementers' tests, or take type declarations out of the claim.
+The [public surface tests](../../../src/physics/collision/AutoMovieGeometryPhysicalShapeRay.test.ts) check both directions on all axes of a ball, box and capsule at sizes 1e−200, 0.5 and 1e200 m. Duplicate shapes retain the first id. A ray starting past the extent and pointing away misses. Adding a unit sphere 2⁶⁰ m off the ray in either order preserves the near sphere's point, distance and outward normal.
 
-- satisfied: false
+- satisfied: true
 
 # src/physics/collision/AutoMovieGeometryPhysicalShapeRay.ts#AutoMovieGeometryPhysicalShapeRay.cast
 
@@ -48,13 +48,15 @@ The call closure (`prepare`, `preparePhysicalShapeCast`, `preparePhysicalShapeSp
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`prepare`, `preparePhysicalShapeCast`, `preparePhysicalShapeSpan`, `preparePhysicalShapeFrame`, `readRaySpan`, `spanSphere`, `spanCapsule`, `spanCylinder`, `spanPlanes`, `readPhysicalShapeHull`) was read in full. Method: exact analytic line-solid entry/exit intervals in shape-local coordinates (quadratic roots for spheres/capsules/cylinders, half-space slab clipping for boxes and Quickhull convex hulls) with overflow-safe frame composition (`1e140` / quaternion normalization bounds). Returns `undefined` on miss; no tolerance or iteration limit is used.
+The [bounded ray](../../../src/internal/physical-shape/ray/readRaySpan.ts) clips the local line intervals described above to the caller's reach in metres. It returns zero distance at an interior start and undefined for a miss. [Sphere intersection](../../../src/internal/physical-shape/ray/spanSphere.ts) measures the half chord from the perpendicular projection. Outside radii 2⁻⁵¹¹ to 2⁵¹¹ m, shifting the exponent by 600 puts even the smallest and largest finite radii in a range whose squares lie between 2⁻¹⁰²² and 2¹⁰²². A perpendicular square greater than twice the radius square has a gap greater than one third of their sum. Otherwise their sum fits.
+
+The filter multiplies the sum of the two squares by 4ε, where ε is the binary64 spacing at one. The four operations on the longest path are a square, two additions and the final subtraction. This filter selects extra arithmetic, with no added distance allowance. Following the [adaptive predicate principle](https://www.cs.cmu.edu/~quake/robust.html), the close case compares the squared length of the cross product of offset and direction against radius squared times direction length squared on an [integer grid](../../../src/internal/binary64/finiteBinary64Grid.ts). A larger cross product means a miss. Equality gives a tangent. Dividing a positive difference by the second quantity gives the squared half chord as a fraction of radius squared.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Verified through the public namespace in src/physics/collision/AutoMovieGeometryPhysicalShapeRay.test.ts across sphere, box, capsule and hull colliders under rotated/translated poses at scales `1e-2..100`, checking entry hits, inside starts (`distance = 0`), reach misses and side misses (`undefined`).
+The [public ray tests](../../../src/physics/collision/AutoMovieGeometryPhysicalShapeRay.test.ts) cover sphere, box, capsule and hull poses at scales 1e−2 to 100, including inside starts, short reach and misses to the side. At the tangent height, moving the line transversely by either sign of the radius divided by 2³⁰ must miss. The zero offset must still touch. A line slightly inside the tangent must enter before the midpoint.
 
 - satisfied: true
 
@@ -68,13 +70,13 @@ The call closure (`prepareCylinder`, `prepareCylinderCast`, `spanCylinder`, `spa
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`prepareCylinder`, `prepareCylinderCast`, `spanCylinder`, `spanSphere`, `readRaySpan`, `normalize`, `distance`, `addScaled`, `subtract`) was read in full. Method: exact intersection of an axial slab `[-halfLength, +halfLength]` with an infinite cylinder solved via 2D disk quadratic (`spanSphere` in the plane orthogonal to `axis`). Returns `undefined` on miss; no tolerance or iteration limit is used.
+The [cylinder interval](../../../src/internal/physical-shape/ray/spanCylinder.ts) intersects the slab between the end planes with a [quadratic disk interval](../../../src/internal/physical-shape/ray/spanSphere.ts) perpendicular to the axis. Each lateral direction component is divided by the lateral length, even for a subnormal length. A parallel line has constant radial distance. Missing either interval or finding them disjoint returns undefined.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Verified through the public namespace in src/physics/collision/AutoMovieGeometryPhysicalShapeRay.test.ts across vertical and oblique cylinders checking barrel hits, flat-cap hits, outward normals and misses (`undefined`).
+The [public cylinder cases](../../../src/physics/collision/AutoMovieGeometryPhysicalShapeRay.test.ts) check vertical and oblique axes, barrel and flat-cap hits and outward normals. The same 3–4–5 chord, tangent and miss hold for balls and cylinders at four scales. A nearly axial ray from twice the radius misses the cap for either sign of the smallest binary64 lateral component. The same directions from above the centre hit.
 
 - satisfied: true
 
@@ -82,13 +84,13 @@ Verified through the public namespace in src/physics/collision/AutoMovieGeometry
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The call closure (`prepareSurface`, `preparePhysicalShapeSurface`, `enclosesVolume`, `preparePhysicalShapeBounds`, `preparePhysicalShapeCast`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareSurface` (src/physics/collision/AutoMovieGeometryPhysicalShapeRay.ts:127) is decided solely by the body's shape list and query ray.
+The [surface preparation](../../../src/internal/physical-shape/ray/preparePhysicalShapeSurface.ts) binds a line reader to each declared solid's frame. Only its dimensions and face data decide [whether it encloses volume](../../../src/internal/physical-shape/ray/enclosesVolume.ts).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`prepareSurface`, `preparePhysicalShapeSurface`, `enclosesVolume`, `preparePhysicalShapeBounds`, `preparePhysicalShapeCast`) was read in full. Method: outer-surface inward ray cast from the bounding sphere corner of all volume-enclosing shapes (`enclosesVolume` + `preparePhysicalShapeBounds` + exact `preparePhysicalShapeCast`), recording non-volume shapes in `without`, accepting empty shape lists (`read` returns `undefined`), and throwing `RangeError` when all provided shapes lack volume.
+Preparation binds the local clipping planes or quadratic parameters used by `ISurface.read` above. The inverse rotation transforms the line into each shape's frame. The forward rotation returns its entry normal to the body frame. A shape without volume contributes its id and reason to `without`. An empty input has no hit. An entirely rejected nonempty list raises `RangeError` with the reasons.
 
 - satisfied: true
 

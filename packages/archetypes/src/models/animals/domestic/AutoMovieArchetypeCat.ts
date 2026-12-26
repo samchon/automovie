@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import { CAT_COLORS } from "../../../internal/quadruped-anatomy/CAT_COLORS";
 import { createCatArchetype } from "../../../internal/quadruped-anatomy/createCatArchetype";
@@ -33,7 +34,7 @@ export namespace AutoMovieArchetypeCat {
   export const COLORS: Readonly<Record<Colored, string>> = CAT_COLORS;
 
   /** Optional independently authored instance data. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
     /** Model id used by ordinary staging and motion APIs. */
     id?: string;

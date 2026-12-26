@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieRigMaterial, IAutoMovieRigSolid, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -60,6 +61,42 @@ describe("Touches that change one side alone, and touches of single solids", ():
       near(end[1].places[0], 0.4 + 2 * RADIUS + 0.6 * second, 2e-3, "place of the second ball");
       assert.deepEqual(events.map(({ kind, statement }) => [kind, statement]), [["impact", 3]]);
     });
+
+  test("a translated resting body stays at its exact place up to a one-sided impact", (): void => {
+    const observed = [];
+    for (const [axis, origin, sign, reverse] of [[0, 0, 1, false], [2, 0.8024038765061041, 1, true], [1, -0.81, -1, false]] as const) {
+      const vector = (n: number): number[] => [0, 1, 2].map((k) => k === axis ? n : 0);
+      const other = [{ body: 0, link: null, loose: null }];
+      const rest = [{ body: 1, link: null, loose: null }];
+      const contact: IContact = {
+        statement: 7, a: reverse ? rest : other, b: reverse ? other : rest, during: always, moves: reverse ? "a" : "b",
+        response: { type: "meets", restitution: 1 }, resists: null, breaks: null,
+      };
+      const { pieces, events, end } = simulate({
+        bodies: [free(0, 1), free(1, 5)], contacts: [contact],
+        start: [at(0, vector(origin - sign * (0.4 + 2 * RADIUS)), vector(sign)), at(1, vector(origin), vector(0))],
+      });
+      assert.deepEqual(events.map(({ kind, statement }) => [kind, statement]), [["impact", 7]]);
+      const { second } = events[0];
+      near(second, 0.4, 0.001, "impact second");
+      const { place } = pieces[1];
+      assert.ok(place);
+      function sample(curve: IAutoMovieStagedCurve, time: number, side: "left" | "right") {
+        const values = new Float64Array(3), rates = new Float64Array(3);
+        Cubic.readStagedCurve(curve, time, side, values, rates);
+        return { value: values[axis], rate: rates[axis] };
+      }
+      const right = sample(place, second, "right");
+      const left = sample(place, second, "left");
+      const halfway = sample(place, second / 2, "right");
+      near(right.rate, 2 * sign, 0.001, "outgoing speed");
+      near(end[1].speeds[axis], 2 * sign, 0.001, "final speed");
+      observed.push({ axis, origin, left, halfway, right: right.value });
+    }
+    assert.deepEqual(observed, observed.map(({ axis, origin }) => ({
+      axis, origin, left: { value: origin, rate: 0 }, halfway: { value: origin, rate: 0 }, right: origin,
+    })));
+  });
 
   test("a led side that does not answer receives no load", (): void => {
     function curve(kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve {

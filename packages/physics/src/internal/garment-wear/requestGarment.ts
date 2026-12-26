@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import type { ILooseCase } from "../loose-simulation/ILooseCase";
 import { meshSweepCost } from "../loose-simulation/meshSweepCost";
 import type { IGarmentLevel } from "./IGarmentLevel";
 import { readGarmentNear } from "./readGarmentNear";
@@ -21,18 +22,18 @@ import { readGarmentNear } from "./readGarmentNear";
  * @param thickness Metres of the cloth.
  * @param solids What it lies on, raised by `raiseObstacles`.
  * @param levels Points that stay at a height of the wearer's frame, whichever way the weight acts.
- * @param stitches Pairs of points that are drawn together.
+ * @param stitches Pairs drawn together until their cloth surfaces meet.
  * @param seconds How long it moves at most, the time included in which its holds shut.
  */
 export function requestGarment(
   sheet: IAutoMovieRigLooseSheet,
   thickness: number,
-  solids: readonly IAutoMovieRigSolidMesh[],
+  solids: readonly (IAutoMovieRigSolidMesh & { readonly minimumRadius?: number })[],
   levels: readonly IGarmentLevel[],
   stitches: readonly (readonly [number, number])[],
   gravity: IAutoMovieVector3,
   seconds?: number,
-): AutoMoviePhysicsLooseSimulation.IProps {
+): ILooseCase["props"] {
   /** What rests on something keeps so much more, since it is known to within so much. */
   const near: number = readGarmentNear(thickness);
   const cloth: IAutoMovieRigLooseSheet = {
@@ -42,6 +43,11 @@ export function requestGarment(
       panels: sheet.panels.map((panel) => ({ ...panel, thickness: (panel.thickness ?? sheet.thickness) + near })),
     }),
   };
+  let wallRadii: ILooseCase["props"]["wallRadii"];
+  if (solids.some((solid) => solid.minimumRadius !== undefined)) {
+    const minimum = Float64Array.from(solids, (solid) => solid.minimumRadius ?? 0);
+    wallRadii = { minimum, maximum: minimum.reduce((x, y) => Math.max(x, y), 0) };
+  }
   const always = { start: SECONDS.start, end: Infinity };
   const part: AutoMoviePhysicsLooseSimulation.IPart = { body: CLOTH, link: null, loose: 0 };
   function pointOf(point: number): AutoMoviePhysicsLooseSimulation.IEnd {
@@ -64,7 +70,7 @@ export function requestGarment(
   // comeToRest takes whole 60 Hz frames, then runLoose plays one more.
   const steps: number = (Math.ceil((seconds ?? 0.5) / SECONDS.end) + 1) * (960 * SECONDS.end);
   const holdPasses: number =
-    stitches.length > 0 || levels.length > 0
+    stitches.length > 0 || levels.length > 0 || sheet.ties?.length
       ? 7 * meshSweepCost(corners, 0, points, 0)
       : 0;
   const perStep: number =
@@ -90,6 +96,10 @@ export function requestGarment(
     contacts: [{ body: WORLD, link: null, loose: null }, part].map((other, index) => ({
       statement: stitches.length + levels.length + index, a: [part], b: [other], during: always, response: slides, resists: null, breaks: null,
     })),
+    ...(stitches.length && {
+      contactHolds: { contact: stitches.length + levels.length + 1, statements: new Set(stitches.keys()) },
+    }),
+    ...(wallRadii && { wallRadii }),
     changes: [],
     laws: [],
     gravity,

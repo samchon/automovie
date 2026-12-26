@@ -8,15 +8,15 @@ The call closure (`at`, `outsideParameter`, `AutoMovieGeometryConstructionRelati
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`at`, `outsideParameter`, `AutoMovieGeometryConstructionRelativeTolerance`, `asinBinary64`) was read in full. Method: maps station to identity (`undefined`), signed square-root distance (`root`), or `2 * asin(sqrt(a/span))` (`angle`) with dimensionless endpoint tolerance `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` of extent/span; throws `outsideParameter` for stations beyond the tolerance or non-finite/`NaN`.
+With no map, [`at`](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/surface/AutoMovieGeometryViewParameter.ts#L25-L37) returns the station unchanged, including NaN. A root or angle map throws on a nonfinite station. A root allows an excess of 0.005 times the larger absolute pole or station coordinate. An angle allows the same fraction of its span. A station outside the domain by at most that allowance in millimetres reads as the endpoint. A larger excess throws. A root takes the signed square root of the distance. An angle uses the nearer endpoint and twice the arcsine of the square root of the fractional distance, measured from zero or π.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewParameter.test.ts across scales `0.1`, `1`, `10` plus out-of-domain and `NaN` station throws.
+The [mapping case](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#L8-L40) checks identity at 7 and round trips at three scales. The [two throws](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#L78-L79) use only the angle map. Check identity and both root directions at NaN and the two sides of each finite endpoint allowance.
 
-- satisfied: true
+- satisfied: false
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.contains
 
@@ -28,15 +28,15 @@ The call closure (`contains`, `AutoMovieGeometryConstructionRelativeTolerance`) 
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`contains`, `AutoMovieGeometryConstructionRelativeTolerance`) was read in full. Method: checks whether `station` lies inside the parameter's domain within the dimensionless relative tolerance `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` of the parameter's own extent or span, matching `at`. No iteration limit.
+The [domain test](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/surface/AutoMovieGeometryViewParameter.ts#L39-L49) returns true for identity. For a root, an infinite station makes the relative allowance infinite. Either infinity can then satisfy the signed gap comparison, while `at` throws. Reconcile the domain check with the mapped read at these limits.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewParameter.test.ts across scales `0.1`, `1`, `10` for identity, root, angle and out-of-domain stations.
+The [public domain checks](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#L10-L35) cover identity at −100, interior bottom-root and angle stations and a station below the angle interval. Compare `contains` with `at` at both root orientations, including infinite stations and the endpoint allowance.
 
-- satisfied: true
+- satisfied: false
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.inverseJet
 
@@ -48,15 +48,15 @@ The call closure (`inverseJet`, `inverseJet`) was read in full. Its names, const
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`inverseJet`, `inverseJet`) was read in full. Method: closed-form derivatives of the square-root and angle inverse maps including finite pole limits; returns `null` outside their domain or for non-finite/`NaN` stations. Holds no constant beyond 0 to 3 and no tolerance or iteration limit.
+The [inverse derivatives](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/surface/AutoMovieGeometryViewParameter.ts#L82-L91) of identity are always `[1, 0]`, even at NaN. A root or angle returns `null` for a nonfinite station or a negative endpoint distance because there is no real inverse derivative there. Differentiating the signed square gives twice the square root of the pole distance and a second derivative of 2 or −2. For an angle, the first derivative is the product of the two square roots and the second is half the upper distance minus half the lower distance.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewParameter.test.ts across scales `0.1`, `1`, `10`, pole limit, out-of-domain `null`, and `NaN` station `null`.
+The [inverse case](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#L15-L57) checks identity at 7, reciprocal first derivatives at three scales and the bottom-root pole limit. Only [the angle case](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#L80-L81) checks `null` at NaN and −5. Check the distinct identity and root results, the top pole and both angle endpoints.
 
-- satisfied: true
+- satisfied: false
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.jet
 
@@ -68,35 +68,35 @@ The call closure (`jet`, `parameterJetTerms`, `powBinary64`) was read in full. I
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`jet`, `parameterJetTerms`) was read in full. Method: closed-form first and second station derivatives `[dx/ds, d2x/ds2]` (`(a*b)^(3/2)` denominator via `powBinary64(x, 1.5)` and factor `4` for angle), returning `null` at singular endpoints or outside the domain.
+The [forward derivative](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/surface/AutoMovieGeometryViewParameter.ts#L71-L80) returns `null` at an exact pole or angle endpoint, where the first derivative is singular. The second derivative divides by four times the pole distance raised to 3/2 for a root and twice the product of endpoint distances raised to 3/2 for an angle. Outside the domain a negative radicand can yield NaN in the returned pair. Establish the domain required before division and verify the unavailable result there.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewParameter.test.ts across scales `0.1`, `1`, `10` plus singular-endpoint `null`.
+The [public jet checks](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#L46-L54) compare first derivatives to inverse derivatives at interior stations. [Only the lower angle endpoint](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#L82) checks a singular result. Check both derivatives independently, including both root orientations, the upper endpoint and stations outside the domain.
 
-- satisfied: true
+- satisfied: false
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.jetRepresentable
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The call closure (`jetRepresentable`, `parameterJetTerms`, `dividesBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
+The selected coordinate map and station determine the derivative terms. Only those terms and the binary64 range enter the quotient comparisons.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`jetRepresentable`, `parameterJetTerms`, `dividesBinary64`) was read in full. Method: verifies before forming quotients that `1 / terms[0]` and `terms[1] / terms[2]` stay within binary64 `Number.MAX_VALUE`. No iteration limit.
+The [quotient check](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/surface/AutoMovieGeometryViewParameter.ts#L51-L61) returns true at an exact singular endpoint because there are no quotients to form. Elsewhere it compares denominators to numerator magnitudes divided by the largest finite binary64 number. Those thresholds can round down. Establish whether equality certifies a finite quotient before relying on it.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewParameter.test.ts across scales `0.1`, `1`, `10` for interior and singular endpoints.
+The [representability checks](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/surface/AutoMovieGeometryViewParameter.test.ts#L42-L44) cover interior stations and a bottom-root distance of `Number.MIN_VALUE`. This positive distance differs from the pole. Compare the check and the resulting jet at exact endpoints and on both sides of the overflow threshold.
 
-- satisfied: true
+- satisfied: false
 
 # src/geometry/surface/AutoMovieGeometryViewParameter.ts#AutoMovieGeometryViewParameter.prepare
 

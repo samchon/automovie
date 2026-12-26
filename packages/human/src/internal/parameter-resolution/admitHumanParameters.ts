@@ -5,10 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
-import { HUMAN_PARAMETER_FIELDS } from "./HUMAN_PARAMETER_FIELDS";
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { averageHumanOf } from "./averageHumanOf";
 import { describeHumanAuthor } from "./describeHumanAuthor";
 import { humanParameterExtraFields } from "./humanParameterExtraFields";
+import { humanParameterFieldsFor } from "./humanParameterFieldsFor";
 import { readHumanParameterGroup } from "./readHumanParameterGroup";
 
 /**
@@ -20,12 +21,13 @@ export function admitHumanParameters(
   input: unknown,
   external: boolean = false,
   envelope?: Readonly<Record<string, unknown>>,
+  factories?: IAutoMovieHumanPartFactories,
 ): IAutoMovieResult<AutoMovieHumanParameters.IAdmission, IAutoMovieHumanError, AutoMovieHumanParameters.IAdmission | null> {
   const errors: IAutoMovieHumanError[] = [];
   const path: string = envelope === undefined ? "$" : "$.parameters";
   const record: unknown = readHumanParameterGroup(
     input,
-    HUMAN_PARAMETER_FIELDS,
+    humanParameterFieldsFor(factories),
     path,
     external,
     errors,

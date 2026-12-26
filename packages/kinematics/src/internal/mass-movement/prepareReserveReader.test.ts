@@ -1,5 +1,8 @@
 import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
+  IAutoMovieResolvedBody,
+  IAutoMovieResolvedLink,
+  IAutoMovieRigChannel,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
@@ -17,10 +20,12 @@ import { describe, test } from "vitest";
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { seenSeconds } from "../motion-measuring/seenSeconds";
 import { EXCAVATOR_DIGS_STAGING } from "../test/EXCAVATOR_DIGS_STAGING";
 import { acceptStaged } from "../test/acceptStaged";
 import { cutStaged } from "../test/cutStaged";
+import { partedLoad } from "../test/partedLoad";
 import { readStaged } from "../test/readStaged";
 import { refuseStaged } from "../test/refuseStaged";
 import { relateBodies } from "../test/relateBodies";
@@ -218,6 +223,45 @@ function draw(seed: number, size: number): IAsked {
 }
 
 describe("The support of a movement at single seconds", (): void => {
+  test("a detached subtree does not prevent reuse within one side of a cut", (): void => {
+    const context: IMeasureContext = partedLoad();
+    const { staging }: IMeasureContext = context;
+    let visits: number = 0;
+    const watched: readonly IAutoMovieResolvedBody[] = staging.bodies.map((body: IAutoMovieResolvedBody): IAutoMovieResolvedBody => ({
+      ...body,
+      rig: {
+        ...body.rig,
+        links: body.rig.links.map((link: IAutoMovieResolvedLink): IAutoMovieResolvedLink => ({
+          ...link,
+          get joint(): number {
+            ++visits;
+            return link.joint;
+          },
+        })),
+      },
+    }));
+    const { read }: IReserveReader = prepare({
+      ...context, staging: { ...staging, bodies: watched },
+      bodies: Int32Array.of(1), phase: 0, applied: [], tolerance: 1e-4,
+    });
+    for (const [second, side] of [[0.5, "left"], [0.5, "right"], [1, "left"]] as const) {
+      const first: number = acceptStaged(read(second, side));
+      const before: number = visits;
+      assert.equal(acceptStaged(read(second, side)), first);
+      assert.equal(visits, before);
+    }
+  });
+
+  test("a detached subtree leaves the reserve on the right side of the split", (): void => {
+    const { read }: IReserveReader = prepare({
+      ...partedLoad(), bodies: Int32Array.of(1), phase: 0, applied: [], tolerance: 1e-4,
+    });
+    for (const [second, side, expected] of [
+      [1, "left", 0.5], [0.5, "left", 0.3], [0.5, "right", 0.5], [0, "right", 0.3],
+    ] as const)
+      assert.ok(Math.abs(acceptStaged(read(second, side)) - expected) <= 1e-10);
+  });
+
   const rest = (keep: boolean): IAsked => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
       ...EXCAVATOR_DIGS_STAGING,
@@ -285,6 +329,61 @@ describe("The support of a movement at single seconds", (): void => {
       const found: number = acceptStaged(read(share, "right"));
       assert.ok(Math.abs(found - wanted) < 1e-6, `${share}: ${found} instead of ${wanted}`);
     }
+  });
+
+  test.each([32, 64])("a filling vessel beside %i dry links reads only its own coordinates for mass", (size: number): void => {
+    const empty: IAutoMovieRigMass = point(1, ORIGIN.position);
+    const dry: IAutoMovieRig = chain(Array.from({ length: size }, (_: unknown, index: number): Parameters<typeof chain>[0][number] => ({
+      mass: empty,
+      joint: index === 0 ? undefined : {
+        motion: "turn" as const, direction: { x: 0, y: 1, z: 0 }, at: ORIGIN.position,
+      },
+    })), 1, 0.8);
+    const base: IAsked = stand(dry, Array.from({ length: size - 1 }, (): number[] => [0, 1]), 1);
+    const jar: IAutoMovieRig = chain([{ mass: empty }], 1, 0.8);
+    const liquid: IAutoMovieRigMass = point(1, { x: 0.5, y: 0, z: 0 });
+    const vessel: IAsked = stand({
+      ...jar, id: "vessel",
+      links: jar.links.map((link: IAutoMovieRigLink): IAutoMovieRigLink => ({ ...link, contents: [{
+        share: 0, channels: [{ id: "a", factor: 0.5 }, { id: "b", factor: 0.5 }],
+        rows: [{ share: 0, mass: point(0, ORIGIN.position) }, { share: 1, mass: liquid }],
+      }] })),
+      channels: ["a", "b"].map((id: string): IAutoMovieRigChannel => ({ id, unit: "share", range: { least: 0, most: 1 }, rest: 0 })),
+    }, [[0, 1], [0, 0.5]], 1);
+    const body: IAutoMovieResolvedBody = base.staging.bodies[1]!;
+    const dryPieces: IAutoMovieResolvedPieces = base.pieces[1]!;
+    const wetPieces: IAutoMovieResolvedPieces = vessel.pieces[1]!;
+    let names: number = 0;
+    let dryReads: number = 0;
+    let wetReads: number = 0;
+    const watched: IAutoMovieResolvedBody = {
+      ...body, rig: { ...body.rig, rig: {
+        ...body.rig.rig,
+        links: body.rig.rig.links.slice().reverse().map((link: IAutoMovieRigLink): IAutoMovieRigLink => ({
+          ...link, get id(): string { ++names; return link.id; },
+        })),
+      } },
+    };
+    const props: IAsked = {
+      ...base, bodies: Int32Array.of(1, 2),
+      staging: { ...base.staging, bodies: [base.staging.bodies[0]!, watched, vessel.staging.bodies[1]!] },
+      pieces: [
+        base.pieces[0]!,
+        { ...dryPieces, get still(): Float64Array { ++dryReads; return dryPieces.still; } },
+        { ...wetPieces, body: 2, get still(): Float64Array { ++wetReads; return wetPieces.still; } },
+      ],
+    };
+    const contacts: Parameters<typeof prepareReserveReader>[0]["contacts"] = acceptStaged(AutoMovieKinematicsContactReading.read(props));
+    names = dryReads = wetReads = 0;
+    const { read }: IReserveReader = acceptStaged(prepareReserveReader({ ...props, contacts }));
+    const initial: Record<"names" | "dryReads" | "wetReads", number> = { names, dryReads, wetReads };
+    for (const second of [1, 0.25, 0, 0.75, 0.25]) {
+      const share: number = 0.75 * second;
+      const reserve: number = acceptStaged(read(second, second === 1 ? "left" : "right"));
+      assert.ok(Math.abs(reserve - (1 - 0.5 * share / (size + 1 + share))) < 1e-12);
+    }
+    assert.deepEqual(initial, { names: size, dryReads: 0, wetReads: 1 });
+    assert.equal(names, size);
   });
 
   test("a drawn chain has no more reserve than by second differences of its places", (): void => {
@@ -396,6 +495,77 @@ describe("The support of a movement at single seconds", (): void => {
     const expected: number = 0.3 - Math.abs(0.05 - (0.5 * 0.6) / 9.81);
     for (const { reserve } of readAll({ ...steady, pieces: steady.pieces.map((one) => ({ ...one, place })) }))
       assert.ok(Math.abs(reserve - expected) < 1e-3);
+  });
+
+  test("a short interval in an independent load leaves steady support unchanged", (): void => {
+    const rig: IAutoMovieRig = chain([{ mass: point(20, { x: 0.05, y: 0.5, z: 0 }) }], 0.3, 0.8);
+    const steady = stand(rig, [], 1, plate(100, 0.8), 0.4);
+    const first = 0.75;
+    const last = first + 1e-9;
+    const force: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, first, last, 1),
+      coefficients: new Float64Array(36),
+    };
+    let reads = 0;
+    const watched = {
+      ...steady,
+      pieces: steady.pieces.map((one) => {
+        const place = one.place;
+        if (one.body !== 1 || place === null) return one;
+        return { ...one, place: {
+          ...place,
+          get coefficients() {
+            ++reads;
+            return place.coefficients;
+          },
+        } };
+      }),
+    };
+    const whole = prepare(watched);
+    const cut = prepare({ ...watched, applied: [{ statement: 0, force, moment: null }] });
+    reads = 0;
+    acceptStaged(whole.read(first, "right"));
+    assert.equal(reads, 2);
+    reads = 0;
+    acceptStaged(cut.read(first, "right"));
+    assert.equal(reads, 3);
+    acceptStaged(cut.read(last, "left"));
+    assert.equal(reads, 3);
+    const middle = (first + last) / 2;
+    const found = [last, middle, first, middle, last].flatMap((second) =>
+      (["left", "right"] as const).map((side) => ({
+        second, side,
+        whole: acceptStaged(whole.read(second, side)),
+        cut: acceptStaged(cut.read(second, side)),
+      })),
+    );
+    // The 30 cm patch and 5 cm offset travel together at constant velocity.
+    for (const one of found) {
+      assert.ok(Math.abs(one.whole - 0.25) < 1e-6);
+      assert.ok(Math.abs(one.cut - 0.25) < 1e-6, `${one.second} ${one.side}: ${one.cut} m`);
+    }
+  });
+
+  test("a real acceleration between equal endpoint rates still exceeds friction", (): void => {
+    const rig = chain([{ mass: point(20, { x: 0, y: 0.5, z: 0 }) }], 0.3, 0.8);
+    const steady = stand(rig, [], 1, plate(100, 0.8));
+    const first = 0.75;
+    const last = first + 1e-9;
+    const duration = last - first;
+    // A cubic starts and ends at rest. Its acceleration changes from 24 to -24
+    // m/s², both beyond friction, though the distance rounds away at x = 1.
+    const coefficients = new Float64Array(36);
+    coefficients[0] = coefficients[12] = coefficients[24] = 1;
+    coefficients[14] = 12;
+    coefficients[15] = -8 / duration;
+    const place: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, first, last, 1), coefficients,
+    };
+    const { read } = prepare({ ...steady, pieces: steady.pieces.map((one) => ({ ...one, place })) });
+    assert.ok(acceptStaged(read(first, "left")) > 0);
+    assert.ok(acceptStaged(read(last, "right")) > 0);
+    assert.equal(acceptStaged(read(first, "right")), -Infinity);
+    assert.equal(acceptStaged(read(last, "left")), -Infinity);
   });
 
   test("a bearer that turns takes its contacts with it", (): void => {

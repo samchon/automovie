@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `tack`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+Omitting `detail` keeps the original surfaces. `detail: "high"` selects rigid lofts. The poll and nose define the head axis. The two ear plates, when present, taper above their own hinges.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 77 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes.
+The head profiles use the body measurements. The drawn reins pass round the neck strut on the side of their respective bit rings. The guide has the radius of the neck plus half a rein's width. Only the run from the neck to the bit takes slack. The compiler routes both lines, while measured cords keep their independent physical attachments.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/models/animals/equid/AutoMovieArchetypeEquid.test.ts` calls it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/models/animals/equid/AutoMovieArchetypeEquid.test.ts` compares a saddled animal's sites as the head and stirrups move in both modes. `src/internal/tack/declareReins.test.ts` checks both bit ends, grip overhangs, slack and the drawn surfaces against the neck at three head angles, three line widths and four fits or lengths. `src/executable/cases/limpCords.test.ts` checks the measured reins' fastenings.
 
 - satisfied: true

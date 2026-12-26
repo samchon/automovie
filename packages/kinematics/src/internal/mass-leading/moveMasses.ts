@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieResolvedMass,
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
   IAutoMovieStagingHeld,
@@ -48,6 +47,7 @@ import { wishMass } from "./wishMass";
  * @param targets The poses through which the movement was led.
  * @param tipped Bodies on a known way that their contacts do not bear.
  * @param part What the names of the answers end with. Each call of one step has its own.
+ * @param corrections Corrections already present in the pieces of the preceding round.
  */
 export function moveMasses(
   timed: ITimed,
@@ -57,6 +57,7 @@ export function moveMasses(
   targets: readonly IPosedTarget[],
   tipped: readonly IMassAsked[],
   part: string,
+  corrections?: readonly IAutoMovieResolvedPieces[],
 ): IAutoMovieStagingResult<IMassed> {
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
@@ -81,7 +82,7 @@ export function moveMasses(
 
   const stated: IAutoMovieResolvedPieces[] = [...movement.stated];
   const led: IMovement.ILed[] = [...movement.led];
-  let masses: IAutoMovieResolvedMass[] = [...movement.masses];
+  let masses: IMovement.IMass[] = [...movement.masses];
   const held: IAutoMovieStagingHeld[] = [];
   for (const members of joinGroups(groups.length, holds)) {
     if (groups[members[0]!]!.phases.length === 0) continue;
@@ -164,9 +165,16 @@ export function moveMasses(
       if (group.isAhead || group.phases.length === 0) continue;
       const { masses: records, missed, held: against } = moved.value.groups[at]!;
       // The call speaks of all bodies of a group, and each record of those that are in it then.
-      const own: readonly IAutoMovieResolvedMass[] = records
+      const own: readonly IMovement.IMass[] = records
         .filter(({ interval }) => (interval.start + interval.end) / 2 < group.until)
-        .map((record) => ({ ...record, bodies: bodiesDuring(group, record.interval) }));
+        .map((record) => {
+          const { bodies, contacts } = phaseDuring(group, record.interval);
+          const bearing: number[] = contacts.map(({ at }) => at.relation);
+          for (const { a, b, interval, relation } of holds)
+            if ((a === index || b === index) && overlapInTime(interval, record.interval))
+              bearing.push(relation);
+          return { ...record, bodies: Int32Array.from(bodies), bearing: Int32Array.from(bearing) };
+        });
       // Without a movement of its mass a body stays on its first way.
       const root: IAutoMovieStagingResult<IRootCurves | null> = group.isLed && own.length > 0
         ? rootUnderMass(told, pieces, groups[index]!, own, (second) =>
@@ -246,7 +254,7 @@ export function moveMasses(
     );
     if (!end.success) return end;
     const wishes: ReturnType<typeof wishMass> = group.isLed
-      ? wishMass(told, pieces, group, targets)
+      ? wishMass(told, pieces, group, targets, start.value, corrections)
       : { success: true, value: [] };
     if (!wishes.success) return wishes;
     let base: IAutoMovieStagedCurve | null = null;
@@ -323,7 +331,7 @@ interface IMovedGroup {
   readonly group: IMassGroup;
 
   /** The records of its mass, each with the bodies that are in the group then. */
-  readonly own: readonly IAutoMovieResolvedMass[];
+  readonly own: readonly IMovement.IMass[];
 
   /** The way of its root, or `null` when something else leads that. */
   readonly root: IRootCurves | null;
@@ -355,15 +363,13 @@ function firstOf({ width, coefficients }: IAutoMovieStagedCurve): Float64Array {
   );
 }
 
-/** The bodies of a group during a record, which lies within one of its phases. */
-function bodiesDuring(
+/** Each record lies within one phase of the group. */
+function phaseDuring(
   { phases }: IMassGroup,
   { start, end }: IAutoMovieMotionInterval,
-): Int32Array {
+): IMassGroup.IPhase {
   const middle: number = (start + end) / 2;
-  return Int32Array.from(
-    phases.find(({ interval }) => middle <= interval.end)!.bodies,
-  );
+  return phases.find(({ interval }) => middle <= interval.end)!;
 }
 
 /** Numbers of the groups that holds connect, together. */

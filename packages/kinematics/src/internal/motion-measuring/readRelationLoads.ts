@@ -5,5 +5,5 @@ import { prepareRelationLoads } from "./prepareRelationLoads";
 export function readRelationLoads(
   props: AutoMovieKinematicsLoadReading.IProps,
 ): readonly (AutoMovieKinematicsLoadReading.Load | null)[] {
-  return prepareRelationLoads(props).read(props.second, props.side);
+  return prepareRelationLoads(props, "instant").read(props.second, props.side);
 }

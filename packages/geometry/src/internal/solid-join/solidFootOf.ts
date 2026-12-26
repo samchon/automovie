@@ -41,10 +41,9 @@ export function solidFootOf(
     const j = sampled.value;
     if (j === null) return settled(null);
     const r: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(j.p, q);
-    const lu: number = AutoMovieGeometrySolidVector.norm(j.u);
-    const lv: number = AutoMovieGeometrySolidVector.norm(j.v);
-    if (!(lu > 0) || !(lv > 0) || !Number.isFinite(lu) || !Number.isFinite(lv))
-      return settled(null);
+    const lu: number | null = tangentLength(j.u);
+    const lv: number | null = tangentLength(j.v);
+    if (lu === null || lv === null) return settled(null);
     const gu: number = AutoMovieGeometrySolidVector.dot(r, j.u);
     const gv: number = AutoMovieGeometrySolidVector.dot(r, j.v);
     if (Math.abs(gu) / lu <= tolerance && Math.abs(gv) / lv <= tolerance) {
@@ -84,7 +83,7 @@ export function solidFootOf(
     const length: number = Math.sqrt(
       Math.max(
         0,
-        E * delta[0] ** 2 + 2 * F * delta[0] * delta[1] + G * delta[1] ** 2,
+        E * (delta[0] * delta[0]) + 2 * F * delta[0] * delta[1] + G * (delta[1] * delta[1]),
       ),
     );
     const bound: number = Math.max(
@@ -103,6 +102,16 @@ export function solidFootOf(
     v += k * delta[1];
   }
   return settled(null);
+
+  // The residual needs a unit direction for each tangent. Its largest
+  // projection survives even when the tangent length is subnormal.
+  function tangentLength(tangent: AutoMovieVector3Tuple): number | null {
+    const length: number = AutoMovieGeometrySolidVector.norm(tangent);
+    const projection: number = Math.max(
+      Math.abs(tangent[0]), Math.abs(tangent[1]), Math.abs(tangent[2]),
+    );
+    return projection / length > 0 ? length : null;
+  }
 
   function settled(
     value: IAutoMovieSolidFoot.IFoot | null,

@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { carveInstrument } from "../stringed-instruments/carveInstrument";
 import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
 import { VIOLIN_BUILD } from "../stringed-instruments/VIOLIN_BUILD";
 import { declareViolin } from "../stringed-instruments/declareViolin";
@@ -15,14 +16,14 @@ import { VIOLIN_SIZES } from "./VIOLIN_SIZES";
  * one of the published sizes or of the sizes its author states.
  */
 export function createViolinArchetype(
-  params: AutoMovieArchetypeViolin.IParams,
+  { detail, ...params }: AutoMovieArchetypeViolin.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeViolin.Affordance,
   InstrumentDimension
 > {
   const { outline } = { ...VIOLIN_BUILD, ...params.build };
-  return declareViolin(params, {
+  const model = declareViolin(params, {
     family: "instrument",
     units: INSTRUMENT_BUILD_UNITS,
     seed,
@@ -52,4 +53,5 @@ export function createViolinArchetype(
       },
     ],
   });
+  return carveInstrument(model, detail);
 }

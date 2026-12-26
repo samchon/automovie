@@ -157,15 +157,25 @@ function prepareCarry(pairs: readonly IPair[]): IHumanHead["carry"] {
 function prepareLook(
   tube: IHumanLimbTube, carry: IHumanHead["carry"], net: INet, [a, b, along]: readonly [0 | 1 | 2, 0 | 1 | 2, 0 | 1 | 2],
 ): (first: number, second: number) => number {
-  const nodes: { readonly place: number; readonly turn: number; readonly at: AutoMovieVector3Tuple }[] = [];
-  for (let place: number = net.from; place < net.to; place += net.step)
-    for (let turn: number = net.turns[0]; turn <= net.turns[1]; turn += net.turn) nodes.push({ place, turn, at: carry(tube.at(place, turn)) });
+  // Reading landmarks alone needs neither search net. Each direction
+  // samples its own section grid once when a surface point is requested.
+  type INode = { readonly place: number; readonly turn: number; readonly at: AutoMovieVector3Tuple };
+  function sample(): INode[] {
+    const grid: INode[] = [];
+    for (let place: number = net.from; place < net.to; place += net.step)
+      for (let turn: number = net.turns[0]; turn <= net.turns[1]; turn += net.turn)
+        grid.push({ place, turn, at: carry(tube.at(place, turn)) });
+    return grid;
+  }
+  let grid: INode[] | undefined;
   return (first, second) => {
+    grid ??= sample();
+    const nodes: INode[] = grid;
     const away = (at: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.hypot(at[a] - first, at[b] - second);
-    let best: (typeof nodes)[number] = nodes[0]!;
+    let best: INode = nodes[0]!;
     let bestAway: number = away(best.at);
     for (let i: number = 1; i < nodes.length; ++i) {
-      const node: (typeof nodes)[number] = nodes[i]!;
+      const node: INode = nodes[i]!;
       const dist: number = away(node.at);
       if (dist < bestAway) {
         best = node;

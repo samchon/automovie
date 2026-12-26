@@ -15,21 +15,30 @@ export function prepareHumanDrawSource(
   for (let i = 0; i < rows.length; ++i)
     if (rows[i]! < 0 || rows[i] !== original[i])
       throw new Error("Invalid appearance vertex");
-  const mapped = new Map<Int32Array, Int32Array>();
+  // A contact copy may share a region and callers borrow its composed rows.
+  // Neither array can serve as the record of the original binding.
+  const mapped = new Map<Int32Array | undefined, { bound: Int32Array; drawn: Int32Array }>();
   return (geometry) => {
     const source: unknown = geometry.userData.automovieSourceVertices;
-    if (source === undefined) return rows;
-    if (!(source instanceof
-      Int32Array))
+    if (source !== undefined && !(source instanceof Int32Array))
       throw new Error("Invalid render region");
-    const cached = mapped.get(source);
-    if (cached !== undefined) return cached;
-    const result = source.map((index) => {
+    const prior = mapped.get(source);
+    if (prior) {
+      const { bound, drawn } = prior;
+      if (drawn.length !== bound.length || (source && source.length !== bound.length))
+        throw new Error("Changed appearance vertex count");
+      for (let i = 0; i < bound.length; ++i)
+        if (drawn[i] !== bound[i] || (source && rows[source[i]!] !== bound[i]))
+          throw new Error("Changed appearance vertex binding");
+      return drawn;
+    }
+    const bound = source === undefined ? rows : source.map((index) => {
       const vertex = rows[index];
       if (vertex === undefined) throw new Error("Missing appearance vertex");
       return vertex;
     });
-    mapped.set(source, result);
-    return result;
+    const drawn = bound.slice();
+    mapped.set(source, { bound, drawn });
+    return drawn;
   };
 }

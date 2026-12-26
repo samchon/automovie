@@ -1,5 +1,6 @@
 import type {
   IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanBranch,
   IAutoMovieHumanFace,
   IAutoMovieHumanJointRange,
   IAutoMovieHumanOralAnatomy,
@@ -79,6 +80,9 @@ export interface IPrepareHumanSkinOptions {
 
   /** Further parts, such as a beard, a trunk or a wing. The skin gives them after those of the mouth. */
   pieces?: readonly IHumanSkinPiece[];
+
+  /** Separately bound links in admitted parent order. Absent on the original drawing. */
+  branches?: readonly IAutoMovieHumanBranch[];
 
   /** The chains of links that these parts bend with. Each name is its own and none is `tongue`. */
   chains?: readonly IHumanSkinChain[];

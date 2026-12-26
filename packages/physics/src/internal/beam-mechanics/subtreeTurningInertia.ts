@@ -6,10 +6,14 @@ import {
 import type {
   IAutoMovieRigMass,
   IAutoMovieRigidTransform,
+  IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsBeamMechanics } from "../../services/AutoMoviePhysicsBeamMechanics";
+import type { IFinding } from "../findings/IFinding";
+import { answerWith } from "../findings/answerWith";
+import { createFinding } from "../findings/createFinding";
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -34,17 +38,23 @@ const IDENTITY: IAutoMovieRigidTransform = {
  */
 export function subtreeTurningInertia(
   props: AutoMoviePhysicsBeamMechanics.ISubtreeInertiaProps,
-): number | null {
+): IAutoMovieStagingResult<number | null, null> {
+  const producer: string = "AutoMoviePhysicsBeamMechanics.subtreeTurningInertia";
+  const findings: IFinding[] = [];
   const axisLength: number = AutoMovieGeometryMath.hypot(
     props.axis.x,
     props.axis.y,
     props.axis.z,
   );
-  if (!(axisLength > 0) || !Number.isFinite(axisLength)) return null;
-  const unitAxis: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
-    props.axis,
-    1 / axisLength,
-  );
+  const unitAxis: IAutoMovieVector3 | null = axisLength > 0 && Number.isFinite(axisLength)
+    ? AutoMovieGeometryVector3.scale(props.axis, 1 / axisLength)
+    : null;
+  if (unitAxis === null)
+    findings.push(createFinding(
+      producer, "range", [props.axis.x, props.axis.y, props.axis.z],
+      "a nonzero hinge axis", `The axis on "${props.link}" has no usable direction.`,
+      "Give a nonzero direction in the link frame.",
+    ));
 
   const childrenByParent: Map<
     string,
@@ -88,7 +98,23 @@ export function subtreeTurningInertia(
   let sum: number = 0;
   for (const [id, frame] of frames) {
     const mass: IAutoMovieRigMass | null = masses.get(id) ?? null;
-    if (mass === null || !isValidMass(mass)) return null;
+    if (mass === null) {
+      findings.push(createFinding(
+        producer, "missing", null, "a mass for every carried link",
+        `Link "${id}" has no mass record, so the carried inertia is unknown.`,
+        "State the missing mass or specify the hinge damping directly.",
+      ));
+      continue;
+    }
+    if (!isValidMass(mass)) {
+      findings.push(createFinding(
+        producer, "range", null, "nonnegative mass and moments with representable centre and products",
+        `Link "${id}" has invalid mass properties.`,
+        "Check the link mass, centre and inertia tensor.",
+      ));
+      continue;
+    }
+    if (unitAxis === null) continue;
     const back: IAutoMovieRigidTransform =
       AutoMovieGeometryRigidTransform.inverse({
         position: ZERO,
@@ -107,10 +133,16 @@ export function subtreeTurningInertia(
       moments.z * z * z +
       2 * (products.x * y * z + products.y * z * x + products.z * x * y) +
       mass.mass * AutoMovieGeometryVector3.dot(arm, arm);
-    if (!Number.isFinite(term) || term < 0) return null;
-    sum += term;
+    // Projecting the tensor and adding the parallel-axis term can overflow.
+    if (term >= 0 && sum + term < Infinity) sum += term;
+    else
+      findings.push(createFinding(
+        producer, "range", null, "a representable nonnegative turning inertia",
+        `The contribution of link "${id}" makes the carried inertia invalid.`,
+        "Check the inertia tensor, distances and mass units.",
+      ));
   }
-  return Number.isFinite(sum) && sum >= 0 ? sum : null;
+  return findings.length === 0 ? { success: true, value: sum } : answerWith(null, findings);
 }
 
 function isValidMass(mass: IAutoMovieRigMass): boolean {

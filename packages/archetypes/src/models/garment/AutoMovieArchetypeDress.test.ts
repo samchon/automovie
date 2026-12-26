@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
+import { nclose } from "@automovie/config";
 import { AutoMovieArchetypeDress } from "./AutoMovieArchetypeDress";
 import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
@@ -60,6 +61,44 @@ function dressParams(
 }
 
 describe("AutoMovieArchetypeDress", (): void => {
+  it("joins asymmetric waist arcs across darted and undarted skirt quarters", () => {
+    const cut = cutGarment(AutoMovieArchetypeDress.draft(undefined, dressParams({
+      bodice: {
+        chest: { frontLeft: 0.22, frontRight: 0.23, backLeft: 0.24, backRight: 0.25 },
+        waist: { frontLeft: 0.17, frontRight: 0.18, backLeft: 0.19, backRight: 0.20 },
+        plies: { hem: 4 },
+      },
+      skirt: {
+        hip: { frontLeft: 0.24, frontRight: 0.18, backLeft: 0.19, backRight: 0.25 },
+      },
+    })));
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+    const { seams, pattern, topology } = cut.value;
+    // Both faces taper by the same amount on each side, leaving each waist arc its own ease.
+    for (const [id, expected, count] of [
+      ["front.left", 0.18, 2], ["front.right", 0.19, 1],
+      ["back.left", 0.20, 1], ["back.right", 0.21, 2],
+    ] as const) {
+      const join = seams.find((seam) => seam.id === `waist.${id}`)!;
+      assert.equal(join.b.length, count);
+      for (const spans of [join.a, join.b]) {
+        let length: number = 0;
+        for (const span of spans) {
+          const panel = pattern.panels.find((p) => p.id === span.panel)!;
+          const { points } = panel.edges.find((e) => e.id === span.edge)!;
+          for (let i = 1; i < points.length; ++i) {
+            const dx: number = points[i]!.x - points[i - 1]!.x;
+            const dy: number = points[i]!.y - points[i - 1]!.y;
+            length += Math.sqrt(dx * dx + dy * dy);
+          }
+        }
+        assert.ok(nclose(length, expected, 1e-9), `${id} measured ${length}`);
+      }
+    }
+    assert.equal(topology!.finishes!.find((f) => f.opening === "hem")!.plies, 4);
+    assert.deepEqual(topology!.rims.map((rim) => rim.names[0]).sort(), ["hem", "left.cuff", "neck", "right.cuff"]);
+  });
+
   it("sews the closed sleeved bodice to the skirt at the waist without an open waist rim", (): void => {
     const result = cutGarment(AutoMovieArchetypeDress.draft(undefined, dressParams()));
     assert.ok(result.success, JSON.stringify(result));
@@ -100,6 +139,7 @@ describe("AutoMovieArchetypeDress", (): void => {
       })),
     );
     assert.ok(buttoned.success, JSON.stringify(buttoned));
+    assert.equal(buttoned.value.topology!.finishes!.find((f) => f.opening === "hem")!.plies, 3);
     assert.deepEqual(
       buttoned.value.solids!.map(({ id }) => id).sort(),
       ["button0", "button1", "button2", "leftCuffButton", "rightCuffButton"],
@@ -111,6 +151,7 @@ describe("AutoMovieArchetypeDress", (): void => {
       })),
     );
     assert.ok(gathered.success, JSON.stringify(gathered));
+    assert.equal(gathered.value.topology!.finishes!.find((f) => f.opening === "hem")!.plies, 2);
     assert.ok(gathered.value.sites.some(({ id }) => id === "frontLeftPocket"));
 
     const zipped = cutGarment(

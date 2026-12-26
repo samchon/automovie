@@ -74,8 +74,9 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     for (let i = from; i < to; ++i) {
       // A curve may turn a quarter between two sketch points. Where they stand
       // closer than the readings, half of an interval already follows it.
-      const parts: number = size(i) > step
-        ? Math.max(4, Math.ceil(size(i) / step))
+      const length: number = size(i);
+      const parts: number = length > step
+        ? Math.max(4, Math.ceil(length / step))
         : 2;
       for (let k = 0; k < parts; ++k) out.push([i, k / parts]);
       // Both sides of a corner have their own normal there.
@@ -139,12 +140,35 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
       own[m]!,
       corners,
     );
-    for (let c = 0; c < wide; ++c)
-      for (let j = 0; j < m; ++j)
-        for (let a = 0; a < 3; ++a) {
-          places[3 * c + a]! += value[c]![j]! * row[j]![a]!;
-          slopes[3 * c + a]! += rates[c]! * slope[c]![j]! * row[j]![a]!;
-        }
+    // All samples use the same control points in the same order.
+    const points: Float64Array = new Float64Array(3 * m);
+    for (let j: number = 0; j < m; ++j) points.set(row[j]!, 3 * j);
+    for (let c: number = 0; c < wide; ++c) {
+      const weights: Float64Array = value[c]!;
+      const derivatives: Float64Array = slope[c]!;
+      const rate: number = rates[c]!;
+      let x: number = 0, y: number = 0, z: number = 0;
+      let dx: number = 0, dy: number = 0, dz: number = 0;
+      for (let j: number = 0; j < m; ++j) {
+        const w: number = weights[j]!;
+        const d: number = rate * derivatives[j]!;
+        const px: number = points[3 * j]!;
+        const py: number = points[3 * j + 1]!;
+        const pz: number = points[3 * j + 2]!;
+        x += w * px;
+        y += w * py;
+        z += w * pz;
+        dx += d * px;
+        dy += d * py;
+        dz += d * pz;
+      }
+      places[3 * c] = x;
+      places[3 * c + 1] = y;
+      places[3 * c + 2] = z;
+      slopes[3 * c] = dx;
+      slopes[3 * c + 1] = dy;
+      slopes[3 * c + 2] = dz;
+    }
     return { places, slopes };
   };
   const outlines: ReturnType<typeof outline>[] = sequence.map((_, e) =>

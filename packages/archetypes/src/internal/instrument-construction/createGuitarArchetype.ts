@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { carveInstrument } from "../stringed-instruments/carveInstrument";
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
 import { GUITAR_BUILD } from "../stringed-instruments/GUITAR_BUILD";
 import { declareGuitar } from "../stringed-instruments/declareGuitar";
@@ -13,14 +14,14 @@ import { guitarLaws } from "./guitarLaws";
  * scale, nut and saddle or of its author's.
  */
 export function createGuitarArchetype(
-  params: AutoMovieArchetypeGuitar.IParams,
+  { detail, ...params }: AutoMovieArchetypeGuitar.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeGuitar.Affordance,
   InstrumentDimension
 > {
   const build = { ...GUITAR_BUILD, ...params.build };
-  return declareGuitar(params, build, {
+  const model = declareGuitar(params, build, {
     family: "instrument",
     units: INSTRUMENT_BUILD_UNITS,
     seed,
@@ -39,4 +40,5 @@ export function createGuitarArchetype(
       },
     },
   });
+  return carveInstrument(model, detail);
 }

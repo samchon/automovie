@@ -18,7 +18,7 @@ import type { IHumanDressedMounts } from "./underwear/IHumanDressedMounts";
 /**
  * Mount one person's scalp hair, brows and lashes on a rendered instance.
  *
- * The brows and lashes stay hidden until the first `update`. Lashes with faults
+ * The brows and lashes stay hidden until the first `update`. In diagnostic captures, lashes with faults
  * are drawn as far as they grow, and standard error names each fault. A layer that
  * fails to follow a placement stays as it last lay, and standard error names the
  * reason. One that cannot be mounted is left out in the same way, and so is the scalp
@@ -30,6 +30,7 @@ import type { IHumanDressedMounts } from "./underwear/IHumanDressedMounts";
  * @param choice Hair, brows and lashes to draw. An absent one draws nothing.
  * @param mounts Makers of the two layers.
  * @param readSource Prepared vertex behind each drawn body vertex.
+ * @param report Receives mount and placement failures when a complete finish is required.
  */
 export function mountHumanCaptureFinish(
   prepared: IAutoMovieHumanPreparedSkin,
@@ -37,22 +38,28 @@ export function mountHumanCaptureFinish(
   choice: (IHumanAppearanceChoice & Partial<Pick<IAutoMovieHumanAppearance, "lashPair">>) | undefined,
   mounts: Pick<IHumanDressedMounts, "appearance" | "lashes">,
   readSource: ReturnType<typeof prepareHumanDrawSource>,
+  report?: (failure: Error) => void,
 ): IHumanCaptureFinish {
   const hair: IHumanAppearanceMount | undefined = mountHumanCaptureLayer(
     "scalp hair and brows",
     () => mounts.appearance(prepared, instance, readSource),
-    (layer) => growHair(layer, choice),
+    (layer) => growHair(layer, choice, report),
+    report,
   );
   const lashes: IHumanLashMount | undefined = mountHumanCaptureLayer(
     "lashes",
     () => mounts.lashes(prepared, instance, readSource),
     (layer) => {
       const outcome: IHumanLashOutcome = layer.apply(choice?.lashPair, "card", choice?.skin?.seed);
-      if (!outcome.success)
-        console.error(`The lashes are drawn with faults: ${outcome.diagnostics.map(
+      if (!outcome.success) {
+        const details: string = outcome.diagnostics.map(
           (diagnostic: IHumanLashDiagnostic): string => `${diagnostic.path}: ${diagnostic.reason}`,
-        ).join("; ")}.`);
+        ).join("; ");
+        if (report) report(new Error(`Incomplete lashes: ${details}.`, { cause: outcome }));
+        else console.error(`The lashes are drawn with faults: ${details}.`);
+      }
     },
+    report,
   );
   const layers: { dispose(): void }[] = [hair, lashes].filter((layer) => layer !== undefined);
   return {
@@ -61,7 +68,8 @@ export function mountHumanCaptureFinish(
         try {
           layer?.update();
         } catch (error) {
-          console.error(`The ${name} are drawn as they last lay:`, error);
+          if (report) report(new Error(`Stale ${name}: ${String(error)}`, { cause: error }));
+          else console.error(`The ${name} are drawn as they last lay:`, error);
         }
     },
     dispose(): void {
@@ -79,7 +87,11 @@ export function mountHumanCaptureFinish(
 }
 
 /** Draw the hair and the brows, or the one of them that can grow. */
-function growHair(layer: IHumanAppearanceMount, choice: IHumanAppearanceChoice | undefined): void {
+function growHair(
+  layer: IHumanAppearanceMount,
+  choice: IHumanAppearanceChoice | undefined,
+  report?: (failure: Error) => void,
+): void {
   try {
     layer.apply(choice);
   } catch (error) {
@@ -95,7 +107,8 @@ function growHair(layer: IHumanAppearanceMount, choice: IHumanAppearanceChoice |
         }
       })?.[0];
     if (other === undefined) throw error;
-    console.error(`The person is drawn without ${other}:`, error);
+    if (report) report(new Error(`Missing ${other}: ${String(error)}`, { cause: error }));
+    else console.error(`The person is drawn without ${other}:`, error);
   }
   if (layer.findings.length !== 0)
     console.error(`The scalp hair and brows depart from what was asked: ${layer.findings.map(

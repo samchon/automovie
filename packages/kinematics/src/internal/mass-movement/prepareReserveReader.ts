@@ -81,36 +81,34 @@ export function prepareReserveReader(
   } | null = null;
 
   let part: IMovementPart = parts[0]!;
+  const prepared: ReturnType<typeof listMassParts> = listMassParts(staging, bodies, pieces);
+  if (!prepared.success) return prepared;
+  let weigh: ReturnType<typeof prepared.value> = prepared.value(part.start);
   const weighAt = (
     second: number,
   ): IAutoMovieStagingResult<readonly IMassPart[]> =>
-    listMassParts(staging, bodies, (body) =>
+    weigh((body: number): ArrayLike<number> =>
       readBodyValues(staging, pieces, body, part, second),
     );
-  // Whether something fills or empties. Everything else weighs the same at every second.
-  const fills: boolean = Array.from(bodies).some((body) =>
-    staging.bodies[body]!.rig.rig.links.some(({ contents }) => contents?.length),
-  );
   const listed: IAutoMovieStagingResult<readonly IMassPart[]> = weighAt(
     part.start,
   );
   if (!listed.success) return listed;
-  /** The last readings of this part, of which neighbouring steps share one. */
+  /** Only the current step's samples can be shared with the next step. */
   let known: readonly ILooked[] = [];
   const look = (
     second: number,
     masses: readonly IMassPart[],
-  ): IAutoMovieStagingResult<IMassReading> => {
+  ): ILooked => {
     const before: ILooked | undefined = known.find(
       (one) => one.second === second && one.masses === masses,
     );
-    if (before) return before.found;
+    if (before) return before;
     const found: IAutoMovieStagingResult<IMassReading> = readMassParts(
       masses,
       prepareBodyPlacing(MASS_READING, staging, pieces, part, second, true),
     );
-    known = [...known.slice(-1), { second, masses, found }];
-    return found;
+    return { second, masses, found };
   };
   const read = (
     second: number,
@@ -138,25 +136,37 @@ export function prepareReserveReader(
         else low = mid + 1;
       }
       part = (found ?? parts.at(side === "right" ? -1 : 0))!;
+      weigh = prepared.value(part.start);
       known = [];
     }
-    const now: IAutoMovieStagingResult<readonly IMassPart[]> = fills
-      ? weighAt(second)
-      : listed;
+    const now: IAutoMovieStagingResult<readonly IMassPart[]> = weighAt(second);
     if (!now.success) return now;
     const masses: readonly IMassPart[] = now.value;
     const step: IAutoMovieMotionInterval = stepBeside(part, second);
-    const begin: IAutoMovieStagingResult<IMassReading> = look(step.start, masses);
-    if (!begin.success) return begin;
-    const finish: IAutoMovieStagingResult<IMassReading> = look(step.end, masses);
-    if (!finish.success) return finish;
+    const begin = look(step.start, masses);
+    if (!begin.found.success) return begin.found;
+    const finish = step.end === step.start ? begin : look(step.end, masses);
+    if (!finish.found.success) return finish.found;
+    // Dividing a displacement by the squared seconds can cost half of
+    // binary64's precision. One extra sweep supplies every interior rate.
+    const seconds: number = step.end - step.start;
+    const middle: number = step.start + seconds / 2;
+    let interior: Parameters<typeof readMassLoad>[6];
+    if (seconds * seconds <= Math.sqrt(Number.EPSILON) &&
+        step.start < middle && middle < step.end) {
+      const inside = look(middle, masses);
+      if (!inside.found.success) return inside.found;
+      interior = { share: (middle - step.start) / seconds, rates: inside.found.value.rates };
+      known = [begin, inside, finish];
+    } else known = [begin, finish];
     const { centre, ...own } = readMassLoad(
       masses,
       gravity,
-      begin.value,
-      finish.value,
-      step.end - step.start,
+      begin.found.value,
+      finish.found.value,
+      seconds,
       second === step.end,
+      interior,
     );
     let { force, moment } = own;
     const from: AutoMovieCompilerSide = second < part.end ? "right" : "left";

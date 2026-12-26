@@ -46,19 +46,20 @@ export function createHumanSkinInstance(
   strained?: ReadonlyMap<string, () => AutoMovieGeometryImplicitSkinning.IMeshPlacement>,
 ): IAutoMovieHumanSkinInstance {
   const { bodyMesh, restBones } = prepared;
-  const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(prepared.model.rig!);
-  const admitPose: ReturnType<typeof prepareAdmitHumanSkinPose> = prepareAdmitHumanSkinPose(poser.rig);
-  const weighBody: IWeighShapes = prepareWeighShapes(bodyMesh.targets ?? [], poser);
+  const poser: RigPose.IPreparedRigPoser = RigPose.prepareRigPoser(prepared.model.rig!);
+  const { admit, keyOf } = prepareAdmitHumanSkinPose(poser);
+  const weighBody: IWeighShapes = prepareWeighShapes(bodyMesh.targets ?? [], poser, body !== undefined);
   let skinInto: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> | undefined;
   let contact: AutoMovieGeometryImplicitSkinning.IMeshPlacement | undefined;
   let disposed: boolean = false;
   let poseRevision: number = 0;
   let currentPose: IAutoMovieRigPose = STILL;
-  let drawnPose: IAutoMovieRigPose = STILL;
+  let place: () => RigPose.IPosedRig = () => poser.pose(STILL);
 
   // Cached per poseRevision; allocated once per instance, released on dispose.
   let cachedRevision: number = -1;
   let cachedPosed: RigPose.IPosedRig = poser.rest;
+  let boneRevision: number = -1;
   let cachedBones: readonly IAutoMovieResolvedBone[] = restBones;
   let morphRevision: number = -1;
   let bodyRevision: number = -1;
@@ -127,7 +128,7 @@ export function createHumanSkinInstance(
       strained?.get(name)?.();
     const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> | undefined =
       placement ? undefined : AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, restBones);
-    const weigh: IWeighShapes = prepareWeighShapes(mesh.targets ?? [], poser);
+    const weigh: IWeighShapes = prepareWeighShapes(mesh.targets ?? [], poser, placement !== undefined);
     return {
       revision: -1,
       buffer: new Float64Array(mesh.positions.length),
@@ -148,9 +149,15 @@ export function createHumanSkinInstance(
   function ensureEvaluated(): void {
     assertAlive();
     if (cachedRevision === poseRevision) return;
-    cachedPosed = poser.pose(drawnPose);
-    cachedBones = RigPose.linkBones(poser.rig, cachedPosed.frames);
+    cachedPosed = place();
     cachedRevision = poseRevision;
+  }
+
+  function ensureBones(): void {
+    ensureEvaluated();
+    if (boneRevision === poseRevision) return;
+    cachedBones = RigPose.linkBones(poser.rig, cachedPosed.frames);
+    boneRevision = poseRevision;
   }
 
   function ensureMorphs(): void {
@@ -164,6 +171,7 @@ export function createHumanSkinInstance(
   function bodyPositions(): Float64Array {
     ensureMorphs();
     if (bodyRevision === poseRevision) return positionBuffer!;
+    ensureBones();
     positionBuffer ??= new Float64Array(bodyMesh.positions.length);
     const { driven, all }: IShapeWeights = cachedMorphs;
     if (body) {
@@ -189,9 +197,9 @@ export function createHumanSkinInstance(
         ),
         value: { revision: poseRevision },
       };
-    const { drawn, warnings }: ReturnType<typeof admitPose> = admitPose(pose);
+    const { place: next, warnings } = admit(pose);
     currentPose = clonePose(pose);
-    drawnPose = clonePose(drawn);
+    place = next;
     poseRevision += 1;
     return {
       success: true,
@@ -218,7 +226,7 @@ export function createHumanSkinInstance(
     patch(
       { root = currentPose.root, values = [] }: IAutoMovieHumanSkinInstancePatch,
     ): IAutoMovieHumanSkinInstanceUpdateResult {
-      const given: ReadonlySet<string> = new Set(values.map(({ coordinate }) => keyOf(coordinate)));
+      const given: ReadonlySet<number | string> = new Set(values.map(({ coordinate }) => keyOf(coordinate)));
       return commitPose({
         root,
         values: [
@@ -234,7 +242,7 @@ export function createHumanSkinInstance(
     },
     positions: bodyPositions,
     partPositions(name: string): Float64Array {
-      ensureEvaluated();
+      ensureBones();
       let part: IPosedPart | undefined = parts.get(name);
       if (part === undefined) {
         part = preparePart(name);
@@ -257,7 +265,7 @@ export function createHumanSkinInstance(
       return findings;
     },
     resolvedBones(): readonly IAutoMovieResolvedBone[] {
-      ensureEvaluated();
+      ensureBones();
       return cachedBones;
     },
     valueOf(coordinate: IAutoMovieRigCoordinate): number | null {
@@ -288,6 +296,9 @@ export function createHumanSkinInstance(
       parts.clear();
       positionBuffer = null;
       skinInto = undefined;
+      currentPose = STILL;
+      place = () => poser.rest;
+      cachedPosed = poser.rest;
       cachedBones = [];
       cachedMorphs = { driven: [], all: [] };
     },
@@ -310,11 +321,14 @@ type IWeighShapes = (posed: RigPose.IPosedRig) => IShapeWeights;
 function prepareWeighShapes(
   targets: readonly IAutoMovieMeshMorphTarget[],
   poser: RigPose.IRigPoser,
+  projecting: boolean,
 ): IWeighShapes {
   const weigh: ReturnType<typeof RigPose.prepareShapeWeights> = RigPose.prepareShapeWeights(targets, poser);
+  const driven: readonly boolean[] | undefined =
+    projecting ? targets.map(({ weight }) => weight !== undefined) : undefined;
   return (posed) => {
     const all: readonly number[] = weigh(posed);
-    return { all, driven: all.map((weight, i) => targets[i]!.weight ? weight : undefined) };
+    return { all, driven: driven ? all.map((weight, i) => driven[i] ? weight : undefined) : [] };
   };
 }
 
@@ -341,8 +355,4 @@ function clonePose({ root, values }: IAutoMovieRigPose): IAutoMovieRigPose {
     root: root && { position: { ...root.position }, rotation: { ...root.rotation } },
     values: values.map(({ coordinate, value }) => ({ coordinate: { ...coordinate }, value })),
   };
-}
-
-function keyOf({ of, axis }: IAutoMovieRigCoordinate): string {
-  return JSON.stringify([of, axis ?? null]);
 }

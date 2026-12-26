@@ -30,6 +30,10 @@ export function nestedMaterials(
     }
     if (value.anisotropy?.texture)
       value.anisotropy.texture = texture(value.anisotropy.texture);
+    if (value.illustration?.matcap !== undefined) {
+      const image: string = value.illustration.matcap;
+      value.illustration.matcap = assets.get(image) ?? image;
+    }
     for (const overlay of value.overlays ?? []) {
       overlay.baseColorTexture = texture(overlay.baseColorTexture);
       if (overlay.normalTexture)

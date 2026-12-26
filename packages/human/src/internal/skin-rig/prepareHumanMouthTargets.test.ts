@@ -30,7 +30,8 @@ function lift(name: string, side: 1 | -1, height: number): IAutoMovieMeshMorphTa
   for (let column: number = 1; column < SHEETS.columns - 1; ++column) {
     const v: number = SHEETS.at(side, 0, column);
     indices.push(v);
-    positions.push(0, height * (1 - (SHEETS.positions[3 * v + 2]! / 0.025) ** 2), 0);
+    const lateral: number = SHEETS.positions[3 * v + 2]! / 0.025;
+    positions.push(0, height * (1 - lateral * lateral), 0);
   }
   return { name, indices, positions, normals: positions.map((): number => 0) };
 }
@@ -99,6 +100,42 @@ describe("prepareHumanMouthTargets", (): void => {
     assert.ok(SEAL.crossing(mix([raise, 1], [drop, 1], [corrective, 1])) < 1e-9);
   });
 
+  test("indexes each stored shade once without mapping rows into temporary pairs", (): void => {
+    const face: IAutoMovieMeshMorphTarget[] = [
+      lift("raise", -1, 0.0015), lift("drop", 1, -0.0015), lift("wide", -1, -0.003),
+    ];
+    for (const target of face) target.normals = Array.from(target.positions, (x) => x + 1);
+    let maps: number = 0;
+    let storedRows: number = 0;
+    let reads: number = 0;
+    const input: IHumanMouthTargetInput = {
+      accuracy: HUMAN_SKIN_ACCURACY, seal: SEAL, positions: SHEETS.positions, face, shape,
+    };
+    const expected: IAutoMovieMeshMorphTarget[] = prepareHumanMouthTargets(input);
+    const actual: IAutoMovieMeshMorphTarget[] = prepareHumanMouthTargets({
+      ...input,
+      shape: (shift, moved, pose) => {
+        const stored = shape(shift, moved, pose);
+        if (!pose) return stored;
+        storedRows += stored.indices.length;
+        return {
+          ...stored,
+          indices: new Proxy(stored.indices, {
+            get(target, key, receiver) {
+              if (key === "map") ++maps;
+              if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+              return Reflect.get(target, key, receiver);
+            },
+          }),
+        };
+      },
+    });
+    assert.ok(storedRows > 0);
+    assert.equal(reads, storedRows);
+    assert.equal(maps, 0);
+    assert.deepEqual(actual, expected);
+  });
+
   test("leaves a pair alone whose crossing no one sees", (): void => {
     const targets: ReturnType<typeof run> = run([lift("raise", -1, 0.0012), lift("drop", 1, -0.0012)]);
     assert.ok(!targets.has("raise_drop"));
@@ -107,9 +144,11 @@ describe("prepareHumanMouthTargets", (): void => {
   test("seals the lips at any jaw", (): void => {
     /** A jaw that lowers the middle of the lower lip by 1 mm a degree. */
     const fall = (flexion: number, skin: number[]): number[] =>
-      skin.map((value: number, i: number): number => i % 3 === 1 && i >= 3 * SHEETS.lower
-        ? value - 0.001 * flexion * (1 - (SHEETS.positions[i + 1]! / 0.025) ** 2)
-        : value);
+      skin.map((value: number, i: number): number => {
+        if (i % 3 !== 1 || i < 3 * SHEETS.lower) return value;
+        const lateral: number = SHEETS.positions[i + 1]! / 0.025;
+        return value - 0.001 * flexion * (1 - lateral * lateral);
+      });
     const corrective: IAutoMovieMeshMorphTarget = {
       name: "jaw_open_corrective", indices: [], positions: [], normals: [],
     };

@@ -28,6 +28,7 @@ import type { ILineStop } from "./ILineStop";
 import type { IResolvedLine } from "./IResolvedLine";
 import type { ILaidLine } from "./ILaidLine";
 import { layLine } from "./layLine";
+import { lineClearance } from "./lineClearance";
 
 /**
  * Lay a line of a model by the places of what it hangs on. Both grips face from the first end
@@ -39,6 +40,8 @@ export function measureLine(
   line: IAutoMovieCompiledModel.ILine,
   part: (id: string) => IAutoMovieTransform | null | undefined,
   site: (id: string) => IAutoMovieTransform | undefined,
+  weigh: boolean = false,
+  path?: readonly (string | number)[],
 ): IResolvedLine {
   const frames: Map<string, IAutoMovieTransform> = new Map();
   const a: IAutoMovieVector3 = anchor(line.from);
@@ -51,7 +54,7 @@ export function measureLine(
         ? {
             type: "round",
             at: center,
-            radius: round.radius,
+            radius: round.radius + (round.clearance ?? 0),
             axis: round.axis && carried(at, round.axis),
             side: round.side && carried(at, round.side),
           }
@@ -65,6 +68,7 @@ export function measureLine(
     line.length === null ? null : line.length - tails,
     line.deviation ?? DRAWN_DEVIATION,
     line.hangs,
+    weigh,
   );
   // Own anchor separation norm can overflow binary64.
   if (laid.taut <= 0 || laid.taut === Infinity)
@@ -77,9 +81,12 @@ export function measureLine(
   if (metres === Infinity)
     throw new RangeError(`Line ${line.id} overhang exceeds the representable span`);
   // A straight line stays one bar with its tails.
-  const points: readonly IAutoMovieVector3[] = laid.points.length === 2
-    ? [from, to]
-    : [...(from === a ? [] : [from]), ...laid.points, ...(to === b ? [] : [to])];
+  function withTails(path: readonly IAutoMovieVector3[]): readonly IAutoMovieVector3[] {
+    if (path.length === 2) return [from, to];
+    if (from === a && to === b) return path;
+    return [...(from === a ? [] : [from]), ...path, ...(to === b ? [] : [to])];
+  }
+  const points: readonly IAutoMovieVector3[] = withTails(laid.points);
   const across: IAutoMovieVector3 | null = line.section &&
     carried(line.from, line.section.across);
   // Two unit directions in one line keep a cross product of their rounding alone.
@@ -87,6 +94,7 @@ export function measureLine(
     i > 0 && length(cross(normalize(subtract(point, points[i - 1]!)), across)) <= weldDistance(1)))
     throw new RangeError(`The width of line ${line.id} lies along the line`);
   return {
+    ...(path && { warnings: lineClearance(line, path, stops, points) }),
     span: {
       from,
       to,
@@ -95,6 +103,7 @@ export function measureLine(
     },
     direction: laid.from,
     points,
+    bars: laid.bars && withTails(laid.bars),
     across,
     frames,
   };

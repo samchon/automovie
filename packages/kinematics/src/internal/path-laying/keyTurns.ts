@@ -10,6 +10,7 @@ import type {
   IAutoMovieStagingAttitudeKeyed,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IWayPart } from "./IWayPart";
 import type { IWayPoint } from "./IWayPoint";
@@ -33,7 +34,7 @@ import { turnBetween } from "./turnBetween";
 export function keyTurns(
   { keys }: IAutoMovieStagingAttitudeKeyed,
   start: IAutoMovieQuaternion,
-  { points, passes, keys: seconds, duration }: IMoments,
+  { points, passes, keys: seconds, duration, keyPoints }: IMoments,
   findings: StagedFinding[],
 ): IAutoMovieStagedCurve {
   const list = ({ x, y, z, w }: IAutoMovieQuaternion): readonly number[] => [
@@ -42,19 +43,25 @@ export function keyTurns(
     z,
     w,
   ];
-  const name = (
-    at: IAutoMovieInstantReference | undefined,
-  ): string | undefined =>
-    at &&
-      JSON.stringify(Object.entries(at).filter(([, value]) => value !== undefined).sort((
-      [a],
-      [b],
-    ) => (a < b ? -1 : 1)));
-  const moments: readonly (string | undefined)[] = points.map((point) =>
-    name(point.at),
-  );
-  const known: readonly (number | null)[] = keys.map((key, index) =>
-    (seconds && duration !== null ? seconds[index]! / duration : (passes[moments.indexOf(name(key.at))] ?? null)));
+  let known: readonly (number | null)[];
+  if (seconds && duration !== null)
+    known = keys.map((_, index) => seconds[index]! / duration);
+  else if (keyPoints)
+    known = keys.map((_, index) => {
+      const point: (typeof keyPoints)[number] | undefined = keyPoints[index];
+      if (point === "begin") return 0;
+      if (point === "end") return 1;
+      return point === null || point === undefined ? null : passes[point] ?? null;
+    });
+  else {
+    const moments: Map<string, number> = new Map();
+    points.forEach(({ at }, index) => {
+      if (!at) return;
+      const name: string = JSON.stringify(referenceOf(at));
+      if (!moments.has(name)) moments.set(name, passes[index]!);
+    });
+    known = keys.map(({ at }) => moments.get(JSON.stringify(referenceOf(at))) ?? null);
+  }
   const at: readonly number[] = spreadKeys(known);
   const open: number = known.indexOf(null);
   if (open !== -1)
@@ -82,7 +89,7 @@ export function keyTurns(
     if (way.length === 0 && place > 0)
       way.push({ at: 0, value: list(start), slope: null, bend: null, corner: false, round: 0 });
     const before: IWayPoint | undefined = way.at(-1);
-    const outside: boolean = place < 0 || place > 1;
+    const outside: boolean = (place >= 0 && place <= 1) === false;
     if (outside || (before && place <= before.at)) {
       findings.push(tellWay({
         kind: "conflict", value: duration === null ? place : place * duration, expected: "Keys on the way, each at a moment of its own",
@@ -156,6 +163,20 @@ export function keyTurns(
   };
 }
 
+/** Reference identity for a course laid directly, without a resolved staging. */
+function referenceOf(at: IAutoMovieInstantReference): readonly unknown[] {
+  if (at.type === "between")
+    return [at.type, referenceOf(at.from), referenceOf(at.to), at.share];
+  return [
+    at.type,
+    at.type === "instant" ? at.id : at.statement,
+    at.type === "edge" ? at.side : null,
+    at.offset ?? 0,
+    at.pass,
+    at.later ?? 0,
+  ];
+}
+
 /**
  * Degrees short of half a turn from which neither way round is the shorter one. It is far
  * above the rounding of two attitudes and far below a turn that anyone sees.
@@ -178,6 +199,9 @@ interface IMoments {
 
   /** The second of each key after the begin, or `null` when none is given. */
   readonly keys: Float64Array | null;
+
+  /** Point of each key when a staging has resolved the references. */
+  readonly keyPoints: AutoMovieKinematicsPathLaying.ICourse["keyPoints"];
 
   /** Seconds of the whole way when its parameter is the share of the time, or `null`. */
   readonly duration: number | null;

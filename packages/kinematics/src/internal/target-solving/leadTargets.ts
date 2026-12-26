@@ -16,6 +16,7 @@ import { layWayJoints } from "../way-playing/layWayJoints";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IPassedPose } from "./IPassedPose";
 import type { IPosedTarget } from "./IPosedTarget";
+import type { ITarget } from "./ITarget";
 import { assumeApproaches } from "./assumeApproaches";
 import { findTargets } from "./findTargets";
 import { fitRates } from "./fitRates";
@@ -83,6 +84,7 @@ export function leadTargets(
   );
   const ranks: readonly number[] = rankTargets(timed.reads, found, timed.staging);
   let movedChanged: ReadonlyMap<number, readonly number[]> = new Map();
+  let arrivals: ReadonlyMap<number, readonly number[]> = new Map();
   let movedPieces: readonly IAutoMovieResolvedPieces[] | null = null;
   const weighed = madeOr(
     weighTargets(
@@ -90,17 +92,17 @@ export function leadTargets(
       start,
       step,
       found.map(({ second }) => second),
-      (changed, pieces) => {
+      (changed, pieces, catches) => {
         movedChanged = changed;
         movedPieces = pieces;
+        arrivals = catches;
       },
     ),
     new Map(),
   );
   /**
-   * Overlay mass-moved roots from `weighTargets`'s preview mass pass for any body whose
-   * contacts change at `second` and whose root has not yet been laid by `layApproaches`
-   * (such as a flying body met at a catch before its root is opened).
+   * Each target owns one second. Its mass preview stays valid even after
+   * earlier passes have laid the root through other seconds of the curve.
    */
   const piecesForTarget = (
     current: IMovement,
@@ -109,24 +111,7 @@ export function leadTargets(
     const changed: readonly number[] | undefined = movedChanged.get(second);
     if (changed === undefined || changed.length === 0 || movedPieces === null)
       return current.pieces;
-    const unlaid: Set<number> = new Set();
-    for (const body of changed) {
-      const before: readonly IAutoMovieResolvedPieces[] = start.pieces.filter(
-        (piece) => piece.body === body,
-      );
-      const now: readonly IAutoMovieResolvedPieces[] = current.pieces.filter(
-        (piece) => piece.body === body,
-      );
-      if (
-        before.length === now.length &&
-        before.every(
-          (piece, i) =>
-            piece.place === now[i]!.place && piece.attitude === now[i]!.attitude,
-        )
-      )
-        unlaid.add(body);
-    }
-    if (unlaid.size === 0) return current.pieces;
+    const unlaid: Set<number> = new Set(changed);
     const out: IAutoMovieResolvedPieces[] = current.pieces.filter(
       (piece) => !unlaid.has(piece.body),
     );
@@ -177,8 +162,9 @@ export function leadTargets(
   for (let pass: number = 0; pass <= Math.max(...ranks); ++pass) {
     const posed: IPosedTarget[] = [...targets];
     const solved: ISolvedKnot[] = targets.map(({ knot }) => knot);
-    for (const [index, target] of found.entries()) {
+    for (const [index, original] of found.entries()) {
       if (ranks[index] !== pass) continue;
+      const target: ITarget = atCatch(original, arrivals.get(original.second));
       const one: ReturnType<typeof poseTarget> = tellWork(
         staging.staging.id,
         "pose",
@@ -241,6 +227,22 @@ export function leadTargets(
     targets,
     plans,
     assumed: [...assumed, ...beyond],
+  };
+}
+
+/**
+ * At the next support the mass places the body, while the contact and the
+ * open joints decide its attitude. Lay that pose too, or the last attitude
+ * from the flight stays on the root while the joints take the new support.
+ */
+function atCatch(target: ITarget, bodies: readonly number[] | undefined): ITarget {
+  if (bodies === undefined) return target;
+  const arriving = target.open.filter(({ body, root }) => !root && bodies.includes(body));
+  if (arriving.length === 0) return target;
+  return {
+    ...target,
+    roots: [...target.roots, ...arriving.map(({ body }) => body)],
+    open: target.open.map((one) => arriving.includes(one) ? { ...one, root: true } : one),
   };
 }
 

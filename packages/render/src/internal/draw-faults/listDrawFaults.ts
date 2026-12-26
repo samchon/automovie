@@ -4,8 +4,11 @@ import type * as THREE from "three";
 
 import { inspectionEntityPathOfImplementation } from "../inspection-identity/inspectionEntityPathOfImplementation";
 import { isMesh } from "../three-kinds/isMesh";
-import type { IDrawFault } from "./IDrawFault";
+import { DIRECT_DRAWINGS } from "./DIRECT_DRAWINGS";
+import { DIRECT_FAULTS } from "./DIRECT_FAULTS";
+import { drawFaultRows } from "./drawFaultRows";
 import { readDrawFaults } from "./readDrawFaults";
+import { recordDrawFault } from "./recordDrawFault";
 
 /**
  * List everything beneath a root that is drawn otherwise than it was asked for.
@@ -17,12 +20,18 @@ import { readDrawFaults } from "./readDrawFaults";
 export function listDrawFaults(
   root: THREE.Object3D,
 ): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
+  // A transferred object may still carry the last observation of another
+  // scene. Only this scene's own standalone draw can describe this picture.
+  let scene: THREE.Object3D = root;
+  while (scene.parent && !("isScene" in scene)) scene = scene.parent;
+  const drawing = DIRECT_DRAWINGS.get(scene);
   const holders: Map<{ readonly userData: Readonly<Record<string, unknown>> }, Set<THREE.Object3D>> = new Map();
   function hold(
     holder: THREE.Object3D | THREE.Material | THREE.BufferGeometry,
     object: THREE.Object3D,
   ): void {
-    if (holder.userData.automovieDrawFaults === undefined) return;
+    if (holder.userData.automovieDrawFaults === undefined &&
+        (!drawing || DIRECT_FAULTS.get(holder)?.drawing !== drawing)) return;
     const objects: Set<THREE.Object3D> = holders.get(holder) ?? new Set();
     holders.set(holder, objects.add(object));
   }
@@ -41,23 +50,8 @@ export function listDrawFaults(
   for (const [holder, objects] of holders) {
     const paths: readonly string[] = [...objects].map((object): string => inspectionEntityPathOfImplementation(root, object, frontiers))
       .sort(AutoMovieGeometryText.compareCodeUnits);
-    for (
-      const { code, about, message, category = "error" } of
-      readDrawFaults(holder) as readonly IDrawFault[]
-    ) {
-      const key: string = JSON.stringify([code, about ?? null, ...paths]);
-      // Two materials of one object may lack the same thing.
-      if (!findings.has(key))
-        findings.set(key, { check: CHECK, key, code, paths, category, blocks: false, confidence: "confirmed", message, witness: {} });
-    }
+    const standalone: boolean = !!drawing && DIRECT_FAULTS.get(holder)?.drawing === drawing;
+    for (const fault of readDrawFaults(holder, standalone)) recordDrawFault(findings, paths, fault);
   }
-  return {
-    findings: [...findings.values()],
-    coverage: [...findings.values()].map((
-      { key, paths },
-    ): IAutoMovieInspectionDiagnostics.ICoverage =>
-      ({ check: CHECK, key, paths, required: false, success: true })),
-  };
+  return drawFaultRows(findings);
 }
-
-const CHECK: string = "drawing";

@@ -15,6 +15,11 @@ import { isDisplayBlendWeight } from "./isDisplayBlendWeight";
  * pixel, takes the rest. A fade to any other colour states that colour as a
  * layer. A weight outside [0, 1], an empty list and any other sum are refused
  * by name instead of being clamped or rendered as an opaque shot.
+ *
+ * This is bookkeeping on dimensionless weights before any pixels are mixed.
+ * For N layers it visits each once and returns at most N + 1 sources.
+ * N times the binary64 spacing at one allows one rounding per addition
+ * near the required total. No layer count or image size cuts the list short.
  */
 export function resolveFilmBeautyCompositionImplementation<
   Layer extends IMixedLayer,

@@ -5,5 +5,8 @@ import type * as THREE from "three";
 export interface IHumanUnderwearDraw {
   readonly layer: IAutoMovieGarmentStretchFit.ILayer;
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+  /** Allocations owned by this mount, even if a pass changes the mesh. */
+  readonly geometry: THREE.BufferGeometry;
+  readonly material: THREE.MeshStandardMaterial;
   readonly attribute: THREE.Float32BufferAttribute;
 }

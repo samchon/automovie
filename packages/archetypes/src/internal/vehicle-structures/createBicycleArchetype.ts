@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
@@ -39,7 +41,7 @@ const SIDES = [
  * channel `gear` selects, and runs on freely when the crank stands.
  */
 export function createBicycleArchetype(
-  params: AutoMovieArchetypeBicycle.IParams,
+  { detail, ...params }: AutoMovieArchetypeBicycle.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBicycle.Affordance,
@@ -206,7 +208,7 @@ export function createBicycleArchetype(
     part === null
       ? { part: null, offset: { x, y: bottomBracket } }
       : { part, axes: "model", offset: { x } };
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeBicycle.Affordance, Dimension> = {
     id: params.id ?? "bicycle",
     type: "model",
     location: params.location,
@@ -221,7 +223,19 @@ export function createBicycleArchetype(
         bar("bottom-bracket", scaled(tubes.bracket, tube),
           across(null, scaled(-1, sum(beside, stay))), across(null, sum(beside, stay))),
         bar("seat-tube", tube, bracket, seat),
-        bar("seat-post", stay, seat, { part: "saddle", align: { y: "min" } }, metal),
+      ]),
+      {
+        id: "seat-post",
+        ...metal,
+        shape: {
+          type: "strut",
+          radius: stay,
+          from: seat,
+          to: { part: "saddle", align: { y: "min" } },
+          rim: "to",
+        },
+      },
+      ...declareBars<Dimension>([
         bar("head-tube", scaled(tubes.head, tube), up(sum(crown, scaled(2 * tubes.foot, stay))), down(scaled(tubes.neck, tube))),
         // High enough on the head tube to pass over the front tyre.
         bar("down-tube", tube, bracket, {
@@ -467,7 +481,47 @@ export function createBicycleArchetype(
       material: "composite",
       acoustic: "metal",
       rests: "rubber",
-      ground: "asphalt",
     },
   };
+  model.parts = model.parts.map((part) => ({ roughness: 0.8, ...part }));
+  if (detail !== "high") return model;
+  // The padded crown rolls down at the flanks and narrows through the waist.
+  const seatSection = (at: number, breadth: number) => {
+    const half = scaled(0.5 * breadth, saddleWidth);
+    const crown: number = saddle.thick / 2;
+    // Keep the underside on the seat post and the crown under the seat site.
+    const bottom: number = -crown;
+    // Equal chords above and below give a vertical tangent at each width extremum.
+    return Sketch.section<Dimension>(scaled(at, saddleLength), [
+      { point: [bottom, 0] },
+      { point: [0, scaled(-1, half)] },
+      { point: [crown, 0] },
+      { point: [0, half] },
+    ]);
+  };
+  // Keep the full width over the support. Changing the width by 1:4:1 over
+  // equal thirds gives the natural cubic zero slope and curvature at both
+  // ends of the taper, so it joins the support without overshooting.
+  const shoulder: number = saddle.wide - 0.5;
+  const third: number = (1 - saddle.wide) / 3;
+  const sixth: number = (1 - saddle.nose) / 6;
+  const stations: readonly [number, number][] = [
+    [-0.5, 1],
+    [shoulder, 1],
+    [shoulder + third, 1 - sixth],
+    [0.5 - third, saddle.nose + sixth],
+    [0.5, saddle.nose],
+  ];
+  // A region of zero length shares its end with its neighbour only when
+  // the widths agree. Conflicting outlines still reach the loft checker.
+  const sections: Sketch.ISection<Dimension>[] = stations
+    .filter(([at, breadth], i) => !i || at !== stations[i - 1]![0] || breadth !== stations[i - 1]![1])
+    .map(([at, breadth]) => seatSection(at, breadth));
+  const form = Sketch.loft(sections, {
+    type: "straight",
+    origin: { x: 0, y: 0, z: 0 },
+    u: { x: 0, y: 1, z: 0 },
+    v: { x: 1, y: 0, z: 0 },
+  });
+  return Detail.apply(model, { detail, drawings: [{ part: "saddle", form }] });
 }

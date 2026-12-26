@@ -84,9 +84,10 @@ export function wishLifts(
         relation.rank ?? 0,
       ),
     });
-    // Of two lifts of one link the higher one says where the link goes.
+    // The highest lifts of one link give their preferences together. The lower
+    // ones ask only for their clearance, so they never pull against a higher lift.
     const isLeading: boolean = lifts.every(
-      (other, place) => place === index || !movesSame(lift, other) || heights[place]! < height || (heights[place] === height && index < place),
+      (other, place) => heights[place]! <= height || !movesSame(lift, other),
     );
     if (isLeading)
       wishes.push({ ...asked({ position: AutoMovieGeometryVector3.add(at.position, shift), rotation: at.rotation }), hold: {}, rank: null });

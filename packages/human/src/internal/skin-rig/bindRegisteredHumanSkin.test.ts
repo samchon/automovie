@@ -1,18 +1,37 @@
+import assert from "node:assert/strict";
+
 import { vclose } from "@automovie/config";
-import { AutoMovieGeometryRigidTransform as R } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPlainContentOperations,
+  AutoMovieGeometryRigidTransform as R,
+} from "@automovie/geometry";
 import type {
+  IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSharedSkeleton,
+  IAutoMovieHumanSkinInstance,
   IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
   IAutoMovieModelProducts,
+  IAutoMovieRigPose,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 
+import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { humanSkinIdentity } from "../model/humanSkinIdentity";
+import { prepareHumanSkinSurface } from "../model/prepareHumanSkinSurface";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
+import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
+import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
+import type { IHumanFaceSkin } from "./IHumanFaceSkin";
+import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
+import type { IRegisteredHumanSkin } from "./IRegisteredHumanSkin";
+import { HUMAN_SKIN_ARCHIVE_LIMIT } from "./archive/HUMAN_SKIN_ARCHIVE_LIMIT";
+import { bindRegisteredHumanSkin } from "./bindRegisteredHumanSkin";
 import { registeredBodyMesh } from "./registeredBodyMesh";
 import { registeredHumanSkinRig } from "./registeredHumanSkinRig";
 import { registeredSkinJoints } from "./registeredSkinJoints";
@@ -87,7 +106,7 @@ test("each toe is a pivot of its own beside the bone that moves them all", (): v
   const chart = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: z, y, z: -x });
   const stations = survey.bind!.flatMap((path) => path.stations);
   assert.deepEqual(
-    rig.pivots.map(({ bone }) => bone).sort(),
+    rig.pivots.map(({ bone }) => bone).sort((a, b) => a < b ? -1 : a > b ? 1 : 0),
     ["left", "right"].flatMap((side) => ["Hallux", "Toe2", "Toe3", "Toe4", "Toe5"].map((toe) => `${side}${toe}Proximal`)),
   );
   // The bone of the toes is no joint of the anatomy and stands at the first toe.
@@ -147,4 +166,243 @@ test("a registered palette shares the arrays of the mesh that it binds", (): voi
   assert.equal(mesh.skin.boneIndices[0], 0);
   assert.equal(bound.positions, positions);
   assert.equal(bound.indices, indices);
+});
+
+/** Observe the raw face rows of one cold binding before compaction replaces their fields. */
+function bindAndCheckFace(
+  surface: IRegisteredHumanConstruction | IRegisteredHumanConstruction.IPacked,
+  identity: string,
+): IRegisteredHumanSkin {
+  const raw: IAutoMovieMeshMorphTarget[] = [];
+  const stages: string[] = [];
+  try {
+    const bound = bindRegisteredHumanSkin({
+      ...surface,
+      options: {
+        ...surface.options,
+        keep<I, O>(stage: string, run: (input: I) => O, input: I): O {
+          stages.push(stage);
+          const answer: O = run(input);
+          if (stage === "face") {
+            const face = answer as IHumanFaceSkin;
+            for (const target of face.targets) {
+              const copy: IAutoMovieMeshMorphTarget = { ...target };
+              if (target.weight) copy.weight = structuredClone(target.weight);
+              raw.push(copy);
+            }
+          }
+          return answer;
+        },
+      },
+    }, identity);
+    const mesh = bound.prepared.bodyMesh;
+    assert.deepEqual(stages, ["body", "face"]);
+    assert.ok(raw.length > 0);
+    const names = new Set<string>();
+    for (const [index, source] of raw.entries()) {
+      const stored = mesh.targets![index]!;
+      assert.equal(stored.name, source.name);
+      assert.deepEqual(stored.weight, source.weight);
+      names.add(stored.name);
+      const rows = source.indices?.length ?? mesh.positions.length / 3;
+      assert.equal(source.positions.length, 3 * rows);
+      if (source.indices) {
+        assert.deepEqual(stored.indices, Uint32Array.from(source.indices));
+        let previous = -1;
+        for (const vertex of source.indices) {
+          assert.ok(previous < vertex && vertex < mesh.positions.length / 3);
+          previous = vertex;
+        }
+      } else assert.equal(stored.indices, source.indices);
+      checkCells(source.positions, stored.positions, 1_048_576);
+      if (source.normals === null) assert.equal(stored.normals, null);
+      else {
+        assert.equal(source.normals.length, 3 * rows);
+        if (source.normals.some((x) => Math.abs(x) > 2))
+          assert.deepEqual(stored.normals, Float32Array.from(source.normals));
+        else checkCells(source.normals, stored.normals!, 16_383.5);
+      }
+    }
+    assert.equal(names.size, raw.length);
+    return bound;
+  } finally {
+    // Never keep the face's uncompressed rows through archive or playback.
+    raw.length = 0;
+  }
+}
+
+/** The stored grid cell contains the raw value, including its lower tie and excluding its upper tie. */
+function checkCells(raw: ArrayLike<number>, stored: ArrayLike<number>, steps: number): void {
+  assert.equal(stored.length, raw.length);
+  for (let i = 0; i < raw.length; ++i) {
+    const value = stored[i]!;
+    const cell = Math.round(value * steps);
+    const offset = raw[i]! * steps - cell;
+    assert.ok(offset >= -0.5 && offset < 0.5);
+    assert.equal(value, cell === 0 ? 0 : Math.fround(cell / steps));
+  }
+}
+
+test("the registered tube carries every raw face row to its own compact cell", (): void => {
+  const source = createHumanTubeConstruction(1, { contact: false });
+  const bound = bindAndCheckFace(source, "tube");
+  const fresh = bindRegisteredHumanSkin(source, "tube");
+  assert.deepEqual(bound.prepared.bodyMesh, fresh.prepared.bodyMesh);
+  assert.deepEqual(bound.prepared.constructionDiagnostics, fresh.prepared.constructionDiagnostics);
+  assert.deepEqual(bound.prepared.pieceDiagnostics, fresh.prepared.pieceDiagnostics);
+});
+
+describe("the registered average woman with material coordinates and no self-contact", () => {
+  const counts: Skin.ISubStageProfile[] = [];
+  let identity: string;
+  let surface: IRegisteredHumanConstruction.IPacked;
+  let bound: IRegisteredHumanSkin;
+  let restored: IAutoMovieHumanPreparedSkin;
+  let bytes: Uint8Array;
+
+  beforeAll((): void => {
+    const survey = createRegisteredHumanSurvey(HUMAN_TEST_PEOPLE.averageWoman);
+    identity = humanSkinIdentity({ digest: AutoMovieGeometryPlainContentOperations.digestPlainContent }, survey);
+    const result = prepareHumanSkinSurface({ ...survey, identity });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    surface = result.value;
+  }, 120_000);
+
+  beforeAll((): void => {
+    bound = bindAndCheckFace({
+      ...surface,
+      options: {
+        ...surface.options,
+        onSubStage(entry): void { counts.push(entry); },
+        onContactProgress(): never { return assert.fail("The construction excluded contact."); },
+      },
+    }, identity);
+  }, 120_000);
+
+  beforeAll((): void => {
+    bytes = Skin.encode(bound.prepared, identity, HUMAN_SKIN_ARCHIVE_LIMIT);
+    restored = Skin.decode(bytes, identity, bytes.length);
+  }, 120_000);
+
+  test("a single heat and triangle fan serve the face, both calves, hinges and swings", (): void => {
+    const { bodyMesh, stages } = bound.prepared;
+    const vertices: number = bodyMesh.positions.length / 3;
+    assert.equal(surface.options.contact, false);
+    assert.equal(bodyMesh.contact, undefined);
+    assert.equal(surface.mesh.positions.length / 3, 204_944);
+    const present = new Uint8Array(surface.mesh.positions.length / 3);
+    for (const index of surface.mesh.indices) present[index] = 1;
+    assert.equal(vertices, present.reduce((total, used) => total + used, 0));
+    assert.equal(vertices, 204_944);
+    assert.equal(bodyMesh.targets!.length, 401);
+    assert.deepEqual(stages.map(({ stage }) => stage), [
+      "skeleton", "coordinates", "weights", "normals", "bodyWeights", "bodyCorrectives",
+      "eyes", "faceBinding", "lining", "faceUnits", "mouth", "model",
+    ]);
+    assert.deepEqual(counts.filter(({ subStage }) => subStage === "heat").map((row) => row.counts?.vertices), [vertices]);
+    assert.deepEqual(counts.filter(({ subStage }) => subStage === "compact").map((row) => row.counts),
+      [{ bodyVertices: vertices, bodyTargets: 401, eyeMeshes: bound.prepared.eyeMeshes.length,
+        mouthMeshes: bound.prepared.mouthMeshes.length }]);
+    const names: string[] = bodyMesh.targets!.map(({ name }) => name);
+    for (const pattern of [/^leftLowerLeg_/u, /^rightLowerLeg_/u, /_boneEnd$/u, /_swing_/u, /^jaw_/u])
+      assert.ok(names.some((name) => pattern.test(name)), String(pattern));
+    const fans = counts.filter(({ subStage }) => subStage === "targetShapeFan");
+    assert.deepEqual(fans.map((row) => row.counts?.fanVertices), [vertices]);
+    assert.deepEqual(fans.map((row) => row.counts?.fanIndices), [bodyMesh.indices!.length]);
+  });
+
+  test("the archived skin preserves channel order, pivot weights, findings and every stored byte", (): void => {
+    const { prepared, skin } = bound;
+    assert.deepEqual(restored.stages, []);
+    assert.deepEqual(restored.coordinates, prepared.coordinates);
+    assert.deepEqual(restored.restBones, prepared.restBones);
+    assert.deepEqual(restored.model.rig, prepared.model.rig);
+    assert.deepEqual(restored.bodyMesh, prepared.bodyMesh);
+    assert.deepEqual(restored.eyeMeshes, prepared.eyeMeshes);
+    assert.deepEqual(restored.mouthMeshes, prepared.mouthMeshes);
+    assert.deepEqual(restored.constructionDiagnostics, prepared.constructionDiagnostics);
+    assert.deepEqual(restored.pieceDiagnostics, prepared.pieceDiagnostics);
+    assert.deepEqual(Skin.encode(restored, identity, bytes.length), bytes);
+    const registered: IAutoMovieMeshSkin = skin.bodyMesh.skin!;
+    const drawing: IAutoMovieMeshSkin = restored.bodyMesh.skin!;
+    assert.deepEqual(skin.meshes[0]!.corrections, restored.bodyMesh.targets!.map(({ name }) => name));
+    assert.deepEqual(skin.joints.map(({ joint }) => joint), registered.joints);
+    assert.deepEqual(registered.weights, drawing.weights);
+    const stride: number = drawing.influences!;
+    assert.equal(stride, 8);
+    assert.equal(drawing.weights.length, stride * restored.bodyMesh.positions.length / 3);
+    const pivots = new Set<string>();
+    for (let row: number = 0; row < drawing.weights.length; row += stride) {
+      let sum: number = 0;
+      for (let slot: number = row; slot < row + stride; ++slot) {
+        const value: number = drawing.weights[slot]!;
+        const share: number = Math.round(value * 65535);
+        assert.equal(Math.fround(share / 65535), value);
+        sum += share;
+        const index: number = registered.boneIndices[slot]!;
+        if (share && index >= drawing.joints.length) pivots.add(registered.joints[index]!);
+      }
+      assert.equal(sum, 65535);
+    }
+    for (const side of ["left", "right"])
+      assert.ok(pivots.has(side + "Toe2Proximal"));
+  });
+
+  test("five poses survive late, backward and repeated reads without preparing another skin", (): void => {
+    const before: number = counts.length;
+    const values: Parameters<typeof stateHumanValues>[0][] = [
+      {}, { jawOpen: 0.6, mouthClose: 0.6 },
+      { eyeBlinkLeft: 1, eyeBlinkRight: 1, mouthSmileLeft: 0.75, mouthSmileRight: 0.75 },
+      { rightUpperArm: { x: 45 } },
+      { jawOpen: 0.5, mouthFunnel: 0.5, eyeBlinkLeft: 1 },
+    ];
+    const poses: IAutoMovieRigPose[] = values.map((row) => ({ root: null, values: stateHumanValues(row) }));
+    const replay: IAutoMovieHumanSkinInstance = restored.instantiate();
+    try {
+      const samples: Float64Array[] = poses.map((pose) => {
+        const fresh: IAutoMovieHumanSkinInstance = bound.prepared.instantiate();
+        try {
+          const result = fresh.applyPose(pose);
+          assert.ok(result.success);
+          assert.deepEqual(result.warnings ?? [], []);
+          const sample: Float64Array = fresh.positions().slice();
+          assert.deepEqual(fresh.missed(), []);
+          return sample;
+        } finally {
+          fresh.dispose();
+        }
+      });
+      for (const sample of samples.slice(1)) assert.notDeepEqual(sample, samples[0]);
+      for (const i of [4, 3, 1, 0, 2, 4, 4, 0]) {
+        const result = replay.applyPose(poses[i]!);
+        assert.ok(result.success);
+        assert.deepEqual(result.warnings ?? [], []);
+        assert.deepEqual(replay.positions(), samples[i]);
+        assert.deepEqual(replay.missed(), []);
+      }
+    } finally {
+      replay.dispose();
+    }
+    assert.equal(counts.length, before);
+  });
+
+  test("appearance changes consume the bound surface and restore its colour without another binding", (): void => {
+    const before: number = counts.length;
+    const apply = (prepared: IAutoMovieHumanPreparedSkin, melanin: number): Skin.IDressedModel =>
+      Skin.dress(prepared, {
+        pigmentation: { melanin, eumelaninShare: 0.7, haemoglobin: 0.02, iris: "green" },
+      }, 256);
+    const first = apply(bound.prepared, 0.1);
+    const second = apply(bound.prepared, 0.5);
+    const copy = apply(restored, 0.1);
+    assert.deepEqual(copy, first);
+    const a = first.model.parts[0]!.geometry;
+    const b = second.model.parts[0]!.geometry;
+    assert.ok(a.type === "mesh" && b.type === "mesh");
+    assert.notDeepEqual(a.mesh.colors, b.mesh.colors);
+    assert.deepEqual(a.mesh.positions, b.mesh.positions);
+    assert.deepEqual(a.mesh.skin, b.mesh.skin);
+    assert.deepEqual(a.mesh.targets, b.mesh.targets);
+    assert.equal(counts.length, before);
+  });
 });

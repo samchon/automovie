@@ -21,13 +21,15 @@ import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
  *
  * @param material Borrowed default clay, also used as the clone template.
  * @param partMeshes Existing meshes indexed by their actual emitted bone names.
+ * @param sheets Open surfaces that need a material visible from both sides.
  * @returns Colour replacement and the drawing owner's retirement hooks.
  */
 export function createHumanPolygonPalette(
   material: THREE.MeshStandardMaterial,
   partMeshes: ReadonlyMap<string, THREE.Mesh>,
+  sheets?: ReadonlySet<string>,
 ): IHumanPolygonPalette {
-  let colorMaterials: Map<number, THREE.MeshStandardMaterial> = new Map();
+  let colorMaterials: Map<number | string, THREE.MeshStandardMaterial> = new Map();
   let colorFailure: IPrimaryFailure | undefined;
   const uncertainMaterials: Set<THREE.MeshStandardMaterial> = new Set();
 
@@ -37,19 +39,22 @@ export function createHumanPolygonPalette(
   function setPartColors(colors?: Readonly<Record<string, number>>): void {
     if (colorFailure !== undefined) throw colorFailure.error;
     validateHumanPolygonColors(colors);
-    const next: Map<number, THREE.MeshStandardMaterial> = new Map();
+    const next: Map<number | string, THREE.MeshStandardMaterial> = new Map();
     const assignments: [THREE.Mesh, THREE.MeshStandardMaterial][] = [];
     try {
       for (const [name, mesh] of partMeshes) {
         const value: number | undefined = colors?.[name];
         let selected: THREE.MeshStandardMaterial = material;
-        if (value !== undefined) {
-          if (!next.has(value)) {
+        const sheet = sheets?.has(name);
+        const key = sheet ? `sheet/${value ?? "default"}` : value;
+        if (key !== undefined) {
+          if (!next.has(key)) {
             const tinted: THREE.MeshStandardMaterial = material.clone();
-            next.set(value, tinted);
-            tinted.color.setHex(value);
+            next.set(key, tinted);
+            if (sheet) tinted.side = THREE.DoubleSide;
+            if (value !== undefined) tinted.color.setHex(value);
           }
-          selected = next.get(value)!;
+          selected = next.get(key)!;
         }
         assignments.push([mesh, selected]);
       }
@@ -69,7 +74,7 @@ export function createHumanPolygonPalette(
         throw cause;
       }
     }
-    const previous: Map<number, THREE.MeshStandardMaterial> = colorMaterials;
+    const previous = colorMaterials;
     colorMaterials = next;
     for (const [mesh, selected] of assignments) mesh.material = selected;
     try {

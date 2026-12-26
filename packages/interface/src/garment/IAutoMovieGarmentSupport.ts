@@ -19,8 +19,9 @@ export interface IAutoMovieGarmentSupport {
   readonly fabric: IAutoMovieGarmentFabric;
 
   /**
-   * Smallest distance from the skin to the middle of the cloth. At least half
-   * the cloth's thickness.
+   * Smallest distance in metres from the skin to the middle of the cloth.
+   * At least half the fabric's thickness. Each face must also keep at least
+   * half its own thickness from the skin, including any additional plies.
    */
   readonly clearance: number;
 

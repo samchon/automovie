@@ -2,19 +2,19 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model through the SDK. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+The draft declares the front, back, conditional darts, pockets and optional side closure.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 28 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes.
+The compiler fits the waist curves and evaluates the pocket and dart limits.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/models/garment/AutoMovieArchetypeSkirt.test.ts` and `src/models/garment/garmentDartWaist.test.ts` and `src/models/garment/garmentPockets.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`AutoMovieArchetypeSkirt.test.ts` covers the SDK contract. The skirt, pocket and dart suites check finished arcs, free rims, zip stops, pocket sites and ordered findings.
 
 - satisfied: true
 
@@ -22,18 +22,38 @@ No expression in the 28 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model through the SDK. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+Each quarter refers to its own measured arcs, ease and profile levels.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 31 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes.
+The compiler evaluates the named sections, widths and drop before constructing the panels.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/models/garment/AutoMovieArchetypeSkirt.test.ts` calls it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`AutoMovieArchetypeSkirt.test.ts` covers the SDK contract. The section cases measure hip width at the side seam and check findings for invalid centres and ease.
+
+- satisfied: true
+
+# src/models/garment/AutoMovieArchetypeSkirt.ts#AutoMovieArchetypeSkirt.block
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The four waist ports follow the two skirt panels. The attached cut leaves the waist for sewing and keeps the zip below the seam.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+Each port names the conditional stitch runs on either side of the dart. The compiler selects the active runs and closes the dart.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+`AutoMovieArchetypeSkirt.test.ts` covers the SDK contract. The scoped waistband case sews four strips to a skirt with and without dart intake on adjacent quarters. It checks the separate hem, waistband and zip rims, the remaining support and the slider stops.
 
 - satisfied: true

@@ -1,6 +1,8 @@
 import {
   AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigPoseOperations as RigPose,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
@@ -12,12 +14,15 @@ import type {
   IAutoMovieMeshContact,
   IAutoMovieMeshMorphTarget,
   IAutoMovieResolvedBone,
+  IAutoMovieRigPose,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 import { test } from "vitest";
 
 import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanSelfContact } from "../self-contact/IHumanSelfContact";
 import { prepareHumanSelfContact } from "../self-contact/prepareHumanSelfContact";
+import { createHumanHingeRig } from "../test/skin-rig/createHumanHingeRig";
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
@@ -73,6 +78,241 @@ test("self-contact appends eye and tooth triangles in the same order at rest and
     assert.notDeepEqual(posed.subarray(offset + 9), rest.subarray(offset + 9));
   } finally {
     instance.dispose();
+  }
+});
+
+test("only the first body read of each instance prepares its influence rows", (): void => {
+  const base: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
+  const skin = base.bodyMesh.skin!;
+  const copies = { indices: 0, weights: 0 };
+  function counted(values: ArrayLike<number>, key: keyof typeof copies): number[] {
+    const rows: number[] = Array.from(values);
+    Object.defineProperty(rows, Symbol.iterator, {
+      value(): ArrayIterator<number> {
+        ++copies[key];
+        return rows.values();
+      },
+    });
+    return rows;
+  }
+  const prepared: IAutoMovieHumanPreparedSkin = restoreHumanSkin({
+    ...base,
+    bodyMesh: { ...base.bodyMesh, skin: {
+      ...skin,
+      weights: counted(skin.weights, "weights"),
+      boneIndices: counted(skin.boneIndices, "indices"),
+    } },
+  });
+  const a = prepared.instantiate();
+  const b = prepared.instantiate();
+  const control = base.instantiate();
+  try {
+    for (const instance of [a, b]) {
+      assert.deepEqual(instance.resolvedBones(), control.resolvedBones());
+      assert.deepEqual(instance.morphWeights(), control.morphWeights());
+      assert.deepEqual(instance.partPositions("eye.globe"), control.partPositions("eye.globe"));
+    }
+    assert.deepEqual(copies, { indices: 0, weights: 0 });
+    for (const [i, value] of [1, 0.5, 0, 0.5, 1].entries()) {
+      const pose = { root: null, values: stateHumanValues({ jawOpen: value }) };
+      const single = base.instantiate();
+      try {
+        assert.deepEqual(a.applyPose(pose).warnings, single.applyPose(pose).warnings);
+        assert.deepEqual(a.resolvedBones(), single.resolvedBones());
+        const expected: Float64Array = single.positions().slice();
+        assert.deepEqual(a.positions(), expected);
+        assert.deepEqual(copies, { indices: i === 0 ? 1 : 2, weights: i === 0 ? 1 : 2 });
+        assert.ok(b.applyPose(pose).success);
+        assert.deepEqual(b.positions(), expected);
+        assert.notEqual(a.positions(), b.positions());
+        assert.deepEqual(a.positions(), expected);
+        assert.deepEqual(copies, { indices: 2, weights: 2 });
+      } finally {
+        single.dispose();
+      }
+    }
+  } finally {
+    control.dispose();
+    a.dispose();
+    b.dispose();
+  }
+});
+
+for (const override of [false, true])
+  test(`one settlement serves all skin reads across cuts and edits, override ${override}`, (): void => {
+    const base = prepareFaceSkin();
+    const source = base.model.rig!;
+    const work = { layouts: 0, borders: 0, frames: 0, targets: 0 };
+    const rig: IAutoMovieSkinRig = {
+      ...source,
+      rig: {
+        ...source.rig,
+        get links() { ++work.layouts; return source.rig.links; },
+        joints: source.rig.joints!.map((joint) => {
+          if (joint.id !== "rightUpperArm") return joint;
+          const { motion } = joint;
+          assert.equal(motion.type, "ball");
+          return {
+            ...joint,
+            get frame() { ++work.frames; return joint.frame; },
+            motion: Object.defineProperty({ ...motion }, "border", {
+              get() { ++work.borders; return motion.border; },
+            }),
+          };
+        }),
+      },
+    };
+    const counted = restoreHumanSkin({
+      ...base, model: { ...base.model, rig },
+      bodyMesh: {
+        ...base.bodyMesh,
+        targets: base.bodyMesh.targets!.map((target) => Object.defineProperty({ ...target }, "weight", {
+          get() { ++work.targets; return target.weight; },
+        })),
+      },
+    });
+    const control = RigPose.prepareRigPoser(rig);
+    const instances = [counted.instantiate(), counted.instantiate()];
+    const expected = { layouts: 0, borders: 0, frames: 0, targets: 0 };
+    const clear = (): void => {
+      work.layouts = work.borders = work.frames = work.targets = 0;
+    };
+    const total = { ...expected };
+    try {
+      // The skin receives a sampled pose. The two sides of a cut share the same clip time.
+      for (const [i, frame] of [24, 12, 12, 0, 6, 6, 18, 0].entries()) {
+        const rate = i % 2 ? 24 : 48;
+        const start = i % 2 ? 3 : 7;
+        const t = start + frame * rate / 24 / rate;
+        const local = t - start;
+        const left = local < 0.5 || i === 1;
+        const value = left ? local : 1.5 - local;
+        const pose: IAutoMovieRigPose = {
+          root: null,
+          values: stateHumanValues({
+            rightUpperArm: { x: 45 * value },
+            ...(override && { jaw: { flexion: 1 } }),
+            jawOpen: value,
+          }),
+        };
+        const instance = instances[i % 2]!;
+        const other = instances[1 - i % 2]!;
+        const untouched = other.snapshot();
+        const fresh = base.instantiate();
+        try {
+          const revision = instance.poseRevision;
+          const reference = fresh.applyPose(pose);
+          if (override && value > 0)
+            assert.ok(reference.warnings?.some(({ reason }) => reason.includes("jawOpen")));
+          clear();
+          const placed = control.pose(pose);
+          assert.ok(work.borders > 0 && work.frames > 0);
+          expected.borders += work.borders;
+          expected.frames += work.frames;
+          clear();
+          const result = i === 4
+            ? instance.patch(pose)
+            : i === 7 ? instance.restore(fresh.snapshot()) : instance.applyPose(pose);
+          assert.equal(result.value.revision, revision + 1);
+          assert.deepEqual(result.warnings, reference.warnings);
+          assert.deepEqual(instance.snapshot().pose, pose);
+          assert.deepEqual(instance.missed(), []);
+          assert.equal(work.frames, 0);
+          if (i % 2) assert.deepEqual(instance.positions(), fresh.positions());
+          assert.deepEqual(instance.morphWeights(), fresh.morphWeights());
+          assert.deepEqual(instance.resolvedBones(), RigPose.linkBones(control.rig, placed.frames));
+          assert.deepEqual(instance.partPositions("mouth.teeth.lower"), fresh.partPositions("mouth.teeth.lower"));
+          assert.deepEqual(instance.partPositions("eye.globe"), fresh.partPositions("eye.globe"));
+          assert.deepEqual(instance.positions(), fresh.positions());
+          assert.deepEqual(instance.missed(), fresh.missed());
+          const once = { ...work };
+          assert.deepEqual(instance.positions(), fresh.positions());
+          assert.deepEqual(instance.morphWeights(), fresh.morphWeights());
+          assert.deepEqual(instance.resolvedBones(), fresh.resolvedBones());
+          assert.deepEqual(work, once);
+          assert.deepEqual(other.snapshot(), untouched);
+          total.layouts += work.layouts;
+          total.borders += work.borders;
+          total.frames += work.frames;
+          total.targets += work.targets;
+        } finally {
+          fresh.dispose();
+        }
+      }
+      assert.deepEqual(total, expected);
+    } finally {
+      for (const instance of instances) instance.dispose();
+    }
+  });
+
+test("a skin patch replaces the same hinge under either spelling and preserves unrelated channels", (): void => {
+  const source = createHumanHingeRig("stand", { x: 0, y: 1, z: 0 }, [
+    { link: "arm", parent: "stand", at: { x: 1, y: 0, z: 0 }, most: 90 },
+  ]);
+  const rig: IAutoMovieSkinRig = {
+    ...source,
+    rig: {
+      ...source.rig,
+      channels: [{ id: "arm.flexion", rest: 0, range: null, unit: "share" }],
+    },
+  };
+  const face = prepareFaceSkin();
+  const instance = createHumanSkinInstance({ ...face, model: { ...face.model, rig } }, undefined);
+  try {
+    const channel = { coordinate: { of: "arm.flexion" }, value: 0.5 };
+    const first = { coordinate: { of: "arm", axis: "flexion" }, value: 30 };
+    const next = { coordinate: { of: "arm" }, value: 60 };
+    const requested = { root: null, values: [channel, first] };
+    const before = instance.applyPose(requested);
+    const saved = instance.snapshot();
+    const change = instance.patch({ values: [next] });
+    const patched = instance.snapshot();
+    assert.equal(instance.valueOf(first.coordinate), 60);
+    assert.equal(instance.valueOf(channel.coordinate), 0.5);
+    const back = instance.patch({ values: [first] });
+    const returned = instance.snapshot();
+    const restore = instance.restore(saved);
+    assert.equal(instance.valueOf(next.coordinate), 30);
+    assert.deepEqual(instance.snapshot(), { revision: 4, pose: requested });
+    assert.deepEqual([saved.pose, patched.pose, returned.pose], [requested, { root: null, values: [channel, next] }, requested]);
+    assert.deepEqual([before, change, back, restore].map(({ warnings }) => warnings ?? []), [[], [], [], []]);
+  } finally {
+    instance.dispose();
+  }
+});
+
+test("a deferred placement owns its request through root edits and snapshot recovery", (): void => {
+  const prepared = prepareFaceSkin();
+  const subject = prepared.instantiate();
+  const control = prepared.instantiate();
+  try {
+    const pose = {
+      root: { position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      values: [{ coordinate: { of: "rightUpperArm", axis: "x" }, value: 45 }],
+    };
+    const baseline = structuredClone(pose);
+    assert.deepEqual(subject.applyPose(pose), control.applyPose(baseline));
+    const saved = subject.snapshot();
+    pose.root.position.y = 4;
+    pose.root.rotation.w = -1;
+    pose.values[0]!.coordinate.of = "leftUpperArm";
+    pose.values[0]!.value = 20;
+    assert.deepEqual(subject.snapshot().pose, baseline);
+    assert.deepEqual(subject.resolvedBones(), control.resolvedBones());
+    assert.deepEqual(subject.positions(), control.positions());
+    const first = subject.positions().slice();
+    assert.ok(subject.applyPose(pose).success);
+    assert.notDeepEqual(subject.positions(), first);
+    assert.ok(subject.restore(saved).success);
+    assert.deepEqual(subject.missed(), []);
+    assert.deepEqual(subject.positions(), first);
+    assert.deepEqual(subject.missed(), control.missed());
+    subject.dispose();
+    assert.equal(subject.restore(saved).success, false);
+    assert.deepEqual(control.positions(), first);
+  } finally {
+    subject.dispose();
+    control.dispose();
   }
 });
 
@@ -250,7 +490,7 @@ test("contact follows the expressed surface through expression and restore", ():
     });
     const actual: Float64Array = drawn.positions();
     for (let i: number = 0; i < actual.length; i += 3) {
-      const error: number = Math.hypot(
+      const error: number = AutoMovieGeometryMath.hypot(
         expected[i]! - actual[i]!,
         expected[i + 1]! - actual[i + 1]!,
         expected[i + 2]! - actual[i + 2]!,

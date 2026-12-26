@@ -139,7 +139,7 @@ export function followCouplings(
         ];
   };
 
-  for (;;) {
+  while (left.size > 0) {
     let used: IAutoMovieResolvedRig.ICoupling | undefined;
     for (const coupling of left) {
       const followed: IFollowed | null = follow(coupling);
@@ -165,15 +165,19 @@ export function followCouplings(
       for (const [one] of followed) known.add(one);
       break;
     }
+    if (used !== undefined) {
+      left.delete(used);
+      continue;
+    }
     // Where nothing leads any more, a leader that nothing moves stands where it is.
     const standing: number | undefined = listLedCoordinates({ couplings: [...left] })
       .filter(({ follower }): boolean => !known.has(follower))
       .flatMap(({ leaders }): readonly number[] => leaders)
       .find((leader: number): boolean => !known.has(leader));
-    if (used !== undefined) left.delete(used);
-    else if (standing !== undefined) known.add(standing);
-    else return joints;
+    if (standing === undefined) break;
+    known.add(standing);
   }
+  return joints;
 }
 
 type IJoints = Pick<IAutoMovieResolvedPieces, "coordinates" | "still">;

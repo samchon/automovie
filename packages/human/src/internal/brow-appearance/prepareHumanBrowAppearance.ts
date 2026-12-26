@@ -38,7 +38,7 @@ export function prepareHumanBrowAppearance(
   skin: IHumanBrowSkin,
   profile?: IHumanBrowProfile,
 ): (
-  pair?: IAutoMovieHumanAppearance["browPair"],
+  pair?: Partial<IAutoMovieHumanAppearance["browPair"]>,
   findings?: IHumanAppearanceFinding[],
   seed?: number,
 ) => readonly IHumanBrowSet[] {
@@ -49,14 +49,17 @@ export function prepareHumanBrowAppearance(
   const left: ReturnType<typeof prepare> = prepare("left");
   const right: ReturnType<typeof prepare> = prepare("right");
   return (
-    pair?: IAutoMovieHumanAppearance["browPair"],
+    pair?: Partial<IAutoMovieHumanAppearance["browPair"]>,
     findings: IHumanAppearanceFinding[] = [],
     seed: number = deriveHumanSeed(revision),
   ): readonly IHumanBrowSet[] => {
     if (pair === undefined) return [];
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale brow skin generation");
-    return [left(pair.left, findings, seed), right(pair.right, findings, seed)].filter(
+    return [
+      pair.left && left(pair.left, findings, seed),
+      pair.right && right(pair.right, findings, seed),
+    ].filter(
       (set: IHumanBrowSet | undefined): set is IHumanBrowSet => set !== undefined,
     );
   };

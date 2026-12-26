@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeBox } from "./AutoMovieArchetypeBox";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 import { requireStatedFaults } from "../../../executable/cases/internal/requireStatedFaults";
@@ -115,3 +117,33 @@ test("stacks on its whole top and shows its front face", (): void => {
   near(front.frame.translation.y, (y.low + y.high) / 2, "front halfway up");
   near(front.depth!, y.size, "front as tall as the box");
 });
+
+for (const params of [
+  { width: 0.44, height: 0.4, depth: 0.4, mass: 0.6, sideHandles: true },
+  { width: 0.62, height: 0.26, depth: 0.3, mass: 0.8, flaps: { board: 0.005, minorReach: 0.12 } },
+] as const)
+  test(`high detail joins all four folds of a ${params.width} m carton`, () => {
+    const create = AutoMovieArchetypeBox.create;
+    const low = create({ ...params, detail: "low" }, 5);
+    const high = create({ ...params, detail: "high" }, 5);
+    assert.deepEqual(create(params, 5), low);
+    assertArchetypeDetail(low, high, "flaps" in params
+      ? [90, 180].map((angle) => ({
+          frontFlap: [angle], backFlap: [angle], leftFlap: [angle], rightFlap: [angle],
+        }))
+      : []);
+    const { model, site } = prepareArchetype(high);
+    const seams = new Map<string, number>();
+    for (const { geometry } of model.parts.filter(({ name }) => name === "box")) {
+      assert.ok(geometry.type === "mesh");
+      const p = geometry.mesh.positions;
+      const points = new Set<string>();
+      for (let i = 0; i < p.length; i += 3)
+        if (Math.abs(p[i + 1]!) <= 1e-12)
+          points.add(`${p[i]!.toFixed(12)},${p[i + 2]!.toFixed(12)}`);
+      for (const key of points) seams.set(key, (seams.get(key) ?? 0) + 1);
+    }
+    // Each mitre joins its neighbour at an outer and an inner corner.
+    assert.equal([...seams.values()].filter((n) => n === 2).length, 8);
+    near(site("top").y, params.height, "closed height");
+  });

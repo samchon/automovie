@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -8,11 +8,15 @@ import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { M_AVERAGE_PARAMETERS } from "../../../executable/M_AVERAGE_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
+import { HUMAN_FINGER_FORMS } from "./HUMAN_FINGER_FORMS";
+import { HUMAN_FOOT_FORM } from "./HUMAN_FOOT_FORM";
 import { HUMAN_LEG_FORM } from "./HUMAN_LEG_FORM";
+import { HUMAN_PALM_FORM } from "./HUMAN_PALM_FORM";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { HumanLimbTape } from "./HumanLimbTape";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { tapeHumanSkin } from "./tapeHumanSkin";
@@ -40,7 +44,7 @@ function radiusOf(tube: IHumanLimbTube, place: number, [side, front]: readonly [
   const frame: ReturnType<IHumanLimbTube["frame"]> = tube.frame(place);
   return (direction) => {
     const off: AutoMovieVector3Tuple = V.sub(tube.at(place, direction), frame.origin);
-    return Math.hypot(V.dot(off, frame.side) - side, V.dot(off, frame.front) - front);
+    return AutoMovieGeometryMath.hypot(V.dot(off, frame.side) - side, V.dot(off, frame.front) - front);
   };
 }
 
@@ -79,6 +83,47 @@ test("the forearm has the breadth and the depth that were measured on it, togeth
     near(read({ forearmBreadth: wide })[0], wide, 0.15, "breadth alone");
     near(read({ forearmDepth: deep })[1], deep, 0.15, "depth alone");
   }
+});
+
+test.each([
+  ["thumbBreadth", HUMAN_FINGER_FORMS.thumb!.skin, 2],
+  ["heelBreadth", HUMAN_FOOT_FORM, HUMAN_FOOT_FORM.reach.round![0]!.from],
+] as const)("the independent caliper %s sets the span over the marks", (key, form, place): void => {
+  const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);
+  const read = (asked?: number): number => {
+    const told: string[] = [];
+    const tube = prepareHumanLimbTube(form, [[0, 0, 0], [0, 100, 0]], [0, 0, 1],
+      { ...body, [key]: asked }, (measure) => told.push(measure));
+    const side = Array.from({ length: 720 }, (_, i) => tube.at(place, i / 2)[0]);
+    assert.deepEqual(told, []);
+    return Math.max(...side) - Math.min(...side);
+  };
+  const usual = read();
+  for (const asked of [usual * 0.95, usual * 1.05]) near(read(asked), asked, 0.1, key);
+});
+
+test.each([
+  ["arm", HUMAN_ARM_FORM, true],
+  ["palm", HUMAN_PALM_FORM, false],
+] as const)("the independent calipers of the wrist in the %s frame", (_, form, turned): void => {
+  const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);
+  const { place } = form.stations.find(({ girth }) => Object.keys(girth).length === 1 && girth.wristCircumference)!;
+  const read = (wristSkinBreadth?: number, wristDepth?: number) => {
+    const told: string[] = [];
+    const measures = { ...body, wristSkinBreadth, wristDepth };
+    const tube = prepareHumanLimbTube(form, [[0, 0, 0], [0, 100, 0]], [0, 0, 1],
+      measures, (measure) => told.push(measure));
+    const points = Array.from({ length: 720 }, (_, i) => tube.at(place, i / 2));
+    function span(axis: 0 | 2): number {
+      const values = points.map((point) => point[axis]);
+      return Math.max(...values) - Math.min(...values);
+    }
+    return { breadth: span(turned ? 2 : 0), depth: span(turned ? 0 : 2), told };
+  };
+  const { breadth, depth } = read();
+  near(read(1.04 * breadth).breadth, 1.04 * breadth, 0.1, "wristSkinBreadth");
+  near(read(undefined, 0.96 * depth).depth, 0.96 * depth, 0.1, "wristDepth");
+  assert.deepEqual(read(2 * breadth, 2 * depth).told.sort(), ["wristDepth", "wristSkinBreadth"]);
 });
 
 test("the trunk has the top hip girth that was measured, and that of the form where none was", (): void => {
@@ -163,4 +208,54 @@ describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {
     }
     assert.equal(tube.placeOf(V.add(joints[0]!, V.scale(V.sub(joints[0]!, joints[1]!), 5))), null);
   });
+});
+
+test("changing the heel path keeps one fit and reads the new section planes", (): void => {
+  let reads: number = 0;
+  const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);
+  const foot: IAutoMovieHumanBodyMeasures = {
+    ...body,
+    get heelBreadth(): number {
+      ++reads;
+      return body.heelBreadth;
+    },
+  };
+  const up: AutoMovieVector3Tuple = [0, 1, 0];
+  const across: AutoMovieVector3Tuple = [50, 0, 6];
+  const ball: AutoMovieVector3Tuple = [0, 18, 155];
+  const fit: ReturnType<typeof prepareHumanLimbFit> = prepareHumanLimbFit(HUMAN_FOOT_FORM, foot);
+  const before: number = reads;
+  assert.ok(before > 0);
+  const first: IHumanLimbTube = fit([[0, 8, 0], ball], up, across);
+  const raised: AutoMovieVector3Tuple[] = [[0, 24, 0], ball];
+  const other: IHumanLimbTube = fit(raised, up, across);
+  const isolated: IHumanLimbTube = prepareHumanLimbTube(HUMAN_FOOT_FORM, raised, up, body, undefined, across);
+  assert.notDeepEqual(other.at(0, 90), first.at(0, 90));
+  for (const place of [0.85, 0, 0.25, 0.85]) {
+    const point: AutoMovieVector3Tuple = isolated.at(place, 270);
+    assert.deepEqual(other.at(place, 270), point);
+    assert.equal(other.placeOf(point), isolated.placeOf(point));
+  }
+  assert.equal(reads, before);
+});
+
+test("a far point needs no new section after both end planes are known", (): void => {
+  let reads: number = 0;
+  const [form, joints]: readonly [IHumanLimbForm, readonly AutoMovieVector3Tuple[]] = LIMBS.leg!;
+  const counted: AutoMovieVector3Tuple[] = joints.map((joint: AutoMovieVector3Tuple): AutoMovieVector3Tuple => new Proxy(joint, {
+    get(target: AutoMovieVector3Tuple, key: string | symbol, receiver: unknown): unknown {
+      if (key === "0" || key === "1" || key === "2") ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  }));
+  const tube: IHumanLimbTube = prepareHumanLimbTube(form, counted, [0, 0, 1], PEOPLE["average man"]!);
+  reads = 0;
+  assert.equal(tube.placeOf([0, 2000, 0]), null);
+  assert.ok(reads > 0);
+  reads = 0;
+  assert.equal(tube.placeOf([0, -1000, 0]), null);
+  assert.equal(reads, 0);
+  const middle: AutoMovieVector3Tuple = V.scale(V.add(joints[0]!, joints[1]!), 0.5);
+  near(tube.placeOf(middle)!, 0.5, 1e-7, "the first bone's midpoint");
+  assert.ok(reads > 0);
 });

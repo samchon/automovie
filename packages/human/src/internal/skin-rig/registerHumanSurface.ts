@@ -30,6 +30,11 @@ import { settleHumanOpenings } from "./settleHumanOpenings";
  */
 export function registerHumanSurface(input: {
   readonly surface: IHumanSurface;
+  /** Arches prepared before binding when the crowns affect the lip opening. */
+  readonly preparedMouth?: {
+    readonly pieces: NonNullable<IPrepareHumanSkinOptions["mouthPieces"]>;
+    readonly notes: readonly IAutoMovieConstructionDiagnostic[];
+  };
   /** Landmarks and mouth of the person whom the surface shows. */
   readonly face: ReturnType<typeof registerHumanSkinFace>;
   readonly skeleton: IAutoMovieHumanSharedSkeleton;
@@ -40,7 +45,7 @@ export function registerHumanSurface(input: {
   readonly eyeGlobe?: IAutoMovieHumanPair<IHumanEyeGlobe.IDimensions>;
   /** Measured feet. Without them the survey's proportions for the sex hold. */
   readonly feet?: IAutoMovieHumanExtremityDimensions["feet"];
-  readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "accuracy" | "jaw" | "eyeTurn" | "jointRanges" | "boneEnds" | "gains" | "pieces" | "chains" | "materials">;
+  readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "accuracy" | "jaw" | "eyeTurn" | "jointRanges" | "boneEnds" | "gains" | "pieces" | "chains" | "materials" | "branches">;
 }): IRegisteredHumanConstruction.IPacked {
   const { surface, face, skeleton, bind, sex, eyeGlobe, feet, options } = input;
   const accuracy: number = options.accuracy ?? HUMAN_SKIN_ACCURACY;
@@ -86,6 +91,9 @@ export function registerHumanSurface(input: {
     };
   });
 
+  // Preserve the order of findings whether the arches were built here
+  // or before binding to clear a passage through the lips.
+  if (input.preparedMouth) notes.push(...input.preparedMouth.notes);
   return {
     skeleton,
     bind,
@@ -97,7 +105,7 @@ export function registerHumanSurface(input: {
       ...face,
       eyePieces,
       diagnostics: notes,
-      mouthPieces: buildHumanMouthPieces(face.mouth, accuracy),
+      mouthPieces: input.preparedMouth?.pieces ?? buildHumanMouthPieces(face.mouth, accuracy),
     },
   };
 }

@@ -11,6 +11,7 @@ import { wantedWays } from "../way-playing/wantedWays";
 import type { ILook } from "./ILook";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
+import { retimeCorrections } from "./retimeCorrections";
 
 /**
  * Test the movement as it would be played, from the begin of its steps on. What lies before that was
@@ -27,13 +28,14 @@ import type { ITimed } from "./ITimed";
  */
 export function checkMovement(
   timed: ITimed,
-  { pieces, masses, outside, runs }: IMovement,
+  movement: IMovement,
   step: number | null,
   last: ILook | null,
   moved: readonly IMovedFrame[] = [],
   until: number = Infinity,
 ): IAutoMovieStagingResult<ILook> {
   const { passes, staging, reads, schedule } = timed;
+  const { pieces, masses, outside, runs } = movement;
   const ways: IAutoMovieStagingResult<readonly AutoMovieKinematicsBaseChecking.IWanted[]> = wantedWays(
     timed,
     pieces,
@@ -84,6 +86,7 @@ export function checkMovement(
     },
   );
   if (!checked.success) return checked;
+  const timing = retimeCorrections(timed, movement, checked.value);
   return {
     success: true,
     value: {
@@ -92,7 +95,10 @@ export function checkMovement(
       wanted,
       tracks,
       forces,
-      checked: checked.value,
+      timing,
+      checked: timing.measured === checked.value.violations
+        ? checked.value
+        : { ...checked.value, violations: timing.measured },
       distances: distances.value!,
       runs,
       followed,

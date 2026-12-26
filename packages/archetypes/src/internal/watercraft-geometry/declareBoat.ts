@@ -7,6 +7,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -26,6 +28,7 @@ import { sitting } from "../contact-surfaces/sitting";
  * stern and the stem, a sharp boat's rising to both.
  */
 export function declareBoat({
+  detail,
   form: { stern: end, rowing },
   name,
   thwarts: count,
@@ -134,7 +137,7 @@ export function declareBoat({
       },
     };
   }
-  return {
+  const model: IAutoMovieModelDeclaration<Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "boat",
@@ -332,6 +335,38 @@ export function declareBoat({
       acoustic: "wood",
     },
   };
+  model.parts = model.parts.map((part) => ({ roughness: 0.8, ...part }));
+  if (detail !== "high") return model;
+  // Keep the straight inside faces under the thwarts. Round the outer strakes
+  // between the chine and the rail, sharing each section across adjacent runs.
+  const drawings = (["left", "right"] as const).flatMap((side) => {
+    const sign: number = side === "left" ? 1 : -1;
+    const sections = plan.map(([z, half, top]) => {
+      const across = (share: number): Expr => scaled(sign, sum(half, scaled(share, plank)));
+      const inside: Expr = across(-0.5);
+      const outside: Expr = across(0.5);
+      const up = (share: number): Expr => sum(keel, scaled(share, difference(top, keel)));
+      const outline = [
+        { point: [keel, inside] as const, corner: true },
+        { point: [top, inside] as const, corner: true },
+        { point: [top, outside] as const, corner: true },
+        { point: [up(0.65), across(1.1)] as const },
+        { point: [up(0.25), across(1)] as const },
+        { point: [keel, outside] as const, corner: true },
+      ];
+      return Sketch.section<Dimension>(z, sign === 1 ? outline : outline.reverse());
+    });
+    return sections.slice(1).map((section, feature) => ({
+      part: { path: [`side-${side}`] as const, feature },
+      form: Sketch.loft<Dimension>([sections[feature]!, section], {
+        type: "straight",
+        origin: { x: 0, y: 0, z: 0 },
+        u: { x: 0, y: 1, z: 0 },
+        v: { x: 1, y: 0, z: 0 },
+      }),
+    }));
+  });
+  return Detail.apply(model, { detail, drawings });
 }
 type Affordance = AutoMovieArchetypeBoat.Affordance;
 type Dimension = AutoMovieArchetypeBoat.Dimension;
@@ -361,7 +396,7 @@ interface IThwart {
 }
 
 /** What a boat is built of. */
-interface IBoat {
+interface IBoat extends Detail.IOptions {
   form: IBoatForm;
   name: string;
 

@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieFilmCutMeasure,
   IAutoMovieProductionReader,
+  IAutoMovieStagedSample,
 } from "@automovie/interface";
 
 import type { IBoundEdit } from "../binding/IBoundEdit";
@@ -79,11 +80,11 @@ export function prepareProduction(
     const previous: IShotReader | undefined = prior?.index === span.index - 1
       ? plays.get(prior.entry.entryId)
       : undefined;
-    const joined: string | { readonly prior: ISpan; readonly previous: IShotReader } = !prior || !previous
+    const joined = !prior || !previous
       ? "No play is drawn directly before this one."
       : prior.entry.play?.transition
         ? "The plays are joined by a transition, not by a hard cut."
-        : { prior, previous };
+        : { prior, previous, before: filmInterval(prior)[1], after: filmInterval(span)[0] };
     const cut: IAutoMovieFilmCutMeasure | string = typeof joined === "string"
       ? joined
       : sameScene(joined.previous, play)
@@ -91,8 +92,8 @@ export function prepareProduction(
             outgoing: joined.prior.entry.entryId,
             incoming: input.id,
             ...measureCut(
-              cutView(joined.previous, filmInterval(joined.prior)[1], "left"),
-              cutView(play, filmInterval(span)[0]),
+              cutView(joined.previous, joined.before, "left"),
+              cutView(play, joined.after),
             ),
           }
         : "The two plays show different scenes.";
@@ -100,15 +101,27 @@ export function prepareProduction(
     const judged: IFindings = judgeCut(cut, input.cut ?? [], place);
     found.errors.push(...judged.errors);
     found.warnings.push(...judged.warnings);
-    for (const [j, requirement] of (input.continuity ?? []).entries()) {
+    if (!input.continuity?.length) continue;
+    // Only valid body requests need the two poses, regardless of the
+    // number or order of the links and channels measured at this cut.
+    let pair: readonly [IAutoMovieStagedSample, IAutoMovieStagedSample] | undefined;
+    const poses = typeof joined === "string" ? undefined : (): readonly [IAutoMovieStagedSample, IAutoMovieStagedSample] => {
+      pair ??= [
+        joined.previous.staged.read(joined.before, "left"),
+        play.staged.read(joined.after),
+      ];
+      return pair;
+    };
+    for (const [j, requirement] of input.continuity.entries()) {
       const compared: ReturnType<typeof continuity> = typeof joined === "string"
         ? joined
         : continuity(
             joined.previous,
             play,
-            filmInterval(joined.prior)[1],
-            filmInterval(span)[0],
+            joined.before,
+            joined.after,
             requirement,
+            poses,
           );
       const { node, component, tolerance } = requirement;
       if (typeof compared !== "string")

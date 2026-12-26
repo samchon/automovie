@@ -20,9 +20,9 @@ Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object m
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. Tests that mention a member of this name: `createPosePass.test.ts`, `listRenderPasses.test.ts`, `applyGraphicsMode.test.ts`; they reach it in at most one block through a public export, or only through internal functions. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderModeHandle`, on two unrelated scenes.
+The public pose and factory cases of `scene/viewer/AutoMovieRenderSceneRenderMode.test.ts` restore handles twice. They count one geometry release per bone segment and exactly one disposal per replacement material, then compare the scene children and the original material references.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/IAutoMovieRenderModeHandle.ts#IAutoMovieRenderModeHandle.update
 
@@ -46,6 +46,6 @@ Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object m
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. No test reaches it. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderModeHandle`, on two unrelated scenes.
+“Updates every visible bone segment” in `scene/viewer/AutoMovieRenderSceneRenderMode.test.ts` moves the same root across five samples, including backward and repeated seeks. For three different branch layouts it reads all six coordinates of every line after the public handle's `update` and checks them against the translated endpoints.
 
-- satisfied: false
+- satisfied: true

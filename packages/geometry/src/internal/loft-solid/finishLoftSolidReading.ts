@@ -1,6 +1,8 @@
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
+import { projectLoftTriangleExact } from "./projectLoftTriangleExact";
 import { windLoftSolid } from "./windLoftSolid";
 
 const retryHitScratch: Float64Array = new Float64Array(3);
@@ -50,7 +52,8 @@ export function finishLoftSolidReading(
     if (windingOut.length > 1) windingOut[1] = nearest;
   }
   if (nearest < 0) {
-    if (!(turns > 0) || skipDeepInside) return null;
+    const inside: boolean = turns > 0;
+    if (!inside || skipDeepInside) return null;
     nearest = nearestLoftTriangle({ solid, root: 0, middle }, x, y, z, Infinity, retryHitScratch);
     if (nearest < 0) return null;
     best = retryHitScratch[0]!;
@@ -102,7 +105,11 @@ export function finishLoftSolidReading(
   // Half the mean depth under the corners' tangent planes is how far the curved
   // surface rises over the flat triangle.
   const rise: number = (heights - nx * fx - ny * fy - nz * fz) / 2;
-  const away: number = Math.sqrt(best);
+  // A representable length may have an unrepresentable square. The
+  // rounded witness can be farther from the face than that entire length.
+  const away: number = best < MINIMUM_NORMAL_BINARY64 || best === Infinity
+    ? projectLoftTriangleExact(solid, nearest, x, y, z, undefined, true)
+    : Math.sqrt(best);
   return {
     distance: (turns > 0 ? -away : away) - rise,
     normal: [nx, ny, nz],

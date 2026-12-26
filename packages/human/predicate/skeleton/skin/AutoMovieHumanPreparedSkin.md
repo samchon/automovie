@@ -28,7 +28,7 @@ Unproven. Test code that calls it: `packages/human/src/internal/appearance-model
 
 ## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
 
-Unproven. I read the public source, but not all of its import closure: 269 of 302 files (29970 lines in the closure) are unread, such as `dressHumanSkin.ts`, `prepareHumanAppearanceModel.ts`, `prepareHumanTexturedSkin.ts`, 266 more. A branch or stored table for one person cannot be ruled out. Repair: read those files and judge them.
+Unproven. `dressHumanSkin.ts` passes skin finish to `prepareHumanTexturedSkin.ts`. `prepareHumanSkinPattern.ts` projects from an authored rest address and permits only named owners. `prepareHumanSkinPaint.ts` uses one linear composition rule across owners, with independent normal and colour layers. The review of the full dressing path, including hair construction, remains incomplete. Repair: inspect the remaining imports for branches or stored tables specific to a person.
 
 - satisfied: false
 
@@ -46,7 +46,7 @@ Broken. The code it imports calls host math that is not exactly rounded at `src/
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
 
-Unproven. Test code that calls it: `packages/human/src/internal/appearance-model/prepareHumanAppearanceHead.test.ts`. I found none that states unrelated builds, sexes, ages and proportions (or unrelated shapes and sizes) as what it varies for this promise. Repair: add such a test through the export and name what it varies.
+Unproven. `prepareHumanAppearanceHead.test.ts` calls the public dressing method on averageWoman and averageMan, with and without the builders selected by the archived caller. The unrelated ages and proportions required for the whole promise remain unverified.
 
 - satisfied: false
 

@@ -21,12 +21,14 @@ export function poseModel(
 ) => ILinePose {
   const model = record.model;
   const lines = model.spans.length
-    ? prepareLines(model.spans, model.parts, model.affordances)
+    ? prepareLines(model.spans, model.parts, model.affordances, record.linePaths)
     : undefined;
+  const restLines: ILinePose | undefined = lines?.((part) => part, (site) => site);
   const atRest: ILinePose = {
     parts: model.parts,
     affordances: model.affordances,
-    span: lines ? lines((part) => part, (site) => site).span : missing,
+    span: restLines?.span ?? missing,
+    warnings: restLines?.warnings,
   };
   const rest: Map<string, IAutoMovieTransform> = new Map();
   const steps = record.joints.map((joint) => {

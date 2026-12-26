@@ -10,7 +10,8 @@ import { isJointedApart } from "../frame-owners/isJointedApart";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRootSection } from "../root-carrying/IRootSection";
 import { rootSections } from "../root-carrying/rootSections";
-import { listFree } from "./listFree";
+import { approachOf } from "../target-solving/approachOf";
+import { groupClocks } from "./groupClocks";
 
 /**
  * Numbers of the contacts with something that moves whose second nobody states.
@@ -24,17 +25,21 @@ import { listFree } from "./listFree";
  */
 export function findFree(timed: ITimed): readonly number[] {
   const { staging, schedule } = timed;
-  const free: ReadonlySet<number> = listFree(staging);
-  if (free.size === 0) return [];
+  const clocks: Int32Array = groupClocks(staging);
+  if (!clocks.some((group) => group !== 0)) return [];
   const sections: readonly IRootSection[] = rootSections(timed, true);
   return staging.statements.flatMap((resolved, number): readonly number[] => {
     const { statement, from } = resolved;
     const [a, b] = sidesOf(staging, resolved);
     const met: number | undefined = schedule.seconds[from];
     if (
-      !free.has(from) || met === undefined || Number.isNaN(met) || a === undefined || b === undefined
+      clocks[from] === 0 || met === undefined || Number.isNaN(met) || a === undefined || b === undefined
     )
       return [];
+    // A stated approach has its own elapsed time even when both ends wait
+    // for something else. Only an open interval needs a meeting search.
+    const leaves: number | null = approachOf(resolved)?.from ?? null;
+    if (leaves !== null && clocks[leaves] === clocks[from]) return [];
     const before: IAutoMovieMotionInterval = arrivalAt(schedule.seconds, met);
     const body: number | null = bodyOfBoth(a, b);
     const moves = (

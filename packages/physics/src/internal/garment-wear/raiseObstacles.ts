@@ -1,4 +1,4 @@
-import type { IAutoMovieRigSolidMesh } from "@automovie/interface";
+import type { IAutoMovieGarmentSolver, IAutoMovieRigSolidMesh } from "@automovie/interface";
 
 import { surfaceFault } from "../clearance/surfaceFault";
 import type { IGarmentObstacle } from "./IGarmentObstacle";
@@ -12,24 +12,52 @@ import { readGarmentNear } from "./readGarmentNear";
  * unraised surface and the raised face so points lying on or inside the clearance band cannot slip behind
  * the raised sheet undetected.
  *
- * @param thickness Metres of the cloth.
+ * @param obstacles Skin first, then the surfaces below this layer.
+ * @param material Base thickness in metres or full thicknesses of this cloth.
+ * @param deviation Distance already included for an approximate skin.
  */
 export function raiseObstacles(
   obstacles: readonly IGarmentObstacle[],
-  thickness: number,
-): readonly IAutoMovieRigSolidMesh[] {
+  material: number | IAutoMovieGarmentSolver.IThickness,
+  deviation: number = 0,
+): readonly (IAutoMovieRigSolidMesh & { readonly minimumRadius?: number })[] {
+  const thickness: number = typeof material === "number" ? material : material.base;
+  const varies: boolean = typeof material !== "number" && material.faces !== undefined;
+  const near: number = readGarmentNear(thickness);
   return obstacles.flatMap((obstacle, index) => {
-    const by: number = Math.max(
-      0,
-      obstacle.clearance + (readGarmentNear(thickness) - thickness) / 2,
-    );
-    const id: string = `${index}`;
+    const id: string = String(index);
+    if (index === 0 && varies) {
+      // Skin contact requires max(stated clearance, local radius + deviation).
+      // Split the contact tolerance equally between the obstacle and the sheet.
+      const minimumRadius: number = obstacle.clearance - deviation + near / 2;
+      return raise(obstacle, deviation + near / 2, id).map((solid) => ({ ...solid, minimumRadius }));
+    }
+    const by: number = obstacle.clearance + (near - thickness) / 2;
+    const { indices, thickness: lower } = obstacle;
+    if (!lower?.faces) return raise(obstacle, Math.max(0, by), id);
+    // A single offset cannot represent a material step. Extrude each equal
+    // height region in its own right, keeping its side walls at the step.
+    const groups = new Map<number, number[]>();
+    for (let k: number = 0; k < indices.length; k += 3) {
+      const offset: number = Math.max(0, by + (lower.faces[k / 3]! - lower.base) / 2);
+      let group = groups.get(offset);
+      if (!group) {
+        group = [];
+        groups.set(offset, group);
+      }
+      group.push(indices[k]!, indices[k + 1]!, indices[k + 2]!);
+    }
+    return [...groups].flatMap(([offset, rows], i) =>
+      raise({ ...obstacle, indices: rows }, offset, `${id}.${i}`));
+  });
+
+  function raise(obstacle: IGarmentObstacle, by: number, id: string): IAutoMovieRigSolidMesh[] {
     const raised: IAutoMovieRigSolidMesh | null = raiseSurface(obstacle, by, id);
     if (!raised) return [];
     if (raised.closed || !(by > 0)) return [raised];
     const slab: IAutoMovieRigSolidMesh | null = extrudeOpenSlab(obstacle, raised, id);
     return [slab ?? raised];
-  });
+  }
 }
 
 /** Close a raised open manifold surface into a solid slab spanning `[0, by]` along its outward normals. */

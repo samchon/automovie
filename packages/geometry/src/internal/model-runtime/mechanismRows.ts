@@ -56,11 +56,14 @@ export function mechanismRows(
       at.axes === "model"
         ? normalize(direction)
         : rotateVector(anchor({ part: at.part }).rotation, normalize(direction));
+    // The joint table precedes line assembly. Use the same centreline
+    // radius, leaving an invalid margin for assembly to report at its pass.
+    const clearance: number = round?.clearance ?? 0;
     return {
       move: moved(at.part),
       at: anchor(at).translation,
       round: round && {
-        radius: round.radius,
+        radius: clearance >= 0 && round.radius + clearance < Infinity ? round.radius + clearance : round.radius,
         axis: round.axis ? way(round.axis) : null,
         side: round.side ? way(round.side) : null,
       },

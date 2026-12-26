@@ -1,5 +1,6 @@
 import type {
   IAutoMovieGarmentCut,
+  IAutoMovieGarmentTopology,
   IAutoMovieMaterial,
   IAutoMovieModelPart,
   IAutoMovieRigidTransform,
@@ -19,7 +20,9 @@ import { readGarmentSite } from "./readGarmentSite";
  */
 export function placeGarmentSolids(
   layer: string,
-  { solids, topology }: Pick<IAutoMovieGarmentCut, "solids" | "topology">,
+  { solids, topology }: Pick<IAutoMovieGarmentCut, "solids"> & {
+    readonly topology: Pick<IAutoMovieGarmentTopology, "particles" | "sites"> | null;
+  },
   positions: ArrayLike<number>,
   fastened?: readonly string[],
 ): { readonly parts: readonly IAutoMovieModelPart[]; readonly materials: readonly IAutoMovieMaterial[] } {

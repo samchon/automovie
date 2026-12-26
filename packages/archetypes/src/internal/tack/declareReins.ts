@@ -1,4 +1,6 @@
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { sum } from "../authored-measures/sum";
+import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 import { HARNESS_ENDS } from "./HARNESS_ENDS";
 import { HARNESS_SIDES } from "./HARNESS_SIDES";
 import type { ITackForm } from "./ITackForm";
@@ -33,6 +35,7 @@ export function declareReins(
     const out = { x: 0, y: 1, z: 0 };
     return {
       side,
+      sign,
       bit,
       out,
       hand: {
@@ -47,7 +50,7 @@ export function declareReins(
     };
   });
   const hanging: Readonly<Record<string, number>> = length === undefined ? {} : { length };
-  const forms: ITackForm[] = sides.map(({ side, bit, out, hand }) =>
+  const forms: ITackForm[] = sides.map(({ side, sign, bit, out, hand }) =>
     cord === undefined
       ? {
           sites: [
@@ -64,7 +67,19 @@ export function declareReins(
               id: `rein-${side}`,
               from: { part: null, contact: `${side}Rein`, overhang: grip / 2 },
               to: bit,
-              ...(length === undefined ? {} : { length }),
+              // The neck strut's own Y runs from the shoulder to the poll.
+              // Wrap the line's centre, keeping its inside edge on the coat.
+              through: [{
+                at: { part: "neck" },
+                round: {
+                  axis: { x: 0, y: 1, z: 0 },
+                  side: { x: sign, y: 0, z: 0 },
+                  radius: sum(measureQuadruped(d.body.neck.radius, d.withersHeight), diameter / 2),
+                  clearance: 0,
+                },
+              }],
+              // The held run stays taut. The run down to the bit can sag.
+              ...(length === undefined ? {} : { length, hangs: [1] }),
               radius: diameter / 2,
               color,
               share: 0,

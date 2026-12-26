@@ -1,0 +1,30 @@
+---
+title: Playback and exchange
+---
+
+# Playback and exchange
+
+Choose the output by what the recipient will do next. To judge timing, play the cut. To animate a model in another tool, export its geometry and clips. To revise an edit, export the timeline.
+
+## Inspect the same shot
+
+The film compiler maps frame times to the edit and camera. [Render](https://automovie.dev/api/modules/_automovie_render.html) draws the picture and guide passes. [Viewer](https://automovie.dev/api/modules/_automovie_viewer.html) provides an interactive inspector, playback controls and audio scheduling.
+
+Run `pnpm run dev` in the production, open the printed address and select the film. Seek to the contact, then play through it from an earlier frame. Compare the same camera and time in a still capture. Use the [rendered file](/docs/film/watching/) to judge pace if the browser drops frames.
+
+## Bring in an asset
+
+Read the source bytes in the production. [Exchange](https://automovie.dev/api/modules/_automovie_exchange.html) supplies decoders for models, images, fonts and audio. Inspect glTF data with `AutoMovieIngestGltf.inspect`. Check scale, axes and pivots, then supply collision shapes and contact sites for the interactions you need.
+
+For an imported motion, check the joint mapping, fit the clip to the target rig and inspect the contacts. Use [Recovery](https://automovie.dev/api/modules/_automovie_recovery.html) when you need editable geometry or measurements from observations.
+
+## Export a model or scene
+
+1. Build a request with `AutoMovieExport.model` or `AutoMovieExport.scene` from [AutoMovieExport](https://automovie.dev/api/modules/_automovie_exchange.AutoMovieExport.html). Choose glTF with buffers or a binary GLB, name the receiving application and version, and include the clips it needs.
+2. To inspect the plan first, call `AutoMovieExport.admit` and dispose of a successful admission when finished.
+3. Call `AutoMovieExport.write` with the request. Resolve external resources in the caller. Inspect warnings and the fidelity report before publishing the returned files.
+4. Reopen the files in the recipient and compare scale, materials, skin deformation and clip timing with the source.
+
+## Hand off an edit
+
+Use `AutoMovieExport.timeline` for an OpenTimelineIO cut. Reference the finished render to mark its cuts, or individual takes when the editor needs to replace shots. Check the reported losses and verify trims, transitions and timing after import.

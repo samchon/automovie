@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { freezeStaticSceneTransforms } from "../scene-assembly/freezeStaticSceneTransforms";
 import type { IDrivenNumber } from "../skeletal-pose/IDrivenNumber";
 import { prepareFill } from "./prepareFill";
 import { prepareStream } from "./prepareStream";
@@ -12,6 +13,87 @@ function boxOf(mesh: THREE.Mesh): THREE.Box3 {
 }
 
 describe("contents of a vessel", (): void => {
+  for (const kind of ["fill", "stream"] as const)
+    test(`draws a ${kind} through a frozen mount at the current attitude on the first write`, (): void => {
+      function bind(frozen: boolean) {
+        const root: THREE.Group = new THREE.Group();
+        const mount: THREE.Group = new THREE.Group();
+        const sibling: THREE.Group = new THREE.Group();
+        const mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry());
+        root.add(mount.add(mesh), sibling);
+        if (frozen) freezeStaticSceneTransforms(root);
+        const driver: IDrivenNumber = kind === "fill"
+          ? prepareFill({ type: "fill", part: "room", share: 0.46 }, mesh)
+          : prepareStream({ type: "stream", part: "jet", speed: 0.3, falls: 0.1 }, mesh);
+        // The same placement as the recorded seek. Use a running stream to test gravity there too.
+        root.position.set(-0.2854939904891082, 0.8395139399006155, 0.39997324160871917);
+        root.quaternion.set(0.15209179229475317, 0.0666103747394972, 0.08368246079496995, -0.9825621560231861).normalize();
+        return () => {
+          const untouched: THREE.Matrix4 = sibling.matrixWorld.clone();
+          driver.write(kind === "fill" ? driver.rest - 0.11111111111111113 : 0.00012 / 0.8);
+          assert.deepEqual(sibling.matrixWorld, untouched);
+          const { position, normal } = mesh.geometry.attributes;
+          assert.ok(position instanceof THREE.BufferAttribute && normal instanceof THREE.BufferAttribute);
+          const result = {
+            positions: position.array.slice(), normals: normal.array.slice(),
+            attribute: position, version: position.version,
+          };
+          root.updateMatrixWorld(true);
+          return result;
+        };
+      }
+      const frozen = bind(true);
+      const expected = bind(false)();
+      const first = frozen();
+      const next = frozen();
+      assert.ok(expected.positions.length > 0);
+      // Finish both writes before checking the first, so a later scene update cannot hide a stale cut.
+      const differences = (actual: typeof first): number =>
+        actual.positions.length !== expected.positions.length ? Infinity :
+          Array.from(actual.positions).filter((value, i) => !Object.is(value, expected.positions[i])).length;
+      assert.deepEqual([differences(first), differences(next)], [0, 0]);
+      for (const actual of [first, next]) {
+        assert.deepEqual(actual.positions, expected.positions);
+        assert.deepEqual(actual.normals, expected.normals);
+      }
+      if (kind === "fill") {
+        assert.equal(first.attribute, next.attribute);
+        assert.equal(first.version, next.version);
+      }
+    });
+
+  test("seeking a fill in either direction draws the same cut as a fresh placement", (): void => {
+    function bind() {
+      const mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry());
+      const fill: IDrivenNumber = prepareFill({ type: "fill", part: "room", share: 0 }, mesh);
+      return (share: number, tilt: number) => {
+        mesh.rotation.z = tilt;
+        fill.write(share);
+        const { position, normal } = mesh.geometry.attributes;
+        assert.ok(position instanceof THREE.BufferAttribute && normal instanceof THREE.BufferAttribute);
+        const version: number = position.version;
+        mesh.position.x += 1;
+        fill.write(share);
+        assert.equal(mesh.geometry.attributes.position, position);
+        assert.equal(position.version, version);
+        return [position.array.slice(), normal.array.slice()];
+      };
+    }
+    for (const keys of [
+      [[0.25, 0], [0.25000075, 0], [0.2500015, 0]],
+      [[0.25, 0], [0.25, 7.5e-7], [0.25, 1.5e-6]],
+      [[0, 0], [5e-7, 0], [1, 0]],
+    ] as const) {
+      const write = bind();
+      const fresh = keys.map(([share, tilt]) => bind()(share, tilt));
+      assert.notDeepEqual(fresh[0], fresh[1]);
+      for (const index of [0, 1, 2, 2, 1, 0, 2, 0, 1]) {
+        const [share, tilt] = keys[index]!;
+        assert.deepEqual(write(share, tilt), fresh[index]);
+      }
+    }
+  });
+
   test("draws the full share of a part below a level plane, however the part is turned", (): void => {
     const shape: THREE.BufferGeometry = new THREE.BoxGeometry(1, 1, 1);
     const mesh: THREE.Mesh = new THREE.Mesh(shape);

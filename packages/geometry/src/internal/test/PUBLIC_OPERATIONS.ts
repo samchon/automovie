@@ -279,6 +279,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "prepareMorphTargetShape",
     "prepareNearestSurfacePoint",
     "prepareSegmentTriangleDistance",
+    "readSegmentPiercing",
     "spreadMeshVertices",
     "subjectBoxesOverlap",
     "validateMeshChartPartition",

@@ -14,7 +14,7 @@ Holds. It mounts the caller's layer and has no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Holds. I read its one file. It reads no clock or random source, keeps no module-level cache or `WeakMap`, calls no inexact host math, and I found no silent default, clamp or dropped part.
+The layer belongs to one call. A failed application disposes it before returning. The failure handler receives the original exception as the cause, including when disposal also fails. Without a handler the diagnostic capture logs both failures. The helper uses no arithmetic, clock, random input or shared storage.
 
 - satisfied: true
 

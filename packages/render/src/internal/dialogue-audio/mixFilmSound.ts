@@ -248,7 +248,7 @@ export async function mixFilmSound(
     loudness: rendered.loudness,
     lines: lines.filter(({ line }) => adopted.has(line.id)),
   };
-  warnings.push(...(mix.warnings ?? []));
+  warnings.push(...(mix.warnings ?? []), ...(master.warnings ?? []));
   if (!mix.success) errors.push(...mix.errors);
   if (!master.success) errors.push(...master.errors);
   return errors.length === 0

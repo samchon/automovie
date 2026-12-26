@@ -18,9 +18,9 @@ import { ENVIRONMENT_MEDIA } from "./ENVIRONMENT_MEDIA";
 import { MATERIAL_MEDIA } from "./MATERIAL_MEDIA";
 import { checkAsset } from "./checkAsset";
 import { environmentIntent } from "./environmentIntent";
+import { materialImageSlots } from "./materialImageSlots";
 
 const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
-import { materialTextureSlots } from "./materialTextureSlots";
 
 /**
  * Cross-check every sampled material, environment and surface-graphic image
@@ -71,7 +71,7 @@ export function validateTextureAssets(
     model.materials.forEach(
       (material: IAutoMovieMaterial, materialIndex: number): void => {
         const path: string = `$input.models[${modelIndex}].materials[${materialIndex}]`;
-        for (const slot of materialTextureSlots(material)) {
+        for (const slot of materialImageSlots(material)) {
           const asset: string = slot.reference.asset;
           const intent: string = slot.reference.colorSpace;
           // A carried image is resolved before project assets and has no

@@ -28,15 +28,15 @@ The call closure (`parameter`, `parameterConstructionViews`, `pointConstructionV
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`parameter`, `parameterConstructionViews`, `pointConstructionViews`, `vectorConstructionViews`, `CONSTRUCTION_VIEWS_SCALE`) was read in full. Method: copying components, lengths scaled by 1000 millimetres per metre (a unit definition). Its numerals above 3 are those of that definition: `1000` (src/internal/solid-construction/CONSTRUCTION_VIEWS_SCALE.ts:1).
+The declaration selects the parameter. A phase keeps its kind. An arc sets `lean` only for a station rail. An angle converts its centre using the unit definition of 1000 millimetres per metre and copies the dimensionless normal and reference directions unchanged. None of these conversions has an iteration limit.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts converting angle-parameter centres from metres to millimetres while keeping axes dimensionless.
+The [public angle case](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts#L29-L37) checks the kind, converted centre and normal. Check the reference direction, phase and both arc rail choices through `parameter` on differently oriented inputs.
 
-- satisfied: true
+- satisfied: false
 
 # src/geometry/construction/AutoMovieGeometryConstructionViews.ts#AutoMovieGeometryConstructionViews.part
 
@@ -74,26 +74,26 @@ The call closure (`point`, `pointConstructionViews`, `CONSTRUCTION_VIEWS_SCALE`)
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts scaling positive and negative coordinates from metres to millimetres.
+The [public point case](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts#L20-L24) checks that `[0.25, -1.5, 3]` metres becomes `[250, -1500, 3000]` millimetres. Repeat with unrelated positions and axis orders, including a product outside the representable range.
 
-- satisfied: true
+- satisfied: false
 
 # src/geometry/construction/AutoMovieGeometryConstructionViews.ts#AutoMovieGeometryConstructionViews.vector
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The call closure (`vector`, `vectorConstructionViews`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `vector` (src/geometry/construction/AutoMovieGeometryConstructionViews.ts:99) is decided by its arguments, the record it is called on and the stated constants.
+The caller supplies a direction in the construction frame. Only its three components determine the returned tuple.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`vector`, `vectorConstructionViews`) was read in full. Method: copying components, lengths scaled by 1000 millimetres per metre (a unit definition). It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
+[The direction copy](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/construction/AutoMovieGeometryConstructionViews.ts#L91-L101) places the dimensionless x, y and z components in a new tuple in that order. It applies no scale, normalization, tolerance or length check.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts copying direction components unchanged across axes.
+The [public vector case](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts#L25-L28) checks that `[0, -2, 0.5]` retains its magnitude and component order. It covers one direction. Check independent orientations and magnitudes through `vector`, including a nonzero x component.
 
-- satisfied: true
+- satisfied: false

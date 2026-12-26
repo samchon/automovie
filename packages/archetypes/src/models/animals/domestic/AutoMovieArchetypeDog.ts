@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DOG_COLORS } from "../../../internal/quadruped-anatomy/DOG_COLORS";
@@ -62,7 +63,7 @@ export namespace AutoMovieArchetypeDog {
    *
    * Omit the collar to build a bare dog.
    */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
     /** Scene-unique model ID. Defaults to `dog`. */
     id?: string;

@@ -18,8 +18,7 @@ import { trimCacheFolder } from "./trimCacheFolder";
  * esbuild, so cold preparation never executes in Chromium: the archive
  * plugin ships only the preparation input on stdin, and the child writes the
  * archive to the staging file before reporting its identity on stdout. A
- * failure inside the child — an error, a timeout or a missing report — leaves
- * the store untouched, so the browser falls back to its in-page preparation.
+ * failure in the child leaves the store untouched.
  *
  * With a folder for stages, a stage of the entry whose own code and input are
  * those of an earlier preparation gives that result again.
@@ -91,7 +90,9 @@ async function run(
   });
   if (props.signal?.aborted) return abortedPageArchivePreparation();
   const child: ChildProcess = spawn(process.execPath, childArgs, {
-    stdio: ["pipe", "pipe", "pipe"],
+    stdio: props.onStage === undefined
+      ? ["pipe", "pipe", "pipe"]
+      : ["pipe", "pipe", "pipe", "ipc"],
   });
   const forward: (chunk: string) => void =
     props.stderr ??
@@ -129,6 +130,19 @@ async function run(
         ? undefined
         : addAbortListener(props.signal, (): void => stop(abortedPageArchivePreparation()));
       const stdout: string[] = [];
+      // The unique staging path identifies this invocation even on replacement.
+      // @reference [workerpool](https://github.com/josdejong/workerpool/blob/17dbcc88b87cb266d99953d91f7bc8898dce0b73/src/WorkerHandler.js#L266-L284) routes events to their pending task separately from its logs.
+      child.on("message", (message: unknown): void => {
+        if (failure !== undefined || typeof message !== "object" || message === null ||
+            !("type" in message) || message.type !== "stage" ||
+            !("invocation" in message) || message.invocation !== props.output ||
+            !("stage" in message) || typeof message.stage !== "string" || message.stage === "") return;
+        try {
+          props.onStage?.(message.stage);
+        } catch (error) {
+          fail(error);
+        }
+      });
       child.on("error", fail);
       child.stdout!.on("error", fail);
       child.stderr!.on("error", fail);

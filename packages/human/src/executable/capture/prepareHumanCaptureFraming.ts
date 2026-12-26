@@ -54,10 +54,12 @@ export function prepareHumanCaptureFraming(
 
   const middle: THREE.Vector3 = model.object.worldToLocal(centre.clone());
   let radius: number = size / 2;
-  for (const pose of poses)
+  for (const pose of poses) {
+    const motions: ReadonlyMap<string, THREE.Matrix4> = motionsOf(pose);
     for (const [name, { corners }] of bones)
       for (const corner of corners)
-        radius = Math.max(radius, corner.clone().applyMatrix4(motionsOf(pose).get(name)!).distanceTo(middle));
+        radius = Math.max(radius, corner.clone().applyMatrix4(motions.get(name)!).distanceTo(middle));
+  }
   const overview: number = humanCaptureSphereDistance(radius);
 
   const { mouth }: { mouth: IAutoMovieHumanOralAnatomy } = prepared;

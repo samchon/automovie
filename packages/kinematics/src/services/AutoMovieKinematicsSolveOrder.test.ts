@@ -153,6 +153,42 @@ describe("Order of solving", (): void => {
     assert.deepEqual(order(staging, { active: relations(staging).reverse() }), order(staging));
   });
 
+  test("two branches share a solve only while their common hinge is free", (): void => {
+    const { staging } = relateBodies({
+      bodies: [{ rig: drawRig([-1, 0, 1, 1]), fixed: true }, { rig: drawRig([-1]), id: "held" }],
+      end: 1,
+      relations: [
+        { id: "a", a: on(-1, -1), b: on(0, 2) },
+        { id: "b", a: on(-1, -1), b: on(0, 3) },
+        { id: "held", a: on(0, 0), b: on(1, 0), lead: 1 },
+      ],
+    });
+    const solve = (active: number[], free: boolean) => {
+      const { parts, given, carried } = order(staging, {
+        active: Int32Array.from(active),
+        open: [
+          { body: 0, root: false, coordinates: free ? Int32Array.of(0, 1, 2) : Int32Array.of(1, 2) },
+          { body: 1, root: true, coordinates: new Int32Array() },
+        ],
+      });
+      assert.deepEqual([...given], []);
+      assert.deepEqual(carried, active.includes(2) ? [{ body: 1, statement: 2 }] : []);
+      return parts.map(({ statements, unknowns, after }) => [
+        [...statements], unknowns.map(({ body, root, coordinates }) => [body, root, [...coordinates]]), [...after],
+      ]);
+    };
+    for (const free of [false, true]) {
+      const a = solve([0], free);
+      const b = solve([1], free);
+      assert.deepEqual(a, [[[0], [[0, false, free ? [0, 1] : [1]]], []]]);
+      assert.deepEqual(b, [[[1], [[0, false, free ? [0, 2] : [2]]], []]]);
+      assert.deepEqual(solve([2], free), []);
+      const both = free ? [[[0, 1], [[0, false, [0, 1, 2]]], []]] : [...a, ...b];
+      for (const active of [[0, 1], [1, 0], [0, 1, 2], [2, 1, 0]])
+        assert.deepEqual(solve(active, free), both);
+    }
+  });
+
   test("two bodies that share nothing are apart", (): void => {
     const [ground, person] = PERSON_LIFTS_STAGING.bodies;
     assert.ok(ground && person);

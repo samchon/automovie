@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
+import * as THREE from "three";
 
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
 import { prepareHumanSkinAppearance } from "../../../internal/skin-appearance/prepareHumanSkinAppearance";
@@ -15,6 +16,7 @@ import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
 import { tellHumanSkinStage } from "../tellHumanSkinStage";
 import type { IHumanDressedMounts } from "./IHumanDressedMounts";
 import { buildHumanUnderwearMatrix } from "./buildHumanUnderwearMatrix";
+import { releaseHumanOutfit } from "./releaseHumanOutfit";
 
 /**
  * Draw a person's own appearance in the underwear that the person wears, or in a sports set
@@ -27,13 +29,15 @@ import { buildHumanUnderwearMatrix } from "./buildHumanUnderwearMatrix";
  * layer that cannot be mounted is left out, a garment that cannot follow is not drawn,
  * brows and lashes that cannot follow stay as they last lay, and standard error names
  * each with its reason. Disposal runs in reverse.
- * The caller still disposes the instance.
+ * A required outfit instead keeps the whole subject hidden on any failed mount
+ * or placement. The caller still disposes the instance on a failed mount.
  */
 export function buildHumanDressedMatrix(
   figure: IHumanCaptureFigure,
   shots: readonly IHumanCaptureShot[],
   mounts: IHumanDressedMounts,
   { appearance, pigmentation }: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
+  required: boolean = false,
 ): IHumanCaptureActionScene {
   const { prepared, instance, root }: IHumanCaptureFigure = figure;
   root.visible = false;
@@ -41,15 +45,16 @@ export function buildHumanDressedMatrix(
   const settled: ReturnType<typeof settleHumanSkinFinish> = settleHumanSkinFinish(pigmentation, appearance?.skin);
   let clipped: number = mounts.textured?.clipped ?? 0;
   const layers: { dispose(): void }[] = [];
+  const faults: Error[] = [];
+  const report = required ? (error: Error): void => { faults.push(error); } : undefined;
+  function checkFinish(at: string = ""): void {
+    if (faults.length === 0) return;
+    const errors: Error[] = faults.splice(0);
+    throw new AggregateError(errors, at + errors.map(({ message }) => message).join("; "));
+  }
 
   function release(): void {
-    const failures: unknown[] = [];
-    while (layers.length !== 0)
-      try {
-      layers.pop()!.dispose(); } catch (error) {
-      failures.push(error); }
-    if (failures.length !== 0)
-      throw new AggregateError(failures, "Dressed layer disposal failed.");
+    releaseHumanOutfit(layers.splice(0).reverse().map((layer) => () => layer.dispose()));
   }
 
   try {
@@ -63,18 +68,29 @@ export function buildHumanDressedMatrix(
           layer.apply(paint);
           clipped = paint?.clipped ?? 0;
         },
+        report,
       );
       if (skin !== undefined) layers.push(skin);
       for (const { path, reason } of settled.findings) console.error(`${path}: ${reason}`);
     }
+    // Record the pieces added by the finish itself, including those that
+    // follow a joint and therefore need no per-pose update of their own.
+    const prior: Set<THREE.Object3D> = new Set();
+    if (required) instance.model.object.traverse((piece) => { prior.add(piece); });
     const finish: IHumanCaptureFinish = mountHumanCaptureFinish(
       prepared,
       instance,
       appearance,
       mounts,
       readSource,
+      report,
     );
     layers.push(finish);
+    checkFinish(`${figure.person} at ${shots[0]?.action.name ?? "mount"}: `);
+    const attachments: Map<THREE.Mesh, THREE.Object3D | null> = new Map();
+    if (required) instance.model.object.traverse((piece) => {
+      if (piece instanceof THREE.Mesh && !prior.has(piece)) attachments.set(piece, piece.parent);
+    });
     // The garment mounts last, with the action scene.
     tellHumanSkinStage(
       figure.person,
@@ -85,17 +101,21 @@ export function buildHumanDressedMatrix(
       {
         ...figure,
         dispose(): void {
-          try {
-            release();
-          } finally {
-            figure.dispose();
-          }
+          releaseHumanOutfit([release, () => figure.dispose()]);
         },
       },
       shots,
-      (skin, drawn, choice) => mounts.garment(skin, drawn, choice, readSource),
+      (skin, drawn, choice) => mounts.garment(skin, drawn, choice, readSource, undefined, required),
       appearance?.underwear ?? AutoMovieArchetypeUnderwear.SPORTS,
-      { mannequin: false, follow: finish.update },
+      {
+        mannequin: false,
+        required,
+        attachments,
+        follow(): void {
+          finish.update();
+          checkFinish();
+        },
+      },
     );
   } catch (error) {
     try {

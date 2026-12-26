@@ -24,23 +24,21 @@ export function fitsMasses(
   places: readonly AutoMovieKinematicsPoseSolve.IMassPlace[],
 ): IAutoMovieStagingResult<boolean> {
   const near: number = SHARE * staging.staging.tolerance.distance;
-  for (const { bodies, centre, edges } of places) {
-    const mass: IAutoMovieStagingResult<IMassState> = massAt(
-      passes,
-      staging,
-      pose,
-      bodies,
-    );
+  // A record can give both a centre and the edges of its support.
+  // Read its group only once, stopping at the first missed row.
+  for (let row: number = 0; row < places.length;) {
+    const { bodies } = places[row]!;
+    const mass: IAutoMovieStagingResult<IMassState> = massAt(passes, staging, pose, bodies);
     if (!mass.success) return mass;
     const there: IAutoMovieVector3 = mass.value.centre;
-    const isAt: boolean = [there.x, there.y, there.z].every(
-      (value, axis) => Math.abs(value - (centre[axis] ?? value)) <= near,
-    );
-    if (
-      !isAt ||
-      edges.some(({ normal, most }) => AutoMovieGeometryVector3.dot(there, normal) > most + near)
-    )
-      return { success: true, value: false };
+    do {
+      const { centre, edges } = places[row++]!;
+      const isAt: boolean = [there.x, there.y, there.z].every(
+        (value, axis) => Math.abs(value - (centre[axis] ?? value)) <= near,
+      );
+      if (!isAt || edges.some(({ normal, most }) => AutoMovieGeometryVector3.dot(there, normal) > most + near))
+        return { success: true, value: false };
+    } while (places[row]?.bodies === bodies);
   }
   return { success: true, value: true };
 }

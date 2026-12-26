@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryResultOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -45,7 +46,7 @@ export function garmentLeftAxis(
       scale > 16 * Number.EPSILON * Math.abs(left.y - right.y) &&
       scale < Infinity
     ) {
-      const length: number = Math.hypot(x / scale, z / scale);
+      const length: number = AutoMovieGeometryMath.hypot(x / scale, z / scale);
       return {
         success: true,
         value: { x: x / scale / length, y: 0, z: z / scale / length },

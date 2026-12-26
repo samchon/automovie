@@ -44,9 +44,11 @@ export function measureHumanLimb(
       const scale: number = sex ? sex[read("sex")] : 1;
       return [name, lift * scale];
     })),
-    sections: Object.fromEntries(stations.flatMap(({ section }, i) => {
-      if (section === undefined || section === "hip" || (section === "chest" && femaleBreast)) return [];
-      const size: readonly [number | undefined, number | undefined] = [body[`${section}Breadth` as const], body[`${section}Depth` as const]];
+    sections: Object.fromEntries(stations.flatMap(({ section, calipers }, i) => {
+      let size: readonly [number | undefined, number | undefined];
+      if (calipers) size = [body[calipers[0]], calipers[1] && body[calipers[1]]];
+      else if (section === undefined || section === "hip" || (section === "chest" && femaleBreast)) return [];
+      else size = [body[`${section}Breadth` as const], body[`${section}Depth` as const]];
       return size.some((span) => span !== undefined) ? [[i, size] as const] : [];
     })),
     ...(femaleBreast && body.chestBreadth !== undefined && body.chestDepth !== undefined && { chest: [body.chestBreadth, body.chestDepth] as const }),

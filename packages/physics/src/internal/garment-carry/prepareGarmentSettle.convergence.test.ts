@@ -23,6 +23,50 @@ function makeGrid(side: number, step: number, z: number): { positions: Float64Ar
 }
 
 describe("Garment settle early convergence and hierarchical start clearing", (): void => {
+  test("a projected cloth does not accelerate away from its plane after reaching rest", (): void => {
+    const failures: number[][] = [];
+    const body = makeGrid(6, 1 / 16, 0);
+    const cloth = makeGrid(2, 1 / 64, 1 / 64);
+    const lift: number = 1 / 128;
+    const support = prepareGarmentTouch(prepareGarmentSheet(body.indices, body.positions.length / 3), body.positions);
+    const reads: number[] = [];
+    const settle = prepareGarmentSettle({
+      chart: cloth.positions,
+      indices: cloth.indices,
+      flat: cloth.indices.map((row) => ({ x: cloth.positions[3 * row]!, y: cloth.positions[3 * row + 1]! })),
+      stretch: 0.5,
+      held: [],
+      ties: [],
+      under: [{
+        touch: {
+          ...support,
+          near(face, x, y, z, out): number {
+            if (x === 0 && y === 0) reads.push(z);
+            return support.near(face, x, y, z, out);
+          },
+        },
+        gap: lift,
+        solid: true,
+      }],
+    });
+    // Translation normal to the plane preserves every length and angle.
+    // With no holds or other obstacles the only projection ends at the same
+    // plane, from either a shallow or a deep start.
+    for (const start of [0, 1 / 256, lift, 1 / 128 + 0.001, 0]) {
+      const pose = cloth.positions.map((v, i) => i % 3 === 2 ? start : v);
+      reads.length = 0;
+      settle(pose);
+      assert.ok(reads.length > 0);
+      assert.equal(reads[0], start);
+      for (let i: number = 0; i < pose.length; ++i)
+        if (i % 3 !== 2) assert.ok(Math.abs(pose[i]! - cloth.positions[i]!) < 1e-12);
+      const height = pose[14]!;
+      if (Math.abs(height - lift - 0.001) > 1e-12)
+        failures.push([start, height, ...reads]);
+    }
+    assert.deepEqual(failures, []);
+  });
+
   test("prepareGarmentSettle exits early on an already-converged neutral cloth", (): void => {
     const skin = makeGrid(20, 0.02, 0);
     const cloth = makeGrid(4, 0.02, 0.003);

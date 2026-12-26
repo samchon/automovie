@@ -7,14 +7,16 @@ import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
+import { checkGripGap } from "../../../internal/test/staging/checkGripGap";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { grip } from "../../../internal/handling/grip";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
-import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { readClosingGap } from "../../../internal/test/staging/readClosingGap";
+import { usePoseCounts } from "../../../internal/test/staging/usePoseCounts";
 
-useStageCompiler();
+const poseWork = usePoseCounts();
 
 /** Degrees at which a joint counts as at the end of its range. */
 const RANGE_END = 0.01;
@@ -37,7 +39,17 @@ describe("A hand that closes on a ball in its palm", (): void => {
         AutoMovieMotionClosing.close({ ...grasp, id: "grips", from: STAGE_START, members: [first!, ...others], depth: 0, arrives: 0.4, closes: 0.6, lasts: null }),
       ],
     });
+    const prepared = poseWork();
+    assert.ok(prepared.executed > 0, JSON.stringify(prepared));
+    assert.equal(prepared.active, 0);
+    assert.equal(prepared.depth, 1, "a finger pose must not recursively execute another pose");
+    assert.ok(prepared.reused > 0, "unchanged closing poses share a recorded answer");
     grasp.members.forEach(({ solid, by }, index) => {
+      for (const joint of by) {
+        const closed = played.value("a", joint.of, 1.5, joint.axis);
+        assert.ok(closed <= mostOf(played, joint), joint.of);
+        assert.equal(played.value("a", joint.of, 1.5, joint.axis, "left"), closed);
+      }
       const { answers } = said(played, `grips/way/closes${index}`);
       assert.ok(answers.length > 0, `${solid.part} has no answer`);
       if (answers.every(({ outcome }) => outcome.type === "met")) return;
@@ -46,6 +58,14 @@ describe("A hand that closes on a ball in its palm", (): void => {
     const [pair, ...more] = played.report.pairs.filter(({ meeting }) => meeting?.path.join("/") === "grips/way/solid");
     assert.ok(pair !== undefined && more.length === 0, "the digits and the ball were not tested");
     assert.ok(pair.least !== null && pair.least.value >= 0, `a digit entered the ball: ${JSON.stringify(pair)}`);
+    const gap = readClosingGap(played, "a", grasp.members.map(({ solid }) => solid.part), "ball");
+    const open = played.second("grips/open");
+    const close = played.second("grips/closed");
+    const spans = [gap(0, open, 24), gap(open, close, 36), gap(close, 1.5, 30)];
+    for (const span of spans)
+      assert.ok(span.shown.shown.least >= 0, JSON.stringify({ prepared, span }));
+    checkGripGap(played.motion, "a", grasp.members.map(({ solid }) => solid.part), "ball");
+    assert.deepEqual(poseWork(), prepared, "reading the played hand asks for no further pose");
   });
 });
 

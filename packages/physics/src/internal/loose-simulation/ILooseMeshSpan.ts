@@ -50,6 +50,9 @@ export interface ILooseMeshSpan {
   /** Numbers of all others that act and have a point of a sheet or a volume. */
   readonly holds: readonly number[];
 
+  /** Permanent point pairs to check after contacts have moved their ends. */
+  readonly pairsHeld?: readonly number[];
+
   /** The order in which each matter is solved. Cords have an empty one. */
   readonly orders: readonly ILooseMeshOrder[];
 

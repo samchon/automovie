@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryPlainContentOperations,
   AutoMovieGeometryQuaternion as Q,
@@ -10,6 +11,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieGeometry,
+  IAutoMovieHumanBranch,
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSharedSkeleton,
@@ -20,6 +22,7 @@ import type {
 } from "@automovie/interface";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { decodeHumanSkin } from "../skin-rig/archive/decodeHumanSkin";
 import { digestHumanSkinSpec } from "../skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
@@ -78,6 +81,109 @@ function fixture(): IFixture {
 function identify(input: Omit<IPreparation, "identity">): IPreparation {
   return { ...input, identity: humanSkinIdentity(context, input) };
 }
+
+test("branch edits invalidate detached bindings and removal restores the original preparation", () => {
+  const compiler = new AutoMovieCompiler();
+  const branch: IAutoMovieHumanBranch = {
+    id: "crest", anchor: "head",
+    frame: { position: { x: 0, y: 0.08, z: 0 }, rotation: Q.identity() },
+    sections: [0, 0.1].map((at) => ({ at, outline: [
+      { x: 0, y: 0.01 }, { x: -0.01, y: 0 }, { x: 0.01, y: 0 },
+    ] })),
+  };
+  const read = (branches?: readonly IAutoMovieHumanBranch[]) => {
+    const result = compiler.model.product({
+      type: "skin", id: "drawing", detail: "draw",
+      human: { type: "human", id: "actor", parameters: HUMAN_TEST_PEOPLE.smallMan.params, ...(branches && { branches }) },
+    }, { type: "skinPreparation" });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return result;
+  };
+  try {
+    const plain = read().value;
+    const added = read([branch]).value;
+    const changed = read([{ ...branch, anchor: "chest" }]).value;
+    assert.deepEqual(added.branches, [branch]);
+    assert.notEqual(plain.identity, added.identity);
+    assert.notEqual(added.identity, changed.identity);
+    assert.deepEqual(read([]).value, plain);
+    assert.deepEqual(read().value, plain);
+    const stale = { ...changed, identity: added.identity };
+    assert.ok(!verifyHumanPreparation(stale, context.digest));
+    const queries = fixture();
+    const encoded = queries.encode(context, stale);
+    assert.ok(!encoded.success);
+    assert.deepEqual(encoded.errors.map(({ segments }) => segments), [["identity"]]);
+    assert.equal(queries.executions(), 0);
+    const bad = read([{ ...branch, anchor: "missing" }]);
+    assert.deepEqual(bad.value, plain);
+    assert.deepEqual(bad.warnings?.filter(({ segments }) => segments.includes("branches")).map(({ segments }) => segments),
+      [["human", "branches", 0, "anchor"]]);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("a missing bind separates only the selected attachment revisions across installations", () => {
+  const keys = new Map<string, string[]>();
+  const registry: IAutoMovieCompilerRegistry = {
+    register(definition) {
+      return (current, key) => {
+        const seen = keys.get(definition.name) ?? [];
+        seen.push(current.digest(key.input));
+        keys.set(definition.name, seen);
+        return definition.execute(current, structuredClone(key));
+      };
+    },
+  };
+  const input: IPreparation = identify({
+    construction: { accuracy: 0.0001, detail: "draw" },
+    skeleton: { bones: [], centerlines: [], helpers: [] },
+    parameters: createHumanParameterExample(),
+  });
+  const prepare = (): never => assert.fail("No hair can be built without a bound skin.");
+  for (const [chosen, unrelated] of [["one", "a"], [null, "a"], ["two", "a"], ["one", "b"]] as const) {
+    const attachments: IAutoMovieHumanPartFactories["attachments"] = {
+      ...(chosen && { curve: { revision: chosen, region: "lash", prepare } }),
+      unused: { revision: unrelated, region: "scalp", prepare },
+    };
+    const queries = installModelSkin(registry, { attachments });
+    const result = queries.appearance(context, input, {
+      appearance: { attachments: [{ region: "lash", side: "right", factory: "curve", revision: "one" }] },
+    }, 256);
+    assert.ok(!result.success && result.errors.some((error) => error.reason.includes("native bind")));
+  }
+  const appearances = keys.get("human.appearance")!;
+  assert.equal(appearances.length, 4);
+  assert.equal(new Set(appearances).size, 3);
+  assert.equal(appearances[0], appearances[3]);
+  for (const name of ["human.skinSurface", "human.boundSkin"]) {
+    assert.equal(keys.get(name)?.length, 4);
+    assert.equal(new Set(keys.get(name)).size, 1);
+  }
+});
+
+test("paint revisions request one coordinate binding and separate appearance keys", (): void => {
+  const queries: IFixture = fixture();
+  const input: IPreparation = identify({
+    construction: { accuracy: 0.0001, detail: "draw" },
+    skeleton: { bones: [], centerlines: [], helpers: [] },
+    parameters: createHumanParameterExample(),
+  });
+  const charted: IPreparation = identify({ ...input, construction: { ...input.construction, detail: "coordinates" } });
+  // Empty bones stop at the native bind check. Observe the actual keys up
+  // to this boundary without building another full body just to count them.
+  for (const b of [0, 1, 0]) {
+    const result = queries.appearance(context, input, {
+      appearance: { skin: { oiliness: 0, wrinkles: 0, paint: { base: { r: 0, g: 1, b, a: 1, hex: null } } } },
+    });
+    assert.ok(!result.success && result.errors.some((error) => error.reason.includes("native bind")));
+  }
+  assert.ok(!queries.skin(context, charted).success);
+  assert.equal(queries.executions("human.appearance"), 2);
+  assert.equal(queries.executions("human.boundSkin"), 1);
+  assert.equal(queries.executions("human.skinSurface"), 1);
+});
 
 test("detached edits refuse before construction, while missing registration reports the actual evidence", (): void => {
   const queries: IFixture = fixture();

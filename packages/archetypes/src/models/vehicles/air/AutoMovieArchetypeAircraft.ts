@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { AIRCRAFT_BANDS } from "../../../internal/aircraft-geometry/AIRCRAFT_BANDS";
 import { AIRCRAFT_BUILD } from "../../../internal/aircraft-geometry/AIRCRAFT_BUILD";
 import { AIRCRAFT_COLORS } from "../../../internal/aircraft-geometry/AIRCRAFT_COLORS";
@@ -138,6 +139,7 @@ export namespace AutoMovieArchetypeAircraft {
   /** The model id and any fixed dimensions. */
   export interface IParams
     extends
+      AutoMovieArchetypeDetail.IOptions,
       Partial<Record<DrawnDimension, number>>,
       Record<FormDimension, number> {
     /** Where the production declares this model. */

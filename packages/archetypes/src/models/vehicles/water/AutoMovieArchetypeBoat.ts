@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { BOAT_MODELS } from "../../../internal/watercraft-geometry/BOAT_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BOAT_BANDS } from "../../../internal/watercraft-geometry/BOAT_BANDS";
@@ -362,7 +363,7 @@ export namespace AutoMovieArchetypeBoat {
    * any free dimension the boat has. A size that differs from the catalogue hull's is
    * taken with a finding.
    */
-  export interface ISharedParams extends Partial<Record<Dimension, number>> {
+  export interface ISharedParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

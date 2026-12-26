@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { circularSecondMoment as computeCircularSecondMoment } from "../internal/beam-mechanics/circularSecondMoment";
 import { criticalHingeDamping } from "../internal/beam-mechanics/criticalHingeDamping";
+import { measureCircularSection } from "../internal/beam-mechanics/measureCircularSection";
 import { prepareBeamHinge } from "../internal/beam-mechanics/prepareBeamHinge";
 import { subtreeTurningInertia as computeSubtreeTurningInertia } from "../internal/beam-mechanics/subtreeTurningInertia";
 import { taperedBeamHingeStiffness } from "../internal/beam-mechanics/taperedBeamHingeStiffness";
@@ -130,28 +130,28 @@ export namespace AutoMoviePhysicsBeamMechanics {
   }
 
   /** Second moment of area `I = π r⁴ / 4` of a solid circular cross-section, m⁴. */
-  export function circularSecondMoment(radius: number): number {
-    return computeCircularSecondMoment(radius);
+  export function circularSecondMoment(radius: number): IAutoMovieStagingResult<number> {
+    return measureCircularSection(radius);
   }
 
   /** Equivalent base hinge torsional stiffness `k = 3 E I (t / r) / L`, N·m/rad. */
-  export function hingeStiffness(beam: ITaperedBeam): number {
+  export function hingeStiffness(beam: ITaperedBeam): IAutoMovieStagingResult<number> {
     return taperedBeamHingeStiffness(beam);
   }
 
   /** Viscous torsional damping coefficient `c = 2 ζ √(k J)`, N·m·s/rad. */
-  export function criticalDamping(props: ICriticalDampingProps): number {
+  export function criticalDamping(props: ICriticalDampingProps): IAutoMovieStagingResult<number> {
     return criticalHingeDamping(props);
   }
 
   /**
    * Turning inertia of a link and all links carried by it about an axis through
-   * the link's origin, kg·m², or `null` when `axis` is zero or non-finite or
-   * any carried link has no stated mass.
+   * the link's origin, kg·m². Missing masses give warnings, invalid axes
+   * or mass properties give errors, and either leaves the inertia unknown.
    */
   export function subtreeTurningInertia(
     props: ISubtreeInertiaProps,
-  ): number | null {
+  ): IAutoMovieStagingResult<number | null, null> {
     return computeSubtreeTurningInertia(props);
   }
 

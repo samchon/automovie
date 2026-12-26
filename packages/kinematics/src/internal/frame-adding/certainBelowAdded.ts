@@ -1,81 +1,143 @@
-import type {
-  IAutoMovieMotionInterval,
-  IAutoMovieResolvedPieces,
-  IAutoMovieStagedCurve,
-} from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
 
-import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
+import { listKeys } from "../joint-keeping/listKeys";
 import type { ITimed } from "../leg-solving/ITimed";
-import { cubicBelowAdded } from "./cubicBelowAdded";
+import type { IMeasuredLayers } from "./IMeasuredLayers";
+import { certainBetweenPoses } from "./certainBetweenPoses";
 
 /**
- * Give the greatest speed or acceleration that a coordinate has without its additions on every way through
- * the same poses.
+ * Prepare a bound on the rate needed below additions.
  *
- * The values and the rates at both ends of a time have means that no way between them can change:
- * `(q1 - q0) / h` for a speed, `2 (q1 - q0 - v0 h) / h^2` and `2 (v1 h - q1 + q0) / h^2` for an
- * acceleration. Any two seconds serve, and those nearest to each other say most. A knot that only
- * an addition has made is no pose of the movement below, so it divides nothing.
+ * A drawing knot is not a required pose even when
+ * several fitted layers or an unrelated phase break there.
  *
- * @param parts The additions of one coordinate of one body, one at least.
- * @param interval Time in which the limit is passed.
+ * The two weighted means of the acceleration see the same poses as the
+ * speed, including an independent key coincident with an addition.
  */
 export function certainBelowAdded(
-  { phases }: Pick<ITimed["schedule"], "phases">,
-  pieces: readonly IAutoMovieResolvedPieces[],
-  parts: readonly AutoMovieKinematicsMotionAddition.IPart[],
+  timed: ITimed,
+  movement: IMeasuredLayers,
+): (
+  body: number,
+  coordinate: number,
   interval: IAutoMovieMotionInterval,
   order: 1 | 2,
-): number {
-  const { body, coordinate } = parts[0]!;
-  const added: readonly IAutoMovieStagedCurve[] = parts.map(
-    ({ curve }) => curve,
-  );
-  const inner: ReadonlySet<number> = new Set(
-    added.flatMap(({ times }) => [...times].slice(1, -1)),
-  );
-  const borders: readonly number[] = [
-    ...added.flatMap(({ times }) => [times[0]!, times.at(-1)!]),
-    ...phases.flatMap(({ interval: { start, end } }) => [start, end]),
-  ];
-  let greatest: number = 0;
-  for (const own of pieces) {
-    if (own.body !== body) continue;
-    const { start, end } = own.interval;
-    const played: IAutoMovieStagedCurve | null = own.coordinates[coordinate]!;
-    const knots: readonly number[] = [...(played?.times ?? [])].filter(
-      (second) => !inner.has(second),
-    );
-    const seconds: readonly number[] = [
-      ...new Set([start, end, ...[...borders, ...knots].filter((second) => start < second && second < end)]),
-    ].sort((a, b) => a - b);
-    for (let index: number = 1; index < seconds.length; ++index) {
-      const [from, to]: readonly [number, number] = [
-        seconds[index - 1]!,
-        seconds[index]!,
-      ];
-      if (to < interval.start || interval.end < from) continue;
-      if (
-        interval.start < interval.end &&
-        (to === interval.start ||
-        interval.end === from)
-      )
-        continue;
-      const h: number = to - from;
-      const [q0, v0]: Float64Array = cubicBelowAdded(
-        played,
-        added,
-        from,
-        "right",
-      );
-      const [q1, v1]: Float64Array = cubicBelowAdded(played, added, to, "left");
-      const way: number = q1! - q0!;
-      const means: readonly number[] =
-        order === 1
-          ? [way / h]
-          : [(2 * (way - v0! * h)) / (h * h), (2 * (v1! * h - way)) / (h * h)];
-      greatest = Math.max(greatest, ...means.map(Math.abs));
+) => number | null {
+  const prepared: Map<number, Map<number, Bound | null>> = new Map();
+  return (body, coordinate, interval, order) => {
+    let parts: Map<number, Bound | null> | undefined = prepared.get(body);
+    if (parts === undefined) {
+      parts = new Map();
+      prepared.set(body, parts);
     }
+    let bound: Bound | null | undefined = parts.get(coordinate);
+    if (bound === undefined) {
+      bound = prepareBound(timed, movement, body, coordinate);
+      parts.set(coordinate, bound);
+    }
+    return bound === null ? null : bound(interval, order);
+  };
+}
+
+type Bound = ReturnType<typeof certainBetweenPoses>;
+
+/** Keep the keys, held boundaries and the prefix that an earlier leg finished. */
+function prepareBound(
+  { schedule: { seconds }, staging, reads, begin, rates }: ITimed,
+  movement: IMeasuredLayers,
+  body: number,
+  coordinate: number,
+): Bound | null {
+  const inner: Set<number> = new Set();
+  const borders: Set<number> = new Set();
+  const ranges = new Map<number, readonly [number, number]>();
+  const collect = ({ times }: IAutoMovieStagedCurve): void => {
+    for (let i: number = 1; i < times.length - 1; ++i) inner.add(times[i]!);
+  };
+  for (const layer of [movement.stated, movement.corrections, movement.raised]) {
+    // A split of one layer is not a required pose. Keep both outer
+    // boundaries of each run as well as any independent constraints below.
+    const starts = new Set<number>();
+    const ends = new Set<number>();
+    for (const piece of layer ?? []) {
+      if (piece.body !== body) continue;
+      const curve: IAutoMovieStagedCurve | null = piece.coordinates[coordinate] ?? null;
+      if (curve === null) continue;
+      collect(curve);
+      starts.add(curve.times[0]!);
+      ends.add(curve.times.at(-1)!);
+    }
+    for (const at of starts) (ends.has(at) ? inner : borders).add(at);
+    for (const at of ends) if (!starts.has(at)) borders.add(at);
   }
-  return greatest;
+  const added: IAutoMovieStagedCurve[] = [];
+  for (const part of movement.added.parts)
+    if (part.body === body && part.coordinate === coordinate) {
+      added.push(part.curve);
+      collect(part.curve);
+      borders.add(part.curve.times[0]!);
+      borders.add(part.curve.times.at(-1)!);
+    }
+  if (inner.size === 0 && added.length === 0) return null;
+
+  borders.add(seconds[begin]!);
+  for (const intervals of [movement.locks, rates])
+    for (const one of intervals ?? [])
+      if (one.body === body && one.coordinate === coordinate) {
+        borders.add(one.interval.start);
+        borders.add(one.interval.end);
+      }
+  for (const index of reads.bodies[body]!.coordinates[coordinate]!) {
+    const resolved = staging.statements[index]!;
+    const { statement, from, to, moments, coordinates } = resolved;
+    if (statement.type === "keys") {
+      for (const { moment, use } of listKeys(resolved))
+        if (use.body === body && use.coordinates.includes(coordinate))
+          borders.add(seconds[moment]!);
+      continue;
+    }
+    // A key of another coordinate in the same base is joined across.
+    if (statement.type === "base") {
+      let use: number = 0;
+      for (const [key, { values }] of statement.keys.entries()) {
+        for (let i: number = 0; i < values.length; ++i)
+          if (coordinates[use++]!.coordinates.includes(coordinate))
+            borders.add(seconds[moments[key + 2]!]!);
+      }
+    }
+    if (statement.type === "addition" || statement.type === "lock") continue;
+    // A coordinate interval leaves the solver a choice of values. Keep
+    // the intersection when several such goals meet at the same second.
+    const use = coordinates[0];
+    if (statement.type === "goal" && statement.aim.type === "measure" &&
+        statement.aim.measure.type === "coordinate" && use?.body === body &&
+        use.coordinates.length === 1 && use.coordinates[0] === coordinate) {
+      const { least, most } = statement.aim.within;
+      const low = least ?? -Infinity;
+      const high = most ?? Infinity;
+      if (typeof low === "number" && typeof high === "number" && low < high) {
+        for (const second of [seconds[from]!, seconds[to]!]) {
+          const prior = ranges.get(second);
+          ranges.set(second, prior === undefined ? [low, high]
+            : [Math.max(low, prior[0]), Math.min(high, prior[1])]);
+        }
+        continue;
+      }
+    }
+    borders.add(seconds[from]!);
+    borders.add(seconds[to]!);
+    if (statement.type === "path")
+      for (const moment of moments) borders.add(seconds[moment]!);
+  }
+  for (const time of borders) {
+    inner.delete(time);
+    ranges.delete(time);
+  }
+  for (const [second, [least, most]] of ranges) {
+    borders.add(second);
+    if (least >= most) ranges.delete(second);
+  }
+  return inner.size === 0 && added.length === 0 && ranges.size === 0
+    ? null
+    : certainBetweenPoses(movement.pieces, body, coordinate, added, inner, [...borders], ranges);
 }

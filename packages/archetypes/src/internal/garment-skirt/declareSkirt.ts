@@ -1,10 +1,10 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
-  IAutoMovieGarmentFabric,
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
 import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
@@ -16,7 +16,6 @@ import { segmentsLimit } from "../garment-pattern/segmentsLimit";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { solidAt } from "../garment-pattern/solidAt";
 import { teethLimits } from "../garment-pattern/teethLimits";
-import type { ISkirtDraft } from "./ISkirtDraft";
 import { skirtBlock } from "./skirtBlock";
 import { skirtPocket } from "./skirtPocket";
 import { skirtPockets } from "./skirtPockets";
@@ -56,14 +55,12 @@ const QUARTER: Readonly<Record<(typeof GARMENT_QUARTERS)[number], string>> = {
  */
 export function declareSkirt(
   location: IAutoMovieCompilerLocation | undefined,
-  draft: ISkirtDraft,
+  draft: Skirt.IBlockDraft,
   limits: readonly IAutoMovieGarmentLimit[] = [],
   figures: readonly IAutoMovieGarmentDeclaration.IFigure[] = [],
-  attached?: {
-    readonly waistY: IAutoMovieGarmentDeclaration.Coordinate;
-    readonly fabric?: IAutoMovieGarmentFabric;
-  },
+  options?: Skirt.IBlockOptions,
 ): IAutoMovieGarmentDeclaration {
+  const attached: boolean = options?.attachedWaist ?? false;
   // A stated number is checked before the figures are read, a formula after.
   const stated = (
     value: IAutoMovieGarmentDeclaration.Formula,
@@ -117,12 +114,12 @@ export function declareSkirt(
     return {
       id: face,
       grain: { x: 0, y: -1 },
-      ...(attached?.fabric && { fabric: attached.fabric }),
+      ...(options?.fabric && { fabric: options.fabric }),
       // 230.
       placement: attached
         ? {
             pivot: "centre",
-            translation: { x: 0, y: attached.waistY, z: GARMENT_STAND.bodice[face] },
+            translation: { x: 0, y: options?.waistY ?? 0, z: GARMENT_STAND.bodice[face] },
             turn: { y: face === "front" ? 0 : 180 },
             around: "trunk",
           }
@@ -365,7 +362,7 @@ export function declareSkirt(
     }),
     holds: attached ? [] : [{ opening: "waist" }],
     sites: [
-      ...skirtSites(!!attached),
+      ...skirtSites(attached),
       ...bags.flatMap(({ sites }) => sites),
       ...(draft.zip
         ? [

@@ -10,6 +10,7 @@ import type { IStatementLook } from "./IStatementLook";
 import { comparedFrames } from "./comparedFrames";
 import { followRound } from "./followRound";
 import { movementParts } from "./movementParts";
+import { prepareStatementPose } from "./prepareStatementPose";
 import { sampleStatement } from "./sampleStatement";
 import { searchFaults } from "./searchFaults";
 import { statementBounds } from "./statementBounds";
@@ -34,7 +35,9 @@ export function statementFaults(
     bounds: statementBounds(one, schedule.seconds),
     rolled: followRound(props, number),
   };
+  const readPose = prepareStatementPose(props, number);
   return searchFaults({
+    held: one.statement.type === "relation",
     parts: movementParts(
       props,
       one,
@@ -46,6 +49,6 @@ export function statementFaults(
     side: one.from === one.to ? "left" : "right",
     time: staging.staging.tolerance.time,
     read: (second, side): ISampled | string =>
-      sampleStatement(props, look, second, side),
+      sampleStatement(props, look, second, side, readPose(second, side)),
   });
 }

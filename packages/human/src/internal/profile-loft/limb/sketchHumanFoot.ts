@@ -15,6 +15,7 @@ import { drawHumanDigit } from "./drawHumanDigit";
 import { drawHumanTube } from "./drawHumanTube";
 import { layHumanDigit } from "./layHumanDigit";
 import { partHumanToes } from "./partHumanToes";
+import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { raiseHumanDigit } from "./raiseHumanDigit";
 
@@ -46,7 +47,8 @@ const SOLE_TURNS: readonly number[] = [250, 270, 290];
  * @returns The skin of the foot, and the foot and the toes with their nails by name.
  */
 export function sketchHumanFoot(
-  joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>,
+  joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
+  body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape> & Partial<Pick<IAutoMovieHumanBodyMeasures, "heelBreadth">>,
   ankle: Pick<IHumanLimbTube, "girdle">, notes: IAutoMovieConstructionDiagnostic[],
   forms?: Pick<IHumanSkinForms, "foot" | "toes">,
 ): { readonly sole: IHumanLimbTube; readonly parts: Readonly<Record<string, IHumanSkinSketch>> } {
@@ -55,7 +57,8 @@ export function sketchHumanFoot(
   const footForm = forms?.foot ?? HUMAN_FOOT_FORM;
   const across: AutoMovieVector3Tuple = V.sub(big!, little!);
   const heel0: AutoMovieVector3Tuple = [joint![0], HEEL * joint![1], joint![2]];
-  const trial: IHumanLimbTube = prepareHumanLimbTube(footForm, [heel0, ball!], UP, body, undefined, across);
+  const position: ReturnType<typeof prepareHumanLimbFit> = prepareHumanLimbFit(footForm, body, noteHumanGirths(notes, "foot"));
+  const trial: IHumanLimbTube = position([heel0, ball!], UP, across);
   // Seat the heel pad and forefoot pad on the floor (y = 0) so stature and standing contact
   // do not sink below the ground when ankle height is low relative to foot girth.
   const soleMin = (from: number, to: number): number => {
@@ -75,7 +78,8 @@ export function sketchHumanFoot(
   const footDetail: number = DETAIL * scale;
   const footStep: number = STEP * Math.min(1, scale);
   const toeDetail: number = HUMAN_DIGIT_DETAIL * scale;
-  const foot: IHumanLimbTube = prepareHumanLimbTube(footForm, [heel, footBall], UP, body, noteHumanGirths(notes, "foot"), across);
+  const foot: IHumanLimbTube = Object.is(heel[1], heel0[1]) && Object.is(footBall[1], ball![1])
+    ? trial : position([heel, footBall], UP, across);
   const parts: Record<string, IHumanSkinSketch> = {};
   const formsList: readonly (readonly [string, IHumanDigitForm])[] = Object.entries(forms?.toes ?? HUMAN_TOE_FORMS);
   const toes: readonly IHumanLimbTube[] = partHumanToes(formsList.map(([name, form]) =>

@@ -5,6 +5,9 @@ export interface IOpenGarment {
   /** The same triangles, with one particle per draw vertex and no seam or rim. */
   readonly topology: IAutoMovieGarmentTopology;
 
+  /** Mass per draw vertex up to a common factor, for joining the copies. */
+  readonly weights: ArrayLike<number>;
+
   /** Draw vertices per sewn particle. */
   readonly copies: readonly (readonly number[])[];
 

@@ -8,12 +8,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { humanBodyAnatomyPrepare } from "../body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
 import { humanBodyAnatomySexOf } from "../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
 import { humanBoneEnds } from "../body-correctives/humanBoneEnds";
 import { readHumanFingerGirths } from "../digit/readHumanFingerGirths";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
+import { buildHumanMouthPieces } from "../head/mouth-construction/buildHumanMouthPieces";
 import { sketchHumanMouthSac } from "../head/mouth-construction/sketchHumanMouthSac";
 import { humanMouthAccuracy } from "../head/mouth/humanMouthAccuracy";
 import { HUMAN_SKIN_ASSEMBLY } from "../profile-loft/HUMAN_SKIN_ASSEMBLY";
@@ -36,6 +38,7 @@ import { readHumanSkinJoints } from "./readHumanSkinJoints";
  */
 export function prepareHumanSkinSurface(
   input: IAutoMovieModelProducts.ISkinPreparation,
+  factories?: IAutoMovieHumanPartFactories,
 ): IAutoMovieResult<IRegisteredHumanConstruction.IPacked, ReturnType<typeof humanFinding>, null> {
   const { bind, skeleton, identity, construction } = input;
   if (!bind?.length) return {
@@ -69,6 +72,10 @@ export function prepareHumanSkinSurface(
       measures,
       head,
       readHumanFingerGirths(input.parameters.extremities),
+      undefined,
+      input.parameters.design?.parts,
+      factories,
+      construction.accuracy,
     );
     // The lining of the mouth fits the person's own teeth and tongue.
     const mouth: IAutoMovieConstructionDiagnostic[] = [];
@@ -85,9 +92,19 @@ export function prepareHumanSkinSurface(
       "mouth.sac": turn(sketchHumanMouthSac(face.mouth, humanMouthAccuracy(construction.accuracy))),
     });
     sealHumanLips(drawn.mouth, surface.positions);
+    const tusks = input.parameters.design?.parts?.tusks;
+    let preparedMouth: Parameters<typeof registerHumanSurface>[0]["preparedMouth"];
+    if (tusks?.length) {
+      const dental: IAutoMovieConstructionDiagnostic[] = [];
+      const pieces = buildHumanMouthPieces(face.mouth, construction.accuracy, {
+        tusks, surface: { ...surface, mouth: drawn.mouth }, notes: dental,
+      });
+      preparedMouth = { pieces, notes: dental };
+    }
     return {
       success: true,
       value: registerHumanSurface({
+        ...(preparedMouth && { preparedMouth }),
         surface: {
           ...surface,
           notes: [
@@ -108,6 +125,7 @@ export function prepareHumanSkinSurface(
         feet: input.parameters.extremities?.feet,
         options: {
           revision: identity,
+          ...(input.branches?.length && { branches: input.branches }),
           contact: construction.detail === "contact",
           accuracy: construction.accuracy,
           jaw: head,

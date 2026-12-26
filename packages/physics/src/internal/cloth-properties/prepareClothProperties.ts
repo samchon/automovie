@@ -156,7 +156,8 @@ function resolveBending(
       );
       return 0;
     }
-    return clothFlexuralRigidity(density, props.gravity, props.bendingLength);
+    if (density === 0) return 0;
+    return report.take(clothFlexuralRigidity(density, props.gravity, props.bendingLength)) ?? 0;
   }
   report.tell(
     "missing",

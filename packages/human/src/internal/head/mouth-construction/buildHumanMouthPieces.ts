@@ -1,15 +1,19 @@
 import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type {
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanToothPlacement,
+  IAutoMovieHumanTusk,
 } from "@automovie/interface";
 
 import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
 import type { IHumanSkinPiece } from "../../skin-rig/IHumanSkinPiece";
+import { checkHumanTuskSpace } from "./checkHumanTuskSpace";
 import { reflectHumanTooth } from "./reflectHumanTooth";
 import { sketchHumanGum } from "./sketchHumanGum";
 import { sketchHumanTongue } from "./sketchHumanTongue";
 import { sketchHumanTooth } from "./sketchHumanTooth";
+import { sketchHumanTusk } from "./sketchHumanTusk";
 
 /**
  * Build the teeth, the gums and the tongue behind the lips as closed meshes in
@@ -27,7 +31,16 @@ import { sketchHumanTooth } from "./sketchHumanTooth";
 export function buildHumanMouthPieces(
   { teeth, gum, tongue }: Pick<IAutoMovieHumanOralAnatomy, "teeth" | "gum" | "tongue">,
   accuracy: number,
+  design?: {
+    readonly tusks: readonly IAutoMovieHumanTusk[];
+    readonly surface?: Parameters<typeof checkHumanTuskSpace>[2];
+    readonly notes: IAutoMovieConstructionDiagnostic[];
+  },
 ): IHumanMouthPiece[] {
+  const replacements = design && new Map<string, IAutoMovieHumanTusk>(
+    design.tusks.map((tusk) => [tusk.root, tusk]),
+  );
+  const selected: Parameters<typeof checkHumanTuskSpace>[0][number][] = [];
   const share: number = humanMouthAccuracy(accuracy);
   const jaw = (name: "upper" | "lower"): IHumanMouthPiece[] => {
     const row: IAutoMovieHumanToothPlacement[] = teeth.filter((tooth): boolean => tooth.jaw === name);
@@ -42,6 +55,19 @@ export function buildHumanMouthPieces(
     };
     for (const tooth of row) {
       if (tooth.crown.missing) continue;
+      const tusk = replacements?.get(tooth.name);
+      if (tusk && design) {
+        replacements!.delete(tooth.name);
+        // Build in the actual frame of the root. Ordinary reflected pairs
+        // may still share their meshes, even beside a unilateral replacement.
+        const drawing = sketchHumanTusk(tooth, tusk, share, design.notes);
+        if (drawing) {
+          const start: number = crowns.indices.length;
+          append(crowns, drawing, false);
+          selected.push({ tusk, crowns, start, end: crowns.indices.length });
+          continue;
+        }
+      }
       const left: boolean = tooth.side === "left";
       const placed: IAutoMovieHumanToothPlacement = left ? reflectHumanTooth(tooth) : tooth;
       const { crown, neck, axis, along, out } = placed;
@@ -56,7 +82,7 @@ export function buildHumanMouthPieces(
       loft({ name: `mouth.gum.${name}`, joint, material: "human.gingiva" }, sketchHumanGum(row, gum, share)),
     ];
   };
-  return [
+  const pieces = [
     ...jaw("upper"),
     ...jaw("lower"),
     loft(
@@ -64,6 +90,16 @@ export function buildHumanMouthPieces(
       sketchHumanTongue(tongue, share),
     ),
   ];
+  if (design && replacements) {
+    for (const { root, exposedLength } of replacements.values())
+      design.notes.push({
+        node: "mouth.teeth." + root,
+        contract: "a present tooth at the selected root",
+        detail: `No root for the requested ${exposedLength} mm crown. The gap remains.`,
+      });
+    if (selected.length) checkHumanTuskSpace(selected, pieces, design.surface, design.notes);
+  }
+  return pieces;
 }
 
 interface IHumanMouthPiece extends IHumanSkinPiece {
@@ -90,7 +126,7 @@ function loft(
 
 /** Add a mesh in millimetres, or its reflection across the midline. */
 function append(
-  piece: IHumanMouthPiece, { positions, indices }: AutoMovieGeometryLoftAssembly.IMesh, reflected: boolean,
+  piece: IHumanMouthPiece, { positions, indices }: Pick<AutoMovieGeometryLoftAssembly.IMesh, "positions" | "indices">, reflected: boolean,
 ): void {
   const base: number = piece.positions.length / 3;
   for (let i: number = 0; i < positions.length; i += 3)

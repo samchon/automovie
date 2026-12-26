@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryMath,
-} from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieStagingUnit,
   IAutoMovieMotionInterval,
@@ -66,7 +63,7 @@ export function jumpFaults(
     const apart = compareSides(
       width,
       { coefficients: left.coefficients, first: 0, seconds: left.end - left.start },
-      { coefficients: turnedAlike(left, right), first: 0, seconds: right.end - right.start },
+      { coefficients: right.coefficients, first: 0, seconds: right.end - right.start },
     );
     // The rate of an attitude is told in radians.
     const [rate, span] = [apart.rate, apart.rateSpan].map((
@@ -105,17 +102,4 @@ interface IPart {
   readonly end: number;
   readonly holder: number;
   readonly coefficients: Float64Array;
-}
-
-/** The later part with the sign of its attitude for which it goes on from the earlier one. */
-function turnedAlike(left: IPart, right: IPart): Float64Array {
-  if (right.coefficients.length !== 16) return right.coefficients;
-  const along: number = [0, 4, 8, 12].reduce((
-    sum: number,
-    at: number,
-  ): number =>
-    sum + AutoMovieGeometryCubicPieceOperations.cubicValue(left.coefficients, at, left.end - left.start) * right.coefficients[at]!, 0);
-  return along < 0
-    ? right.coefficients.map((one: number): number => -one)
-    : right.coefficients;
 }

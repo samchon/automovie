@@ -10,6 +10,7 @@ import type {
 
 import type { IUnitRow } from "./IUnitRow";
 import { appendJsonLine } from "./appendJsonLine.ts";
+import { checkIntegrations } from "./checkIntegrations.ts";
 import { createModuleRow } from "./createModuleRow.ts";
 import { createTestRow } from "./createTestRow.ts";
 import { describeFatalReport } from "./describeFatalReport.ts";
@@ -30,8 +31,9 @@ import { relativeFile } from "./relativeFile.ts";
  *
  * @param folder The run's own output folder.
  */
-export function createUnitLedger(folder: string): Reporter {
+export function createUnitLedger(folder: string, integrations: readonly string[] = []): Reporter {
   const ledger: string = path.join(folder, "units.jsonl");
+  const required: Map<string, readonly string[]> = new Map();
   let log: (line: string) => void = () => {};
   function record(row: IUnitRow): void {
     appendJsonLine(ledger, row);
@@ -42,19 +44,43 @@ export function createUnitLedger(folder: string): Reporter {
       fs.mkdirSync(folder, { recursive: true });
     },
     onTestRunStart(specifications: readonly TestSpecification[]): void {
+      for (const file of integrations) required.set(file, []);
       for (const { moduleId, project } of specifications)
         record({ file: relativeFile(project.config.root, moduleId), state: "not run" });
+    },
+    onTestModuleCollected(module: TestModule): void {
+      if (required.size === 0) return;
+      const file: string = relativeFile(module.project.config.root, module.moduleId);
+      if (required.has(file))
+        required.set(file, Array.from(module.children.allTests(), (test: TestCase): string => test.id));
     },
     onTestCaseResult: (test: TestCase): void => record(createTestRow(test)),
     onTestModuleEnd: (module: TestModule): void => record(createModuleRow(module)),
     onTestRunEnd(modules: readonly TestModule[]): void {
-      for (const module of modules)
-        for (const test of module.children.allTests("pending"))
-          record(createTestRow(test));
-      for (const line of describeUnits(readJsonLines<IUnitRow>(ledger)))
-        log(line);
+      const rows: IUnitRow[] = readJsonLines<IUnitRow>(ledger);
+      // A stopped worker can leave Vitest a result without its finish event.
+      // Keep every streamed verdict even if the final module still says pending.
+      const recorded: Map<string, Set<string>> = new Map();
+      for (const { file, id, state } of rows) {
+        if (id === undefined || state === "not run") continue;
+        const ids: Set<string> | undefined = recorded.get(file);
+        if (ids === undefined) recorded.set(file, new Set([id]));
+        else ids.add(id);
+      }
+      for (const module of modules) {
+        const file: string = relativeFile(module.project.config.root, module.moduleId);
+        const ids: Set<string> | undefined = recorded.get(file);
+        for (const test of module.children.allTests()) {
+          if (ids?.has(test.id)) continue;
+          const row: IUnitRow = createTestRow(test);
+          record(row);
+          rows.push(row);
+        }
+      }
+      for (const line of describeUnits(rows)) log(line);
       for (const report of readFatalReports(folder).values())
         for (const line of describeFatalReport(report)) log(line);
+      if (required.size > 0) checkIntegrations(required, rows, log);
     },
   };
 }

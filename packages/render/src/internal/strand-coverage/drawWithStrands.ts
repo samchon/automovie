@@ -1,7 +1,8 @@
 import * as THREE from "three";
 
-import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
-import { setDrawFault } from "../draw-faults/setDrawFault";
+import { DIRECT_FAULTS } from "../draw-faults/DIRECT_FAULTS";
+import { startSurfaceDrawing } from "../draw-faults/startSurfaceDrawing";
+import { applyAuxiliaryMaterial } from "../raster-processing/applyAuxiliaryMaterial";
 import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
 import type { IStrandLook } from "./IStrandLook";
 import type { IStrands } from "./IStrands";
@@ -20,10 +21,12 @@ import { prepareStrandLook } from "./prepareStrandLook";
  * Strands without offsets are drawn as an ordinary mesh, with a fault on it.
  */
 export function drawWithStrands(scene: THREE.Scene, draw: () => void): void {
+  const report: ReturnType<typeof startSurfaceDrawing> = startSurfaceDrawing(scene);
   const restore: Array<() => void> = [];
   try {
     if (scene.overrideMaterial === null)
       scene.traverseVisible((object: THREE.Object3D): void => {
+        if (DIRECT_FAULTS.has(object)) DIRECT_FAULTS.delete(object);
         const strands: IStrands | undefined = MESH_STRANDS.get(
           object as THREE.Mesh,
         );
@@ -39,9 +42,8 @@ export function drawWithStrands(scene: THREE.Scene, draw: () => void): void {
     const sources: THREE.Material[] = [material].flat();
     // A custom program has no lit fragment to blend, so it draws as it is.
     if (sources.some(isShaderMaterial)) return;
-    clearDrawFaults(mesh, "strand-offsets");
     if (!geometry.hasAttribute(STRAND_OFFSET)) {
-      setDrawFault(mesh, {
+      report(mesh, {
         code: "strand-offsets",
         message: `Strands "${mesh.name}" are drawn without the share of a pixel that each covers, because they have no offsets: set the attribute AutoMovieRenderStrands.OFFSET on their geometry.`,
       });
@@ -55,14 +57,13 @@ export function drawWithStrands(scene: THREE.Scene, draw: () => void): void {
       (source: THREE.Material): IStrandLook =>
         prepareStrandLook(strands, source),
     );
+    const parts: THREE.Material[] = looks.flatMap(
+      ({ solid, thin }: IStrandLook): THREE.Material[] => [solid, thin],
+    );
+    restore.push(applyAuxiliaryMaterial(mesh, parts));
     restore.push((): void => {
-      mesh.material = material;
       geometry.groups = groups;
     });
-    mesh.material =
-      looks.flatMap((
-      { solid, thin }: IStrandLook,
-    ): THREE.Material[] => [solid, thin]);
     geometry.groups = own.flatMap(({ materialIndex = 0, ...range }) => [
       { ...range, materialIndex: 2 * materialIndex },
       { ...range, materialIndex: 2 * materialIndex + 1 },

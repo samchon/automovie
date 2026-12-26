@@ -2,7 +2,6 @@ import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentSolver,
   IAutoMovieGeometryError,
-  IAutoMovieRigSolidMesh,
 } from "@automovie/interface";
 
 import { findOverlaps } from "../loose-simulation/findOverlaps";
@@ -19,12 +18,22 @@ const { refuseGeometry } = AutoMovieGeometryResultOperations;
  * and the solver never disagree about what is too near.
  */
 export const prepareGarmentClearance: IAutoMovieGarmentSolver["prepareClearance"] = (
-  { support: { wearer, fabric, clearance }, under, indices, count },
+  { support: { wearer, fabric, clearance }, under, indices, count, thickness: measured },
 ) => {
-  const { thickness } = fabric;
-  const solids: readonly IAutoMovieRigSolidMesh[] = raiseObstacles(
+  const thickness: number = measured?.base ?? fabric.thickness;
+  const panels: { from: number; count: number; thickness: number }[] = [];
+  if (measured?.faces) {
+    for (let i: number = 0; i < measured.faces.length; ++i) {
+      const full: number = measured.faces[i]!;
+      if (full === thickness) continue;
+      const last = panels.at(-1);
+      if (last && last.thickness === full && last.from + last.count === i) ++last.count;
+      else panels.push({ from: i, count: 1, thickness: full });
+    }
+  }
+  const solids = raiseObstacles(
     [{ positions: wearer.positions, indices: wearer.indices, clearance }, ...under],
-    thickness,
+    measured ?? thickness,
   );
   const triangles: Uint32Array = Uint32Array.from(indices);
   return {
@@ -40,6 +49,7 @@ export const prepareGarmentClearance: IAutoMovieGarmentSolver["prepareClearance"
             material: fabric.id,
             triangles,
             thickness,
+            ...(panels.length ? { panels } : {}),
             density: fabric.density,
             stretch: null,
             shear: null,

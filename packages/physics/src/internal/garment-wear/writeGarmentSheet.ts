@@ -1,3 +1,4 @@
+import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentPanel,
@@ -34,6 +35,8 @@ export function writeGarmentSheet(
   id: string,
   points: readonly number[],
   over: readonly string[],
+  measured: ReturnType<typeof AutoMovieGeometryGarment.measureThickness> =
+    AutoMovieGeometryGarment.measureThickness({ panels, indices, plies }, pattern, fabric.thickness),
 ): IAutoMovieRigLooseSheet {
   const counts: number[] = [];
   for (const particle of particles) counts[points[particle]!] = (counts[points[particle]!] ?? 0) + 1;
@@ -59,9 +62,7 @@ export function writeGarmentSheet(
       flat[indices[first + 1]!]!,
       flat[indices[first + 2]!]!,
     ];
-    const stack: number = plies === undefined
-      ? 1
-      : (plies[indices[first]!]! + plies[indices[first + 1]!]! + plies[indices[first + 2]!]!) / 3;
+    const stack: number = measured.stacks?.[first / 3] ?? 1;
     const { fabric: own, grain: { x, y } } = cuts.get(panels[indices[first]!]!)!;
     const last = runs[runs.length - 1];
     if (last?.stack === stack && last.own === own) ++last.count;
@@ -84,12 +85,12 @@ export function writeGarmentSheet(
         from,
         count,
         ...(own === undefined ? {} : { material: own.id, retardation: own.damping }),
-        thickness: stack * cloth.thickness,
+        thickness: measured.faces?.[from] ?? measured.base,
         density: stack * (own?.density ?? density),
         stretch: cloth.warp && stack * cloth.warp,
         across: cloth.weft && stack * cloth.weft,
         shear: cloth.shear && stack * cloth.shear,
-        bend: stack ** 2 * cloth.bending,
+        bend: stack * stack * cloth.bending,
       };
     },
   );

@@ -4,47 +4,15 @@ title: Reading the screenplay
 
 # Reading the screenplay
 
-The screenplay is the complete text of what the audience sees and hears. A change costs least here, before anything is animated. This page explains where the files are, how to read them, and how to give notes on them.
+Read the scenes once in order without opening the brief. Mark the first place you lose track of a decision, movement or relationship. Then compare the screenplay with `docs/instructions/`.
 
-## Where the files are
+## Find a scene
 
-One Markdown file per scene, read in the order of their numbers.
+A short uses one Markdown file per scene, such as `docs/body/screenplay/round/010-round-one.md`. On a long production, numbered part and episode folders sit under the film folder. Read files by number. The gaps between numbers leave room for insertions.
 
-Each file holds one continuous place and time. A short keeps one folder per delivered film:
+## Follow a beat
 
-```text
-docs/body/screenplay/<film>/010-<scene>.md
-docs/body/screenplay/<film>/020-<scene>.md
-```
-
-The numbers leave room for insertions, so a scene added later between `010` and `020` becomes `015`. A series keeps its parts and episodes as folders: `docs/body/screenplay/<part>/<episode>/<scene>.md`.
-
-Markdown is plain text with light marks: `#` starts a heading, and `[text](address)` is a link. Any text editor opens it.
-
-## The format
-
-The standard screenplay format, unless you commissioned another.
-
-It follows the BBC and Final Draft conventions:
-
-- A scene heading names the place and time, such as `INT. BOXING GYM - NIGHT`.
-- Action is short paragraphs in the present tense, of what is seen or heard. A new paragraph starts at each change of action, response or attention.
-- A speaker's name stands in capitals on its own line, above the speech.
-- Off-screen speech, voiceover, overlapping speech, on-screen text and jumps in time are marked wherever they would otherwise be unclear.
-
-Music, where the text names it, is marked by how it is used:
-
-| Mark | Music |
-| --- | --- |
-| `BI`, `BV` | Background instrumental, background vocal |
-| `VI`, `VV` | Instrumental or vocal from a source the picture shows |
-| `MT`, `ET` | Main title, end title |
-
-## Headings and addresses
-
-Headings give each part of a scene an address.
-
-The file's first heading names the scene, a section heading marks a part of it, and a beat heading marks one exchange. A beat ends when the intent or the initiative changes. Each section and beat heading carries an address in braces, such as `{#s01-b02}`.
+A beat is one exchange. It ends when the intent or initiative shifts. In this abridged example, the first beat establishes the distance and the second tests Kai’s guard.
 
 ```markdown
 # The round
@@ -53,41 +21,23 @@ The file's first heading names the scene, a section heading marks a part of it, 
 
 INT. BOXING GYM - NIGHT
 
-One lamp over the ring. [REN](../../brief/cast/ren.md) and [KAI](../../brief/cast/kai.md) circle in sparring gloves.
+[REN](../../brief/cast/ren.md) and [KAI](../../brief/cast/kai.md) circle.
 
 ### Feeling out {#s01-b01}
 
-They circle at kicking range. Kai's jab falls short as Ren sways off it. Ren steps in behind a feint, and Kai leans away.
+Kai's jab falls short. Ren steps in and feints with his left.
 
 ### Ren's combination {#s01-b02}
 
-Jab, cross, lead hook, then the low kick. Kai parries the jab, shells up for the cross and the hook, and checks the kick.
+Jab, cross, lead hook, then the low kick. Kai blocks the punches and checks the kick.
 ```
 
-This excerpt illustrates the format. A person, place or prop links to its brief record when it enters the action, so you can open what was decided about it.
+The braces hold an anchor, a stable address for a section or beat. Removed beats keep their heading with `OMITTED` beneath it so an old reference remains identifiable. [Citations](/docs/sdk/authoring/#cite-the-source) record the decisions behind the text.
 
-The addresses are what the code and the reviews cite. They never change and are never reused. A removed section or beat keeps its heading over the single word `OMITTED`, and a removed scene keeps its file with only its title and `OMITTED`. An HTML comment before the scene heading may hold a starting fact that would spoil a reveal; it is meant for the production, not the audience.
+## Give a note
 
-## What to read for
+Name the scene and anchor, then describe what you understood at that point.
 
-Read it as an audience would, in order, without the brief.
+> In `010-round-one.md#s01-b02`, I can see that Kai blocked the combination. I still think the two are playing. I want to suspect Ren by now.
 
-These questions are yours to answer:
-
-- Is this the film you asked for? Compare it with `docs/instructions/`.
-- Does each scene make you want the next?
-- Does the ending deliver what the opening promised?
-- Does anyone say or do something you would not believe from them?
-- Is it the length you wanted?
-
-The reviewer checks format, continuity and wording against your requirements. Your reading decides whether the film is the one you want.
-
-## Giving notes
-
-Say what you experienced, not how to fix it.
-
-Name the file and the address:
-
-> In `010-round-one.md#s01-b03`, I lose track of who is winning. I want to feel Ren gaining before the teep.
-
-The agent routes the note to the writer, who repairs the cause at the layer that owns it. If your note changes a decision you fixed earlier, the agent records the change in `docs/instructions/` first. Every section the repair changes is answered and reviewed again before the revision is accepted.
+Check the revised passage in context. A stronger cue here may reveal the ending before you intended.

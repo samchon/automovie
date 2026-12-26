@@ -21,14 +21,15 @@ export async function holdDrawFilmLayer<
 >(
   props: AutoMovieRenderDrawFilm.IProps<TRenderer>,
   drawing: AutoMovieRenderDraw.ICompositeLayer,
+  place?: AutoMovieRenderDraw.IPreparedPicture["place"],
 ): Promise<void> {
   props.restore();
   props.configureRaster();
   let sampled: IAutoMovieFilmOptics | undefined;
   if (readPassTraits(props.pass).samples) {
-    sampled = await sampleDrawFilmLayer(props, drawing.layer);
+    sampled = await sampleDrawFilmLayer(props, drawing.layer, place);
     props.configureRaster();
-  } else await placeDrawFilmLayer(props, drawing.layer)(props.seconds);
+  } else await placeDrawFilmLayer(props, drawing.layer, place)(props.seconds);
   const camera: THREE.Camera = props.camera(props.seconds);
   const applied: IAutoMovieRenderModeHandle = applyRenderPass(
     props.scene.scene,

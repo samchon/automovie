@@ -4,6 +4,8 @@ import {
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
+import { equalValues } from "../records/equalValues";
+
 /**
  * Find the bodies whose movement behind a second is another one than was planned before.
  *
@@ -73,27 +75,48 @@ export function changedBodies(props: {
       changed.add(id);
   }
 
-  // A body begins anew as a whole, also where only a later one of its stretches reads another one.
-  const groups: readonly (readonly string[])[] = after.steps.map(
-    ({ stretches }) =>
-      stretches.map(({ body }) => after.staging.bodies[body]!.id),
+  if (changed.size === 0) return changed;
+
+  // All members of a step or group move together. Link each to its first
+  // member in both directions, but link separate steps only toward readers.
+  const readers = new Map<string, string[]>();
+  const leaders = after.steps.map(({ stretches }) =>
+    join(stretches.map(({ body }) => after.staging.bodies[body]!.id)),
   );
-  for (let size: number = -1; size !== changed.size; ) {
-    size = changed.size;
-    for (const [step, { after: earlier }] of after.steps.entries())
-      if (
-        [step, ...earlier].some((one) => groups[one]!.some((id) => changed.has(id)))
-      )
-        groups[step]!.forEach((
-        id,
-      ) => changed.add(id));
-    for (const group of together)
-      if (group.some((id) => changed.has(id)))
-      group.forEach((
-      id,
-    ) => changed.add(id));
+  for (const [step, { after: earlier }] of after.steps.entries()) {
+    const reader = leaders[step];
+    if (reader === undefined) continue;
+    for (const previous of earlier) {
+      const source = leaders[previous];
+      if (source !== undefined) link(source, reader);
+    }
+  }
+  for (const group of together) join(group);
+
+  // Set iteration visits each newly reached body once, including in cycles.
+  for (const source of changed) {
+    const next = readers.get(source);
+    if (next) for (const reader of next) changed.add(reader);
   }
   return changed;
+
+  function join(group: readonly string[]): string | undefined {
+    const first = group[0];
+    if (first === undefined) return undefined;
+    for (let i: number = 1; i < group.length; ++i) {
+      const other = group[i]!;
+      link(first, other);
+      link(other, first);
+    }
+    return first;
+  }
+
+  function link(source: string, reader: string): void {
+    if (source === reader) return;
+    const next = readers.get(source);
+    if (next) next.push(reader);
+    else readers.set(source, [reader]);
+  }
 
   function isSame(
     one: Plan,
@@ -104,7 +127,7 @@ export function changedBodies(props: {
     const a: IAutoMovieResolvedStatement = one.staging.statements[first]!;
     const b: IAutoMovieResolvedStatement = other.staging.statements[last]!;
     return (
-      JSON.stringify(a.statement) === JSON.stringify(b.statement) &&
+      equalValues(a.statement, b.statement) &&
       isNear(momentsOf(one, [a.from, a.to, ...a.moments]), momentsOf(other, [b.from, b.to, ...b.moments]))
     );
   }

@@ -14,7 +14,7 @@ Broken. `src/executable/capture/measureHumanCaptureBones.ts:74` `SHARED = 0.25` 
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/executable/capture/prepareHumanCaptureFraming.ts:40` keeps a `WeakMap` keyed by the caller's pose object, so a mutated pose reads a stale frame. The code it imports calls host math that is not exactly rounded at `src/executable/capture/prepareHumanCaptureCamera.ts:40` (`Math.tan`), `src/executable/capture/prepareHumanCaptureCamera.ts:41` (`Math.atan`), `src/executable/capture/prepareHumanCaptureFraming.ts:66` (`Math.tan`) and 5 further places. Repair: drop the `WeakMap`; take these from `AutoMovieGeometryMath`.
+The required outfit stays hidden while fitting and only the latest successful seek reveals it. Each request records its selected action before awaiting placement, so a later request cannot rename an earlier failure. Disposal reports failures of the garment and the figure in release order. Inspection rechecks the mounted layers before drawing each pass. It uses the same wearer binding as the fit, preparing one for a separately supplied layer provider when needed. The diagnostic matrix reports partial fits separately. Its regional views still reach host lens calculations in `prepareHumanCaptureCamera.ts`. Use deterministic trigonometry there.
 
 - satisfied: false
 

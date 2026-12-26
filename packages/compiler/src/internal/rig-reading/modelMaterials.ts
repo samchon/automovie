@@ -9,6 +9,8 @@ import type {
 import { AutoMoviePhysicsRollingResistance } from "@automovie/physics";
 
 import type { IModelSource } from "./IModelSource";
+import type { IRigFinding } from "./IRigFinding";
+import { rigProperty } from "./rigProperty";
 import { soleSphere } from "./soleSphere";
 
 /**
@@ -30,6 +32,7 @@ export function modelMaterials(
   links: readonly IAutoMovieRigLink[],
   loose: readonly IAutoMovieRigLoose[],
   sites: readonly IAutoMovieRigSite[],
+  report: IRigFinding[] = [],
 ): readonly IAutoMovieRigMaterial[] {
   const ids: Set<string> = new Set(
     links.flatMap((link) => link.solids.map((solid) => solid.material)),
@@ -61,6 +64,13 @@ export function modelMaterials(
   );
   const radius: number | null = soleSphere(links);
   const share: number | undefined = source.outcome?.rolling;
+  const rolling: number | null = radius === null || share === undefined
+    ? null
+    : rigProperty(
+        report,
+        ["outcome", "rolling"],
+        AutoMoviePhysicsRollingResistance.leverArm({ coefficient: share, radius }),
+      );
   const stated: Set<string> = new Set();
   return [...ids].map((id): IAutoMovieRigMaterial => {
     const substance: IAutoMovieModelSubstance | undefined = Object.hasOwn(source.substances, id)
@@ -78,14 +88,7 @@ export function modelMaterials(
       id,
       ...(own === undefined ? {} : frictionOf(own)),
       ...(source.restitution === null ? {} : { restitution: source.restitution }),
-      ...(radius === null || share === undefined
-        ? {}
-        : {
-            rolling: AutoMoviePhysicsRollingResistance.leverArm({
-              coefficient: share,
-              radius,
-            }),
-          }),
+      ...(rolling === null ? {} : { rolling }),
       ...(pressed.has(id) ? { pressed: pressed.get(id)! } : {}),
       ...(substance?.acoustic === undefined ? {} : { acoustic: substance.acoustic }),
       ...(substance?.scraping === undefined ? {} : { scraping: substance.scraping.power }),

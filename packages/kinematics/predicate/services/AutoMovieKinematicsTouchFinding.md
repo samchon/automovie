@@ -2,85 +2,79 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the played movement, the matter of the bodies and the touches found before. The call path has 1674 declarations in 974 files of kinematics, physics and geometry.
-
-A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk); `isOneLimb` in `packages/kinematics/src/internal/contact-placing/listTaken.ts` was renamed to `isOnOwnChain`.
+`contact-resting/findTouches.ts` reads the staging's meeting laws, goals and active relations, the played pieces, clearance measurements and impact events. Prior touches, round counts and the played extent of each body determine which candidates can advance the plan.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-It samples by an output frame rate: the call path reads FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) where the clause wants spacing derived from the motion and its tolerance.
-
-The call path writes 42 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:172`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:198`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:412`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:422`, `packages/kinematics/src/internal/mass-movement/fitContactWay.ts:198`. Repair: derive each from the declared tolerance or state its origin where it is written.
-
-Repair for the rate: derive the spacing from the curves and the declared tolerance.
+`listCrossings` brackets a measured overlap through `findFirstTouch`, which uses bisection and a safeguarded secant step. It can return null for an unknown gap or an unresolved separation. For a solid meeting the filter compares normal approach speed in metres per second with `tolerance.distance` in metres. Specify a speed criterion with consistent units and verify slow crossings under changes of the time scale.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
+The movement writer is lazy and local to one search. For a breakable sticking contact, `partTouches` calls `LoadReading.over`, where `findLoadOver` uses `seenSeconds` to include picture times every 1/30 s. Derive the force checks from changes in the motion and the requested accuracy.
 
-Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) is read by `seenSeconds` (packages/kinematics/src/internal/motion-measuring/seenSeconds.ts). Repair: derive keys and checks from the motion and its tolerance.
+`listMissed` forwards a failed `frameMotion` reading to the reporting pass. The failure branches in `listArrivals` and `listMet` return empty candidate lists without forwarding those findings. Preserve the failure details when a contact cannot be evaluated and check them separately from a measured miss.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts` (1 case). Verifies `find`, `lay`, `count`, and `drop` across unrelated stagings (`person`, `excavator`) and time scales (`0.1`, `10`); verified passing via `--maxWorkers=1` Vitest.
+The [two staging inputs](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts#L85-L97) contain only two instants. The [empty result assertion](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts#L131-L149) exercises the return before any meeting search. Check actual solid and sticking meetings, ordering, missing observations and the resulting rounds on unrelated moving rigs with different scales and orientations.
 
-- satisfied: true
+- satisfied: false
 
 # src/services/AutoMovieKinematicsTouchFinding.ts#AutoMovieKinematicsTouchFinding.lay
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the played movement, the matter of the bodies and the touches found before. The call path has 23 declarations in 16 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+The caller supplies the earlier reading, leg and named touches. The staging supplies meeting laws, addresses, moments and a time tolerance. Each touch supplies its pair of frames and the times at which they meet and part.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The method and rule: appends the found touches as statements and moments and reads the dependencies again. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+`appendTouches` records a solid impact or a stick lasting at most the declared time tolerance without a relation. A longer or open-ended stick adds a relation after the declared statements, reusing known moments or appending new ones. `layTouches` records added moments through the leg start as passed and recomputes dependencies when the staging changes.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+`contact-resting/appendTouches.ts` skips an address that fails to resolve to a meeting. If no relation was added, `layTouches` can then return success with the original reading. The compiler's `carryTouches` remaps bodies but does not check meeting addresses. Establish that all carried meetings resolve in the next reading or report an unresolved address alongside the remaining touches.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts` (1 case). Verifies `find`, `lay`, `count`, and `drop` across unrelated stagings (`person`, `excavator`) and time scales (`0.1`, `10`); verified passing via `--maxWorkers=1` Vitest.
+The [lay checks](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts#L86-L101) use empty touch lists outside the time-scale loop and check staging and read identity. Exercise nonempty lists containing an impact and a lasting stick. Compare the appended relations, moments, passed times and dependency rows on different stagings.
 
-- satisfied: true
+- satisfied: false
 
 # src/services/AutoMovieKinematicsTouchFinding.ts#AutoMovieKinematicsTouchFinding.keep
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the played movement, the matter of the bodies and the touches found before. The call path has 5 declarations in 4 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+The decision reads only the caller's old and new moment times, number of declared moments, time tolerance and each touch's moment, start and release. Frame geometry does not enter the decision.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The method and rule: keeps the touches before the first moment that moved and those that hang on a moment. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+`keepTouches` treats a missing time represented by NaN as infinity. Among moments shifted by more than the tolerance, it takes the earliest old or new time. It removes later unanchored touches and clears later release times on surviving touches.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+The function scans the declared prefix once and applies the resulting boundary in touch order. It returns the original list if every entry survives unchanged. Only a changed release needs a new touch record. The requested pruning leaves later unanchored contacts for rediscovery.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts` (1 case). Verifies `keep` retains unchanged touches and prunes later unanchored touches across time scales (`0.1`, `10`); verified passing via `--maxWorkers=1` Vitest.
+The [retiming checks](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts#L35-L82) scale both times and tolerance by 0.1 and 10. They check that the shifted plan retains just the named contact and clears its release. The [compiler cases](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/compiler/src/internal/staging-compilation/keepTouches.test.ts#L16-L30) check list identity within tolerance and for two absent times, then compare the exact surviving entries for a shift in either direction and for a disappearing moment.
 
 - satisfied: true
 
@@ -88,50 +82,50 @@ Tests: `packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the played movement, the matter of the bodies and the touches found before. The call path has 6 declarations in 5 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+Each counter depends on the meeting address, two body and link numbers, the previous count and the caller's increment or decrement. Contact times and transforms play no role.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The method and rule: adds or removes one round for each touch and never falls below zero. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+`touchKey` sorts the two body and link strings lexically and appends the meeting address. `countTouches` applies the signed unit change for every occurrence in input order, starting missing keys at zero and preventing negative round counts.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+An empty list returns the input map. For a nonempty list the function copies the map once and updates just the requested keys. The zero lower bound implements the rule for returning rounds from earlier legs.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts` (1 case). Verifies `find`, `lay`, `count`, and `drop` across unrelated stagings (`person`, `excavator`) and time scales (`0.1`, `10`); verified passing via `--maxWorkers=1` Vitest.
+The [counter test](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts#L35-L58) checks two increments and the zero floor for one key. The loop changes time fields that the function never reads. Reverse the pair and vary the meeting and link numbers to check that only matching keys share counts.
 
-- satisfied: true
+- satisfied: false
 
 # src/services/AutoMovieKinematicsTouchFinding.ts#AutoMovieKinematicsTouchFinding.drop
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the played movement, the matter of the bodies and the touches found before. The call path has 7 declarations in 7 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+The declared staging gives the counts of moments and statements. The pass state supplies the duration references, step keys and limits to filter. The operation reads no rig or contact geometry.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The method and rule: removes what speaks of statements and moments that touches added. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+`withoutTouches` keeps a duration when both endpoints and its statement fall below the corresponding declared counts. It discards limit groups whose key's second component is outside the moment list and applies the same duration filter within the other groups.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+The filtered duration array and limit map belong to the returned pass state. Other fields, including the round counters, retain their original references. The discarded requests belong to synthetic indices that a new set of touches can reuse.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts` (1 case). Verifies `find`, `lay`, `count`, and `drop` across unrelated stagings (`person`, `excavator`) and time scales (`0.1`, `10`); verified passing via `--maxWorkers=1` Vitest.
+The [drop checks](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/kinematics/src/services/AutoMovieKinematicsTouchFinding.test.ts#L86-L129) use the same two-instant declaration shape on both rigs outside the time-scale loop. The synthetic bound changes the statement and end moment together. Counts, one group's length and one round value cannot establish which bound survived. Vary the references independently and compare exact retained entries for different declaration sizes.
 
-- satisfied: true
+- satisfied: false

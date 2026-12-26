@@ -116,7 +116,8 @@ export namespace AutoMovieKinematicsMotionMeasuring {
    * Write a measure over an interval as one curve.
    *
    * The curve has a knot wherever something that the measure reads is not smooth, and more until
-   * it lies within the tolerance at a quarter, the half and three quarters of each piece. A turn
+   * it lies within the tolerance at the quarter points and every observation used to reach
+   * them. A warning reports excess error at the time limit. A turn
    * goes on beyond half a turn. Where the measure jumps, as a load does at a new contact, the
    * curve jumps at that knot.
    *
@@ -135,8 +136,9 @@ export namespace AutoMovieKinematicsMotionMeasuring {
    *
    * A coordinate, its rates and a comfort are polynomials between two knots, so the two numbers of
    * such a span hold at every instant of it, and the span says so. Every other measure is read at the
-   * knots, in the middle between two of them and at least 30 times in a second. Its numbers are those
-   * of these readings, and the span says that. What comes and goes between two readings is not found.
+   * knots, between knots and at the drawn frames. A bend in the readings can require more
+   * samples until the requested resolution or time limit is reached. Such a range reports
+   * observations only. It cannot rule out an excursion between them.
    *
    * One definition serves goals, conditions, events and reports. A measure that
    * the rigs, the masses or a missing service leave open is `unknown` with what is

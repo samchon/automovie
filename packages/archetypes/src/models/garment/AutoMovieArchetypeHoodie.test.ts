@@ -1,7 +1,9 @@
+import { AutoMovieGeometryMath as GeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
+import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 import { AutoMovieArchetypeHoodie } from "./AutoMovieArchetypeHoodie";
 import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
@@ -10,7 +12,7 @@ function quarters(value: number): AutoMovieArchetypeShirt.IQuarters {
 }
 
 /** A wide-necked hoodie over a 1.0 m chest, for a head 0.57 m round. */
-const TORSO: AutoMovieArchetypeHoodie.IBase = {
+const TORSO = {
   left: { shoulder: 0.21, arm: 0.3, ease: 0.08, length: 0.62, cuff: 0.24, passage: 0.22, lowered: 0, forward: 0 },
   chest: quarters(0.25),
   chestEase: quarters(0.03),
@@ -31,7 +33,7 @@ const TORSO: AutoMovieArchetypeHoodie.IBase = {
   head: 0.57,
   pocket: { level: 0.08, height: 0.2, width: 0.3, top: 0.2 },
   hoodUp: false,
-};
+} satisfies AutoMovieArchetypeHoodie.IBase;
 
 const PULLOVER: AutoMovieArchetypeHoodie.IPullover = { ...TORSO, kind: "pullover" };
 const ZIP_UP: AutoMovieArchetypeHoodie.IZipUp = {
@@ -59,6 +61,55 @@ function closures(params: AutoMovieArchetypeHoodie.IParams, sites: readonly stri
 }
 
 describe("AutoMovieArchetypeHoodie", (): void => {
+  it("keeps the hood, drawstrings and zipper independent of the pocket and hem band", (): void => {
+    for (const params of [PULLOVER, ZIP_UP]) {
+      const upper = AutoMovieArchetypeHoodie.block({
+        ...params, pocket: undefined, strings: { length: 0.2, width: 0.01 }, hemBand: 0.04,
+      }, { id: "warm" });
+      const cut = cutGarment(G.draft(undefined, { id: "shell", density: TORSO.density, parts: [upper] }));
+      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+      const { sites, topology, overlays, pattern } = cut.value;
+      assert.equal(overlays.length, 0);
+      assert.ok(sites.every(({ id }) => !id.endsWith("KangarooPocket")));
+      assert.equal(topology!.folds!.length, 2);
+      const openings = new Set(topology!.rims.flatMap(({ names }) => names));
+      assert.ok(openings.has("warm.hood") && openings.has("warm.hem"));
+      assert.equal(openings.has("warm.left.placket"), params === ZIP_UP);
+      for (const quarter of G.QUARTERS) {
+        const port = upper.ports[`hem.${quarter}`]!;
+        const width = port.runs.reduce((sum, run) => {
+          const panel = pattern.panels.find(({ id }) => id === run.piece)!;
+          const { points } = panel.edges.find(({ id }) => id === run.run)!;
+          return sum + Math.abs(points.at(-1)!.x - points[0]!.x);
+        }, 0);
+        assert.ok(Math.abs(width - 0.27) < 1e-12);
+      }
+      const slider = sites.find(({ id }) => id === "warm.zip");
+      if (params === ZIP_UP)
+        assert.deepEqual(slider!.stops!.map(({ closure }) => closure),
+          ["warm.placket.0", "warm.placket.1", "warm.placket.2", "warm.placket.3", "warm.hood"]);
+      else assert.equal(slider, undefined);
+    }
+  });
+
+  it("sews the pullover to four panels without losing either pocket mouth", (): void => {
+    const top = AutoMovieArchetypeHoodie.block(PULLOVER, { id: "hooded", attachedWaist: true });
+    const panels = G.QUARTERS.flatMap((quarter) => {
+      const strip = G.strip({
+        id: quarter, width: 0.27, length: 0.15, allowance: 0.01,
+        free: { left: "slit", right: "slit", bottom: "hem" },
+      });
+      return [strip, G.join({ id: quarter, a: top.ports[`waist.${quarter}`]!, b: strip.ports.top! })];
+    });
+    const cut = cutGarment(G.draft(undefined, { id: "long", density: TORSO.density, parts: [top, ...panels] }));
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+    const { sites, topology } = cut.value;
+    assert.ok(sites.every(({ id }) => id !== "hooded.wear"));
+    const openings = new Set(topology!.rims.flatMap(({ names }) => names));
+    assert.ok(openings.has("hem") && !openings.has("hooded.hem"));
+    assert.ok(openings.has("hooded.left.pocket") && openings.has("hooded.right.pocket"));
+  });
+
   it("sews the front of a pullover shut", (): void => {
     assert.equal(closures(PULLOVER, SITES), 0);
   });
@@ -154,7 +205,7 @@ describe("AutoMovieArchetypeHoodie", (): void => {
       assert.ok(result.success, JSON.stringify(result));
       const { points } = result.value.pattern.panels.find(({ id }) => id === "left.hood")!.edges.find(({ id }) => id === "closure")!;
       const [a, b] = [points[0]!, points.at(-1)!];
-      return Math.hypot(b.x - a.x, b.y - a.y);
+      return GeometryMath.hypot(b.x - a.x, b.y - a.y);
     };
     assert.ok(Math.abs(closure() - TORSO.head * AutoMovieArchetypeHoodie.HOOD.closure) < 1e-9);
     assert.ok(Math.abs(closure({ closure: 0.12 }) - TORSO.head * 0.12) < 1e-9);

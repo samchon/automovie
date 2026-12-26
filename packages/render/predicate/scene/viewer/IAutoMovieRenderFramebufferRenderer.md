@@ -20,6 +20,6 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. Tests that mention a member of this name: `captureFramebufferRestore.test.ts`; they reach it in at most one block through a public export, or only through internal functions. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderFramebufferRenderer.IFramebufferContext`, on two unrelated scenes.
+The physical-scissor case in `scene/viewer/AutoMovieRenderSceneFramebuffer.test.ts` calls `AutoMovieRenderFilmDisplay.reduce` on a 48 by 32 target and a 32 by 80 target. Its injected context distinguishes the device scissor from the renderer's logical box. Both successful reduction and a thrown draw rebind the physical box before returning the borrowed target's original scissor state.
 
-- satisfied: false
+- satisfied: true

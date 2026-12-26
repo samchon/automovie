@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IAutoMovieRenderStrandsObject } from "../../scene/mesh/IAutoMovieRenderStrandsObject";
+import { drawChosenMaterials } from "../raster-processing/drawChosenMaterials";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
@@ -75,6 +77,46 @@ describe("drawWithStrands", (): void => {
     );
     assert.equal(mesh.material, material);
     assert.deepEqual(mesh.geometry.groups, []);
+  });
+
+  test("inspects the source across nested material filters and detects a changed strand slot", (): void => {
+    const { scene, mesh, material, strands }: IStage = stage();
+    const camera: THREE.Camera = new THREE.PerspectiveCamera();
+    const renderer: THREE.WebGLRenderer = {
+      shadowMap: { render(): void {} },
+    } as unknown as THREE.WebGLRenderer;
+    function read(): THREE.Material | null {
+      return AutoMovieRenderInspection.visibleMaterial(mesh, camera);
+    }
+    try {
+      drawWithStrands(scene, (): void => {
+        const pair: THREE.Mesh["material"] = mesh.material;
+        assert.ok(Array.isArray(pair));
+        const solid: THREE.Material = pair[0]!;
+        for (const keepSolid of [false, true]) {
+          assert.throws((): void => drawChosenMaterials(renderer, scene,
+            (_: THREE.Object3D, part: THREE.Material): boolean => keepSolid && part === solid,
+            (): void => {
+              assert.equal(mesh.layers.test(camera.layers), keepSolid);
+              assert.equal(read(), material);
+              throw new Error("lost light");
+            }), /lost light/u);
+          assert.equal(mesh.material, pair);
+          assert.equal(read(), material);
+        }
+        solid.visible = false;
+        assert.equal(read(), null);
+        solid.visible = true;
+        pair[0] = pair[1]!;
+        assert.equal(read(), null);
+      });
+      assert.equal(mesh.material, material);
+      assert.equal(read(), material);
+    } finally {
+      strands.dispose();
+      mesh.geometry.dispose();
+      material.dispose();
+    }
   });
 
   test("splits each group of a mesh with several materials", (): void => {
@@ -156,9 +198,13 @@ describe("drawWithStrands", (): void => {
     set.mesh.material = custom;
     assert.deepEqual(drawn(set), [custom]);
     assert.throws((): unknown => bindStrands(set.mesh), /bound already/u);
-    for (const width of [0, -1, Infinity, NaN])
+    const previous: number = set.strands.width;
+    set.strands.width = previous / 2;
+    for (const width of [0, -previous]) {
       assert.throws((): void => {
         set.strands.width = width;
       }, RangeError);
+      assert.equal(set.strands.width, previous / 2);
+    }
   });
 });

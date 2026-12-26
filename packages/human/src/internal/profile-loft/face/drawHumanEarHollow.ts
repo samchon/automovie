@@ -6,13 +6,11 @@ import {
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanEar } from "./IHumanEar";
-import { traceHumanEar } from "./traceHumanEar";
+import type { traceHumanEar } from "./traceHumanEar";
 
 /** Finest cell as a share of the plate breadth (1.9 mm on the reference ear), bounded for small and large ears. */
 const DETAIL_SHARE: number = 1.9 / 34.6;
 const DETAIL_BOUNDS: readonly [min: number, max: number] = [1.2, 2.0];
-/** Matches `drawHumanEar` so every hollow column sits on the exact same radial ray as the traced ear section. */
-const POINTS: number = 72;
 /**
  * The hollow lies this far under the floor of the concha and outside its wall, so
  * the two skins do not pass into each other. Where the head's skin runs over this
@@ -34,16 +32,18 @@ const OPEN: number = 0.3468;
  * (including `limitHumanOffset`, `rootHumanEar`, `grown` under-skin dive and
  * corner rounding) so containment inside the ear's solid volume is invariant.
  */
-export function drawHumanEarHollow(ear: IHumanEar): AutoMovieGeometryLoftAssembly.ISketch {
+export function drawHumanEarHollow(
+  ear: IHumanEar,
+  traced: readonly ReturnType<typeof traceHumanEar>[],
+): AutoMovieGeometryLoftAssembly.ISketch {
   const { middle, wide } = ear;
   const detail: number = Math.max(DETAIL_BOUNDS[0], Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * wide));
   const aside: number = ASIDE * wide;
   const margin: number = Math.max(0.5 * detail, MARGIN_SHARE * wide);
   const open: number = OPEN * wide;
-  const columns: readonly (readonly AutoMovieVector3Tuple[])[] = Array.from({ length: POINTS }, (_, i) => {
-    const turn: number = i / POINTS;
-    const { section, outward, low: earLow } = traceHumanEar(ear, turn, POINTS);
-    const [foot, rim] = [ear.foot(turn), ear.rim(turn)];
+  const columns: readonly (readonly AutoMovieVector3Tuple[])[] = traced.map(({
+    section, outward, low: earLow, base: foot, rim, root,
+  }) => {
     const far = (point: AutoMovieVector3Tuple): number => V.dot(outward, V.sub(point, middle));
 
     // Exact back-shell polyline of the traced ear section from outermost radial extent down to the buried bottom.
@@ -70,7 +70,7 @@ export function drawHumanEarHollow(ear: IHumanEar): AutoMovieGeometryLoftAssembl
     const low: number = Math.max(earLow + margin, Math.min(middle[2], foot[2]) - over * UNDER * wide);
     const wall = (point: AutoMovieVector3Tuple, z: number): number => {
       const cap: number = Math.max(0, backRadiusAt(z) - margin);
-      const want: number = Math.min(far(point) + aside, (far(point) + cap) / 2 + ear.rooted(turn) * Math.max(0, cap - (far(point) + cap) / 2));
+      const want: number = Math.min(far(point) + aside, (far(point) + cap) / 2 + root * Math.max(0, cap - (far(point) + cap) / 2));
       return Math.min(cap, Math.max(Math.min(0.05 * aside, cap), want));
     };
     const rLow: number = wall(foot, low);

@@ -12,6 +12,7 @@ import { contourLoftComposition } from "./contourLoftComposition";
 import { crossLoftSolid } from "./crossLoftSolid";
 import { measureLoftFold } from "./measureLoftFold";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
+import { nearestLoftTrianglePacket } from "./nearestLoftTrianglePacket";
 import { prepareLoftNodeSlabs } from "./prepareLoftNodeSlabs";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { prepareLoftTriangleCoeffs } from "./prepareLoftTriangleCoeffs";
@@ -61,6 +62,43 @@ const figure = (): ILoftComposition => {
 };
 
 describe("pruneLoftComposition", () => {
+  it("keeps the curved surface beyond the triangle box in a limited reading", () => {
+    const outline: readonly (readonly [number, number])[] = [
+      [1, 0.4], [0.4, 1], [-0.4, 1], [-1, 0.4],
+      [-1, -0.4], [-0.4, -1], [0.4, -1], [1, -0.4],
+    ];
+    const solid: ILoftSolid = prepareLoftSolid({
+      detail: 0.085,
+      start: [0, -2, 0],
+      end: [0, 2, 0],
+      rows: [-1, 0, 1].map((y) => outline.map(([x, z]): AutoMovieVector3Tuple => [x, y, z])),
+    });
+    const tree: ILoftComposition.IPart = part("rounded", solid);
+    // The two highest samples straddle x = 0. The surface between them
+    // rises above both, so probes beyond the box can lie on either side.
+    const p: Float64Array = solid.positions;
+    let high: number = 0;
+    for (let i: number = 3; i < p.length; i += 3)
+      if (p[i + 2]! > p[high + 2]!) high = i;
+    const limit: number = 0.001;
+    for (const [offset, sign] of [[0.0011, -1], [0.004, 1]] as const) {
+      const at: AutoMovieVector3Tuple = [0, p[high + 1]!, p[high + 2]! + offset];
+      expect(boundLoftSolid(solid, 0, ...at)).toBeGreaterThan(limit * limit);
+      const whole: ILoftComposition.IReading = readLoftComposition(tree, ...at)!;
+      expect(Math.sign(whole.distance)).toBe(sign);
+      expect(whole.distance).toBeLessThan(limit);
+      const kept: ILoftComposition = pruneLoftComposition(tree, ...at, 0, limit)!;
+      for (const source of [tree, kept]) {
+        const reading: ILoftComposition.IReading | null = readLoftComposition(source, ...at, limit);
+        expect(reading?.distance).toBe(whole.distance);
+        expect(reading?.parts[0]!.reading).toEqual(whole.parts[0]!.reading);
+        if (whole.distance > 0)
+          expect(readLoftComposition(source, ...at, whole.distance)).toBeNull();
+      }
+    }
+    expect(readLoftComposition(tree, 0, p[high + 1]!, p[high + 2]! + solid.rise + limit * 2, limit)).toBeNull();
+  });
+
   it("reads the same as the whole composition within the limit, also where it prunes twice", () => {
     const tree: ILoftComposition = figure();
     let [near, outside, inside] = [0, 0, 0];
@@ -678,6 +716,25 @@ describe("pruneLoftComposition", () => {
     expect(boundLoftSolid(slopedSolid, 0, 3.5, -0.5, 2)).toBe(0);
     expect(nearestLoftTriangle({ solid: slopedSolid, root: 0 }, 3.5, -0.5, 2, 1.0, hit)).toBe(-1);
     expect(coeffReads).toBe(0);
+
+    // The slab alone gives 4.5 and the box alone gives 4. The projection
+    // lies two units beyond the end of the patch, so the squared gap is 8.5.
+    const part: ILoftComposition.IPart = {
+      type: "part", solid: slopedSolid, root: 0, name: "plane", frame: null,
+    };
+    expect(nearestLoftTriangle(part, 3.5, -0.5, 6, 2.5, hit)).toBe(-1);
+    const ids: Int32Array = new Int32Array(2);
+    const distances: Float64Array = new Float64Array(2);
+    nearestLoftTrianglePacket(
+      part, [3.5, 0.5], [-0.5, -3.5], [6, -2], [2.5, 2.5], 2,
+      ids, distances, new Float64Array(2), new Float64Array(2),
+    );
+    expect(Array.from(ids)).toEqual([-1, -1]);
+    expect(coeffReads).toBe(0);
+    expect(nearestLoftTriangle(part, 3.5, -0.5, 6, 3, hit)).toBe(1);
+    expect(hit[0]).toBe(8.5);
+    expect(coeffReads).toBeGreaterThan(0);
+    coeffReads = 0;
 
     // Without oriented slabs, AABB-only traversal must measure the triangles inside the AABB.
     const { nodeSlabs: _noSlabs, ...unslabbbed } = slopedSolid;

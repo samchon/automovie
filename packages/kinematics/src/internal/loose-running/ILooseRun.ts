@@ -9,6 +9,7 @@ import type {
 } from "@automovie/physics";
 
 import type { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
+import type { IPasses } from "../leg-solving/IPasses";
 
 /**
  * The movement of one request of loose things from one second to a later one.
@@ -18,6 +19,9 @@ import type { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieK
 export interface ILooseRun {
   /** Its seconds. */
   readonly interval: IAutoMovieMotionInterval;
+
+  /** What was found while playing this interval. Kept only if this run is used. */
+  readonly findings?: readonly IPasses.IFinding[];
 
   /** Curves of free roots and of loose joints. */
   readonly pieces: readonly IAutoMovieResolvedPieces[];

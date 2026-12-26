@@ -19,6 +19,7 @@ import * as AutoMovieGeometryLoftViewSourceOperations from "../../../operations/
 import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
 import { prepareOriginalViewJet } from "../../solid-construction/prepareOriginalViewJet";
 import { prepareReliefJetStation } from "../engineLoftReliefCompose/prepareReliefJetStation";
+import { prepareStationReaders } from "../prepareStationReaders";
 import { withSectionReading } from "../withSectionReading";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -43,56 +44,14 @@ export function create(
   const axis: IAutoMovieLoftViewFullSource.IInput["axis"] = input.axis;
   const reliefs: NonNullable<IAutoMovieLoftViewFullSource.IInput["reliefs"]> =
     [...(input.reliefs ?? [])];
+  const bind = prepareStationReaders(input.stations);
   const worldJet: ReturnType<typeof prepareOriginalViewJet> =
-    prepareOriginalViewJet(source, axis);
-
-  const pointStations: number[] = [];
-  const pointReaders: IAutoMovieResult<
-    IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
-    IAutoMovieGeometryError,
-    null
-  >[] = [];
-  const reliefJetStations: number[] = [];
-  const reliefJetAppliers: ReturnType<typeof prepareReliefJetStation>[] = [];
-
-  function lookupCache<T>(
-    stations: number[],
-    entries: T[],
-    s: number,
-    build: (station: number) => T,
-    shouldCache: (entry: T) => boolean = (): boolean => true,
-  ): T {
-    const count: number = stations.length;
-    if (count > 0 && Object.is(s, stations[count - 1]))
-      return entries[count - 1]!;
-    for (let i: number = count - 2; i >= 0; --i) {
-      if (Object.is(s, stations[i])) {
-        const hitStation: number = stations[i]!;
-        const hitEntry: T = entries[i]!;
-        for (let j: number = i; j < count - 1; ++j) {
-          stations[j] = stations[j + 1]!;
-          entries[j] = entries[j + 1]!;
-        }
-        stations[count - 1] = hitStation;
-        entries[count - 1] = hitEntry;
-        return hitEntry;
-      }
-    }
-    const created: T = build(s);
-    if (!shouldCache(created)) return created;
-    if (count < STATION_CACHE_LIMIT) {
-      stations.push(s);
-      entries.push(created);
-    } else {
-      for (let j: number = 0; j < STATION_CACHE_LIMIT - 1; ++j) {
-        stations[j] = stations[j + 1]!;
-        entries[j] = entries[j + 1]!;
-      }
-      stations[STATION_CACHE_LIMIT - 1] = s;
-      entries[STATION_CACHE_LIMIT - 1] = created;
-    }
-    return created;
-  }
+    prepareOriginalViewJet(source, axis, bind);
+  const pointReader = bind(pointAt, (entry) => entry.success);
+  const reliefReader = bind(
+    (station: number) => prepareReliefJetStation(reliefs, station),
+    () => true,
+  );
 
   /**
    * Each capability admits the actual owned physical domain before reading.
@@ -170,19 +129,7 @@ export function create(
       t: number,
     ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> =>
       withSectionReading(
-        lookupCache(
-          pointStations,
-          pointReaders,
-          s,
-          pointAt,
-          (
-            entry: IAutoMovieResult<
-              IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
-              IAutoMovieGeometryError,
-              null
-            >,
-          ): boolean => entry.success,
-        ),
+        pointReader(s),
         (read: IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>) => read(t),
       ),
     jet: (
@@ -208,13 +155,7 @@ export function create(
       const bare: IAutoMovieSolidSurface.IJet = original.value;
       if (reliefs.length === 0) return original;
       const applyRelief: ReturnType<typeof prepareReliefJetStation> =
-        lookupCache(
-          reliefJetStations,
-          reliefJetAppliers,
-          s,
-          (station: number): ReturnType<typeof prepareReliefJetStation> =>
-            prepareReliefJetStation(reliefs, station),
-        );
+        reliefReader(s);
       if (applyRelief === null) return original;
       const full: IAutoMovieLoftSurfaceJet = {
         p: bare.p,
@@ -238,5 +179,3 @@ export function create(
     },
   } };
 }
-
-const STATION_CACHE_LIMIT: number = 8;

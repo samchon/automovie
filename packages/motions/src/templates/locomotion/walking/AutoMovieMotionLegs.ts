@@ -11,6 +11,7 @@ import { bounded } from "../../../internal/statement/bounded";
 import { during } from "../../../internal/statement/during";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
+import { shifted } from "../../../internal/statement/shifted";
 import { sized } from "../../../internal/whole-body/sized";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
@@ -67,6 +68,9 @@ export namespace AutoMovieMotionLegs {
     return act(props, ({ trunk, feet, stride: { x = 0, z = 0 }, period, passes, duty, lift, sinks = 0, near }) => {
       const far: number = legsHelpers.passed({ feet, passes });
       const start: IAutoMovieInstantReference = at("begin");
+      const world = { type: "world" } as const;
+      // Only the displacement advances with the cycle. Its axes follow the trunk at the start.
+      const axes: IAutoMovieFrameReference = { type: "aligned", place: world, attitude: trunk };
       /** So many passes after the begin. */
       const passesOn = (share: number): IAutoMovieInstantReference => ({ type: "between", from: start, to: at("end"), share: share / far });
       const point = (share: number, down: sized.ILength, when: IAutoMovieInstantReference): IAutoMovieStagingCoursePoints.IPoint =>
@@ -75,7 +79,14 @@ export namespace AutoMovieMotionLegs {
       const [first, ...others] = stands.map(({ foot, phase, leaves }): AutoMovieMotionPassage.ISteps.IEnd => ({
         id: foot, phase, hangs: leaves === 0, limb: null,
         contacts: [{
-          a: legsHelpers.foothold({ body, foot, stood: start, trunk, goes: { x: sized.times(x, phase + 1 - duty / 2), z: sized.times(z, phase + 1 - duty / 2) } }), b: onPart(body, foot), hold: STANDS,
+          a: {
+            type: "carried", frame: legsHelpers.foothold({ body, foot, stood: start }), from: world,
+            to: {
+              type: "aligned", attitude: world,
+              place: held(shifted(axes, { x: sized.times(x, phase + 1 - duty / 2), z: sized.times(z, phase + 1 - duty / 2) }), start),
+            },
+          },
+          b: onPart(body, foot), hold: STANDS,
           from: 1 - duty, to: 1, begin: { over: 0, clear: lift }, end: { over: 0, clear: lift },
         }],
       }));
@@ -98,7 +109,7 @@ export namespace AutoMovieMotionLegs {
           },
           AutoMovieMotionPassage.steps({
             id: "steps", location, from: start, period: { least: period, most: period }, count: passes, carrier: null, balanced: [], ends: [first!, ...others],
-            shift: { in: { type: "world" }, by: { position: ORIGIN, rotation: LEVEL }, shift: { x, z } },
+            shift: { in: axes, by: { position: ORIGIN, rotation: LEVEL }, shift: { x, z } },
             beside: stands.filter(({ leaves }) => leaves > 0).map(({ foot, leaves }) => ({
               a: legsHelpers.foothold({ body, foot, stood: start }), b: onPart(body, foot), hold: STANDS, from: start, to: passesOn(leaves),
             })),

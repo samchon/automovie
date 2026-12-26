@@ -98,7 +98,7 @@ export function modelRig(
         couplings: [],
         sites,
         ends: [],
-        materials: modelMaterials(source, wheels.links, loose, sites),
+        materials: modelMaterials(source, wheels.links, loose, sites, report),
         ...(loose.length === 0 ? {} : { loose }),
       },
       source.statedRig,

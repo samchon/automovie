@@ -10,6 +10,8 @@ The result is decided by the finished movement, the schedule of the declaration 
 
 Held placements and surface frames are computed through frame rules that all cite their published methods via `@reference` (`frame-reading/{placeCarried,placeAligned,listLines}.ts` in `2c5dbc15ba`, and `packages/geometry/src/internal/frame-rule/{placeBetween,placeAimed,placeProjected,placeMass}.ts`, `surface-line/prepareSurfaceLine.ts` in `a89d772a9c`).
 
+At each attitude knot, `staged-motion/compareSides.ts` compares the unit quaternions on the same hemisphere and the angular velocities of the two cubics in the parent frame. Twice the chord gives the angular difference at rounding scale. The vector part of the quaternion derivative times the conjugate excludes changes of length. Dividing twice that vector by the squared length gives radians per second. The rounding allowance uses `SEAM_ROUNDING` on the unit rotation and the angular speed, with a derivative term of twice 64 machine epsilons divided by the shorter duration in seconds. An impact can explain a rate change only.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
@@ -22,7 +24,7 @@ Code inspection (`packages/kinematics/src/internal/staged-motion/{writeStagedMot
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsHolderReading.test.ts` (10 cases), `packages/kinematics/src/services/AutoMovieKinematicsLoadReading.stance.test.ts` (3 cases), `packages/kinematics/src/services/AutoMovieKinematicsLoadReading.test.ts` (2 cases), `packages/kinematics/src/services/AutoMovieKinematicsMotionPlaying.test.ts` (18 cases) and 4 more files. Since CI commit d7d2963f66, 4 files of the call path, such as `packages/kinematics/src/internal/staged-motion/checkSeams.ts` changed (compared to 89e1166bbc), and no finished CI run has reported on this source, so the promise is unverified. Repair: run unit (engine) on the head and judge again.
+`internal/staged-motion/checkSeams.test.ts` compares written and played rotations on a fixed shape and an articulated rig. It covers measured impact coefficients, sign and length changes, a turn above the rounding limit and a speed change with and without an impact. `services/AutoMovieKinematicsMotionWriting.test.ts` checks position and velocity changes against the body and time of each event. Verify the full partner and staging cases on the same revision before accepting the complete writing path.
 
 - satisfied: false
 

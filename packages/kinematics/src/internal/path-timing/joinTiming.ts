@@ -35,10 +35,14 @@ export function joinTiming(
   });
   rests.filter(({ at }): boolean => at >= 1).forEach(wait);
   const duration: number = times[times.length - 1];
+  const scalar = stretches.length === 1 && rests.every(({ seconds }) => seconds === 0)
+    ? stretches[0]!.scalar
+    : undefined;
   return {
     duration,
     least: least ?? duration,
     most,
+    ...(scalar && { scalar }),
     progress: {
       kind: "scalar",
       width: 1,

@@ -43,6 +43,9 @@ export namespace GalleryStage {
 
     /** Its height, pixels. */
     height: number;
+
+    /** The label's inset, also used to leave its contact visible. */
+    gap: number;
   }
 
   /** What is drawn now, and how to release it. */
@@ -132,27 +135,38 @@ export namespace GalleryStage {
           style.display = projected.z > 1 || projected.z < -1 ? "none" : "";
           if (style.display === "none") continue;
 
-          // Contacts that project onto one place would stack their ids on
-          // top of each other, so an id moves down a line until it is clear
-          // of the ones placed before it.
-          const x: number = ((projected.x + 1) / 2) * width;
-          let y: number = ((1 - projected.y) / 2) * height;
-          const natural: number = y;
-          for (let tries: number = 1; tries <= 10; tries++) {
-            const hit: boolean = placed.some(
-              (other: { x: number; y: number; tag: ITag }): boolean =>
-                x < other.x + other.tag.width &&
-                other.x < x + tag.width &&
-                Math.abs(y - other.y) < tag.height,
-            );
-            if (!hit) break;
-
-            // One line down, one up, two down, two up: the nearest free line.
-            y =
-              natural +
-              (tries % 2 === 1 ? 1 : -1) * Math.ceil(tries / 2) * tag.height;
+          // Turn the label towards the picture at the right edge. Keep the
+          // placed labels in reading order to scan their free vertical gaps once.
+          const point: number = ((projected.x + 1) / 2) * width;
+          const right: number = point + tag.gap;
+          const x: number = Math.max(0, Math.min(width - tag.width,
+            right + tag.width <= width ? right : point - tag.gap - tag.width,
+          ));
+          const natural: number = Math.max(0, Math.min(height - tag.height,
+            ((1 - projected.y) / 2) * height + tag.gap,
+          ));
+          let y: number = natural;
+          let best: number = Infinity;
+          let top: number = 0;
+          for (let index: number = 0; index <= placed.length; index++) {
+            const other = placed[index];
+            if (other && (x >= other.x + other.tag.width || x + tag.width <= other.x))
+              continue;
+            const bottom: number = (other?.y ?? height) - tag.height;
+            if (top <= bottom) {
+              const candidate: number = Math.max(top, Math.min(bottom, natural));
+              const offset: number = Math.abs(candidate - natural);
+              if (offset < best) {
+                best = offset;
+                y = candidate;
+              }
+              if (best === 0) break;
+            }
+            if (other) top = Math.max(top, other.y + other.tag.height);
           }
-          placed.push({ x, y, tag });
+          let slot: number = placed.length;
+          while (slot > 0 && placed[slot - 1]!.y > y) --slot;
+          placed.splice(slot, 0, { x, y, tag });
           style.transform = `translate(${x}px, ${y}px)`;
         }
         // The stage only moves the camera and its tags; the mount draws.
@@ -276,12 +290,22 @@ export namespace GalleryStage {
             ),
             marks: content.marks,
           });
+          const elements: HTMLElement[] = [];
           for (const anchor of content.anchors) {
             const element: HTMLElement = document.createElement("span");
             element.className = "am-viewport-tag";
             element.textContent = anchor.id;
             labels.append(element);
-            tags.set(anchor.id, { element, width: element.offsetWidth, height: element.offsetHeight });
+            elements.push(element);
+          }
+          for (const element of elements) {
+            const box: DOMRect = element.getBoundingClientRect();
+            tags.set(element.textContent!, {
+              element,
+              width: Math.ceil(box.width),
+              height: Math.ceil(box.height),
+              gap: parseFloat(getComputedStyle(element).paddingLeft),
+            });
           }
         }
         return { ...prepared, value: { ...made.view, grid: gridCell } };

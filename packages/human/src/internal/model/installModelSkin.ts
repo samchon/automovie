@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryMeshReduction as Reduction,
-  AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
@@ -16,31 +15,40 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { dressHumanSkin } from "../appearance-model/dressHumanSkin";
+import { bindFigureBranches } from "../figure-rig/bindFigureBranches";
+import { extendFigureRig } from "../figure-rig/extendFigureRig";
+import { figureBranchObstacles } from "../figure-rig/figureBranchObstacles";
+import { placeFigureBranches } from "../figure-rig/placeFigureBranches";
 import { HUMAN_GARMENT_PAIRS } from "../garment-wearer/HUMAN_GARMENT_PAIRS";
 import { garmentWearerOwners } from "../garment-wearer/garmentWearerOwners";
 import { poseGarmentWearer } from "../garment-wearer/poseGarmentWearer";
 import { stateGarmentRings } from "../garment-wearer/stateGarmentRings";
+import { checkHumanPartFactorySelections } from "../profile-loft/checkHumanPartFactorySelections";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
 import { attachRegisteredSkinTopology } from "../skin-rig/attachRegisteredSkinTopology";
 import { bindRegisteredHumanSkin } from "../skin-rig/bindRegisteredHumanSkin";
 import { registeredBodyMesh } from "../skin-rig/registeredBodyMesh";
 import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
+import { registeredHumanWearerLandmarks } from "../skin-rig/registeredHumanWearerLandmarks";
 import { restoreHumanSkin } from "../skin-rig/restoreHumanSkin";
 import { trimHumanSkin } from "../skin-rig/trimHumanSkin";
 import { humanFinding } from "./humanFinding";
+import { humanResult } from "./humanResult";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 import { readWearerDeviation } from "./readWearerDeviation";
 
 export function installModelSkin(
   registry: IAutoMovieCompilerRegistry,
+  factories?: IAutoMovieHumanPartFactories,
 ): IQueries {
   const surface = registry.register<IPreparation, IRegisteredHumanConstruction.IPacked, IAutoMovieModelReader.Finding>(
     {
       name: "human.skinSurface",
-      execute: (_current, key) => prepareHumanSkinSurface(key.input),
+      execute: (_current, key) => prepareHumanSkinSurface(key.input, factories),
     },
   );
   const bound = registry.register<IPreparation, IRegisteredBoundSkin, IAutoMovieModelReader.Finding>(
@@ -80,15 +88,17 @@ export function installModelSkin(
   }
   const bake = registry.register<IAppearanceInput, IAutoMovieModelProducts.IAppearance, IAutoMovieModelReader.Finding>({
     name: "human.appearance",
-    execute: (context, { input: { preparation, author, size } }) => {
+    execute: (context, { input: { preparation, author, size, installed } }) => {
       const result = bound(context, { input: preparation });
       if (!result.success) return result;
       const prepared = restore(result.value.data);
       try {
-        const { model, losses, findings } = dressHumanSkin(prepared, { ...author, head: preparation.parameters.head }, size);
+        const { model, losses, findings } = dressHumanSkin(prepared, { ...author, head: preparation.parameters.head }, size, factories);
         const warnings = findings.map(({ path, reason }) =>
-          notice(["human", "parameters"], "an appearance that can be drawn as it is", `${path}: ${reason}`, path));
-        const id = context.digest({ bind: preparation.identity, author, size });
+          notice(path.startsWith("$.appearance.attachments.")
+            ? ["human", "parameters", ...path.split(".").slice(1).map((key) => /^\d+$/u.test(key) ? Number(key) : key)]
+            : ["human", "parameters"], "an appearance that can be drawn as it is", `${path}: ${reason}`, path));
+        const id = context.digest({ bind: preparation.identity, author, size, ...(installed && { installed }) });
         return { success: true, value: { model: { ...model, id }, losses }, warnings };
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
@@ -133,8 +143,13 @@ export function installModelSkin(
     input = withCharts(context, input);
     const sized: boolean = Number.isSafeInteger(asked) && asked >= 1;
     const size: number = sized ? asked : IMAGE_EDGE;
+    const entries = factories?.attachments;
+    const installed = author.appearance?.attachments?.map(({ factory }) => {
+      const implementation = entries && Object.hasOwn(entries, factory) ? entries[factory] : undefined;
+      return implementation ? [implementation.region, implementation.revision] as const : null;
+    });
     const result = bake(context, {
-      input: { preparation: input, author, size },
+      input: { preparation: input, author, size, ...(installed?.length && { installed }) },
     });
     if (!result.success) return result;
     const warnings = [
@@ -190,6 +205,11 @@ export function installModelSkin(
         errors: [humanFinding("human.encodeSkin", "reference", ["identity"],
           "the current preparation identity", "The resolved skin inputs have changed.")],
       };
+    const errors = checkHumanPartFactorySelections(input.parameters.design?.parts, factories);
+    if (errors.length)
+      return humanResult<IAutoMovieModelProducts.ISkinArchive>(
+        "human.encodeSkin", { success: false, value: null, errors },
+      );
     const result: IResult<IAutoMovieModelProducts.ISkinArchive> = archive(context, {
       input,
     });
@@ -206,17 +226,7 @@ export function installModelSkin(
       if (!result.success) return result;
       const { mesh, skeleton, bind } = result.value;
       const rig = registeredHumanSkinRig(skeleton, bind, input.identity);
-      const joints: IRegisteredWearer["neutral"]["joints"] = Object.fromEntries(
-        rig.skeleton.bones.map(({ bone }) => {
-          const [x, y, z] = rig.jointPositions.get(bone)!;
-          return [bone, { x, y, z }];
-        }),
-      );
-      // A point keeps its place in the bone from the skin to every pose, so
-      // the way back from the bone is the bone's own frame in this skin.
-      const frames: IRegisteredWearer["neutral"]["frames"] = Object.fromEntries(
-        rig.skeleton.bones.map(({ bone }) => [bone, Rigid.inverse(rig.bindings.get(bone)!.inverseBind)]),
-      );
+      const { joints, frames } = registeredHumanWearerLandmarks(rig);
       const { leftUpperLeg: left, rightUpperLeg: right } = joints;
       const orientation: IRegisteredWearer["neutral"]["orientation"] = Object.fromEntries(
         (["hips", "spine", "chest", "upperChest"] as const)
@@ -243,7 +253,15 @@ export function installModelSkin(
         for (let axis = 0; axis < 3; ++axis)
           positions[3 * row + axis] = mesh.positions[3 * from + axis]!;
       });
+      let obstacles: Pick<IRegisteredWearer["neutral"], "obstacles"> = {};
+      if (input.branches?.length) {
+        const anchors = new Map(rig.skeleton.bones.map(({ bone }) => [bone, frames[bone]!]));
+        const extension = extendFigureRig({ type: "rig", id: input.identity, links: [] }, input.branches, undefined, anchors.keys());
+        const pieces = new Map(bindFigureBranches(placeFigureBranches(extension, anchors)).map((piece) => [piece.name, piece.positions]));
+        obstacles = figureBranchObstacles(extension.rig.links, (part) => pieces.get(part)!);
+      }
       const neutral: IRegisteredWearer["neutral"] = {
+        ...obstacles,
         positions, indices: Uint32Array.from(mesh.indices, (index) => rows[index]!),
         joints, pairs: HUMAN_GARMENT_PAIRS, frames, orientation,
       };
@@ -370,6 +388,7 @@ interface IRegisteredBoundSkin
 }
 
 interface IAppearanceInput {
+  readonly installed?: readonly (readonly [string, string] | null)[];
   readonly preparation: IPreparation;
   readonly author: Parameters<typeof dressHumanSkin>[1];
   readonly size: number;

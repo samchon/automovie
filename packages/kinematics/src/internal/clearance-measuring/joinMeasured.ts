@@ -1,8 +1,9 @@
-import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { IMeasured } from "./IMeasured";
 
 /**
- * Join entries of one pair with one answer that follow each other without a gap of time, and order
- * all by both links and by time.
+ * Join entries of one pair with one answer, and order all by both links and by time.
+ * Two breach brackets may share a clear observation. Join them across a cut only
+ * if the observations on both sides of that cut are below the limit.
  *
  * The least distance of both counts, with its second. A least one that is unknown stays unknown.
  */
@@ -32,7 +33,11 @@ export function joinMeasured(
     const group: IMeasured[] = groups.get(key) ?? [];
     groups.set(key, group);
     const before: IMeasured | undefined = group.at(-1);
-    if (before === undefined || interval.start > before.clearance.interval.end) {
+    if (
+      before === undefined || interval.start > before.clearance.interval.end ||
+      (answer === "below" && interval.start === before.clearance.interval.end &&
+        !(before.clearance.endsBelow && one.clearance.startsBelow))
+    ) {
       group.push(one);
       continue;
     }
@@ -44,16 +49,19 @@ export function joinMeasured(
       ...before,
       clearance: {
         ...(isNearer ? one : before).clearance,
+        startsBelow: before.clearance.startsBelow,
+        endsBelow: interval.end >= before.clearance.interval.end ? one.clearance.endsBelow : before.clearance.endsBelow,
         interval: { start: before.clearance.interval.start, end: Math.max(before.clearance.interval.end, interval.end) },
       },
     };
   }
-  return [...groups.values()].flat().sort((
+  return [...groups.values()].flat().map(({ clearance, ...duty }: IMeasured): IMeasured => {
+    const { startsBelow: _start, endsBelow: _end, ...answer }: IMeasured["clearance"] = clearance;
+    return { ...duty, clearance: answer };
+  }).sort((
     { clearance: one },
     { clearance: other },
   ) =>
     one.a.body - other.a.body || one.a.link - other.a.link || one.b.body - other.b.body || one.b.link - other.b.link ||
     one.interval.start - other.interval.start || one.statement - other.statement);
 }
-
-type IMeasured = AutoMovieKinematicsClearanceMeasuring.IMeasured;

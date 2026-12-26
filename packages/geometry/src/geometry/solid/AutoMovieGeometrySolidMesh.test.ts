@@ -2,6 +2,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { refuseGeometry } from "../../internal/geometry-result/refuseGeometry";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometrySolidMesh } from "./AutoMovieGeometrySolidMesh";
 import { AutoMovieGeometrySolidMeshAuthorities } from "./AutoMovieGeometrySolidMeshAuthorities";
@@ -81,6 +82,47 @@ function makePeriodicCylinder(
 }
 
 describe("AutoMovieGeometrySolidMesh & SolidMeshAuthorities", (): void => {
+  test("replays the owner point at a singular end with the original receiver and findings", () => {
+    for (const size of [0.125, 8])
+      for (const axis of [0, 2]) {
+        const mesh = AutoMovieGeometrySolidMesh.create();
+        const end = refuseGeometry("surface", "No jet at the tip.");
+        const outside = refuseGeometry("surface", "Outside the retained end.");
+        const calls: [number, number][] = [];
+        let jets = 0;
+        const tip: IAutoMovieSolidSurface = {
+          name: "tip",
+          orientation: 1,
+          domain: [0, size],
+          point(u, v) {
+            assert.equal(this, tip);
+            calls.push([u, v]);
+            if (u < 0) return outside;
+            return { success: true, value: axis === 0 ? [size, u, v] : [v, u, size] };
+          },
+          jet() {
+            ++jets;
+            return end;
+          },
+        };
+        const owner = AutoMovieGeometrySolidMeshWrite.owner(mesh, tip);
+        const vertex = AutoMovieGeometrySolidMeshWrite.vertex(mesh, [0, 0, 0], owner, 0, -size);
+        assert.deepEqual(AutoMovieGeometrySolidMesh.evaluate(mesh, vertex), {
+          success: true, value: axis === 0 ? [size, 0, -size] : [-size, 0, size],
+        });
+        assert.equal(mesh.owners[owner]!.point(-size, 0), outside);
+        assert.deepEqual(calls, [[0, -size], [-size, 0]]);
+        assert.equal(jets, 0);
+        const bare = AutoMovieGeometrySolidMeshWrite.owner(mesh, {
+          name: "ordinary",
+          orientation: -1,
+          jet: tip.jet,
+        });
+        assert.equal(mesh.owners[bare]!.point(0, -size), end);
+        assert.equal(jets, 1);
+      }
+  });
+
   test("verifies SolidMesh.create, face and evaluate across scales, axes and refusals", (): void => {
     const empty = AutoMovieGeometrySolidMesh.create();
     assert.equal(empty.positions.length, 0);

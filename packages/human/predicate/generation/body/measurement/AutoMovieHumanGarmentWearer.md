@@ -132,24 +132,24 @@ Broken. No tracked test under `packages/` or `test/` calls it by name. Repair: t
 
 ## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
 
-Holds. I read the 8 files of its import closure (`AutoMovieHumanGarmentWearer.ts`, `garmentWearerSection.ts`, `prepareGarmentSection.ts`, `HUMAN_SKIN_PLANE.ts`, 4 more). No branch, offset or constant is kept for one person, pose or garment, and no body's coordinates or posed values are stored. What it states or draws comes from its request and by the same code for every person.
+`prepareGarmentSection` selects the plane from the supplied centre, joint frames and pairs. It traces the selected physical rows and measures the single loop around that centre. `sectionCorners` reads only the crossed edges and their incident triangles.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-Holds. The method is the plane cut of the triangles with arc lengths by quadrant; its tolerances are multiples of `Number.EPSILON` and `planarRounding`, scaled by the data.
+The half-open plane cut assigns a shared ring to its upper band. Geometry's `planarRounding` scales with the projected coordinates. Where adjacent hits coincide within that bound, `sectionCorners` uses [Shewchuk's orientation predicates](https://www.cs.cmu.edu/~quake/robust.html) to exclude only a coplanar subdivision from the crossing check. All source edges and quadrant arc lengths come from the complete cut.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. The code it imports calls host math that is not exactly rounded at `src/internal/garment-wearer/prepareGarmentSection.ts:273` (`Math.hypot`), `src/internal/garment-wearer/garmentLeftAxis.ts:48` (`Math.hypot`). Repair: take these from `AutoMovieGeometryMath`.
+Both projected joint directions and arc lengths use `AutoMovieGeometryMath.hypot`. The triangle index and its planes belong to one prepared wearer. Missing, open, branching, crossing and ambiguous loops return measurement findings because they define no unique section.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
 
-Broken. No tracked test under `packages/` or `test/` calls it by name. Repair: test it through its export on unrelated people, or on unrelated shapes and sizes if it reads no person.
+`prepareGarmentSection.test.ts` calls `AutoMovieHumanGarmentWearer.section` on an asymmetric rectangle and a smaller diamond with reversed diagonals. The neighbouring heights case checks each quadrant at a ring and its two adjacent binary64 heights. Crossing and touching outlines have no simple section and yield a finding.
 
-- satisfied: false
+- satisfied: true

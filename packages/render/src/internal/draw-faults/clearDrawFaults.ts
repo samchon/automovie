@@ -11,7 +11,7 @@ export function clearDrawFaults(
   code: string,
   about?: string,
 ): void {
-  const faults: readonly IDrawFault[] = readDrawFaults(holder);
+  const faults: readonly IDrawFault[] = readDrawFaults(holder, false);
   const kept: readonly IDrawFault[] = faults.filter(
     (fault): boolean =>
       fault.code !== code || (about !== undefined && fault.about !== about),

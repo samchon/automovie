@@ -115,7 +115,7 @@ export function preparePhysicalShapeNormal(
       if (blend === 0) {
         // The depth difference changes with the difference of the normals.
         // Tie only within one weld distance of the equal-depth plane.
-        const near: number = weldDistance(lengthVector3(point) + lengthVector3(centre));
+        const near: number = weldDistance(lengthVector3(o));
         const first: IPlane = planes[heights.indexOf(top)]!;
         const face: IPlane = planes.find(({ normal }, i) =>
           top - heights[i]! <= near * lengthVector3(subtractVector3(normal, first.normal)))!;
@@ -149,10 +149,7 @@ function radial(
   fallback: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   const r: IAutoMovieVector3 = subtractVector3(point, from);
-  return lengthVector3(r) >
-    weldDistance(lengthVector3(point) + lengthVector3(from))
-    ? normalizeVector3(r)
-    : fallback;
+  return r.x === 0 && r.y === 0 && r.z === 0 ? fallback : normalizeVector3(r);
 }
 
 /**

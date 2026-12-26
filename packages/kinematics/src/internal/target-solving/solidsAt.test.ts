@@ -8,12 +8,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
+import { standCurve } from "../curve-writing/standCurve";
 import { playSteps } from "../leg-solving/playSteps";
 import { layBase } from "../root-carrying/layBase";
 import { setTimes } from "../schedule-setting/setTimes";
 import { readDeclaration } from "../staging-opening/readDeclaration";
 import { bindPasses } from "../test/bindPasses";
 import { layWays } from "../way-playing/layWays";
+import { solidsAt } from "./solidsAt";
 import { solveSecond } from "./solveSecond";
 
 const ORIGIN = { x: 0, y: 0, z: 0 } as const;
@@ -209,6 +211,19 @@ describe("solidsAt", (): void => {
       state,
     });
     assert.ok(timed.success, JSON.stringify(timed));
+    const base = layBase(timed.value);
+    assert.ok(base.success);
+    // Move the block beyond the broad phase. A request for clearance must still
+    // retain its existing solid law, including the explicitly permitted depth.
+    const pieces = base.value.pieces.map((one) => one.body === 1
+      ? { ...one, place: standCurve("place", [0.5, 0, 0], one.interval) }
+      : one);
+    const at = solidsAt(timed.value, pieces, []);
+    const active = at(1, "right", [{ body: 0, root: false, coordinates: Int32Array.of(0) }]);
+    const law = active?.solids.pairs.find(({ statement }) =>
+      statement !== null && timed.value.staging.statements[statement]!.statement.type === "meeting",
+    );
+    assert.equal(law?.pair.gap, -0.001);
     const played = playSteps(timed.value, state, null);
     assert.equal(played.type, "played");
     const written = passes.writeMotion("closing", {

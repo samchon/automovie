@@ -26,10 +26,10 @@ export function applyFilmLook(
   const input: IAutoMovieFilmLook["input"] = look.input;
   if (input !== "picture")
     value = value.map(
-      (light: number): number =>
-        (AutoMovieGeometryMath.log(Math.max(light, DARK)) / Math.LN2 -
-          input.minimum) /
-        (input.maximum - input.minimum),
+      (light: number): number => light > 0
+        ? (AutoMovieGeometryMath.log(light) / Math.LN2 - input.minimum) /
+          (input.maximum - input.minimum)
+        : -Infinity,
     ) as IColor;
   if (look.curves !== undefined) {
     const table: IAutoMovieFilmLook.ITable = look.curves;
@@ -71,9 +71,6 @@ export function applyFilmLook(
 }
 
 type IColor = [number, number, number];
-
-/** The light that stands for none, whose stop is below every range. */
-const DARK: number = 1e-37;
 
 /** Where a colour falls in a table, in entries from its first. */
 function placeInTable(table: IAutoMovieFilmLook.ITable, color: IColor): IColor {

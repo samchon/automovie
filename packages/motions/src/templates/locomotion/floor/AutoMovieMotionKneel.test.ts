@@ -1,25 +1,45 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { onPart } from "../../../internal/statement/onPart";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
-import { worldAt } from "../../../internal/test/staging/worldAt";
+import { kneelWays } from "../../../internal/whole-body/kneelWays";
 import { AutoMovieMotionKneel } from "./AutoMovieMotionKneel";
 
 useStageCompiler();
 
 describe("Crouching and kneeling through the SDK", (): void => {
+  test.each(["both", "heels"] as const)("plants the second foot before releasing the first knee from %s", (on): void => {
+    const { kneel } = kneelWays({ body: "a", stood: STAGE_START, act: "kneels", ground: onPart("ground", "top") });
+    const { contacts, positions } = kneel({
+      side: "right", on, rises: true,
+      seconds: { step: 0.4, lower: 0.5, settle: 0.3, hold: 0 },
+    });
+    const beats = positions.map(({ name }) => name);
+    assert.deepEqual(beats.slice(beats.indexOf("settled")), ["settled", "shiftsUp", "passesUp", "plants", "up", "returns", "home", "rest"]);
+    const spans = (frame: string) => contacts
+      .filter(({ b }) => b.type === "body" && b.frame === frame)
+      .map(({ from, to }) => [from, to]);
+    assert.deepEqual(spans("rightKnee"), [["down", "plants"]]);
+    assert.deepEqual(spans("leftKnee"), [["second", "shiftsUp"]]);
+    assert.deepEqual(spans("leftHeel"), [["begin", "shifts"], ["plants", null]]);
+    assert.deepEqual(spans("leftToePads"), [["begin", "shifts"], ["second", "shiftsUp"], ["plants", null]]);
+    assert.deepEqual(spans("rightHeel"), [["begin", "load"], ["home", null]]);
+  });
+
   test("crouch covers rises: null, holds: 0, braced true vs false, ground, and join continuity", (): void => {
     const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
     const stayDown = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [GROUND, body], declarations: [declaration],
       statements: [AutoMovieMotionKneel.crouch({
-        id: "crouches", from: STAGE_START, body: "a", ground: worldAt(ORIGIN), low: "half", braced: true,
+        id: "crouches", from: STAGE_START, body: "a", ground: onPart("ground", "top"), low: "half", braced: true,
         seconds: { lowers: 0.6, holds: 0, rises: null },
       })],
     });
@@ -30,9 +50,9 @@ describe("Crouching and kneeling through the SDK", (): void => {
     const bracedThigh = stayDown.frame("a", "rightThighFront", 0.9).position;
 
     const unbraced = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [GROUND, body], declarations: [declaration],
       statements: [AutoMovieMotionKneel.crouch({
-        id: "crouches", from: STAGE_START, body: "a", ground: worldAt(ORIGIN), low: "half", braced: false,
+        id: "crouches", from: STAGE_START, body: "a", ground: onPart("ground", "top"), low: "half", braced: false,
         seconds: { lowers: 0.6, holds: 0.3, rises: 0.6 },
       })],
     });
@@ -49,9 +69,9 @@ describe("Crouching and kneeling through the SDK", (): void => {
   test("kneel covers leans, braced, rises on both knees, knee order, and continuity", (): void => {
     const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
     const playKneel = (leans: number, braced: boolean) => playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [GROUND, body], declarations: [declaration],
       statements: [AutoMovieMotionKneel.kneel({
-        id: "kneels", from: STAGE_START, body: "a", side: "right", on: "both", leans, braced, rises: true,
+        id: "kneels", from: STAGE_START, body: "a", ground: onPart("ground", "top"), side: "right", on: "both", leans, braced, rises: true,
         seconds: { step: 0.4, lower: 0.5, settle: 0.3, hold: 0.3 },
       })],
     });

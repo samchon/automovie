@@ -43,12 +43,13 @@ const NAMES: Readonly<Record<keyof typeof BOAT_FORMS, string>> = {
 
 /** An open boat with the seats of its crew and, where they row, its oars. */
 export function createBoatArchetype(
-  params: AutoMovieArchetypeBoat.IParams,
+  { detail, ...params }: AutoMovieArchetypeBoat.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBoat.Affordance, Dimension> {
   const form: IBoatForm = params.kind === "own" ? params.form : BOAT_FORMS[params.kind];
   const thwarts: number = params.thwarts ?? BOAT_RECIPE_LAUNCH.thwarts;
   return declareBoat({
+    detail,
     form,
     name:
       params.kind === "own"

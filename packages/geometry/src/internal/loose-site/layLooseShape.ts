@@ -1,3 +1,5 @@
+import type { IAutoMovieStagedLoose } from "@automovie/interface";
+
 import type { ILooseBlock } from "./ILooseBlock";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseShape } from "./ILooseShape";
@@ -10,20 +12,24 @@ export function layLooseShape(
   matter: ILooseMatter,
   before: ILooseShape | null,
   block: ILooseBlock | null,
+  width: number,
 ): ILooseShape {
   if (!before || !block)
     return { rest: matter.rest, cells: cellsOf(matter), size: matter.type === "cord" ? 2 : matter.type === "sheet" ? 3 : 4 };
   const cells: ArrayLike<number> = block.cells ?? before.cells;
   if (!block.from) return { ...before, cells };
-  const { points, weights } = block.from;
+  const { points, weights }: IAutoMovieStagedLoose.IOrigins = block.from;
   const rest: Float64Array = new Float64Array(3 * block.points);
-  for (let at: number = 0; at < points.length; ++at)
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const place: number = 3 * Math.floor(at / 3) + axis;
-      rest[place] =
-        rest[place]! + weights[at]! * before.rest[3 * points[at]! +
-        axis]!;
+  for (let point: number = 0; point < block.points; ++point) {
+    const place: number = 3 * point;
+    const first: number = width * point;
+    for (let at: number = first; at < first + width; ++at) {
+      const source: number = 3 * points[at]!;
+      const weight: number = weights[at]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        rest[place + axis] = rest[place + axis]! + weight * before.rest[source + axis]!;
     }
+  }
   return { rest, cells, size: before.size };
 }
 

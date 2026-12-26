@@ -14,6 +14,7 @@ import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { keeping } from "../../internal/statement/keeping";
 import { lasts } from "../../internal/statement/lasts";
+import { measured } from "../../internal/statement/measured";
 import { meets } from "../../internal/statement/meets";
 import { valued } from "../../internal/statement/valued";
 import { windowOf } from "../../internal/statement/windowOf";
@@ -148,6 +149,12 @@ export namespace AutoMovieMotionClosing {
         moments: [comes("open", at("begin"), arrives), comes("closed", at("open"), closes), ...moments],
         way: [
           { type: "meeting", id: "solid", during: during(at("begin"), parts === null ? end : at("end", parts.solid)), a: solids, b: on, law: { type: "solid", depth } },
+          // The meeting applies before the opening pose. Give each member its own
+          // freedoms at entry so an overlapping rest pose can clear the object.
+          ...members.map(({ solid, by }: IClose.IMember, index: number): StatementDraft => ({
+            ...measured(`enters${index}`, at("begin"), { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, { least: -depth }),
+            by,
+          })),
           ...opens.map((
             bend: IAutoMovieMotionBend,
             index: number,

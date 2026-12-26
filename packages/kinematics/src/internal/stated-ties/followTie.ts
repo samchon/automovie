@@ -18,18 +18,15 @@ import { groundTieAt } from "./groundTieAt";
 import { prepareTieGround } from "./prepareTieGround";
 import { readMembers } from "./readMembers";
 import { tieBegin } from "./tieBegin";
+import { tieCuts } from "./tieCuts";
 
 /**
  * Follow a stated tie through a movement as it is, or give `null` for a statement that is no tie,
  * or one that remembers nothing.
  *
- * The movement is read once for each picture from the begin on, and no further than the second
- * that is asked. What a tie remembers there is what it found before: a tie that engages at this
- * very second takes the values as they are, and one that goes one way is held where it was
- * caught at the picture before. So the pose of that second is never bound by itself. Between two
- * pictures every member goes in a straight line, and a tie that engages there finds the place at
- * which the last of its conditions is met on it. One that lets go and engages again within one
- * picture is passed over.
+ * Prepare a history of coordinate crossings, turns and knots. Directions and one-way
+ * catches also follow the displayed movement. Each query reads the last state strictly
+ * before it, so an engagement cannot bind the pose that caused it.
  *
  * What it gives is a sentence where the movement leaves something open.
  */
@@ -37,6 +34,7 @@ export function followTie(
   props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads" | "pieces" | "tracks">,
   number: number,
   given?: ITieGround | null,
+  until?: number,
 ): IFollowedTie | null {
   const { staging, schedule: { seconds }, tracks = [] } = props;
   const resolved = staging.statements[number]!;
@@ -123,44 +121,58 @@ export function followTie(
       : { second, values, state };
   };
 
-  /** What was reached at the begin of the count, at that of the tie and at each picture behind it. */
+  const end: number = seconds[resolved.to]!;
+  const limit: number = Math.min(end, until ?? end);
+  const { cuts, knots } = tieCuts(props.pieces, tie, conditions, { start, end });
+  const steps: Set<number> = new Set(cuts.filter((second) => second < limit));
+  if (tie.members.some((member) => member.type === "direction") ||
+      rig.couplings.some((one) => "oneWay" in one && one.oneWay !== undefined))
+    for (let frame: number = 1; ; ++frame) {
+      const at: number = start + frame * AutoMovieGeometryMotionSampling.FRAME_STEP;
+      if (!(at < limit)) break;
+      steps.add(at);
+    }
   const known: IInstant[] = [];
-  /** The last known instant before a second, or the first one. */
-  const before = (second: number): IInstant | string => {
-    if (known.length === 0) {
-      let values: Float64Array | string = valuesAt(begin, "right", null);
-      const steps: number = Math.ceil((start - begin) / AutoMovieGeometryMotionSampling.FRAME_STEP);
-      for (let step: number = 1; step <= steps && typeof values !== "string"; ++step)
-        values = valuesAt(
-          step === steps ? start : begin + step * AutoMovieGeometryMotionSampling.FRAME_STEP,
-          "right",
-          values,
-        );
-      if (typeof values === "string") return values;
-      known.push({ second: start, values, state: carry(null, values) });
-    }
-    while (start + known.length * AutoMovieGeometryMotionSampling.FRAME_STEP < second) {
-      const next: IInstant | string = go(
-        known.at(-1)!,
-        start + known.length * AutoMovieGeometryMotionSampling.FRAME_STEP,
+  const history = (): { readonly second: number; readonly missing: string } | null => {
+    let values: Float64Array | string = valuesAt(begin, "right", null);
+    const count: number = Math.ceil((start - begin) / AutoMovieGeometryMotionSampling.FRAME_STEP);
+    for (let step: number = 1; step <= count && typeof values !== "string"; ++step)
+      values = valuesAt(
+        step === count ? start : begin + step * AutoMovieGeometryMotionSampling.FRAME_STEP,
+        "right",
+        values,
       );
-      if (typeof next === "string") return next;
-      known.push(next);
+    if (typeof values === "string") return { second: begin, missing: values };
+    known.push({ second: start, values, state: carry(null, values) });
+    for (const second of [...steps].sort((a, b) => a - b)) {
+      const next: IInstant | string = go(known.at(-1)!, second);
+      if (typeof next === "string") return { second, missing: next };
+      if (knots.has(second)) {
+        // A jump takes its right-hand value directly. Interpolating through it
+        // would invent a pose between the two sides of the knot.
+        const right = valuesAt(second, "right", next.values);
+        if (typeof right === "string") return { second, missing: right };
+        known.push({ second, values: right, state: carry(next.state, right) });
+      } else known.push(next);
     }
-    let last: number = Math.min(
-      known.length - 1,
-      Math.max(0, Math.ceil((second - start) / AutoMovieGeometryMotionSampling.FRAME_STEP)),
-    );
-    while (last > 0 && known[last]!.second >= second) --last;
-    return known[last]!;
+    return null;
   };
+  const fault = history();
 
   const readTie = (
     second: number,
     side: AutoMovieCompilerSide,
   ): AutoMovieKinematicsStatementMeasuring.ITied | string => {
-    const last: IInstant | string = before(second);
-    if (typeof last === "string") return last;
+    if (fault !== null && (known.length === 0 || fault.second < second))
+      return fault.missing;
+    let low: number = 0;
+    let high: number = known.length;
+    while (low + 1 < high) {
+      const mid: number = (low + high) >> 1;
+      if (known[mid]!.second < second) low = mid;
+      else high = mid;
+    }
+    const last = known[low]!;
     const values: Float64Array | string = valuesAt(second, side, last.values);
     if (typeof values === "string") return values;
     const isFirst: boolean = second <= start;
@@ -174,7 +186,7 @@ export function followTie(
           : { ...now, caught: null };
     return { statement: number, state, values: last.values };
   };
-  return Object.assign(readTie, { ground: prepared });
+  return Object.assign(readTie, { ground: prepared, cuts });
 }
 
 /** A tie at one second of a movement. */

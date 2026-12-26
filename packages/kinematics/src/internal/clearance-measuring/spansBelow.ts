@@ -15,6 +15,7 @@ export function spansBelow(
   const spans: ISpan[] = [];
   for (let index: number = 0; index < seconds.length; ++index) {
     if (distances[index]! >= limit) continue;
+    const startsBelow: boolean = index === 0;
     const start: number = seconds[Math.max(index - 1, 0)]!;
     let worst: number = index;
     for (; index < seconds.length && distances[index]! < limit; ++index)
@@ -26,6 +27,8 @@ export function spansBelow(
     const end: number = seconds[Math.min(index, seconds.length - 1)]!;
     spans.push({
       interval: { start, end },
+      startsBelow,
+      endsBelow: index === seconds.length,
       least: distances[worst]!,
       worst: seconds[worst]!,
     });
@@ -36,6 +39,10 @@ export function spansBelow(
 /** One time in which a pair is too near. */
 interface ISpan {
   readonly interval: IAutoMovieMotionInterval;
+
+  /** Whether the first and last observations themselves are below the limit. */
+  readonly startsBelow: boolean;
+  readonly endsBelow: boolean;
 
   /** Least distance that was read, metres. */
   readonly least: number;

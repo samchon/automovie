@@ -7,6 +7,7 @@ import type {
 
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IPasses } from "../leg-solving/IPasses";
+import { writeMotionPiece } from "./writeMotionPiece";
 
 /** Some numbers at one second. */
 interface INumbers {
@@ -93,10 +94,6 @@ export function fitCurve(props: {
     preMid: INumbers | null,
   ): IAutoMovieStagingResult<null> => {
     const length: number = end - start;
-    for (let c: number = 0; c < width; ++c)
-      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-        piece, 4 * c, length, from.values[c]!, from.rates[c]!, to.values[c]!, to.rates[c]!,
-      );
     const looks: INumbers[] = [];
     const lookOffsets: number[] = [];
     for (let look: number = 0; look < LOOKS.length; ++look) {
@@ -121,6 +118,16 @@ export function fitCurve(props: {
       looks.push(nearSide(kind, one.value, from.values));
       lookOffsets.push(sampleTime - start);
     }
+    // Bound the rounding of a difference of two frames in their common axes.
+    let scale: number = 0;
+    for (let c: number = 0; c < width; ++c)
+      scale = Math.max(scale, Math.abs(from.values[c]!) + Math.abs(to.values[c]!));
+    const precision: number = Math.min(tolerance, Number.EPSILON * scale);
+    for (let c: number = 0; c < width; ++c)
+      writeMotionPiece(
+        piece, 4 * c, length, from.values[c]!, from.rates[c]!, to.values[c]!, to.rates[c]!,
+        lookOffsets[0]!, looks[0]!.rates[c]!, precision,
+      );
     let worst: number = 0;
     for (let look: number = 0; look < looks.length; ++look) {
       const { values, rates } = looks[look]!;

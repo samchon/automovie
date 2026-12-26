@@ -1,82 +1,133 @@
 import type { ILooseSurface } from "./ILooseSurface";
+import type { ISheetAttribute } from "./ISheetAttribute";
+import type { ISheetPattern } from "./ISheetPattern";
 import { pointNormals } from "./pointNormals";
 
 /**
- * Draw a sheet as a closed shell of its thickness: a front, a back and a rim along
- * every edge that belongs to one triangle alone. A cut makes such edges, so its sides
- * get a rim too.
+ * Draw a sheet with a front, a back and a rim along each open edge.
  *
- * @param count Number of points.
+ * Corners with distinct paint get separate rows. Normals, thickness and open
+ * edges belong to the physical points, so a texture seam never opens a gap.
+ *
+ * @param count Number of physical points.
  */
 export function looseSheet(
   cells: ArrayLike<number>,
   thickness: number,
   count: number,
+  pattern?: ISheetPattern,
 ): ILooseSurface {
-  const front: readonly number[] = Array.from(cells);
+  const physical: readonly number[] = Array.from(cells);
+  const half: number = thickness / 2;
+  const radii: Float64Array | undefined = pattern?.thickness ? new Float64Array(count) : undefined;
+  if (radii)
+    for (const [corner, point] of physical.entries())
+      radii[point] = Math.max(radii[point]!, pattern!.thickness![Math.floor(corner / 3)]! / 2);
+
+  const points: number[] = Array.from({ length: count }, (_: unknown, point: number): number => point);
+  const source: number[] = [];
+  const channels: readonly ISheetAttribute[] = pattern?.attributes ?? [];
+  const front: readonly number[] = channels.length ? splitCorners() : physical;
+  function splitCorners(): readonly number[] {
+    const rows: Map<string, number> = new Map();
+    return physical.map((point: number, corner: number): number => {
+      let key: string = String(point);
+      for (const { size, values } of channels)
+        for (let part: number = 0; part < size; ++part)
+          key += " " + values[size * corner + part];
+      const previous: number | undefined = rows.get(key);
+      if (previous !== undefined) return previous;
+      const row: number = source[point] === undefined ? point : points.push(point) - 1;
+      source[row] = corner;
+      rows.set(key, row);
+      return row;
+    });
+  }
+
   const edges: Map<string, readonly [from: number, to: number] | null> = new Map();
-  for (let first: number = 0; first < front.length; first += 3)
-    for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) {
-      const [from, to]: readonly [number, number] = [
-        front[first + a]!,
-        front[first + b]!,
-      ];
-      const key: string = `${Math.min(from, to)} ${Math.max(from, to)}`;
-      edges.set(key, edges.has(key) ? null : [from, to]);
-    }
-  const rim: readonly (readonly [from: number, to: number])[] = [...edges.values()].flatMap(
-    (edge) => edge ? [edge] : [],
-  );
-  const all: readonly number[] = Array.from(
-    { length: count },
-    (_, point): number => point,
-  );
+  const rows: number = points.length;
   const back: number[] = [];
-  for (let first: number = 0; first < front.length; first += 3)
-    back.push(count + front[first]!, count + front[first + 2]!, count + front[first + 1]!);
-  const start: number = 2 * count;
+  for (let first: number = 0; first < physical.length; first += 3) {
+    back.push(rows + front[first]!, rows + front[first + 2]!, rows + front[first + 1]!);
+    for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) {
+      const from: number = physical[first + a]!;
+      const to: number = physical[first + b]!;
+      const key: string = `${Math.min(from, to)} ${Math.max(from, to)}`;
+      edges.set(key, edges.has(key) ? null : [front[first + a]!, front[first + b]!]);
+    }
+  }
+  const rim: readonly (readonly [from: number, to: number])[] = [...edges.values()].flatMap(
+    (edge: readonly [number, number] | null): readonly (readonly [number, number])[] => edge ? [edge] : [],
+  );
+  const start: number = 2 * rows;
+  const carriers: Uint32Array = new Uint32Array(start + 4 * rim.length);
+  const sides: Uint8Array = new Uint8Array(carriers.length);
+  carriers.set(points);
+  carriers.set(points, rows);
+  sides.fill(1, rows, start);
+  const triangles: number[] = [...front, ...back];
+  for (const [i, [from, to]] of rim.entries()) {
+    const at: number = start + 4 * i;
+    carriers.set([points[from]!, points[to]!, points[to]!, points[from]!], at);
+    sides.fill(1, at + 2, at + 4);
+    triangles.push(at + 3, at + 2, at + 1, at + 3, at + 1, at);
+  }
   return {
-    points: Uint32Array.from([...all, ...all, ...rim.flatMap((
-      [from, to],
-    ): readonly number[] => [from, to, to, from])]),
-    sides: Uint8Array.from([...all.map((): number => 0), ...all.map((): number => 1), ...rim.flatMap((): readonly number[] => [0, 0, 1, 1])]),
-    triangles: [
-      ...front, ...back,
-      ...rim.flatMap((_, i): readonly number[] => {
-        const at: number = start + 4 * i;
-        return [at + 3, at + 2, at + 1, at + 3, at + 1, at];
-      }),
-    ],
-    place: (points, positions, normals): void => {
-      const across: Float32Array = pointNormals(points, front);
-      const half: number = thickness / 2;
-      function put(vertex: number, point: number, side: number): void {
-        for (const axis of [0, 1, 2])
-          positions[3 * vertex + axis] = points[3 * point + axis]! + side * half * across[3 * point + axis]!;
+    points: carriers,
+    sides,
+    triangles,
+    attributes: channels.map(({ name, size, values }: ISheetAttribute): ISheetAttribute => {
+      const expanded: Float32Array = new Float32Array(size * carriers.length);
+      for (const [row, corner] of source.entries()) {
+        if (corner === undefined) continue;
+        expanded.set(values.subarray(size * corner, size * (corner + 1)), size * row);
       }
-      for (const point of all) {
-        put(point, point, 1);
-        put(count + point, point, -1);
-        for (const axis of [0, 1, 2]) {
-          normals[3 * point + axis] = across[3 * point + axis]!;
-          normals[3 * (count + point) + axis] = -across[3 * point + axis]!;
+      expanded.copyWithin(size * rows, 0, size * rows);
+      for (const [i, [from, to]] of rim.entries()) {
+        const at: number = start + 4 * i;
+        expanded.copyWithin(size * at, size * from, size * (from + 1));
+        expanded.copyWithin(size * (at + 1), size * to, size * (to + 1));
+        expanded.copyWithin(size * (at + 2), size * to, size * (to + 1));
+        expanded.copyWithin(size * (at + 3), size * from, size * (from + 1));
+      }
+      return { name, size, values: expanded };
+    }),
+    place: (positions: Float32Array, vertices: Float32Array, normals: Float32Array): void => {
+      const across: Float32Array = pointNormals(positions, physical);
+      for (let row: number = 0; row < rows; ++row) {
+        const point: number = points[row]!;
+        const radius: number = radii?.[point] ?? half;
+        for (let axis: number = 0; axis < 3; ++axis) {
+          const at: number = 3 * point + axis;
+          const out: number = 3 * row + axis;
+          const offset: number = radius * across[at]!;
+          vertices[out] = positions[at]! + offset;
+          vertices[3 * rows + out] = positions[at]! - offset;
+          normals[out] = across[at]!;
+          normals[3 * rows + out] = -across[at]!;
         }
       }
       for (const [i, [from, to]] of rim.entries()) {
-        const along: readonly number[] = [0, 1, 2].map((axis): number => points[3 * to + axis]! - points[3 * from + axis]!);
-        for (
-          const [corner, [point, side]] of
-          ([[from, 1], [to, 1], [to, -1], [from, -1]] as const).entries()
-        ) {
-          const vertex: number = start + 4 * i + corner;
-          put(vertex, point, side);
-          const [nx, ny, nz]: readonly number[] = [0, 1, 2].map((
-            axis,
-          ): number => across[3 * point + axis]!);
-          const out: readonly number[] = [along[1]! * nz! - along[2]! * ny!, along[2]! * nx! - along[0]! * nz!, along[0]! * ny! - along[1]! * nx!];
-          const length: number = Math.hypot(...out) || 1;
-          for (const axis of [0, 1, 2])
-            normals[3 * vertex + axis] = out[axis]! / length;
+        const a: number = 3 * points[from]!;
+        const b: number = 3 * points[to]!;
+        const dx: number = positions[b]! - positions[a]!;
+        const dy: number = positions[b + 1]! - positions[a + 1]!;
+        const dz: number = positions[b + 2]! - positions[a + 2]!;
+        for (let end: number = 0; end < 2; ++end) {
+          const at: number = end === 0 ? a : b;
+          const row: number = 3 * (end === 0 ? from : to);
+          const out: number = 3 * (start + 4 * i + end);
+          const inside: number = 3 * (start + 4 * i + 3 - end);
+          vertices.copyWithin(out, row, row + 3);
+          vertices.copyWithin(inside, 3 * rows + row, 3 * rows + row + 3);
+          const x: number = dy * across[at + 2]! - dz * across[at + 1]!;
+          const y: number = dz * across[at]! - dx * across[at + 2]!;
+          const z: number = dx * across[at + 1]! - dy * across[at]!;
+          const length: number = Math.sqrt(x * x + y * y + z * z) || 1;
+          normals[out] = x / length;
+          normals[out + 1] = y / length;
+          normals[out + 2] = z / length;
+          normals.copyWithin(inside, out, out + 3);
         }
       }
     },

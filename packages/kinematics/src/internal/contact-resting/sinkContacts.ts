@@ -4,10 +4,12 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedPhase,
   IAutoMovieResolvedPieces,
   IAutoMovieRigMaterial,
   IAutoMovieRigSite,
   IAutoMovieStagingResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMoviePhysicsPressing } from "@automovie/physics";
 
@@ -48,11 +50,18 @@ export function sinkContacts(
   const { passes, staging, schedule } = timed;
   const { seconds, phases } = schedule;
   const sunk: Map<string, number> = new Map();
+  const gravity: IAutoMovieVector3 = staging.staging.gravity;
+  const pull: number = AutoMovieGeometryVector3.length(gravity);
   /** What the relations of a phase bear, worked out where a contact asks for it. */
   const weights: Map<number, readonly IBearing[]> = new Map();
   const weightsIn = (phase: number): readonly IBearing[] => {
-    const found: readonly IBearing[] = weights.get(phase) ??
-      bearingWeights(staging, phases[phase]!.relations);
+    const before: readonly IBearing[] | undefined = weights.get(phase);
+    if (before !== undefined) return before;
+    const { interval, relations }: IAutoMovieResolvedPhase = phases[phase]!;
+    const second: number = interval.start + (interval.end - interval.start) / 2;
+    const found: readonly IBearing[] = bearingWeights(staging, relations, (relation: number, bearer: 0 | 1): number =>
+      leanOf(sideOf(staging.bodies, staging.statements[relation]!.frames[bearer]!), second),
+    );
     weights.set(phase, found);
     return found;
   };
@@ -103,9 +112,9 @@ export function sinkContacts(
           ({ relation }) => relation === number,
         );
         if (borne === undefined || force === null) continue;
-        force = borne.weight === null
+        force = borne.normal === null
           ? null
-          : Math.max(force, borne.weight * leanOf(sides[borne.bearer]!, (interval.start + interval.end) / 2));
+          : Math.max(force, borne.normal);
       }
     if (force === null) {
       miss(
@@ -142,10 +151,10 @@ export function sinkContacts(
       placed.value[0]!.at.rotation,
       { x: 0, y: 1, z: 0 },
     );
-    const { gravity } = staging.staging;
-    const pull: number = AutoMovieGeometryVector3.length(gravity);
     if (pull === 0) return 0;
     const up: number = -AutoMovieGeometryVector3.dot(normal, gravity) / pull;
+    // A quarter turn may leave a rounding residual in the rotated unit vector and dot product.
+    if (Math.abs(up) <= 8 * Number.EPSILON) return 0;
     // Only the normal of a site is known to point out of its body.
     return site === null ? Math.abs(up) : Math.max(0, up);
   }
@@ -174,7 +183,7 @@ function sideOf(
   return site === undefined
     ? none
     : {
-        frame,
+        frame: site.on.type === "loose" ? frame : { ...frame, transform: site.on.frame },
         site,
         surface: site.surface,
         material: materials.find(({ id }) => id === site.material) ?? null,

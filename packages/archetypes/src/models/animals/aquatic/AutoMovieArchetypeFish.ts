@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import { FISH_BANDS } from "../../../internal/fish-geometry/FISH_BANDS";
 import { FISH_BUILD } from "../../../internal/fish-geometry/FISH_BUILD";
@@ -69,7 +70,7 @@ export namespace AutoMovieArchetypeFish {
   }
 
   /** The model id and any fixed length. */
-  export interface IParams extends Partial<Record<DrawnDimension, number>> {
+  export interface IParams extends Partial<Record<DrawnDimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** The source location and scene model id, which defaults to fish. */
     location?: IAutoMovieCompilerLocation;
     id?: string;

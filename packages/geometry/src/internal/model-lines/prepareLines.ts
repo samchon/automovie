@@ -16,6 +16,7 @@ export function prepareLines(
   lines: readonly IAutoMovieCompiledModel.ILine[],
   parts: IAutoMovieModelPart[],
   affordances: IAutoMovieModelPlace[],
+  paths?: Readonly<Record<string, readonly (string | number)[]>>,
 ): (
   movePart: (part: IAutoMovieModelPart, index: number) => IAutoMovieModelPart,
   moveSite: (site: IAutoMovieModelPlace) => IAutoMovieModelPlace,
@@ -37,8 +38,9 @@ export function prepareLines(
     if (!supports.has(line.id))
       throw new RangeError(`Missing line drawing ${line.id}`);
     drawings.set(line.id, line);
+    // Assembly reports duplicate grips and keeps the first line's frame.
     for (const end of [line.from, line.to])
-      if (end.overhang !== undefined) grips.set(end.affordance, line);
+      if (end.overhang !== undefined && !grips.has(end.affordance)) grips.set(end.affordance, line);
   }
   return (movePart, moveSite, workingSite): ILinePose => {
     const resolved: Map<string, IResolvedLine> = new Map();
@@ -46,34 +48,52 @@ export function prepareLines(
     const contacts: IAutoMovieModelPlace[] = [];
     let drawing: IAutoMovieModelPart[] | undefined;
     let frames: IAutoMovieModelPlace[] | undefined;
+    const drawn: IAutoMovieModelPart[] = [];
+    const working: IAutoMovieModelPlace[] = [];
     return {
+      part: draw,
+      site: orient,
+      ...(paths && { warnings }),
       get parts(): IAutoMovieModelPart[] {
-        drawing ??= parts.map((
-          part: IAutoMovieModelPart,
-          i: number,
-        ): IAutoMovieModelPart => {
-          const line: Line | undefined = drawings.get(part.id);
-          return line ? drawLine(part, line, read(line), turn) : carrier(i);
-        });
+        drawing ??= parts.map((_, i) => draw(i));
         return drawing;
       },
       get affordances(): IAutoMovieModelPlace[] {
-        frames ??= affordances.map((
-          site: IAutoMovieModelPlace,
-          i: number,
-        ): IAutoMovieModelPlace => {
-          const line: Line | undefined = grips.get(site.id);
-          // A line fastened to a joint uses its base. The working frame
-          // exposed to the hand also travels relative to that base.
-          const raw: IAutoMovieModelPlace = workingSite && site.parts ? workingSite(site) : contact(i);
-          return line ? { ...raw, frame: read(line).frames.get(site.id)! } : raw;
-        });
+        frames ??= affordances.map((_, i) => orient(i));
         return frames;
       },
       span(line: Line): IAutoMovieModelSpanSample.ILine {
         return read(line).span;
       },
     };
+
+    function draw(i: number): IAutoMovieModelPart {
+      const part: IAutoMovieModelPart = parts[i]!;
+      const line: Line | undefined = drawings.get(part.id);
+      if (!line) return carrier(i);
+      drawn[i] ??= drawLine(part, line, read(line), turn);
+      return drawn[i];
+    }
+
+    function orient(i: number): IAutoMovieModelPlace {
+      const known: IAutoMovieModelPlace | undefined = working[i];
+      if (known) return known;
+      const site: IAutoMovieModelPlace = affordances[i]!;
+      const line: Line | undefined = grips.get(site.id);
+      // A line fastened to a joint uses its base. The working frame
+      // exposed to the hand also travels relative to that base.
+      const raw: IAutoMovieModelPlace = workingSite && site.parts ? workingSite(site) : contact(i);
+      const value: IAutoMovieModelPlace = line ? { ...raw, frame: read(line).frames.get(site.id)! } : raw;
+      working[i] = value;
+      return value;
+    }
+
+    function warnings(id?: string, site?: boolean): NonNullable<IResolvedLine["warnings"]> {
+      if (id === undefined)
+        return lines.flatMap((line) => Object.hasOwn(paths!, line.id) ? read(line).warnings ?? [] : []);
+      const line: Line | undefined = (site ? grips : drawings).get(id);
+      return (line && Object.hasOwn(paths!, line.id) && read(line).warnings) || [];
+    }
 
     // A span may be requested before either table. Only its carriers move.
     function read(line: Line): IResolvedLine {
@@ -89,6 +109,8 @@ export function prepareLines(
           const index: number | undefined = sites.get(id);
           return index === undefined ? undefined : contact(index).frame;
         },
+        false,
+        paths && Object.hasOwn(paths, line.id) ? paths[line.id] : undefined,
       );
       resolved.set(line.id, value);
       return value;

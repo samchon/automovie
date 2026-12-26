@@ -1,0 +1,175 @@
+import assert from "node:assert/strict";
+
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { nclose } from "@automovie/config";
+import {
+  AutoMovieGeometryPlainContentOperations,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type { IAutoMovieHumanInput } from "@automovie/interface";
+import { test } from "vitest";
+
+import { AutoMovieHumanParameters as Human } from "../../index";
+import { humanBindFindings } from "./humanBindFindings";
+import { verifyHumanPreparation } from "./verifyHumanPreparation";
+
+test("Human design drives both registrations and partial reads without observing paint", (): void => {
+  const runs: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe: (event) => {
+      if (event.type === "execute") runs.push(event.name);
+    },
+  });
+  const { parameters } = Human.fromRecord({ sex: "female", measures: { stature: 1540 } });
+  const subject = {
+    type: "human", id: "sketch", parameters, massKg: 55,
+    prior: { type: "mass", massKg: 55, ageYears: 34 },
+  } as const;
+  const read = (human: IAutoMovieHumanInput) => {
+    const result = compiler.model.product(
+      { type: "skin", id: "skin", human, detail: "draw" }, { type: "skinPreparation" },
+    );
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return result.value;
+  };
+  try {
+    const neutral = read(subject);
+    const human = { ...subject, parameters: { ...parameters, design: { targets: [
+      { name: "headHeight", reference: "stature", ratio: 0.16 },
+      { name: "forearmLength", side: "right", mm: 270 },
+      { name: "footLength", mm: 245 },
+      { name: "inseam", mm: 650 },
+    ] } } } as const;
+    const shape = read(human);
+    assert.equal(shape.parameters.head.height, 1540 * 0.16);
+    assert.notEqual(shape.identity, neutral.identity);
+    assert.notDeepEqual(shape.skeleton, neutral.skeleton);
+    assert.deepEqual(shape.skeleton.bones.map(({ bone }) => bone), neutral.skeleton.bones.map(({ bone }) => bone));
+    assert.deepEqual(humanBindFindings(shape), []);
+    assert.ok(shape.bind);
+    const arm = (lines: typeof shape.skeleton.centerlines, side: "left" | "right"): number => {
+      const stations = lines.flatMap((line) => line.stations);
+      const elbow = stations.find((station) => station.joints.includes(`${side}LowerArm`))!.position;
+      const wrist = stations.find((station) => station.joints.includes(`${side}Hand`))!.position;
+      return V.distance(elbow, wrist);
+    };
+    // Same rigid links in two frames. The calibration gate compares metres at 1e-12.
+    for (const side of ["left", "right"] as const)
+      assert.ok(nclose(arm(shape.skeleton.centerlines, side), arm(shape.bind, side), 1e-12));
+    assert.ok(arm(shape.bind, "right") > arm(neutral.bind!, "right"));
+    const skeleton = compiler.model.product(human, { type: "skeleton" });
+    assert.deepEqual(skeleton.value, shape.skeleton);
+    const measure = compiler.model.product(human, { type: "measure" });
+    if (!measure.success) assert.fail(JSON.stringify(measure.errors));
+    assert.equal(measure.value.mass, subject.massKg);
+    assert.equal(measure.value.footLength, 0.245);
+    for (const name of ["footLength", "headRadius", "forearm"] as const)
+      assert.equal(compiler.model.product(human, { type: "bodyMeasure", name }).value, measure.value[name]);
+    assert.equal(compiler.model.product(human, { type: "tailorMeasurements" }).value?.inseam, 0.65);
+    assert.deepEqual(compiler.model.product(human, { type: "anthropometry" }),
+      compiler.model.product(subject, { type: "anthropometry" }));
+    const digest = AutoMovieGeometryPlainContentOperations.digestPlainContent;
+    assert.ok(verifyHumanPreparation(structuredClone(shape), digest));
+    assert.equal(verifyHumanPreparation({ ...shape, identity: neutral.identity }, digest), false);
+    const painted = read({ ...human, parameters: { ...human.parameters,
+      pigmentation: { melanin: 0.2, eumelaninShare: 0.7, haemoglobin: 0.02, iris: "brown" } } });
+    assert.deepEqual(painted, shape);
+    assert.deepEqual(read(subject), neutral);
+    assert.equal(runs.filter((name) => name === "human.admittedParameters").length, 2);
+  } finally {
+    compiler.close();
+  }
+});
+
+test.each([
+  ["female", 1540, 55],
+  ["male", 1860, 85],
+] as const)("Human design resolves a sparse %s observation once for both sides", (sex, stature, massKg) => {
+  const compiler = new AutoMovieCompiler();
+  const { head } = Human.fromRecord({ sex, measures: { stature } }).parameters;
+  const prior = { type: "mass", ageYears: 34, massKg } as const;
+  const parameters = {
+    head, body: { anatomy: { sex, stature } },
+    extremities: { arms: { left: { upperArmLength: 310 }, right: {} } },
+    design: { targets: [
+      { name: "forearmLength", side: "right", reference: "upperArmLength", ratio: 0.78 },
+    ] },
+  } as const;
+  try {
+    const publicResult = Human.resolve(parameters, prior);
+    assert.ok(publicResult.success);
+    const { value } = publicResult;
+    assert.equal(value.estimate.observed.upperArmLength, undefined);
+    assert.deepEqual(value.author.parameters.extremities, parameters.extremities);
+    assert.equal(value.parameters.extremities?.arms?.right.forearmLength, 310 * 0.78);
+    const result = compiler.model.product({
+      type: "skin", id: "skin", detail: "draw",
+      human: { type: "human", id: "actor", parameters, prior, massKg },
+    }, { type: "skinPreparation" });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    assert.deepEqual(result.value.parameters.extremities, value.parameters.extremities);
+    const replay = Human.replay(value.author.identity, value.estimate.identity);
+    assert.deepEqual(replay.value, value);
+  } finally {
+    compiler.close();
+  }
+});
+
+test.each([
+  ["female", 1540, 55],
+  ["male", 1860, 85],
+] as const)("Human design keeps contact stations on the drawn %s frame", (sex, stature, massKg) => {
+  const compiler = new AutoMovieCompiler();
+  const { parameters } = Human.fromRecord({ sex, measures: { stature } });
+  const prior = { type: "mass", ageYears: 34, massKg } as const;
+  const neutral = { type: "human", id: "person", parameters, prior, massKg } as const;
+  const head = { name: "headHeight", reference: "stature", ratio: 0.24 } as const;
+  const sets = [
+    [head],
+    [head, { name: "inseam", reference: "neutral", ratio: 0.8 },
+      { name: "forearmLength", reference: "neutral", ratio: 0.78 }],
+    [{ name: "trunkLength", reference: "neutral", ratio: 0.78 }],
+  ] as const;
+  try {
+    const plain = compiler.model.product(neutral, { type: "rig" });
+    assert.ok(plain.success && plain.value.sites);
+    for (const targets of sets) {
+      const person = { ...neutral, parameters: { ...parameters, design: { targets } } };
+      const rig = compiler.model.product(person, { type: "rig" });
+      if (!rig.success) assert.fail(JSON.stringify(rig.errors));
+      const sites = rig.value.sites!;
+      assert.deepEqual(sites.map(({ id }) => id), plain.value.sites.map(({ id }) => id));
+      for (const [name, id, bone, axis, sign] of [
+        ["throat", "throat", "neck", "z", 1], ["nape", "nape", "neck", "z", -1],
+        ["neckLeft", "leftNeck", "neck", "x", 1], ["neckRight", "rightNeck", "neck", "x", -1],
+        ["liver", "liver", "spine", "x", -1], ["spleen", "spleen", "spine", "x", 1],
+        ["ribsLeft", "leftRibs", "spine", "x", 1], ["ribsRight", "rightRibs", "spine", "x", -1],
+        ["kidneyLeft", "leftKidney", "spine", "z", -1], ["kidneyRight", "rightKidney", "spine", "z", -1],
+      ] as const) {
+        const site = sites.find((item) => item.id === id);
+        assert.ok(site?.on.type === "link" && site.surface.type === "patch", id);
+        assert.equal(site.on.id, bone);
+        assert.ok(site.surface.outline.every(({ x, z }) => x * x + z * z > 0));
+        const { rotation } = site.on.frame;
+        const normal = Q.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+        const up = Q.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+        assert.ok(normal[axis] * sign > 0 && up.y > 0, id);
+        const skin = compiler.model.product(person, { type: "site", site: name });
+        if (!skin.success) assert.fail(JSON.stringify(skin.errors));
+        assert.equal(skin.value.bone, bone);
+        assert.ok(skin.value.normal[axis] * sign > 0, id);
+        assert.ok(Math.abs(V.dot(skin.value.normal, skin.value.forward)) < 1e-12, id);
+      }
+      const saved = Human.admit(person.parameters);
+      assert.ok(saved.success);
+      const restored = Human.restore(saved.value.identity);
+      assert.ok(restored.success);
+      const replay = { ...person, parameters: restored.value.parameters };
+      assert.deepEqual(compiler.model.product(replay, { type: "rig" }), rig);
+    }
+    assert.deepEqual(compiler.model.product(neutral, { type: "rig" }), plain);
+  } finally {
+    compiler.close();
+  }
+});

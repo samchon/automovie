@@ -1,4 +1,4 @@
-import type { ISurfaceFrontier } from "../clearance/ISurfaceFrontier";
+import type { ISurfaceWitness } from "../clearance/ISurfaceWitness";
 
 /**
  * How far points and triangles of sheets and volumes were from solids when that was read last. A point has the number
@@ -19,5 +19,5 @@ export interface ILooseRoom {
   readonly facets: Map<number, Float64Array>;
 
   /** Stationary obstacle branches indexed by the same facet and solid slot. */
-  readonly frontiers?: Map<number, ISurfaceFrontier>;
+  readonly frontiers?: Map<number, ISurfaceWitness>;
 }

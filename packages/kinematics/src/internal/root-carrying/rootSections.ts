@@ -57,11 +57,11 @@ export function rootSections(
               }),
             );
       for (const interval of spans) {
+        const last: IRootSection | undefined = sections.at(-1);
         const by: IRootSection["by"] =
           based && isBased(timed, body, interval)
             ? "base"
-            : giverOf(timed, held, ways, interval);
-        const last: IRootSection | undefined = sections.at(-1);
+            : giverOf(timed, held, ways, interval, last);
         if (
           last !== undefined &&
           last.body === body &&
@@ -99,6 +99,7 @@ function giverOf(
   { body, holder, relations }: AutoMovieKinematicsHolderReading.IHeld,
   ways: readonly IPlayedWay[],
   { start, end }: IAutoMovieMotionInterval,
+  last: IRootSection | undefined,
 ): IRootSection["by"] {
   const way: IPlayedWay | undefined = ways.find(
     ({ interval }) => interval.start <= start && end <= interval.end,
@@ -111,6 +112,19 @@ function giverOf(
     relation,
   );
   if (holder !== -1 && whole(holder)) return holder;
+  // Two grips on different links have no common axes. The grip that was
+  // already carrying the root still fixes its entire motion until release.
+  // Write that motion in the world, leaving both grips for the solve to check.
+  if (
+    holder === -1 &&
+    last?.body === body &&
+    last.interval.end === start &&
+    typeof last.by === "number" &&
+    relations.length > 1 &&
+    relations.includes(last.by) &&
+    relations.every(whole)
+  )
+    return last.by;
   // A frame of the world leads as well, although it is no holder with axes of its own.
   if (
     holder === -1 &&

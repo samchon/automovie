@@ -68,6 +68,120 @@ describe("The bodies that a decision concerns", (): void => {
     assert.deepEqual(changed(plan, plan, 1, [plan.staging.statements.length - 1]), ["box"]);
   });
 
+  test("a decision visits each group membership at most once to index and once to propagate", (): void => {
+    const trials: { size: number; reverse: boolean; reads: number; edges: number; steps: number }[] = [];
+    for (const size of [8, 16]) {
+      const drive = createDrive([reaches(1)]);
+      const sample = drive.bodies[2]!;
+      assert.ok(sample.rig.type === "rig");
+      const rig = sample.rig;
+      const names = Array.from({ length: size }, (_, index) => `member-${index}`);
+      const plan = timeStaging({
+        ...drive,
+        bodies: [...drive.bodies, ...names.map((id) => ({ ...sample, id, rig: { ...rig, id } }))],
+      });
+      for (const reverse of [false, true]) {
+        let reads: number = 0;
+        let edges: number = 0;
+        const groups = names.map((name, index) => {
+          const pair = [names[index - 1] ?? "box", name];
+          return new Proxy(pair, {
+            get(target, key, receiver) {
+              if (key === "0" || key === "1") ++reads;
+              return Reflect.get(target, key, receiver);
+            },
+          });
+        });
+        const steps = plan.steps.map((step) => ({
+          ...step,
+          get after() {
+            ++edges;
+            return step.after;
+          },
+        }));
+        const together = reverse ? groups.reverse() : groups;
+        const affected = changedBodies({
+          before: plan, after: { ...plan, steps }, second: 1, tracked: [], begun: ["box"],
+          together: [...together, ["cart", "crate"]],
+        });
+        assert.deepEqual(affected, new Set(["box", ...names]));
+        trials.push({ size, reverse, reads, edges, steps: steps.length });
+      }
+    }
+    assert.ok(trials.every(({ reads, size, steps, edges }) => reads <= 4 * size && edges <= 2 * steps), JSON.stringify(trials));
+    for (const { reads, size, steps, edges } of trials)
+      assert.deepEqual([reads, edges], [2 * size, steps]);
+  });
+
+  test("a cloned decision reads each changed declaration once and never reopens a retained one", (): void => {
+    for (const count of [8, 16]) {
+      const stages = Array.from({ length: count }, (_, index) => ({
+        ...reaches(index), id: `target-${index}`,
+      }));
+      const plan = play(stages);
+      let visits = 0;
+      const wrap = (source: typeof plan): typeof plan => ({
+        ...source,
+        staging: {
+          ...source.staging,
+          statements: source.staging.statements.map((entry) => {
+            if (entry.statement.type !== "goal") return entry;
+            return {
+              ...entry,
+              statement: new Proxy(entry.statement, {
+                ownKeys(target) {
+                  ++visits;
+                  return Reflect.ownKeys(target);
+                },
+              }),
+            };
+          }),
+        },
+      });
+      const earlier = wrap(plan);
+      assert.deepEqual(changed(earlier, earlier, 1), []);
+      assert.equal(visits, 0);
+      assert.deepEqual(changed(earlier, wrap(play(structuredClone(stages))), 1), []);
+      assert.equal(visits, 2 * count);
+      visits = 0;
+      const altered = stages.map((goal, index) =>
+        index === 0 ? { ...reaches(-0), id: goal.id } : goal);
+      assert.deepEqual(changed(earlier, wrap(play(altered)), 1), ["box"]);
+      assert.equal(visits, 2 * count);
+    }
+  });
+
+  test("source key order alone does not invalidate a body, but a signed-zero edit remains observable", (): void => {
+    const goal = reaches(0);
+    const { type, ...fields } = goal;
+    const first = play([goal]);
+    assert.deepEqual([
+      changed(first, play([{ ...fields, type }]), 1),
+      changed(first, play([reaches(-0)]), 1),
+      changed(first, play([reaches(-0)]), 3),
+    ], [[], ["box"], []]);
+  });
+
+  test("a shared member activates later groups and readers but never an independent predecessor", (): void => {
+    const plan = play([reaches(1, onBody("cart"))]);
+    const source = plan.staging.bodies.map(({ id }) => id);
+    for (const [prior, middle, last] of [["cart", "box", "crate"], ["crate", "cart", "box"]] as const) {
+      const step = plan.steps[0]!;
+      const stretch = step.stretches[0]!;
+      const steps = [prior, middle, last].map((id, index) => ({
+        ...step, stretches: [{ ...stretch, body: source.indexOf(id) }],
+        after: index === 1 ? Int32Array.of(0) : new Int32Array(),
+      }));
+      const changedFrom = (body: string) => changedBodies({
+        before: plan, after: { ...plan, steps }, second: 1, tracked: [], begun: [body],
+        together: [[last, middle], [middle, last], [prior, prior]],
+      });
+      assert.deepEqual(changedFrom(prior), new Set([prior, middle, last]));
+      assert.deepEqual(changedFrom(middle), new Set([middle, last]));
+      assert.deepEqual(changedFrom(last), new Set([middle, last]));
+    }
+  });
+
   test("one that begins anew for another reason takes along what is worked out together with it", (): void => {
     const plan = play([reaches(1)]);
     const begins = (together: readonly (readonly string[])[], begun: readonly string[] = ["box"]): readonly string[] =>

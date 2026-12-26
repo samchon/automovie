@@ -4,6 +4,7 @@ import type { IAutoMovieHumanEyelash } from "../face/IAutoMovieHumanEyelash";
 import type { IAutoMovieHumanScalpHair } from "../skin/IAutoMovieHumanScalpHair";
 import type { IAutoMovieHumanSkinAppearance } from "../skin/IAutoMovieHumanSkinAppearance";
 import type { IAutoMovieHumanUnderwear } from "../skin/IAutoMovieHumanUnderwear";
+import type { AutoMovieBodySide } from "../../skeleton";
 
 /**
  * How a person looks on the surface beyond who they are: skin finish, scalp
@@ -19,6 +20,9 @@ import type { IAutoMovieHumanUnderwear } from "../skin/IAutoMovieHumanUnderwear"
  * selection alone does not certify coverage on a posed surface.
  */
 export interface IAutoMovieHumanAppearance {
+  /** Optional hair builders. Omission keeps the measured attachment on each side. */
+  readonly attachments?: readonly IAutoMovieHumanAppearance.IAttachment[];
+
   /** Skin surface finish. */
   skin: IAutoMovieHumanSkinAppearance;
 
@@ -33,4 +37,15 @@ export interface IAutoMovieHumanAppearance {
 
   /** Underwear. */
   underwear: IAutoMovieHumanUnderwear;
+}
+
+export namespace IAutoMovieHumanAppearance {
+  /** One named attachment. A paired choice owns just its stated side. */
+  export type IAttachment = {
+    readonly factory: string;
+    readonly revision: string;
+  } & (
+    | { readonly region: "scalp"; readonly side?: never }
+    | { readonly region: "brow" | "lash"; readonly side: AutoMovieBodySide }
+  );
 }

@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 
+import { AutoMovieCompiler, AutoMovieCompilerMotionLoading, AutoMovieCompilerMotionStoring } from "../index";
 import { SLIDING_COMPILATION } from "../internal/test/SLIDING_COMPILATION";
 import { createCutCordCompilation } from "../internal/test/createCutCordCompilation";
+import { createReportedCompilation } from "../internal/test/createReportedCompilation";
 import { slidingUntil } from "../internal/test/slidingUntil";
-import { AutoMovieCompilerMotionLoading } from "./AutoMovieCompilerMotionLoading";
-import { AutoMovieCompilerMotionStoring } from "./AutoMovieCompilerMotionStoring";
 
 describe("Storing a motion", (): void => {
   const write = (compilation: IAutoMovieStagingCompilation, identity: string = "one"): Uint8Array => {
@@ -30,6 +30,84 @@ describe("Storing a motion", (): void => {
   test("equal motions give equal bytes, and another program gives others", (): void => {
     assert.deepEqual(write(SLIDING_COMPILATION), write(SLIDING_COMPILATION));
     assert.notDeepEqual(write(SLIDING_COMPILATION), write(SLIDING_COMPILATION, "two"));
+  });
+
+  describe("report archive grammar", (): void => {
+    const requested: IAutoMovieStagingCompilation["report"] = {
+      ...SLIDING_COMPILATION.report,
+      asked: ["near", "corrections", "comfort"],
+      corrections: [],
+      comfort: [],
+    };
+
+    test("preserves the requested sections and their order through storage", (): void => {
+      const compilation: IAutoMovieStagingCompilation = { ...SLIDING_COMPILATION, report: requested };
+      const bytes: Uint8Array = write(compilation);
+      assert.notDeepEqual(bytes, write(SLIDING_COMPILATION));
+      const loaded = AutoMovieCompilerMotionLoading.load({ bytes, identity: "one" });
+      assert.ok(loaded.success);
+      assert.deepEqual(loaded.value, compilation);
+      assert.deepEqual(write(loaded.value), bytes);
+    });
+
+    for (const fields of [["asked"], ["corrections"], ["comfort"], ["asked", "corrections", "comfort"]] as const)
+      test(`reports invalid ${fields.join(" and ")} entries before encoding`, (): void => {
+        const report = { ...requested };
+        for (const field of fields)
+          Object.assign(report, { [field]: field === "asked" ? ["unknown", "corrections", "comfort"] : [null] });
+        let reads: number = 0;
+        Object.defineProperty(report, "probe", { enumerable: true, get(): number { return ++reads; } });
+        const stored = AutoMovieCompilerMotionStoring.store({
+          compilation: { ...SLIDING_COMPILATION, report },
+          identity: "one",
+        });
+        assert.equal(stored.success, false);
+        assert.equal(stored.value, null);
+        assert.equal(reads, 0);
+        assert.deepEqual(stored.errors.map((error) => error.segments), fields.map((field) => ["report", field, 0]));
+        for (const [index, error] of stored.errors.entries()) {
+          assert.equal(error.domain, "compiler");
+          assert.equal(error.producer, "AutoMovieCompilerMotionStoring.store");
+          assert.equal(error.severity, "error");
+          assert.equal(error.kind, "damaged");
+          assert.ok(AutoMovieCompiler.describe(error).includes(`$.report.${fields[index]}[0]`));
+        }
+      });
+  });
+
+  describe("populated report archive", (): void => {
+    test("keeps both root and coordinate corrections and an absent laid value", (): void => {
+      const { motion, report } = createReportedCompilation();
+      const correction = report.corrections![0]!;
+      const root = { ...correction, coordinate: null, most: { value: 0.1, unit: "m" as const }, turn: 0 };
+      const compilation: IAutoMovieStagingCompilation = {
+        motion,
+        report: {
+          ...report,
+          corrections: [root, ...report.corrections!],
+          comfort: [{ ...report.comfort![0]!, laid: null }],
+        },
+      };
+      const bytes: Uint8Array = write(compilation);
+      const loaded = AutoMovieCompilerMotionLoading.load({ bytes, identity: "one" });
+      assert.ok(loaded.success);
+      assert.deepEqual(loaded.value, compilation);
+      assert.deepEqual(write(loaded.value), bytes);
+    });
+
+    test("reports the correction time and the laid comfort field before writing", (): void => {
+      const { motion, report } = createReportedCompilation();
+      const comfort = report.comfort![0]!;
+      const malformed = {
+        ...report,
+        corrections: [{ ...report.corrections![0]!, worst: "late" }],
+        comfort: [{ ...comfort, laid: { ...comfort.played, change: null } }],
+      };
+      assert.deepEqual(refuse({ motion, report: malformed as unknown as IAutoMovieStagingCompilation["report"] }), [
+        { kind: "damaged", path: "report.corrections.0.worst", value: "late" },
+        { kind: "damaged", path: "report.comfort.0.laid.change", value: null },
+      ]);
+    });
   });
 
   test("each field of the header stands at its place", (): void => {

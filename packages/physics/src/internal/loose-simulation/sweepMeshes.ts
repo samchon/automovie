@@ -3,6 +3,7 @@ import type { IBoxTree } from "./IBoxTree";
 import type { IHoldPassCache } from "./IHoldPassCache";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseClose } from "./ILooseClose";
+import type { ILooseHold } from "./ILooseHold";
 import type { ILooseLapTouch } from "./ILooseLapTouch";
 import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
@@ -38,6 +39,7 @@ import { limitMoves } from "./limitMoves";
 import { listClose } from "./listClose";
 import { listNearPairs } from "./listNearPairs";
 import { meetMeshes } from "./meetMeshes";
+import { measurePair } from "./measurePair";
 import { meshSweepCost } from "./meshSweepCost";
 import { missMeshes } from "./missMeshes";
 import { moveRigid } from "./moveRigid";
@@ -234,6 +236,7 @@ export function sweepMeshes(
     meshes!.sheets.length,
   );
   const allSingleMasks: Uint8Array[] = new Array(meshes!.sheets.length);
+  const allBends: IPreparedSheetMatter["bends"][] = new Array(meshes!.sheets.length);
   for (let number: number = 0; number < meshes!.sheets.length; ++number) {
     const sheet = meshes!.sheets[number]!;
     const now = shape.sheets[number]!;
@@ -253,12 +256,14 @@ export function sweepMeshes(
     updateSheetThreadWear(sheet, now, prepared, stays, matterHooks?.onThreadWear);
     allThreadMatters[number] = prepared.matters;
     allSingleMasks[number] = prepared.singleMask;
+    allBends[number] = prepared.bends;
   }
   const strains: readonly ILooseStrain[] = meshes!.sheets.map(
     (sheet, number) => {
       const now = shape.sheets[number]!;
       const { cells } = activeOrders[sheet.matter]!;
-      bendSheet(sweep, sheet, now, cells);
+      const bends: IPreparedSheetMatter["bends"] = allBends[number];
+      if (bends) bendSheet(sweep, sheet, now, cells, bends);
       return pullSheet(
         sweep,
         sheet,
@@ -292,7 +297,10 @@ export function sweepMeshes(
     sheet.fabrics.some(({ contraction }) => contraction === null),
   );
   const mayRepeat: boolean = hasOrthotropic && own.holds.length > 0 && budget.left > 0;
-  const holdTotals: Float64Array | undefined = mayRepeat
+  // Reactions decide breakage only. Keep the same projections, per-pass loads
+  // and rollback for permanent holds and for the first step after a jump.
+  const holdTotals: Float64Array | undefined = mayRepeat && !before.jumped &&
+    own.holds.some((hold) => holds[hold]!.breaks !== null)
     ? new Float64Array(6 * holds.length)
     : undefined;
   const holdCache: IHoldPassCache | undefined = mayRepeat
@@ -680,10 +688,15 @@ export function sweepMeshes(
   for (const { points, damping } of meshes!.groups)
     dampPoints(damping, points, masses, led, places, speeds, length);
 
-  const missing: number = missMeshes(meshes!, shape, own.orders, sweep, wear, {
+  let missing: number = missMeshes(meshes!, shape, own.orders, sweep, wear, {
     strains,
     sizes,
   }, settles, allThreadMatters, missScratch, allSingleMasks);
+  for (const index of own.pairsHeld ?? []) {
+    const { a, b, gap }: ILooseHold = holds[index]!;
+    if (typeof gap === "number")
+      missing = Math.max(missing, Math.abs(measurePair(places, a.points[0]!, b.points[0]!) - gap));
+  }
   const depth: number = [...run.touches.values()].reduce(
     (most, sum) => Math.max(most, sum.depth),
     0,
@@ -727,13 +740,14 @@ export function sweepMeshes(
 
   /** The sum over all places as one push at their middle. */
   function meanOf(
-    { force, moment, place, normal, approach, size }: ILooseSum,
+    { force, moment, place, normal, approach, size, arrival }: ILooseSum,
   ): { readonly place: readonly [number, number, number]; readonly moment: readonly [number, number, number]; readonly normal: readonly [number, number, number]; readonly approach: readonly [number, number, number] } {
-    const [middle, out, goes]: readonly (readonly number[])[] = [place, normal, approach].map(
-      (values) => values.map((value) => (size > 0 ? value / size : 0)),
-    );
-    const wide: number = Math.sqrt(out[0] ** 2 + out[1] ** 2 + out[2] ** 2) ||
-      1;
+    const [middle, out, goes]: readonly (readonly number[])[] = size === 0 && arrival
+      ? [arrival.place, arrival.normal, arrival.approach]
+      : [place, normal, approach].map((values: readonly number[]): number[] =>
+        values.map((value: number): number => (size > 0 ? value / size : 0)),
+      );
+    const wide: number = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]) || 1;
     return {
       place: [middle[0], middle[1], middle[2]],
       normal: [out[0] / wide, out[1] / wide, out[2] / wide],
@@ -843,8 +857,7 @@ export function sweepMeshes(
 
   /** Whether both sides of a cut were once as far apart as their thickness. */
   function isOpen(a: number, b: number): boolean {
-    return Math.sqrt((places[3 * a] - places[3 * b]) ** 2 + (places[3 * a + 1] - places[3 * b + 1]) ** 2 + (places[3 * a + 2] - places[3 * b + 2]) ** 2) >
-      one.radii[a] + one.radii[b];
+    return edgeLength(places, a, b) > one.radii[a] + one.radii[b];
   }
 }
 
@@ -863,12 +876,16 @@ function wayOf(from: Float64Array, to: Float64Array, point: number, cx: number, 
 /** Mean length of edges, each given by its two points. */
 function meanEdge(edges: Uint32Array, places: Float64Array): number {
   let sum: number = 0;
-  for (let at: number = 0; at < edges.length; at += 2) {
-    const [a, b]: readonly number[] = [3 * edges[at], 3 * edges[at + 1]];
-    sum += Math.sqrt((places[a] - places[b]) ** 2 + (places[a + 1] - places[b + 1]) ** 2 +
-      (places[a + 2] - places[b + 2]) ** 2);
-  }
+  for (let at: number = 0; at < edges.length; at += 2)
+    sum += edgeLength(places, edges[at]!, edges[at + 1]!);
   return (2 * sum) / edges.length;
+}
+
+function edgeLength(places: Float64Array, a: number, b: number): number {
+  const dx: number = places[3 * a]! - places[3 * b]!;
+  const dy: number = places[3 * a + 1]! - places[3 * b + 1]!;
+  const dz: number = places[3 * a + 2]! - places[3 * b + 2]!;
+  return Math.sqrt(dx * dx + dy * dy + dz * dz);
 }
 
 /** What a small step over the sheets and volumes found. */

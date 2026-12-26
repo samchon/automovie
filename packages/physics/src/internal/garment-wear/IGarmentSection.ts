@@ -1,5 +1,8 @@
 /** The convex outline of a part square to its line. */
 export interface IGarmentSection {
+  /** True where a neighbouring section continues beyond its support. */
+  readonly extended?: boolean;
+
   /** Its middle, by `side` and `front` from the line. */
   readonly centre: readonly [number, number];
 

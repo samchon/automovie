@@ -153,13 +153,13 @@ export function missMeshes(
       points[0] = first + cells[at]!;
       points[1] = first + cells[at + 1]!;
       points[2] = first + cells[at + 2]!;
-      const now: Float64Array = strainFacet(places, slopes, stays, cell, points, present).values;
+      const now: Float64Array = strainFacet(places, slopes, stays, cell, points, present, "values").values;
       const l0: number = lags[at]!;
       const l1: number = lags[at + 1]!;
       const l2: number = lags[at + 2]!;
       const old: Float64Array =
         l0 > 0 || l1 > 0 || l2 > 0
-          ? strainFacet(before, slopes, stays, cell, points, past).values
+          ? strainFacet(before, slopes, stays, cell, points, past, "values").values
           : now;
       const w0: number = wanted[at]!;
       const m0: number = !Number.isNaN(w0) ? now[0]! - (w0 + l0 * old[0]!) / (1 + l0) : 0;
@@ -259,12 +259,12 @@ export function missMeshes(
     for (const { cell, point, parent } of orders[matter]!.branches) {
       far[point] = far[parent]!;
       if (!(sizes[cell]! > 0)) continue;
-      const long: number = Math.sqrt(
-        [0, 1, 2].reduce(
-          (sum, axis) => sum + (places[3 * (first + point) + axis]! - places[3 * (first + parent) + axis]!) ** 2,
-          0,
-        ),
-      );
+      const a: number = 3 * (first + point);
+      const b: number = 3 * (first + parent);
+      const dx: number = places[a]! - places[b]!;
+      const dy: number = places[a + 1]! - places[b + 1]!;
+      const dz: number = places[a + 2]! - places[b + 2]!;
+      const long: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
       far[point]! += (cellMisses[cell]! / 3) * long;
       most = Math.max(most, Math.abs(far[point]!));
     }

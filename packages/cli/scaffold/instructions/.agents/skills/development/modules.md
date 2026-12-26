@@ -2,7 +2,9 @@
 
 ## How the parts work together
 
-Compose scenes, films and catalog cases from SDK declarations. Simple arithmetic may relate authored parameters; leave algorithms, physical calculations, optimization and reuse to the compiler, including inside helpers and callbacks.
+<!-- @reference Published @automovie/motions action design and @automovie/archetypes construction skills. AutoMovieCompiler.staging in @automovie/compiler. -->
+
+Compose scenes, films and catalog cases from SDK declarations. Simple arithmetic may relate authored dimensions of a model. Keep calculations out of motion declarations, including helpers and callbacks. The compiler tracks dependencies and reuses results. The engine performs the remaining calculations.
 
 Keep one definition per subject or action, varied by parameters or seed, and use the same definition and parameters in catalog cases as in scenes. Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion, give external state an explicit owner and continue prior passages via `continues` on `compiler.staging.compile`.
 

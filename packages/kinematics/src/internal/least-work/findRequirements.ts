@@ -45,7 +45,7 @@ export function findRequirements(
     };
     if (window.start > window.end)
       return { violations: [], holds: [], untested: [] };
-    return keep("requirements", index, one) ??
+    return keep("requirements", index, one, window) ??
       tellFaults(one, window, one.test(window));
   });
 }

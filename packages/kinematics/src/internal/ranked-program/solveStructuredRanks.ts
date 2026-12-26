@@ -49,9 +49,9 @@ export function solveStructuredRanks(
     rankScales,
   } = partitionRankComponents(size, ranks, invSqrtWeights, ends);
 
-  // Single coupled component (or tiny system where split overhead exceeds savings): solve directly.
-  if (single || size <= 8)
-    return solveSingleComponent(props, ends, origFirst, origLast);
+  // A damped preference needs each component's residual even in small systems.
+  if (single || (size <= 8 && !ranks.some((rank) => rank.kind === "rows" && rank.damp)))
+    return solveSingleComponent(props, ends, origFirst, origLast, compColsList[0]!);
 
   const compCount: number = compColsList.length;
 
@@ -208,10 +208,11 @@ export function solveStructuredRanks(
         }
         const prevChanges: number = state.changes;
         state.limit = rounds - totalChanges + prevChanges;
+        const spec: IStructuredRank = ranks[r]!;
         const ended: "exact" | "met" | "none" | "rounds" =
           r === 0 && rank0Apart
             ? leastDistance(state, end)
-            : serveRank(state, start, end);
+            : serveRank(state, start, end, spec.kind === "rows" && spec.damp?.(comp.cols, end - start));
         totalChanges += state.changes - prevChanges;
         endedByComp[c] = ended;
         if (ended === "none") {
@@ -370,6 +371,7 @@ function solveSingleComponent(
   ends: Int32Array,
   origFirst: Int32Array,
   origLast: Int32Array,
+  columns: readonly number[],
 ): AutoMovieKinematicsRankedProgram.IStep {
   const { size, ranks } = props;
   const rankCount: number = ranks.length;
@@ -396,8 +398,10 @@ function solveSingleComponent(
       const beforeActive: number[] = state.active.slice();
       const beforeMultipliers: number[] = state.multipliers.slice();
       const beforeStatus: Uint8Array = state.status.slice();
-      ended =
-        rank === 0 ? leastDistance(state, end) : serveRank(state, start, end);
+      const spec: IStructuredRank = ranks[rank]!;
+      ended = rank === 0
+        ? leastDistance(state, end)
+        : serveRank(state, start, end, spec.kind === "rows" && spec.damp?.(columns, end - start));
       if (ended === "none") {
         const { changes } = state;
         state = loadStructuredRanks(props, false);

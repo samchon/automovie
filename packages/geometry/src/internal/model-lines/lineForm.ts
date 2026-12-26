@@ -15,16 +15,16 @@ import { lineMesh } from "./lineMesh";
 import { lineSection } from "./lineSection";
 
 /** The form of a line at rest. A bent one weighs what its straight pieces weigh together. */
-export function lineForm(line: IAutoMovieCompiledModel.ILine, { points, across }: IResolvedLine): IModelForm {
+export function lineForm(line: IAutoMovieCompiledModel.ILine, { points, bars: path = points, across }: IResolvedLine): IModelForm {
   const { section, radius } = line;
   const bars: IModelForm[] = [];
-  for (let i: number = 1; i < points.length; ++i) {
-    const [from, to] = [points[i - 1]!, points[i]!];
+  for (let i: number = 1; i < path.length; ++i) {
+    const [from, to] = [path[i - 1]!, path[i]!];
     bars.push(section
       ? betweenForm(from, to, { width: section.width, depth: section.thickness }, false, across!)
       : betweenForm(from, to, radius!));
   }
-  if (bars.length === 1) return bars[0]!;
+  if (bars.length === 1 && points.length === 2) return bars[0]!;
   const volume: number = bars.reduce((sum, bar) => sum + bar.volume, 0);
   const centroid: IAutoMovieVector3 = scale(
     bars.reduce(

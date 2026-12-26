@@ -140,6 +140,10 @@ export function materialSiteMesh(
         throw new Error("The crown must be above the floor.");
       surface.height = { crown, floor };
     }
+    if (bone === "neck") {
+      const base = selected.rings.at(-2)!;
+      surface.depth = { rear: base.centre.z - base.depth, front: base.centre.z + base.depth };
+    }
     if (bone === "head" || bone === "hips") {
       const p = surface.mesh.positions;
       const middle = (axis: number): number => {
@@ -177,5 +181,6 @@ interface ISurface {
   knuckleRadius?: number;
   thumb?: { centre: Point; radius: number };
   height?: { floor: number; crown: number };
+  depth?: { rear: number; front: number };
   mesh: ReturnType<typeof humanPolygonMesh>;
 }

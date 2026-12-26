@@ -1,9 +1,10 @@
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieRigJointMotion, IAutoMovieSkinRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
+import { listSwingVertices } from "./listSwingVertices";
 import { prepareSwingTargets } from "./prepareSwingTargets";
 
 const AROUND: number = 24;
@@ -43,8 +44,10 @@ function sleeve(): IAutoMovieMesh {
       const angle: number = (2 * Math.PI * j) / AROUND;
       const y: number = (2 * i) / ALONG;
       const share: number = Math.min(1, Math.max(0, (y - 0.6) / 0.8));
-      positions!.push(0.3 * Math.cos(angle), y, 0.3 * Math.sin(angle));
-      normals!.push(Math.cos(angle), 0, Math.sin(angle));
+      const x: number = AutoMovieGeometryMath.cos(angle);
+      const z: number = AutoMovieGeometryMath.sin(angle);
+      positions!.push(0.3 * x, y, 0.3 * z);
+      normals!.push(x, 0, z);
       boneIndices!.push(0, 1);
       weights!.push(1 - share, share);
       const [a, b]: [number, number] = [AROUND * i + j, AROUND * i + ((j + 1) % AROUND)];
@@ -65,6 +68,20 @@ function sleeve(): IAutoMovieMesh {
     },
   };
 }
+
+test("swing support skips rigid rows except those moved by folds", (): void => {
+  const mesh: IAutoMovieMesh = sleeve();
+  const middle: number = AROUND * ALONG / 2;
+  const folded: number = mesh.positions.length / 3 - 1;
+  const support: Int32Array = listSwingVertices(mesh.skin!, [folded, 0, folded]);
+  assert.ok(support.includes(middle));
+  assert.equal(support[0], 0);
+  assert.equal(support[support.length - 1], folded);
+  assert.ok(support.length < mesh.positions.length / 6);
+  assert.deepEqual(support, Int32Array.from(new Set(support)).sort((a, b) => a - b));
+  const rigid: IAutoMovieMesh = { ...mesh, skin: { ...mesh.skin!, weights: [1, 0, 0, 1] } };
+  assert.equal(listSwingVertices(rigid.skin!, []).length, 0);
+});
 
 test("each side of a ball has shapes that bring the skin back to its bones at their angles", (): void => {
   const mesh: IAutoMovieMesh = sleeve();
@@ -104,7 +121,7 @@ test("a joint that turns by axes has none", (): void => {
   assert.deepEqual(prepareSwingTargets(sleeve(), rigOf({ type: "axes", axes: [axis] }), LINES, 1e-4), []);
 });
 
-test("ball range lookup handles asymmetric ranges and compacted active folds match full-mesh offsets", (): void => {
+function asymmetricSwing() {
   const base: IAutoMovieMesh = sleeve();
   const moved: number[] = [];
   for (let v: number = 0; v < base.positions.length / 3; ++v) {
@@ -137,6 +154,33 @@ test("ball range lookup handles asymmetric ranges and compacted active folds mat
     twist: { range: { least: 0, most: 0 }, rest: 0 },
   };
   const rig: IAutoMovieSkinRig = rigOf(motion);
+  return { base, mesh, rig, moved, fold };
+}
+
+test("a folded swing reads the same full influence rows once for its positions and derivatives", (): void => {
+  const { base, mesh, rig } = asymmetricSwing();
+  function sample(source: IAutoMovieMesh) {
+    const skin = source.skin!;
+    const weights = Array.from(skin.weights);
+    let reads = 0;
+    // The bottom, rigid row lies outside both the fold and its neighbourhood.
+    // Only a full traversal reads its second influence.
+    Object.defineProperty(weights, 1, { get() { ++reads; return skin.weights[1]; } });
+    const targets = prepareSwingTargets({ ...source, skin: { ...skin, weights } }, rig, LINES, 1e-4);
+    assert.deepEqual(targets, prepareSwingTargets(source, rig, LINES, 1e-4));
+    return { reads, targets };
+  }
+  const plain = sample(base);
+  const folded = sample(mesh);
+  assert.equal(folded.targets.length, 6);
+  assert.deepEqual(folded.targets.map(({ weight }) => weight), plain.targets.map(({ weight }) => weight));
+  assert.notDeepEqual(folded.targets[5]!.positions, plain.targets[5]!.positions);
+  assert.ok(plain.reads > 0);
+  assert.deepEqual([plain.reads, folded.reads], [plain.reads, plain.reads + 1]);
+});
+
+test("ball range lookup handles asymmetric ranges and compacted active folds match full-mesh offsets", (): void => {
+  const { mesh, rig, moved, fold } = asymmetricSwing();
   const targets = prepareSwingTargets(mesh, rig, LINES, 1e-4);
   assert.deepEqual(targets.map(({ name }) => name), [
     "boom_swing_xLow1", "boom_swing_xLow2", "boom_swing_xLow3",

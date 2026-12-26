@@ -20,6 +20,6 @@ Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object m
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderCapabilities.of` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+“Keeps the bound float target and the physical canvas distinct” in `scene/viewer/AutoMovieRenderSceneFramebuffer.test.ts` passes renderer limits of 16384 and 4096 texels to `of`. The capability records keep each host's limit and list variance filtering for directional lights while excluding it for point lights.
 
-- satisfied: false
+- satisfied: true

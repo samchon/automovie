@@ -15,10 +15,16 @@ export function measureStatement(
   props: AutoMovieKinematicsStatementMeasuring.IProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsStatementMeasuring.IMeasured, AutoMovieKinematicsStatementMeasuring.IMeasured> {
   const { staging, statement, pose, unknowns } = props;
-  const ground: IMeasuringGround = prepareGround(props, [statement]);
+  const ground: IMeasuringGround = prepareGround(props, [statement], "measure");
+  const asks = ground.asks.get(statement)!;
+  if (asks.length === 0)
+    return answerWith(
+      { rows: [], derivative: new Float64Array(), drift: new Float64Array() },
+      ground.findings,
+    );
   const scene: IMeasuringScene = sweepScene(ground, pose, unknowns);
   const findings: StagedFinding[] = [...ground.findings];
-  const compared: readonly IComparedRow[] = ground.asks.get(statement)!.flatMap(
+  const compared: readonly IComparedRow[] = asks.flatMap(
     (ask) => measureAsk(staging, scene, ask, statement, findings),
   );
 

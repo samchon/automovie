@@ -60,6 +60,25 @@ test("admits independent pigmentation and appearance with marks put at a place",
     AutoMovieHumanParameters.decode(JSON.stringify(input));
   assert.ok(valid.success);
   assert.deepEqual(valid.value.parameters, input);
+  input.appearance.skin.paint = {
+    base: { r: 0, g: 1, b: 0, a: null, hex: "#00ff00" },
+    undertone: { r: 0, g: 0, b: 1, a: 0.25, hex: null },
+    patterns: [{
+      at: { owner: "arm.left", station: 0.5, phase: -Math.PI }, across: ["wrist.left"],
+      widthMm: 6, heightMm: 4, angle: 1, reliefMm: 0.5, repeat: { seed: 713, density: 0.2 },
+    }],
+  };
+  const admitted = AutoMovieHumanParameters.admit(input);
+  assert.ok(admitted.success);
+  const replay = AutoMovieHumanParameters.restore(admitted.value.identity);
+  assert.ok(replay.success);
+  assert.deepEqual(replay.value.parameters, input);
+  assert.ok(Object.isFrozen(replay.value.parameters.appearance!.skin.paint!.patterns![0]!.repeat));
+  const malformed: IAutoMovieHumanParameters = structuredClone(input);
+  Object.assign(malformed.appearance!.skin.paint!.patterns![0]!.at, { part: "arm.right" });
+  const unknown = AutoMovieHumanParameters.decode(JSON.stringify(malformed));
+  assert.equal(unknown.success, false);
+  assert.deepEqual(unknown.errors.map(({ path }) => path), ["$.appearance.skin.paint.patterns[0].at.part"]);
   input.appearance.skin.marks!.vitiligo = { amount: 1.5, sizeMm: 0, sites: { hands: 2 } };
   input.appearance.skin.pores = -1;
   input.appearance.skin.seed = 0.5;

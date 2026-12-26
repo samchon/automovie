@@ -26,21 +26,24 @@ export function solidCycleReadPolyline(
       prepared?.span ?? solidCycleSpan(cycle);
     if (low > high) return cycle.kind === "island" ? false : true;
     const w: number = solidCycleShift(v, (low + high) / 2, period);
+    // Both sides own their shared edge. On the periodic cover a hole
+    // removes only a strictly interior image, an island keeps its rim too.
+    const threshold: number = cycle.kind === "island" ? 0 : 1;
     let inside: boolean =
-      w >= low && w < high ? placeInRing([u, w], cycle.chart) > 0 : false;
+      w >= low && w <= high && placeInRing([u, w], cycle.chart) >= threshold;
     if (period !== undefined && period > 0)
       for (
         let k: number = 1;
-        !inside && (w - k * period >= low || w + k * period < high);
+        !inside && (w - k * period >= low || w + k * period <= high);
         k++
       ) {
         const down: number = w - k * period;
         const up: number = w + k * period;
         inside =
           (down >= low &&
-            down < high &&
-            placeInRing([u, down], cycle.chart) > 0) ||
-          (up >= low && up < high && placeInRing([u, up], cycle.chart) > 0);
+            down <= high &&
+            placeInRing([u, down], cycle.chart) >= threshold) ||
+          (up >= low && up <= high && placeInRing([u, up], cycle.chart) >= threshold);
       }
     return cycle.kind === "island" ? inside : !inside;
   }

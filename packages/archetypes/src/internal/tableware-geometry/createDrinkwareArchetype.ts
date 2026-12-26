@@ -15,6 +15,7 @@ export function createDrinkwareArchetype(
   AutoMovieArchetypeDrinkware.Dimension
 > {
   const { fill = 0 } = params;
+  const { detail: _detail, ...measures } = params;
   const form = params.form ?? DRINKWARE_FORMS[params.kind];
   const reference: Readonly<
     Partial<Record<AutoMovieArchetypeDrinkware.Dimension, number>>
@@ -26,7 +27,7 @@ export function createDrinkwareArchetype(
   return declareDrinkware(
     params,
     form,
-    drawDrinkware(params, form, reference, level, seed),
+    drawDrinkware(measures, form, reference, level, seed),
     belly,
     level,
   );

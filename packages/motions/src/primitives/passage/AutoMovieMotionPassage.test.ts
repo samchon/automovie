@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -181,7 +182,7 @@ describe("A body that goes from place to place", (): void => {
     // All mass is in the trunk, so its middle flies on a parabola.
     for (const share of [0.25, 0.5, 0.75]) {
       const { y } = played.frame("walker", null, 0.65 + 0.4 * share).position;
-      assertNear(y, leave.y + share * (land.y - leave.y) + (9.81 * 0.4 ** 2 * share * (1 - share)) / 2, `height at ${share}`);
+      assertNear(y, leave.y + share * (land.y - leave.y) + (9.81 * (0.4 * 0.4) * share * (1 - share)) / 2, `height at ${share}`);
     }
     feet(0.3).forEach((_, leg): void => {
       const hip: IAutoMovieVector3 | undefined = hips[leg];
@@ -212,7 +213,7 @@ describe("A body that goes from place to place", (): void => {
     for (const second of [0.4, 1.25]) assertNear(played.frame("walker", null, second).position.y, 0.4, `low at ${second}`, 0.011);
     for (const from of [0.65, 1.5]) {
       const [leave, middle, land] = [from, from + 0.15, from + 0.3].map((second) => played.frame("walker", null, second).position);
-      assertNear(middle!.y, (leave!.y + land!.y) / 2 + (9.81 * 0.3 ** 2) / 8, `height of the flight from ${from}`);
+      assertNear(middle!.y, (leave!.y + land!.y) / 2 + (9.81 * (0.3 * 0.3)) / 8, `height of the flight from ${from}`);
     }
     hips.forEach((hip, leg): void => {
       for (const [second, z] of [[0.3, 0], [0.95, 0.15], [1.4, 0.15], [1.8, 0.3], [2.4, 0.3]] as const)
@@ -252,7 +253,7 @@ describe("A body that goes from place to place", (): void => {
       })],
     });
     const { rotation } = played.frame("walker", null, 1, "left");
-    assertNear((2 * Math.atan2(rotation.y, rotation.w) * 180) / Math.PI, 12, "facing", 0.51);
+    assertNear((2 * AutoMovieGeometryMath.atan2(rotation.y, rotation.w) * 180) / Math.PI, 12, "facing", 0.51);
     hips.forEach((hip, leg): void => {
       for (const second of [0.3, 0.6, 1]) assertNear(distanceOf(played.frame("walker", `foot${leg}`, second, "left").position, { x: hip.x, y: 0, z: hip.z }), 0, `foot ${leg} at ${second}`);
     });
@@ -475,7 +476,7 @@ describe("A body that goes from place to place", (): void => {
       })],
     });
     const { rotation } = played.frame("walker", null, 1, "left");
-    assertNear((2 * Math.atan2(rotation.y, rotation.w) * 180) / Math.PI, 12, "turned with approach and empty balanced", 0.6);
+    assertNear((2 * AutoMovieGeometryMath.atan2(rotation.y, rotation.w) * 180) / Math.PI, 12, "turned with approach and empty balanced", 0.6);
 
     // Walker pinned on all four feet cannot turn 170 degrees without stepping -> reports unmet pivot/facing findings.
     const missed = drawActs({

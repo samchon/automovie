@@ -98,6 +98,6 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `mixFilmSound` is tested directly (`internal/dialogue-audio/mixFilmSound.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderAudio.mixFilmSound` through the public export on two unrelated inputs.
+`src/audio/AutoMovieRenderAudio.test.ts` calls `AutoMovieRenderAudio.mixFilmSound` through the public export at 30000/1001 and 24 fps. It checks silent WAVE samples with no reads and one loudness warning, and an audible cue with one read, the requested integrated level and no warnings.
 
-- satisfied: false
+- satisfied: true

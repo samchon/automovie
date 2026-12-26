@@ -1,0 +1,142 @@
+import assert from "node:assert/strict";
+
+import { nclose } from "@automovie/config";
+import type { IAutoMovieHumanDesign } from "@automovie/interface";
+import { test } from "vitest";
+
+import { AutoMovieHumanParameters as Human } from "../../index";
+import { humanBodyLawPrepareSources } from "../body-anatomy/body-law/humanBodyLawPrepareSources";
+
+const prior = { type: "mass", ageYears: 34, massKg: 68 } as const;
+
+// Editable drawing instructions. The generator sees only dimensions and relationships.
+const sketches = {
+  anime: [
+    { name: "eyeOpening", reference: "faceHeight", ratio: 0.108 },
+    { name: "noseProjection", reference: "neutral", ratio: 0.87 },
+  ],
+  comic: [
+    { name: "jawWidth", reference: "faceWidth", ratio: 0.77 },
+    { name: "handLength", reference: "neutral", ratio: 1.12 },
+  ],
+  chibi: [
+    { name: "headHeight", reference: "stature", ratio: 0.24 },
+    { name: "inseam", reference: "neutral", ratio: 0.8 },
+    { name: "forearmLength", reference: "neutral", ratio: 0.78 },
+  ],
+  heroic: [
+    { name: "shoulderBreadth", reference: "stature", ratio: 0.25 },
+    { name: "pelvisBreadth", reference: "neutral", ratio: 1.06 },
+    { name: "upperArmLength", reference: "neutral", ratio: 1.07 },
+  ],
+  caricature: [
+    { name: "footLength", reference: "stature", ratio: 0.18 },
+    { name: "noseProjection", reference: "neutral", ratio: 1.22 },
+    { name: "trunkLength", reference: "neutral", ratio: 0.98 },
+  ],
+} as const satisfies Record<string, readonly IAutoMovieHumanDesign.ITarget[]>;
+
+test.each([
+  ["female", 1540, 331],
+  ["male", 1860, 435],
+] as const)("Human design preserves the source of a %s adult through replay", (sex, stature, breadth): void => {
+  const { parameters } = Human.fromRecord({ sex, measures: { stature, biacromialBreadth: breadth } });
+  const original = structuredClone(parameters);
+  const neutral = Human.resolve(parameters, prior);
+  assert.ok(neutral.success);
+  assert.ok(!Object.hasOwn(neutral.value, "proportions"));
+  for (const targets of Object.values(sketches)) {
+    const person = { ...parameters, design: { targets } };
+    const result = Human.resolve(person, prior);
+    assert.ok(result.success);
+    const { value } = result;
+    assert.deepEqual(value.estimate, neutral.value.estimate);
+    assert.deepEqual(value.author.parameters, person);
+    assert.equal(value.parameters.design, undefined);
+    assert.equal(value.measures.stature, stature);
+    assert.ok(value.proportions?.length);
+    for (const row of value.proportions) assert.equal(row.achievedMm, row.requestedMm);
+    const admitted = Human.decode(JSON.stringify(person));
+    assert.ok(admitted.success);
+    assert.deepEqual(admitted.value, value.author);
+    const replay = Human.replay(value.author.identity, value.estimate.identity);
+    assert.ok(replay.success);
+    assert.deepEqual(replay.value, value);
+    const { headJoints: { crown, chin } } = humanBodyLawPrepareSources(value.parameters);
+    // Subtracting the chin from the crown loses a few ulps of standing height.
+    assert.ok(nclose(crown[1] - chin[1], value.parameters.head.height, 1e-9));
+    if (targets === sketches.chibi) {
+      assert.equal(value.parameters.head.height, stature * 0.24);
+      assert.equal(value.parameters.head.cephalicIndex, original.head.cephalicIndex);
+    }
+  }
+  assert.deepEqual(parameters, original);
+});
+
+test("Human design pins outrank explicit sides and composed defaults", (): void => {
+  const { parameters } = Human.fromRecord({ sex: "male", measures: { forearmLength: 267 } });
+  const result = Human.resolve({ ...parameters, design: {
+    base: [...sketches.comic, { name: "forearmLength", mm: 270 }],
+    targets: [
+      { name: "forearmLength", side: "left", mm: 253 },
+      { name: "forearmLength", mm: 265 },
+      { name: "handLength", reference: "forearmLength", ratio: 0.7 },
+    ],
+    pins: [{ name: "forearmLength", side: "right" }],
+  } }, prior);
+  assert.ok(result.success);
+  const { arms, hands } = result.value.parameters.extremities!;
+  assert.equal(arms!.left.forearmLength, 253);
+  assert.equal(arms!.right.forearmLength, 267);
+  assert.equal(hands!.left.handLength, 253 * 0.7);
+  assert.equal(hands!.right.handLength, 267 * 0.7);
+  assert.ok(result.warnings?.some(({ path, reason }) =>
+    path === "$.design.targets.1" && reason.includes("$.design.pins.0")));
+});
+
+test("Human design names both cycle paths and keeps the independent eye", (): void => {
+  const { parameters } = Human.fromRecord({ sex: "female" });
+  const result = Human.resolve({ ...parameters, design: { targets: [
+    { name: "handLength", reference: "forearmLength", ratio: 0.7 },
+    { name: "forearmLength", reference: "handLength", ratio: 1.4 },
+    { name: "eyeOpening", side: "left", mm: 13 },
+  ] } }, prior);
+  assert.ok(result.success);
+  assert.equal(result.warnings?.filter(({ reason }) =>
+    reason.includes("$.design.targets.0") && reason.includes("$.design.targets.1")).length, 4);
+  const eyes = result.value.parameters.head.face.eyePair;
+  assert.equal(eyes.left.palpebralFissureHeight, 13);
+  assert.deepEqual(eyes.right, parameters.head.face.eyePair.right);
+  for (const row of result.value.proportions!.slice(0, 4)) {
+    assert.equal(row.achievedMm, row.neutralMm);
+    assert.equal(row.requestedMm, undefined);
+  }
+  const invalid = Human.decode(JSON.stringify({ ...parameters, design: { targets: [
+    { name: "noseProjection", side: "right", mm: 0 },
+    { name: "handLength", mm: 200, ratio: 0.5, reference: "stature" },
+  ] } }));
+  assert.ok(!invalid.success);
+  assert.deepEqual(invalid.errors.map(({ path }) => path),
+    ["$.design.targets.0.side", "$.design.targets.0.mm", "$.design.targets.1"]);
+});
+
+test("Human design keeps legal siblings of invalid and impossible lengths", (): void => {
+  const { parameters } = Human.fromRecord({ sex: "female", measures: { stature: 1620 } });
+  const design = { targets: [
+    { name: "headHeight", mm: 2000 },
+    { name: "faceHeight", mm: 9e307 },
+    { name: "footLength", side: "left", mm: 240 },
+    { name: "eyeOpening", side: "right", mm: 12 },
+    { name: "handLength", side: "left", mm: 0 },
+  ] } as const;
+  const result = Human.resolve({ ...parameters, design }, prior);
+  assert.ok(!result.success && result.value);
+  assert.deepEqual(result.errors.map(({ path }) => path),
+    ["$.design.targets.4.mm", "$.design.targets.0", "$.design.targets.1"]);
+  const { value } = result;
+  assert.equal(value.parameters.head.height, parameters.head.height);
+  assert.equal(value.parameters.head.faceHeight, parameters.head.faceHeight);
+  assert.equal(value.parameters.head.face.eyePair.right.palpebralFissureHeight, 12);
+  assert.equal(value.parameters.extremities?.feet?.left.footLength, 240);
+  assert.deepEqual(Human.replay(value.author.identity, value.estimate.identity).value, value);
+});

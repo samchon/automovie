@@ -1,136 +1,153 @@
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieResolvedBody, IAutoMovieResolvedPieces } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
+import { findingsOf } from "../finding-placing/findingsOf";
 import { seenSeconds } from "../motion-measuring/seenSeconds";
 import type { IPairTable } from "./IPairTable";
+import type { ITravelSlice } from "./ITravelSlice";
 import { listStages } from "./listStages";
 import { openContext } from "./openContext";
+import { pairLinks } from "./pairLinks";
 import { pairsNear } from "./pairsNear";
 import { preparePairTable } from "./preparePairTable";
+import { readerCuts } from "./readerCuts";
 
-interface IPreparedSlice {
-  readonly time: IAutoMovieMotionInterval;
-  readonly start: number;
-  readonly end: number;
-  readonly bodies: Int32Array;
-  readonly overlapping: AutoMovieKinematicsClearanceMeasuring.IMovement["pieces"];
-  travel: AutoMovieKinematicsLinkTravel.ITravel | null;
+interface ISlice extends IAutoMovieMotionInterval {
+  readonly span: ITravelSlice;
+  readonly begin?: ITravelSlice;
+  readonly finish?: ITravelSlice;
 }
 
-/** Make the table of gaps of a movement once, preparing each slice's link travel lazily on first demand. */
+/** Prepare the pair laws and the travel between changes, including isolated pieces at a cut. */
 export function prepareReader(
   movement: AutoMovieKinematicsClearanceMeasuring.IMovement,
-): AutoMovieKinematicsClearanceMeasuring.IReader {
+  need?: "stages",
+): AutoMovieKinematicsClearanceMeasuring.IReader | Pick<AutoMovieKinematicsClearanceMeasuring.IReader, "during" | "seconds"> {
   const { pieces, prepared, staging } = movement;
-  const table: IPairTable = preparePairTable(
-    openContext(movement),
-    prepared.rules,
+  const table: IPairTable = preparePairTable(openContext(movement), prepared.rules);
+  let cuts: readonly number[] | undefined;
+  const decided: (readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[])[] = [];
+  const stages: Pick<AutoMovieKinematicsClearanceMeasuring.IReader, "during" | "seconds"> = {
+    during: (interval: IAutoMovieMotionInterval): readonly AutoMovieKinematicsClearanceMeasuring.IStage[] =>
+      listStages(table.times, (index: number): readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] => {
+        decided[index] ??= pairLinks(table.during(table.times[index]!), table.moves, prepared.first);
+        return decided[index];
+      }, interval),
+    seconds: (interval) => seenSeconds(interval, cuts ??= readerCuts(pieces, table.times)),
+  };
+  if (need === "stages") return stages;
+  const mayMove: readonly boolean[] = staging.bodies.map(
+    ({ fixed, rig }, body) =>
+      table.moves[body]! || !fixed || rig.coordinates.length > 0,
   );
-  // Partition table intervals by piece boundaries up front, then prepare each slice's
-  // LinkTravel lazily on first `at()` query hitting that slice.
-  const instantTimes: Set<number> = new Set();
-  for (const piece of pieces)
-    if (piece.interval.start === piece.interval.end)
-      instantTimes.add(piece.interval.start);
+  const moving: boolean[] = staging.bodies.flatMap(
+    ({ rig }: IAutoMovieResolvedBody, body: number): boolean[] => rig.links.map((): boolean => table.moves[body]!),
+  );
+  const instants: Set<number> = new Set();
+  for (const { interval: { start, end } } of pieces)
+    if (start === end) instants.add(start);
 
-  const slices: IPreparedSlice[] = [];
+  const slices: ISlice[] = [];
   for (const time of table.times) {
-    const ownTable: IPairTable.IDuring = table.during(time);
+    const laws: IPairTable.IDuring = table.during(time);
     const bodies: Int32Array = Int32Array.from(
-      new Set(ownTable.units.map(({ body }) => body)),
+      new Set(laws.units.map(({ body }) => body)),
     );
+    const pairs = pairLinks(laws, mayMove, prepared.first);
+    // A proposed pose may move a link that the actual movement leaves still.
+    decided.push(pairs.filter(
+      ({ pair }: AutoMovieKinematicsClearanceMeasuring.IStagePair): boolean => moving[pair.a]! || moving[pair.b]!,
+    ));
+    let previous: { readonly pieces: typeof pieces; readonly span: ITravelSlice } | undefined;
+    const prepare = (
+      interval: IAutoMovieMotionInterval,
+      overlap: typeof pieces,
+    ): ITravelSlice => {
+      const spanOfTime: boolean = interval.start < interval.end;
+      if (spanOfTime && previous && samePieces(previous.pieces, overlap))
+        return { ...previous.span, interval };
+      const result = AutoMovieKinematicsLinkTravel.prepare({
+        movement: { type: "pieces", staging, pieces: overlap },
+        bodies,
+        interval,
+      }, "places");
+      const span: ITravelSlice = { pairs, travel: result.value, findings: findingsOf(result), interval };
+      if (spanOfTime)
+        previous = span.findings.length === 0 ? { pieces: overlap, span } : undefined;
+      return span;
+    };
     const cuts: Set<number> = new Set([time.start, time.end]);
-    for (const piece of pieces) {
-      const { start, end } = piece.interval;
+    for (const { interval: { start, end } } of pieces) {
       if (start > time.start && start < time.end) cuts.add(start);
       if (end > time.start && end < time.end) cuts.add(end);
     }
     const sorted: readonly number[] = [...cuts].sort((a, b) => a - b);
     if (sorted.length === 1) {
-      const t: number = sorted[0]!;
-      const overlapping = pieces.filter(
-        ({ interval: { start, end } }) => start <= t && t <= end,
+      const overlap = pieces.filter(
+        ({ interval: { start, end } }) => start <= time.start && time.end <= end,
       );
-      slices.push({ time, start: t, end: t, bodies, overlapping, travel: null });
+      slices.push({ ...time, span: prepare(time, overlap) });
       continue;
     }
     for (let i: number = 1; i < sorted.length; ++i) {
-      const a: number = sorted[i - 1]!;
-      const b: number = sorted[i]!;
-      const overlapping = pieces.filter(
-        ({ interval: { start, end } }) =>
-          (start <= a && b <= end) ||
-          (start < b && end > a),
-      );
-      slices.push({ time, start: a, end: b, bodies, overlapping, travel: null });
+      const start: number = sorted[i - 1]!;
+      const end: number = sorted[i]!;
+      const covers = (interval: IAutoMovieMotionInterval): boolean =>
+        interval.start <= start && end <= interval.end;
+      const instant = (second: number): ITravelSlice =>
+        prepare(
+          { start: second, end: second },
+          pieces.filter(({ interval }) =>
+            covers(interval) ||
+            (interval.start === second && interval.end === second),
+          ),
+        );
+      slices.push({
+        start,
+        end,
+        span: prepare({ start, end }, pieces.filter(({ interval }) => covers(interval))),
+        ...(instants.has(start) ? { begin: instant(start) } : {}),
+        ...(instants.has(end) ? { finish: instant(end) } : {}),
+      });
     }
   }
-
-  const ensureTravel = (
-    slice: IPreparedSlice,
-  ): {
-    readonly time: IAutoMovieMotionInterval;
-    readonly travel: AutoMovieKinematicsLinkTravel.ITravel;
-  } => {
-    if (slice.travel === null) {
-      slice.travel = AutoMovieKinematicsLinkTravel.prepare({
-        movement: { type: "pieces", staging, pieces: slice.overlapping },
-        bodies: slice.bodies,
-        interval: { start: slice.start, end: slice.end },
-      }).value;
-    }
-    return { time: slice.time, travel: slice.travel };
+  return {
+    at: (props) => pairsNear(movement, props, find(props)),
+    ...stages,
   };
 
-  const findSlice = (
-    second: number,
-    side: AutoMovieKinematicsClearanceMeasuring.IAt["side"],
-  ): IPreparedSlice | undefined => {
-    if (slices.length === 0 || instantTimes.has(second)) return undefined;
-    // Collect matching slices around `second` via binary search and pick exact `(second, side)`.
+  function find({ second, side }: AutoMovieKinematicsClearanceMeasuring.IAt): ITravelSlice | undefined {
     let low: number = 0;
     let high: number = slices.length - 1;
-    let hit: number = -1;
-    while (low <= high) {
+    while (low < high) {
       const mid: number = (low + high) >> 1;
-      const s: IPreparedSlice = slices[mid]!;
-      if (second < s.start) high = mid - 1;
-      else if (second > s.end) low = mid + 1;
-      else {
-        hit = mid;
-        break;
-      }
+      const { end } = slices[mid]!;
+      if (second > end || (second === end && side === "right")) low = mid + 1;
+      else high = mid;
     }
-    if (hit < 0) return undefined;
-    let first: number = hit;
-    while (first > 0 && slices[first - 1]!.end >= second) --first;
-    let last: number = hit;
-    while (last + 1 < slices.length && slices[last + 1]!.start <= second) ++last;
-    let fallback: IPreparedSlice | undefined;
-    for (let i: number = first; i <= last; ++i) {
-      const s: IPreparedSlice = slices[i]!;
-      if (!(s.start <= second && second <= s.end)) continue;
-      fallback ??= s;
-      if (side === "left" ? s.start < second : second < s.end) return s;
-    }
-    return fallback;
-  };
+    const slice: ISlice | undefined = slices[low];
+    if (slice === undefined || second < slice.start || second > slice.end)
+      return undefined;
+    if (second === slice.start) return slice.begin ?? slice.span;
+    if (second === slice.end) return slice.finish ?? slice.span;
+    return slice.span;
+  }
+}
 
-  return {
-    at: (props) => {
-      const slice: IPreparedSlice | undefined = findSlice(
-        props.second,
-        props.side,
-      );
-      return pairsNear(
-        movement,
-        table,
-        props,
-        slice === undefined ? undefined : ensureTravel(slice),
-      );
-    },
-    during: (interval) => listStages(table, prepared.first, interval),
-    seconds: (interval) => seenSeconds(interval, []),
-  };
+/**
+ * The same absolute curves on adjacent pieces use one placement. A detached link
+ * may change frame inside its piece, and a finding can name a particular span.
+ */
+function samePieces(
+  before: readonly IAutoMovieResolvedPieces[],
+  after: readonly IAutoMovieResolvedPieces[],
+): boolean {
+  return before.length === after.length && before.every((one, index) => {
+    const next = after[index]!;
+    return !one.parted?.length && !next.parted?.length &&
+      one.body === next.body && one.holder === next.holder &&
+      one.place === next.place && one.attitude === next.attitude &&
+      one.still === next.still && one.coordinates === next.coordinates;
+  });
 }

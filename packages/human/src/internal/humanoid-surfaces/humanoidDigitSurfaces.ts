@@ -29,6 +29,7 @@ const subtract = AutoMovieGeometryVector3.subtract;
 export function humanoidDigitSurfaces(
   rays: Pick<IHumanoidSurfaceRayTools, "at" | "local" | "surface">,
   profile: IHumanoidSurfaceProfile,
+  missing?: (region: string, error: unknown) => void,
 ): Partial<
   Record<string, IHumanoidSurfaceFrame>
 > {
@@ -41,59 +42,69 @@ export function humanoidDigitSurfaces(
     ["right", "Right"],
   ] as const) {
     for (const digit of DIGITS) {
-      const [, before, distal] = humanoidDigitBones(`${side}${digit}`);
-      const joint: IAutoMovieVector3 = rays.at(distal).position;
-      const along: IAutoMovieVector3 = subtract(
-        joint,
-        rays.at(before).position,
-      );
-
-      // The phalanx's own colliders, or the hand's when the profile gives
-      // the phalanx none.
-      const phalanx: string = profile.segments.some(
-        (x: IHumanoidSurfaceSegment): boolean => x.bone === distal,
-      )
-        ? distal
-        : `${side}Hand`;
       const name: string = digit.toLowerCase();
-      const tip: IHumanoidSurfaceRayTools.ISurfacePoint = rays.surface(
-        phalanx,
-        joint,
-        along,
-      );
-      out[`${name}Tip${Side}`] = rays.local(
-        distal,
-        tip.point,
-        tip.normal,
-      );
-
-      // The pad: from the phalanx's middle toward the side it closes to.
-      const unit: IAutoMovieVector3 = normalize(along);
-      const hinge: IAutoMovieVector3 | undefined = profile.closing?.get(distal);
-      const closing: IAutoMovieVector3 | undefined =
-        hinge &&
-        cross(
-          AutoMovieGeometryQuaternion.rotateVector(
-            rays.at(distal).rotation,
-            hinge,
-          ),
-          unit,
+      const tipName: string = `${name}Tip${Side}`;
+      const padName: string = `${name}Pad${Side}`;
+      try {
+        const [, before, distal] = humanoidDigitBones(`${side}${digit}`);
+        const joint: IAutoMovieVector3 = rays.at(distal).position;
+        const along: IAutoMovieVector3 = subtract(
+          joint,
+          rays.at(before).position,
         );
-      const palmar: IAutoMovieVector3 = normalize(
-        closing !== undefined && length(closing) > 0
-          ? closing
-          : subtract(down, scale(unit, dot(down, unit))),
-      );
-      const pad: IHumanoidSurfaceRayTools.ISurfacePoint = rays.surface(
-        phalanx,
-        prepareLerp(joint, tip.point)(0.5),
-        palmar,
-      );
-      out[`${name}Pad${Side}`] = rays.local(
-        distal,
-        pad.point,
-        pad.normal,
-      );
+
+        // The phalanx's own colliders, or the hand's when the profile gives
+        // the phalanx none.
+        const phalanx: string = profile.segments.some(
+          (x: IHumanoidSurfaceSegment): boolean => x.bone === distal,
+        )
+          ? distal
+          : `${side}Hand`;
+        // A returned frame also needs its own carrier bounds to measure its extent.
+        if (missing && phalanx !== distal) throw new Error(`Missing surface bounds on ${distal}.`);
+        const tip: IHumanoidSurfaceRayTools.ISurfacePoint = rays.surface(
+          phalanx,
+          joint,
+          along,
+        );
+        out[tipName] = rays.local(
+          distal,
+          tip.point,
+          tip.normal,
+        );
+
+        // The pad: from the phalanx's middle toward the side it closes to.
+        const unit: IAutoMovieVector3 = normalize(along);
+        const hinge: IAutoMovieVector3 | undefined = profile.closing?.get(distal);
+        const closing: IAutoMovieVector3 | undefined =
+          hinge &&
+          cross(
+            AutoMovieGeometryQuaternion.rotateVector(
+              rays.at(distal).rotation,
+              hinge,
+            ),
+            unit,
+          );
+        const palmar: IAutoMovieVector3 = normalize(
+          closing !== undefined && length(closing) > 0
+            ? closing
+            : subtract(down, scale(unit, dot(down, unit))),
+        );
+        const pad: IHumanoidSurfaceRayTools.ISurfacePoint = rays.surface(
+          phalanx,
+          prepareLerp(joint, tip.point)(0.5),
+          palmar,
+        );
+        out[padName] = rays.local(
+          distal,
+          pad.point,
+          pad.normal,
+        );
+      } catch (error) {
+        if (!missing) throw error;
+        if (!out[tipName]) missing(tipName, error);
+        missing(padName, error);
+      }
     }
   }
   return out;

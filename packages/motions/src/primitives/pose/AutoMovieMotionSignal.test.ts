@@ -1,6 +1,8 @@
+import type { IAutoMovieStagingGroup } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { drawActs } from "../../internal/test/staging/drawActs";
@@ -17,6 +19,24 @@ useStageCompiler();
 const ANGLE: number = 0.51;
 
 describe("Coordinates that follow a signal", (): void => {
+  test("declaring the tracks leaves table crossings and interval values to the compiler", (): void => {
+    let samples: number = 0;
+    let changes: number = 0;
+    const measured: IAutoMovieStagingGroup = AutoMovieMotionSignal.measure({
+      id: "level", from: STAGE_START, body: "meter", ramp: 0,
+      samples: [{ second: 0, get number(): number { ++samples; return 0; } }, { second: 1, number: 2 }],
+      reads: [{ of: "needle", owned: true, rows: [{ number: 0, value: 10 }, { number: 1, value: 20 }] }],
+    });
+    const shown: IAutoMovieStagingGroup = AutoMovieMotionSignal.speak({
+      id: "state", from: STAGE_START, body: "hinge", change: 0.2,
+      shapes: { high: [{ of: "angle", get value(): number { ++changes; return 20; } }] },
+      owns: [], cues: [{ shape: "high", begin: 0.1, end: 0.6 }],
+    });
+    assert.deepEqual([samples, changes], [0, 0]);
+    JSON.stringify([measured, shown]);
+    assert.deepEqual([samples, changes], [1, 1]);
+  });
+
   test("shapes come at their times, are held, shared and left for a pause", (): void => {
     const played = playActs({
       seconds: 3,
@@ -59,6 +79,25 @@ describe("Coordinates that follow a signal", (): void => {
       const bend: number = played.value("arm", "bend", frame / 20);
       assert.ok(bend >= -90 - ANGLE && bend <= -50 + ANGLE, `no shape is passed: ${bend}`);
     }
+  });
+
+  test("table crossings follow reversals, exact rows and holds without repeated keys", (): void => {
+    const played: Required<IPlayedActs> = playActs({
+      bodies: [placeReacher({ id: "arm", length: 0.4, at: { x: 0, y: 0, z: 0 } })],
+      statements: [AutoMovieMotionSignal.measure({
+        id: "turns", from: STAGE_START, body: "arm", ramp: 0,
+        samples: [
+          { second: 0, number: -1 }, { second: 4, number: 3 },
+          { second: 6, number: 1 }, { second: 7, number: 1 },
+          { second: 8, number: 0.5 }, { second: 11, number: 2 },
+        ],
+        reads: [{ of: "turn", owned: true, rows: [{ number: 0, value: 5 }, { number: 1, value: 15 }, { number: 2, value: 12 }] }],
+      })],
+    });
+    for (const [second, expected] of [
+      [0, 5], [1, 5], [2, 15], [3, 12], [4, 12],
+      [5, 12], [6, 15], [7, 15], [8, 10], [9, 15], [11, 12],
+    ] as const) assertNear(played.value("arm", "turn", second), expected, `turn at ${second}`, ANGLE);
   });
 
   test("numbers move each coordinate through its own table", (): void => {

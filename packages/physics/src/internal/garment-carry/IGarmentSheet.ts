@@ -12,6 +12,12 @@ export interface IGarmentSheet {
   /** Faces round every row, one row after another. */
   readonly faces: Uint32Array;
 
+  /** Original draw triangle for every retained face. */
+  readonly ordinals: Uint32Array;
+
+  /** One at each corner opposite a free edge. */
+  readonly free: Uint8Array;
+
   /** One for a row on a free edge. */
   readonly rim: Uint8Array;
 }

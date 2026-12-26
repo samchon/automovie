@@ -6,6 +6,7 @@
   "scripts": {
     "test": "vitest run",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts && pnpm run models --package",
+    "evidence": "evidence check && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/satisfied.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "check:face": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts scripts/checkFaceAsset.ts",
     "models": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts scripts/preparePhotoAssets.ts"

@@ -6,6 +6,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -264,13 +266,13 @@ export function declareSword(
     },
   ];
 
-  return {
+  const model: IAutoMovieModelDeclaration<Affordance, Dimension> = {
     type: "model",
     location: params.location,
     id: params.id ?? params.kind,
     name: CREATE_SWORD_SHAPES_NAMES[params.kind],
     draw,
-    parts,
+    parts: parts.map((part) => ({ roughness: 0.8, ...part })),
     fits: [
       // A curved blade leans back in the guard, seating no deeper than the guard's height.
       ...(shape.curve > 0
@@ -307,6 +309,34 @@ export function declareSword(
       },
     },
   };
+  if (params.detail !== "high") return model;
+  // An oval haft gives the fingers the direction of the blade. The pommel
+  // has a foot against the haft and a smaller face at the free end.
+  const haft = (at: number, breadth: number) => {
+    const edge: number = shape.grip / 2;
+    const flat: number = breadth * edge;
+    return Sketch.section<Dimension>(scaled(at, grip), [
+      { point: [flat, 0] }, { point: [0, edge] },
+      { point: [-flat, 0] }, { point: [0, -edge] },
+    ]);
+  };
+  const end = (at: number, breadth: number) => {
+    const r: number = shape.pommel * breadth;
+    return Sketch.section<Dimension>(at * pommelHeight, [
+      { point: [r, 0] }, { point: [0, r] }, { point: [-r, 0] }, { point: [0, -r] },
+    ]);
+  };
+  return Detail.apply(model, {
+    detail: params.detail,
+    drawings: [
+      { part: "grip", form: Sketch.loft([
+        haft(-0.5, 0.95), haft(-0.24, 0.76), haft(0.15, 0.83), haft(0.5, 1),
+      ]) },
+      { part: "pommel", form: shape.cap === null
+        ? Sketch.loft([end(-0.5, 0.36), end(-0.28, 0.86), end(0, 1), end(0.5, 0.58)])
+        : Sketch.loft([end(-0.5, 0.8), end(0, 1), end(0.5, 0.98)]) },
+    ],
+  });
 }
 type Affordance = AutoMovieArchetypeSword.Affordance;
 type Dimension = AutoMovieArchetypeSword.Dimension;

@@ -115,11 +115,23 @@ export function createFaceMaskArchetype(
       color,
     }));
   // A cup's rim is an oval, narrower where the loops leave it.
-  const root = (sign: 1 | -1, share: number): Point => ({
-    x: scaled(0.5 * sign * (cup ? Math.sqrt(1 - (2 * share - 1) ** 2) : 1), width),
-    y: scaled(share, height),
-    z: 0,
-  });
+  function spread(share: number): number {
+    if (!cup) return 0.5;
+    const ordinate: number = 2 * share - 1;
+    return 0.5 * Math.sqrt(1 - ordinate * ordinate);
+  }
+  const high: number = spread(loops.upper);
+  const low: number = spread(loops.lower);
+  function roots(sign: 1 | -1): readonly [Point, Point] {
+    return [
+      { x: scaled(sign * high, width), y: upper, z: 0 },
+      { x: scaled(sign * low, width), y: lower, z: 0 },
+    ];
+  }
+  const endsOf: Record<keyof typeof ROOTS, readonly [Point, Point]> = {
+    loopLeft: roots(1),
+    loopRight: roots(-1),
+  };
   const loop = (id: "loopLeft" | "loopRight", sign: 1 | -1): Node<IAutoMovieModelElement> => {
     const back = (y: Amount): Point => ({
       x: scaled(0.5 * sign, width),
@@ -132,7 +144,7 @@ export function createFaceMaskArchetype(
         type: "path",
         radius: cord,
         round: true,
-        points: [root(sign, loops.upper), back(upper), back(lower), root(sign, loops.lower)],
+        points: [endsOf[id][0], back(upper), back(lower), endsOf[id][1]],
       },
       color: colors.loops,
       density: cordDensity,
@@ -276,13 +288,13 @@ export function createFaceMaskArchetype(
     },
     handle("leftEarLoop", halfWidth, 1),
     handle("rightEarLoop", west, -1),
-    ...([1, -1] as const).flatMap((sign) =>
-      ROOTS[sign > 0 ? "loopLeft" : "loopRight"].map(
-        (id, index): Node<IAutoMovieModelSite<Affordance>> => ({
+    ...(["loopLeft", "loopRight"] as const).flatMap((loopId: keyof typeof ROOTS): Node<IAutoMovieModelSite<Affordance>>[] =>
+      ROOTS[loopId].map(
+        (id: Affordance, index: number): Node<IAutoMovieModelSite<Affordance>> => ({
           id,
           at: {
             part: null,
-            offset: root(sign, index === 0 ? loops.upper : loops.lower),
+            offset: endsOf[loopId][index]!,
             facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
           },
         }),

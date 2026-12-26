@@ -12,4 +12,7 @@ export interface IFollowedTie {
 
   /** Invariant topology prepared once for all samples of this coupling. */
   readonly ground: ITieGround;
+
+  /** Changes of coordinate conditions and turns between them. */
+  readonly cuts: readonly number[];
 }

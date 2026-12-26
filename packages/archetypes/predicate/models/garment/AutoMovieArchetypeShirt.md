@@ -2,18 +2,38 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `left`, `right`, `closed`, `sleeveless`, `collar`, `breastPocket`, `block`, `plies`, `chest`, `chestEase`, `hip`, `hipEase`, `levels`, `allowance` and 17 more. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+The cut declares four measured arcs per level, sleeve and collar seams, optional pocket overlays and button stations.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 33 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes.
+The compiler resolves wearer sections, side widths and the sleeve cap against the armhole.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/models/garment/AutoMovieArchetypeShirt.test.ts` calls it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+The shirt suite measures the sewn chest, intermediate widths and collar fold. It checks button solids, open armholes and the finding for an invalid hem band.
 
 - satisfied: true
+
+# src/models/garment/AutoMovieArchetypeShirt.ts#AutoMovieArchetypeShirt.block
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The four ports follow the lower stitch loops. Both fronts end at centre when a lower panel replaces the hem.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The ports identify whole runs for length constraints and oriented spans for sewing. The compiler measures and joins them.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The asymmetric quarter panels pass the area and sewn particle checks. The gauze patch fits each stand on its own. The layered cases failed in CI on both the 0.17 m and 0.18 m stands. Capture the failing assertions and verify separate fastenings on both vests, coverage of all three regions and every surface gap with all layers together.
+
+- satisfied: false

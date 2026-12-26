@@ -15,6 +15,17 @@ import { ROW_MISS } from "../figure-rig/ROW_MISS";
 import { humanResultFailure } from "../result/humanResultFailure";
 import { spreadHumanFaceChannels } from "./spreadHumanFaceChannels";
 
+interface ISkinPoseReader {
+  readonly keyOf: (name: IAutoMovieRigCoordinate) => number | string;
+  readonly admit: (pose: IAutoMovieRigPose) => IAdmittedPose;
+}
+
+interface IAdmittedPose {
+  readonly drawn: IAutoMovieRigPose;
+  readonly warnings: IAutoMovieGeometryError[];
+  readonly place: () => RigPose.IPosedRig;
+}
+
 /**
  * Read which pose a skin draws of the one that it is asked for, and tell the difference.
  *
@@ -26,11 +37,13 @@ import { spreadHumanFaceChannels } from "./spreadHumanFaceChannels";
  * warning.
  */
 export function prepareAdmitHumanSkinPose(
-  rig: RigPose.INumberedRig,
-): (
-  pose: IAutoMovieRigPose,
-) => { drawn: IAutoMovieRigPose; warnings: IAutoMovieGeometryError[] } {
-  const numberOf: (name: IAutoMovieRigCoordinate) => number = RigPose.prepareRigNumbers(rig.coordinates);
+  { rig, numberOf, inspect }: RigPose.IPreparedRigPoser,
+): ISkinPoseReader {
+  function keyOf(name: IAutoMovieRigCoordinate): number | string {
+    const number: number = numberOf(name);
+    // Unresolved coordinates still have distinct names in findings and snapshots.
+    return number >= 0 ? number : JSON.stringify([name.of, name.axis]);
+  }
   const has = (coordinate: IAutoMovieRigCoordinate): boolean => numberOf(coordinate) >= 0;
   /** What the channels of the face move, with the coupling by which they do. */
   const driven: ReadonlyMap<number, RigRoom.RigCoupling> = new Map(
@@ -44,7 +57,9 @@ export function prepareAdmitHumanSkinPose(
     }),
   );
 
-  return (pose) => {
+  return { keyOf, admit };
+
+  function admit(pose: IAutoMovieRigPose): IAdmittedPose {
     const warnings: IAutoMovieGeometryError[] = [];
     const warn = (reason: string, path: string, value: unknown, expected: string): void => {
       const [finding] = humanResultFailure(reason, path, value, expected, "mesh").errors;
@@ -63,20 +78,26 @@ export function prepareAdmitHumanSkinPose(
         root = { ...root, rotation: { x: 0, y: 0, z: 0, w: 1 } };
       }
     }
-    const later: Set<string> = new Set();
-    for (const { coordinate: { of, axis }, value } of [...pose.values].reverse()) {
-      const name: string = axis ? `${of}.${axis}` : of;
-      if (later.has(name))
+    const later: Set<number | string> = new Set();
+    for (let i: number = pose.values.length - 1; i >= 0; --i) {
+      const { coordinate, value } = pose.values[i]!;
+      const key: number | string = keyOf(coordinate);
+      if (later.has(key)) {
+        const { of, axis } = coordinate;
+        const name: string = axis ? `${of}.${axis}` : of;
         warn(
           `"${name}" is stated more than once. The last value is drawn.`,
           "$input.values",
           value,
           "one value for each coordinate",
         );
-      later.add(name);
+      }
+      later.add(key);
     }
     const values: readonly IAutoMovieRigPose.IValue[] = spreadHumanFaceChannels(pose.values, has);
-    for (const fault of RigPose.checkRigPose(rig, { root, values }, numberOf)) {
+    const drawn: IAutoMovieRigPose = { root, values };
+    const { faults, values: settled, place } = inspect(drawn);
+    for (const fault of faults) {
       if (fault.reason === "root") {
         warn(
           `The rotation of the root has the length ${fault.length}. It is drawn as it is stated.`,
@@ -103,11 +124,12 @@ export function prepareAdmitHumanSkinPose(
           `a value from ${least} to ${most}`,
         );
     }
-    const stated: readonly number[] = [
-      ...new Set(values.map(({ coordinate }) => numberOf(coordinate))),
-    ].filter((one) => driven.has(one));
-    if (stated.length > 0) {
-      const settled: Float64Array = RigPose.settleRigValues(rig, { values }, numberOf);
+    if (driven.size > 0) {
+      const stated: Set<number> = new Set();
+      for (const { coordinate } of values) {
+        const number: number = numberOf(coordinate);
+        if (driven.has(number)) stated.add(number);
+      }
       for (const one of stated) {
         const coupling: RigRoom.RigCoupling = driven.get(one)!;
         const { least, most } = RigRoom.roomOf(rig, one, settled);
@@ -124,8 +146,8 @@ export function prepareAdmitHumanSkinPose(
           );
       }
     }
-    return { drawn: { root, values }, warnings };
-  };
+    return { drawn, warnings, place };
+  }
 }
 
 function nameOf({ of, axis }: IAutoMovieResolvedCoordinate): string {

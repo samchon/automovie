@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SkipNavContent } from "nextra/components";
 import type { ReactElement } from "react";
 
 import ForwardMovie from "../../../movies/ForwardMovie";
@@ -15,5 +16,10 @@ export const metadata: Metadata = {
  * @returns The page.
  */
 export default function HumanPage(): ReactElement {
-  return <ForwardMovie to="/" label="the home page" />;
+  return (
+    <>
+      <SkipNavContent />
+      <ForwardMovie to="/" label="the home page" />
+    </>
+  );
 }

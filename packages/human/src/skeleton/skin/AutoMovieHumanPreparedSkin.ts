@@ -16,6 +16,7 @@ import { digestHumanSkin } from "../../internal/skin-rig/archive/digestHumanSkin
 import { digestHumanSkinSpec } from "../../internal/skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../../internal/skin-rig/archive/encodeHumanSkin";
 import { bindRegisteredHumanSkin } from "../../internal/skin-rig/bindRegisteredHumanSkin";
+import type { IAutoMovieHumanPartFactories } from "../../model";
 
 /**
  * Prepare an immutable skinned realistic Human shape for zero-regeneration
@@ -141,7 +142,8 @@ export namespace AutoMovieHumanPreparedSkin {
     prepared: IAutoMovieHumanPreparedSkin,
     author: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation"> & Partial<Pick<IAutoMovieHumanParameters, "head">>,
     size?: number,
+    factories?: IAutoMovieHumanPartFactories,
   ): IDressedModel {
-    return dressHumanSkin(prepared, author, size);
+    return dressHumanSkin(prepared, author, size, factories);
   }
 }

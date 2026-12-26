@@ -69,10 +69,13 @@ function walkStatement(
   scopes: readonly ReadonlySet<string>[],
 ): unknown {
   switch (statement.type) {
-    case "group":
-      return {
-        ...walkFields(statement, [idsOf(statement.statements), ...scopes]),
-      };
+    case "group": {
+      const ids: ReadonlySet<string> = idsOf(statement.statements);
+      if (statement.tracks === undefined) return walkFields(statement, [ids, ...scopes]);
+      // Track names are local and their tables are data, even when a shape is named "statements".
+      const { tracks, ...rest }: typeof statement = statement;
+      return { ...walkFields(rest, [new Set([...ids, tracks.end]), ...scopes]), tracks };
+    }
     case "cycle": {
       const { members, ...rest } = statement;
       const own: ReadonlySet<string> = idsOf(

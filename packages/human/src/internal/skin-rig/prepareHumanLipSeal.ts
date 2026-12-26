@@ -6,6 +6,7 @@ import {
 
 import { HUMAN_LIP_CLOSURE } from "./HUMAN_LIP_CLOSURE";
 import type { IHumanLipSeal } from "./IHumanLipSeal";
+import { sampleHumanLipWays } from "./sampleHumanLipWays";
 
 /**
  * Prepare the closure of the lips in any pose.
@@ -238,41 +239,14 @@ export function prepareHumanLipSeal(input: {
       }
     }
 
-    const uSumX: number[] = accumulate(stations, uWayX);
-    const uSumY: number[] = accumulate(stations, uWayY);
-    const lSumX: number[] = accumulate(stations, lWayX);
-    const lSumY: number[] = accumulate(stations, lWayY);
-    shares.forEach((
-      [v, uFade, lFade, away]: [number, number, number, number],
-      i: number,
-    ): void => {
+    const ways: number[][] = [uWayX, lWayX, uWayY, lWayY];
+    const sums: number[][] = ways.map((way: number[]): number[] => accumulate(stations, way));
+    const values: Float64Array = new Float64Array(4);
+    shares.forEach(([v, uFade, lFade, away], i): void => {
       const z: number = Math.max(from, Math.min(to, posed[3 * v + 2]!));
-      if (away === 0) {
-        const sx: number =
-          uFade * sampleLine(stations, uWayX, z) +
-          lFade * sampleLine(stations, lWayX, z);
-        const sy: number =
-          uFade * sampleLine(stations, uWayY, z) +
-          lFade * sampleLine(stations, lWayY, z);
-        out[3 * i] = sx;
-        out[3 * i + 1] = sy;
-      } else {
-        const inv: number = 1 / (2 * away);
-        const uAvgX: number =
-          (integrate(stations, uWayX, uSumX, z + away) -
-            integrate(stations, uWayX, uSumX, z - away)) * inv;
-        const lAvgX: number =
-          (integrate(stations, lWayX, lSumX, z + away) -
-            integrate(stations, lWayX, lSumX, z - away)) * inv;
-        const uAvgY: number =
-          (integrate(stations, uWayY, uSumY, z + away) -
-            integrate(stations, uWayY, uSumY, z - away)) * inv;
-        const lAvgY: number =
-          (integrate(stations, lWayY, lSumY, z + away) -
-            integrate(stations, lWayY, lSumY, z - away)) * inv;
-        out[3 * i] = uFade * uAvgX + lFade * lAvgX;
-        out[3 * i + 1] = uFade * uAvgY + lFade * lAvgY;
-      }
+      sampleHumanLipWays(stations, ways, sums, z, away, values);
+      out[3 * i] = uFade * values[0]! + lFade * values[1]!;
+      out[3 * i + 1] = uFade * values[2]! + lFade * values[3]!;
       out[3 * i + 2] = 0;
     });
   }
@@ -464,28 +438,6 @@ function smoothSeam(
   return out;
 }
 
-/** Linearly interpolate a broken line at lateral coordinate `z`. */
-function sampleLine(
-  stations: readonly number[],
-  values: readonly number[],
-  z: number,
-): number {
-  const last: number = stations.length - 1;
-  if (z <= stations[0]!) return values[0]!;
-  if (z >= stations[last]!) return values[last]!;
-  let low: number = 0;
-  let high: number = last;
-  while (high - low > 1) {
-    const middle: number = (low + high) >> 1;
-    if (stations[middle]! <= z) low = middle;
-    else high = middle;
-  }
-  const span: number = stations[high]! - stations[low]!;
-  if (span <= 0) return values[low]!;
-  const t: number = (z - stations[low]!) / span;
-  return values[low]! + t * (values[high]! - values[low]!);
-}
-
 /** How far a lip's motion runs on the skin, metres from its edge. */
 interface IHumanLipReach {
   /** Height of the red, which moves whole. */
@@ -512,32 +464,6 @@ function accumulate(
       ? 0
       : (sum += (z - stations[k - 1]!) * (values[k]! + values[k - 1]!) / 2),
   );
-}
-
-/** That integral up to any place, the line's ends held beyond its stations. */
-function integrate(
-  stations: readonly number[],
-  values: readonly number[],
-  sums: readonly number[],
-  z: number,
-): number {
-  const last: number = stations.length - 1;
-  if (z <= stations[0]!) return (z - stations[0]!) * values[0]!;
-  if (z >= stations[last]!)
-    return sums[last]! +
-    (z -
-    stations[last]!) * values[last]!;
-  let low: number = 0;
-  let high: number = last;
-  while (high - low > 1) {
-    const middle: number = (low + high) >> 1;
-    if (stations[middle]! <= z) low = middle;
-    else high = middle;
-  }
-  const along: number = z - stations[low]!;
-  const span: number = stations[high]! - stations[low]!;
-  const slope: number = span > 0 ? (values[high]! - values[low]!) / span : 0;
-  return sums[low]! + along * (values[low]! + slope * along / 2);
 }
 
 /** Visit each place where an edge passes a lateral position. */

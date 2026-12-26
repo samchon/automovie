@@ -6,6 +6,8 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+
 import { CREATE_DOOR_MEASURES_HARDWARE } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_HARDWARE";
 import { CREATE_DOOR_MEASURES_KINDS } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_KINDS";
 import { CREATE_DOOR_MEASURES_PLATE } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PLATE";
@@ -28,6 +30,7 @@ import { createDoorArchetype } from "../../../internal/building-openings/createD
 export namespace AutoMovieArchetypeDoor {
   /**
    * Creates a framed door with a moving leaf and matching hand contacts.
+   * Use `detail: "high"` to ease the leaf and frame head edges.
    *
    * The author states the kind and the hinge side, and a hinged leaf's
    * hardware. Kind `sliding` produces a translating leaf with a pull bar on each face.
@@ -397,7 +400,7 @@ export namespace AutoMovieArchetypeDoor {
    * out is drawn from its published range, which binds no override: the ADA
    * Standards' 22.2 N for an interior door (404.2.9) is one such figure.
    */
-  interface ISharedParams extends Partial<Record<Dimension, number>> {
+  interface ISharedParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     /** What the door is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
 

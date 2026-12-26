@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `canonicalize` holds 7 declarations (278 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/text/AutoMovieGeometryCanonicalJson.ts:21 and record the finding.
+The [public encoder](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/text/AutoMovieGeometryCanonicalJson.ts#L5-L23) takes one value. Scalar kind, container representation, own data properties, UTF-16 code units and active ancestors determine the text or error category. The three admitted numeric array types use the same element encoding regardless of what the numbers represent. No member name or value selects a scene, rig or action.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `canonicalize` holds 7 declarations (278 lines) and was not read in full. 0 of 7 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0xd800` (src/internal/canonical-json/assertScalarString.ts:9), `0xdbff` (src/internal/canonical-json/assertScalarString.ts:9), `0xdc00` (src/internal/canonical-json/assertScalarString.ts:16), `0xdfff` (src/internal/canonical-json/assertScalarString.ts:16). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The [v2 format](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/text/AutoMovieGeometryCanonicalJson.ts#L6-L19) sorts record keys by UTF-16 code unit and preserves array order. It encodes NaN and both infinities as the JSON token `null`. A high surrogate in `0xD800–0xDBFF` must precede a low surrogate in `0xDC00–0xDFFF`. An unpaired surrogate cannot encode a Unicode scalar. Active ancestors detect cycles while allowing repeated references on separate branches. The recursive walk has no stated nesting bound or specified result for exhaustion of the host stack. Establish that limit and its failure behavior.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `canonicalize` (src/text/AutoMovieGeometryCanonicalJson.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/text/AutoMovieGeometryCanonicalJson.ts:21 and name it here.
+The [public v2 case](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/text/AutoMovieGeometryCanonicalJson.test.ts#L56-L134) compares handwritten text for several byte lengths, non-ASCII keys, nested values, negative zero and omitted members. Its only checked error is a Date, which has no plain record representation. Exercise nonfinite scalars, numeric streams, array holes and repeated references directly. Verify the error categories for cycles, accessors, invalid Unicode and values without a root representation.
 
 - satisfied: false

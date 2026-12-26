@@ -38,6 +38,9 @@ export interface IPoseRow {
   /** What the value has to its greatest one, in tolerances. Below 0 it is missed. */
   readonly upper: number;
 
+  /** Interior target for a direct step toward a solid contact. The declared upper bound still scores the pose. */
+  readonly directUpper?: number;
+
   /** Change with each unknown, in tolerances for one radian or metre. */
   readonly change: Float64Array;
 

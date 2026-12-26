@@ -46,7 +46,7 @@ export function collectPairFindings(
   const rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[] =
     staging.bodies.map(({ rig }) => findRigRules(rig));
   const meetings: readonly IPairMeeting[] = findMeetings(context);
-  const touches: readonly ITouch[] = findTouches(context, meetings);
+  const touches: readonly ITouch[] = findTouches(context);
 
   const all: readonly ISolidUnit[] = staging.bodies.flatMap(({ rig }, body) => {
     const sets = meetings
@@ -529,7 +529,7 @@ export function collectPairFindings(
       law,
     }));
     const placed = placeUnits(motion, askedUnits, interval);
-    const read = readPairs(placed, remappedAsked, interval, near);
+    const read = readPairs(placed, remappedAsked, interval, near, staging.staging.tolerance.time);
     for (let i: number = 0; i < read.length; ++i) {
       const { pair, ...found } = read[i]!;
       findings.push({

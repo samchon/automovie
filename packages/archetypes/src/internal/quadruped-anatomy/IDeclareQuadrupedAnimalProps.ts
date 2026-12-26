@@ -8,11 +8,12 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domes
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 
 /** Cohorts with the same joint topology and a separate set of body measurements. */
-export interface IDeclareQuadrupedAnimalProps<Id extends string> {
+export interface IDeclareQuadrupedAnimalProps<Id extends string> extends AutoMovieArchetypeDetail.IOptions {
   location?: IAutoMovieCompilerLocation;
   id?: string;
   family: string;

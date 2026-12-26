@@ -58,6 +58,9 @@ export namespace IHumanoidSurfaceRegion {
 
     /** Share of the way toward the child joint. */
     share: number;
+
+    /** Rings share their forward tangent with a wider base ring. */
+    frontTangent?: true;
   }
 
   /**
@@ -80,5 +83,8 @@ export namespace IHumanoidSurfaceRegion {
 
     /** Height above the floor at rest, as a share of the body's stature. */
     level: number;
+
+    /** Landmark in the local drawing when the height estimate leaves its measured segment. */
+    localShare?: number;
   }
 }

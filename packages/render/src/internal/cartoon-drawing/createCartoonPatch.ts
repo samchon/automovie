@@ -1,4 +1,5 @@
 import type { IAutoMovieRenderStyleCartoon } from "@automovie/interface";
+import type * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
@@ -8,6 +9,9 @@ import { CARTOON_NORMAL } from "./CARTOON_NORMAL";
 import { CARTOON_PAINT_GLSL } from "./CARTOON_PAINT_GLSL";
 import { CARTOON_TONES as TONES } from "./CARTOON_TONES";
 import type { ICartoonCells } from "./ICartoonCells";
+import type { ICartoonIllustration } from "./ICartoonIllustration";
+import { cartoonBandsGlsl } from "./cartoonBandsGlsl";
+import { cartoonIllustrationGlsl } from "./cartoonIllustrationGlsl";
 import { cartoonLightGlsl } from "./cartoonLightGlsl";
 import { cartoonTuftGlsl } from "./cartoonTuftGlsl";
 import { writeGlslFloat as glsl } from "./writeGlslFloat";
@@ -27,18 +31,54 @@ import { writeGlslFloat as glsl } from "./writeGlslFloat";
  * @param steps Steps of light.
  * @param smoothed Whether the geometry carries averaged normals.
  * @param cells Uniform values, updated by their owner.
+ * @param revision Shader operations and stop count, without any uniform value.
+ * @param noHighlight The material explicitly disabled the highlight.
+ * @param noRim The material explicitly disabled the rim.
+ * @param illustration The operations prepared for this material alone.
+ * @param hatch Whether the mesh supplies coordinates for the requested hatch.
+ * @param screen The full frame of a printed material, refreshed for each view.
  */
 export function createCartoonPatch(
   form: Exclude<IAutoMovieRenderCartoonForm["form"], "omit">,
   steps: IAutoMovieRenderStyleCartoon["steps"],
   smoothed: boolean,
   cells: ICartoonCells,
+  revision: string,
+  noHighlight: boolean,
+  noRim: boolean,
+  illustration: ICartoonIllustration | undefined,
+  hatch: boolean,
+  screen: THREE.Vector4 | undefined,
 ): IAutoMovieRenderMaterialShaderPatch {
+  const count: number = cells.automovieCartoonStops?.value.length ?? 0;
+  const highlight: boolean = cells.automovieCartoonSpecular !== undefined;
+  const shines: boolean = (form === "surface" || form === "flat") && !noHighlight;
+  const rim: boolean = cells.automovieCartoonRim !== undefined;
+  const paint: ReturnType<typeof cartoonIllustrationGlsl> | undefined =
+    illustration === undefined ? undefined : cartoonIllustrationGlsl(illustration.uniforms, hatch);
+  const normal: string = form === "mass" ? "vCartoonNormal" : "normal";
+  const light: string =
+    illustration?.uniforms.automovieMatcap !== undefined
+      ? `vec3 cartoonNormal = normalize( ${normal} );`
+      : [
+          cartoonLightGlsl(normal, shines || rim),
+          COLORS,
+          count === 0 ? SHADES[form](steps) : cartoonBandsGlsl(count, form === "mass"),
+          form !== "mass" ? "" : FIBRES,
+          form !== "surface" || noRim ? "" : rim ? RIM : BACKLIGHT,
+          shines ? highlightGlsl(highlight) : "",
+        ].join("\n");
   return {
     key: "automovie-cartoon",
-    revision: `${form} ${steps} ${smoothed}`,
+    revision,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, cells);
+      if (illustration !== undefined) Object.assign(shader.uniforms, illustration.uniforms);
+      if (screen !== undefined) shader.uniforms.automoviePrintFrame = { value: screen };
+      if (hatch)
+        shader.vertexShader = editShader(shader.vertexShader, [
+          { place: "main", before: "varying vec2 vHatchUv;", after: "vHatchUv = uv;" },
+        ]);
       if (form === "mass")
         shader.vertexShader = editShader(shader.vertexShader, [
           { place: "main", before: MASS_UNIFORMS + MASS_VARYINGS, after: MASS_VERTEX },
@@ -54,21 +94,19 @@ export function createCartoonPatch(
       shader.fragmentShader = editShader(shader.fragmentShader, [
         {
           place: "main",
-          before: (form === "mass" ? MASS_VARYINGS : "") + DECLARATIONS + CARTOON_PAINT_GLSL,
+          before: (form === "mass" ? MASS_VARYINGS : "") +
+            (count === 0 ? "" : `uniform vec4 automovieCartoonStops[ ${count} ];\n`) +
+            DECLARATIONS + CARTOON_PAINT_GLSL + (paint?.declarations ?? ""),
         },
         form === "mass" || form === "ink"
           ? {
               place: "map_fragment",
               replace: cartoonTuftGlsl(form) + (form === "mass" ? MASS_COLOR : ""),
             }
-          : { place: "mapSample", replace: PAINT, optional: true },
+          : { place: "mapSample", optional: true, ...(illustration?.detail === 0 ? {} : { replace: PAINT }) },
         {
           place: "opaque_fragment",
-          before: [
-            cartoonLightGlsl(form === "mass" ? "vCartoonNormal" : "normal"),
-            COLORS,
-            SHADES[form](steps),
-          ].join("\n"),
+          before: paint === undefined ? light : light + "\n" + paint.paint,
         },
       ]);
     },
@@ -92,6 +130,9 @@ const DECLARATIONS: string = `uniform vec3 automovieCartoonShadow;
 uniform float automovieCartoonEdge;
 uniform float automovieCartoonBright;
 uniform float automovieCartoonCut;
+uniform vec2 automovieCartoonSoftness;
+uniform float automovieCartoonSpecular;
+uniform vec4 automovieCartoonRim;
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
 uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];
 #endif
@@ -100,7 +141,7 @@ uniform mat4 spotLightMatrix[ NUM_SPOT_LIGHT_COORDS ];
 #endif
 float cartoonStep( const in float cut, const in float value, const in float soft ) {
   float reach = max( 0.75 * fwidth( value ), soft );
-  return smoothstep( cut - reach, cut + reach, value );
+  return cut - reach < cut + reach ? smoothstep( cut - reach, cut + reach, value ) : step( cut, value );
 }
 `;
 
@@ -139,17 +180,44 @@ const COLORS: string = `
   vec3 cartoonDark = cartoonLit * automovieCartoonShadow * mix( vec3( 1.0 ), diffuseColor.rgb / cartoonMost, ${glsl(TONES.bounce)} );
   outgoingLight = totalEmissiveRadiance;`;
 
-/** A smooth surface shows its key as one sharp spot. */
-const HIGHLIGHT: string = `
-  #ifdef STANDARD
-  {
-    float cartoonGloss = 1.0 - smoothstep( ${glsl(TONES.gloss[0])}, ${glsl(TONES.gloss[1])}, roughnessFactor );
-    // A lobe of roughness r falls to half near the angle r squared.
-    float cartoonSpot = cos( max( ${glsl(TONES.spot)}, 1.2 * roughnessFactor * roughnessFactor ) );
-    float cartoonHalf = dot( normalize( normal ), normalize( cartoonKey + normalize( vViewPosition ) ) );
-    outgoingLight = mix( outgoingLight, cartoonLevel * RECIPROCAL_PI, ${glsl(TONES.shine)} * cartoonGloss * cartoonStep( cartoonSpot, cartoonHalf, ${glsl(SOFT.spot)} ) );
+/**
+ * Blinn's half vector is undefined for opposed directions. Use no highlight
+ * there, behind the surface, in cast shadow or without a key. Evaluate the
+ * derivatives outside the visibility test so neighbouring fragments contribute.
+ * A material without a declared threshold takes its width and strength from
+ * roughness. Both lobes use the same projection, visibility and pixel filter.
+ *
+ * @reference [Blinn 1977](https://www.microsoft.com/en-us/research/wp-content/uploads/1977/01/p192-blinn.pdf) normal and half-vector dot product.
+ */
+function highlightGlsl(declared: boolean): string {
+  const angle: string = declared ? "automovieCartoonSpecular" : "cartoonSpot";
+  const gloss: string = declared ? "" : ` * ${glsl(TONES.shine)} * cartoonGloss`;
+  return `
+  ${declared ? "" : `#ifdef STANDARD
+  float cartoonGloss = 1.0 - smoothstep( ${glsl(TONES.gloss[0])}, ${glsl(TONES.gloss[1])}, roughnessFactor );
+  // A lobe of roughness r falls to half near the angle r squared.
+  float cartoonSpot = cos( max( ${glsl(TONES.spot)}, 1.2 * roughnessFactor * roughnessFactor ) );`}
+  vec3 cartoonBisector = cartoonKey + cartoonView;
+  float cartoonLength = length( cartoonBisector );
+  float cartoonHalf = cartoonLength > 0.0 ? dot( cartoonNormal, cartoonBisector ) / cartoonLength : 0.0;
+  ${declared ? "float " : ""}cartoonSpot = cartoonStep( ${angle}, cartoonHalf, automovieCartoonSoftness.y );
+  float cartoonFront = max( fwidth( cartoonFacing ), 0.0 );
+  if ( cartoonBest > 0.0 && cartoonFacing > 0.0 && cartoonLength > 0.0 ) {
+    float facing = cartoonFront > 0.0 ? smoothstep( 0.0, cartoonFront, cartoonFacing ) : 1.0;
+    outgoingLight = mix( outgoingLight, cartoonLevel * RECIPROCAL_PI, facing * cartoonOpen * cartoonSpot${gloss} );
   }
-  #endif`;
+  ${declared ? "" : "#endif"}
+  `;
+}
+
+/** @reference [MToon](https://github.com/pixiv/three-vrm/blob/dev/packages/three-vrm-materials-mtoon/src/shaders/mtoon.frag) power of one minus the view cosine. */
+const RIM: string = `
+  float cartoonSide = 1.0 - saturate( dot( cartoonNormal, cartoonView ) );
+  outgoingLight += automovieCartoonRim.rgb * pow( cartoonSide, automovieCartoonRim.a );`;
+
+const BACKLIGHT: string = `
+  float cartoonSide = 1.0 - saturate( dot( cartoonNormal, normalize( vViewPosition ) ) );
+  outgoingLight += ${glsl(TONES.rim.light)} * cartoonLit * cartoonStep( ${glsl(TONES.rim.from)}, cartoonSide, ${glsl(SOFT.turn)} ) * cartoonStep( ${glsl(TONES.rim.lamp)}, cartoonRim, ${glsl(SOFT.lamp)} );`;
 
 const SHADES: Readonly<
   Record<
@@ -158,27 +226,25 @@ const SHADES: Readonly<
   >
 > = {
   surface: (steps) => `
-  float cartoonShare = min( cartoonStep( automovieCartoonEdge, cartoonFacing, ${glsl(SOFT.edge)} ), cartoonStep( 0.5, cartoonOpen, ${glsl(SOFT.shadow)} ) );
+  float cartoonShare = min( cartoonStep( automovieCartoonEdge, cartoonFacing, automovieCartoonSoftness.x ), cartoonStep( 0.5, cartoonOpen, ${glsl(SOFT.shadow)} ) );
   ${steps === 3
-    ? `cartoonLit *= mix( ${glsl(TONES.steps[0])}, ${glsl(TONES.steps[1])}, min( cartoonShare, cartoonStep( automovieCartoonBright, cartoonFacing, ${glsl(SOFT.edge)} ) ) );`
+    ? `cartoonLit *= mix( ${glsl(TONES.steps[0])}, ${glsl(TONES.steps[1])}, min( cartoonShare, cartoonStep( automovieCartoonBright, cartoonFacing, automovieCartoonSoftness.x ) ) );`
     : ""}
-  outgoingLight += mix( cartoonDark, cartoonLit, cartoonShare );
-  float cartoonSide = 1.0 - saturate( dot( cartoonNormal, normalize( vViewPosition ) ) );
-  outgoingLight += ${glsl(TONES.rim.light)} * cartoonLit * cartoonStep( ${glsl(TONES.rim.from)}, cartoonSide, ${glsl(SOFT.turn)} ) * cartoonStep( ${glsl(TONES.rim.lamp)}, cartoonRim, ${glsl(SOFT.lamp)} );
-  ${HIGHLIGHT}`,
+  outgoingLight += mix( cartoonDark, cartoonLit, cartoonShare );`,
   mass: () => `
-  float cartoonShare = cartoonStep( automovieCartoonEdge, cartoonFacing + ${glsl(TONES.locks)} * cartoonLock, ${glsl(SOFT.edge)} );
-  outgoingLight += mix( cartoonDark, cartoonLit, cartoonShare );
+  float cartoonShare = cartoonStep( automovieCartoonEdge, cartoonFacing + ${glsl(TONES.locks)} * cartoonLock, automovieCartoonSoftness.x );
+  outgoingLight += mix( cartoonDark, cartoonLit, cartoonShare );`,
+  flat: () => `
+  outgoingLight += mix( cartoonDark, cartoonLit, ${glsl(TONES.flat)} + ${glsl(1 - TONES.flat)} * cartoonStep( 0.5, cartoonOpen, ${glsl(SOFT.flat)} ) );`,
+  ink: () => `
+  outgoingLight += ${glsl(TONES.ink)} * cartoonLit;`,
+};
+
+const FIBRES: string = `
   // Fibres, whose highlight is stretched, show a band of light around the mass
   // where its crown turns down, and a few hairs drawn between their locks.
   #ifdef USE_ANISOTROPY
   float cartoonBand = vCartoonHeight + ${glsl(TONES.locks)} * cartoonLock;
   outgoingLight *= 1.0 + ${glsl(TONES.band.light - 1)} * cartoonStep( ${glsl(TONES.band.from)}, cartoonBand, ${glsl(SOFT.edge)} ) * ( 1.0 - cartoonStep( ${glsl(TONES.band.to)}, cartoonBand, ${glsl(SOFT.edge)} ) ) * cartoonShare;
   outgoingLight *= mix( 1.0, ${glsl(TONES.strand.tone)}, cartoonStep( ${glsl(TONES.strand.depth)}, - cartoonLock, ${glsl(SOFT.edge)} ) );
-  #endif`,
-  flat: () => `
-  outgoingLight += mix( cartoonDark, cartoonLit, ${glsl(TONES.flat)} + ${glsl(1 - TONES.flat)} * cartoonStep( 0.5, cartoonOpen, ${glsl(SOFT.flat)} ) );
-  ${HIGHLIGHT}`,
-  ink: () => `
-  outgoingLight += ${glsl(TONES.ink)} * cartoonLit;`,
-};
+  #endif`;

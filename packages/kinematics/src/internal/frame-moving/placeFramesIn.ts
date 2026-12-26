@@ -15,8 +15,7 @@ import type { IPasses } from "../leg-solving/IPasses";
 /**
  * Place frames in the world while the bodies stand in one pose.
  *
- * Only the bodies that a frame names are swept, with those that a relation lets them
- * carry, because a common mass counts them too.
+ * Only a common mass needs the relations and the bodies they let the named bodies carry.
  */
 export function placeFramesIn(props: {
   readonly passes: Pick<IPasses, "sweepTree" | "placeFrames">;
@@ -33,28 +32,30 @@ export function placeFramesIn(props: {
   const relations: AutoMovieKinematicsFrameReading.IRelation[] = [];
   const weighs: boolean = props.frames.some(readsMass);
   const named: Set<number> = new Set(props.frames.flatMap(bodiesOfFrame));
-  const stands = (frame: IAutoMovieResolvedFrame): boolean =>
-    frame.type === "derived"
-      ? frame.of.length > 0 && frame.of.every(stands)
-      : frame.body < 0 || props.staging.bodies[frame.body]!.fixed;
-  for (const number of props.relations) {
-    const resolved: IAutoMovieResolvedStatement = props.staging.statements[number]!;
-    const [a, b] = resolved.frames;
-    if (
-      resolved.statement.type !== "relation" ||
-      a === undefined ||
-      b === undefined
-    )
-      continue;
-    const { lead } = resolved.statement;
-    relations.push({
-      a, b,
-      lead: typeof lead === "number" ? lead
-        : lead !== undefined ? 0.5
-        : stands(a) ? 1 : stands(b) ? 0 : 0.5,
-    });
-    for (const body of [...bodiesOfFrame(a), ...bodiesOfFrame(b)])
-      named.add(body);
+  if (weighs) {
+    const stands = (frame: IAutoMovieResolvedFrame): boolean =>
+      frame.type === "derived"
+        ? frame.of.length > 0 && frame.of.every(stands)
+        : frame.body < 0 || props.staging.bodies[frame.body]!.fixed;
+    for (const number of props.relations) {
+      const resolved: IAutoMovieResolvedStatement = props.staging.statements[number]!;
+      const [a, b] = resolved.frames;
+      if (
+        resolved.statement.type !== "relation" ||
+        a === undefined ||
+        b === undefined
+      )
+        continue;
+      const { lead } = resolved.statement;
+      relations.push({
+        a, b,
+        lead: typeof lead === "number" ? lead
+          : lead !== undefined ? 0.5
+          : stands(a) ? 1 : stands(b) ? 0 : 0.5,
+      });
+      for (const body of [...bodiesOfFrame(a), ...bodiesOfFrame(b)])
+        named.add(body);
+    }
   }
 
   const sweep = (
@@ -72,7 +73,7 @@ export function placeFramesIn(props: {
           pose: one,
           want: {
             velocities: one.velocity !== null && one.rates !== null,
-            mass: weighs || rig.mass !== null,
+            mass: weighs,
           },
         },
       );

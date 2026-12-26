@@ -8,6 +8,8 @@ import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { partMass } from "../../../internal/test/archetypes/partMass";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
+import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeHammer } from "./AutoMovieArchetypeHammer";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
@@ -108,3 +110,39 @@ describe("AutoMovieArchetypeHammer", (): void => {
     }
   });
 });
+
+for (const peen of ["claw", "ball", "plain"] as const)
+  test(`high detail keeps the ${peen} hammer's face and grip aligned`, () => {
+    const create = AutoMovieArchetypeHammer.create;
+    const builds = [...HAMMERS, { ...HAMMERS[0]!, gripLength: 0.4 }];
+    for (const [i, hammer] of builds.entries()) {
+      const { peenLength, ...rest } = hammer;
+      const params = peen === "plain" ? { ...rest, peen } : { ...hammer, peen };
+      const low = create({ ...params, detail: "low" }, i + 3);
+      const high = create({ ...params, detail: "high" }, i + 3);
+      assert.deepEqual(create(params, i + 3), low);
+      assertArchetypeDetail(low, high);
+      const { model, site, affordance } = prepareArchetype(high);
+      const head = model.parts.find(({ id }) => id === "head")!;
+      assert.ok(head.geometry.type === "mesh");
+      const p = head.geometry.mesh.positions;
+      let face = 0;
+      for (let j = 2; j < p.length; j += 3) face = Math.max(face, p[j]!);
+      assert.ok(Math.abs(face + head.transform!.translation.z - site("face").z) <= 1e-12);
+      const grip = affordance("grip");
+      const handle = model.parts.find(({ id }) => id === "handle")!;
+      assert.ok(handle.geometry.type === "mesh");
+      const end = site("grip").y + grip.length! / 2;
+      const q = handle.geometry.mesh.positions;
+      const sections = new Map<number, number>();
+      for (let j = 0; j < q.length; j += 3) {
+        const y = q[j + 1]! + handle.transform!.translation.y;
+        sections.set(y, Math.max(sections.get(y) ?? 0, q[j + 2]!));
+      }
+      assert.ok([...sections.keys()].some((y) => Math.abs(y - end) <= 1e-12));
+      for (const [y, radius] of sections)
+        if (y <= end + 1e-12)
+          assert.ok(Math.abs(2 * radius - grip.aperture!) <= 1e-12, "full grip diameter");
+        else assert.ok(2 * radius < grip.aperture!, "taper above the grip");
+    }
+  });

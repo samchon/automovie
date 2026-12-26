@@ -18,6 +18,7 @@ import { frameOfLink } from "../frame-moving/frameOfLink";
 import { placeFrame } from "../frame-reading/placeFrame";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import type { IPoseProblem } from "./IPoseProblem";
+import { hingeTurn } from "./hingeTurn";
 import { movePose } from "./movePose";
 import { softminReach } from "./softminReach";
 
@@ -251,7 +252,7 @@ interface IChainTarget {
 }
 
 /**
- * Solve a single 2-segment chain analytically using law of cosines + softmin reach ceiling.
+ * Fold a two-link chain within its hinge room and align the resulting reach to the target.
  * Classifies the chain strictly from joint axes and segment offsets (zero joint names).
  */
 function solveTwoLinkChain(
@@ -367,52 +368,60 @@ function solveTwoLinkChain(
     ? Math.max(Math.abs(l1 - l2), rawDist)
     : softminReach(rawDist, maxReach);
 
-  // Compute current interior hinge angle and target interior hinge angle by law of cosines.
-  const cosTarget: number = Math.min(
-    1,
-    Math.max(-1, (l1 * l1 + l2 * l2 - targetDist * targetDist) / (2 * l1 * l2)),
-  );
-  const targetInterior: number = M.acos(cosTarget);
-  const uDir: Vector = V.scale(upperVec, -1 / l1);
-  const lDir: Vector = V.scale(lowerVec, 1 / l2);
-  const cosCur: number = Math.min(1, Math.max(-1, V.dot(uDir, lDir)));
-  const curInterior: number = M.acos(cosCur);
-
-  // Determine whether positive rotation about hingeAxis increases or decreases interior angle.
-  const dLower: Vector = V.cross(hingeAxisWorld, lowerVec);
-  const curEndVec: Vector = V.add(upperVec, lowerVec);
-  const dDistSq: number = 2 * V.dot(curEndVec, dLower);
   const room = Room.roomOf(rig, hingeCoord, values);
-  const curDeg: number = values[hingeCoord]!;
-  // Choose sign: if |dDistSq| <= 1e-9 * maxReach^2 (dimensionless squared-distance derivative floor at straight singularity), bias toward midpoint of joint range.
-  const bendDeltaRad: number = curInterior - targetInterior;
-  let deltaRad: number;
-  if (Math.abs(dDistSq) > 1e-9 * maxReach * maxReach) {
-    // Increasing distance means increasing interior angle; positive dDistSq means +theta opens angle.
-    const sign: number = dDistSq > 0 ? -1 : 1;
-    deltaRad = sign * bendDeltaRad;
-  } else {
-    const midDeg: number =
-      Math.abs(room.least) < Infinity && Math.abs(room.most) < Infinity
-        ? 0.5 * (room.least + room.most)
-        : curDeg;
-    const sign: number = midDeg >= curDeg ? 1 : -1;
-    deltaRad = sign * Math.abs(bendDeltaRad);
+  const current: number = values[hingeCoord]!;
+  // The lower radius is fixed at a rigid end or a counterturn's pivot.
+  // An open distal joint can change it in the same step as the bend.
+  let rigid: boolean = true;
+  if (counter === null) {
+    for (let link: number = frame.link; link > hingeLink; link = rig.links[link]!.parent) {
+      const info = rig.links[link]!;
+      for (let offset: number = 0; offset < info.count; ++offset)
+        if (columns[info.first + offset]! >= 0) rigid = false;
+      if (!rigid) break;
+    }
   }
-  const desiredDeg: number = Math.min(
-    room.most,
-    Math.max(room.least, curDeg + deltaRad * DEG_PER_RAD),
-  );
-  const appliedHingeRad: number = (desiredDeg - curDeg) / DEG_PER_RAD;
+  let appliedHingeRad: number;
+  if (rigid) {
+    appliedHingeRad = hingeTurn(
+      upperVec,
+      lowerVec,
+      hingeAxisWorld,
+      l1,
+      l2,
+      targetDist,
+      (room.least - current) * RAD_PER_DEG,
+      (room.most - current) * RAD_PER_DEG,
+      tolerance,
+    );
+  } else {
+    // Start a compound chain with its local change in interior angle. A turn
+    // about a nearly axial joint can sweep a full circle for negligible gain.
+    const cosine: number = (l1 * l1 + l2 * l2 - targetDist * targetDist) / (2 * l1 * l2);
+    const interior: number = V.dot(V.scale(upperVec, -1 / l1), V.scale(lowerVec, 1 / l2));
+    const delta: number = M.acos(Math.min(1, Math.max(-1, interior))) -
+      M.acos(Math.min(1, Math.max(-1, cosine)));
+    const slope: number = 2 * V.dot(V.add(upperVec, lowerVec), V.cross(hingeAxisWorld, lowerVec));
+    // A room open at either end has no midpoint. Keep the positive tie
+    // direction there, even when the pose has already turned several times.
+    const forward: boolean = room.least === -Infinity || room.most === Infinity ||
+      0.5 * (room.least + room.most) >= current;
+    // Below a relative squared-distance slope of 1e-9, turn into available room.
+    const change: number = Math.abs(slope) > 1e-9 * maxReach * maxReach
+      ? (slope > 0 ? -delta : delta)
+      : (forward ? Math.abs(delta) : -Math.abs(delta));
+    const desired: number = Math.min(room.most, Math.max(room.least, current + change * DEG_PER_RAD));
+    appliedHingeRad = (desired - current) / DEG_PER_RAD;
+  }
   outStep[hingeUnknown] = appliedHingeRad;
 
   let movedRoot: boolean = false;
-  const hingeTurn: IAutoMovieQuaternion = Q.fromAxisAngleVector(
+  const hingeRotation: IAutoMovieQuaternion = Q.fromAxisAngleVector(
     V.scale(hingeAxisWorld, appliedHingeRad),
   );
   const newEndVec: Vector = V.add(
     upperVec,
-    Q.rotateVector(hingeTurn, lowerVec),
+    Q.rotateVector(hingeRotation, lowerVec),
   );
 
   if (upper !== null) {

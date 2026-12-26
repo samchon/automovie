@@ -11,11 +11,12 @@ export function poseLines(
   lines: readonly IAutoMovieCompiledModel.ILine[],
   parts: IAutoMovieModelPart[],
   affordances: IAutoMovieModelPlace[],
-): Pick<ILinePose, "parts" | "affordances"> {
+  paths?: Readonly<Record<string, readonly (string | number)[]>>,
+): Pick<ILinePose, "parts" | "affordances" | "warnings"> {
   if (!lines.length) return { parts, affordances };
-  const pose: ILinePose = prepareLines(lines, parts, affordances)(
+  const pose: ILinePose = prepareLines(lines, parts, affordances, paths)(
     (part: IAutoMovieModelPart): IAutoMovieModelPart => part,
     (site: IAutoMovieModelPlace): IAutoMovieModelPlace => site,
   );
-  return { parts: pose.parts, affordances: pose.affordances };
+  return { parts: pose.parts, affordances: pose.affordances, warnings: pose.warnings };
 }

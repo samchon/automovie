@@ -58,6 +58,38 @@ describe("Sheets and volumes that are moved", (): void => {
     });
   }
 
+  for (const scale of [1, 2])
+    for (const side of [-1, 1])
+      test(`paired sheet points preserve their initial gap under ${side < 0 ? "tension" : "compression"} at scale ${scale}`, (): void => {
+        const tolerance: number = 0.0001 * scale;
+        const gap: number = side * 0.005 * scale;
+        const edge: number = 0.05 * scale;
+        const rest: Float64Array = Float64Array.from([0, gap].flatMap((y: number): number[] => [0, y, 0, edge, y, 0, 0, y, edge]));
+        const sheet: IAutoMovieRigLooseSheet = {
+          type: "sheet", id: "layers", rest, triangles: Uint32Array.of(0, 1, 2, 3, 4, 5),
+          fixed: [{ link: "root", points: Uint32Array.of(0, 1, 2) }],
+          thickness: 0.001 * scale, material: "linen", density: DENSITY, damping: 0,
+          stretch: STRETCH, shear: STRETCH / 2, bend: 0,
+          ...(scale === 2 && { thread: Float64Array.of(1, 0, 0, 1, 0, 0), across: STRETCH }),
+        };
+        const paired: IAutoMovieRigLooseSheet = { ...sheet, ties: Uint32Array.of(0, 3, 1, 4, 2, 5) };
+        function observe(part: IAutoMovieRigLooseSheet): Float64Array {
+          return simulate({
+            bodies: [body(0, part)],
+            start: [{ part: { body: 0, link: null, loose: 0 }, places: rest.slice(), speeds: new Float64Array(rest.length), rest: null, memory: new Float64Array(0) }],
+            interval: { start: 0, end: 0.02 }, gravity: { x: 0, y: -GRAVITY * scale, z: 0 },
+            tolerance: { distance: tolerance, angle: 0.1, time: 0.001 },
+          }).end[0]!.places;
+        }
+        const free: Float64Array = observe(sheet);
+        const held: Float64Array = observe(paired);
+        for (const point of [3, 4, 5]) {
+          const at: number = 3 * point + 1;
+          assert.ok(free[at]! < gap - tolerance);
+          near(held[at]! - held[at - 9]!, gap, tolerance, "separation of the layers");
+        }
+      });
+
   test("a hanging strip grows by its own weight as an elastic one does", (): void => {
     const { end } = simulate({ bodies: [strip()] });
     // Its pull falls evenly to nothing at the lower edge, so it grows by w L² / 2 k.

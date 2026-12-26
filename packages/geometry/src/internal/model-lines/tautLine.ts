@@ -24,14 +24,19 @@ export function tautLine(stops: readonly ILineStop[]): ITautLine {
         touched[i] = touchRound(stop, beside(i, -1), beside(i, 1));
     const pieces: (ILineSpan | ILineContact)[] = [];
     let at: IAutoMovieVector3 | null = null;
+    let clear: ILineStop.IRound[] | undefined;
     let total: number = 0;
     for (const [i, stop] of stops.entries()) {
       const contact: ILineContact | null = touched[i]!;
-      if (stop.type === "round" && !contact) continue;
+      if (stop.type === "round" && !contact) {
+        (clear ??= []).push(stop);
+        continue;
+      }
       const next: IAutoMovieVector3 = stop.type === "point" ? stop.at : contact!.from;
       if (at) {
         const length: number = distance(at, next);
-        pieces.push({ type: "span", from: at, to: next, length });
+        pieces.push({ type: "span", from: at, to: next, length, ...(clear && { clear }) });
+        clear = undefined;
         total += length;
       }
       if (contact) {

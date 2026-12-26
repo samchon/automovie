@@ -7,7 +7,11 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import { roundSection } from "../container-geometry/roundSection";
+import { roundedPanel } from "../table-geometry/roundedPanel";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -52,6 +56,7 @@ export function declareSeat(
   params: AutoMovieArchetypeSeat.IParams,
   form: AutoMovieArchetypeSeat.IForm,
   places: number,
+  detail?: Detail.TMode,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSeat.Affordance, Dimension> {
   const height = quantity<Dimension>("seatHeight");
   const slab = quantity<Dimension>("slab");
@@ -90,11 +95,14 @@ export function declareSeat(
     round
       ? { turn: { y: bearing }, reach: { z: x } }
       : { offset: corner(sx, sz) };
-  const cloth = { color: colors.cloth } as const;
-  const wood = { color: colors.wood, surface: "wood" } as const;
+  // Keep the original matte finish as an authored appearance.
+  const roughness = 0.8;
+  const cloth = { color: colors.cloth, roughness } as const;
+  const wood = { color: colors.wood, surface: "wood", roughness } as const;
   const steel = {
     hollow: quantity<Dimension>("tube"),
     color: colors.metal,
+    roughness,
     surface: "steel",
     density: MATERIAL_DENSITIES.steel,
   } as const;
@@ -107,7 +115,9 @@ export function declareSeat(
     ...(soft ? cloth : wood),
     ...wooden,
   };
-  return {
+  const backHeight = sum(quantity<Dimension>("backHeight"), held);
+  const armHeight = posts ? panel : difference(sum(height, arm), foot);
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeSeat.Affordance, Dimension> = {
     type: "model",
     id: params.id ?? "seat",
     location: params.location,
@@ -123,7 +133,7 @@ export function declareSeat(
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       ...(form.base === "column"
-        ? declareOfficeBase(colors.metal, form.spokes)
+        ? declareOfficeBase(colors.metal, form.spokes).map((part) => ({ roughness, ...part }))
         : []),
       ...(base === "plinth"
         ? [
@@ -203,7 +213,7 @@ export function declareSeat(
               shape: {
                 type: "box",
                 width,
-                height: sum(quantity<Dimension>("backHeight"), held),
+                height: backHeight,
                 depth: panel,
               },
               ...board,
@@ -231,12 +241,13 @@ export function declareSeat(
           shape: {
             type: "box",
             width: quantity<Dimension>("arm"),
-            height: posts ? panel : difference(sum(height, arm), foot),
+            height: armHeight,
             depth: quantity<Dimension>("armLength"),
           },
           ...(posts
             ? {
                 color: colors.metal,
+                roughness,
                 surface: "plastic",
                 density: MATERIAL_DENSITIES.polypropylene,
               }
@@ -399,6 +410,39 @@ export function declareSeat(
         : { outcome: { fracture: params.fractureEnergy } }),
     },
   };
+  if (detail !== "high") return model;
+  // Upholstery rolls farther around the corner than a routed wooden edge.
+  const roll: number = soft ? 0.42 : 0.18;
+  const edge = base === "legs" ? scaled(0.3, radius) : scaled(0.03, width);
+  const pan = round
+    ? Sketch.loft([
+        roundSection(scaled(-0.5, slab), difference(scaled(0.5, width), edge)),
+        roundSection(0, difference(scaled(0.5, width), scaled(0.3, edge))),
+        roundSection(scaled(0.5, slab), scaled(0.5, width)),
+      ])
+    : roundedPanel(width, slab, depth, roll);
+  return Detail.apply(model, {
+    detail,
+    drawings: [
+      { part: "seat", form: pan },
+      ...(round ? legs.map(([part]) => {
+        const half = scaled(0.5, difference(height, slab));
+        return {
+          part,
+          form: Sketch.loft([
+            roundSection(scaled(-1, half), scaled(0.8, radius)),
+            roundSection(0, radius),
+            roundSection(half, difference(radius, edge)),
+          ]),
+        };
+      }) : []),
+      ...(backed ? [{ part: "back", form: roundedPanel(width, backHeight, panel, roll) }] : []),
+      ...arms.map(([side]) => ({
+        part: `arm-${side}`,
+        form: roundedPanel(quantity<Dimension>("arm"), armHeight, quantity<Dimension>("armLength"), roll),
+      })),
+    ],
+  });
 }
 
 /** The bar a sitter's feet rest on and each foot's half of it. */

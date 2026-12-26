@@ -24,6 +24,7 @@ import { resolveInspectionCameraView } from "../camera-inspection/resolveInspect
 import { appendInspectionMarkFindings } from "../diagnostic-overlays/appendInspectionMarkFindings";
 import { renderWithInspectionDiagnostics } from "../diagnostic-overlays/renderWithInspectionDiagnostics";
 import { trackSurfacePoints } from "../diagnostic-overlays/trackSurfacePoints";
+import { openDrawing } from "../draw-faults/openDrawing";
 import { drawBeautyOverlay } from "../film-compositing/drawBeautyOverlay";
 import { renderWithoutBackdrop } from "../film-compositing/renderWithoutBackdrop";
 import { withFrozenSceneMatrices } from "../film-compositing/withFrozenSceneMatrices";
@@ -43,7 +44,7 @@ import { configureDrawRaster } from "./configureDrawRaster";
 import { createDrawFilm } from "./createDrawFilm";
 import { frameDrawPlacement } from "./frameDrawPlacement";
 import { inspectDrawPlacement } from "./inspectDrawPlacement";
-import { planDrawPicture } from "./planDrawPicture";
+import { prepareDrawPicture } from "./prepareDrawPicture";
 import { prepareDrawFilm } from "./prepareDrawFilm";
 import { preparePlacedScene } from "./preparePlacedScene";
 import { readDrawResultParts } from "./readDrawResultParts";
@@ -63,6 +64,21 @@ import { updateInspectionTransforms } from "./updateInspectionTransforms";
 export async function submitDrawCall(
   loaded: ILoaded,
   call: IAutoMovieDrawCall,
+  deep?: "srgb" | "pq" | "hlg",
+): Promise<ISubmittedDrawCall> {
+  const drawing: ReturnType<typeof openDrawing> = openDrawing(loaded.scene.scene);
+  try {
+    return await submit(loaded, call, drawing, deep);
+  } finally {
+    drawing.dispose();
+  }
+}
+
+/** Place and draw inside a single output's observation, up to its readback. */
+async function submit(
+  loaded: ILoaded,
+  call: IAutoMovieDrawCall,
+  drawing: ReturnType<typeof openDrawing>,
   deep?: "srgb" | "pq" | "hlg",
 ): Promise<ISubmittedDrawCall> {
   const { scene, renderer, placement, beauty, port }: ILoaded = loaded;
@@ -164,13 +180,14 @@ export async function submitDrawCall(
   const filmMode: boolean =
     traits.layers === "blend" &&
     (delivery || readRequestEffects(call.request) === 0);
-  const previewPlan = planDrawPicture(loaded.name, scene, call.seconds);
-  const willComposite: boolean = filmMode && previewPlan.layers !== null;
+  const prepared: ReturnType<typeof prepareDrawPicture> =
+    prepareDrawPicture(loaded.name, scene, call.seconds);
+  const willComposite: boolean = filmMode && prepared.plan.layers !== null;
   const useDeepTarget: boolean =
     deep !== undefined &&
     loaded.downsampler !== undefined &&
     !willComposite &&
-    previewPlan.filler === undefined;
+    prepared.plan.filler === undefined;
   const picture: IDrawFilm = createDrawFilm({
     ...{ name: loaded.name, scene, renderer, pass, values, width, height },
     surface: drawSurface,
@@ -195,7 +212,7 @@ export async function submitDrawCall(
     restore: (): void => restoreDrawPlacement(placement),
     ...(useDeepTarget ? { deep: true } : {}),
     ...(useDeepTarget && (deep === "pq" || deep === "hlg") ? { uncut: true } : {}),
-  });
+  }, prepared);
   const composites: boolean = picture.layers !== null;
   // Only stated limits have a picture measured.
   const budget: IPictureBudget | undefined =
@@ -222,7 +239,7 @@ export async function submitDrawCall(
   let frame: IFramePicks | undefined;
   let tracked: readonly IAutoMovieTrackedPoint[] | undefined;
   let motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
-  let markFindings: readonly IAutoMovieConstraintError[] = [];
+  const markFindings: IAutoMovieRenderDrawScene.MarkFinding[] = [];
   const handle: IAutoMovieRenderInspectionHandle = await inspectDrawPlacement(
     placement,
     { ...call.request, stroke: call.request.stroke * factor },
@@ -269,8 +286,12 @@ export async function submitDrawCall(
       if (sourceTrails.length !== 0) motionTrails = sourceTrails;
     },
     picture.placed,
-    (findings): void => { markFindings = findings; },
+    (findings, projected): void => {
+      markFindings.push(...findings);
+      if (projected) markFindings.push(projected);
+    },
     picture.filler !== undefined,
+    prepared.place,
   );
   diagnostics = appendInspectionMarkFindings(
     diagnostics, placement.name, { filmTime: call.seconds },
@@ -339,6 +360,8 @@ export async function submitDrawCall(
     }
     diagnosticLegend =
       budget === undefined ? drawShown() : budget.draw(drawShown);
+    if (call.omitInspectionDiagnostics !== true)
+      diagnostics = drawing.report(diagnostics, placement.name, { filmTime: call.seconds });
 
     // 6. Queue the readback before the task ends; the metadata reads the scene
     // now, while the transfer completes after the next call may have begun.

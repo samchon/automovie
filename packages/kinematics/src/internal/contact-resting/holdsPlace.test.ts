@@ -8,6 +8,7 @@ import { findTargets } from "../target-solving/findTargets";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { countRootReads } from "../test/trial/countRootReads";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
@@ -180,12 +181,14 @@ describe("Open-rotation translational holds", (): void => {
         { body: 2, interval: life, holder: -1, place: standCurve("place", [0.3, 1.03, 0], life), attitude: standCurve("attitude", [0, 0, 0, 1], life), coordinates: [], still: new Float64Array(0) },
       ];
       const touch0: number = timed.staging.statements.findIndex((one) => one.address.path[0] === "touch0");
-      const dep = departureOf(timed, pieces, 2, touch0, 0.4);
+      const { value: dep, reads, once } = countRootReads(timed, (input) => departureOf(input, pieces, 2, touch0, 0.4));
       assert.equal(dep.success, true);
       assert.ok(dep.value !== null, "departure velocity computed for open-turn catch");
       // 0.3 s flight from x = +0.3 to x = -0.3 at equal height: vx = -2.0 m/s, vy = 0.5 * g * 0.3.
       near(dep.value!.linear.x, -2.0, 0.01, "horizontal launch speed");
       near(dep.value!.linear.y, 0.5 * g * 0.3, 0.01, "vertical launch speed");
+      assert.ok(once > 0);
+      assert.equal(reads, once);
     });
   });
 });

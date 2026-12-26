@@ -2,9 +2,10 @@ import {
   AutoMovieGeometrySolidVector as V,
   type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
 import type { IHumanEar } from "./IHumanEar";
+import { drawHumanEarHollow } from "./drawHumanEarHollow";
 import { traceHumanEar } from "./traceHumanEar";
 
 /** Finest cell as shares of the plate breadth and helix width (0.8 mm on the reference ear), bounded so small and large ears stay resolved without excess triangles. */
@@ -20,8 +21,42 @@ const POINTS: number = 72;
  * round the helix and come back behind the auricle and the concha into the
  * head. So the whole ear is one skin.
  */
-export function drawHumanEar(ear: IHumanEar): AutoMovieGeometryLoftAssembly.ISketch {
-  const traced = Array.from({ length: POINTS }, (_, i) => traceHumanEar(ear, i / POINTS, POINTS));
+export function drawHumanEar(
+  ear: IHumanEar,
+  knots: number = 0,
+  report?: (note: IAutoMovieConstructionDiagnostic) => void,
+): Readonly<Record<"ear" | "earHollow", AutoMovieGeometryLoftAssembly.ISketch>> {
+  // Merge the two ordered rings once. A coincident ray belongs to both.
+  const turns: number[] = [];
+  let i: number = 0;
+  let j: number = 0;
+  while (i < POINTS || j < knots) {
+    const sample: number = i / POINTS;
+    const knot: number = j < knots ? j / knots : 1;
+    turns.push(Math.min(sample, knot));
+    if (sample <= knot) ++i;
+    if (knot <= sample) ++j;
+  }
+  let missed: number = 0;
+  let worst: number = 0;
+  const traced = turns.map((turn, index) => {
+    const trace = traceHumanEar(ear, turn, knots ? [
+      turns.at(index - 1)!, turns[(index + 1) % turns.length]!,
+    ] : undefined);
+    if (ear.requestedEdge) {
+      const [x, y] = ear.requestedEdge(turn);
+      const delta = V.norm([trace.edge[0] - x, trace.edge[1] - y, 0]);
+      if (delta > missed) {
+        missed = delta;
+        worst = turn;
+      }
+    }
+    return trace;
+  });
+  if (missed > 0) report?.({
+    node: "ear", contract: "outline outside the concha",
+    detail: `Moved the outline outward by up to ${missed} mm at turn ${worst} to fit the helix.`,
+  });
   const columns: readonly (readonly AutoMovieVector3Tuple[])[] = traced.map(({ section }) => section);
   const [back, up] = ear.middle;
   // The middle keeps under the rims as the ring round it does. Without that it would stand over the ring as a tip.
@@ -31,9 +66,12 @@ export function drawHumanEar(ear: IHumanEar): AutoMovieGeometryLoftAssembly.ISke
     Math.min(DETAIL_BOUNDS[1], Math.min(DETAIL_WIDE * ear.wide, DETAIL_HELIX * ear.helix)),
   );
   return {
-    detail,
-    rows: columns[0]!.map((_, k) => columns.map((column) => ear.place(column[k]!))),
-    start: ear.place([back, up, middle]),
-    end: ear.place(V.scale(columns.reduce((sum, column) => V.add(sum, column.at(-1)!), [0, 0, 0] as AutoMovieVector3Tuple), 1 / columns.length)),
+    ear: {
+      detail,
+      rows: columns[0]!.map((_, k) => columns.map((column) => ear.place(column[k]!))),
+      start: ear.place([back, up, middle]),
+      end: ear.place(V.scale(columns.reduce((sum, column) => V.add(sum, column.at(-1)!), [0, 0, 0] as AutoMovieVector3Tuple), 1 / columns.length)),
+    },
+    earHollow: drawHumanEarHollow(ear, traced),
   };
 }

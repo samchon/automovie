@@ -1,6 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { quantity } from "../authored-measures/quantity";
+import { roundedPanel } from "../table-geometry/roundedPanel";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
@@ -39,7 +42,7 @@ export function createWallArchetype(
     unit: "m",
     source: "Measure the finished wall in metres.",
   } as const;
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeWall.Affordance, AutoMovieArchetypeWall.Dimension> = {
     type: "model",
     id: params.id ?? "wall",
     location: params.location,
@@ -60,6 +63,7 @@ export function createWallArchetype(
       {
         id: "wall",
         color: params.colors?.wall ?? FIXTURE_COLORS.wall.wall,
+        roughness: 0.8,
         shape:
           breach === undefined
             ? { type: "box", ...size }
@@ -137,4 +141,14 @@ export function createWallArchetype(
         : { outcome: { fracture: { dimension: "fractureEnergy" } as const } }),
     },
   };
+  // A coursed wall has individually breakable cells, no single rigid slab.
+  if (params.detail !== "high" || breach !== undefined) return model;
+  const dim = quantity<AutoMovieArchetypeWall.Dimension>;
+  return Detail.apply(model, {
+    detail: params.detail,
+    drawings: [{
+      part: "wall",
+      form: roundedPanel(dim("length"), dim("height"), dim("thickness"), 0.08),
+    }],
+  });
 }

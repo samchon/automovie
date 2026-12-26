@@ -14,6 +14,27 @@ const CURVE: IAutoMovieDrivenCurve = {
 };
 
 describe("prepareEvaluateDrivenCurve", () => {
+  test("each key is exact even when the previous output cancels its low bits", (): void => {
+    const points = [
+      { source: -1, output: 0.9 },
+      { source: 0, output: 0.1 },
+      { source: 3, output: -0 },
+    ];
+    const read = prepareEvaluateDrivenCurve({ points });
+    const order = [2, 1, 0, 1, 2];
+    assert.deepEqual(order.map((i) => read(points[i]!.source)), order.map((i) => points[i]!.output));
+  });
+
+  test("a finite span can cross both signs of the source and the output", (): void => {
+    const large = Number.MAX_VALUE;
+    for (const [x, y] of [[large, 1], [1, large], [large, large]] as const) {
+      const read = prepareEvaluateDrivenCurve({ points: [
+        { source: -x, output: y }, { source: x, output: -y },
+      ] });
+      assert.deepEqual([x, 0, -x, 0].map(read), [-y, 0, y, 0]);
+    }
+  });
+
   test("interpolates between keys, reads keys exactly and holds both ends", () => {
     const evaluate = prepareEvaluateDrivenCurve(CURVE);
     // 10 + (4 - 10) * (2 - 1) / (3 - 1) = 7.

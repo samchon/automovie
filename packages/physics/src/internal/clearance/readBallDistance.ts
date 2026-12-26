@@ -26,6 +26,7 @@ export function readBallDistance(
     3]!;
   if (type === "inside" || radiusA === Infinity || radiusB === Infinity) {
     out.near = -Infinity;
+    out.distance = -Infinity;
     pointA.x = 0;
     pointA.y = 0;
     pointA.z = 0;
@@ -46,6 +47,7 @@ export function readBallDistance(
     from[2]!;
   const between: number = AutoMovieGeometryMath.hypot(x, y, z);
   out.near = between - radiusA - radiusB;
+  out.distance = out.near;
   if (between === 0) {
     pointA.x = from[0]!;
     pointA.y = from[1]!;

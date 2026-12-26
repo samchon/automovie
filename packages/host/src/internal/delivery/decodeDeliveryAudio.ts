@@ -81,6 +81,13 @@ export async function decodeDeliveryAudio(
       },
     });
     if (partialLine.length > 0) consumeLine(partialLine);
+    if (state.scan === undefined)
+      return {
+        success: false,
+        type: "uncovered",
+        reason: "No decoded audio sample format was established",
+      };
+    return audioLog.finish(streamIndex, state.scan.finish(), presented);
   } catch (error) {
     return {
       success: false,
@@ -88,14 +95,6 @@ export async function decodeDeliveryAudio(
       reason: error instanceof Error ? error.message : String(error),
     };
   }
-
-  if (state.scan === undefined)
-    return {
-      success: false,
-      type: "uncovered",
-      reason: "No decoded audio sample format was established",
-    };
-  return audioLog.finish(streamIndex, state.scan.finish(), presented);
 }
 
 interface IDecodeDeliveryAudioState {

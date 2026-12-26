@@ -51,14 +51,14 @@ export function prepareHumanEyelashes(
   skin: IHumanLashSkin,
   profile?: IHumanLashProfile,
   law: IHumanLashLaw = HUMAN_LASH_LAW,
-): (pair?: IAutoMovieHumanAppearance["lashPair"], seed?: number) => IHumanLashOutcome {
+): (pair?: Partial<IAutoMovieHumanAppearance["lashPair"]>, seed?: number) => IHumanLashOutcome {
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
   let surface: IHumanLashSurface | undefined;
   let margins: IHumanLidBoundaries["margins"] | undefined;
   const left: ReturnType<typeof prepare> = prepare("left");
   const right: ReturnType<typeof prepare> = prepare("right");
-  return (pair?: IAutoMovieHumanAppearance["lashPair"], seed: number = deriveHumanSeed(revision)): IHumanLashOutcome => {
+  return (pair?: Partial<IAutoMovieHumanAppearance["lashPair"]>, seed: number = deriveHumanSeed(revision)): IHumanLashOutcome => {
     if (pair === undefined) return { success: true, value: [] };
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale lash skin generation");
@@ -66,7 +66,7 @@ export function prepareHumanEyelashes(
     const value: IHumanLashSet[] = [];
     for (
       const set of
-      [left(pair.left, seed, diagnostics), right(pair.right, seed, diagnostics)]
+      [pair.left && left(pair.left, seed, diagnostics), pair.right && right(pair.right, seed, diagnostics)]
     )
       if (set !== undefined) value.push(set);
     return diagnostics.length === 0

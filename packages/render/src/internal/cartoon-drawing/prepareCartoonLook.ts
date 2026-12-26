@@ -1,8 +1,13 @@
-import type { IAutoMovieRenderStyleCartoon } from "@automovie/interface";
+import type {
+  IAutoMovieColor,
+  IAutoMovieRenderStyleBands,
+  IAutoMovieRenderStyleCartoon,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import type { IAutoMovieRenderCartoonForm } from "../../scene/mesh/IAutoMovieRenderCartoonForm";
+import type { startSurfaceDrawing } from "../draw-faults/startSurfaceDrawing";
 import { MATERIAL_SHADER_PATCHES } from "../material-textures/MATERIAL_SHADER_PATCHES";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
@@ -10,11 +15,14 @@ import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
 import { isMeshPhysicalMaterial } from "../three-kinds/isMeshPhysicalMaterial";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
 import { isMeshToonMaterial } from "../three-kinds/isMeshToonMaterial";
+import { CARTOON_ILLUSTRATIONS } from "./CARTOON_ILLUSTRATIONS";
 import { CARTOON_LOOKS } from "./CARTOON_LOOKS";
 import { CARTOON_TONES } from "./CARTOON_TONES";
 import type { ICartoonCells } from "./ICartoonCells";
+import type { ICartoonIllustration } from "./ICartoonIllustration";
 import type { ICartoonLook } from "./ICartoonLook";
 import { createCartoonPatch } from "./createCartoonPatch";
+import { readCartoonCut } from "./readCartoonCut";
 
 /**
  * The material that draws a mesh's source material as a cartoon now.
@@ -30,6 +38,7 @@ import { createCartoonPatch } from "./createCartoonPatch";
  * @param smoothed Whether its geometry carries averaged normals.
  * @param style The scene's style.
  * @param line The width of its line in this view, as `readCartoonLine` gives it.
+ * @param report Report a missing input at the actual mesh's current path.
  */
 export function prepareCartoonLook(
   mesh: THREE.Mesh,
@@ -38,6 +47,7 @@ export function prepareCartoonLook(
   smoothed: boolean,
   style: IAutoMovieRenderStyleCartoon,
   line: THREE.Vector4,
+  report: ReturnType<typeof startSurfaceDrawing>,
 ): THREE.Material {
   if (!isLit(source)) return source;
   let looks: Map<string, ICartoonLook> | undefined = CARTOON_LOOKS.get(source);
@@ -45,12 +55,34 @@ export function prepareCartoonLook(
     looks = new Map();
     CARTOON_LOOKS.set(source, looks);
   }
-  const key: string = [
+  const local: IAutoMovieRenderStyleBands | undefined =
+    source.userData.automovieCartoonBands;
+  const bands: IAutoMovieRenderStyleBands | undefined =
+    local === undefined ? style.bands : { ...style.bands, ...local };
+  const count: number =
+    form === "surface" || form === "mass" ? bands?.stops?.length ?? 0 : 0;
+  const specular: number | null | undefined =
+    form === "surface" || form === "flat" ? bands?.specular : undefined;
+  const rim: IAutoMovieRenderStyleBands.IRim | null | undefined =
+    form === "surface" ? bands?.rim : undefined;
+  // The program depends on which operations it runs, never on their values.
+  const illustration: ICartoonIllustration | undefined =
+    CARTOON_ILLUSTRATIONS.get(source);
+  const strokes: boolean = illustration?.uniforms.automovieHatchAxis !== undefined;
+  const hatch: boolean = strokes && mesh.geometry.hasAttribute("uv");
+  if (strokes && !hatch)
+    report(mesh, {
+      code: "cartoon-hatch-uv",
+      message: "The hatch is omitted. Supply UV0 on the mesh to anchor the strokes.",
+    });
+  const revision: string = [
     form,
-    style.steps,
+    count === 0 ? style.steps : `stops:${count}`,
     smoothed,
-    form === "mass" ? mesh.geometry.id : "",
-  ].join(" ");
+    typeof specular,
+    typeof rim === "object" && rim !== null ? "rim" : String(rim),
+  ].join(" ") + (illustration === undefined ? "" : ` ${illustration.revision} ${hatch}`);
+  const key: string = form === "mass" ? `${revision} ${mesh.geometry.id}` : revision;
   const patches: readonly IAutoMovieRenderMaterialShaderPatch[] =
     MATERIAL_SHADER_PATCHES.get(source) ?? NO_PATCHES;
   let look: ICartoonLook | undefined = looks.get(key);
@@ -59,24 +91,50 @@ export function prepareCartoonLook(
     look = undefined;
   }
   if (look === undefined) {
-    look = createLook(looks, key, source, patches);
+    look = createLook(looks, key, source, patches, count, specular, rim);
     if (form === "mass") measureMass(mesh.geometry, look.cells);
+    const screen: THREE.Vector4 | undefined =
+      illustration?.uniforms.automovieDotAxis === undefined
+        ? undefined : new THREE.Vector4();
+    if (screen !== undefined) {
+      look.material.onBeforeRender = (...draw): void => {
+        source.onBeforeRender(...draw);
+        printFrame(screen, draw[0], draw[2]);
+      };
+    }
     addRenderShaderPatch(
       look.material,
-      createCartoonPatch(form, style.steps, smoothed, look.cells),
+      createCartoonPatch(
+        form, style.steps, smoothed, look.cells, revision,
+        specular === null, rim === null, illustration, hatch, screen,
+      ),
     );
   }
   const { cells }: ICartoonLook = look;
-  cells.automovieCartoonShadow.value.setRGB(
-    style.shadow.r,
-    style.shadow.g,
-    style.shadow.b,
+  const shadow: IAutoMovieColor = bands?.shadow ?? style.shadow;
+  cells.automovieCartoonShadow.value.setRGB(shadow.r, shadow.g, shadow.b);
+  if (cells.automovieCartoonStops !== undefined)
+    for (const [i, vector] of cells.automovieCartoonStops.value.entries()) {
+      const { at, tint } = bands!.stops![i]!;
+      vector.set(tint.r, tint.g, tint.b, at);
+    }
+  cells.automovieCartoonSoftness?.value.set(
+    bands?.softness ?? CARTOON_TONES.soft.edge,
+    bands?.softness ?? CARTOON_TONES.soft.spot,
   );
+  if (cells.automovieCartoonSpecular !== undefined)
+    cells.automovieCartoonSpecular.value = specular!;
+  if (rim !== undefined && rim !== null) {
+    const { color, strength, exponent } = rim;
+    cells.automovieCartoonRim!.value.set(
+      color.r * strength, color.g * strength, color.b * strength, exponent,
+    );
+  }
   cells.automovieCartoonEdge.value = style.edge ?? CARTOON_TONES.edge;
   cells.automovieCartoonBright.value = style.bright ?? CARTOON_TONES.bright;
-  cells.automovieCartoonDetail.value = style.detail ?? CARTOON_TONES.detail;
+  cells.automovieCartoonDetail.value = illustration?.detail ?? style.detail ?? CARTOON_TONES.detail;
   cells.automovieCartoonLine.value.copy(line);
-  cells.automovieCartoonCut.value = readCut(source);
+  cells.automovieCartoonCut.value = readCartoonCut(source);
   follow(look.material, source);
   Object.assign(look.material, PLAIN);
   if (form === "mass" || form === "ink")
@@ -93,6 +151,26 @@ export function prepareCartoonLook(
   return look.material;
 }
 
+/**
+ * Transform a fragment from the viewport's bottom left into full-image
+ * heights from the top left. The camera's window and the raster can differ
+ * in size, for instance when supersampling a crop.
+ */
+function printFrame(
+  frame: THREE.Vector4,
+  renderer: THREE.WebGLRenderer,
+  camera: THREE.Camera & Partial<Pick<THREE.PerspectiveCamera, "view">>,
+): void {
+  const { x, y, z: width, w: height }: THREE.Vector4 = renderer.getCurrentViewport(frame);
+  const { view }: typeof camera = camera;
+  if (view?.enabled) {
+    const dx: number = view.width / width / view.fullHeight;
+    const dy: number = view.height / height / view.fullHeight;
+    frame.set(dx, -dy, view.offsetX / view.fullHeight - x * dx,
+      view.offsetY / view.fullHeight + (y + height) * dy);
+  } else frame.set(1 / height, -1 / height, -x / height, (y + height) / height);
+}
+
 /** One list for every plain source, so that its copy is not made again. */
 const NO_PATCHES: readonly IAutoMovieRenderMaterialShaderPatch[] = [];
 
@@ -102,17 +180,6 @@ const PLAIN: Readonly<Record<string, null>> = {
   bumpMap: null,
   clearcoatNormalMap: null,
 };
-
-/**
- * The coverage at which a material cuts its picture. One that blends or covers
- * samples instead has no such share, and is cut at the half where it covers most.
- */
-function readCut(material: THREE.Material): number {
-  if (material.alphaTest > 0) return material.alphaTest;
-  return material.transparent || material.alphaToCoverage || material.alphaHash
-    ? 0.5
-    : 0;
-}
 
 function isLit(material: THREE.Material): boolean {
   return (
@@ -129,8 +196,21 @@ function createLook(
   key: string,
   source: THREE.Material,
   patches: readonly IAutoMovieRenderMaterialShaderPatch[],
+  count: number,
+  specular: number | null | undefined,
+  rim: IAutoMovieRenderStyleBands.IRim | null | undefined,
 ): ICartoonLook {
   const cells: ICartoonCells = {
+    ...(count === 0 ? {} : {
+      automovieCartoonStops: {
+        value: Array.from({ length: count }, () => new THREE.Vector4()),
+      },
+    }),
+    automovieCartoonSoftness: { value: new THREE.Vector2() },
+    ...(typeof specular === "number" ? { automovieCartoonSpecular: { value: specular } } : {}),
+    ...(rim === undefined || rim === null ? {} : {
+      automovieCartoonRim: { value: new THREE.Vector4() },
+    }),
     automovieCartoonShadow: { value: new THREE.Color() },
     automovieCartoonEdge: { value: 0 },
     automovieCartoonBright: { value: 1 },

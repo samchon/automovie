@@ -1,4 +1,5 @@
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import { withGeometryWarnings } from "../geometry-result/withGeometryWarnings";
 import type { ISolidCyclePrepared } from "./ISolidCyclePrepared";
 import { solidCycleFoot } from "./solidCycleFoot";
 import { solidCycleRead } from "./solidCycleRead";
@@ -38,9 +39,7 @@ export function solidCycleHeld(
     ((b[0] - a[0]) * (w - a[1]) -
       (solidCycleShift(b[1], a[1], period) - a[1]) * (u - a[0]));
   const exact = beside.exact.kept(u, v);
-  if (!exact.success) return exact;
-  return {
-    ...exact,
-    value: side > 0 === exact.value ? !chords.value : chords.value,
-  };
+  return withGeometryWarnings(chords.warnings, exact.success
+    ? { ...exact, value: side > 0 === exact.value ? !chords.value : chords.value }
+    : exact);
 }

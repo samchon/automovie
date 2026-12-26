@@ -1,0 +1,42 @@
+---
+title: Archetypes and sets
+---
+
+# Archetypes and sets
+
+Choose a model by what the performer must do with it. A mug for a shelf needs a recognizable silhouette. A mug someone drinks from also needs a grip, a rim and enough room for the fingers.
+
+## Choose and vary a model
+
+Open the [archetype catalogue](/archetypes/). Select a form and inspect its dimensions and affordances, the named places where another body can interact with it. Change the seed to see which dimensions vary. Move any articulated parts through the range the shot uses.
+
+In the production, fix dimensions the scene depends on. Keep the same seed across shots that show the same object. This declaration uses the mug dimensions, mass and seed from the scaffold’s `src/examples/mugBeat.ts`.
+
+```ts
+import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
+
+const mug = AutoMovieArchetypeDrinkware.create(
+  {
+    id: "mug",
+    kind: "mug",
+    wall: 0.004,
+    handleLoop: 0.052,
+    handleOpening: 0.03,
+    handleDiameter: 0.012,
+    mass: 0.31,
+  },
+  1,
+);
+```
+
+[Compile the declaration](/docs/sdk/compiler/) to inspect the resulting dimensions and sites. The example uses `grip` for the hand and `lip` for the mouth. A change to the handle can affect both actions.
+
+For a preset that accepts `detail`, start with the default `"low"` to check the action. For a close view, set `detail: "high"` in the parameters to `create`. Compare the two views at the same dimensions, seed and pose. Check that the fingers and mouth still meet the same sites.
+
+## Build a new form
+
+If no variant has the required shape or travel, declare the parts, joints, materials and contact sites in the entity. A hinged lid needs a pivot and limits. Put the hand’s approach and the opening time in the [motion](/docs/sdk/motion/).
+
+For a custom surface, draw closed outlines in the part’s local coordinates with [AutoMovieArchetypeSketch.section](https://automovie.dev/api/functions/_automovie_archetypes.AutoMovieArchetypeSketch.section.html). Order them by increasing distance along the axis and use [loft](https://automovie.dev/api/functions/_automovie_archetypes.AutoMovieArchetypeSketch.loft.html) to form the surface between them. Pass the complete list of replacement `drawings` and `detail: "high"` to [AutoMovieArchetypeDetail.apply](https://automovie.dev/api/functions/_automovie_archetypes.AutoMovieArchetypeDetail.apply.html). The model keeps its physical shapes, masses, joints and sites.
+
+Keep objects that move independently, such as the mug and its tray, in separate declarations. Use [AutoMovieArchetypeEnvironment](https://automovie.dev/api/modules/_automovie_archetypes.AutoMovieArchetypeEnvironment.html) to describe buildings, passages, terrain and placements. Compile the layout through `compiler.environment`. Check that doors can open, actors can pass and the camera can see the exchange. A route wide enough for an actor alone may be too narrow once the actor carries a tray.

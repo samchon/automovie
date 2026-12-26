@@ -20,9 +20,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. No test reaches it. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderViewerSnapshotRenderer.ISnapshotCanvas`, on two unrelated scenes.
+In `scene/camera/AutoMovieRenderSubjectViewpoint.test.ts`, “resolves the current eye” passes a canvas port to both capture operations. It checks the default PNG request, JPEG at quality 0.75 and the unchanged data URL even when the host returns PNG. “Keeps the first failed inspection operation” reaches an encoding failure only after a successful draw.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/IAutoMovieRenderViewerSnapshotRenderer.ts#IAutoMovieRenderViewerSnapshotRenderer.render
 
@@ -46,6 +46,6 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. No test reaches it. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderViewerSnapshotRenderer`, on two unrelated scenes.
+The current-eye test in `scene/camera/AutoMovieRenderSubjectViewpoint.test.ts` checks which scene and camera enter the renderer at yaw 0 and 90 degrees. Each draw changes the canvas width before capture reads it. In the failed-inspection test, a render error survives by identity and the canvas is never encoded.
 
-- satisfied: false
+- satisfied: true

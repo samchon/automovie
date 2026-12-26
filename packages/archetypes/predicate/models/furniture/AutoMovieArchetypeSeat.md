@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `kind`, `places`, `form`, `mass`, `colors`, `squeeze` and `fractureEnergy`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+High detail follows the pan, back and arms of the chosen seat. The upholstery has a larger edge roll than the wood. A round stool has a turned rim. Omit `detail` or choose `"low"` for the original surfaces.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 35 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes. The 1 hand-written constraint row in those files bounds the order and containment of those sizes for the compiler to check.
+The width of a shared pan includes every place. Its slab, the part of the back below it and the raised arms use the same measurements as the contacts.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/executable/cases/furnitureLiftCases.ts` and `src/executable/cases/seatArticulationCases.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`AutoMovieArchetypeSeat.test.ts` checks a dining chair, a three-place sofa, two round stools at their leg joints and an office chair through swivel and recline. The existing contract cases include `src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/executable/cases/furnitureLiftCases.ts` and `src/executable/cases/seatArticulationCases.ts`.
 
 - satisfied: true

@@ -12,6 +12,10 @@ import { solidChainSurface } from "./solidChainSurface";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftRelief } from "../../geometry/loft/IAutoMovieLoftRelief";
 import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieLoftSurfaceJet } from "../../geometry/loft/IAutoMovieLoftSurfaceJet";
+import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
+import { AutoMovieGeometryViewAxisJet } from "../../geometry/surface/AutoMovieGeometryViewAxisJet";
 
 const retain = AutoMovieGeometrySurfaceFrameOperations.retain;
 
@@ -147,6 +151,132 @@ describe("solidChainSurface", () => {
     requireGeometryValue(surface.point(0.25, 0));
     requireGeometryValue(surface.jet(0.25, 0));
     assert.equal(reliefReads, beforeEvicted + 2);
+  });
+
+  test("interleaves both ends of unequal layer spans without repeating point, first or second jet work", (): void => {
+    const actual: number[][] = [];
+    const expected: number[][] = [];
+    for (const [layers, stations] of [
+      [[-20, 0, 20], [-12, -4, 4, 12]],
+      [[-20, -10, 0, 6, 20], [-19, -11, -9, -1, 1, 5, 7, 18]],
+    ] as const) {
+      const axis: IAutoMovieViewAxis.IAxis = AutoMovieGeometryViewAxis.straight(
+        [0, 0, 0], [1, 0, 0], [0, 0, 1],
+      );
+      const base: IAutoMovieLoftChain = tube(-20, 20);
+      const chain: IAutoMovieLoftChain = {
+        ...base,
+        layers: layers.map((y: number): IAutoMovieLoftChain.ILayer => ({
+          ...base.layers[0]!, y,
+        })),
+      };
+      const direct: IAutoMovieLoftChain = retain(chain, axis);
+      let order: 1 | 2 = 1;
+      const calls: [number, number, number] = [0, 0, 0];
+      const counted: IAutoMovieLoftChain = retain(chain, {
+        at(s) {
+          ++calls[0];
+          return axis.at(s);
+        },
+        jet(s, parameter) {
+          ++calls[order];
+          return s === -17 ? null : axis.jet!(s, parameter);
+        },
+      });
+      const first: IAutoMovieSolidSurface = requireGeometryValue(solidChainSurface(counted));
+      const second: IAutoMovieSolidSurface = requireGeometryValue(solidChainSurface(counted));
+      calls.fill(0);
+
+      function check(surface: IAutoMovieSolidSurface, s: number, t: number): void {
+        assert.deepEqual(surface.point!(s, t), AutoMovieGeometryLoftPoint.point(direct, s, t));
+        const j: IAutoMovieLoftSurfaceJet = requireGeometryValue(AutoMovieGeometryLoftJet.at(direct, s, t));
+        order = 1;
+        assert.deepEqual(requireGeometryValue(surface.jet1!(s, t)), { p: j.p, u: j.s, v: j.t });
+        order = 2;
+        assert.deepEqual(requireGeometryValue(surface.jet(s, t)), {
+          p: j.p, u: j.s, v: j.t, uu: j.ss, uv: j.st, vv: j.tt,
+        });
+      }
+      for (let k: number = 0; k < 8; ++k)
+        for (const s of stations)
+          for (const surface of [first, second]) check(surface, s, (2 * Math.PI * k) / 8);
+      actual.push([...calls]);
+      const n: number = 2 * stations.length;
+      expected.push([n, n, n]);
+
+      // A rejected frame must leave both derivative readers at the earlier station.
+      calls.fill(0);
+      order = 1;
+      assert.match(readMissingGeometryRefusal(first.jet1!(-17, 0)), /no analytic frame jet/);
+      order = 2;
+      assert.match(readMissingGeometryRefusal(first.jet(-17, 0)), /no analytic frame jet/);
+      check(first, stations[0], -1);
+      actual.push([...calls]);
+      expected.push([0, 1, 1]);
+
+      // Move the first approach only. The opposite approach and second reader stay live.
+      calls.fill(0);
+      check(first, -18, 0);
+      check(first, stations[1], 0);
+      check(second, stations[0], 0);
+      check(first, stations[0], 0);
+      actual.push([...calls]);
+      expected.push([2, 2, 2]);
+
+      calls.fill(0);
+      for (const s of [0, -0, 0, -0]) check(first, s, 0);
+      actual.push([...calls]);
+      expected.push([1, 1, 1]);
+    }
+    assert.deepEqual(actual, expected);
+  });
+
+  test("requires a usable middle normal before accepting declared or inferred orientation", (): void => {
+    // At phase zero the 16-control spline has a tangential speed of
+    // 16 sin(pi/8) / (2 pi) times the radius, between 0.97 and 0.98.
+    function swept(speed: number, radius: number, rotated: boolean): IAutoMovieLoftChain {
+      const a: number = rotated ? Math.SQRT1_2 : 1;
+      const b: number = rotated ? Math.SQRT1_2 : 0;
+      function at(s: number): IAutoMovieLoftSectionFrame {
+        return {
+          origin: [-b * speed * s, a * speed * s, 0],
+          u: [a, b, 0],
+          v: [0, 0, 1],
+        };
+      }
+      const raw: IAutoMovieLoftChain = tube(-1, 1);
+      for (const layer of raw.layers)
+        layer.coefficients = layer.coefficients.map((x: number): number => x * radius);
+      return retain(raw, {
+        at,
+        jet: (s: number) => AutoMovieGeometryViewAxisJet.fixed(
+          at(s), [-b * speed, a * speed, 0], [0, 0, 0],
+        ),
+      });
+    }
+    for (const magnitude of [Number.MIN_VALUE, 1, Number.MAX_VALUE])
+      for (const sign of [-1, 1] as const) {
+        const chain: IAutoMovieLoftChain = swept(sign * magnitude, 1, false);
+        const declared: IAutoMovieSolidSurface = requireGeometryValue(solidChainSurface(chain));
+        assert.equal(declared.orientation, 1);
+        const inferred: IAutoMovieSolidSurface = requireGeometryValue(
+          solidChainSurface({ ...chain, orientation: undefined }),
+        );
+        assert.equal(inferred.orientation, sign);
+        assert.deepEqual(inferred.jet1!(0, 0), declared.jet1!(0, 0));
+      }
+    // A stationary centre collapses the plane. The next sweep overflows a
+    // cross product component. The rotated sweep overflows only its norm.
+    for (const chain of [
+      swept(0, 1, false),
+      swept(Number.MAX_VALUE, 2, false),
+      swept(Number.MAX_VALUE, 1.25, true),
+    ])
+      for (const orientation of [undefined, 1, -1] as const)
+        assert.equal(
+          readMissingGeometryRefusal(solidChainSurface({ ...chain, orientation })),
+          "The chain has no regular tangent plane at its middle station.",
+        );
   });
 
   test("probes orientation once via axis.jet with zero axis.at calls and warms the middle D1 cache", (): void => {

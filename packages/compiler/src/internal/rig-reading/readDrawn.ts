@@ -24,7 +24,9 @@ export function readDrawn(
   },
 ): IAutoMovieStagingResult<Readonly<Record<string, number>>, Readonly<Record<string, number>>> {
   const { request } = context;
-  const reader = readers[key.target] as IDrawnReader | undefined;
+  const reader = Object.hasOwn(readers, key.target)
+    ? readers[key.target] as IDrawnReader | undefined
+    : undefined;
   if (rig === null || request === undefined || reader === undefined)
     return { success: true, value: {} };
   return reader(request, key, rig);

@@ -9,9 +9,6 @@ import { creasedNormals } from "./creasedNormals";
 import { prepareRedrawnShape } from "./prepareRedrawnShape";
 import { upOf } from "./upOf";
 
-/** Change of the share or of the way up below which the contents are not drawn anew. */
-const STILL: number = 1e-6;
-
 /** Empty cut reused whenever the fill share is zero. */
 const EMPTY_CUT: AutoMovieGeometryVesselContents.ICut = {
   walls: new Float64Array(0),
@@ -52,25 +49,25 @@ export function prepareFill(
   geometry.setAttribute("normal", normAttr);
   show(geometry);
 
-  let hasDrawn: boolean = false;
-  let drawnShare: number = 0;
-  const drawnUp: THREE.Vector3 = new THREE.Vector3();
+  let drawnShare: number | undefined;
+  let drawnUp: THREE.Vector3 | null = null;
   let activeFloats: number = -1;
 
   return {
     rest: share,
     write: (value): void => {
       const full: number = Math.min(1, Math.max(0, value));
-      const up: THREE.Vector3 = upOf(mesh);
-      if (hasDrawn && Math.abs(drawnShare - full) < STILL && drawnUp.distanceTo(up) < STILL)
-        return;
-      hasDrawn = true;
-      drawnShare = full;
-      drawnUp.copy(up);
-      const { walls, lid }: AutoMovieGeometryVesselContents.ICut = full === 0
+      const up: THREE.Vector3 | null = full === 0 ? null : upOf(mesh);
+      // A nearby cut can differ at a vertex. Reusing it would make the picture depend on seek order.
+      if (Object.is(drawnShare, full) && (up === null || (
+        drawnUp !== null && Object.is(drawnUp.x, up.x) &&
+        Object.is(drawnUp.y, up.y) && Object.is(drawnUp.z, up.z)
+      ))) return;
+      const { walls, lid }: AutoMovieGeometryVesselContents.ICut = up === null
         ? EMPTY_CUT
         : room.cut(room.surface({ up, share: full, repose }));
       const total: number = walls.length + lid.length;
+      drawnShare = undefined;
       if (cornersBuffer.length < total) {
         cornersBuffer = new Float32Array(total);
         normalsBuffer = new Float32Array(total);
@@ -100,6 +97,8 @@ export function prepareFill(
       }
       geometry.boundingBox = null;
       geometry.computeBoundingSphere();
+      drawnShare = full;
+      drawnUp = up;
     },
   };
 }

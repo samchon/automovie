@@ -17,6 +17,16 @@ export interface IHumanSkinOpening {
   /** The judged triangles incident to any moved vertex, in ascending order. */
   facesOf(movedVertices: ArrayLike<number>): Int32Array;
 
+  /** Whether the summed shifts turn at least the requested area of shared faces. */
+  turnsTogether(
+    parts: IHumanSkinOpening.IPair,
+    first: Uint32Array,
+    second: Uint32Array,
+    startWord: number,
+    endWord: number,
+    threshold: number,
+  ): boolean;
+
   /**
    * Exact ascending list of triangles that the mixture turns over and neither
    * part does, paired with their total rest area in square metres. Without a

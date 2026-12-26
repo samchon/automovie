@@ -22,13 +22,13 @@ Tested through the public class in `src/validation/AutoMovieGeometryViolationCol
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The call closure (`nonEmpty`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `nonEmpty` (src/validation/AutoMovieGeometryViolationCollector.ts:93) is decided by its arguments, the record it is called on and the stated constants.
+Only the supplied string determines whether `nonEmpty` appends a finding. The caller's path and label identify the field without selecting a different validation rule.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`nonEmpty`) was read in full. Method: appending one finding, or partitioning findings by severity. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
+[`nonEmpty`](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/validation/AutoMovieGeometryViolationCollector.ts#L86-L96) trims the string for the length check. Zero remaining characters cause one `type` error at the supplied path with the original value.
 
 - satisfied: true
 
@@ -68,7 +68,7 @@ The call closure (`push`, `violation`) was read in full. Its names, constants, m
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`push`, `violation`) was read in full. Method: appending one finding, or partitioning findings by severity. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
+[`push`](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/validation/AutoMovieGeometryViolationCollector.ts#L34-L46) appends one finding in traversal order. Severity defaults to error. The finding includes an overshoot only when supplied, in the caller's units.
 
 - satisfied: true
 
@@ -88,33 +88,33 @@ The call closure (`range`, `describeInvalidValue`, `violation`) was read in full
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`range`, `describeInvalidValue`, `violation`) was read in full. Method: closed-interval membership check (`value >= min && value <= max`), rejecting out-of-range values and `NaN` with safe string rendering via `describeInvalidValue`. It holds no extra constants, tolerances, or iteration limits.
+The [closed comparison](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/validation/AutoMovieGeometryViolationCollector.ts#L63-L83) accepts infinity at a matching infinite endpoint. The [collector interface](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/interface/src/validation/IAutoMovieViolationCollector.ts#L32-L46) requires a finite value. Reconcile the rule for unbounded intervals at the public boundary.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tested through the public class in `src/validation/AutoMovieGeometryViolationCollector.test.ts` across closed finite and half-infinite intervals, rejecting below-min, above-max, `NaN`, `+Infinity`, and `-Infinity`.
+The [range case](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/validation/AutoMovieGeometryViolationCollector.test.ts#L40-L65) checks finite endpoints, excursions, NaN and both infinities against `[0, 1]`. The unbounded example checks only 5 in `[1, Infinity]`. Check both signs of infinity against matching infinite endpoints.
 
-- satisfied: true
+- satisfied: false
 
 # src/validation/AutoMovieGeometryViolationCollector.ts#AutoMovieGeometryViolationCollector.prototype.toValidation
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The call closure (`toValidation`, `toValidation`, `foldConstraintFindings`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `toValidation` (src/validation/AutoMovieGeometryViolationCollector.ts:169) is decided by its arguments, the record it is called on and the stated constants.
+The collector's ordered findings supply the data. Only severity decides which list receives each finding. Neither the input path nor the checked subject changes that choice.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`toValidation`, `toValidation`, `foldConstraintFindings`) was read in full. Method: appending one finding, or partitioning findings by severity. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
+[`toValidation`](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/validation/AutoMovieGeometryViolationCollector.ts#L166-L171) partitions findings in collection order. The [validation result](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/interface/src/validation/IAutoMovieConstraintValidation.ts#L1-L5) carries findings alone, so its value is null in either branch. It sets `success` to true exactly when the error list is empty and omits an empty warning list.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tested through the public class in `src/validation/AutoMovieGeometryViolationCollector.test.ts`, verifying partitioning of errors vs warnings and `valid: true` when only warnings are recorded.
+The [public partition case](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/validation/AutoMovieGeometryViolationCollector.test.ts#L8-L38) checks `success: false` with errors at `a.x` and `c.z` in order and a warning at `b.y`. A separate collector with one warning reports `success: true` and keeps that warning.
 
 - satisfied: true
 
@@ -148,7 +148,7 @@ The call closure (`warn`, `push`, `violation`) was read in full. Its names, cons
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`warn`, `push`, `violation`) was read in full. Method: appending one finding, or partitioning findings by severity. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
+[`warn`](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/validation/AutoMovieGeometryViolationCollector.ts#L48-L61) passes the supplied finding and optional overshoot to `push` with warning severity. The warning alone leaves validation successful.
 
 - satisfied: true
 

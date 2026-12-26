@@ -2,7 +2,7 @@ import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface"
 
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
-import { addScaled, cross, dot, length, normalize, subtract } from "../vectors/vector3";
+import { addScaled, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
 import type { ILineContact } from "./ILineContact";
 import type { ILineStop } from "./ILineStop";
 import { wrapCircle } from "./wrapCircle";
@@ -50,16 +50,17 @@ export function touchRound(
   if (!wrap) return null;
   const arc: number = body.radius * Math.abs(wrap.turn);
   const before: number = hypotBinary64(wrap.from.x - a.x, wrap.from.y - a.y);
-  const whole: number = before + arc + hypotBinary64(b.x - wrap.to.x, b.y - wrap.to.y);
+  const after: number = hypotBinary64(b.x - wrap.to.x, b.y - wrap.to.y);
+  const whole: number = before + arc + after;
   const [low, rise] = [dot(p, across), dot(q, across) - dot(p, across)];
   const start: number = atan2Binary64(wrap.from.y, wrap.from.x);
-  const at = (share: number): IAutoMovieVector3 => {
+  const at = (share: number, radius: number = body.radius): IAutoMovieVector3 => {
     const angle: number = start + share * wrap.turn;
     return addScaled(
       addScaled(
-        addScaled(body.at, u, body.radius * cosBinary64(angle)),
+        addScaled(body.at, u, radius * cosBinary64(angle)),
         v,
-        body.radius * sinBinary64(angle),
+        radius * sinBinary64(angle),
       ),
       across,
       low + rise * ((before + share * arc) / whole),
@@ -67,10 +68,23 @@ export function touchRound(
   };
   return {
     type: "contact",
-    from: at(0),
-    to: at(1),
+    body,
+    // Retain held endpoints exactly. Normalizing a reconstructed ulp-sized
+    // connector would turn it into a spurious unit direction at the grip.
+    from: before === 0 ? from : at(0),
+    to: after === 0 ? to : at(1),
     length: hypotBinary64(arc, rise * (arc / whole)),
     turn: Math.abs(wrap.turn),
+    radius: body.radius,
     at,
+    tangent(share) {
+      // Differentiate the circular and axial portions by the same share.
+      const angle: number = start + share * wrap.turn;
+      const run: number = body.radius * wrap.turn;
+      return normalize(addScaled(
+        addScaled(scale(u, -run * sinBinary64(angle)), v, run * cosBinary64(angle)),
+        across, rise * (arc / whole),
+      ));
+    },
   };
 }

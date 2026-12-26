@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { assertGarmentFields } from "../../internal/test/archetypes/assertGarmentFields";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { listUnnamedMeasures } from "../../internal/test/archetypes/listUnnamedMeasures";
 import { AutoMovieArchetypeSock } from "./AutoMovieArchetypeSock";
 
 /** A crew sock for an adult's foot. */
@@ -52,13 +52,18 @@ describe("AutoMovieArchetypeSock", (): void => {
     assert.ok(sock.value.topology!.rims[0]!.names.every((name) => name === "cuff"));
   });
 
-  it("names each measure that is no number by its public field", (): void => {
-    assert.deepEqual(
-      listUnnamedMeasures({ ...PARAMS, spacing: 0.02 }, (changed) =>
-        AutoMovieArchetypeSock.draft(undefined, changed),
-      ),
-      [],
-    );
+  it("reports the public limits of the foot, leg and allowances", (): void => {
+    // Explicit rounds keep the heel and toe independent of the missing foot girth.
+    assertGarmentFields(cut({
+      foot: 0, ankle: 0, cuff: 0, heel: 0.04, toe: 0.055,
+      density: 0, segments: 1, spacing: 0,
+    }), ["$.ankle", "$.cuff", "$.density", "$.foot", "$.segments", "$.spacing"]);
+
+    // A 140 mm sole clears both rounds but falls short of the instep.
+    assertGarmentFields(cut({
+      height: 0, ankleHeight: PARAMS.foot / 2, length: 0.14,
+      allowance: { seam: -0.005, cuff: -0.01 },
+    }), ["$.allowance.cuff", "$.allowance.seam", "$.ankleHeight", "$.height", "$.length"]);
   });
 
   it("refuses a foot that its profile cannot have", (): void => {

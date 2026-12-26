@@ -30,13 +30,17 @@ describe("Standing, stepping into stance, single step, and foot tap", (): void =
 
   test("into covers step order, continuity, first, left, right, hips, chest, and stood", (): void => {
     const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const startsAt = { ...STAGE_START, offset: 0.1 } as const;
     const played = playActs({
       bodies: [body], declarations: [declaration],
-      statements: [AutoMovieMotionStance.into({
-        id: "stance", from: { ...STAGE_START, offset: 0.1 }, stood: { ...STAGE_START, offset: 0.1 }, body: "a",
-        first: "left", left: { x: 0.1, z: 0.2 }, right: { x: -0.1, z: -0.15 },
-        hips: { y: -0.05 }, chest: { z: 0.05 },
-      })],
+      statements: [
+        AutoMovieMotionStance.still({ id: "before", from: STAGE_START, body: "a", lasts: startsAt }),
+        AutoMovieMotionStance.into({
+          id: "stance", from: startsAt, stood: startsAt, body: "a",
+          first: "left", left: { x: 0.1, z: 0.2 }, right: { x: -0.1, z: -0.15 },
+          hips: { y: -0.05 }, chest: { z: 0.05 },
+        }),
+      ],
     });
     const order = ["still", "loads", "lift0", "set0", "lift1", "stance", "end"] as const;
     for (let i = 1; i < order.length; i++) {

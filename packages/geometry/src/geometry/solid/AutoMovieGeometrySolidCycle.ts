@@ -139,8 +139,8 @@ export namespace AutoMovieGeometrySolidCycle {
 
   /**
    * Repeated kept-side readings while kind, chart and period remain unchanged.
-   * Polygon boundary ties are exactly kept's existing strict comparisons; this
-   * does not establish the documented inclusive-boundary contract.
+   * Polygon boundaries belong to both kept sides. Endpoint findings are
+   * reported during preparation and each crossing reports its own findings.
    */
   export function prepare(
     cycle: Pick<IAutoMovieSolidCycle.ICycle, "kind" | "chart" | "along">,

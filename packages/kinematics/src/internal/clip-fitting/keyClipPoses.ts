@@ -38,7 +38,7 @@ export function keyClipPoses(
   bodies: readonly Float64Array[],
   sweep: (pose: IClipPose) => Float64Array,
   firm: readonly number[],
-  contactSides?: ReadonlyMap<number, ReadonlyMap<number, -1 | 1>>,
+  contactSides?: ReadonlyMap<number, ReadonlyMap<number, -1 | 0 | 1>>,
   keyTimes?: ReadonlySet<number>,
 ): IClipKeys {
   const rates: readonly IClipPoseRate[] = frames.map((_, index) =>
@@ -177,7 +177,7 @@ function computeDownstreamReach(rig: IAutoMovieResolvedRig): Float64Array | null
       const coord = rig.coordinates[first + d]!;
       if (coord.unit !== "deg") {
         const travel: number = Math.max(Math.abs(coord.least), Math.abs(coord.most));
-        if (!Number.isFinite(travel)) return null;
+        if (travel === Infinity) return null;
         slideMax += travel;
       }
     }

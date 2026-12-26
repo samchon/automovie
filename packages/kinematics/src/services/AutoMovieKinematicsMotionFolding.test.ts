@@ -52,6 +52,46 @@ describe("A movement with the fewest numbers", (): void => {
     assert.equal(folded?.still[2], 33);
     assert.equal(folded?.coordinates[3]?.times.length, 2);
   });
+
+  /** Compare both sides even where no representable second lies between two knots. */
+  const checkSides = (source: IAutoMovieStagedCurve): void => {
+    const base: IAutoMovieResolvedPieces = {
+      body: 0, holder: -1, interval: { start: source.times[0]!, end: source.times.at(-1)! },
+      place: null, attitude: null, coordinates: [source], still: new Float64Array(1),
+    };
+    const [folded] = acceptStaged(AutoMovieKinematicsMotionFolding.fold({
+      pieces: [base], corrections: [], demand: null, tolerance,
+    }));
+    const result = folded?.coordinates[0];
+    assert.ok(result);
+    for (const second of source.times)
+      for (const side of ["left", "right"] as const) {
+        const read = (own: IAutoMovieStagedCurve): Float64Array => {
+          const value = new Float64Array(2);
+          AutoMovieGeometryCubicPieceOperations.readStagedCurve(own, second, side, value, value.subarray(1));
+          return value;
+        };
+        assert.deepEqual(read(result), read(source), `${side} of ${second} s`);
+      }
+  };
+
+  test("a short movement keeps its rates even when its travel rounds to zero", (): void => {
+    const step = Number.EPSILON;
+    for (const row of [[3, 2, 0, 0], [3, 0, 1 / step, 0], [3, 0, 0, 1 / (step * step)]])
+      checkSides(curve([1, 1 + step], [row]));
+    checkSides(curve([1, 1 + step, 2], [[3, 2, 0, 0], [3 + 2 * step, 2, 1, 0]]));
+    checkSides(curve([0, 1], [[1e13, 2, 0, 0]]));
+  });
+
+  test("a new rate distinguishes adjacent cubics through the last instant", (): void => {
+    const step = Number.EPSILON;
+    const first = [2, 1, 0, 0];
+    const last = [3 - 2 * step, 1, 0, 0];
+    for (const middle of [[3, -2, 0, 0], [4, -2, 0, 0]]) {
+      checkSides(curve([0, 1, 1 + step], [first, middle]));
+      checkSides(curve([0, 1, 1 + step, 2], [first, middle, last]));
+    }
+  });
 });
 
 describe("A correction on a laid base", (): void => {

@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { it } from "vitest";
+import { nclose } from "@automovie/config";
+
+import { cutGarment } from "../../internal/test/archetypes/cutGarment";
+import { AutoMovieArchetypeFootwear as Foot } from "./AutoMovieArchetypeFootwear";
+import { AutoMovieArchetypeGarmentFabric as F } from "./AutoMovieArchetypeGarmentFabric";
+import { AutoMovieArchetypeGarmentClosure as C } from "./AutoMovieArchetypeGarmentClosure";
+
+const params: Foot.IParams = {
+  length: 0.26, width: 0.09, height: 0.065, vamp: 0.1, tongue: 0.09, density: 0.2, allowance: 0.002,
+  sole: F.declare({ preset: "blackDenim" }), counter: F.declare({ preset: "ponteRoma" }),
+};
+
+it("sews the flexible sole and upper around a laced throat with a free tongue", () => {
+  const cut = cutGarment(Foot.draft(undefined, { ...params, fastenings: [
+    C.lacing({ id: "lace", pairs: [0.05, 0.08].map((x) => ({
+      left: { panel: "left", point: { x, y: 0.06 } }, right: { panel: "right", point: { x: 0.26 - x, y: 0.06 } },
+    })) }),
+  ] }));
+  assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+  const topology = cut.value.topology!;
+  assert.equal(topology.rims.length, 1);
+  assert.equal(topology.seams.length, 12);
+  assert.equal(topology.closures!.length, 2);
+  assert.ok(nclose(cut.value.outlines[0]!.grossArea, 0.0234, 1e-10));
+  assert.ok(topology.sites!.some((s) => s.id === "tongueGrip" && s.type === "face"));
+});
+
+it("rejects a vamp that leaves no throat", () => {
+  const cut = cutGarment(Foot.draft(undefined, { ...params, vamp: 0.26 }));
+  assert.ok(!cut.success && cut.errors.some((e) => e.path.includes("vamp")));
+});

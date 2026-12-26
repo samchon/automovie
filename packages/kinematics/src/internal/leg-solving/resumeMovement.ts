@@ -4,11 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import { runOut } from "../curve-writing/runOut";
+import { layAdded } from "../frame-adding/layAdded";
 import type { IMovedFrame } from "../frame-adding/IMovedFrame";
 import { EMPTY_OUTSIDE } from "../outside-influence/EMPTY_OUTSIDE";
 import type { IMovement } from "./IMovement";
 import type { IOpenedLeg } from "./IOpenedLeg";
 import type { ITimed } from "./ITimed";
+import { overlayAdded } from "./overlayAdded";
 import { playMovement } from "./playMovement";
 import { resumeLaid } from "./resumeLaid";
 
@@ -38,11 +40,18 @@ export function resumeMovement(
   };
   const isOfBegun = ({ statement }: IMovedFrame["targets"][number]): boolean =>
     timed.reads.statements[statement]!.changes.some((body) => bodies.has(body));
+  // The correction starts above the new leg's additions. playMovement can reuse this layer.
+  const added: IMovement["added"] = finished === null || laid.added.statements.length === 0
+    ? laid.added
+    : layAdded(timed, stated.value, laid.added, front);
   return playMovement(timed, {
     ...front,
     stated: stated.value,
-    added: laid.added,
-    corrections: finished === null ? [] : [...finished.corrections, ...runOut(timed, finished, bodies, second)],
+    added,
+    corrections: finished === null ? [] : [
+      ...finished.corrections,
+      ...runOut(timed, finished, bodies, second, overlayAdded(stated.value, added), added.parts),
+    ],
     runs: loose.flatMap(({ members, runs }) => runs.map((run) => ({ members, run }))),
     // The leg finds anew where the additions of its bodies want their frames.
     moved: front.moved.filter(({ targets }) => !targets.some(isOfBegun)),

@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieMesh } from "@automovie/interface";
+import type { IAutoMovieHumanSkinPreparationStage, IAutoMovieMesh } from "@automovie/interface";
 
 import { prepareHumanSkinSurface } from "../internal/model/prepareHumanSkinSurface";
 import type { IHumanStageKeeper } from "../internal/skin-rig/IHumanStageKeeper";
@@ -31,7 +31,11 @@ import { takeHumanProduct } from "./takeHumanProduct";
  */
 export function prepareArchive(
   input: unknown,
-  host?: { readonly divide?: IHumanWorkDivision; readonly keep?: IHumanStageKeeper },
+  host?: {
+    readonly divide?: IHumanWorkDivision;
+    readonly keep?: IHumanStageKeeper;
+    readonly onStage?: (stage: string) => void;
+  },
 ): { identity: string; archive: Uint8Array } {
   const spec: IHumanSkinPreparationSpec = input as IHumanSkinPreparationSpec;
   const { revision, skeletonId, parameters, accuracy, contact, includeCoordinates } = spec;
@@ -39,14 +43,17 @@ export function prepareArchive(
   const profiled: boolean = construction || process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE === "1";
   const subStages: IHumanSkinSubStageProfile[] = [];
   const start: number = performance.now();
-  // A bind that never ends still names the part that it entered last.
-  const observer: Pick<IPrepareHumanSkinOptions, "onStage" | "onSubStage" | "onContactProgress"> = profiled
-    ? {
-        onStage: (stage) => report("bind.stage", { ...stage, elapsed: performance.now() - start }),
-        onSubStage: (entry) => { subStages.push(entry); },
-        onContactProgress: (part) => report("bind.contact", { part, elapsed: performance.now() - start }),
-      }
-    : {};
+  const observer: Pick<IPrepareHumanSkinOptions, "onStage" | "onSubStage" | "onContactProgress"> = {};
+  if (profiled || host?.onStage !== undefined)
+    observer.onStage = (stage: IAutoMovieHumanSkinPreparationStage): void => {
+      host?.onStage?.(`bind.${stage.stage}`);
+      if (profiled) report("bind.stage", { ...stage, elapsed: performance.now() - start });
+    };
+  if (profiled) {
+    observer.onSubStage = (entry: IHumanSkinSubStageProfile): void => { subStages.push(entry); };
+    observer.onContactProgress = (part: string): void =>
+      report("bind.contact", { part, elapsed: performance.now() - start });
+  }
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const preparation = takeHumanProduct("the skin's preparation", compiler.model.product({
@@ -55,6 +62,7 @@ export function prepareArchive(
       human: { type: "human", id: revision, parameters },
     }, { type: "skinPreparation" }));
     const resolved: number = performance.now();
+    host?.onStage?.("shape");
     if (profiled) report("bind.shape", { elapsed: resolved - start });
     const input: Parameters<typeof prepareHumanSkinSurface>[0] = preparation;
     const surface = host?.keep
@@ -63,6 +71,7 @@ export function prepareArchive(
     if (!surface.success)
       throw new Error(JSON.stringify(surface.errors), { cause: surface.errors });
     const constructed: number = performance.now();
+    host?.onStage?.("surface");
     if (profiled) report("bind.surface", { elapsed: constructed - start });
     const identity: string = digestHumanSkinSpec(spec);
     const { prepared } = bindRegisteredHumanSkin({
@@ -81,6 +90,7 @@ export function prepareArchive(
       prepared, identity, HUMAN_SKIN_ARCHIVE_LIMIT,
       { includeCoordinates, ...(observer.onSubStage && { onSubStage: observer.onSubStage }) },
     );
+    host?.onStage?.("encode");
     if (construction)
       report("construction.profile", {
         resolve: resolved - start, surface: constructed - resolved,

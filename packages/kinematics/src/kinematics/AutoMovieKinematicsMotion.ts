@@ -7,10 +7,10 @@ import { presentation } from "../internal/effect-runtime/presentation";
 export namespace AutoMovieKinematicsMotion {
   /** Bind the family. It reads no declaration, so every request gets the same operations. */
   export function install(): () => Motion {
-    const family: Motion = {
-      audit: { inspection: AutoMoviePhysicsInspection },
-      physics: presentation,
-    };
+    const family: Motion = Object.freeze({
+      audit: Object.freeze({ inspection: AutoMoviePhysicsInspection }),
+      physics: Object.freeze({ ...presentation }),
+    });
     return () => family;
   }
 }

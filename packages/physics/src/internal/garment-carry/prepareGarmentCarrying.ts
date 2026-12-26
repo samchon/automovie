@@ -36,6 +36,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
       chart,
       indices: cloth.indices,
       flat: cloth.flat,
+      thickness: cloth.thickness,
       stretch: cloth.stretch,
       held: cloth.held,
       ties: cloth.ties,
@@ -57,6 +58,6 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
   }
 };
 
-function touchOf({ positions, indices }: IAutoMovieGarmentSolver.ISurface): IGarmentTouch {
-  return prepareGarmentTouch(prepareGarmentSheet(indices, positions.length / 3), positions);
+function touchOf({ positions, indices, thickness }: IAutoMovieGarmentSolver.ISurface): IGarmentTouch {
+  return prepareGarmentTouch(prepareGarmentSheet(indices, positions.length / 3), positions, thickness);
 }

@@ -59,11 +59,10 @@ export function closestPointOnTriangle(
     weights[0] = 1 - along;
     weights[1] = along;
     weights[2] = 0;
-    return (
-      (apx - along * abx) ** 2 +
-      (apy - along * aby) ** 2 +
-      (apz - along * abz) ** 2
-    );
+    const dx: number = apx - along * abx;
+    const dy: number = apy - along * aby;
+    const dz: number = apz - along * abz;
+    return dx * dx + dy * dy + dz * dz;
   }
   const cpx: number = px - cx;
   const cpy: number = py - cy;
@@ -105,12 +104,9 @@ export function closestPointOnTriangle(
         bcx * bcx + bcy * bcy + bcz * bcz,
       );
       const ac: number = segmentShare(d2, acx * acx + acy * acy + acz * acz);
-      const onAb: number =
-        (apx - ab * abx) ** 2 + (apy - ab * aby) ** 2 + (apz - ab * abz) ** 2;
-      const onBc: number =
-        (bpx - bc * bcx) ** 2 + (bpy - bc * bcy) ** 2 + (bpz - bc * bcz) ** 2;
-      const onAc: number =
-        (apx - ac * acx) ** 2 + (apy - ac * acy) ** 2 + (apz - ac * acz) ** 2;
+      const onAb: number = square(apx - ab * abx, apy - ab * aby, apz - ab * abz);
+      const onBc: number = square(bpx - bc * bcx, bpy - bc * bcy, bpz - bc * bcz);
+      const onAc: number = square(apx - ac * acx, apy - ac * acy, apz - ac * acz);
       if (onAc < onAb && onAc < onBc) {
         weights[0] = 1 - ac;
         weights[1] = 0;
@@ -136,5 +132,9 @@ export function closestPointOnTriangle(
   const x: number = apx - v * abx - w * acx;
   const y: number = apy - v * aby - w * acy;
   const z: number = apz - v * abz - w * acz;
+  return x * x + y * y + z * z;
+}
+
+function square(x: number, y: number, z: number): number {
   return x * x + y * y + z * z;
 }

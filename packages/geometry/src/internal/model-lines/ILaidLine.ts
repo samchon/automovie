@@ -8,6 +8,9 @@ export interface ILaidLine {
   /** Corners of the drawn line, both ends included. */
   readonly points: readonly IAutoMovieVector3[];
 
+  /** Chords for weighing a wrapped line at rest. Otherwise the drawing suffices. */
+  readonly bars?: readonly IAutoMovieVector3[];
+
   /** Unit direction in which it leaves its first end. */
   readonly from: IAutoMovieVector3;
 

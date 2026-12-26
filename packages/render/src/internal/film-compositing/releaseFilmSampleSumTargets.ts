@@ -1,3 +1,4 @@
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IFilmSampleSum } from "./IFilmSampleSum";
 
 /**
@@ -6,7 +7,8 @@ import type { IFilmSampleSum } from "./IFilmSampleSum";
 export function releaseFilmSampleSumTargets(
   sum: Pick<IFilmSampleSum, "sums">,
 ): void {
-  if (sum.sums === null) return;
-  for (const target of sum.sums) target.dispose();
+  const { sums } = sum;
+  if (sums === null) return;
   sum.sums = null;
+  restoreRenderModeState([() => sums[0].dispose(), () => sums[1].dispose()]);
 }

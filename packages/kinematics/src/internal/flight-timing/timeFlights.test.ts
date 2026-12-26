@@ -13,6 +13,7 @@ import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { countRootReads } from "../test/trial/countRootReads";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
@@ -72,6 +73,32 @@ function ask(props: {
 
 describe("The time of a flight that nobody states", (): void => {
   const { time } = TRIAL_SETTING.tolerance;
+
+  test.each([true, false])("root preparation follows the free clock (fixed %s)", (fixed): void => {
+    const arrives = fixed ? momentAt("arrives", 1) : later("arrives", atMoment("begin"));
+    const destination = at([3, 0, 0]);
+    withTimed({
+      ...TRIAL_SETTING, id: "crossing", end: atMoment("end"),
+      bodies: [placeBody("cargo", BALL, { velocity: { linear: at([3, G / 2, 0]) } })],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 6), arrives,
+        goalOnPlace("there", atMoment("arrives"), onBody("cargo"), destination),
+      ],
+    }, (timed) => {
+      const pieces = [{
+        body: 0, holder: -1, interval: LIFE, coordinates: [], still: new Float64Array(0),
+        place: way([0, [0, 0, 0]], [0.1, [3, 0, 0]], [6, [3, 0, 0]]),
+        attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+      }];
+      const { value, reads, once } = countRootReads(timed, (input) => timeFlights(input, pieces));
+      assert.deepEqual(value, timeFlights(timed, pieces));
+      assert.ok(value.success);
+      assert.equal(value.value.length, fixed ? 0 : 1);
+      if (!fixed) near(value.value[0]!.bound.prefers as number, 1, time, "time to the destination");
+      assert.ok(once > 0);
+      assert.equal(reads, fixed ? 0 : once);
+    });
+  });
 
   test("a stated speed tells when it is at the wanted place", (): void => {
     const { bounds, kinds } = ask({

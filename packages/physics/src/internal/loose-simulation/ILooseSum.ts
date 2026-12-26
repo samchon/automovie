@@ -1,3 +1,5 @@
+import type { ILooseArrival } from "./ILooseArrival";
+
 /** Everything that two parts do to each other in a small step, over all places at which they touch. */
 export interface ILooseSum {
   /** Newtons that the second side receives. */
@@ -17,6 +19,9 @@ export interface ILooseSum {
 
   /** Sum of the sizes. */
   size: number;
+
+  /** First meeting at exactly the requested thickness, before any push. */
+  arrival?: ILooseArrival;
 
   /** Greatest depth that is left, metres. */
   depth: number;

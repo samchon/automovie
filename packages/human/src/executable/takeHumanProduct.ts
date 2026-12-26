@@ -8,13 +8,18 @@ import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
  *
  * @param subject What was asked for, as the message names it.
  * @returns The value, with its faults.
- * @throws Error with the findings as its cause when there is no value.
+ * @param required Whether the capture needs a successful product.
+ * @throws Error with the product as its cause for an incomplete required result.
  */
 export function takeHumanProduct<T, E extends IAutoMovieError>(
-  subject: string, answer: IAutoMovieResult<T, E, T | null>,
+  subject: string, answer: IAutoMovieResult<T, E, T | null>, required: boolean = false,
 ): T {
   const errors: readonly E[] = answer.success ? [] : answer.errors;
   const reasons: string = errors.map(({ path, reason }): string => `${path}: ${reason}`).join(" ");
+  if (required && !answer.success)
+    throw new Error(`Cannot resolve ${subject}: ${reasons}`, { cause: answer });
+  for (const { path, reason } of answer.warnings ?? [])
+    console.warn(`${subject} at ${path}: ${reason}`);
   if (answer.value === null) throw new Error(`Cannot resolve ${subject}: ${reasons}`, { cause: errors });
   if (errors.length) console.error(`${subject} is drawn with errors: ${reasons}`);
   return answer.value;

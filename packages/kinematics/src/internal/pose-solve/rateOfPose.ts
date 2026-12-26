@@ -95,35 +95,32 @@ export function rateOfPose(
     unknown: number,
   ): boolean => side !== hold.pressed[unknown])
     || asked[0]!.slice(freedoms.length).some(({ least }) => least === 0);
-  let plain: boolean = rests &&
+  const plain: boolean = rests &&
     !touches &&
     speeds.length === 0 &&
     props.rates === null;
-  const free: Uint8Array = Uint8Array.from(
-    pressed,
-    (side: number): number => (side === 0 ? 1 : 0),
-  );
-  const changes: readonly Float64Array[] = kept.map(({ change }) => change);
-  const balance = plain ? prepareBalance(changes, bends, free) : null;
   const along = (change: Float64Array, rates: Float64Array): number => change.reduce(
     (sum: number, share: number, unknown: number): number => sum + share * rates[unknown]!,
     0,
   );
-  const find = (centre: Float64Array): Float64Array | null => {
+  const find = (centre: Float64Array): readonly [Float64Array, boolean] => {
     if (plain) {
+      const free: Uint8Array = Uint8Array.from(
+        pressed,
+        (side: number): number => (side === 0 ? 1 : 0),
+      );
+      const changes: readonly Float64Array[] = kept.map(({ change }) => change);
+      const balance = prepareBalance(changes, bends, free);
       const eased: Float64Array = centre.map(
         (rate: number, unknown: number): number => (free[unknown] === 1
           ? rate
           : 0),
       );
-      const pull: Float64Array = balance!.pull(
-        balance!.load(
-          Float64Array.from(
-            kept,
-            ({ row, change }): number => (row === null ? 0 : row.rate - row.drift!) - along(change, eased),
-          ),
-        ),
+      const right: Float64Array = Float64Array.from(
+        kept,
+        ({ row, change }): number => (row === null ? 0 : row.rate - row.drift!) - along(change, eased),
       );
+      const pull: Float64Array = balance.pull(balance.load(right));
       const rates: Float64Array = eased.map(
         (rate: number, unknown: number): number => rate + pull[unknown]!,
       );
@@ -132,24 +129,29 @@ export function rateOfPose(
         unknown: number,
       ): boolean => (atLeast[unknown] === 1 && rate < -STILL) || (atMost[unknown] === 1 && rate > STILL))
         || rows.some(({ presses, row, change, side }): boolean => !presses && row?.drift !== null && side * (along(change, rates) - (row === null ? 0 : row.rate - row.drift!)) > STILL);
-      if (!leaves) return rates;
-      // What only touches a bound would leave it, so the bounds have to be asked as such.
-      plain = false;
+      // Dependent rows can agree on position but ask for incompatible rates.
+      // Share the conflict by rank unless the row has no free direction to move.
+      if (!leaves && !changes.some((change, index): boolean =>
+        balance.repeats[index] === 1 &&
+        Math.abs(along(change, pull) - right[index]!) > STILL &&
+        change.some((value, unknown): boolean => value !== 0 && free[unknown] === 1),
+      )) return [rates, true];
     }
     const program = takeStaged(rankRates(asked, bends, centre), findings);
-    return program === null
-      ? null
-      : program.step.map(
-          (change: number, unknown: number): number => change + centre[unknown]!,
-        );
+    if (program === null) return [centre, false];
+    return [
+      program.step.map(
+        (change: number, unknown: number): number => change + centre[unknown]!,
+      ),
+      program.stopped === "settled",
+    ];
   };
 
-  const found: Float64Array | null = find(base);
-  const rates: Float64Array = found ?? base;
+  const [rates, settled] = find(base);
   return {
     pose: ratePose(problem, state.pose, rates),
     answers: answerSpeeds(problem, asked, bends, rates),
-    settled: found !== null,
+    settled,
   };
 }
 
@@ -164,6 +166,6 @@ interface IRatedPose {
   /** One answer for each wanted speed, as long as there are rates. */
   readonly answers: readonly AutoMovieKinematicsPoseSolve.IAnswer[];
 
-  /** Whether the program of the rates had an answer. */
+  /** Whether the rate solve finished every rank. */
   readonly settled: boolean;
 }

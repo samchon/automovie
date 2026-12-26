@@ -4,8 +4,10 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import type { IWayJoint } from "../way-playing/IWayJoint";
 import { MOST_PIECES } from "./MOST_PIECES";
 import { boundComposition } from "./boundComposition";
+import { fitJointPiece } from "./fitJointPiece";
 import { leastLength } from "./leastLength";
 import { listWaySpans } from "./listWaySpans";
 
@@ -22,6 +24,7 @@ export function composeWay(
   progress: IAutoMovieStagedCurve,
   begin: number,
   tolerance: number,
+  limits?: Pick<IWayJoint, "speed" | "acceleration">,
 ): { readonly curve: IAutoMovieStagedCurve; readonly error: number } | number {
   const { width } = way;
   const components: readonly number[] = Array.from(
@@ -39,8 +42,12 @@ export function composeWay(
       base;
     const cubic = (c: number): number => 4 * (width * piece + c);
     const size = (read: (c: number) => number): number => Math.sqrt(
-      components.reduce((sum, c) => sum + read(c) ** 2, 0),
+      components.reduce((sum, c) => {
+        const value: number = read(c);
+        return sum + value * value;
+      }, 0),
     );
+    let allowance: number = 0;
     const parts = (first: number, last: number): number => {
       const [low, high] = [at(first), at(last)];
       const speed = cubicRange(
@@ -71,7 +78,7 @@ export function composeWay(
         : leastLength(
             components.map((c) => cubicValue(way.coefficients, cubic(c), low)),
             components.map((c) => cubicValue(way.coefficients, cubic(c), high)),
-            ((high - low) ** 2 / 8) * bend,
+            ((high - low) * (high - low) / 8) * bend,
           );
       const count: number = length <= 0
         ? Infinity
@@ -82,33 +89,78 @@ export function composeWay(
             ),
           );
       if (count <= MOST_PIECES)
-        error =
-          Math.max(error, bound / length / AutoMovieGeometryMath.pow(count, 4));
+        allowance = bound / length / AutoMovieGeometryMath.pow(count, 4);
       return count;
     };
     const count: number = parts(from, to);
     if (count + times.length > MOST_PIECES) return count + times.length;
-    for (let part: number = 0; part < count; ++part) {
-      const [first, last] = [
-        from + ((to - from) * part) / count,
-        part === count - 1 ? to : from + ((to - from) * (part + 1)) / count,
-      ];
+    const write = (first: number, last: number, bound: number): boolean => {
       // A part that is shorter than a step of the clock is none.
-      if (begin + last <= begin + first) continue;
-      const [low, high] = [at(first), at(last)];
-      const [slow, fast] = [first, last].map((second) =>
-        cubicRate(progress.coefficients, 4 * pace, second - start),
-      );
-      times.push(begin + first);
-      end = begin + last;
+      if (begin + last <= begin + first) return true;
+      // Write the change in progress as t P(t) from the start of this part. For a way
+      // q in this local progress the composition is q0 + q1 p1 t + t² R(t). The Hermite
+      // cubic needs only the tangent of R at the end. This avoids subtracting absolute
+      // positions and dividing the rounding error by the square of a short duration.
+      const h: number = last - first;
+      const low: number = at(first);
+      const p1: number = cubicRate(progress.coefficients, 4 * pace, first - start);
+      const p2: number = cubicAcceleration(progress.coefficients, 4 * pace, first - start) / 2;
+      const p3: number = progress.coefficients[4 * pace + 3]!;
+      const p: number = p1 + h * (p2 + h * p3);
+      const slope: number = p2 + 2 * h * p3;
       const out: Float64Array = new Float64Array(4 * width);
-      for (const c of components)
-        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-          out, 4 * c, last - first,
-          cubicValue(way.coefficients, cubic(c), low), cubicRate(way.coefficients, cubic(c), low) * slow!,
-          cubicValue(way.coefficients, cubic(c), high), cubicRate(way.coefficients, cubic(c), high) * fast!,
-        );
-      coefficients.push(...out);
+      const elapsed: number = progress.times[pace + 1]! - start;
+      for (const c of components) {
+        const offset: number = cubic(c);
+        out[4 * c] = cubicValue(way.coefficients, offset, low);
+        // A constant clock gives one value, independent of every derivative of the way.
+        if (p1 === 0 && p2 === 0 && p3 === 0) continue;
+        const q1: number = cubicRate(way.coefficients, offset, low);
+        const q2: number = cubicAcceleration(way.coefficients, offset, low) / 2;
+        const q3: number = way.coefficients[offset + 3]!;
+        if (p2 === 0 && p3 === 0) {
+          // An affine clock only changes the units. Scale the distance first so that
+          // travelling one whole way divides its length directly by its duration.
+          out[4 * c + 1] = q1 * (p1 * elapsed) / elapsed;
+          out[4 * c + 2] = q2 * p1 * p1;
+          out[4 * c + 3] = q3 * p1 * p1 * p1;
+          continue;
+        }
+        const r: number = q1 * (p2 + h * p3) + p * p * (q2 + h * p * q3);
+        const rate: number = q1 * p3 + p * (2 * q2 * slope + q3 * p * (p + 3 * h * slope));
+        out[4 * c + 1] = q1 * p1;
+        out[4 * c + 2] = r - h * rate;
+        out[4 * c + 3] = rate;
+      }
+      const fit = limits === undefined ? null : fitJointPiece(out, last - first, limits);
+      if (fit !== null && fit.error + bound > tolerance) {
+        // The fourth-derivative bound over this whole span applies to either half.
+        const middle: number = first + (last - first) / 2;
+        if (begin + middle <= begin + first || begin + middle >= begin + last) return false;
+        return write(first, middle, bound / 16) && write(middle, last, bound / 16);
+      }
+      if (fit === null) {
+        times.push(begin + first);
+        coefficients.push(...out);
+      } else {
+        // Adjacent ramp switches can coincide after translation to the staging clock.
+        const origin: number = begin + first;
+        for (let i: number = 0; i < fit.times.length; ++i) {
+          const time: number = origin + fit.times[i]!;
+          const next: number = i + 1 < fit.times.length ? origin + fit.times[i + 1]! : begin + last;
+          if (time >= next) continue;
+          times.push(time);
+          for (let j: number = 0; j < 4; ++j) coefficients.push(fit.coefficients[4 * i + j]!);
+        }
+      }
+      end = begin + last;
+      error = Math.max(error, bound + (fit?.error ?? 0));
+      return times.length <= MOST_PIECES;
+    };
+    for (let part: number = 0; part < count; ++part) {
+      const first: number = from + ((to - from) * part) / count;
+      const last: number = part === count - 1 ? to : from + ((to - from) * (part + 1)) / count;
+      if (!write(first, last, allowance)) return MOST_PIECES + 1;
     }
   }
   times.push(end);

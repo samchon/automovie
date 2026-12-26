@@ -2,19 +2,19 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
 
-Unproven. I read the public source, but not all of its import closure: 11 of 32 files (2237 lines in the closure) are unread, such as `HUMAN_CAPTURE_KNIT.ts`, `poseGarmentWearer.ts`, `withHumanWarnings.ts`, 8 more. A branch or stored table for one person cannot be ruled out. Repair: read those files and judge them.
+The wrapper passes the supplied wearer and garment choice to the fit. The separate mount reads the posed parts by declared source row. A common law for the complete fit remains unproven. Check the garment declaration, wearer measurements and layer placement for assumptions tied to one person.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-Unproven. I read the public source, but not all of its import closure: 11 of 32 files (2237 lines in the closure) are unread, such as `HUMAN_CAPTURE_KNIT.ts`, `poseGarmentWearer.ts`, `withHumanWarnings.ts`, 8 more. The origin, unit and range of its constants are unchecked. Repair: read those files and state each constant's basis.
+The mount uses the IEEE 754 binary32 position range for its draw buffers. The dimensionless roughness of 0.88 still lacks a material basis. Establish that basis and verify the scaling of the underlying fit.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/executable/capture/prepareHumanDrawSource.ts:18` keeps a `WeakMap`. The code it imports calls host math that is not exactly rounded at `src/internal/garment-wearer/measureGarmentWearer.ts:302` (`Math.hypot`), `src/internal/garment-wearer/measureGarmentWearer.ts:309` (`Math.atan2`), `src/internal/garment-wearer/measureGarmentWearer.ts:386` (`Math.hypot`) and 5 further places. Repair: replace it with a plain map owned by the call; take these from `AutoMovieGeometryMath`.
+The wrapper supplies the fitted set to `mountHumanDressingFit` after that operation has found the body and each required attachment. It passes the required flag to both the product reader and the mount. The mount verifies the original rest shape, parent chains and source mapping before acquiring the fit. A failed required fit retains its report and keeps both layers hidden, including when the measured areas are covered but the cloth fails an independent limit. The wearer measurement still calls host `Math.hypot` and `Math.atan2` in `src/internal/garment-wearer/measureGarmentWearer.ts`. Replace these calls with deterministic geometry operations.
 
 - satisfied: false
 

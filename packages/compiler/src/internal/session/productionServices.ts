@@ -3,20 +3,19 @@ import {
   AutoMovieGeometryEnvironment,
   AutoMovieGeometryModel,
 } from "@automovie/geometry";
-import { AutoMovieHumanModel } from "@automovie/human";
 import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
 import { AutoMovieKinematicsMotion } from "@automovie/kinematics";
-import { AutoMoviePhysicsGarment } from "@automovie/physics";
 
 import { installStaging } from "../staging/installStaging";
 import type { IServiceHost } from "./IServiceHost";
 import type { IServices } from "./IServices";
+import { modelProviders } from "./modelProviders";
 
 /** Installation functions only. The session owns every registration and binding. */
 export const productionServices: IServices = Object.freeze({
-  model: (registry: IAutoMovieCompilerRegistry, { generators }: IServiceHost) =>
+  model: (registry: IAutoMovieCompilerRegistry, { generators, modelFactories }: IServiceHost) =>
     AutoMovieGeometryModel.install(registry, [
-      AutoMovieHumanModel.provider(AutoMoviePhysicsGarment),
+      ...modelProviders(modelFactories),
       ...generators,
     ]),
   environment: AutoMovieGeometryEnvironment.install,

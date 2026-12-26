@@ -25,48 +25,71 @@ const prepareLerp = AutoMovieGeometryVector3.prepareLerp;
  * Find every region of a body in the frame of the bone that carries it.
  *
  * @param rest Place of each link in the T-pose, in the world of the solids.
+ * @param missing Supply a receiver for partial results. Without one a failed region throws.
  */
 export function resolveHumanoidSurfaces(
   rest: ReadonlyMap<string, IAutoMovieRigidTransform>,
   profile: IHumanoidSurfaceProfile,
+  missing?: (region: string, error: unknown) => void,
 ): Record<string, IHumanoidSurfaceFrame> {
   const { at, bounds, local, station, exit, surface }: IHumanoidSurfaceRayTools =
     prepareHumanoidSurfaceRayTools(rest, profile);
   const regions: Record<string, IHumanoidSurfaceFrame> = {};
   for (const { region, definition } of HUMAN_SURFACE_REGION_LIST) {
     const { bone } = definition.station;
-    const ray = regionSurfaceRay(definition, station(definition.station), (o, d) => exit(bone, o, d));
-    const hit: IHumanoidSurfaceRayTools.ISurfacePoint = surface(bone, ray.origin, ray.direction);
-    regions[region] = local(bone, hit.point, hit.normal);
+    try {
+      const ray = regionSurfaceRay(definition, station(definition.station), (o, d) => exit(bone, o, d));
+      const hit: IHumanoidSurfaceRayTools.ISurfacePoint = surface(bone, ray.origin, ray.direction);
+      regions[region] = local(bone, hit.point, hit.normal);
+    } catch (error) {
+      if (!missing) throw error;
+      missing(region, error);
+    }
   }
 
   // What the body stands, sits and holds with faces the floor in the T-pose.
   const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-  const pelvis = bounds("hips");
-  regions.seat = local(
-    "hips",
-    { x: 0, y: pelvis.min.y, z: (pelvis.min.z + pelvis.max.z) / 2 },
-    down,
-  );
+  try {
+    const pelvis = bounds("hips");
+    regions.seat = local(
+      "hips",
+      { x: 0, y: pelvis.min.y, z: (pelvis.min.z + pelvis.max.z) / 2 },
+      down,
+    );
+  } catch (error) {
+    if (!missing) throw error;
+    missing("seat", error);
+  }
   for (const Side of ["Left", "Right"] as const) {
     const bone = (name: string): string => `${Side.toLowerCase()}${name}`;
-    const middle: IAutoMovieVector3 = prepareLerp(
-      at(bone("Hand")).position,
-      at(bone("MiddleProximal")).position,
-    )(0.5);
-    regions[`palm${Side}`] = local(bone("Hand"), exit(bone("Hand"), middle, down), down);
-    const foot = bounds(bone("Foot"));
-    const front = profile.segments.some(
-      (x: IHumanoidSurfaceSegment): boolean => x.bone === bone("Toes"),
-    ) ? bounds(bone("Toes")) : foot;
-    const under = (z: number): IHumanoidSurfaceFrame =>
-      local(bone("Foot"), { x: at(bone("Foot")).position.x, y: foot.min.y, z }, down);
-    regions[`sole${Side}`] = under((foot.min.z + front.max.z) / 2);
-    regions[`heel${Side}`] = under(foot.min.z);
+    try {
+      const middle: IAutoMovieVector3 = prepareLerp(
+        at(bone("Hand")).position,
+        at(bone("MiddleProximal")).position,
+      )(0.5);
+      regions[`palm${Side}`] = local(bone("Hand"), exit(bone("Hand"), middle, down), down);
+    } catch (error) {
+      if (!missing) throw error;
+      missing(`palm${Side}`, error);
+    }
+    try {
+      const foot = bounds(bone("Foot"));
+      const front = profile.segments.some(
+        (x: IHumanoidSurfaceSegment): boolean => x.bone === bone("Toes"),
+      ) ? bounds(bone("Toes")) : foot;
+      const under = (z: number): IHumanoidSurfaceFrame =>
+        local(bone("Foot"), { x: at(bone("Foot")).position.x, y: foot.min.y, z }, down);
+      regions[`sole${Side}`] = under((foot.min.z + front.max.z) / 2);
+      regions[`heel${Side}`] = under(foot.min.z);
+    } catch (error) {
+      if (!missing) throw error;
+      missing(`sole${Side}`, error);
+      missing(`heel${Side}`, error);
+    }
   }
   Object.assign(
     regions,
-    humanoidDigitSurfaces({ at, local, surface }, profile),
+    humanoidDigitSurfaces({ at, local, surface }, profile, missing),
   );
   // Each region's extent about its point.
   const radii: Record<string, number> =
@@ -79,7 +102,7 @@ export function resolveHumanoidSurfaces(
   for (const name of Object.keys(regions)) {
     const right: string | undefined =
       resolveHumanoidSurfaceTwin(name);
-    if (right === undefined) continue;
+    if (right === undefined || !regions[right]) continue;
     const mirror: IHumanoidSurfaceFrame =
       resolveHumanoidSurfaceMirrored(regions[right]);
     if (isHumanoidSurfaceMirror(regions[name], mirror)) regions[name] = mirror;

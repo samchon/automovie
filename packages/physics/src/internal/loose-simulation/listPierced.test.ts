@@ -34,10 +34,36 @@ describe("Where two loose parts lie in each other", (): void => {
 
   test("an edge goes through a triangle at one place of both", (): void => {
     const places: Float64Array = Float64Array.of(-1, 0, -1, 1, 0, -1, 0, 0, 2, 0, -0.5, 0, 0.1, 0.5, 0, -0.1, 0.5, 0);
-    const found = listPierced(given(false), crosses, places);
-    assert.deepEqual(found.map(({ points }) => points.slice(0, 2)), [[3, 4], [5, 3]]);
-    for (const one of found) same(placeOf(places, one, 0, 2), placeOf(places, one, 2, 5));
+    for (const scale of [1, 1e-60, 1e-120, 1e120]) {
+      const found = listPierced(given(false), crosses, places.map((value) => value * scale));
+      assert.deepEqual(found.map(({ points }) => points.slice(0, 2)), [[3, 4], [5, 3]], `scale ${scale}`);
+      // Shares are dimensionless. Read both points in the original length unit.
+      for (const one of found) same(placeOf(places, one, 0, 2), placeOf(places, one, 2, 5));
+    }
     assert.deepEqual(listPierced(given(false), crosses, places.map((value, at) => (at > 8 && at % 3 === 1 ? value + 2 : value))), []);
+  });
+
+  test("a coplanar corner touches a face without crossing, including after a Float32 pose round trip", (): void => {
+    const n: number = 4_194_304;
+    const b = [1, (n - 2) / n, 1 / n];
+    const c = [1 / n, (n - 4) / n, 1];
+    // The first point has exact barycentric coordinates (1/2, 1/4, 1/4).
+    // Reflect the remaining two across the contact point. Either way,
+    // move the first by two binary32 steps across the plane.
+    const [x, y, z] = b.map((v, i) => (v + c[i]!) / 4) as [number, number, number];
+    const offset: number = 1 / (4 * n);
+    const counts: number[] = [];
+    for (const side of [1, -1])
+      for (const move of [offset, 0, -offset]) {
+        const places = Float64Array.from(Float32Array.of(
+          0, 0, 0, ...b, ...c, x, y + side * move, z,
+          x, y + side * 0.125, z, x + side * 0.0625, y + side * 0.125, z,
+        ));
+        const pierced = listPierced(given(false), crosses, places);
+        counts.push(pierced.length);
+        for (const hit of pierced) same(placeOf(places, hit, 0, 2), placeOf(places, hit, 2, 5));
+      }
+    assert.deepEqual(counts, [0, 0, 2, 0, 0, 2]);
   });
 
   test("a point inside a volume stands at its shares of the corners", (): void => {
@@ -45,5 +71,27 @@ describe("Where two loose parts lie in each other", (): void => {
     const found = listSunken(given(true), crosses, places);
     assert.deepEqual(found.map(({ points }) => points), [[4, 0, 1, 2, 3]]);
     same(placeOf(places, found[0], 0, 1), placeOf(places, found[0], 1, 5));
+  });
+
+  test("a strict crossing next to an endpoint keeps a nonzero load on both ends", (): void => {
+    const small: number = Number.EPSILON / 16;
+    const lost: number[][] = [];
+    for (const scale of [1, 1e-120, 1e120]) {
+      for (const z of [1, -1]) {
+        const places = Float64Array.of(
+          0, 0, 0, 1, 0, 0, 0, 1, 0,
+          0.25, 0.25, z, 0.25, 0.25, -small * z, 0.5, 0.25, z,
+        );
+        const pierced = listPierced(given(false), crosses, places.map((v) => scale * v));
+        const hit = pierced.find(({ points }) => points[0] === 3 && points[1] === 4);
+        if (!hit || !(Math.abs(hit.shares[0]! / small - 1) <= 1e-12)) {
+          lost.push([scale, z, hit?.shares[0] ?? -1]);
+          continue;
+        }
+        assert.ok(hit.shares[1]! > 0);
+        same(placeOf(places, hit, 0, 2), placeOf(places, hit, 2, 5));
+      }
+    }
+    assert.deepEqual(lost, []);
   });
 });

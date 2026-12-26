@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelPoint,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -24,7 +26,11 @@ import { sitting } from "../contact-surfaces/sitting";
  * wings, the room under the bonnet's lid with its firewall and, where the car
  * has one, its engine, the windscreen, and the roof on its pillars.
  */
-export function declareCarShell(l: ICarLayout, engine: boolean): ICarGroup {
+export function declareCarShell(
+  l: ICarLayout,
+  engine: boolean,
+  detail?: Detail.TMode,
+): ICarGroup & Pick<Detail.ISelection<CarDimension>, "drawings"> {
   const { half, floor, belt, top, at, z, arch } = l;
   const { sheet, bonnet, pillar } = l.build;
   const body = l.looks.body;
@@ -91,10 +97,11 @@ export function declareCarShell(l: ICarLayout, engine: boolean): ICarGroup {
       ...body,
     }),
   );
+  const bumperHeight = difference(bumperTop, floor);
   const { parts, connections } = declareBoxes<CarDimension>([
     {
       id: "bumper",
-      size: [l.d.width, difference(bumperTop, floor), sheet.bumper],
+      size: [l.d.width, bumperHeight, sheet.bumper],
       on: nose(floor),
       by: { y: "min", z: "max" },
       ...body,
@@ -130,6 +137,10 @@ export function declareCarShell(l: ICarLayout, engine: boolean): ICarGroup {
   const roofLine = (anchor: Bind<IAutoMovieModelAnchor>, back: Bind<number>) =>
     shiftCarAnchor(anchor, { y: roofHeight, z: back });
   return {
+    drawings: detail === "high" ? [{
+      part: "bumper",
+      form: bumper(half, bumperHeight, sheet.bumper),
+    }] : [],
     parts: [
       deck.part,
       ...wings.map(({ part }) => part),
@@ -298,4 +309,23 @@ function pillars(l: ICarLayout): Bind<IBarRow>[] {
         ...l.looks.body,
       })),
     );
+}
+
+/** Wrap the nose into the wings while keeping the rear face against the shell. */
+function bumper(half: Bind<number>, height: Bind<number>, depth: number) {
+  const section = (level: number, reach: number) => {
+    const front: number = depth * reach;
+    const rear: number = -depth / 2;
+    return Sketch.section<CarDimension>(scaled(level, height), [
+      { point: [scaled(-1, half), rear], corner: true },
+      { point: [half, rear], corner: true },
+      { point: [half, 0], corner: true },
+      { point: [scaled(0.9, half), 0.72 * front] },
+      { point: [scaled(0.72, half), front], corner: true },
+      { point: [scaled(-0.72, half), front], corner: true },
+      { point: [scaled(-0.9, half), 0.72 * front] },
+      { point: [scaled(-1, half), 0], corner: true },
+    ]);
+  };
+  return Sketch.loft([section(-0.5, 0.24), section(0, 0.42), section(0.5, 0.5)]);
 }

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { deserialize, serialize } from "node:v8";
 import { describe, test } from "vitest";
 import {
+  AutoMovieGeometryMeshInspectionOperations as Mesh,
   AutoMovieGeometryModelValidationOperations as Validation,
   AutoMovieGeometrySkinKeys,
   AutoMovieGeometryVector3,
@@ -28,6 +29,8 @@ import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeCon
 import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
+import { prepareHumanTargetShape } from "./prepareHumanTargetShape";
+import { smoothSkinNormals } from "./smoothSkinNormals";
 
 /**
  * The dense tube scaled by `scale`, with one forward-facing patch of each lip.
@@ -557,11 +560,60 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     instance.dispose();
   });
 
+  test("overlapping raw targets and posed normals match independent rest surfaces", (): void => {
+    const readers = [1, 2].map((scale: number) => {
+      const { positions, indices } = syntheticMesh(scale);
+      const mesh = { positions, indices, normals: smoothSkinNormals(positions, indices) };
+      const builds: number[] = [];
+      const shared = prepareHumanTargetShape(mesh, ({ counts }) => builds.push(counts!.fanIndices!));
+      assert.deepEqual(builds, []);
+      return { mesh, builds, shared };
+    });
+    for (const moved of [[0, 1], [1, 2], [upperLip], [], [2, 1], [1, 0], [0, 1]]) {
+      for (const { mesh, shared, builds } of readers) {
+        const shift = new Float64Array(mesh.positions.length);
+        for (const v of moved) shift[3 * v + 1] = 0.01;
+        function sample(read: typeof shared) {
+          let placed: number = 0;
+          let turned: number = 0;
+          const direct = read(shift, moved);
+          const posed = read(shift, moved, {
+            at(v, out): void {
+              ++placed;
+              const k: number = 3 * v;
+              out[0] = mesh.positions[k]!;
+              out[1] = mesh.positions[k + 1]! + shift[k + 1]!;
+              out[2] = mesh.positions[k + 2]! + mesh.positions[k]! / 4;
+            },
+            back(_v, normal, out): void {
+              ++turned;
+              out[0] = normal[0]! + normal[2]! / 4;
+              out[1] = normal[1]!;
+              out[2] = normal[2]!;
+            },
+          });
+          return { direct, posed, placed, turned };
+        }
+        const fresh = sample(Mesh.prepareMorphTargetShape(mesh));
+        if (moved.length) assert.ok(fresh.placed > 0 && fresh.turned > 0);
+        assert.deepEqual(sample(shared), fresh);
+        assert.deepEqual(builds, [mesh.indices.length]);
+      }
+    }
+  });
+
   test("a preparation that finds its stages kept gives the same archive", (): void => {
     const kept: Map<string, Buffer> = new Map();
     const ran: string[] = [];
+    const builds: number[][] = [];
+    const triangleCounts: number[] = [];
     const archive = (): Uint8Array => {
+      const copies: number[] = [];
+      builds.push(copies);
       const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(synthetic({
+        onSubStage({ subStage, counts }): void {
+          if (subStage === "targetShapeFan") copies.push(counts!.fanIndices!);
+        },
         // An answer returns as a file would give it, and the input is what it was then.
         keep: <I, O>(stage: string, run: (input: I) => O, input: I): O => {
           const name: string = createHash("sha256")
@@ -575,6 +627,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
           return answer;
         },
       }));
+      triangleCounts.push(prepared.bodyMesh.indices!.length);
       return AutoMovieHumanPreparedSkin.encode(
         prepared, "sha256:" + "0".repeat(64), 64 * 1024 ** 2,
       );
@@ -583,6 +636,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.deepEqual(ran, ["body", "face", "contact"]);
     assert.deepEqual(archive(), first);
     assert.equal(ran.length, 3);
+    assert.deepEqual(builds, triangleCounts.map((length) => [length]));
   });
 
   test.each([false, true])("the body rig uses 8 slots, a rigid blend and twist helpers and preserves its joint palette with contact %s", (contact: boolean): void => {

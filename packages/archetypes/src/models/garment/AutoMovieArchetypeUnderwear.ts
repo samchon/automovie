@@ -11,9 +11,27 @@ import { UNDERWEAR_BLOCKS } from "../../internal/underwear/UNDERWEAR_BLOCKS";
 import { UNDERWEAR_COVERAGE } from "../../internal/underwear/UNDERWEAR_COVERAGE";
 import { UNDERWEAR_CUTS } from "../../internal/underwear/UNDERWEAR_CUTS";
 import { declareUnderwear } from "../../internal/underwear/declareUnderwear";
+import { underwearPanels } from "../../internal/underwear/underwearPanels";
+import type { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 
 /** Opaque knitted garments next to the skin: a bra, briefs and boxer briefs. */
 export namespace AutoMovieArchetypeUnderwear {
+  /** Girth in metres or the name of the wearer's section on each side. */
+  export interface IThighs {
+    readonly left: number | string;
+    readonly right: number | string;
+  }
+
+  /** Names in the wearer's `rings` for placing panels before sewing. */
+  export interface IRings {
+    /** Support the bra and its band together. */
+    readonly trunk?: string;
+    /** Support the left pieces of either lower garment. */
+    readonly leftLeg?: string;
+    /** Support the right pieces of either lower garment. */
+    readonly rightLeg?: string;
+  }
+
   /** Use section names for wearer girths or metres for an independent draft. */
   export interface IMeasures {
     /** Girth of the waist. */
@@ -25,10 +43,17 @@ export namespace AutoMovieArchetypeUnderwear {
     /** Fullest girth of the seat. */
     readonly seat: number | string;
 
-    /** Girth of the thigh just below the crotch. */
+    /** Girth of the thigh just below the crotch, shared by both legs unless `thighs` is given. */
     readonly upperLeg: number;
 
-    /** Fullest girth of the chest. */
+    /**
+     * Individual thigh girths or wearer sections for boxer briefs. The inset
+     * and back keep the common `upperLeg` cut. Each side panel takes the
+     * remaining width of its leg, leaving the crotch and waist unchanged.
+     */
+    readonly thighs?: IThighs;
+
+    /** Fullest girth of the chest. A named section keeps all four arcs. */
     readonly chest: number | string;
 
     /** Girth of the neck. */
@@ -283,6 +308,12 @@ export namespace AutoMovieArchetypeUnderwear {
     readonly measures: IMeasures;
 
     /**
+     * Rings on the wearer for placing the panels and bands before sewing.
+     * An omitted ring leaves its panels flat.
+     */
+    readonly rings?: IRings;
+
+    /**
      * Close sports cut with negative torso ease, a raised armhole
      * and a rise cut from the cross seam. Omit for the source blocks' usual ease.
      * Neither choice changes the cloth, stretch limit or required coverage.
@@ -327,6 +358,29 @@ export namespace AutoMovieArchetypeUnderwear {
      * @exclusiveMinimum 0
      */
     readonly spacing?: number;
+  }
+
+  /** A cut can be reused without the support or resolution of a particular dressing. */
+  export type IBlockDraft = Omit<IParams, "support" | "spacing">;
+
+  export interface IBlockOptions {
+    /** Prefix local names for repeated use. */
+    readonly id?: string;
+    /** Leave the waistband or lower bra rim for sewing to another block. */
+    readonly attachedWaist?: boolean;
+  }
+
+  /**
+   * Expose the four `waist.<quarter>` ports of briefs or boxer briefs.
+   * A bra exposes `band.<quarter>` at its underbust band.
+   * The front quarters of boxer briefs include the side panels up to the back joins.
+   */
+  export function block(
+    garment: keyof ICuts,
+    params: IBlockDraft,
+    options?: IBlockOptions,
+  ): G.IBlock {
+    return underwearPanels(garment, params, options);
   }
 
   /** The chosen garments as layers of a dressing, inner first, with the skin that they must cover. */

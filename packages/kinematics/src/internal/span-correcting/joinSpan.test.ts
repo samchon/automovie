@@ -1,22 +1,34 @@
+import { vclose } from "@automovie/config";
+import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedSpan,
   IAutoMovieRig,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagingStatement,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
+import { readPose } from "../frame-moving/readPose";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
+import { acceptStaged } from "../test/acceptStaged";
 import { drawChain } from "../test/drawChain";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
@@ -29,7 +41,11 @@ const ZERO_VEL = {
   angular: { x: 0, y: 0, z: 0 },
 } as const;
 
-function makeCarryScene(holdEnd: "mid" | "end", holdStart: "begin" | "late" = "begin"): {
+function makeCarryScene(
+  holdEnd: "mid" | "end",
+  holdStart: "begin" | "late" = "begin",
+  extra: readonly IAutoMovieStagingStatement[] = [],
+): {
   readonly timed: ITimed;
   readonly movement: IMovement;
   readonly holdIndex: number;
@@ -75,6 +91,7 @@ function makeCarryScene(holdEnd: "mid" | "end", holdStart: "begin" | "late" = "b
         b: { type: "body", body: "box", frame: "grip" },
         hold: {},
       },
+      ...extra,
     ],
   });
   const holdIndex: number = timed.staging.statements.findIndex(
@@ -167,6 +184,235 @@ function makeKnot(second: number, armADeg: number, armBDeg: number, boxY: number
 }
 
 describe("joinSpan carried-root replay gating and correctSpans closure replay", (): void => {
+
+  for (const bringing of [false, true])
+    test(`a solved handover keeps the new holder's frame with a ${bringing ? "turning" : "stationary"} bearer`, (): void => {
+      const { timed, movement }: ReturnType<typeof makeCarryScene> = makeCarryScene("end", "late");
+      const below: IMovement = bringing ? movement : acceptStaged(playMovement(timed, {
+        ...movement,
+        stated: movement.stated.map((one: IAutoMovieResolvedPieces): IAutoMovieResolvedPieces =>
+          one.body === 0 ? { ...one, coordinates: [standCurve("scalar", [90], one.interval), null] } : one),
+      }));
+      // Two half-metre links stand along +Y. At the handover a quarter turn
+      // about +X puts their tip at +Z, with the grip aligned to the tip.
+      const pose: IAutoMovieResolvedPose = makeKnot(2, 90, 0, 0).pose;
+      const solved: ISolvedKnot = {
+        second: 2, asked: [], parts: [],
+        pose: {
+          bodies: pose.bodies.map((one: IAutoMovieResolvedPose.IBody): IAutoMovieResolvedPose.IBody =>
+            one.body !== 1 ? one : {
+              ...one, root: {
+                position: { x: 0, y: 0, z: 1 },
+                rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+              },
+            }),
+        },
+      };
+      const joined: ReturnType<typeof joinSpan> = joinSpan(timed, {
+        interval: { start: 0, end: 3 }, violated: { start: 2, end: 2 },
+        unknowns: [
+          ...(bringing ? [{ body: 0, root: false, coordinates: Int32Array.of(0) }] : []),
+          { body: 1, root: true, coordinates: new Int32Array(0) },
+        ],
+      }, below.pieces, [solved], below);
+      assert.deepEqual(joined.findings, []);
+      const placed: IMovement = acceptStaged(playMovement(timed, { ...below, corrections: joined.corrections }));
+      for (const [second, side] of [[3, "left"], [2, "right"], [2.5, "right"], [2, "left"]] as const) {
+        const read: IAutoMovieResolvedPose = acceptStaged(readPose({
+          passes: timed.passes, staging: timed.staging, pieces: placed.pieces, bodies: [0, 1], second, side,
+        }));
+        const { position, rotation }: IAutoMovieRigidTransform = read.bodies[1]!.root;
+        // The turning bearer goes from 90 to 0 degrees with equal endpoint
+        // rates. At halfway the unit-length chain points halfway between Y and Z.
+        const y: number = !bringing || second === 2 ? 0 : second === 3 ? 1 : Math.SQRT1_2;
+        const z: number = !bringing || second === 2 ? 1 : second === 3 ? 0 : Math.SQRT1_2;
+        const expected: IAutoMovieVector3 = { x: 0, y, z };
+        const distance: number = timed.staging.staging.tolerance.distance;
+        assert.ok(vclose(position, expected, distance), JSON.stringify({ second, side, position, expected }));
+        const along: IAutoMovieVector3 = Q.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+        assert.ok(vclose(along, expected, distance), JSON.stringify({ second, side, along, expected }));
+      }
+    });
+
+  test("a correction through a release fades only at its stated border or a solved return", (): void => {
+    const { timed, movement } = makeCarryScene("mid");
+    const below = acceptStaged(playMovement(timed, {
+      ...movement,
+      stated: movement.stated.map((piece) => piece.body !== 0 ? piece : {
+        ...piece,
+        coordinates: [lineCurve("scalar", 0, 3, [0], [24]), null],
+      }),
+    }));
+    const at = (played: IMovement, second: number, side: "left" | "right") =>
+      acceptStaged(readPose({
+        passes: timed.passes, staging: timed.staging, pieces: played.pieces, bodies: [0], second, side,
+      })).bodies[0]!;
+    const knot = (second: number, offset: number, rate: number): ISolvedKnot => {
+      const value = makeKnot(second, 8 * second + offset, 0, 1);
+      return {
+        ...value,
+        pose: {
+          bodies: value.pose.bodies.map((one) => one.body === 0
+            ? { ...one, rates: Float64Array.of(8 + rate, 0) }
+            : one),
+        },
+      };
+    };
+    for (const sign of [-1, 1]) {
+      for (const [value, rate] of [[24 * sign, 0], [0, 24 * sign]] as const) {
+        const release = knot(1, value, rate);
+        const play = (end: number, knots: readonly ISolvedKnot[]): IMovement => {
+          const joined = joinSpan(timed, {
+            interval: { start: 0, end }, violated: { start: 1, end: 1 },
+            unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+          }, below.pieces, knots, below);
+          assert.deepEqual(joined.findings, []);
+          return acceptStaged(playMovement(timed, { ...below, corrections: joined.corrections }));
+        };
+        const wide = play(3, [release]);
+        const bounded = play(2, [release]);
+        const solved = play(3, [knot(2, 0, 0), release]);
+        for (const side of ["left", "right"] as const) {
+          for (const motion of [wide, bounded, solved]) {
+            near(at(motion, 1, side).values[0]!, 8 + value, 1e-9, "release angle");
+            near(at(motion, 1, side).rates![0]!, 8 + rate, 1e-9, "release rate");
+            near(at(motion, 3, side).values[0]!, 24, 1e-9, "the end of the staging");
+          }
+          for (const motion of [bounded, solved]) {
+            near(at(motion, 2, side).values[0]!, 16, 1e-9, "return angle");
+            near(at(motion, 2, side).rates![0]!, 8, 1e-9, "return rate");
+          }
+          // At the midpoint of the unbroken two-second cubic the value and
+          // rate at its start still contribute half and a quarter respectively.
+          near(at(wide, 2, side).values[0]!, 16 + value / 2 + rate / 4, 1e-9, "unbounded return angle");
+          near(at(wide, 2, side).rates![0]!, 8 - 3 * value / 4 - rate / 4, 1e-9, "unbounded return rate");
+        }
+      }
+    }
+  });
+
+  test("a free base key between two holds keeps its value and rate without moving another axis", (): void => {
+    const observed = [];
+    for (const mode of ["free", "held", "fade", "within"] as const) {
+      const from = atMoment("begin");
+      const end = atMoment("end");
+      const base = baseOf("given", "armA", spanOf(from, end), [0, 1.5, 3].map((t) => ({
+        at: atMoment("begin", t), values: [{ of: "joint-1", axis: "turn", value: 8 * t, rate: 8 }],
+      })));
+      const { timed, movement } = makeCarryScene(mode === "held" ? "end" : "mid", "begin", [
+        mode === "fade" ? { ...base, correction: { fade: { before: 2, after: 2 } } } : base,
+        ...(mode === "held" ? [] : [meetAt("again", spanOf(atMoment("late"), end),
+          onBody("armA", "tip"), onBody("box", "grip"), { lead: 1 })]),
+      ]);
+      const below = acceptStaged(playMovement(timed, {
+        ...movement,
+        stated: movement.stated.map((one) => one.body === 0
+          ? { ...one, coordinates: [lineCurve("scalar", 0, 3, [0], [24]), null] }
+          : one),
+      }));
+      const scale = mode === "within" ? TRIAL_SETTING.tolerance.angle / 16 : 1;
+      const knots = [1, 2].map((second) => {
+        const knot = makeKnot(second, 8 * second + 2 * scale, 0, 1);
+        return { ...knot, pose: { bodies: knot.pose.bodies.map((body) => body.body === 0
+          ? { ...body, values: Float64Array.of(body.values[0]!, 9),
+              rates: Float64Array.of(8 + (second === 1 ? 24 : -24) * scale, 0) }
+          : body) } };
+      });
+      const joined = joinSpan(timed, {
+        interval: { start: 0, end: 3 }, violated: { start: 1, end: 2 },
+        unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+      }, below.pieces, knots, below);
+      assert.deepEqual(joined.findings, []);
+      const played = acceptStaged(playMovement(timed, { ...below, corrections: joined.corrections }));
+      const axes = joined.corrections[0]!.coordinates;
+      for (const side of ["left", "right"] as const) {
+        const at = (second: number) => acceptStaged(readPose({
+          passes: timed.passes, staging: timed.staging, pieces: played.pieces, bodies: [0], second, side,
+        })).bodies[0]!;
+        for (const { second, pose } of knots) {
+          const edge = at(second);
+          near(edge.values[0]!, pose.bodies[0]!.values[0]!, 1e-9, "held angle");
+          near(edge.rates![0]!, pose.bodies[0]!.rates![0]!, 1e-9, "held rate");
+        }
+        const middle = at(1.5);
+        near(middle.values[1]!, 9, 1e-9, "unkeyed axis");
+        near(middle.rates![1]!, 0, 1e-9, "unkeyed rate");
+        assert.ok(!axes[1]!.times.includes(1.5));
+        // Equal offsets of two degrees and opposite rates of 24 degrees
+        // per second give eight degrees at the middle of a one-second cubic.
+        const expected = mode === "free" ? 12 : 12 + 8 * scale;
+        observed.push({ mode, side, expected, value: middle.values[0]!, rate: middle.rates![0]!,
+          split: axes[0]!.times.includes(1.5) });
+      }
+    }
+    assert.ok(observed.every(({ mode, value, expected, rate, split }) =>
+      Math.abs(value - expected) < 1e-9 && Math.abs(rate - 8) < 1e-9 && split === (mode === "free")),
+    JSON.stringify(observed));
+  });
+
+  test("a correction through a joint stop keeps both sides of its solved angle and rate", (): void => {
+    const { timed, movement } = makeCarryScene("end");
+    const life = { start: 0, end: 3 };
+    const at = (played: IMovement, second: number, side: "left" | "right") =>
+      acceptStaged(readPose({
+        passes: timed.passes, staging: timed.staging, pieces: played.pieces,
+        bodies: [0], second, side,
+      })).bodies[0]!;
+    for (const sign of [-1, 1]) {
+      // The first hinge would reach 225 degrees in magnitude at 1.5 s. The
+      // other one has no stop on the way and keeps its stated rate throughout.
+      const from = (peak: number, prior: IMovement): IMovement => acceptStaged(playMovement(timed, {
+        ...prior,
+        stated: movement.stated.map((one) => one.body !== 0 ? one : {
+          ...one,
+          coordinates: [
+            {
+              ...standCurve("scalar", [0], life),
+              coefficients: Float64Array.of(0, sign * peak * 4 / 3, -sign * peak * 4 / 9, 0),
+            },
+            lineCurve("scalar", 0, 3, [0], [24]),
+          ],
+        }),
+      }));
+      const limited: IMovement = from(225, movement);
+      const below: IMovement = acceptStaged(playMovement(timed, {
+        ...limited, stated: limited.stated.map((one) => one.body === 2 ? { ...one } : one),
+      }));
+      assert.equal(below.made!.joints.get(0), limited.made!.joints.get(0));
+      assert.equal(from(90, below).made!.beforeStops?.has(0) ?? false, false, "the old stop is gone");
+      const second: number = 1.5;
+      near(at(below, second, "left").values[0]!, sign * 170, 1e-9, "the physical stop before joining");
+      const knot: ISolvedKnot = makeKnot(second, sign * 115, 0, 1);
+      const joined = joinSpan(timed, {
+        interval: life, violated: { start: second, end: second },
+        unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+      }, below.pieces, [{
+        ...knot,
+        pose: {
+          bodies: knot.pose.bodies.map((one) => one.body !== 0 ? one : {
+            ...one, rates: Float64Array.of(sign * 12, 0),
+          }),
+        },
+      }], below);
+      assert.deepEqual(joined.findings, []);
+      const played: IMovement = acceptStaged(playMovement(timed, { ...below, corrections: joined.corrections }));
+      for (const side of ["left", "right"] as const) {
+        const pose = at(played, second, side);
+        near(pose.values[0]!, sign * 115, 1e-9, "solved angle");
+        near(pose.rates![0]!, sign * 12, 1e-9, "solved rate");
+        for (const time of [0, second, 3]) {
+          const other = at(played, time, side);
+          const outside: boolean = (time === 0 && side === "left") || (time === 3 && side === "right");
+          near(other.values[1]!, time * 8, 1e-9, "independent hinge");
+          near(other.rates![1]!, outside ? 0 : 8, 1e-9, "independent rate");
+          if (time === second) continue;
+          near(other.values[0]!, 0, 1e-9, "endpoint angle");
+          near(other.rates![0]!, outside ? 0 : sign * (time === 0 ? 300 : -300), 1e-9, "endpoint rate");
+        }
+      }
+    }
+  });
+
   test("skips playMovement replay when coordinate corrections belong only to bodies unrelated to held roots", (): void => {
     const { timed, movement } = makeCarryScene("end");
     const span: Pick<IAutoMovieResolvedSpan, "interval" | "violated" | "unknowns"> = {

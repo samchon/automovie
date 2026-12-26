@@ -1,3 +1,4 @@
+export type * from "./IAutoMovieHumanBranch";
 export type * from "./IAutoMovieHumanConstructionInput";
 export type * from "./IAutoMovieHumanInput";
 export type * from "./IAutoMovieHumanProducts";

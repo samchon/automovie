@@ -10,12 +10,18 @@ export function listMovingPieces(
   pieces: readonly IAutoMovieResolvedPieces[],
   bodies: Int32Array,
 ): readonly IAutoMovieResolvedPieces[] {
+  const byBody: Map<number, IAutoMovieResolvedPieces[]> = new Map();
+  for (const piece of pieces) {
+    const body: number = piece.body;
+    const row: IAutoMovieResolvedPieces[] | undefined = byBody.get(body);
+    if (row) row.push(piece);
+    else byBody.set(body, [piece]);
+  }
   const asked: Set<number> = new Set(bodies);
   const found: IAutoMovieResolvedPieces[] = [];
   // A set is read on while it grows, so every holder is reached.
   for (const body of asked)
-    for (const one of pieces) {
-      if (one.body !== body) continue;
+    for (const one of byBody.get(body) ?? []) {
       found.push(one);
       if (one.holder < 0) continue;
       for (const frame of statements[one.holder]!.frames.slice(0, 2)) {

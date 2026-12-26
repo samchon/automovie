@@ -9,6 +9,114 @@ import { samplePlaced } from "./samplePlaced";
 import { spansBelow } from "./spansBelow";
 
 describe("samplePlaced conservative advancement", (): void => {
+  test("retains required pictures after a flat contact exhausts the midpoint budget", (): void => {
+    const frame: number = AutoMovieGeometryMotionSampling.FRAME_STEP;
+    const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({
+      links: ["fixed", "moving"].map((id) => ({
+        parent: -1, line: null,
+        solids: [{
+          kind: "sphere", id, material: "stone", radius: 1 / 16,
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        }],
+      })),
+    });
+    const gap: number = 1 / 32;
+    const pair: IAskedPair = {
+      a: 0, b: 1,
+      law: { type: "clear", gap, slack: 0, isFirstInside: false, away: true, statement: -1, yields: null },
+    };
+    // A flat contact, then one triangular dip of slope one at the penultimate picture.
+    const times: number[] = [];
+    const hit: number = 17 * frame;
+    const [sample] = samplePlaced({
+      bodies, slots: [0, 1], missing: [null, null], knots: new Float64Array(0),
+      maxSpeed: (unit) => unit,
+      place: (second, out) => {
+        times.push(second);
+        out.fill(0);
+        out[6] = out[13] = 1;
+        out[9] = 1 / 8 + gap - Math.max(0, 1 / 512 - Math.abs(second - hit));
+      },
+    }, [pair], ({ law }) => law.gap, { start: 0, end: 18 * frame });
+    assert.ok(sample);
+    for (let index: number = 0; index <= 18; ++index)
+      assert.ok(sample.seconds.includes(index * frame), `missing picture ${index}`);
+    assert.equal(new Set(times).size, times.length);
+    // The span midpoint is already a picture. No more than 64 verification reads.
+    assert.ok(times.length <= 19 + 64);
+    assert.equal(sample.missing, null);
+    assert.deepEqual(spansBelow(sample, gap).map(({ worst }) => worst), [hit]);
+  });
+
+  test("prepares one solid selection for changing due batches and none for empty work", (): void => {
+    const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({
+      links: ["fixed", "near", "far"].map((id) => ({
+        parent: -1, line: null,
+        solids: [{
+          kind: "sphere", id, material: "stone", radius: 0.125,
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        }],
+      })),
+    });
+    let preparations: number = 0;
+    const placed: IPlacedUnits = {
+      bodies: { ...bodies, get trees() { ++preparations; return bodies.trees; } },
+      slots: [0, 1, 2], missing: [null, null, null], knots: Float64Array.of(0, 1),
+      place: (second, out) => {
+        out.fill(0);
+        out[6] = out[13] = out[20] = 1;
+        out[7] = 0.375 + second;
+        out[14] = 8;
+      },
+      maxSpeed: (unit) => unit === 1 ? 1 : 0,
+    };
+    const pairs: IAskedPair[] = [1, 2].map((b) => ({
+      a: 0, b,
+      law: { type: "clear", gap: 0.125, slack: 0.01, isFirstInside: false, away: true, statement: -1, yields: null },
+    }));
+    const interval = { start: 0, end: 1 };
+    assert.deepEqual(samplePlaced(placed, [], ({ law }) => law.gap, interval), []);
+    assert.equal(preparations, 0);
+    const [near, far] = samplePlaced(placed, pairs, ({ law }) => law.gap, interval);
+    assert.equal(near!.missing, null);
+    assert.equal(far!.missing, null);
+    assert.ok(near!.seconds.length > far!.seconds.length);
+    assert.deepEqual(far!.seconds, [0, 0.5, 1]);
+    assert.equal(preparations, 1);
+  });
+
+  test("leaves a sampled clearance undecided without a speed bound and preserves an observed breach", (): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: ["a", "b"].map((id) => ({
+        parent: -1, line: null,
+        solids: [{
+          kind: "sphere", id, material: "rubber", radius: 0.1,
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        }],
+      })),
+    });
+    const pair: IAskedPair = {
+      a: 0, b: 1,
+      law: { type: "clear", gap: 0.1, slack: 0.001, isFirstInside: false, away: true, statement: -1, yields: null },
+    };
+    const sample = (x: number, speed: number | null) => samplePlaced({
+      bodies: prepared.value, slots: [0, 1], missing: [null, null], knots: new Float64Array(0),
+      ...(speed === null ? {} : { maxSpeed: () => speed }),
+      place: (_, out) => {
+        out.fill(0);
+        out[6] = out[13] = 1;
+        out[7] = x;
+      },
+    }, [pair], ({ law }) => law.gap, { start: 0, end: 0.02 })[0]!;
+    assert.equal(sample(0.4, 1).missing, null);
+    for (const speed of [null, Infinity]) {
+      assert.match(sample(0.4, speed).missing ?? "", /speed/);
+      const breach = sample(0.25, speed);
+      assert.equal(breach.missing, null);
+      assert.equal(spansBelow(breach, 0.099).length, 1);
+    }
+  });
+
   test("never skips a short crossing shorter than a quarter frame", (): void => {
     const prepared = AutoMoviePhysicsClearancePreparing.prepare({
       links: [

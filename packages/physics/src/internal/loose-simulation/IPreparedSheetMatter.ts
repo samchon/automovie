@@ -1,10 +1,14 @@
 import type { ILooseThreadMatter } from "./ILooseThreadMatter";
+import type { IPreparedSheetBend } from "./IPreparedSheetBend";
 
 /**
  * Prepared immutable per-shape thread stiffness/retardation coefficients,
  * single-cell membership bitmask, and sweep-scoped thread-matter views.
  */
 export interface IPreparedSheetMatter {
+  /** Fold indices per triangle of this rest shape. An unbent sheet needs none. */
+  readonly bends: readonly (IPreparedSheetBend | null)[] | null;
+
   /** Bitmask per triangle cell: bit 1 = in `shape.single[0]`, bit 2 = in `shape.single[1]`. */
   readonly singleMask: Uint8Array;
   /** Prepared per-thread coefficients (`null` for all-isotropic threads). */

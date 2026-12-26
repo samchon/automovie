@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
 import type { InstrumentDimension } from "../../internal/instrument-construction/InstrumentDimension";
 import { createUprightPianoArchetype } from "../../internal/instrument-construction/createUprightPianoArchetype";
@@ -109,7 +110,7 @@ export namespace AutoMovieArchetypeUprightPiano {
     | `key${number}`;
 
   /** Authored sizes in metres, mass in kilograms and angles in degrees. */
-  export type IParams = Record<Dimension, number> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Record<Dimension, number> & {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     white: number;

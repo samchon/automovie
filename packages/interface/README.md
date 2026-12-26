@@ -1,6 +1,6 @@
 # `@automovie/interface`
 
-This type-only package defines the declarations that productions write and the records that AutoMovie packages exchange. Use `import type` for its [public exports](src/index.ts). The [compiler](../compiler/README.md) provides the runtime operations.
+This type-only package defines the declarations that productions write and the records that AutoMovie packages exchange. Use `import type` for its [public exports](src/index.ts). The [compiler](https://github.com/samchon/automovie/blob/master/packages/compiler/README.md) provides the runtime operations.
 
 ## Describe a beat
 

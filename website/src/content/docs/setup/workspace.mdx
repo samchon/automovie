@@ -4,44 +4,20 @@ title: Several films
 
 # Several films
 
-A workspace is one folder that holds several productions. They share one copy of the agent's instructions, one set of package versions, and libraries of their own code. Use a workspace when you make more than one film.
+Use a workspace when several productions share instructions, package versions or code. Start in the parent directory of the new workspace.
 
-## Create a workspace
-
-Create the workspace, then add a production to it.
-
-```bash
+```text
 npx automovie create my-studio --workspace
 cd my-studio
 pnpm install
-```
-
-The workspace starts with no production. Add one at the workspace's root:
-
-```bash
 pnpm automovie add movies/first-film
 pnpm install
 ```
 
-`add` writes the production into `movies/first-film`. The second `pnpm install` links it into the workspace.
+The first installation makes the launcher available at the root. The `add` command creates a production and registers its folder in `pnpm-workspace.yaml` if the existing patterns do not cover it. The second installation links its dependencies. Use `--name` with `add` to choose a distinct package name.
 
-A production can sit in any folder of the workspace, such as `ads/spring/rain`. `add` lists the folder in `pnpm-workspace.yaml` when no entry there covers it yet. The folder's name may be in any script; the package name in its `package.json` is the same name in Latin letters, unless you pass `--name`.
+## Work at the right level
 
-## What the workspace holds
+Open the workspace root in your coding agent so it reads the shared `AGENTS.md` and `.agents/skills/`. Keep each production’s decisions in its own `PROJECT.md`.
 
-The productions share everything outside their own folders.
-
-| Path | Holds |
-| --- | --- |
-| `AGENTS.md`, `.agents/skills/` | The instructions every production follows |
-| `movies/<name>`, or any folder you choose | A production |
-| `packages/<name>` | Libraries of the workspace's own code that several productions import |
-| `pnpm-workspace.yaml` | The folders of the workspace's members and the package versions they share |
-
-## Where commands run
-
-Open the workspace's root folder in your coding agent, so it reads the shared `AGENTS.md`.
-
-Each production's own commands, such as `pnpm run dev`, run in its own folder.
-
-At the root, `pnpm lint` and `pnpm test` check every production together. `pnpm --filter <name> <script>` runs one production's script, where `<name>` is the `name` in its `package.json`.
+Run `pnpm run dev` inside the production you want to view. From the root, `pnpm --filter <name> run dev` selects a production by its package name. Use `pnpm run lint` at the root for the workspace type and lint checks.

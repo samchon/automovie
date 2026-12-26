@@ -41,9 +41,8 @@ export function handSites(
     figurePart(solids, `${side}MiddleProximal`).carrier.origin,
     hand.carrier.origin,
   );
-  const palm = palms === null
-    ? resting()
-    : region(palms[side === "left" ? "palmLeft" : "palmRight"]);
+  const contact = palms?.[side === "left" ? "palmLeft" : "palmRight"];
+  const palm = contact ? region(contact) : resting();
   return [
     {
       id: SITES[`${side}Palm`], material: SKIN,

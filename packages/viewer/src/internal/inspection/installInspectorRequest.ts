@@ -1,9 +1,8 @@
 import type {
   IAutoMovieCapturePlanRequest,
-  IAutoMovieConstraintError,
   IAutoMovieMark,
 } from "@automovie/interface";
-import { AutoMovieRenderDraw } from "@automovie/render";
+import { AutoMovieRenderDraw, type IAutoMovieRenderDrawScene } from "@automovie/render";
 
 import type { IInspectorLive } from "./IInspectorLive";
 import { inspectInspectorRequest } from "./inspectInspectorRequest";
@@ -31,9 +30,9 @@ export function installInspectorRequest(
           props.request.inspection,
           props.reportMarkFindings,
         );
-  const marks: readonly IAutoMovieMark[] | undefined = readMarks?.(
-    props.seconds,
-  );
+  const marks: readonly IAutoMovieMark[] | undefined = props.reinstall
+    ? now.supplied
+    : readMarks?.(props.seconds);
   function install(
     request: IAutoMovieCapturePlanRequest,
     supplied: readonly IAutoMovieMark[] | undefined,
@@ -48,6 +47,7 @@ export function installInspectorRequest(
           ? supplied
           : [...(supplied ?? []), ...trailMarks],
     });
+    now.supplied = supplied;
   }
   try {
     install(props.request, marks, props.trailMarks);
@@ -69,7 +69,7 @@ interface IInstallInspectorRequestProps {
    */
   now: Pick<
     IInspectorLive,
-    "instance" | "renderer" | "applied" | "readMarks" | "inspection"
+    "instance" | "renderer" | "applied" | "readMarks" | "inspection" | "supplied"
   >;
 
   /**
@@ -86,7 +86,10 @@ interface IInstallInspectorRequestProps {
   trailMarks?: readonly IAutoMovieMark[];
 
   /** Observe original mark failures alongside the marks that were placed. */
-  reportMarkFindings?: (findings: readonly IAutoMovieConstraintError[]) => void;
+  reportMarkFindings?: IAutoMovieRenderDrawScene.MarkReporter;
+
+  /** Reinstall after picking from the same picture without reading a second time. */
+  reinstall?: boolean;
 
   /**
    * Told the refusal's error when the request is refused.

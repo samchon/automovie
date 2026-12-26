@@ -24,6 +24,7 @@ import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import type { IHumanoidSurfaceRayTrace } from "./IHumanoidSurfaceRayTrace";
 import type { IHumanoidSurfaceSegment } from "./IHumanoidSurfaceSegment";
 import type { IHumanoidSurfaceShapeReading } from "./IHumanoidSurfaceShapeReading";
+import { humanSurfaceStation } from "./humanSurfaceStation";
 import { prepareHumanoidSurfaceRayExit } from "./prepareHumanoidSurfaceRayExit";
 
 const buildPhysicalHullFaces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces;
@@ -32,7 +33,6 @@ const inverseQuaternion = AutoMovieGeometryQuaternion.inverse;
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 const add = AutoMovieGeometryVector3.add;
 const normalize = AutoMovieGeometryVector3.normalize;
-const prepareLerp = AutoMovieGeometryVector3.prepareLerp;
 const scale = AutoMovieGeometryVector3.scale;
 const subtract = AutoMovieGeometryVector3.subtract;
 
@@ -128,17 +128,7 @@ export function prepareHumanoidSurfaceRayTools(
   function station(
     s: IHumanoidSurfaceRegion.IOrigin,
   ): IAutoMovieVector3 {
-    if (s.type === "level") {
-      const from: IAutoMovieVector3 = at(s.bone).position;
-      const to: IAutoMovieVector3 = at(s.toward).position;
-      const share: number = (s.level * stature - from.y) / (to.y - from.y);
-      if (share < 0 || share > 1)
-        throw new Error(
-          `Surfaces place a level of ${s.level} of the stature on the segment from ${s.bone} to ${s.toward}, which spans ${from.y} to ${to.y} m`,
-        );
-      return prepareLerp(from, to)(share);
-    }
-    if (s.toward === "centre") {
+    if (s.type === "station" && s.toward === "centre") {
       const b: IAutoMoviePhysicalShapeBounds.IResult = bounds(s.bone);
       const middle: IAutoMovieVector3 = add(b.min, b.max);
       middle.x *= 0.5;
@@ -146,10 +136,12 @@ export function prepareHumanoidSurfaceRayTools(
       middle.z *= 0.5;
       return middle;
     }
-    return prepareLerp(
-      at(s.bone).position,
-      at(s.toward).position,
-    )(s.share);
+    const section = s.type === "station" && s.frontTangent ? segment(s.bone).bounds : undefined;
+    return humanSurfaceStation(
+      s, at(s.bone).position, at(s.toward).position,
+      s.type === "level" ? s.level * stature : undefined,
+      section && { rear: section.min.z, front: section.max.z },
+    );
   }
   /**
    * Every entry tests all original colliders and the same miss gate.

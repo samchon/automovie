@@ -34,7 +34,7 @@ function walk(directory: string): string[] {
       const full = path.join(directory, entry.name);
       if (entry.isDirectory())
         return skippedDirectories.has(entry.name) ? [] : walk(full);
-      return /\.(ts|tsx|js|jsx|mjs|mdx)$/.test(entry.name) ? [full] : [];
+      return /\.(ts|tsx|mts|js|jsx|mjs|mdx)$/.test(entry.name) ? [full] : [];
     });
 }
 

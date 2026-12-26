@@ -7,17 +7,22 @@ import type {
   IAutoMovieDrawCall,
   IAutoMovieFilmColorLayer,
   IAutoMovieFilmStack,
+  IAutoMovieFilmView,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionPass,
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionTrail,
+  IAutoMovieMark,
   IAutoMoviePlaybackLayer,
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieResult,
+  IAutoMovieStagedLoad,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
+import type { Object3D, OrthographicCamera, PerspectiveCamera, Scene } from "three";
 
 import { appendInspectionMarkFindings } from "../internal/diagnostic-overlays/appendInspectionMarkFindings";
+import { openDrawing } from "../internal/draw-faults/openDrawing";
 import type { IPlanDrawCallPlan } from "../internal/draw-session/IPlanDrawCallPlan";
 import type { IPlanDrawPictureResult } from "../internal/draw-session/IPlanDrawPictureResult";
 import { admitDrawControlPasses } from "../internal/draw-session/admitDrawControlPasses";
@@ -33,11 +38,13 @@ import { planDrawCall } from "../internal/draw-session/planDrawCall";
 import { planDrawLayers } from "../internal/draw-session/planDrawLayers";
 import { planDrawPicture } from "../internal/draw-session/planDrawPicture";
 import { prepareDrawInspectionMarks } from "../internal/draw-session/prepareDrawInspectionMarks";
+import { prepareDrawPicture } from "../internal/draw-session/prepareDrawPicture";
 import { preparePlacedScene as preparePlacedSceneInternal } from "../internal/draw-session/preparePlacedScene";
 import { readMixedSources } from "../internal/draw-session/readMixedSources";
 import { samplePlayedTrails as samplePlayedTrailsInternal } from "../internal/draw-session/samplePlayedTrails";
 import { selectDrawSubject } from "../internal/draw-session/selectDrawSubject";
 import { readRequestEffects } from "../internal/inspection-identity/readRequestEffects";
+import { readStagedMarks } from "../internal/production-admission/readStagedMarks";
 import { BEAUTY_PASS } from "../internal/render-passes/BEAUTY_PASS";
 import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
 import type { AutoMovieRenderDrawSubjects } from "./AutoMovieRenderDrawSubjects";
@@ -46,14 +53,73 @@ import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
 
 /** Public capture and picture planning operations owned by Render's draw topic. */
 export namespace AutoMovieRenderDraw {
-  /** Add the original refusal of a requested inspection mark to a sample. */
+  /** Inspection marks shared with a film's staged plays. */
+  export type StagedMarkKind = "joint" | "bone" | "contact" | "force";
+
+  /** A compiled motion and its already placed sample on the staging clock. */
+  export interface IStagedMarksProps extends IAutoMovieFilmView.IStaged {
+    /** An empty set draws nothing. */
+    readonly kinds: ReadonlySet<StagedMarkKind>;
+    /**
+     * Supply one entry per motion relation at the sample's second and side
+     * for force marks. A null entry bears nothing. A missing array or slot
+     * leaves the corresponding force unmeasured. Other kinds never read it.
+     */
+    readonly loads?: readonly (IAutoMovieStagedLoad | null)[];
+    /** Resolve a body id to its drawn model. An unbound body uses staging axes. */
+    readonly objectOf: (body: string) => Object3D | undefined;
+    /** Root for identifying displayed models. */
+    readonly scene: Object3D;
+    /** Camera with the current projection of the picture. */
+    readonly camera: PerspectiveCamera | OrthographicCamera;
+  }
+
+  /**
+   * Draw the selected marks in world metres without playing the motion again.
+   *
+   * A placed model's parent carries its marks. The strongest force spans a
+   * quarter of the picture height at its depth. An unknown force marks its
+   * rigid contact point when available. A relation without a rigid frame
+   * has no point to mark. Invalid load entries leave independent marks intact.
+   * Work is linear in the visited links, relation frames and load slots, plus
+   * resolving each marked body's ancestry and disambiguating sibling names.
+   * A force whose magnitude exceeds binary64 range gives a range finding.
+   */
+  export function stagedMarks(
+    props: IStagedMarksProps,
+  ): IAutoMovieResult<readonly IAutoMovieMark[], IAutoMovieConstraintError> {
+    return readStagedMarks(props);
+  }
+
+  /** Append mark constraints and service findings to the same sample in reading order. */
   export function reportMarkFindings(
     packet: IAutoMovieInspectionDiagnostics | undefined,
     scope: string,
     time: IAutoMovieInspectionDiagnostics.ITime,
-    findings: readonly IAutoMovieConstraintError[],
+    findings: readonly IAutoMovieRenderDrawScene.MarkFinding[],
   ): IAutoMovieInspectionDiagnostics | undefined {
     return appendInspectionMarkFindings(packet, scope, time, findings);
+  }
+
+  /** Drawing findings shared by the layers, passes and views of one output. */
+  export interface IDrawing {
+    /** Append the actual draw's findings to its placed observations. */
+    report(
+      packet: IAutoMovieInspectionDiagnostics | undefined,
+      scope: string,
+      time: IAutoMovieInspectionDiagnostics.ITime,
+    ): IAutoMovieInspectionDiagnostics | undefined;
+
+    /** Release the scene even when a seek or draw failed or was cancelled. */
+    dispose(): void;
+  }
+
+  /**
+   * Open a scene's drawing observation before placing or painting any layers.
+   * Report once after drawing them all and dispose before the next picture.
+   */
+  export function beginDrawing(scene: Scene): IDrawing {
+    return openDrawing(scene);
   }
   /**
    * Bind a subject's marks to the request before sampling.
@@ -63,7 +129,7 @@ export namespace AutoMovieRenderDraw {
   export function prepareInspectionMarks(
     subject: IAutoMovieRenderDrawScene,
     request: IAutoMovieInspectionRequest,
-    report?: (findings: readonly IAutoMovieConstraintError[]) => void,
+    report?: IAutoMovieRenderDrawScene.MarkReporter,
   ): IAutoMovieRenderDrawScene["marks"] {
     return prepareDrawInspectionMarks(subject, request, report);
   }
@@ -163,6 +229,32 @@ export namespace AutoMovieRenderDraw {
     seconds: number,
   ): IPlanDrawPictureResult {
     return planDrawPicture(name, scene, seconds);
+  }
+
+  /** A picture and its entries' clocks for one draw of a subject. */
+  export interface IPreparedPicture {
+    readonly plan: IPlanDrawPictureResult;
+
+    /**
+     * Place the requested play. A shutter sample at another second, a changed
+     * production or an entry outside the picture checks its own clock.
+     */
+    place(
+      layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
+      seconds: number,
+    ): Promise<void>;
+  }
+
+  /**
+   * Plan one output instant for all its layers, cameras and passes. Release
+   * the returned picture with that draw. A refused plan throws before a seek.
+   */
+  export function preparePicture(
+    name: string,
+    scene: Parameters<typeof placeDrawLayer>[1],
+    seconds: number,
+  ): IPreparedPicture {
+    return prepareDrawPicture(name, scene, seconds);
   }
 
   /** One drawn transition layer with its display slot and blend weight. */

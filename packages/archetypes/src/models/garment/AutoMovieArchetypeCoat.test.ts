@@ -1,8 +1,10 @@
+import { AutoMovieGeometryMath as GeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { AutoMovieArchetypeCoat } from "./AutoMovieArchetypeCoat";
+import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
 function quarters(value: number): AutoMovieArchetypeShirt.IQuarters {
@@ -10,7 +12,7 @@ function quarters(value: number): AutoMovieArchetypeShirt.IQuarters {
 }
 
 /** A hip-length coat over a 1.0 m chest, without the collar its kind has. */
-const TORSO: AutoMovieArchetypeCoat.IBase & Pick<AutoMovieArchetypeCoat.ITailored, "frontDrop"> = {
+const TORSO = {
   left: { shoulder: 0.21, arm: 0.3, ease: 0.08, length: 0.62, cuff: 0.28, passage: 0.22, lowered: 0, forward: 0 },
   chest: quarters(0.25),
   chestEase: quarters(0.03),
@@ -30,7 +32,7 @@ const TORSO: AutoMovieArchetypeCoat.IBase & Pick<AutoMovieArchetypeCoat.ITailore
   stations: [0.1, 0.25, 0.4, 0.55],
   segments: 8,
   pocket: { level: 0.25, centre: 0.13, width: 0.14, depth: 0.16 },
-};
+} satisfies AutoMovieArchetypeCoat.IBase & Pick<AutoMovieArchetypeCoat.ITailored, "frontDrop">;
 
 const COLLARS = {
   tailored: { width: 0.08, standHeight: 0.03, gorge: 0.07, lapel: 0.09, notch: 0.03 },
@@ -68,6 +70,50 @@ function sites(params: AutoMovieArchetypeCoat.IParams): string[] {
 }
 
 describe("AutoMovieArchetypeCoat", (): void => {
+  it("joins a pocketless belted coat at the waist without closing the front", (): void => {
+    const top = AutoMovieArchetypeCoat.block({
+      ...KINDS[0]!, pocket: undefined, belt: BELT,
+    }, { id: "jacket", attachedWaist: true });
+    const tails = G.QUARTERS.flatMap((quarter) => {
+      const tail = G.strip({
+        id: quarter, width: 0.27, length: 0.14, allowance: 0.01,
+        free: { left: "slit", right: "slit", bottom: "hem" },
+      });
+      return [tail, G.join({ id: quarter, a: top.ports[`waist.${quarter}`]!, b: tail.ports.top! })];
+    });
+    const result = cutGarment(G.draft(undefined, { id: "tails", density: TORSO.density, parts: [top, ...tails] }));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    const { sites, topology, overlays, closures } = result.value;
+    assert.ok(sites.every(({ id }) => !/Pocket|Hem|\.wear/.test(id)));
+    assert.deepEqual(overlays.map(({ panel }) => panel), ["jacket.left.back", "jacket.right.back"]);
+    assert.deepEqual(closures.map(({ id }) => id), [
+      "jacket.placket.0", "jacket.placket.1", "jacket.placket.2", "jacket.placket.3",
+      "jacket.belt", "jacket.belt.lower",
+    ]);
+    const openings = new Set(topology!.rims.flatMap(({ names }) => names));
+    assert.ok(openings.has("hem") && openings.has("jacket.left.placket") && openings.has("jacket.right.placket"));
+    assert.ok(!openings.has("jacket.hem"));
+  });
+
+  it("keeps the pocket slits and zipper stops local to each coat block", (): void => {
+    const params = { ...KINDS[3]!, zip: true, hemBand: 0.04 };
+    const coat = AutoMovieArchetypeCoat.block(params, { id: "rain" });
+    const result = cutGarment(G.draft(undefined, { id: "outer", density: TORSO.density, parts: [coat] }));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    const { topology, sites } = result.value;
+    const slider = sites.find(({ id }) => id === "rain.zipPull")!;
+    assert.deepEqual(slider.stops!.map(({ closure }) => closure),
+      topology!.closures!.map(({ id }) => id));
+    for (const side of ["left", "right"]) {
+      const mouth = `rain.${side}Pocket`;
+      assert.equal(topology!.rims.filter(({ names }) => names.includes(mouth)).length, 1);
+      assert.ok(sites.some(({ id }) => id === mouth));
+    }
+    const broken = AutoMovieArchetypeCoat.block({ ...params, pocket: undefined, stations: [] }, { id: "rain" });
+    const refused = cutGarment(G.draft(undefined, { id: "bad", density: TORSO.density, parts: [broken] }));
+    assert.ok(!refused.success && refused.errors.some(({ path }) => path === "$.rain.stations"));
+  });
+
   it.each(KINDS.map((params) => [params.kind, params] as const))(
     "cuts a %s and names where hands take it",
     (kind, params): void => {
@@ -116,19 +162,20 @@ describe("AutoMovieArchetypeCoat", (): void => {
     const { panels } = result.value.pattern;
     const run = (panel: string, id: string) => panels.find((one) => one.id === panel)!.edges.find((edge) => edge.id === id)!.points;
     // Both charts have the seam on the way from the neckline to the notch.
-    const turned = (from: { x: number; y: number }, to: { x: number; y: number }): number => Math.atan2(to.y - from.y, to.x - from.x);
+    const turned = (from: { x: number; y: number }, to: { x: number; y: number }): number =>
+      GeometryMath.atan2(to.y - from.y, to.x - from.x);
     for (const [seam, end, degrees] of [
       [run("left.lapel", "gorge"), run("left.lapel", "notch"), 0],
       [[...run("collar", "left")].reverse(), [...run("collar", "left.notch")].reverse(), 45],
     ] as const) {
       const [a, b, c] = [seam[0]!, seam.at(-1)!, end.at(-1)!];
-      assert.ok(Math.abs(Math.hypot(c.x - b.x, c.y - b.y) - COLLARS.tailored.notch) < 1e-12);
+      assert.ok(Math.abs(GeometryMath.hypot(c.x - b.x, c.y - b.y) - COLLARS.tailored.notch) < 1e-12);
       assert.ok(Math.abs((turned(a, b) - turned(b, c)) * 180 / Math.PI - degrees) < 1e-9);
     }
     // The lapel's point lies its whole width from where the roll line crosses the seam.
     const roll = result.value.folds.find(({ id }) => id === "left.roll")!.points.at(-1)!;
     const point = run("left.lapel", "outer")[0]!;
-    assert.ok(Math.abs(Math.hypot(point.x - roll.x, point.y - roll.y) - COLLARS.tailored.lapel) < 1e-9);
+    assert.ok(Math.abs(GeometryMath.hypot(point.x - roll.x, point.y - roll.y) - COLLARS.tailored.lapel) < 1e-9);
   });
 
   it("holds a belt at a loop on each back and closes it in front", (): void => {

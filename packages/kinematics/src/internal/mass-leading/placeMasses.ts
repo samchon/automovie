@@ -6,7 +6,6 @@ import type {
   AutoMovieCompilerSide,
   AutoMovieStagingRank,
   IAutoMovieResolvedContact,
-  IAutoMovieResolvedMass,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
@@ -47,6 +46,11 @@ export function placeMasses(
   second: number,
   isRootOpen: boolean = false,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> {
+  const now: readonly IMovement.IMass[] = masses.filter(
+    ({ interval: { start, end } }) => start <= second && second <= end,
+  );
+  if (now.length === 0) return { success: true, value: [] };
+
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
   const balance: AutoMovieStagingRank = AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" });
@@ -54,24 +58,20 @@ export function placeMasses(
     Math.max(balance, ...staging.statements.map((
     { rank },
   ) => rank ?? 0));
-  const led: readonly IMovement.ILed[] = findLed(timed);
+  const led: readonly IMovement.ILed[] | null = isRootOpen ? null : findLed(timed);
   const placed: AutoMovieKinematicsPoseSolve.IMassPlace[] = [];
-  const now: readonly IAutoMovieResolvedMass[] = masses.filter(
-    ({ interval: { start, end } }) => start <= second && second <= end,
-  );
   for (const record of now) {
     const { bodies, phase, mass, load } = record;
     const side: AutoMovieCompilerSide = second < record.interval.end
       ? "right"
       : "left";
     const { value: centre, rate: velocity } = readMass(record, second, side);
-    const isCarried: boolean = led.some(
+    const isCarried: boolean = led !== null && led.some(
       ({ body, interval }) => bodies.includes(body) && overlapInTime(interval, record.interval),
     );
     // Of two records that meet, the later one tells the place.
     if (
-      (isRootOpen ||
-      !isCarried) &&
+      !isCarried &&
       !now.some((one) => one.interval.start > record.interval.start && one.bodies.some((
       body,
     ) => bodies.includes(body)))
@@ -82,10 +82,11 @@ export function placeMasses(
     const contacts: ReturnType<typeof passes.readContacts> = passes.readContacts(
       { staging, schedule, pieces, bodies, phase, second, slips: false },
     );
-    // What is wrong with a contact was told where the groups were found.
-    const bearing: readonly IAutoMovieResolvedContact[] = contacts.value.map(
-      ({ at }) => at,
-    );
+    // Read the supports at their current places. A burden already acts on the group through
+    // its applied force, so the contacts by which the group carries it cannot bear the group.
+    const bearing: readonly IAutoMovieResolvedContact[] = contacts.value
+      .filter(({ at }) => record.bearing.includes(at.relation))
+      .map(({ at }) => at);
     if (bearing.length === 0) continue;
     const read = (curve: IAutoMovieStagedCurve): IAutoMovieVector3 => {
       const values: Float64Array = new Float64Array(3);

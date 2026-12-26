@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
-import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
+import type { IAutoMovieGarmentSolver, IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
 import type { IGarmentPlace } from "./IGarmentPlace";
 import type { IGarmentSheet } from "./IGarmentSheet";
@@ -14,8 +14,14 @@ const { refitMeshQueryHierarchy } = AutoMovieGeometryMeshQueryHierarchyOperation
 export function prepareGarmentTouch(
   sheet: IGarmentSheet,
   neutral: ArrayLike<number>,
+  thickness?: IAutoMovieGarmentSolver.IThickness,
 ): IGarmentTouch {
-  const { indices, starts, faces, rim } = sheet;
+  const { indices, starts, faces, rim, free, ordinals } = sheet;
+  const offsets: Float64Array | undefined = thickness?.faces
+    ? Float64Array.from(ordinals, (i) => (thickness.faces![i]! - thickness.base) / 2)
+    : undefined;
+  let extra: number = 0;
+  if (offsets) for (const offset of offsets) extra = Math.max(extra, offset);
   const root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(
     sheet,
     neutral,
@@ -27,7 +33,7 @@ export function prepareGarmentTouch(
   const marks: Uint32Array = new Uint32Array(indices.length / 3);
   let stamp: number = 0;
   pose(neutral);
-  return { pose, own, near, any };
+  return { pose, own, near, any, extra };
 
   function pose(next: ArrayLike<number>): void {
     [positions, boxes] = [next, undefined];
@@ -62,7 +68,7 @@ export function prepareGarmentTouch(
   }
 
   function own(x: number, y: number, z: number): number {
-    return findGarmentPlace(root, indices, neutral, [x, y, z])!.face;
+    return findGarmentPlace(root, indices, neutral, [x, y, z], Infinity, offsets, extra)!.face;
   }
 
   function near(
@@ -95,7 +101,11 @@ export function prepareGarmentTouch(
             z,
             shares,
           );
-          if (distance >= least) continue;
+          if (offsets) {
+            const gap: number = Math.sqrt(distance) - offsets[next]!;
+            const best: number = Math.sqrt(least) - offsets[face]!;
+            if (gap > best || (gap === best && next >= face)) continue;
+          } else if (distance >= least) continue;
           [face, least] = [next, distance];
           [a, b, c] = [shares[0]!, shares[1]!, shares[2]!];
         }
@@ -118,7 +128,9 @@ export function prepareGarmentTouch(
       indices,
       positions,
       [x, y, z],
-      reach ** 2,
+      reach * reach,
+      offsets,
+      extra,
     );
     return found
       ? read(found.face, ...found.shares, found.distance, x, y, z, place)
@@ -135,17 +147,12 @@ export function prepareGarmentTouch(
       indices[3 * face + 1]!,
       indices[3 * face + 2]!,
     ];
-    const border: boolean = a === 0 || b === 0 || c === 0;
-    if (
-      border &&
-      (a === 0 ||
-      rim[p]) &&
-      (b === 0 ||
-      rim[q]) &&
-      (c === 0 ||
-      rim[r])
-    )
+    // Two rim vertices can bound a shared diagonal. For an edge, only
+    // incidence of the opposite edge counts. For a corner, use its rim flag.
+    if (a === 0 ? (b === 0 ? rim[r] : c === 0 ? rim[q] : free[3 * face]) :
+      b === 0 ? (c === 0 ? rim[p] : free[3 * face + 1]) : c === 0 && free[3 * face + 2])
       return Infinity;
+    if (place.length > 6) place[6] = offsets?.[face] ?? 0;
     for (let axis: number = 0; axis < 3; ++axis) {
       place[axis] =
         a * positions[3 * p +
@@ -159,8 +166,7 @@ export function prepareGarmentTouch(
         axis]! + c * normals[3 * r +
         axis]!;
     }
-    const length: number = Math.sqrt(place[3]! ** 2 + place[4]! ** 2 + place[5]! ** 2) ||
-      1;
+    const length: number = Math.sqrt(place[3]! * place[3]! + place[4]! * place[4]! + place[5]! * place[5]!) || 1;
     for (let axis: number = 3; axis < 6; ++axis) place[axis]! /= length;
     const side: number = (x -
       place[0]!) * place[3]! +

@@ -33,11 +33,11 @@ Keep one status in the user's language, ready to post. Give the [slot count](slo
 
 ## Pushing
 
-Only the coordinator pushes, with the user's authorization. Push once per CI cycle, with all commits the team made during it.
+Only the coordinator pushes, with the user's authorization. Follow the [push rule](../pull-request/pull-requests.md#updating) for timing.
 
-1. While CI runs on the last push, read each new commit.
-2. When the cycle ends, return its failures to their owners by cause.
-3. Push the gathered commits together as soon as the [push rule](../pull-request/pull-requests.md#updating) holds. Read any commit added since your last reading first.
+1. Read each new commit and verify the checks for the range.
+2. Push the verified commits together as soon as the push rule allows. Read any commit added since your last reading first.
+3. Track CI by pushed revision. Return failures to their owners by cause and record cancelled and skipped checks.
 
 ## Stops
 

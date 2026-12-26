@@ -204,21 +204,25 @@ export function timePath(
   }
 
   const fastest: boolean = !short && asked <= least;
-  const { parts, kept }: ReturnType<typeof shortenRuns> = short
-    ? shortenRuns(runs, lengths, waits, asked)
-    : {
-        parts: duration === null || fastest
-          ? runs.map((run: ITimingRun): number => (duration === null
-              ? run.free
-              : run.least))
-          : shareDuration(
-              runs,
-              lengths,
-              (long ? asked : Math.min(most ?? Infinity, asked)) - waits,
-            ),
-        kept: 1,
-      };
-  if (long) parts[0] += asked - (most ?? 0);
+  // The admissible duration and the declared clock serve different purposes.
+  // A stretch with one admissible time and no intervening marks or rests has
+  // no time to divide. Drawing it at a recovered limit instead can leave a
+  // separate interval between the way and its stated end.
+  const fixed: boolean = duration !== null && !keyed && runs.length === 1 && waits === 0 && least === most;
+  const divide = (): ReturnType<typeof shortenRuns> => {
+    if (fixed) return { parts: [asked], kept: 1 };
+    if (short) return shortenRuns(runs, lengths, waits, asked);
+    const parts: number[] = duration === null || fastest
+      ? runs.map((run: ITimingRun): number => duration === null ? run.free : run.least)
+      : shareDuration(
+          runs,
+          lengths,
+          (long ? asked : Math.min(most ?? Infinity, asked)) - waits,
+        );
+    if (long) parts[0] += asked - (most ?? 0);
+    return { parts, kept: 1 };
+  };
+  const { parts, kept }: ReturnType<typeof shortenRuns> = divide();
   const drawn: readonly ITimingPieces[] = runs.map(
     (run: ITimingRun, at: number): ITimingPieces => {
       const pieces: IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> = run.draw(
@@ -238,7 +242,7 @@ export function timePath(
   const value: AutoMovieKinematicsPathTiming.ITiming = joinTiming(
     drawn,
     stands,
-    fastest ? null : least,
+    fastest && !fixed ? null : least,
     most,
     tight,
   );

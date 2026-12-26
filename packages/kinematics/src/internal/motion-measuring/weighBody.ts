@@ -9,11 +9,12 @@ import type {
 } from "@automovie/interface";
 import { AutoMoviePhysicsContentsWeighing } from "@automovie/physics";
 
+import { attachedLinks } from "../mass-movement/attachedLinks";
+import { declaredMasses } from "../mass-movement/declaredMasses";
 import type { IMovedBody } from "./IMovedBody";
 import type { IMovingFrame } from "./IMovingFrame";
 import type { IWeighedBody } from "./IWeighedBody";
 import type { IWrench } from "./IWrench";
-import { carriesLink } from "./carriesLink";
 import { shiftMoving } from "./shiftMoving";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -38,27 +39,23 @@ export function weighBody(
   const { add, addScaled, cross, scale, subtract } = AutoMovieGeometryVector3;
   const [loose] = rig.rig.loose ?? [];
   if (loose) return `movement of the mass of ${loose.id} of ${id}`;
-  const rested: IAutoMovieRigMass[] = [];
-  for (const { id: link } of rig.links) {
-    const stated: IAutoMovieRigMass | null = rig.rig.links.find((one) => one.id === link)?.mass ??
-      null;
-    if (!stated) return `mass of ${link} of ${id}`;
-    rested.push(stated);
-  }
+  const rested: readonly IAutoMovieRigMass[] | string = declaredMasses(rig);
+  if (typeof rested === "string") return `mass of ${rested} of ${id}`;
   const masses: readonly IAutoMovieRigMass[] = AutoMoviePhysicsContentsWeighing.weigh(
     { rig, masses: rested, read: moved.value },
   );
   const centres: readonly IMovingFrame[] = masses.map(({ centre }, link) =>
     shiftMoving(moved.links[link]!, centre),
   );
-  const borne: readonly number[] = masses.map((one, link) =>
-    carriesLink(rig, moved.parted, 0, link) ? one.mass : 0,
-  );
-  const mass: number = borne.reduce((sum, one) => sum + one, 0);
+  const attached: Uint8Array | null = attachedLinks(rig, moved.parted);
+  const mass: number = masses.reduce((sum: number, one: IAutoMovieRigMass, link: number): number =>
+    attached && !attached[link] ? sum : sum + one.mass, 0);
   if (!(mass > 0)) return `a mass above 0 of ${id}`;
   const centre: IAutoMovieVector3 = scale(
-    borne.reduce(
-      (sum, one, link) => addScaled(sum, centres[link]!.position, one),
+    masses.reduce(
+      (sum: IAutoMovieVector3, one: IAutoMovieRigMass, link: number): IAutoMovieVector3 => attached && !attached[link]
+        ? sum
+        : addScaled(sum, centres[link]!.position, one.mass),
       NONE,
     ),
     1 / mass,
@@ -77,7 +74,7 @@ export function weighBody(
     );
     return { force, moment: add(own, cross(subtract(position, centre), force)) };
   });
-  return { body: number, rig, moved, mass, centre, wrenches };
+  return { body: number, rig, moved, mass, centre, attached, wrenches };
 }
 
 /** The tensor of inertia of a link times a turning speed, both in the world. */

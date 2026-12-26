@@ -116,7 +116,10 @@ export function modelReader(
     const known = meshes.get(part.geometry);
     if (known) return known;
     const result = realizeGeometry(part.geometry, "complete").mesh;
-    meshes.set(part.geometry, result);
+    // A line's moving drawing belongs to the batch. Only retained geometry
+    // can be reused by a later batch.
+    if (part.geometry === record.model.parts[partIndex.get(part.id)!]?.geometry)
+      meshes.set(part.geometry, result);
     return result;
   }
   const indexed: Map<number, ReturnType<typeof support>> = new Map();
@@ -162,7 +165,7 @@ export function modelReader(
   ): IAutoMovieModelPart | undefined {
     const index: number | undefined = partIndex.get(id);
     if (index !== undefined) {
-      const candidate: IAutoMovieModelPart | undefined = posed.parts[index];
+      const candidate: IAutoMovieModelPart | undefined = posed.part?.(index) ?? posed.parts[index];
       if (candidate?.id === id) return candidate;
     }
     return posed.parts.find((candidate) => candidate.id === id);
@@ -174,7 +177,7 @@ export function modelReader(
   ): IAutoMovieModelPlace | undefined {
     const index: number | undefined = affordanceIndex.get(id);
     if (index !== undefined) {
-      const candidate: IAutoMovieModelPlace | undefined = posed.affordances[index];
+      const candidate: IAutoMovieModelPlace | undefined = posed.site?.(index) ?? posed.affordances[index];
       if (candidate?.id === id) return candidate;
     }
     return posed.affordances.find((candidate) => candidate.id === id);
@@ -261,7 +264,8 @@ export function modelReader(
         });
         for (const id of replacements.keys())
           tell(["transforms", id], "Unknown replacement part", id);
-        const adjusted = poseLines(record.model.spans, parts, affordances);
+        const adjusted = poseLines(record.model.spans, parts, affordances, record.linePaths);
+        if (adjusted.warnings) told.warnings.push(...structuredClone(adjusted.warnings()));
         return {
           type: "repose",
           model: {
@@ -291,6 +295,16 @@ export function modelReader(
         ? (restPose ??= pose(resolved))
         : (pathNode(poses, Object.values(resolved).flat()).value ??=
             pose(resolved));
+      // Scope diagnostics to the result, independently of what else may
+      // already have been resolved in this batch at the same coordinates.
+      if (posed.warnings) {
+        const warnings = request.type === "pose" ? posed.warnings()
+          : request.type === "mesh" ? posed.warnings(request.part)
+          : request.type === "span" ? posed.warnings(request.line)
+          : request.type === "site" ? posed.warnings(request.id, true)
+          : undefined;
+        if (warnings?.length) told.warnings.push(...structuredClone(warnings));
+      }
       switch (request.type) {
         case "mesh": {
           const part: IAutoMovieModelPart | undefined = posedPart(

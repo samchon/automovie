@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+
 import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
@@ -13,6 +15,7 @@ import { createHammerArchetype } from "../../../internal/hand-tool-geometry/crea
 export namespace AutoMovieArchetypeHammer {
   /**
    * Build a hammer with its shaft along model `+Y`.
+   * Use `detail: "high"` to ease the head corners and taper the shaft above the grip.
    *
    * The power `grip` is near the butt and faces `-Z`. The head's working face
    * lies at its positive-Z end, and behind it a split claw, a ball or, on a
@@ -67,7 +70,7 @@ export namespace AutoMovieArchetypeHammer {
   export const COLORS: Readonly<Record<Colored, string>> = HAMMER_COLORS;
 
   /** The scene id, the dimensions to fix, the forms and the colors. */
-  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "hammer" }>, "kind"> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Omit<Extract<IHandToolDrawParams, { kind: "hammer" }>, "kind"> & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   };

@@ -1,10 +1,13 @@
+import { AutoMovieGeometryDependency } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedPart,
   IAutoMovieResolvedSpan,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { ILocked } from "../joint-keeping/ILocked";
+import { statementInterval } from "../least-work/statementInterval";
 import type { ITimed } from "../leg-solving/ITimed";
 import { looseCoordinates } from "../loose-running/looseCoordinates";
 import { releasedCoordinates } from "../loose-running/releasedCoordinates";
@@ -17,8 +20,8 @@ import { overlapInTime } from "../schedule-setting/overlapInTime";
  *
  * What an earlier step has finished stays, so a correction grows out of nothing behind it.
  * A span that goes on into a later step is solved up to the cut alone. Behind the cut its
- * correction fades, and the later step starts from there. A span that needs a body whose
- * turn has not come waits for it. What rolling writes, a lock holds or a simulation moves over all of a
+ * correction fades, and the later step starts from there. Only the part connected to a body
+ * that must move later waits. What rolling writes, a lock holds or a simulation moves over all of a
  * span is no unknown of it. Where a lock begins inside of a span, that second is solved, so the value at which the
  * coordinate then stands is that of a pose and no further second moves it. A limit of speed or
  * acceleration that every way through the same poses passes is left to the times.
@@ -66,16 +69,28 @@ export function cutSpans(
     const start: number = Math.max(span.interval.start, ...own.map((one) => one.start));
     const cut: number = Math.min(span.interval.end, ...own.map((one) => one.end));
     if (cut < start) return [];
-    const moves = (body: number): boolean => own.some((one) => one.body === body);
-    if (
-      span.unknowns.some(({ body }) => !moves(body) && later.some((one) => one.body === body && overlapInTime(one, { start, end: cut })))
-    )
-      return [];
-
-    const mended: Int32Array = span.violations.filter((number) => {
-      const { worst } = violations[number]!;
-      return start <= worst && worst <= cut && !needsTime(violations[number]!);
+    const window: IAutoMovieMotionInterval = { start, end: cut };
+    const candidates: Int32Array = span.violations.filter((index: number): boolean => {
+      const miss: AutoMovieKinematicsBaseChecking.IViolation = violations[index]!;
+      return start <= miss.worst && miss.worst <= cut && !needsTime(miss);
     });
+    if (candidates.length === 0) return [];
+
+    function moves(body: number): boolean {
+      return own.some((one: IOpen): boolean => one.body === body);
+    }
+    const pending: number[] = [];
+    for (const { body } of span.unknowns)
+      if (!moves(body) && later.some((one: IOpen): boolean => one.body === body && overlapInTime(one, window)))
+        pending.push(body);
+    const waits: ReadonlySet<number> | null = pending.length === 0
+      ? null
+      : waitingBodies(timed, span, window, violations, pending);
+    const mended: Int32Array = waits === null
+      ? candidates
+      : candidates.filter((index: number): boolean =>
+          !violations[index]!.bodies.some((body: number): boolean => waits.has(body)),
+        );
     if (mended.length === 0) return [];
     const isWritten = (body: number, coordinate: number): boolean =>
       looseOf(body).includes(coordinate) ||
@@ -89,7 +104,7 @@ export function cutSpans(
       ) => bodies.includes(body));
     };
     const unknowns: IAutoMovieResolvedSpan["unknowns"] = span.unknowns
-      .filter(({ body }) => moves(body))
+      .filter(({ body }: IAutoMovieResolvedPart.IUnknown): boolean => moves(body) && !waits?.has(body))
       .map((one) => ({ ...one, root: one.root && !isFree(one.body), coordinates: one.coordinates.filter((
         coordinate,
       ) => !isWritten(one.body, coordinate)) }))
@@ -122,4 +137,53 @@ export function cutSpans(
 /** The time of one body in one step. */
 interface IOpen extends IAutoMovieMotionInterval {
   readonly body: number;
+}
+
+/**
+ * Only dependencies active before the cut can delay a correction.
+ *
+ * A wider span can join two intervals through a shared joint. During the first
+ * interval a later constraint at that joint need not hold yet. Keep active
+ * constraints even when met, and include shared misses with no named statement.
+ *
+ * @reference [Erleben, contact graphs](https://erleben.github.io/pubs/2004/erleben.04/erleben.04.pdf): independent components of active constraints.
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco/blob/da8449a12f4ced1b41fbb8418b863ef437037957/src/engine/engine_island.c): group only the movable participants.
+ */
+function waitingBodies(
+  { reads, staging, schedule }: ITimed,
+  span: IAutoMovieResolvedSpan,
+  window: IAutoMovieMotionInterval,
+  violations: readonly AutoMovieKinematicsBaseChecking.IViolation[],
+  pending: readonly number[],
+): ReadonlySet<number> {
+  const slots: Map<number, number> = new Map();
+  for (const { body } of span.unknowns) slots.set(body, slots.size);
+  const edges: [number, number][] = [];
+  function join(bodies: Iterable<number>): void {
+    let first: number | undefined;
+    for (const body of bodies) {
+      const slot: number | undefined = slots.get(body);
+      if (slot === undefined) continue;
+      if (first === undefined) first = slot;
+      else edges.push([first, slot]);
+    }
+  }
+  for (const index of span.statements) {
+    const may: readonly IAutoMovieResolvedPart.IUnknown[] = reads.statements[index]!.may;
+    if (may.length < 2) continue;
+    const active: IAutoMovieMotionInterval | null = statementInterval(staging.statements[index]!, schedule);
+    if (active !== null && overlapInTime(active, window))
+      join(may.map(({ body }: IAutoMovieResolvedPart.IUnknown): number => body));
+  }
+  for (const index of span.violations) {
+    const miss: AutoMovieKinematicsBaseChecking.IViolation = violations[index]!;
+    if (miss.statement < 0 && miss.bodies.length > 1 && overlapInTime(miss.interval, window))
+      join(miss.bodies);
+  }
+  const group: readonly number[] = AutoMovieGeometryDependency.group(slots.size, edges);
+  const blocked: Set<number> = new Set(pending.map((body: number): number => group[slots.get(body)!]!));
+  const waits: Set<number> = new Set();
+  for (const [body, slot] of slots)
+    if (blocked.has(group[slot]!)) waits.add(body);
+  return waits;
 }

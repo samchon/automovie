@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
-
+import { CARTOON_ILLUSTRATIONS } from "../cartoon-drawing/CARTOON_ILLUSTRATIONS";
+import type { ICartoonIllustration } from "../cartoon-drawing/ICartoonIllustration";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { isMeshBasicMaterial } from "../three-kinds/isMeshBasicMaterial";
@@ -27,9 +28,13 @@ export function exactPaletteMaterial(
   const clone: THREE.Material = borrowed ? material.clone() : material;
   // Material.copy leaves the shader patches behind. A copy looks like its
   // prototype, whatever its surface declares, and runs none of its callbacks.
-  if (borrowed)
+  if (borrowed) {
+    const illustration: ICartoonIllustration | undefined =
+      CARTOON_ILLUSTRATIONS.get(material);
+    if (illustration !== undefined) CARTOON_ILLUSTRATIONS.set(clone, illustration);
     for (const patch of readMaterialShaderPatches(material))
       addRenderShaderPatch(clone, patch);
+  }
   if (
     !tint &&
     (isMeshStandardMaterial(clone) ||

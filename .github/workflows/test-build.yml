@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - ".github/workflows/test-build.yml"
+      - "**/*.test.*"
+      - "**/*.spec.*"
       - "config/**"
       - "scripts/**"
       - "packages/*/scripts/**"
@@ -31,12 +33,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The pull request starts at the merge base, which can precede both tips.
+          fetch-depth: 0
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22.x
           cache: pnpm
-      - run: pnpm install
+      - id: dependencies
+        run: pnpm install
       - id: ttsc-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -49,6 +55,13 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=8192
       - name: Check SDK roots and workspace source imports
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sdk.ts
+      - name: Report changed numeric literals in assertions
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.dependencies.outcome == 'success' }}
+        shell: pwsh
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/src/executable/reportAssertionNumbers.ts $env:PR_BASE $env:PR_HEAD
       # ttsc builds its plugins before it checks a type, so a run that fails
       # still saves them; the next push then skips the minutes a plugin build
       # costs.

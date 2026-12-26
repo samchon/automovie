@@ -13,6 +13,7 @@ export function humanSkinIdentity(
 ): string {
   return context.digest({
     producer: "human.registeredSkin",
+    ...(input.branches?.length && { branches: input.branches }),
     parameters: input.parameters,
     skeleton: input.skeleton,
     ...(input.bind ? { bind: input.bind } : {}),

@@ -7,6 +7,7 @@ export { featureEdgeDistance } from "../internal/feature-edges/featureEdgeDistan
 export { measureFeatureEdges } from "../internal/feature-edges/measureFeatureEdges";
 export { prepareFeatureEdgeDistance } from "../internal/feature-edges/prepareFeatureEdgeDistance";
 export { prepareSegmentTriangleDistance } from "../internal/feature-edges/prepareSegmentTriangleDistance";
+export { readSegmentPiercing } from "../internal/mesh-crossing/readSegmentPiercing";
 export type { IMeshChartAssignment } from "../internal/mesh-inspection/IMeshChartAssignment";
 export type { IMeshChartOverlap } from "../internal/mesh-inspection/IMeshChartOverlap";
 export type { IMeshChartPartitionResult } from "../internal/mesh-inspection/IMeshChartPartitionResult";
@@ -28,6 +29,7 @@ export type { IMorphTargetPose } from "../internal/mesh-normals/IMorphTargetPose
 export type { IMorphTargetShape } from "../internal/mesh-normals/IMorphTargetShape";
 export { computeAngleWeightedVertexNormals } from "../internal/mesh-normals/computeAngleWeightedVertexNormals";
 export { prepareMorphTargetShape } from "../internal/mesh-normals/prepareMorphTargetShape";
+export { SignedMeshFeatureError } from "../internal/mesh-signed-query/SignedMeshFeatureError";
 export { createSignedMeshQuery } from "../internal/mesh-signed-query/createSignedMeshQuery";
 export type { IMeshRegionContact } from "../internal/mesh-region-contact/IMeshRegionContact";
 export type { IMeshRegionSurface } from "../internal/mesh-region-contact/IMeshRegionSurface";

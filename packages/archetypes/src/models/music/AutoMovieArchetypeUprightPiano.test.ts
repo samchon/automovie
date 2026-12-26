@@ -3,6 +3,8 @@ import { INSTRUMENT_INPUTS } from "../../executable/cases/internal/INSTRUMENT_IN
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
 
 /** Whether the key, numbered 1 from the bottom A, is a black one. */
@@ -69,3 +71,21 @@ describe("AutoMovieArchetypeUprightPiano", (): void => {
     assert.ok(at("middlePedal").x < at("damperPedal").x);
   });
 });
+
+for (const [width, depth, seed] of [
+  [1.53, 0.61, 7],
+  [1.62, 0.67, 11],
+] as const)
+  it(`moulded lids open to their stops over the keyboard (${width})`, () => {
+    const params = { ...INSTRUMENT_INPUTS.uprightPiano, width, depth } as const;
+    const low = AutoMovieArchetypeUprightPiano.create({ ...params, detail: "low" }, seed);
+    assert.deepEqual(low, AutoMovieArchetypeUprightPiano.create(params, seed));
+    const high = AutoMovieArchetypeUprightPiano.create({ ...params, detail: "high" }, seed);
+    assertArchetypeDetail(low, high, [{ lid: [45], topLid: [45] }, { lid: [90], topLid: [90] }, { key1: [0.01], key88: [0.005] }]);
+    const { dimensions, parts } = prepareArchetype(high).model;
+    const geometry = parts.find(({ id }) => id === "top-lid")!.geometry;
+    assert.ok(geometry.type === "mesh");
+    const values = Array.from(geometry.mesh.positions).filter((_, i) => i % 3 === 0);
+    const span: number = Math.max(...values) - Math.min(...values);
+    assert.ok(Math.abs(span - (dimensions.width!)) <= 1e-12);
+  });

@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `sizes`, `build` and `colors`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+The default and low wings share the same folding envelope. With `detail: "high"` the bill tapers along its strut. The arched feather sections have flat faces in a common plane through the wrist.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 14 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes.
+The primary feathers share the arm's available reach after allowing for the shoulder's height above the belly. The compiler evaluates the bound measurements and lofts the sections. An arm that falls short of the design clearance keeps its stated chord. The draw reports the shortfall when full fold and downstroke travel are present.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/birdModel.test.ts` and `src/executable/cases/wildlifeCases.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/internal/bird-geometry/declareBird.test.ts` measures the gap between moving surfaces and projects the drawn wings onto their plane normal at both ends of the span range. It also checks the solid and drawn body clearances. `src/models/animals/wildlife/AutoMovieArchetypeBird.test.ts` compares span, travel, mass, solids and closed outward meshes. See also `src/executable/cases/birdModel.test.ts`.
 
 - satisfied: true

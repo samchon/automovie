@@ -20,9 +20,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `applyViewerSubjectPose` is tested directly (`internal/camera-inspection/frameViewerSubject.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderSubjectViewpoint.applyAutoMovieViewerSubjectPose` through the public export on two unrelated inputs.
+“Matches the target plane” in `scene/camera/AutoMovieRenderSubjectViewpoint.test.ts` applies side and overhead poses to the same camera. It projects the target, a lateral offset and an off-axis point after each change. The overhead view exercises the alternate up direction when world Y lies along the sight line.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/camera/AutoMovieRenderSubjectViewpoint.ts#AutoMovieRenderSubjectViewpoint.autoMovieViewerNamedViewpoints
 
@@ -46,9 +46,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderSubjectViewpoint.autoMovieViewerNamedViewpoints` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+The target-plane test in `scene/camera/AutoMovieRenderSubjectViewpoint.test.ts` selects the right view with default framing and the top view with distance factor 2. It checks both angles and the distance against separately constructed rings before using the corresponding cameras.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/camera/AutoMovieRenderSubjectViewpoint.ts#AutoMovieRenderSubjectViewpoint.autoMovieViewerSubjectKey
 
@@ -72,9 +72,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `formatViewerSubjectKey` is tested directly (`internal/camera-inspection/parseViewerSubjectKey.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderSubjectViewpoint.autoMovieViewerSubjectKey` through the public export on two unrelated inputs.
+“Resolves the current eye” in `scene/camera/AutoMovieRenderSubjectViewpoint.test.ts` compares the exact keys for a revisionless mesh and a Unicode kind with its own colon. A literal percent sequence in the id and an at-sign in the revision survive a round trip to the captured subject.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/camera/AutoMovieRenderSubjectViewpoint.ts#AutoMovieRenderSubjectViewpoint.autoMovieViewerTurntableViewpoints
 
@@ -86,9 +86,9 @@ Searched the code of `src/scene/camera/AutoMovieRenderSubjectViewpoint.ts` and t
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-This unit computes, but no `@reference` on its call path (3 internal modules) names the method it uses or the work it comes from. Its docs also do not state how the cost grows and what a limit returns. Repair: cite the published method at the code in `src/internal/camera-inspection/viewerTurntableViewpoints.ts` that applies it (or show it is plain arithmetic), and state origin, unit, valid sizes and cost there.
+The public planner calls `viewerTurntableViewpoints` for equal angular division of a 360-degree turn. Each elevation gets the requested number of azimuths, with the repeated endpoint excluded. Work and storage grow as rings times azimuths. The 1.25 framing factor leaves four fifths for the subject. Whole-degree label collisions and invalid counts throw before a partial plan escapes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
@@ -98,9 +98,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `viewerTurntableViewpoints` is tested directly (`internal/camera-inspection/viewerTurntableViewpoints.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderSubjectViewpoint.autoMovieViewerTurntableViewpoints` through the public export on two unrelated inputs.
+The target-plane case in `scene/camera/AutoMovieRenderSubjectViewpoint.test.ts` uses one ring of four samples and two rings with one sample each. It compares their side and overhead entries with named views. The repeated-label case checks a collision between rounded elevations and a fractional azimuth count.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/camera/AutoMovieRenderSubjectViewpoint.ts#AutoMovieRenderSubjectViewpoint.captureAutoMovieViewerSubjectView
 
@@ -124,9 +124,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderSubjectViewpoint.captureAutoMovieViewerSubjectView` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+The current-eye case in `scene/camera/AutoMovieRenderSubjectViewpoint.test.ts` observes resolution, drawing and encoding in that order on a portrait front view and a wide side view. It checks the subject, optional viewpoint and inspection-only flag. The failed-operation case interrupts each step independently and checks the exact prefix that ran.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/camera/AutoMovieRenderSubjectViewpoint.ts#AutoMovieRenderSubjectViewpoint.captureSnapshot
 
@@ -150,9 +150,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderSubjectViewpoint.captureSnapshot` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+“Resolves the current eye” in `scene/camera/AutoMovieRenderSubjectViewpoint.test.ts` calls `captureSnapshot` directly after resetting the canvas width. Both the PNG default and the explicit JPEG request observe dimensions after the draw. The test checks the host's returned URL separately from the requested format, without relying on a browser codec.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/camera/AutoMovieRenderSubjectViewpoint.ts#AutoMovieRenderSubjectViewpoint.parseAutoMovieViewerSubjectKey
 
@@ -176,9 +176,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `parseViewerSubjectKey` is tested directly (`internal/camera-inspection/parseViewerSubjectKey.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderSubjectViewpoint.parseAutoMovieViewerSubjectKey` through the public export on two unrelated inputs.
+The public key checks in `scene/camera/AutoMovieRenderSubjectViewpoint.test.ts` recover both a null revision and an escaped revision from literal keys. They also reject a trailing percent, invalid UTF-8, missing kind and empty revision, before a malformed key can address another subject.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/camera/AutoMovieRenderSubjectViewpoint.ts#AutoMovieRenderSubjectViewpoint.poseFromHeading
 
@@ -190,9 +190,9 @@ Searched the code of `src/scene/camera/AutoMovieRenderSubjectViewpoint.ts` and t
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-This unit computes, but no `@reference` on its call path (1 internal modules) names the method it uses or the work it comes from. Its docs also do not state how the cost grows and what a limit returns. Repair: cite the published method at the code in `src/internal/camera-inspection/readSubjectPoseFromHeading.ts` that applies it (or show it is plain arithmetic), and state origin, unit, valid sizes and cost there.
+`readSubjectPoseFromHeading` uses the spherical direction in [Physically Based Rendering, section 3.8](https://pbr-book.org/4ed/Geometry_and_Transformations/Spherical_Geometry), with Y up and zero yaw along negative Z. Degrees become radians. The target is one metre away to give a unit sight direction regardless of field of view. The fixed calculation takes finite input, checks clip order and throws for nonpositive near or far at or before near.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
@@ -202,9 +202,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `readSubjectPoseFromHeading` is tested directly (`internal/camera-inspection/readSubjectPoseFromHeading.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderSubjectViewpoint.poseFromHeading` through the public export on two unrelated inputs.
+The current-eye case of `scene/camera/AutoMovieRenderSubjectViewpoint.test.ts` starts one metre from the origin on the Z and X axes. At yaw 0 and 90 degrees it checks the target against the origin and then the eye-space position against negative unit Z. The target-plane case also looks straight down from two metres.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/camera/AutoMovieRenderSubjectViewpoint.ts#AutoMovieRenderSubjectViewpoint.updateComparisonCamera
 
@@ -216,9 +216,9 @@ Searched the code of `src/scene/camera/AutoMovieRenderSubjectViewpoint.ts` and t
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-This unit computes, but no `@reference` on its call path (3 internal modules) names the method it uses or the work it comes from. Its docs also do not state how the cost grows and what a limit returns. Repair: cite the published method at the code in `src/internal/camera-inspection/updateSubjectComparisonCamera.ts` that applies it (or show it is plain arithmetic), and state origin, unit, valid sizes and cost there.
+`updateSubjectComparisonCamera` applies the perspective and orthographic models of [Physically Based Rendering, section 5.2](https://pbr-book.org/4ed/Cameras_and_Film/Projective_Camera_Models). It unprojects two near corners to the target plane after one parent walk. Fixed-size matrix work is independent of resolution. A parented comparison, nonpositive separation, empty view, rear target or projection exceeding the binary64 bound on 24 four-factor determinant terms raises an error.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
@@ -228,6 +228,6 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `updateSubjectComparisonCamera` is tested directly (`internal/camera-inspection/updateSubjectComparisonCamera.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderSubjectViewpoint.updateComparisonCamera` through the public export on two unrelated inputs.
+“Matches the target plane” in `scene/camera/AutoMovieRenderSubjectViewpoint.test.ts` compares projected x and y for three points under a shifted perspective side view and then a full overhead view. Both comparisons use the same orthographic camera and check the output offset length against the requested half metre.
 
-- satisfied: false
+- satisfied: true

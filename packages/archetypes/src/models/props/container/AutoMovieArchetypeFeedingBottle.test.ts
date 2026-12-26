@@ -5,6 +5,8 @@ import { prepareStationery } from "../../../internal/test/archetypes/prepareStat
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeFeedingBottle } from "./AutoMovieArchetypeFeedingBottle";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
@@ -43,3 +45,28 @@ test("reports a missing barrel and a teat too wide for its support", () => {
   for (const name of ["teatLength", "teatDiameter"])
     assert.ok(faults.some(({ segments }) => segments.includes(name)), name);
 });
+
+for (const params of [
+  fixture,
+  { ...fixture, height: 0.23, diameter: 0.075, milk: { level: 0.6, mass: 0.12 } },
+] as const)
+  test(`high detail rounds the ${params.diameter} m barrel below its hollow`, () => {
+    const create = AutoMovieArchetypeFeedingBottle.create;
+    const low = create({ ...params, detail: "low" }, 29);
+    const high = create({ ...params, detail: "high" }, 29);
+    assert.deepEqual(create(params, 29), low);
+    assertArchetypeDetail(low, high);
+    const { model, site } = prepareArchetype(high);
+    const heel = model.parts.find(({ name }) => name === "barrel")!;
+    assert.ok(heel.geometry.type === "mesh");
+    const p = heel.geometry.mesh.positions;
+    let base = 0;
+    let rim = 0;
+    for (let i = 0; i < p.length; i += 3) {
+      if (Math.abs(p[i + 1]!) <= 1e-12) base = Math.max(base, p[i]!);
+      rim = Math.max(rim, p[i]!);
+    }
+    assert.ok(base > 0 && base < rim);
+    near(2 * rim, params.diameter, "heel meets barrel");
+    near(site("teat").y, params.height, "tip height");
+  });

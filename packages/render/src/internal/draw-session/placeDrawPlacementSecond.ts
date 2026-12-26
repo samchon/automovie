@@ -1,11 +1,12 @@
 import type {
-  IAutoMovieConstraintError,
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionTrail,
   IAutoMovieMark,
   IAutoMoviePlaybackLayer,
 } from "@automovie/interface";
 
+import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
+import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { markInspectionTrails } from "../inspection-identity/markInspectionTrails";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import { placeDrawLayer } from "./placeDrawLayer";
@@ -33,7 +34,8 @@ export async function placeDrawPlacementSecond(
     forget: () => void,
   ) => void,
   onTrails?: (trails: readonly IAutoMovieInspectionTrail[]) => void,
-  onMarkFindings?: (findings: readonly IAutoMovieConstraintError[]) => void,
+  onMarkFindings?: IAutoMovieRenderDrawScene.MarkReporter,
+  place?: AutoMovieRenderDraw.IPreparedPicture["place"],
 ): Promise<IAutoMovieMark[]> {
   const { name, scene }: IDrawPlacement = placement;
   const readMarks: ReturnType<typeof prepareDrawPlacementMarks> =
@@ -70,7 +72,8 @@ export async function placeDrawPlacementSecond(
     settled.shot !== shot
   ) {
     forget();
-    if (planned !== undefined && production === scene.production)
+    if (place) await place(placed, seconds);
+    else if (planned !== undefined && production === scene.production)
       await placePlannedLayer(scene, planned, seconds);
     else await placeDrawLayer(name, scene, placed, seconds);
     if (placement.reusesPlacement && production === scene.production)

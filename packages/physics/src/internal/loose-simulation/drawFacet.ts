@@ -13,12 +13,24 @@ export function drawFacet(
   corners: ArrayLike<number>,
   out: Float64Array = new Float64Array(6),
 ): Float64Array {
-  out.fill(0);
-  for (let corner: number = 0; corner < 3; ++corner)
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const place: number = places[3 * corners[corner] + axis];
-      out[axis] += slopes[6 * cell + 2 * corner] * place;
-      out[3 + axis] += slopes[6 * cell + 2 * corner + 1] * place;
-    }
+  const a: number = 3 * corners[0];
+  const b: number = 3 * corners[1];
+  const c: number = 3 * corners[2];
+  const start: number = 6 * cell;
+  const ua: number = slopes[start];
+  const va: number = slopes[start + 1];
+  const ub: number = slopes[start + 2];
+  const vb: number = slopes[start + 3];
+  const uc: number = slopes[start + 4];
+  const vc: number = slopes[start + 5];
+  for (let axis: number = 0; axis < 3; ++axis) {
+    const x: number = places[a + axis];
+    const y: number = places[b + axis];
+    const z: number = places[c + axis];
+    // Accumulate from positive zero in corner order, including for signed zeros.
+    out[axis] = 0 + ua * x + ub * y + uc * z;
+    out[3 + axis] = 0 + va * x + vb * y + vc * z;
+  }
+  if (out.length > 6) out.fill(0, 6);
   return out;
 }

@@ -1,8 +1,16 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { nclose } from "@automovie/config";
+import { AutoMovieGeometryMath as GeometryMath } from "@automovie/geometry";
+import type { IAutoMovieGarmentCut } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { assertGarmentFields } from "../../internal/test/archetypes/assertGarmentFields";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { listUnnamedMeasures } from "../../internal/test/archetypes/listUnnamedMeasures";
+import { AutoMovieArchetypeDressing as Dressing } from "./AutoMovieArchetypeDressing";
+import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarmentFabric as Fabric } from "./AutoMovieArchetypeGarmentFabric";
+import { AutoMovieArchetypePatch } from "./AutoMovieArchetypePatch";
 import { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
 function quarters(value: number): AutoMovieArchetypeShirt.IQuarters {
@@ -50,7 +58,356 @@ function params(
   };
 }
 
+/** The flat front carries the patch. The bevels lead the vests round the sides. */
+function stand(width: number, depth: number) {
+  const contour = [
+    [0.1, depth], [width, 0.035], [width, -0.035], [0.1, -depth],
+    [-0.1, -depth], [-width, -0.035], [-width, 0.035], [-0.1, depth],
+  ] as const;
+  const n = contour.length;
+  const indices: number[] = [];
+  for (let i = 0; i < n; ++i) {
+    const j = (i + 1) % n;
+    indices.push(i, j, n + j, i, n + j, n + i);
+    if (i > 0 && j > 0) indices.push(0, j, i, n, n + i, n + j);
+  }
+  return {
+    type: "surface" as const,
+    positions: [0, 0.76].flatMap((y) => contour.flatMap(([x, z]) => [x, y, z])),
+    indices,
+    joints: {
+      base: { x: 0, y: 0, z: 0 },
+      up: { x: 0, y: 0.76, z: 0 },
+      side: { x: 0.1, y: 0, z: 0 },
+      front: { x: 0, y: 0, z: depth },
+    },
+    rings: {
+      trunk: {
+        points: contour.map(([x, z]) => ({ x, y: 0.38, z })),
+        line: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }],
+        front: { x: 0, y: 0, z: 1 },
+      },
+    },
+  };
+}
+
+/** Both vest layers start from one buttoned-front cut. */
+function vestCut() {
+  const fabric = Fabric.declare({ preset: "interlock", thickness: 0.001 });
+  const { cuffFabric: _cuff, ...body } = params({ density: fabric.density });
+  const vest = AutoMovieArchetypeShirt.block({
+    ...body, sleeveless: true, left: { shoulder: 0.19 },
+  }, { id: "shell" });
+  return { fabric, garment: G.draft(undefined, { id: "vest", density: fabric.density, parts: [vest] }) };
+}
+
+/** The same patch on the stand and on a flat wearer with a known separation. */
+function vestPatch(fabric: Dressing.ILayer["fabric"]) {
+  const patch = AutoMovieArchetypePatch.draft(undefined, {
+    density: fabric.density,
+    cut: {
+      id: "gauze", allowance: 0, grain: { x: 0, y: 1 },
+      shape: { type: "strip", width: 0.06, length: 0.1 },
+      placement: { translation: { x: 0, y: 0, z: 0 } },
+    },
+  });
+  const base = { fabric, stretch: 0.05, at: { x: 0, y: 0.8, z: 0 }, color: "#aabbcc" };
+  const clearance = 0.001;
+  const flat = (z: number) => Dressing.draft(undefined, {
+    id: "flat",
+    wearer: {
+      type: "surface", joints: {},
+      positions: [-0.2, 0, 0, 0.2, 0, 0, 0.2, 1, 0, -0.2, 1, 0], indices: [0, 1, 2, 0, 2, 3],
+    },
+    layers: [Dressing.layer({ ...base, at: { ...base.at, z }, id: "patch", garment: patch, clearance })],
+  });
+  return { patch, base, clearance, flat };
+}
+
 describe("AutoMovieArchetypeShirt", (): void => {
+  it("reports surface clearance for the touching patch and accepts it off the wearer", () => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      const { fabric } = vestCut();
+      const { clearance, flat } = vestPatch(fabric);
+      const touching = compiler.model.product(flat(0), { type: "layers" });
+      assert.ok(!touching.success);
+      assert.deepEqual(touching.errors.map(({ segments }) => segments), [["layers", 0]]);
+      assert.match(touching.errors[0]!.reason, /surface clearance.*patch/u);
+      assert.deepEqual(touching.value?.map(({ id }) => id), ["patch"]);
+      const separated = compiler.model.product(flat(clearance + fabric.thickness / 2), { type: "layers" });
+      assert.ok(separated.success, separated.success ? "" : JSON.stringify(separated.errors));
+      assert.deepEqual(separated.value.map(({ id }) => id), ["patch"]);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  it("retains scoped facing widths and independent button pairs when the two fronts overlap", () => {
+    const { cuffFabric: _cuff, ...body } = params();
+    for (const [name, placket] of [["shell", body.placket], ["lining", 0.014]] as const) {
+      const vest = AutoMovieArchetypeShirt.block({
+        ...body, placket, sleeveless: true, left: { shoulder: 0.19 },
+      }, { id: name });
+      const result = cutGarment(G.draft(undefined, { id: "vest", density: body.density, parts: [vest] }));
+      assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+      const { topology, placements, pattern } = result.value;
+      assert.ok(topology);
+      const sides = ["left", "right"].map((side) => `${name}.${side}.placket`);
+      const ranges = sides.map((id) => {
+        const panel = pattern.panels.find((p) => p.id === id);
+        assert.ok(panel);
+        const hem = panel.edges.find((e) => e.id === `${name}.hem`);
+        assert.ok(hem);
+        const place = placements[id]!;
+        assert.equal(place.around, "trunk");
+        assert.equal(place.turn.y, 0);
+        const xs = hem.points.map((p) => p.x + place.translation.x - place.pivot.x);
+        assert.ok(nclose(Math.max(...xs) - Math.min(...xs), 2 * placket, 1e-12));
+        return { start: Math.min(...xs), end: Math.max(...xs), center: place.translation.x };
+      });
+      const [a, b] = ranges;
+      const lap = b!.end - a!.start;
+      assert.ok(nclose(lap, 2 * placket - (a!.center - b!.center), 1e-12));
+      assert.ok(lap > 0 && lap < 2 * placket);
+      assert.equal(topology.closures!.length, body.stations.length);
+      for (const [i, { id, left, right }] of topology.closures!.entries()) {
+        assert.equal(id, `${name}.placket.${i}`);
+        assert.deepEqual([topology.panels[left], topology.panels[right]], sides);
+        assert.notEqual(topology.particles[left], topology.particles[right]);
+        for (const draw of [left, right]) {
+          const { x, y } = topology.flat[draw]!;
+          assert.ok(nclose(x, 0, 1e-12) && nclose(y, body.stations[i]!, 1e-12));
+        }
+      }
+    }
+  });
+
+  it.each([
+    { width: 0.17, depth: 0.095 },
+    { width: 0.18, depth: 0.09 },
+  ])("separates the vest shoulders above the cap from the supported side seams at $width", ({ width, depth }) => {
+    const wearer = stand(width, depth);
+    const result = cutGarment(vestCut().garment);
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    const { topology, placements } = result.value;
+    assert.ok(topology);
+    const { points } = wearer.rings.trunk;
+    const half = points.reduce((sum, a, i) => {
+      const b = points[(i + 1) % points.length]!;
+      return sum + GeometryMath.hypot(b.x - a.x, b.z - a.z);
+    }, 0) / 2;
+    // The two flat faces have opposite normals. If both were carried
+    // around the same stand section, their centres would be half a turn apart.
+    const cap = wearer.joints.up.y;
+    const spot = (draw: number) => {
+      const id = topology.panels[draw]!;
+      const { pivot, turn, translation, around } = placements[id]!;
+      const flat = topology.flat[draw]!;
+      assert.equal(around, "trunk");
+      const front = id.endsWith(".front");
+      assert.equal(turn.y, front ? 0 : 180);
+      return {
+        front, height: 0.8 + translation.y + flat.y - pivot.y,
+        reach: Math.abs(translation.x + (flat.x - pivot.x) * (front ? 1 : -1)),
+      };
+    };
+    for (const side of ["left", "right"]) {
+      for (const name of ["shoulder", "side"]) {
+        const seam: typeof topology.seams[number] =
+          topology.seams.find(({ id }) => id === `shell.${side}.${name}`)!;
+        assert.ok(seam.a.length >= 2 && seam.b.length === seam.a.length);
+        for (const [i, draw] of seam.a.entries()) {
+          const paired: number = seam.b[i]!;
+          const a = spot(draw);
+          const b = spot(paired);
+          assert.equal(topology.particles[draw], topology.particles[paired]);
+          assert.notEqual(a.front, b.front);
+          assert.ok(nclose(a.height, b.height, 1e-12));
+          if (name === "shoulder") {
+            assert.ok(a.height > cap);
+            assert.ok(a.reach + b.reach < half);
+          } else {
+            assert.ok(a.height < cap && a.height > wearer.joints.base.y);
+            assert.ok(a.reach + b.reach > half);
+          }
+        }
+      }
+    }
+  });
+
+  it("fits and sews four asymmetric tabs to the scoped waist in chart order", (): void => {
+    const arcs = { frontLeft: 0.26, frontRight: 0.25, backLeft: 0.24, backRight: 0.23 };
+    const ease = { frontLeft: 0.03, frontRight: 0.015, backLeft: 0.02, backRight: 0.01 };
+    const top = AutoMovieArchetypeShirt.block(params({
+      chest: arcs, hip: arcs, chestEase: ease, hipEase: ease,
+      collar: { standHeight: 0.03, leafWidth: 0.05 }, breastPocket: true, hemBand: 0.05,
+    }), { id: "upper", attachedWaist: true });
+    const tabs = G.QUARTERS.flatMap((quarter): G.IPart[] => {
+      const waist = top.ports[`waist.${quarter}`]!;
+      const x = { at: 0, plus: { [quarter]: 1 } };
+      const tab = G.panel({
+        id: quarter, grain: { x: 0, y: 1 },
+        runs: [
+          { id: "base", from: { x: 0, y: 0 }, allowance: 0, opening: "tab" },
+          { id: "right", from: { x, y: 0 }, allowance: 0, opening: "tab" },
+          { id: "top", from: { x, y: 0.1 }, allowance: 0 },
+          { id: "left", from: { x: 0, y: 0.1 }, allowance: 0, opening: "tab" },
+        ],
+      });
+      const rim = tab.ports.top!;
+      return [
+        tab,
+        {
+          unknowns: [{ id: quarter, from: 0.25, below: 0.5 }],
+          solve: [{ unknowns: [quarter], lengths: [{ runs: rim.runs, equals: { runs: waist.runs } }] }],
+        },
+        G.join({ id: quarter, a: waist, b: rim }),
+      ];
+    });
+    const cut = cutGarment(G.draft(undefined, { id: "tabard", density: 0.12, parts: [top, ...tabs] }));
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+    const { outlines, topology, solids, closures } = cut.value;
+    const expected = [0.29, 0.265, 0.26, 0.24];
+    for (const [i, quarter] of G.QUARTERS.entries()) {
+      const tab = outlines.find(({ panel }) => panel === quarter)!;
+      assert.ok(nclose(tab.grossArea, expected[i]! * 0.1, 1e-9));
+      const stitch = topology!.seams.find(({ id }) => id === quarter)!;
+      assert.ok(stitch.a.every((v, j) => topology!.particles[v] === topology!.particles[stitch.b[j]!]!));
+    }
+    const ends = (quarter: string) => {
+      const { a } = topology!.seams.find(({ id }) => id === quarter)!;
+      return [topology!.panels[a[0]!], topology!.panels[a.at(-1)!]];
+    };
+    assert.deepEqual(ends("frontLeft"), ["upper.left.placket", "upper.left.front"]);
+    assert.deepEqual(ends("frontRight"), ["upper.right.front", "upper.right.placket"]);
+    const openings = new Set(topology!.rims.flatMap(({ names }) => names));
+    assert.ok(openings.has("upper.breastPocket.mouth") && !openings.has("upper.hem"));
+    assert.equal(closures.filter(({ id }) => id === "upper.collar").length, 1);
+    assert.equal(solids!.filter(({ site }) => site === "upper.topButton").length, 1);
+  });
+
+  it.each([
+    { width: 0.17, depth: 0.095 },
+    { width: 0.18, depth: 0.09 },
+  ])("aligns the vest sides with the trunk ring on a stand of half-width $width", ({ width, depth }) => {
+    const { garment } = vestCut();
+    const cut = cutGarment(garment);
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+    const { placements, pattern, topology, overlays } = cut.value;
+    const facings = pattern.panels.filter(({ id }) => id.endsWith(".placket"));
+    assert.deepEqual(facings.map(({ id, plies }) => [id, plies]), [
+      ["shell.left.placket", 3], ["shell.right.placket", 3],
+    ]);
+    assert.deepEqual(overlays, []);
+    const [left, right] = facings.map(({ id, edges }) => {
+      const place = placements[id]!;
+      assert.equal(place.layer ?? 0, 0);
+      assert.equal(place.around, "trunk");
+      const hem = edges.find((edge) => edge.id === "shell.hem");
+      assert.ok(hem && hem.points.length >= 2);
+      const xs = hem.points.map(({ x }) => x + place.translation.x - place.pivot.x);
+      return { min: Math.min(...xs), max: Math.max(...xs) };
+    });
+    // The 40 mm facings start 10 mm apart at their centres, leaving a 30 mm overlap.
+    assert.ok(nclose(right!.max - left!.min, 0.03, 1e-12));
+    const { points, front } = stand(width, depth).rings.trunk;
+    assert.deepEqual(front, { x: 0, y: 0, z: 1 });
+    const perimeter = points.reduce((sum, a, i) => {
+      const b = points[(i + 1) % points.length]!;
+      return sum + GeometryMath.hypot(b.x - a.x, b.z - a.z);
+    }, 0);
+    for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+      const seam = topology!.seams.find(({ id }) => id === `shell.${side}.side`)!;
+      assert.ok(seam.a.length > 1 && seam.a.length === seam.b.length);
+      for (const [i, a] of seam.a.entries())
+        assert.equal(topology!.particles[a], topology!.particles[seam.b[i]!]!);
+      for (const edge of [seam.a, seam.b]) {
+        const id = topology!.panels[edge[0]!]!;
+        const { around, turn, translation } = placements[id]!;
+        const forward = id === `shell.${side}.front`;
+        assert.ok(forward || id === `shell.${side}.back`);
+        assert.equal(around, "trunk");
+        assert.equal(turn.y, forward ? 0 : 180);
+        assert.ok(forward ? translation.z > depth : translation.z < -depth);
+        for (const v of edge) {
+          const x = topology!.flat[v]!.x;
+          const lateral = translation.x + (forward ? x : -x);
+          assert.ok(sign * lateral > perimeter / 4, JSON.stringify({ id, x, lateral, perimeter }));
+        }
+      }
+    }
+  });
+
+  it.each([
+    { width: 0.17, depth: 0.095 },
+    { width: 0.18, depth: 0.09 },
+  ])("keeps a dressing patch and two uses of one vest independent on a stand of half-width $width", ({ width, depth }) => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      const { fabric, garment } = vestCut();
+      const { patch, base, clearance, flat } = vestPatch(fabric);
+      const wearer = stand(width, depth);
+      const at = { x: 0, y: 0.38, z: depth + clearance + fabric.thickness / 2 };
+      const region = (id: string, front: boolean) => ({
+        name: id,
+        by: [id],
+        parts: [{
+          bounds: [
+            { type: "beyond" as const, from: ["base"], to: ["side"], share: front ? -0.2 : -0.8 },
+            { type: "before" as const, from: ["base"], to: ["side"], share: front ? 0.2 : 0.8 },
+            { type: "beyond" as const, from: ["base"], to: ["up"], share: front ? 0.45 : 0.3 },
+            { type: "before" as const, from: ["base"], to: ["up"], share: front ? 0.55 : 0.7 },
+            { type: front ? "beyond" as const : "before" as const, from: ["base"], to: ["front"], share: 0 },
+          ],
+        }],
+      });
+      const stack = Dressing.draft(undefined, {
+        id: "stand", wearer,
+        layers: [
+          Dressing.layer({ ...base, id: "patch", garment: patch, clearance, at }),
+          Dressing.layer({ ...base, id: "inner", garment, clearance: 0.003, fastened: ["shell.placket.0"] }),
+          Dressing.layer({ ...base, id: "outer", garment, clearance: 0.005, fastened: [] }),
+        ],
+        coverage: {
+          standoff: { minimum: 0, maximum: 0.04 },
+          regions: [region("patch", true), region("inner", false), region("outer", false)],
+        },
+      });
+      const touching = compiler.model.product(flat(0), { type: "layers" });
+      assert.ok(!touching.success, "The patch lies on the wearer without the required clearance.");
+      assert.ok(touching.errors.some(({ reason }) => reason.includes("surface clearance")), JSON.stringify(touching.errors));
+      const layers = compiler.model.product(stack, { type: "layers" });
+      assert.ok(layers.success, layers.success ? "" : JSON.stringify(layers.errors));
+      const [patchLayer, inner, outer] = layers.value;
+      assert.deepEqual(layers.value.map(({ id }) => id), ["patch", "inner", "outer"]);
+      assert.ok(patchLayer!.cut.topology!.rims[0]!.names.includes("gauze.rim"));
+      assert.deepEqual(inner!.cut.outlines, outer!.cut.outlines);
+      assert.deepEqual(inner!.support.fastened, ["shell.placket.0"]);
+      assert.deepEqual(outer!.support.fastened, []);
+      const rims = inner!.cut.topology!.rims.map(({ names }) => [...new Set(names)].sort());
+      assert.ok(rims.some((names) => names.includes("shell.left.armhole")));
+      assert.ok(rims.some((names) => names.includes("shell.right.armhole")));
+      assert.ok(rims.some((names) => names.includes("shell.hem") && names.includes("shell.neck")));
+      const fit = compiler.model.product(stack, { type: "fit" });
+      assert.ok(fit.success, fit.success ? "" : JSON.stringify(fit.errors));
+      const report = fit.value.update(wearer.positions, fit.value.layers.map((l) => new Float32Array(l.positions.length)), true);
+      assert.ok(report.success, JSON.stringify(report));
+      assert.equal(report.regions.length, 3);
+      for (const area of report.regions) {
+        assert.ok(nclose(area.required, area.name === "patch" ? 0.04 * 0.076 : 0.16 * 0.304, 1e-6));
+        assert.equal(area.uncovered, 0);
+        assert.equal(area.unresolved, 0);
+      }
+      assert.equal(report.contacts!.length, 6);
+      for (const contact of report.contacts!) assert.ok(contact.gap >= 0, JSON.stringify(contact));
+      const skin = report.contacts!.find(({ inner, outer }) => inner === null && outer === "patch")!;
+      assert.ok(nclose(skin.gap, clearance, 1e-6));
+    } finally {
+      compiler.close();
+    }
+  });
+
   it("cuts a shirt from a body's measures", (): void => {
     const cut = cutGarment(AutoMovieArchetypeShirt.draft(undefined, params()));
     assert.ok(cut.success, JSON.stringify(cut));
@@ -104,7 +461,7 @@ describe("AutoMovieArchetypeShirt", (): void => {
       const places = [[0, 0.27], ...stated.map(([drop, arc]) => [drop, arc + 0.02]), [0.5, 0.3]] as const;
       const down = (y: number): number => solution.underarm! - y;
       for (const [drop, width] of places)
-        assert.ok(points.some(({ x, y }) => Math.hypot(Math.abs(x) - width!, down(y) - drop!) < 1e-9), `${id} ${drop}`);
+        assert.ok(points.some(({ x, y }) => GeometryMath.hypot(Math.abs(x) - width!, down(y) - drop!) < 1e-9), `${id} ${drop}`);
       for (const { x, y } of points) {
         const next = places.findIndex(([drop], i) => i > 0 && down(y) <= drop! + 1e-9);
         const [a, b] = [places[next - 1]![1]!, places[next]![1]!];
@@ -127,7 +484,7 @@ describe("AutoMovieArchetypeShirt", (): void => {
     for (const neckline of [0.36, 0.4]) {
       const { pattern: { panels } } = cutShirt({ frontDrop: { neckline } });
       const runs = panels.flatMap(({ edges }) => edges.filter(({ id }) => id === "neck"));
-      const length: number = runs.flatMap(({ points }) => points.slice(1).map((b, i) => Math.hypot(b.x - points[i]!.x, b.y - points[i]!.y)))
+      const length: number = runs.flatMap(({ points }) => points.slice(1).map((b, i) => GeometryMath.hypot(b.x - points[i]!.x, b.y - points[i]!.y)))
         .reduce((sum, part) => sum + part, 0);
       assert.equal(runs.length, 6);
       assert.ok(Math.abs(length - neckline) < 1e-6, `${length}`);
@@ -140,20 +497,52 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.deepEqual(first, again);
   });
 
-  it("names each measure that is no number by its public field", (): void => {
-    assert.deepEqual(
-      listUnnamedMeasures(
-        params({
-          slope: 20,
-          spacing: 0.05,
-          levels: [
-            { drop: 0.3, arcs: quarters(0.23), ease: quarters(0.02) },
-          ],
-        }),
-        (changed) => AutoMovieArchetypeShirt.draft(undefined, changed),
-      ),
-      [],
-    );
+  it("reports the public limits of the torso, levels, buttons and sleeves", (): void => {
+    function check(change: Partial<AutoMovieArchetypeShirt.IParams>, fields: readonly string[]): void {
+      assertGarmentFields(cutGarment(AutoMovieArchetypeShirt.draft(undefined, params(change))), fields);
+    }
+    // A torso of zero leaves no room for the armholes or any of the four buttons.
+    check({
+      torso: 0, halfNeck: 0, density: 0, band: 0, segments: 1, spacing: 0,
+      slope: -1, frontDrop: 0, backDrop: 0, placket: 0,
+      allowance: { seam: -0.01, neck: -0.01, hem: -0.02, cuff: -0.01 },
+    }, [
+      "$.allowance.cuff", "$.allowance.hem", "$.allowance.neck", "$.allowance.seam", "$.backDrop", "$.band",
+      "$.density", "$.depth", "$.frontDrop", "$.halfNeck", "$.placket",
+      "$.segments", "$.slope", "$.spacing", "$.stations[0]",
+      "$.stations[1]", "$.stations[2]", "$.stations[3]", "$.torso",
+    ]);
+    // An empty chest leaves both pitches outside the front and back armholes.
+    check({
+      chest: quarters(0), hip: quarters(0), hipEase: quarters(0.04),
+      levels: [{ drop: -0.01, arcs: quarters(0), ease: quarters(0.04) }],
+    }, [
+      "$.chest.backLeft", "$.chest.backRight", "$.chest.frontLeft", "$.chest.frontRight",
+      "$.hip.backLeft", "$.hip.backRight", "$.hip.frontLeft", "$.hip.frontRight",
+      "$.left.shoulder", "$.left.shoulder",
+      "$.levels[0].arcs.backLeft", "$.levels[0].arcs.backRight",
+      "$.levels[0].arcs.frontLeft", "$.levels[0].arcs.frontRight",
+      "$.levels[0].drop", "$.right.shoulder", "$.right.shoulder",
+    ]);
+    const base: AutoMovieArchetypeShirt.IParams = params();
+    check({
+      left: { ...base.left, arm: 0, cuff: 0, passage: 0, length: base.band, ease: -0.01, shoulder: base.halfNeck },
+      right: base.left,
+    }, ["$.left.arm", "$.left.cuff", "$.left.ease", "$.left.length", "$.left.passage", "$.left.shoulder"]);
+  });
+
+  it("keeps signed torso ease separate from the ease of a sleeve", (): void => {
+    const base: AutoMovieArchetypeShirt.IParams = params();
+    const { solution }: IAutoMovieGarmentCut = cutShirt({
+      left: { ...base.left, forward: -5, lowered: 5 },
+      chestEase: quarters(-0.01), hipEase: quarters(-0.01),
+      levels: [{ drop: 0.3, arcs: quarters(0.23), ease: quarters(-0.005) }],
+    });
+    // Four equal quarters of a 960 mm chest and a 900 mm waist.
+    for (const side of ["left", "right"]) {
+      assert.ok(nclose(solution[`${side}.chest.front`]!, 0.24, 1e-12));
+      assert.ok(nclose(solution[`${side}.level0.back`]!, 0.225, 1e-12));
+    }
   });
 
   it("names where hands take its cuffs, and its collar and pocket if it has them", (): void => {
@@ -262,7 +651,7 @@ describe("AutoMovieArchetypeShirt", (): void => {
     const length = (run: string): number => {
       const { points } = edges.find(({ id }) => id === run)!;
       const [a, b] = [points[0]!, points.at(-1)!];
-      return Math.hypot(b.x - a.x, b.y - a.y);
+      return GeometryMath.hypot(b.x - a.x, b.y - a.y);
     };
     // The front is 0.27 m wide at the chest and the armhole 0.2 m deep.
     assert.ok(Math.abs(length("mouth") - 0.27 * 0.4) < 1e-9, `${length("mouth")}`);
@@ -288,13 +677,19 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.deepEqual(plies({ pocket: 1, pocketMouth: 2 }), [["breastPocket", 1], ["breastPocket.mouth", 2]]);
   });
 
-  it("names a share of the block, the pocket or the leaf that is no number by its public field", (): void => {
-    const { BLOCK, POCKET, LEAF } = AutoMovieArchetypeShirt;
-    const own = { block: BLOCK, breastPocket: POCKET, collar: { standHeight: 0.03, leafWidth: 0.05, leaf: LEAF } };
-    assert.deepEqual(
-      listUnnamedMeasures(own, (changed) => AutoMovieArchetypeShirt.draft(undefined, params(changed))),
-      [],
-    );
+  it("reports the cap, collar and pocket dimensions in public path order", (): void => {
+    const { BLOCK, POCKET, LEAF }: typeof AutoMovieArchetypeShirt = AutoMovieArchetypeShirt;
+    // The cap's height is a divisor. A negative height violates its direction without losing the scale.
+    const cut: ReturnType<typeof cutGarment> = cutGarment(AutoMovieArchetypeShirt.draft(undefined, params({
+      block: { ...BLOCK, pitch: 0, cap: { ...BLOCK.cap, height: -0.1, width: 1.01 } },
+      breastPocket: { ...POCKET, width: 0, depth: 0 },
+      collar: { standHeight: 0, leafWidth: 0, leaf: LEAF },
+    })));
+    assertGarmentFields(cut, [
+      "$.block.cap.height", "$.block.cap.width", "$.block.pitch",
+      "$.breastPocket.depth", "$.breastPocket.width",
+      "$.collar.leafWidth", "$.collar.standHeight", "$.left.shoulder", "$.right.shoulder",
+    ]);
   });
 
   it("cuts a hem band with its own fabric when hemBand or hemFabric is stated", (): void => {

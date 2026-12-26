@@ -21,6 +21,8 @@ export interface IModelRecord {
   /** How a pose sets each joint that follows others. Absent, none does. */
   readonly laws?: readonly IJointLaw[];
   readonly drives?: Readonly<Record<string, ILineDrive>>;
+  /** Retained source addresses of lines with requested clearance checks. */
+  readonly linePaths?: Readonly<Record<string, readonly (string | number)[]>>;
   readonly sites: IAutoMovieModelProducts["sites"];
   readonly contacts: IAutoMovieModelProducts["contacts"];
   readonly links: Readonly<Record<string, string>>;

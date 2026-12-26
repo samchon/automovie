@@ -4,10 +4,10 @@ import { nearestSurfaceTriangle } from "../collision-inspection/nearestSurfaceTr
 import type { IDrawnParts } from "./IDrawnParts";
 import type { ILooseSurface } from "./ILooseSurface";
 import type { IPaint } from "./IPaint";
+import type { ISheetAttribute } from "./ISheetAttribute";
 
 /**
- * Read the texture coordinates and colours of drawn parts at rest where the matter that
- * they show lies, at the nearest place of the drawn surfaces.
+ * Project the channels that have no direct corner correspondence at rest.
  *
  * @param drawn Prepared rest triangles, spatial hierarchy and attribute readers of the shown
  *   meshes.
@@ -19,12 +19,15 @@ export function readPaint(
   rest: Float32Array,
 ): readonly IPaint[] {
   const count: number = rest.length / 3;
-  if (surface.coordinates || drawn.sizes.size === 0 || drawn.hierarchy === null)
+  const missing: readonly [string, number][] = [...drawn.sizes].filter(
+    ([name]: [string, number]): boolean => !surface.attributes?.some((channel: ISheetAttribute): boolean => channel.name === name),
+  );
+  if (surface.coordinates || missing.length === 0 || drawn.hierarchy === null)
     return [];
-  const { values, triangles } = drawn.surface;
+  const { values, triangles }: IDrawnParts["surface"] = drawn.surface;
   const places: Float32Array = new Float32Array(3 * surface.points.length);
   surface.place(rest, places, new Float32Array(places.length));
-  const paint: readonly IPaint[] = Array.from(drawn.sizes, ([name, size]): IPaint => ({
+  const paint: readonly IPaint[] = missing.map(([name, size]: [string, number]): IPaint => ({
     name,
     size,
     sides: [0, 1].map((): Float32Array => new Float32Array(size * count)),
@@ -43,7 +46,7 @@ export function readPaint(
     );
     if (ordinal < 0) continue;
     const met: readonly number[] = [0, 1, 2].map(
-      (corner): number => triangles[3 * ordinal + corner]!,
+      (corner: number): number => triangles[3 * ordinal + corner]!,
     );
     triangle.set(
       values[met[0]!]!,
@@ -57,9 +60,9 @@ export function readPaint(
       for (let part: number = 0; part < size; ++part)
         sides[side]![size * point +
           part] = met.reduce((
-          sum,
-          corner,
-          i,
+          sum: number,
+          corner: number,
+          i: number,
         ): number =>
           sum + shares.getComponent(i) * drawn.readAttribute(name, corner, part), 0);
   }

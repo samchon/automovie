@@ -2,18 +2,38 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `measures`, `fit`, `cut`, `block`, `support`, `segments`, `allowance` and `spacing`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+The chosen cuts remain separate layers in dressing order with their own support and the requested coverage regions.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 23 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes.
+The cut declares measures and seam constraints. The dressing compiler evaluates coverage, stretch and clearance.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/models/garment/AutoMovieArchetypeUnderwear.test.ts` calls it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`AutoMovieArchetypeUnderwear.test.ts` checks opening geometry, dimensions, coverage requests and invalid supports. The section and assembly checks pass independently. The local layered run reached its time limit without a verdict. Verify free rims and all six skin and cloth clearances in CI with the same patch and sports set on both 0.27 m and 0.25 m trunks. These synthetic trunks provide no evidence of anatomical coverage.
+
+- satisfied: false
+
+# src/models/garment/AutoMovieArchetypeUnderwear.ts#AutoMovieArchetypeUnderwear.block
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The bra band and both lower waistbands expose ordered ports independently of wearer support. The front ports of boxer briefs include the side pieces.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The block groups existing stitch lines and leaves their length, stretch and sewing to the compiler.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+`AutoMovieArchetypeUnderwear.test.ts` covers the SDK contract. The stretch panel case joins the bra to both lower cuts in separate assemblies. It checks that only the neck, armholes and two legs stay open with no waistband hold.
 
 - satisfied: true

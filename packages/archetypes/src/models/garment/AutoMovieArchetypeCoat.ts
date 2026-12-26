@@ -4,12 +4,13 @@ import type {
   IAutoMovieGarmentSolid,
 } from "@automovie/interface";
 
-import { coatStyle } from "../../internal/garment-coat/coatStyle";
-import { declareShirt } from "../../internal/garment-shirt/declareShirt";
+import { declareCoat } from "../../internal/garment-coat/declareCoat";
+import { upperBlock } from "../../internal/garment-shirt/upperBlock";
+import type { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
 import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
 /**
- * Open-front coat with long set-in sleeves, a collar and two front pockets. Its torso and
+ * Open-front coat with long set-in sleeves, a collar and optional front pockets. Its torso and
  * sleeves are the cut of {@link AutoMovieArchetypeShirt}, with a tailored notched lapel,
  * a shawl collar, or a shirt collar. All lengths are in metres.
  */
@@ -104,7 +105,8 @@ export namespace AutoMovieArchetypeCoat {
     AutoMovieArchetypeShirt.IParams,
     "collar" | "breastPocket"
   > {
-    readonly pocket: IPocket;
+    /** Omit for uninterrupted fronts without pocket slits or bags. */
+    readonly pocket?: IPocket;
     /**
      * Close the front with a zipper, whose lowest tooth is the first station.
      * Absent or false: it has buttons.
@@ -150,6 +152,17 @@ export namespace AutoMovieArchetypeCoat {
   export type IParams = ITailored | ICardigan | ICasualJacket;
 
   /**
+   * Expose the same hem or waist ports as {@link AutoMovieArchetypeShirt.block}.
+   * An attached waist leaves the hem sites to the lower part.
+   */
+  export function block(
+    params: IParams,
+    options?: AutoMovieArchetypeShirt.IBlockOptions,
+  ): AutoMovieArchetypeGarment.IBlock {
+    return upperBlock(params, (cut, attached) => declareCoat(undefined, cut, attached), options);
+  }
+
+  /**
    * Declare a coat that its dressing wears open or fastened.
    *
    * Hands find these sites:
@@ -160,7 +173,7 @@ export namespace AutoMovieArchetypeCoat {
    *   collar `leftLapel` and `rightLapel`;
    * - `frontLeftEdge`, `frontRightEdge`, `leftHem`, `rightHem` and
    *   `backHem`;
-   * - `leftCuffEdge`, `rightCuffEdge`, `leftPocket` and `rightPocket`;
+   * - `leftCuffEdge` and `rightCuffEdge`, plus `leftPocket` and `rightPocket` with pockets;
    * - with a zipper its slider `zipPull`, and without one the buttons `button0` and so on up
    *   the left front, one for each station, and with a shirt's collar `topButton`;
    * - with a belt `leftBelt` and `rightBelt` at its ends.
@@ -174,7 +187,6 @@ export namespace AutoMovieArchetypeCoat {
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
-    const { kind: _kind, collar: _collar, pocket: _pocket, zip: _zip, belt: _belt, slider: _slider, ...shirt } = params;
-    return declareShirt(location, shirt, coatStyle(params));
+    return declareCoat(location, params);
   }
 }

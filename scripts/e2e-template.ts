@@ -60,11 +60,25 @@ function checkStandaloneLauncher(
       "--input-type=module",
       "--eval",
       `import assert from "node:assert/strict";
+       import { spawnSync } from "node:child_process";
        import { createRequire } from "node:module";
+       import { dirname, join } from "node:path";
        import { AutoMovieCliCommand } from "automovie";
        const load = createRequire(import.meta.resolve("automovie"));
-       for (const name of ["@automovie/host", "@automovie/compiler", "@automovie/interface", "@automovie/exchange"])
+       for (const name of [
+         "@automovie/host", "@automovie/compiler", "@automovie/interface", "@automovie/exchange",
+         "@automovie/geometry", "@automovie/physics", "@automovie/kinematics", "@automovie/film",
+       ])
          assert.throws(() => load.resolve(name), { code: "MODULE_NOT_FOUND" });
+       const manifest = load.resolve("automovie/package.json");
+       const entry = join(dirname(manifest), load(manifest).bin.automovie);
+       const missing = spawnSync(process.execPath, ["--no-global-search-paths", entry, "build"], {
+         encoding: "utf8",
+       });
+       if (missing.error) throw missing.error;
+       assert.equal(missing.status, 1, missing.stderr);
+       assert.ok(missing.stderr.includes("no @automovie/host is installed in " + process.cwd()));
+       assert.ok(missing.stderr.includes("pnpm install"));
        assert.deepEqual(AutoMovieCliCommand.readArguments(["--help"]), { command: "help" });
        assert.equal(await AutoMovieCliCommand.run(["node", "automovie", "create", "studio", "--workspace"]), 0);
        process.chdir("studio");

@@ -1,0 +1,39 @@
+---
+title: People and clothing
+---
+
+# People and clothing
+
+Start with the movement that identifies the character. For a boxer, check stance width, reach and the line from the eyes to the opponent. Use a polygon figure to read the silhouette before judging surface detail.
+
+## Set the measurements
+
+The production’s `src/examples/adult.ts` builds an `IAutoMovieHumanInput` from sex, age, stature in millimeters and mass in kilograms. It supplies a prior, an estimate for missing measures. Put known measurements in `parameters` to replace estimates.
+
+Open [Measure from photos](/human/photo/) with front and side views of the same person. The photos stay in the browser. Enter the person’s height or mark a scale reference. Without either, measurements are fractions of height.
+
+Check the marks and select “Measure all views”. Compare the readings with measurements you know. Select “Generate parameters” and inspect the defaulted fields before saving the Human JSON file. Keep the survey evidence separately if you need to distinguish estimates from observations after editing.
+
+## Check the rig and skin
+
+[Human](https://automovie.dev/api/modules/_automovie_human.html) generates a skeleton with joint limits, masses, strengths and contact sites. A rig tells the motion compiler which parts can move and how they connect. Skinning binds points on the realistic surface to the moving skeleton.
+
+After changing arm length, check the hand against its target again. Inspect the bent elbow and shoulder in the detailed view. A hand can reach its mark while the skin folds incorrectly.
+
+## Dress the performer
+
+A garment starts as pieces with seams and closures. For example, [AutoMovieArchetypeShirt.draft](https://automovie.dev/api/functions/_automovie_archetypes.AutoMovieArchetypeShirt.draft.html) uses the wearer’s measurements and ease, the difference between garment and body measurements. The cut determines which sites exist. A sleeveless shirt exposes armhole sites in place of cuffs.
+
+For a one-piece dress, [AutoMovieArchetypeDress.draft](https://automovie.dev/api/functions/_automovie_archetypes.AutoMovieArchetypeDress.draft.html) joins the bodice and skirt at the waist. To sew a custom dress, assemble the two blocks yourself.
+
+1. Set `attachedWaist: true` in the options for both [AutoMovieArchetypeShirt.block](https://automovie.dev/api/functions/_automovie_archetypes.AutoMovieArchetypeShirt.block.html) and [AutoMovieArchetypeSkirt.block](https://automovie.dev/api/functions/_automovie_archetypes.AutoMovieArchetypeSkirt.block.html). This replaces the shirt’s free hem with four waist ports and removes the skirt’s waist support. Set the skirt’s `waistY` to the waist height in the bodice’s frame.
+2. If the blocks share local names, give each a distinct `id` in its options. This calls [AutoMovieArchetypeGarment.block](https://automovie.dev/api/functions/_automovie_archetypes.AutoMovieArchetypeGarment.block.html) to prefix local names while keeping the port keys unchanged.
+3. Call [AutoMovieArchetypeGarment.join](https://automovie.dev/api/functions/_automovie_archetypes.AutoMovieArchetypeGarment.join.html) once per matching pair of ports, using the keys `waist.frontLeft`, `waist.frontRight`, `waist.backLeft` and `waist.backRight`. Give each seam a distinct `id`. Pass the bodice port as `a` and the skirt port as `b`. The join reverses `b` for sewing.
+4. List both blocks and all four joins directly in `parts` when calling [AutoMovieArchetypeGarment.draft](https://automovie.dev/api/functions/_automovie_archetypes.AutoMovieArchetypeGarment.draft.html). Wrapping a named block in `{ id, part }` would prefix its local names twice.
+
+For a shirt under a jacket, pass each garment draft to [AutoMovieArchetypeDressing.layer](https://automovie.dev/api/functions/_automovie_archetypes.AutoMovieArchetypeDressing.layer.html) with a distinct layer ID. List the layers from the skin outward in [AutoMovieArchetypeDressing.draft](https://automovie.dev/api/functions/_automovie_archetypes.AutoMovieArchetypeDressing.draft.html). Use the layer IDs in each coverage region’s `by` list. For a bandage, use [AutoMovieArchetypeWrap.draft](https://automovie.dev/api/functions/_automovie_archetypes.AutoMovieArchetypeWrap.draft.html) to specify where it wraps and how far the ends overlap.
+
+1. Check the pattern against the wearer’s measurements and intended fit.
+2. Inspect how the sewn garment settles on the body. Check the reported gaps and contacts.
+3. Play the action through its widest reach. Inspect the collar, shoulders and cuffs for clipping, pulling or gaps between layers.
+4. If the garment affects a grip or blocks a gesture, recheck the [contact and clearance](/docs/sdk/motion/) in the delivery camera.

@@ -15,8 +15,7 @@ import { sampleTie } from "./sampleTie";
 /**
  * Find where what a stated coupling ties leaves its law.
  *
- * It is read at the pictures, because the members can belong to several bodies and to frames
- * that turn, so what they add up to is no cubic.
+ * Split at changes of a coordinate condition, then observe each part separately.
  */
 export function tieFaults(
   props: AutoMovieKinematicsBaseChecking.IProps,
@@ -43,7 +42,14 @@ export function tieFaults(
       ),
       [],
       interval,
-    ),
+    ).flatMap((part) => {
+      if (followed === null || followed.cuts.length === 0) return [part];
+      const borders = [part.start, ...followed.cuts.filter((cut) =>
+        part.start < cut && cut < part.end), part.end];
+      return borders.slice(1).map((end, index) =>
+        ({ start: borders[index]!, end, still: part.still }));
+    }),
+    time: staging.staging.tolerance.time,
     side: one.from === one.to ? "left" : "right",
     read: (second, side) => sampleTie(props, number, followed, second, side, tieGround),
   });

@@ -14,7 +14,7 @@ import type { IMeasureSource } from "./IMeasureSource";
  * Write a measure over an interval as one curve.
  *
  * Between two cuts of the measure a cubic with its values and rates at both ends is compared with
- * it at a quarter, the half and three quarters, and halved until it is near enough. Each span goes
+ * it at the quarter points and each observed sample, and halved until it is near enough. Each span goes
  * on from the one before it, so a turn has no jump at half a turn. Where the measure itself jumps,
  * at a cut, the curve has another value on either side.
  *
@@ -52,8 +52,13 @@ export function traceSource(
   const walk = (
     from: number,
     to: number,
-  ): { readonly values: readonly number[]; readonly last: IMeasureRange } | IMeasureOpen => {
+  ): {
+    readonly values: readonly number[];
+    readonly readings: readonly NonNullable<IMeasureRange["samples"]>[];
+    readonly last: IMeasureRange;
+  } | IMeasureOpen => {
     const values: number[] = [];
+    const readings: NonNullable<IMeasureRange["samples"]>[] = [];
     let last: IMeasureRange | null = before;
     for (let quarter: number = 0; quarter < 4; ++quarter) {
       const range: IMeasureRange | IMeasureOpen = source.enclose(
@@ -62,11 +67,12 @@ export function traceSource(
         last,
       );
       if (range.type === "open") return range;
+      if (range.samples !== null) readings.push(range.samples);
       if (quarter === 0) values.push(range.first);
       values.push(range.last);
       last = range;
     }
-    return { values, last: last! };
+    return { values, readings, last: last! };
   };
   const visit = (
     from: number,
@@ -106,9 +112,12 @@ export function traceSource(
       comes ?? -slopeAt([...values].reverse(), seconds),
       seconds,
     );
-    const miss: number = Math.max(
+    let miss: number = Math.max(
       ...[1, 2, 3].map((quarter) => Math.abs(cubicValue(cubic, 0, (seconds * quarter) / 4) - values[quarter]!)),
     );
+    for (const samples of walked.readings)
+      for (const [second, value] of samples)
+        miss = Math.max(miss, Math.abs(cubicValue(cubic, 0, second - from) - value));
     if (miss > tolerance && divides) {
       visit(from, middle, leaves, undefined);
       visit(middle, to, undefined, comes);

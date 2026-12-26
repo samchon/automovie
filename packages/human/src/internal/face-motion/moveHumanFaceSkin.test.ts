@@ -1,9 +1,15 @@
-import type { IAutoMovieConstructionDiagnostic, IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieMeshMorphTarget,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createHumanFaceSheet } from "../test/skin-rig/createHumanFaceSheet";
 import { HUMAN_FACE_MOTIONS } from "./HUMAN_FACE_MOTIONS";
+import { HUMAN_FACE_PLACES } from "./HUMAN_FACE_PLACES";
 import { moveHumanFaceSkin } from "./moveHumanFaceSkin";
 
 /** The distance between the eyes of the sheet's stations, metres. */
@@ -17,6 +23,20 @@ describe("moveHumanFaceSkin", (): void => {
   const targets: Map<string, IAutoMovieMeshMorphTarget> = byName(
     moveHumanFaceSkin({ ...sheet, mobility: whole }, notes),
   );
+
+  test("bounds face scans by distinct places and reproduces all channel rows", (): void => {
+    let reads: number = 0;
+    const mobility: Float64Array = new Proxy(whole, {
+      get(target, key) {
+        if (key === "0") ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const repeated: IAutoMovieMeshMorphTarget[] = moveHumanFaceSkin({ ...sheet, mobility }, []);
+    assert.deepEqual(repeated, [...targets.values()]);
+    // One depth search and one basis column per place per side, then one scale per channel.
+    assert.ok(reads > 0 && reads <= 4 * Object.keys(HUMAN_FACE_PLACES).length + targets.size);
+  });
 
   test("moves the skin at a stated place by the stated shift", (): void => {
     const row: number = nearest([90 - 0.06 * 64, 1508, 25 + 0.17 * 64]);
@@ -52,8 +72,8 @@ describe("moveHumanFaceSkin", (): void => {
     const lip: number = sheet.find(1514, 0, 1);
     for (const [name, way] of [["nostrilDilateRight", 1], ["nostrilCompressRight", -1]] as const) {
       assert.ok(way * shiftOf(name, own!)[2]! > 0.0015, name);
-      assert.ok(Math.hypot(...shiftOf(name, other!)) < 0.0004, name);
-      assert.ok(Math.hypot(...shiftOf(name, lip)) < 0.0004, name);
+      assert.ok(AutoMovieGeometryMath.hypot(...shiftOf(name, other!)) < 0.0004, name);
+      assert.ok(AutoMovieGeometryMath.hypot(...shiftOf(name, lip)) < 0.0004, name);
     }
   });
 
@@ -61,7 +81,7 @@ describe("moveHumanFaceSkin", (): void => {
     for (const [bite, roll, own] of [["lipBiteLower", "mouthRollLower", -1], ["lipBiteUpper", "mouthRollUpper", 1]] as const) {
       const edge: number = sheet.find(1508, 0, own);
       assert.ok(shiftOf(bite, edge)[0]! < shiftOf(roll, edge)[0]!, bite);
-      assert.ok(Math.hypot(...shiftOf(bite, sheet.find(1508, 0, own === 1 ? -1 : 1))) < 1e-6, bite);
+      assert.ok(AutoMovieGeometryMath.hypot(...shiftOf(bite, sheet.find(1508, 0, own === 1 ? -1 : 1))) < 1e-6, bite);
     }
   });
 
@@ -113,16 +133,19 @@ describe("moveHumanFaceSkin", (): void => {
       assert.ok(Array.from(indices!).every((v: number): boolean => v % 2 === 0));
   });
 
-  function shiftOf(name: string, v: number): number[] {
+  function shiftOf(name: string, v: number): AutoMovieVector3Tuple {
     const { indices, positions }: IAutoMovieMeshMorphTarget = targets.get(name)!;
     const n: number = Array.from(indices!).indexOf(v);
-    return [0, 1, 2].map((k: number): number => (n < 0 ? 0 : positions[3 * n + k]!));
+    return n < 0 ? [0, 0, 0] : [positions[3 * n]!, positions[3 * n + 1]!, positions[3 * n + 2]!];
   }
 
   /** The vertex nearest to a place in millimetres. */
-  function nearest(at: readonly number[]): number {
-    const far = (v: number): number =>
-      Math.hypot(...at.map((p: number, k: number): number => 1000 * sheet.positions[3 * v + k]! - p));
+  function nearest([x, y, z]: AutoMovieVector3Tuple): number {
+    const far = (v: number): number => AutoMovieGeometryMath.hypot(
+      1000 * sheet.positions[3 * v]! - x,
+      1000 * sheet.positions[3 * v + 1]! - y,
+      1000 * sheet.positions[3 * v + 2]! - z,
+    );
     let found: number = 0;
     for (let v: number = 1; v < count; ++v) if (far(v) < far(found)) found = v;
     return found;

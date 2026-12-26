@@ -16,7 +16,7 @@ import { prepareHumanCaptureFraming } from "./prepareHumanCaptureFraming";
 export function buildHumanCaptureSurvey(
   figure: IHumanCaptureFigure,
   shots: readonly IHumanCaptureShot[],
-  { fps = 1, onPlaced, onContact }: {
+  { fps = 1, onPlaced, onContact, onPoseFaults }: {
     readonly fps?: number;
 
     /** Hears of each placement, when all transforms are current, and the milliseconds that it took. */
@@ -24,6 +24,9 @@ export function buildHumanCaptureSurvey(
 
     /** Hears what the skin's contact did in a placement. */
     readonly onContact?: Parameters<IHumanCaptureFigure["instance"]["applyPose"]>[1];
+
+    /** Receives limits and unresolved coordinates before a placement can be used. */
+    readonly onPoseFaults?: (faults: ReturnType<IHumanCaptureFigure["instance"]["applyPose"]>) => void;
   } = {},
 ): IHumanCaptureSurveyScene {
   const { instance, root, scene, camera, raster, dispose }: IHumanCaptureFigure = figure;
@@ -52,8 +55,9 @@ export function buildHumanCaptureSurvey(
       if (placed !== action) {
         placed = undefined;
         const start: number = performance.now();
-        instance.applyPose(action.pose, onContact);
+        const faults: ReturnType<typeof instance.applyPose> = instance.applyPose(action.pose, onContact);
         root.updateMatrixWorld(true);
+        if (faults.length !== 0) onPoseFaults?.(faults);
         onPlaced?.(action, performance.now() - start);
         placed = action;
       }

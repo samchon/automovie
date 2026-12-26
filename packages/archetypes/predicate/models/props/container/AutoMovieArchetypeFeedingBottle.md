@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `milk`, `build` and `colors`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause. The milk is drawn still.
+High detail rounds the solid heel of the barrel. The hollow shoulder, teat and optional milk stay in their own cells. Omit `detail` or choose `"low"` for the original surfaces.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 16 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes. The 3 hand-written constraint rows in those files bound the order and containment of those sizes for the compiler to check.
+The heel occupies the first interval of the tube, from the floor to one wall thickness. The compiler resolves the milk and the mass of the bottle.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/fillingProps.test.ts` and `src/executable/cases/smallGoodsCases.ts` and `src/models/props/container/AutoMovieArchetypeFeedingBottle.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`AutoMovieArchetypeFeedingBottle.test.ts` measures the heel, barrel width and teat height on an empty bottle and a wider bottle with milk. The existing contract cases include `src/executable/cases/fillingProps.test.ts` and `src/executable/cases/smallGoodsCases.ts` and `src/models/props/container/AutoMovieArchetypeFeedingBottle.test.ts`.
 
 - satisfied: true

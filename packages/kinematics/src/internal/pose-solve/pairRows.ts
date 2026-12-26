@@ -253,7 +253,7 @@ export function pairRows(
       : `apart:${pair.a <= pair.b ? `${pair.a}:${pair.b}` : `${pair.b}:${pair.a}`}`;
   const boundedMost: Map<
     string,
-    { readonly most: number; readonly tolerance: number }
+    { readonly most: number; readonly tolerance: number; row?: number }
   > = new Map();
   const boundedEntries: {
     readonly own: readonly number[];
@@ -361,7 +361,9 @@ export function pairRows(
     for (let i: number = 0; i < own.length; ++i) allBounded.push(own[i]!);
     boundedEntries.push({ own, asked, tolerance });
   }
+  let shared: readonly ISolidGap[] | null = null;
   if (allBounded.length > 0) {
+    const before: number = findings.length;
     const gaps: readonly ISolidGap[] = read(
       scene,
       solids,
@@ -369,6 +371,15 @@ export function pairRows(
       null,
       findings,
     );
+    // An upper-only request for several pairs can omit the Jacobian of all
+    // but its nearest one. A kept distance always needs the full derivative.
+    if (
+      kept.length > 0 &&
+      findings.length === before &&
+      gaps.length === allBounded.length &&
+      boundedEntries.every(({ own, asked }) => own.length === 1 || asked.least > -Infinity)
+    )
+      shared = gaps;
     let cursor: number = 0;
     for (let e: number = 0; e < boundedEntries.length; ++e) {
       const { own, asked, tolerance } = boundedEntries[e]!;
@@ -383,7 +394,14 @@ export function pairRows(
           ++ownIdx;
         }
       }
-      boundSolids(stmtGaps, gapOf, asked, slack, tolerance).forEach(add);
+      for (const row of boundSolids(stmtGaps, gapOf, asked, slack, tolerance)) {
+        if (kept.length > 0 && row.asked.most < Infinity && row.asked.least === -Infinity) {
+          const cap = boundedMost.get(pairKey(pairs[row.pair]!.pair));
+          if (cap?.most === row.asked.most && cap.tolerance === tolerance)
+            cap.row = found.length;
+        }
+        add(row);
+      }
     }
   }
 
@@ -417,9 +435,10 @@ export function pairRows(
       keptQuery = filtered;
     }
     if (keptQuery.length > 0) {
-      const close = read(scene, solids, keptQuery, near, findings).filter(
-        ({ pair, distance, exact }): boolean => exact || distance <= gapOf(pair) + near,
-      );
+      // An exact directed witness and its derivative belong to this pose.
+      // A kept row may use them strictly inside its own near cutoff, even
+      // when the two requests contain other pairs or have different orders.
+      const close: readonly ISolidGap[] = keptGaps(keptQuery, shared, near);
       const distanceTolerance: number = staging.staging.tolerance.distance;
       if (boundedMost.size === 0) {
         boundSolids(close, gapOf, null, slack, distanceTolerance).forEach(
@@ -443,6 +462,16 @@ export function pairRows(
               Math.max(0, cap.most - own.gap) + 0.5 * MET * cap.tolerance,
             );
             const least: number = own.gap + room;
+            // A direct solve would aim at the bare surface, where rounding can
+            // put the result just inside. Aim the joined equation at the same
+            // interior point as the kept row. Score both original rows as usual.
+            if (cap.row !== undefined && cap.most === own.gap) {
+              const { rank, row } = found[cap.row]!;
+              found[cap.row] = {
+                rank,
+                row: { ...row, directUpper: (least - row.value) / row.tolerance },
+              };
+            }
             boundSolids([one], () => least, null, 0, distanceTolerance).forEach(
               add,
             );
@@ -456,6 +485,60 @@ export function pairRows(
     }
   }
   return found;
+
+  function keptGaps(
+    query: readonly number[],
+    boundedGaps: readonly ISolidGap[] | null,
+    cutoff: number,
+  ): readonly ISolidGap[] {
+    const fresh = (numbers: readonly number[], skipped?: readonly number[]): readonly ISolidGap[] =>
+      read(scene, solids!, numbers, cutoff, findings, skipped).filter(
+        ({ pair, distance, exact }) => exact || distance <= gapOf(pair) + cutoff,
+      );
+    if (boundedGaps === null || cutoff < 0) return fresh(query);
+    // The bounded read had no cutoff. Only the kept gap limits reuse of
+    // its exact distance, even when the two declarations differ.
+    if (boundedGaps.length === query.length && boundedGaps.every(({ pair, distance, exact }, index) => {
+      const a = pairs[pair]!.pair;
+      const b = pairs[query[index]!]!.pair;
+      return exact && a.type === b.type && a.a === b.a && a.b === b.b &&
+        distance < b.gap + cutoff;
+    }))
+      return boundedGaps.map((one, i) => ({ ...one, pair: query[i]! }));
+    if (boundedGaps.length === 1 && query.length === 1) return fresh(query);
+    // For a partial batch match the directed keys used by readSolids
+    // so every scattered reading keeps its original validity and order.
+    const key = (index: number): string => {
+      const { type, a, b, gap } = pairs[index]!.pair;
+      return `${type}:${a}:${b}:${Object.is(gap, -0) ? "-0" : gap}`;
+    };
+    const byPair: Map<string, ISolidGap> = new Map();
+    for (const one of boundedGaps)
+      if (one.exact && one.distance < gapOf(one.pair) + cutoff)
+        byPair.set(key(one.pair), one);
+    if (byPair.size === 0) return fresh(query);
+    const needed: number[] = [];
+    const skipped: number[] = [];
+    const matched: (ISolidGap | null)[] = query.map((index, position) => {
+      const gap: ISolidGap | undefined = byPair.get(key(index));
+      if (gap !== undefined) return { ...gap, pair: index };
+      skipped.push(position - needed.length);
+      needed.push(index);
+      return null;
+    });
+    if (needed.length === query.length) return fresh(query);
+    const measured: readonly ISolidGap[] = needed.length === 0 ? [] : fresh(needed, skipped);
+    // A missing or proven-far pair has no reading. Do not advance over
+    // the next returned row until its original declaration is reached.
+    const out: ISolidGap[] = [];
+    let cursor: number = 0;
+    for (let i = 0; i < query.length; ++i) {
+      const match: ISolidGap | null | undefined = matched[i];
+      if (match) out.push(match);
+      else if (measured[cursor]?.pair === query[i]) out.push(measured[cursor++]!);
+    }
+    return out;
+  }
 }
 
 /** Positive finite number guard (rejects NaN and ±Infinity). */

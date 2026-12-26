@@ -1,5 +1,6 @@
 import type { ITimed } from "../leg-solving/ITimed";
 import { findLed } from "../mass-leading/findLed";
+import type { IRootSection } from "../root-carrying/IRootSection";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import type { IFlightAsked } from "./IFlightAsked";
 
@@ -10,7 +11,10 @@ import type { IFlightAsked } from "./IFlightAsked";
  * Relations and bodies alone cut the phases. A flight can end within one, where a way or a base
  * takes the body over.
  */
-export function flightsOf(timed: ITimed): readonly IFlightAsked[] {
+export function flightsOf(
+  timed: ITimed,
+  sections: readonly IRootSection[],
+): readonly IFlightAsked[] {
   const { staging, reads, schedule: { phases, seconds }, holders } = timed;
   /** The moment at a second, first one that belongs to a statement that moves the body. An addition leads nobody. */
   const momentAt = (second: number, body: number): number => {
@@ -25,7 +29,7 @@ export function flightsOf(timed: ITimed): readonly IFlightAsked[] {
       (moment) => seconds[moment] === second,
     )!;
   };
-  return findLed(timed).flatMap((
+  return findLed(timed, sections).flatMap((
     { body, interval: led },
   ): readonly IFlightAsked[] => {
     const flights: IFlightAsked[] = [];

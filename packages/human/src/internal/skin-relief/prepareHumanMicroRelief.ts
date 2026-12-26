@@ -20,12 +20,29 @@ import type { IHumanMicroRelief } from "./IHumanMicroRelief";
  *   skin bakes one normal image
  *
  * @param texel Texel of the image it is baked into, metres.
- * @param seed Pattern of the person, an unsigned 32-bit integer.
+ * @param seed Pattern of the person, an unsigned 32-bit integer, or null
+ *   when the material gives both the grain and its hollows zero depth.
  */
 export function prepareHumanMicroRelief(
   texel: number,
-  seed: number,
+  seed: number | null,
 ): IHumanMicroRelief {
+  if (seed === null)
+    return {
+      tile: {
+        size: N,
+        edge: EDGE,
+        draw(): Uint8Array {
+          // Zero slopes encode the neutral normal (0, 0, 1). Keep the
+          // same binding, texel density and bytes as a zero-depth draw.
+          const pixels: Uint8Array = new Uint8Array(3 * N * N).fill(128);
+          for (let i: number = 2; i < pixels.length; i += 3) pixels[i] = 255;
+          return pixels;
+        },
+      },
+      height: (): number => 0,
+      cavity: (): number => 0,
+    };
   const tile: ITile = drawTile(seed);
   const width: number = Math.max(1, Math.round(texel / PIXEL));
   const height: Float32Array = average(tile.height, width);

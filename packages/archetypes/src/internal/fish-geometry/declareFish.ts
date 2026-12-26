@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { FISH_BANDS } from "./FISH_BANDS";
@@ -94,6 +96,9 @@ export function declareFish(
     right: { dimension: "peduncle" },
   } as const;
   const spread: number = params.caudalSpread / 2;
+  // A tail deeper than the body has an asymmetric fan. Keep its full tip
+  // height, with the lower lobe no lower than the belly at rest.
+  const lower: number = Math.min(spread, axis);
   parts.push(
     {
       id: "dorsal-fin",
@@ -119,8 +124,8 @@ export function declareFish(
         type: "extrusion",
         outer: [
           { x: 0, y: -peduncle },
-          { x: tail, y: -spread },
-          { x: tail, y: spread },
+          { x: tail, y: -lower },
+          { x: tail, y: params.caudalSpread - lower },
           { x: 0, y: peduncle },
         ],
         holes: [],
@@ -144,11 +149,25 @@ export function declareFish(
     },
   );
 
-  // The pectoral fins lie behind the gills, on the head.
+  // The pectorals hinge at the gills. Rake the leading ray one blade
+  // width forward at most, stopping at the snout. The hinge and width
+  // determine the triangle area independently of the rake.
   const pectoral: number = params.pectoralLength;
+  const rake = { operator: "min", left: pectoral, right: step } as const;
   const down: number = -build.pectoralRoot * depths[1]!;
   for (const [side, x] of SIDES) {
     const out: number = x * pectoral;
+    // Find the actual side at this depth on the gill section. Its maximum
+    // width lies at the equator, above the root of the fin.
+    const gill = {
+      part: "segment-0",
+      axes: "model",
+      cast: {
+        from: { part: "segment-0", align: { y: "max" }, axes: "model", offset: { y: down } },
+        toward: { x, y: 0, z: 0 },
+        stop: "exit",
+      },
+    } as const;
     parts.push({
       id: `${side}-pectoral-fin`,
       color: colors.fins,
@@ -157,16 +176,13 @@ export function declareFish(
         outer: [0, thickness].map((y: number) => [
           { x: 0, y, z: 0 },
           { x: 0, y, z: -pectoral },
-          { x: out, y: y + down, z: -pectoral },
+          { x: out, y, z: rake },
         ]),
       },
     });
     connections.push({
       parent: {
-        part: "segment-0",
-        align: { y: "max" },
-        axes: "model",
-        offset: { x: x * widths[1]!, y: down },
+        ...gill,
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
       child: { part: `${side}-pectoral-fin` },
@@ -175,10 +191,7 @@ export function declareFish(
       id: `${side}Pectoral`,
       kind: "hinge",
       at: {
-        part: "segment-0",
-        align: { y: "max" },
-        axes: "model",
-        offset: { x: x * widths[1]!, y: down },
+        ...gill,
         // Along the root, so that a positive turn raises the fin's edge.
         facing: { out: { x: 0, y: 0, z: x }, along: { x, y: 0, z: 0 } },
       },
@@ -193,7 +206,7 @@ export function declareFish(
     ...widths.slice(2).map((w) => w - widths[1]!),
   );
   const sizes = specimenChoice<Dimension>(params.sizes, FISH_BANDS, FISH_UNITS);
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeFish.Affordance, Dimension> = {
     type: "model",
     location: params.location,
     id: params.id ?? "fish",
@@ -237,7 +250,7 @@ export function declareFish(
       ],
 
     },
-    parts,
+    parts: parts.map((part) => ({ roughness: 0.8, ...part })),
     connections,
     ...(bulge > 0
       ? {
@@ -253,6 +266,29 @@ export function declareFish(
     joints,
     physics: { mass: { dimension: "mass" }, material: "skin", acoustic: "soft" },
   };
+  if (params.detail !== "high") return model;
+  // Neighbours share the outline at their hinge. Symmetric shoulder knots
+  // keep the tangents at the four measured extremes parallel to the axes.
+  // Local +Z points towards the dorsal fin.
+  const profiles = widths.map((x, i): Sketch.ISection<Dimension>["outline"] => {
+    const z: number = depths[i]!;
+    // Estimated fullness between the flanks and the dorsal and ventral ridges.
+    const flank: number = 0.69 * x;
+    const ridge: number = 0.73 * z;
+    return [
+      { point: [x, 0] }, { point: [flank, ridge] },
+      { point: [0, z] }, { point: [-flank, ridge] },
+      { point: [-x, 0] }, { point: [-flank, -ridge] },
+      { point: [0, -z] }, { point: [flank, -ridge] },
+    ];
+  });
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail: params.detail,
+    drawings: profiles.slice(1).map((end, i) => ({
+      part: `segment-${i}`,
+      form: Sketch.loft([Sketch.section(0, profiles[i]!), Sketch.section(step, end)]),
+    })),
+  });
 }
 
 type Dimension = AutoMovieArchetypeFish.Dimension;

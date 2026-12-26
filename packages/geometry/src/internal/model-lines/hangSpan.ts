@@ -13,9 +13,10 @@ import {
 /**
  * Hang a limp line of an even weight between two points, down along `-Y`.
  *
- * The curve is `y = a cosh(u)` with `u = x / a`. Equal steps of `u` miss it by the same
- * distance everywhere, `a du² / 8`, since the curve is as much longer in a step as it is
- * less bent there.
+ * The curve is `y = a cosh(u)` with `u = x / a`. Over a step d centred at m,
+ * linear interpolation misses vertically by at most a d² cosh(|m| + d/2) / 8.
+ * The chord slope is sinh(m) sinh(d/2)/(d/2), so the perpendicular error
+ * is at most a d² exp(d/2) / 8. Shorten the quadratic step by exp(-d/4).
  *
  * @param length Length of the line, more than the distance, metres.
  * @param within Greatest distance of a chord from the curve, metres.
@@ -47,7 +48,9 @@ export function hangSpan(
   const size: number = wide / (2 * half);
   const middle: number = asinhBinary64(rise / flat);
   const [first, last] = [middle - half, middle + half];
-  const count: number = Math.max(1, Math.ceil(2 * half / Math.min(TURN, Math.sqrt(8 * within / size))));
+  const stepBound: number = Math.sqrt(8 * within / size);
+  const step: number = Math.min(TURN, stepBound * expBinary64(-Math.min(TURN, stepBound) / 4));
+  const count: number = Math.max(1, Math.ceil(2 * half / step));
   const points: IAutoMovieVector3[] = [start];
   for (let i: number = 1; i < count; ++i) {
     const step: number = 2 * half * (i / count);

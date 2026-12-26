@@ -1,10 +1,16 @@
-import type { IAutoMovieRenderStyleLine } from "@automovie/interface";
+import type {
+  IAutoMovieRenderStyleInk,
+  IAutoMovieRenderStyleLine,
+} from "@automovie/interface";
 import * as THREE from "three";
 
+import type { startSurfaceDrawing } from "../draw-faults/startSurfaceDrawing";
+import { applyAuxiliaryMaterial } from "../raster-processing/applyAuxiliaryMaterial";
 import { isDrawn } from "../three-kinds/isDrawn";
 import { CARTOON_LINE_RULES } from "./CARTOON_LINE_RULES";
 import type { ICartoonStage } from "./ICartoonStage";
 import type { ICartoonUnit } from "./ICartoonUnit";
+import { planCartoonTile } from "./planCartoonTile";
 import { prepareCartoonBodyMaterial } from "./prepareCartoonBodyMaterial";
 import { prepareCartoonStage } from "./prepareCartoonStage";
 
@@ -18,6 +24,7 @@ import { prepareCartoonStage } from "./prepareCartoonStage";
  *
  * @param style The outline.
  * @param line Its width in this view, as `readCartoonLine` gives it.
+ * @param report Name the camera of a limited crop in this draw.
  */
 export function drawCartoonLines(
   renderer: THREE.WebGLRenderer,
@@ -26,6 +33,7 @@ export function drawCartoonLines(
   units: readonly ICartoonUnit[],
   style: IAutoMovieRenderStyleLine,
   line: THREE.Vector4,
+  report: ReturnType<typeof startSurfaceDrawing>,
 ): void {
   const target: THREE.WebGLRenderTarget | null = renderer.getRenderTarget();
   const face: number = renderer.getActiveCubeFace();
@@ -35,59 +43,91 @@ export function drawCartoonLines(
     target === null
       ? renderer.getDrawingBufferSize(new THREE.Vector2())
       : new THREE.Vector2(target.width, target.height);
-  const stage: ICartoonStage = prepareCartoonStage(renderer, size.x, size.y);
+  let slots: number = 0;
+  if (units.some((unit) => unit.hasInk))
+    for (const unit of units) slots += unit.slots;
+  const stage: ICartoonStage = prepareCartoonStage(renderer, size.x, size.y, slots);
   const background: THREE.Scene["background"] = scene.background;
   const autoClear: boolean = renderer.autoClear;
   const shadows: boolean = renderer.shadowMap.autoUpdate;
+  const sort: boolean = renderer.sortObjects;
   const clear: THREE.Color = renderer.getClearColor(new THREE.Color());
   const clearAlpha: number = renderer.getClearAlpha();
   const numbers: Map<THREE.Object3D, number> = new Map();
   const restore: Array<() => void> = [];
+  let slot: number = 1;
+  let widest: number = line.x;
   try {
     for (const { id, form, pieces } of units)
       if (form.form !== "ink" && form.form !== "omit")
         for (const mesh of pieces) {
           const { material }: THREE.Mesh = mesh;
-          if ([material].flat().some((one) => one.transparent)) continue;
-          numbers.set(mesh, id);
-          restore.push((): void => {
-            mesh.material = material;
-          });
-          mesh.material = Array.isArray(material)
-            ? material.map(body)
-            : body(material);
+          const ink: THREE.DataTexture | null = stage.ink;
+          numbers.set(mesh, ink === null ? id : Math.sign(id) * slot);
+          restore.push(applyAuxiliaryMaterial(
+            mesh, Array.isArray(material) ? material.map(body) : body(material),
+          ));
 
           function body(source: THREE.Material): THREE.Material {
-        return prepareCartoonBodyMaterial(
-          mesh,
-          source,
-          form.form === "mass",
-          numbers,
-          line,
-        );
-      }
+            if (ink !== null) {
+              const width: number = writeInk(
+                ink, slot++, id, source.userData.automovieCartoonInk, style, line.x,
+              );
+              widest = Math.max(widest, width);
+            }
+            if (source.transparent || !source.visible) return stage.hidden;
+            return prepareCartoonBodyMaterial(
+              mesh, source, form.form === "mass", numbers, line, ink !== null,
+            );
+          }
         }
     scene.traverseVisible((object: THREE.Object3D): void => {
       if (!isDrawn(object) || numbers.has(object)) return;
-      const mask: number = object.layers.mask;
-      restore.push((): void => {
-        object.layers.mask = mask;
-      });
-      object.layers.mask = 0;
+      restore.push(applyAuxiliaryMaterial(object, null));
     });
     scene.background = null;
+    if (stage.ink !== null) {
+      stage.ink.needsUpdate = true;
+      // With the usual less-or-equal depth test, a tie belongs to the last
+      // primitive in scene and group order, independent of program reuse.
+      renderer.sortObjects = false;
+    }
     renderer.shadowMap.autoUpdate = false;
     renderer.autoClear = true;
     renderer.setClearColor(0x000000, 0);
+    const tile = planCartoonTile(
+      camera, view, widest, renderer.capabilities?.maxTextureSize ?? Infinity, report,
+    );
+    const area: THREE.Vector4 = tile?.viewport ?? view;
+    if (tile !== null) size.set(area.z, area.w);
     for (const picture of [stage.bodies, ...stage.marks]) {
-      picture.viewport.copy(view);
-      picture.scissor.copy(view);
+      picture.setSize(size.x, size.y);
+      picture.viewport.copy(area);
+      picture.scissor.copy(area);
     }
     renderer.setRenderTarget(stage.bodies);
-    renderer.render(scene, camera);
+    if (tile === null) renderer.render(scene, camera);
+    else {
+      const { projectionMatrix, projectionMatrixInverse } = camera;
+      try {
+        camera.projectionMatrix = tile.projection;
+        camera.projectionMatrixInverse = tile.projection.clone().invert();
+        renderer.render(scene, camera);
+      } finally {
+        camera.projectionMatrix = projectionMatrix;
+        camera.projectionMatrixInverse = projectionMatrixInverse;
+      }
+    }
 
     const { materials, marks, quad, frame, camera: still }: ICartoonStage = stage;
     const { uniforms }: THREE.RawShaderMaterial = materials[0]!;
+    uniforms.uBounds!.value.set(
+      Math.max(0, area.x), Math.max(0, area.y),
+      Math.min(size.x, area.x + area.z) - 1, Math.min(size.y, area.y + area.w) - 1,
+    );
+    if (tile === null) uniforms.uTile!.value.set(0, 0);
+    else uniforms.uTile!.value.copy(tile.offset);
+    uniforms.uWidest!.value = widest;
     uniforms.uPixel!.value.set(line.z, line.w);
     uniforms.uWidth!.value = line.x;
     uniforms.uStroke!.value = line.y;
@@ -111,9 +151,38 @@ export function drawCartoonLines(
   } finally {
     for (const step of restore.reverse()) step();
     scene.background = background;
+    renderer.sortObjects = sort;
     renderer.shadowMap.autoUpdate = shadows;
     renderer.autoClear = autoClear;
     renderer.setClearColor(clear, clearAlpha);
     renderer.setRenderTarget(target, face, level);
   }
+}
+
+/**
+ * Record a slot's physical body, switches, screen width and multiplier.
+ * The maximum share is the one in the public line contract. Each pair is
+ * indexed from one so that the cleared background needs no palette entry.
+ */
+function writeInk(
+  target: THREE.DataTexture,
+  slot: number,
+  id: number,
+  ink: IAutoMovieRenderStyleInk | undefined,
+  style: IAutoMovieRenderStyleLine,
+  width: number,
+): number {
+  const scaled: number = width * Math.min(ink?.widthScale ?? 1, 0.02 / style.width);
+  const { r, g, b } = ink?.color ?? style.color;
+  const data: Float32Array = target.image.data as Float32Array;
+  const offset: number = 8 * (slot - 1);
+  data[offset] = id;
+  data[offset + 1] = Number(ink?.silhouette !== false);
+  data[offset + 2] = Number(ink?.depth !== false);
+  data[offset + 3] = Number(ink?.crease !== false);
+  data[offset + 4] = r;
+  data[offset + 5] = g;
+  data[offset + 6] = b;
+  data[offset + 7] = scaled;
+  return scaled;
 }

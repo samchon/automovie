@@ -19,6 +19,7 @@ import { certifyTwoPointSupport } from "./certifyTwoPointSupport";
 import { extractActiveProjection } from "./extractActiveProjection";
 import { isLimitedContact } from "./isLimitedContact";
 import { prepareBoundedProgram } from "./prepareBoundedProgram";
+import type { preparePyramidSeparation } from "./preparePyramidSeparation";
 import { solveActiveProjection } from "./solveActiveProjection";
 
 /** Inscribed circle factor of the regular friction pyramid (`cos(pi / FRICTION_EDGES)`). */
@@ -49,6 +50,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
   function testFeasible(
     question: IBearingQuestion,
     line: ILevelPoint,
+    separate?: ReturnType<typeof preparePyramidSeparation>,
   ): boolean {
     const { contacts, height } = question;
     const allCorners: readonly Vector[] = contacts.flatMap(
@@ -79,7 +81,9 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       length,
       null,
     );
-    if (ready === null) {
+    // A strict dual rules out only this pyramid. Clear the same chronological
+    // seed as a failed cold solve and let the round cones decide the reserve.
+    if (ready === null || separate?.(ready.matrix, ready.system.upper)) {
       prevFeasible = null;
       return false;
     }

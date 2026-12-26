@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
@@ -25,6 +26,7 @@ import type { IMassState } from "../mass-leading/IMassState";
 import { massAt } from "../mass-leading/massAt";
 import { massDuring } from "../mass-leading/massDuring";
 import { readMass } from "../mass-leading/readMass";
+import { findPieces } from "../piece-joining/findPieces";
 import { turnRoot } from "./turnRoot";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -191,13 +193,34 @@ export function rootUnderMass(
       position = AutoMovieGeometryVector3.addScaled(position, jump, h);
       linear = AutoMovieGeometryVector3.addScaled(linear, jump, dh);
     }
-    return {
-      success: true,
-      value: relativeMotion(WORLD, {
-        at: { position, rotation: raw.value.rotation },
-        velocity: { linear, angular: raw.value.angular },
-      }),
-    };
+    const value: ReturnType<typeof relativeMotion> = relativeMotion(WORLD, {
+      at: { position, rotation: raw.value.rotation },
+      velocity: { linear, angular: raw.value.angular },
+    });
+    if (
+      timed.begin !== 0 && second === interval.start && side === "right" &&
+      second === timed.schedule.seconds[timed.begin]
+    ) {
+      const before = findPieces(pieces, body, second, "left");
+      if (before?.holder === -1 && before.attitude !== null && before.interval.start < second) {
+        // A cut inside a cubic leaves a quaternion of length r, not exactly one.
+        // Carry r and its derivative into r q and r' q + r q', keeping the
+        // orientation and angular velocity of the new motion.
+        const prior = new Float64Array(4);
+        const rates = new Float64Array(4);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+          before.attitude, second, "left", prior, rates, 0,
+        );
+        const length: number = Math.sqrt(prior.reduce((sum, x) => sum + x * x, 0));
+        const radial: number = prior.reduce((sum, x, i) => sum + x * rates[i]!, 0) / length;
+        const { attitude } = value;
+        for (let i: number = 0; i < 4; ++i) {
+          attitude.rates[i] = length * attitude.rates[i]! + radial * attitude.values[i]!;
+          attitude.values[i]! *= length;
+        }
+      }
+    }
+    return { success: true, value };
   };
   return fitMotion({
     interval,

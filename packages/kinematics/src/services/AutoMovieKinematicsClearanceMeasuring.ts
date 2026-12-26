@@ -1,5 +1,7 @@
 import type {
   AutoMovieCompilerSide,
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedClearance,
   IAutoMovieResolvedPieces,
@@ -148,6 +150,11 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
     readonly gap: number;
   }
 
+  /** Pairs with known places and the findings for this side of the movement. */
+  export interface IReading extends AutoMovieKinematicsStatementMeasuring.ISolids {
+    readonly findings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
+  }
+
   /** Tells which pairs count in one movement. */
   export interface IReader {
     /**
@@ -160,12 +167,12 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
      * A pair of links counts once. Where solids of one link keep unlike gaps, the least one counts
      * for the link, so that nothing is held off that may come near. `measure` tells them apart.
      */
-    readonly at: (props: IAt) => AutoMovieKinematicsStatementMeasuring.ISolids;
+    readonly at: (props: IAt) => IReading;
 
     /** List the pairs of links with their gaps over a time, cut where these change. */
     readonly during: (interval: IAutoMovieMotionInterval) => readonly IStage[];
 
-    /** List the seconds at which a movement is read over a time: its ends and the frames between. */
+    /** List curve and law changes, reversals, span midpoints and drawn frames for a way search. */
     readonly seconds: (interval: IAutoMovieMotionInterval) => readonly number[];
   }
 
@@ -206,9 +213,9 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
    *
    * What a pair has to keep changes with the statements, so the time is cut there and each part
    * is read for itself. Two links that no box around their ways brings near each other are
-   * clear without a reading. The others are read at the frames of a picture and at the knots of
-   * their curves, so what passes between two of these is not seen. A pair for which nobody
-   * states a distance has no entry.
+   * clear without a reading. For other pairs the two surface speeds bound how far the gap
+   * can close between readings. Without a bound, observations can show a breach but cannot
+   * establish clearance. A pair for which nobody states a distance has no entry.
    *
    * A pair that keeps its gap has one entry for its whole time. One that does not has an entry
    * for each time in which it was read too near, from the last reading before to the first one
@@ -220,13 +227,19 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
     return measureClearances(props);
   }
 
+  /** Prepare only the laws and observation schedule used in a way search. */
+  export function read(props: IMovement, need: "stages"): Pick<IReader, "during" | "seconds">;
   /**
    * Prepare to tell which pairs count in a movement, at any second and over any time.
    *
    * The table of gaps is made once here, so whoever asks for many seconds of one movement keeps
    * the reader.
    */
-  export function read(props: IMovement): IReader {
-    return prepareReader(props);
+  export function read(props: IMovement): IReader;
+  export function read(
+    props: IMovement,
+    need?: "stages",
+  ): IReader | Pick<IReader, "during" | "seconds"> {
+    return prepareReader(props, need);
   }
 }

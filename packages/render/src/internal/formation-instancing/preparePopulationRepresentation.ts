@@ -77,7 +77,10 @@ export function preparePopulationRepresentation(
           input.resolveTexture === undefined &&
           model.materials.some(
             (material: IAutoMovieMaterial): boolean =>
-              materialTextureBindings(material).length !== 0,
+              // A missing view image changes cartoon shading only. Its
+              // material carries the asset fault, with no missing cutout.
+              materialTextureBindings(material).length >
+                (material.illustration?.matcap === undefined ? 0 : 1),
           )
         )
           errors.push({

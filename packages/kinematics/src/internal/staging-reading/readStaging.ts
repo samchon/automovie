@@ -22,6 +22,7 @@ import { checkMaterials } from "./checkMaterials";
 import { checkPlaced } from "./checkPlaced";
 import { checkWishes } from "./checkWishes";
 import { choiceMoment } from "./choiceMoment";
+import { coordinateTracks } from "./coordinateTracks";
 import { countPasses } from "./countPasses";
 import { createReading } from "./createReading";
 import { findMoment } from "./findMoment";
@@ -41,7 +42,8 @@ import { warnUnused } from "./warnUnused";
 export function readStaging(
   { staging, rigs, decided = [], goesOn = [] }: AutoMovieKinematicsStagingReading.IProps,
 ): IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> {
-  const { value, errors, warnings, leftOut } = readMended(staging, {
+  const tracks: Reading.IReadingReport = Reading.openReport("AutoMovieKinematicsStagingReading.read");
+  const { value, errors, warnings, leftOut }: ReturnType<typeof readMended<IAutoMovieStaging, IAutoMovieResolvedStaging>> = readMended(coordinateTracks(staging, tracks), {
     read: (text: IAutoMovieStaging): IRead => readText(text, rigs, decided, goesOn),
     isLeft: ({ bodies }): boolean => bodies.length > 0,
     propose: listStagingRemedies,
@@ -49,7 +51,7 @@ export function readStaging(
   });
   return answerReading(
     value === null || leftOut.length === 0 ? value : { ...value, leftOut },
-    errors,
+    tracks.errors.length === 0 ? errors : [...tracks.errors, ...errors],
     warnings,
   );
 }

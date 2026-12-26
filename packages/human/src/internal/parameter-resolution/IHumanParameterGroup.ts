@@ -20,4 +20,6 @@ export interface IHumanParameterGroup<
     errors: IAutoMovieHumanError[],
   ) => readonly (readonly string[])[];
   readonly optional?: Optional;
+  /** An empty selection carries no instruction and has the identity of omission. */
+  readonly omitEmpty?: boolean;
 }

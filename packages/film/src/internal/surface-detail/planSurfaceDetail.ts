@@ -65,7 +65,8 @@ export function planSurfaceDetail(
   const rows: IRow[] = items.map((given): IRow => {
     const { sphere: { center: world, radius } } = given;
     const center: IAutoMovieVector3 = local(world);
-    const held: Detail.IItemState | undefined = previous?.items[given.id];
+    const held: Detail.IItemState | undefined = previous && Object.hasOwn(previous.items, given.id)
+      ? previous.items[given.id] : undefined;
     const way: IAutoMovieVector3 = held && elapsed > 0
       ? V.scale(V.subtract(center, held.center), lookahead / elapsed)
       : { x: 0, y: 0, z: 0 };

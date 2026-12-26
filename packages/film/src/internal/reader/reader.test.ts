@@ -13,6 +13,7 @@ import { exposure } from "../camera/exposure";
 import { placeCamera } from "../camera/placeCamera";
 import { projection } from "../camera/projection";
 import { pushPosition } from "../camera/pushPosition";
+import { filmFinding } from "../diagnostics/filmFinding";
 import { exactSeconds } from "../edit-clock/exactSeconds";
 import { layoutEdit } from "../edit-clock/layoutEdit";
 import { postMotion } from "../test/staged/postMotion";
@@ -276,4 +277,48 @@ test("ProductionReader.layerTime uses lightweight probe without invoking full re
   assert.equal(result.value, 1.5);
   assert.equal(probeCalls, 1);
   assert.equal(readCalls, 0);
+});
+
+test("clock planning and presentation keep identical partial and absent layers at both limits", (): void => {
+  const play = { type: "play", id: "a", shot: { type: "reference", target: "shot", id: "s" },
+    trim: { type: "seconds", start: 1, duration: 1 }, playbackRate: 1,
+    transition: { kind: "crossDissolve", inOffset: 0.25, outOffset: 0.25 } } as const;
+  const sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
+    id: "film", name: null, type: "sequence", rate: { numerator: 24, denominator: 1 },
+    entries: [play, { ...play, id: "b", transition: null }],
+  };
+  const source = { start: exactSeconds(0), end: exactSeconds(3), events: [] };
+  const edit = layoutEdit(sequence, new Map([["a", source], ["b", source]]));
+  assert.ok(edit.success);
+  const visits: string[] = [];
+  function shot(id: string): IShotReader {
+    const failure = filmFinding("film.prepare", "framing", ["placement"], id, "A frame", id, "Place the camera.");
+    const warning = { ...failure, severity: "warning" as const, reason: id + " advice" };
+    function sample(kind: string, second: number, side: string | undefined) {
+      visits.push([kind, id, second, side].join("/"));
+      return { success: false, errors: [failure], warnings: [warning],
+        value: id === "b" ? null : kind === "probe" ? true : { shotId: "s" } };
+    }
+    return {
+      binding: { shot: { id: "s" } },
+      read: (second: number, side?: string) => sample("read", second, side),
+      probe: (second: number, side?: string) => sample("probe", second, side),
+    } as unknown as IShotReader;
+  }
+  const reader = new ProductionReader({ edit: edit.value, sequence, bindings: new Map() },
+    new Map([["a", shot("a")], ["b", shot("b")]]), []);
+  for (const side of ["right", "left"] as const) {
+    const plan = reader.plan(1, side);
+    const picture = reader.present(1, side);
+    assert.ok(plan.success && picture.success);
+    assert.deepEqual(plan.warnings, picture.warnings);
+    assert.deepEqual(plan.warnings?.map(({ reason }) => reason), ["a", "b", "a advice", "b advice"]);
+    assert.deepEqual(plan.value, {
+      productionSecond: 1, live: side === "left" ? "a" : "b", shown: "a", picture: { type: "stack", layers: [
+        { layer: { type: "play", entryId: "a", view: { shotId: "s", shotSecond: 2 } }, weight: 0.5 },
+      ] },
+    });
+  }
+  assert.deepEqual(visits, ["right", "left"].flatMap((side) =>
+    ["probe", "read"].flatMap((kind) => [`${kind}/a/2/${side}`, `${kind}/b/1/${side}`])));
 });

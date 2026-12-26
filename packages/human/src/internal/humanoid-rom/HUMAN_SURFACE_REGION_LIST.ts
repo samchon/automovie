@@ -1,5 +1,6 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 
+import { HUMAN_TRUNK_FORM } from "../profile-loft/limb/HUMAN_TRUNK_FORM";
 import { HUMANOID_COSTAL_MARGIN } from "./HUMANOID_COSTAL_MARGIN";
 import type { IHumanoidSurfaceRegion } from "./IHumanoidSurfaceRegion";
 
@@ -15,6 +16,7 @@ export const HUMAN_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (() 
     bone: "neck",
     toward: "head",
     share: 0.5,
+    frontTangent: true,
   };
   function chest(share: number): IHumanoidSurfaceRegion.IStation {
     return {
@@ -42,6 +44,8 @@ export const HUMAN_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (() 
     bone: "spine",
     toward: "chest",
     level: HUMANOID_COSTAL_MARGIN,
+    // The trunk drawing counts hips, lumbar and thoracic stations from zero.
+    localShare: HUMAN_TRUNK_FORM.swellings.costalArch!.place - 1,
   };
   const table: IHumanoidSurfaceRegion[] = [];
   function add(

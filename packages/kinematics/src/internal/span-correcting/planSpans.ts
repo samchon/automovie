@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { ITarget } from "../target-solving/ITarget";
 import type { ISpanWork } from "./ISpanWork";
 import { SPAN_GROWTHS } from "./SPAN_GROWTHS";
 import { coversSpan } from "./coversSpan";
@@ -26,6 +27,7 @@ import { uniteSpans } from "./uniteSpans";
  *   told and left out, and all else goes on.
  * @param ids The bodies of the staging by their numbers.
  * @param known Larger spans that earlier rounds have found.
+ * @param targets Declared poses that can coincide with a worst second.
  */
 export function planSpans(
   works: readonly ISpanWork[],
@@ -34,11 +36,13 @@ export function planSpans(
   mayGrow: boolean,
   ids: readonly string[],
   known: readonly IAutoMovieResolvedSpan[] = [],
+  targets: readonly Pick<ITarget, "second" | "statements">[] = [],
 ): IPlan {
   const older: readonly IAutoMovieResolvedSpan[] = works.map(
     ({ span }) => span,
   );
   const found: Map<ISpanWork, Set<number>> = new Map();
+  const missing = new Map<IAutoMovieResolvedSpan, Set<number>>();
   const news: IAutoMovieResolvedSpan[] = [];
   const ended: IAutoMovieStagingReportRound[] = [];
   let grown: boolean = false;
@@ -47,6 +51,18 @@ export function planSpans(
       coversSpan(work.span, span),
     );
     if (held !== undefined) {
+      // The correction can already cover a contact whose boundary only
+      // now enters the violated interval. Keep that second exactly. A lone
+      // worst second without a target moves as the correction improves.
+      for (const second of span.seconds) {
+        if (held.span.seconds.includes(second) || held.between.includes(second)) continue;
+        if (span.seconds.length === 1 && second === span.worst &&
+            !targets.some((target) => target.second === second &&
+              target.statements.some((number) => span.statements.includes(number)))) continue;
+        const required = missing.get(held.span) ?? new Set<number>();
+        required.add(second);
+        missing.set(held.span, required);
+      }
       found.set(
         held,
         new Set([...(found.get(held) ?? []), ...span.violations]),
@@ -78,20 +94,26 @@ export function planSpans(
     news.push(...own);
   }
 
-  const halvings: ReadonlyMap<IAutoMovieResolvedSpan, ReturnType<typeof halveSpan>> = new Map(
-    works.map((work) => [
-      work.span,
-      halveSpan(
+  const prepared = new Map<IAutoMovieResolvedSpan, ReturnType<typeof halveSpan>>();
+  for (const work of works) {
+    const required = missing.get(work.span);
+    if (required === undefined) {
+      prepared.set(work.span, halveSpan(
         work,
         Array.from(found.get(work) ?? [], (number) => violations[number]!),
         ids,
-      ),
-    ]),
-  );
-  const next: readonly ISpanWork[] = uniteSpans([...news, ...older]).map((
+      ));
+      continue;
+    }
+    // Refit under the new targets before choosing another subdivision.
+    // Earlier subdivisions and their budget belong to this same span.
+    const span = { ...work.span, seconds: Float64Array.from([...work.span.seconds, ...required]).sort() };
+    prepared.set(span, { work: { ...work, span, under: null }, ended: [] });
+  }
+  const next: readonly ISpanWork[] = uniteSpans([...news, ...prepared.keys()]).map((
     span,
   ): ISpanWork => {
-    const halving: ReturnType<typeof halveSpan> | undefined = halvings.get(span);
+    const halving: ReturnType<typeof halveSpan> | undefined = prepared.get(span);
     if (halving === undefined)
       return { span, between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null };
     ended.push(...halving.ended);

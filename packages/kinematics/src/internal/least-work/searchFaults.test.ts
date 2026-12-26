@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IFaults } from "./IFaults";
+import { fillCells } from "./fillCells";
+import { readCells } from "./readCells";
 import { searchFaults } from "./searchFaults";
 import { sizeRow } from "./sizeRow";
 import { weighRows } from "./weighRows";
@@ -37,7 +39,7 @@ describe("Where something that is asked does not hold", (): void => {
 
   test("a miss between two knots is found and reaches to the readings that hold", (): void => {
     // Above 1.1 from 0.4 to 0.6 seconds, with its greatest value in the middle.
-    const { found, seconds } = ask((second) => 1.3 - 20 * (second - 0.5) ** 2, [[0, 1, false]]);
+    const { found, seconds } = ask((second) => 1.3 - 20 * ((second - 0.5) * (second - 0.5)), [[0, 1, false]]);
     assert.ok(seconds.every((second, index) => index === 0 || second - seconds[index - 1]! <= AutoMovieGeometryMotionSampling.FRAME_STEP + 1e-12));
     const [miss, ...others] = found.faults;
     assert.ok(miss !== undefined && others.length === 0);
@@ -59,6 +61,51 @@ describe("Where something that is asked does not hold", (): void => {
     assert.deepEqual(found.faults.map(({ interval }) => interval), [{ start: 1, end: 2 }]);
   });
 
+  test.each([1, -1])("a held point can slip between the middle and either end (%d)", (sign): void => {
+    // Each axis peaks at 4/27 of 5.2 mm. Together they exceed 1 mm there but not at halfway.
+    const seen: number[] = [];
+    const found = searchFaults({
+      parts: [{ start: 0, end: 0.02, still: false }],
+      side: "left",
+      held: true,
+      time: 0.0001,
+      read: (second) => {
+        seen.push(second);
+        const u: number = sign === 1 ? second / 0.02 : 1 - second / 0.02;
+        const value: number = 0.0052 * u * (1 - u) * (1 - u);
+        const change: number = sign * 0.26 * (1 - u) * (1 - 3 * u);
+        return weighRows(second, ["x", "z"].map((part) => ({
+          ...sizeRow(part, "m", value, [0, 0], 0.001), change,
+        })));
+      },
+    });
+    assert.equal(found.faults.length, 1);
+    const peak: number = (sign === 1 ? 1 : 2) * 0.02 / 3;
+    assert.ok(Math.abs(found.faults[0]!.worst - peak) < 1e-12);
+    assert.ok(seen.includes(0.01));
+  });
+
+  test("a fixed contact can slip between two positions inside its tolerance", (): void => {
+    const search = (held: boolean): IFaults => searchFaults({
+      parts: [{ start: 0, end: 0.02, still: false }, { start: 0.02, end: 0.04, still: false }],
+      side: "left",
+      held,
+      read: (second) => {
+        const offset: number = second === 0.01 ? 0.00045 : second === 0.03 ? -0.00035 : 0;
+        return weighRows(second, [
+          sizeRow("x", "m", offset, [0, 0], 0.001),
+          sizeRow("z", "m", offset, [0, 0], 0.001),
+          sizeRow("turnX", "deg", second === 0 ? 0.9 : 0, [0, 0], 1),
+        ]);
+      },
+    });
+    assert.deepEqual(search(false).faults, []);
+    const { faults } = search(true);
+    assert.equal(faults.length, 1);
+    assert.equal(faults[0]!.worst, 0.01);
+    assert.ok(Math.abs(faults[0]!.weight - 0.8 * Math.SQRT2) < 1e-12);
+  });
+
   test("weighRows evaluates 3D positional axes by Euclidean distance", (): void => {
     const sampled = weighRows(1.3, [
       sizeRow("x", "m", 0.0008, [0, 0], 0.001),
@@ -68,5 +115,62 @@ describe("Where something that is asked does not hold", (): void => {
     const expected: number = Math.sqrt(0.0008 * 0.0008 + 0.0007 * 0.0007);
     assert.ok(sampled.weight > 1);
     assert.ok(Math.abs(sampled.remains - expected) < 1e-12);
+  });
+
+  test("held excursions compare both ends of a diameter across cuts even when another sample is farther from the target", (): void => {
+    const search = (held: boolean, separate: boolean, offset: number) => searchFaults({
+      parts: [{ start: 0, end: 0.01, still: false }, { start: 0.01, end: 0.02, still: false }],
+      side: "left",
+      held,
+      read: (second) => {
+        const x: number = second === 0.005 ? -offset : second === 0.015 ? offset : 0;
+        const y: number = second === 0 ? 0.7 : 0;
+        return weighRows(second, [x, y, 0].map((value, index) => ({
+          ...sizeRow(["x", "y", "z"][index]!, "m", value, [0, 0], 1),
+          pair: separate && second > 0.01 ? 1 : 0,
+          change: 0,
+        })));
+      },
+    });
+    assert.deepEqual(search(false, false, 0.6).faults, []);
+    assert.deepEqual(search(true, true, 0.6).faults, []);
+    assert.deepEqual(search(true, false, 0.5).faults, []);
+    for (const offset of [0.6, 0.75]) {
+      const { faults } = search(true, false, offset);
+      assert.equal(faults.length, 1);
+      assert.equal(faults[0]!.worst, 0.005);
+      assert.equal(faults[0]!.weight, 2 * offset);
+    }
+  });
+
+  test("a shared border keeps an established peak on both cells without another read", (): void => {
+    const seen: number[] = [];
+    const result = readCells({
+      interval: { start: 0, end: 2 / 60 }, worst: 1 / 60, weight: 3,
+    }, (second) => {
+      seen.push(second);
+      return 1;
+    });
+    assert.deepEqual(seen, [0, 1 / 60, 2 / 60]);
+    assert.deepEqual([...result.weights], [3, 3]);
+  });
+
+  test("score intervals keep both endpoints when multiplication rounds a neighbouring time to a cell border", (): void => {
+    for (const { first, count, ...interval } of [
+      { start: 0.3833333333333333, end: 0.4, first: 22, count: 2 },
+      { start: 0.1, end: 0.18333333333333335, first: 6, count: 6 },
+      { start: 0.25, end: 0.25, first: 15, count: 1 },
+    ]) {
+      let next: number = interval.start;
+      const result = fillCells(interval, (from, to) => {
+        assert.equal(from, next);
+        assert.ok(to >= from);
+        next = to;
+        return 1;
+      });
+      assert.equal(next, interval.end);
+      assert.equal(result.first, first);
+      assert.equal(result.weights.length, count);
+    }
   });
 });

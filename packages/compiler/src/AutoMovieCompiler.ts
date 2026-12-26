@@ -19,6 +19,7 @@ import { describeFinding } from "./internal/diagnostics";
 import { jobAddress } from "./internal/job/jobAddress";
 import { createSharedStore } from "./internal/records/createSharedStore";
 import { AutoMovieCompilerModule } from "./internal/session";
+import type { modelProviders } from "./internal/session/modelProviders";
 import type {
   IAutoMovieCompilerBundle,
   IAutoMovieCompilerExecution,
@@ -239,6 +240,13 @@ export declare namespace AutoMovieCompiler {
      * declaration that it makes a body of.
      */
     readonly generators?: readonly IAutoMovieCompilerGenerator[];
+
+    /**
+     * Immutable implementations for model providers. Supply the same
+     * implementations to each process that compiles a selected revision.
+     * Their provider resolves only the choices made by each declaration.
+     */
+    readonly modelFactories?: Parameters<typeof modelProviders>[0];
 
     /**
      * Optional caller-owned bounded store that shares pure invariant query answers

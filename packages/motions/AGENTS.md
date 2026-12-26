@@ -1,6 +1,6 @@
 # Motions
 
-`@automovie/motions` declares reusable outcomes and combines them into actions for every kind of entity. The authoring types belong to `@automovie/interface`, and all calculation to the compiler.
+`@automovie/motions` declares reusable outcomes and combines them into actions for every kind of entity. A template may compose primitives and other templates as declarations. The authoring types belong to `@automovie/interface`. The compiler coordinates the work and the engine performs only the calculations the declarations require.
 
 A simple animation is enough. First declare a path, a cycle, a constraint or a base motion with the target laid on it, and leave to a solve only what the joints, contacts and partners then require. A flight is a wing beat on a path, not a balance of forces.
 
@@ -14,7 +14,7 @@ A simple animation is enough. First declare a path, a cycle, a constraint or a b
 
 Both hold for every motion, also while a case fails.
 
-1. Never write solver logic or engine workarounds in a motion, here or in a production. No declaring function solves a pose, times a swing, corrects a path, checks a contact or chooses a value by the body it meets. Declare the goal, contact, path or dependency, and leave all computation to the compiler. Judge a doubtful expression by [what it decides](.agents/skills/action-design/principle.md#recognize-a-hidden-calculation).
+1. Never perform [calculations](.agents/skills/action-design/principle.md#recognize-a-hidden-calculation), run algorithms or work around engine defects in a motion, directly or through helpers, here or in a production. Declare the goal, contact, path or dependency.
 2. Never push a motion-specific branch, feature, type or option down into `@automovie/kinematics`, `@automovie/compiler`, another engine package or `@automovie/interface`, such as a grip for one tool or a timing for one kick. Ask for the [general law](.agents/skills/action-design/principle.md#when-a-capability-is-missing) the motion lacks, and show another action on another kind of body that needs it.
 
 Until that law exists, keep the declaration as it should play. The compiler plays the nearest motion and names what it misses.

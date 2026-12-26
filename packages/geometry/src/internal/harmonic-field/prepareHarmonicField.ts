@@ -15,9 +15,14 @@ import type { IHarmonicFieldInput } from "./IHarmonicFieldInput";
  * The system is built once and serves any number of values. It is solved by
  * conjugate gradients to a millionth of the load.
  *
+ * @param repeatedChannels Width of a batch whose loads can recur during this
+ *   preparation. Only that batch keeps one answer per distinct load.
  * @returns The rows, their fixed neighbours and the solver.
  */
-export function prepareHarmonicField(input: IHarmonicFieldInput): IHarmonicField {
+export function prepareHarmonicField(
+  input: IHarmonicFieldInput,
+  repeatedChannels?: number,
+): IHarmonicField {
   const { positions, indices, free }: IHarmonicFieldInput = input;
   const count: number = positions.length / 3;
   const edgeKey: (from: number, to: number) => number | string =
@@ -122,7 +127,29 @@ export function prepareHarmonicField(input: IHarmonicFieldInput): IHarmonicField
 
   const csr = { start, neighbour, coupling } as const;
 
+  // Only boundary rows carry loads. The shortest round-trip decimal of each
+  // nonzero entry identifies it exactly, with a separate spelling for -0.
+  // Keep both the key and the answer independent of the caller's buffers.
+  const solutions: Map<string, Float64Array> | undefined =
+    repeatedChannels === undefined ? undefined : new Map();
   function solve(load: Float64Array, channels: number): Float64Array {
+    if (solutions === undefined || channels !== repeatedChannels)
+      return extend(load, channels);
+    const entries: string[] = [];
+    for (let i: number = 0; i < load.length; ++i) {
+      const value: number = load[i]!;
+      if (!Object.is(value, 0))
+        entries.push(String(i), value === 0 ? "-0" : String(value));
+    }
+    if (entries.length === 0) return new Float64Array(rows * channels);
+    const key: string = entries.join(",");
+    const found: Float64Array | undefined = solutions.get(key);
+    if (found !== undefined) return found.slice();
+    const answer: Float64Array = extend(load, channels);
+    solutions.set(key, answer);
+    return answer.slice();
+  }
+  function extend(load: Float64Array, channels: number): Float64Array {
     return solveConjugateGradients({
       diagonal,
       load,

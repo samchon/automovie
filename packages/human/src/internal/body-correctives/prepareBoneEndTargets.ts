@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryMath as M,
-  AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -15,6 +14,7 @@ import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanRestAngles } from "../humanoid-rom/IHumanRestAngles";
 import { rampBetween } from "../muscle-bellies/rampBetween";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
+import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import type { IBoneEnd } from "./IBoneEnd";
 
 /**
@@ -35,6 +35,7 @@ import type { IBoneEnd } from "./IBoneEnd";
  * @param rest The resolved bones of the rest pose.
  * @param joints The axes and rest angles of the joints.
  * @param ends The bone ends to show.
+ * @param shape The target reader of this rest surface.
  * @returns One target for each end, none where no skin lies around the joint.
  */
 export function prepareBoneEndTargets(
@@ -50,13 +51,11 @@ export function prepareBoneEndTargets(
     readonly rests: Readonly<Partial<Record<string, IHumanRestAngles>>>;
   },
   ends: readonly IBoneEnd[],
+  shape: ReturnType<typeof prepareHumanTargetShape> = prepareHumanTargetShape(skin),
 ): IAutoMovieMeshMorphTarget[] {
   const { positions, normals }: typeof skin = skin;
   const least: number = leastHumanShift(skin.accuracy);
   const shift: Float64Array = new Float64Array(positions.length);
-  let shape:
-    | ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>
-    | undefined;
   return ends.flatMap((end: IBoneEnd): IAutoMovieMeshMorphTarget[] => {
     const bone: IAutoMovieResolvedBone | undefined = rest.find((one) => one.bone === end.bone);
     const above: IAutoMovieResolvedBone | undefined = rest.find((one) => one.bone === bone?.parent);
@@ -140,7 +139,6 @@ export function prepareBoneEndTargets(
       shift[3 * v + 2] = out.z;
     }
     if (moved.length === 0) return [];
-    shape ??= AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(skin);
     const stored: ReturnType<typeof shape> = shape(shift, moved);
     for (const v of moved) shift.fill(0, 3 * v, 3 * v + 3);
     return [{

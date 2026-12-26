@@ -22,7 +22,7 @@ export function prepareGarmentLips(
   { surface: { points, count, indices: inner, flat }, stacks }: IGarmentDrawing,
   thickness: number,
   tolerance: number,
-): { indices: number[]; uvs: number[]; place: (
+): { indices: number[]; uvs: number[]; particles: number[]; place: (
   xyz: Float64Array,
 ) => Float64Array
 } {
@@ -54,39 +54,60 @@ export function prepareGarmentLips(
   const turns: number = tolerance < widest
     ? Math.ceil(Math.PI / 2 / acosBinary64(1 - tolerance / widest))
     : 1;
-  const round: readonly number[] = Array.from(
-    { length: turns },
-    (_, i) => (i + 1) / turns,
-  );
-  /** The first vertex of the lip at each point of a free line. */
-  const lips: Map<number, number> = new Map();
-  const drawn: number = points.length;
-  const lip = (vertex: number): number => {
-    const point: number = points[vertex]!;
-    let first: number | undefined = lips.get(point);
-    if (first === undefined) {
-      first = drawn + lips.size * turns;
-      lips.set(point, first);
-      for (let i: number = 0; i < turns; ++i)
-        uvs.push(uvs[2 * vertex]!, uvs[2 * vertex + 1]!);
+  const round = Array.from({ length: turns }, (_, i) => {
+    const angle: number = (i + 1) / turns * Math.PI;
+    return { angle, out: sinBinary64(angle), down: 1 - cosBinary64(angle) };
+  });
+  // In the flat chart the right of a free line leads out of its panel.
+  const outward: Map<number, [number, number]> = new Map();
+  for (const [a, b] of free) {
+    const x: number = flat[2 * b + 1]! - flat[2 * a + 1]!;
+    const y: number = flat[2 * a]! - flat[2 * b]!;
+    const length: number = hypotBinary64(x, y);
+    for (const vertex of [a, b]) {
+      const sum: [number, number] = outward.get(vertex) ?? [0, 0];
+      sum[0] += x / length;
+      sum[1] += y / length;
+      outward.set(vertex, sum);
     }
-    return first;
-  };
+  }
+  // UVs follow each panel. Position and shading follow the sewn point.
+  const particles: number[] = [...points];
+  const lips: Map<number, number> = new Map();
+  const charts: Map<number, number> = new Map();
+  const copies: [number, number][] = [];
+  const drawn: number = points.length;
+  for (const [vertex, [x, y]] of outward) {
+    const first: number = particles.length;
+    charts.set(vertex, first);
+    const point: number = points[vertex]!;
+    const shared: number | undefined = lips.get(point);
+    const start: number = shared === undefined ? count + lips.size * turns : particles[shared]!;
+    if (shared === undefined) lips.set(point, first);
+    else copies.push([shared, first]);
+    const length: number = hypotBinary64(x, y);
+    for (const [i, { angle }] of round.entries()) {
+      particles.push(start + i);
+      const arc: number = radius(point) * angle;
+      uvs.push(flat[2 * vertex]! + arc * (x / length), flat[2 * vertex + 1]! + arc * (y / length));
+    }
+  }
   for (const [a, b] of free) {
     let [left, right]: [number, number] = [a, b];
-    const [from, to]: [number, number] = [lip(a), lip(b)];
+    const [from, to]: [number, number] = [charts.get(a)!, charts.get(b)!];
     for (let i: number = 0; i < turns; ++i) {
       faces.push(right, left, from + i, right, from + i, to + i);
       [left, right] = [from + i, to + i];
     }
   }
 
-  return { indices: faces, uvs, place: (xyz) => {
-    const positions: Float64Array = new Float64Array(3 * (drawn + lips.size * turns));
+  return { indices: faces, uvs, particles, place: (xyz) => {
+    const positions: Float64Array = new Float64Array(3 * particles.length);
     for (let v: number = 0; v < drawn; ++v)
       for (let axis: number = 0; axis < 3; ++axis)
         positions[3 * v + axis] = xyz[3 * points[v]! + axis]!;
 
+    if (!lips.size) return positions;
     const normals: Float64Array = new Float64Array(3 * count);
     const tangents: Float64Array = new Float64Array(3 * count);
     for (let i: number = 0; i < inner.length; i += 3) {
@@ -113,11 +134,13 @@ export function prepareGarmentLips(
       const n: [number, number, number] = unit(normals[p]!, normals[p + 1]!, normals[p + 2]!);
       const t: [number, number, number] = [tangents[p]!, tangents[p + 1]!, tangents[p + 2]!];
       const out: [number, number, number] = unit(t[1] * n[2] - t[2] * n[1], t[2] * n[0] - t[0] * n[2], t[0] * n[1] - t[1] * n[0]);
-      for (const [i, half] of round.entries())
+      for (const [i, step] of round.entries())
         for (let axis: number = 0; axis < 3; ++axis)
           positions[3 * (first + i) + axis] = xyz[p + axis]! + radius(point) * (
-            sinBinary64(half * Math.PI) * out[axis]! - (1 - cosBinary64(half * Math.PI)) * n[axis]!);
+            step.out * out[axis]! - step.down * n[axis]!);
     }
+    for (const [from, to] of copies)
+      positions.copyWithin(3 * to, 3 * from, 3 * (from + turns));
     return positions;
   } };
 }

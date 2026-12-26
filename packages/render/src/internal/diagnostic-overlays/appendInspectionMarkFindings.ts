@@ -1,20 +1,24 @@
-import type {
-  IAutoMovieConstraintError,
-  IAutoMovieInspectionDiagnostics,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
+import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 
 /** Preserve inspection-mark admission findings beside the independently drawn marks. */
 export function appendInspectionMarkFindings(
   packet: IAutoMovieInspectionDiagnostics | undefined,
   scope: string,
   time: IAutoMovieInspectionDiagnostics.ITime,
-  findings: readonly IAutoMovieConstraintError[],
+  findings: readonly IAutoMovieRenderDrawScene.MarkFinding[],
 ): IAutoMovieInspectionDiagnostics | undefined {
   if (findings.length === 0) return packet;
   const check: string = "inspection-mark";
   const diagnostics: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
   for (const [index, source] of findings.entries()) {
+    if ("findings" in source) {
+      diagnostics.push(...source.findings);
+      coverage.push(...source.coverage);
+      continue;
+    }
     const key: string = `${source.path}#${index}`;
     diagnostics.push({
       check,

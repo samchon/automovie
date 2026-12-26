@@ -27,11 +27,14 @@ const STEP = { place: 0.004, turn: 1 } as const;
  * tip closes round, so distances there are measured over the skin and not along
  * the bone.
  */
-export function layHumanNail({ nail: { from, to, breadth }, joints, skin: { stations } }: IHumanDigitForm, tube: IHumanLimbTube): IHumanNail {
+export function layHumanNail({ nail: { from, to, breadth }, joints, skin: { stations } }: IHumanDigitForm, tube: Pick<IHumanLimbTube, "at" | "frame" | "reach">): IHumanNail {
   const first: number = joints.length - 1 + from;
   const seat: number = stations.at(-1)!.place;
   const { side }: IHumanRigFrame = tube.frame(seat);
-  const aside = (turn: number): number => V.dot(V.sub(tube.at(seat, turn), tube.at(seat, 90)), side);
+  const back: AutoMovieVector3Tuple = tube.at(seat, 90);
+  function aside(turn: number): number {
+    return V.dot(V.sub(tube.at(seat, turn), back), side);
+  }
   const wide: number = breadth * (aside(0) - aside(180)) / 2;
   let [low, high]: [number, number] = [0, 90];
   for (let round: number = 0; round < ROUNDS; ++round) {

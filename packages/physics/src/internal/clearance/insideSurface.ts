@@ -44,29 +44,30 @@ export function insideSurface(
       return;
     }
     const first: number = corners + 9 * tree[from + 6]!;
-    for (let at: number = first; at < first + 9 * count; at += 9)
-      if (
-        passes(at, at + 3) !== (passes(at + 3, at + 6) !==
-        passes(at + 6, at)) &&
-        beyond(at)
-      )
-        inside = !inside;
+    for (let at: number = first; at < first + 9 * count; at += 9) {
+      // Classify each corner once. Either no edges straddle this height
+      // or exactly two do, including when a vertex lies at the ray height.
+      const ay: number = tree[at + 1]!;
+      const by: number = tree[at + 4]!;
+      const cy: number = tree[at + 7]!;
+      const a: boolean = ay <= y;
+      const b: boolean = by <= y;
+      const c: boolean = cy <= y;
+      const ab: boolean = a !== b && passes(at, at + 3, ay, by, a);
+      const bc: boolean = b !== c && passes(at + 3, at + 6, by, cy, b);
+      const ca: boolean = c !== a && passes(at + 6, at, cy, ay, c);
+      if (ab !== (bc !== ca) && beyond(at)) inside = !inside;
+    }
   }
 
   /** Whether an edge passes above the point, seen along the ray. */
-  function passes(from: number, to: number): boolean {
-    if (tree[from + 1]! <= y === tree[to + 1]! <= y) return false;
-    const [low, high]: [number, number] = tree[from + 1]! <= y
-      ? [from, to]
-      : [to, from];
-    const share: number = (y -
-      tree[low +
-      1]!) /
-      (tree[high +
-      1]! -
-      tree[low +
-      1]!);
-    return tree[low + 2]! + share * (tree[high + 2]! - tree[low + 2]!) > z;
+  function passes(from: number, to: number, fromY: number, toY: number, fromLow: boolean): boolean {
+    const low: number = fromLow ? fromY : toY;
+    const high: number = fromLow ? toY : fromY;
+    const start: number = tree[(fromLow ? from : to) + 2]!;
+    const end: number = tree[(fromLow ? to : from) + 2]!;
+    const share: number = (y - low) / (high - low);
+    return start + share * (end - start) > z;
   }
 
   /** Whether the plane of a triangle lies before the point along the ray. */

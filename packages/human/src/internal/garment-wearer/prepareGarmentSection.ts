@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryPlanarGeometry as Planar,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
@@ -19,6 +20,7 @@ import { garmentLeftAxis } from "./garmentLeftAxis";
 import { garmentWearerRows } from "./garmentWearerRows";
 import { prepareGarmentSectionRanges } from "./prepareGarmentSectionRanges";
 import { refuseGarmentWearer } from "./refuseGarmentWearer";
+import { sectionCorners } from "./sectionCorners";
 
 /**
  * Own one pose's physical rows and its selected triangles. A cut stands across
@@ -253,9 +255,11 @@ function cut(
       prior = current;
       current = next;
     } while (!walked[current]);
-    if (loop.length < 3 || !Planar.polygonIsSimple(loop))
+    const rounding: number = Planar.planarRounding(loop);
+    const corners: readonly IAutoMovieVector2[] = sectionCorners(positions, loop, edges, rounding);
+    if (corners.length < 3 || !Planar.polygonIsSimple(corners))
       return refuseGarmentWearer("section", center, "A loop of the skin section crosses itself.");
-    if (Planar.placeInRing(origin, loop, Planar.planarRounding(loop)) >= 0) around.push({ loop, edges });
+    if (Planar.placeInRing(origin, loop, rounding) >= 0) around.push({ loop, edges });
   }
   if (around.length !== 1)
     return refuseGarmentWearer("section", center, "Expected one loop enclosing the anatomical centre.");
@@ -270,7 +274,7 @@ function cut(
     area += p.x * q.y - p.y * q.x;
     const dx: number = q.x - p.x;
     const dz: number = q.y - p.y;
-    const length: number = Math.hypot(dx, dz);
+    const length: number = AutoMovieGeometryMath.hypot(dx, dz);
     const marks: number[] = [0,1];
     for (const u of [-p.x / dx,-p.y / dz]) if (u > 0 && u < 1) marks.push(u);
     marks.sort((a: number, b: number): number => a - b);

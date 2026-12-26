@@ -7,7 +7,8 @@ import type { IMaterialSlot } from "./IMaterialSlot";
 
 /**
  * Combine the rest triangles, painted attributes and distinct material slots of the drawn
- * meshes that a loose part stands for, and build one triangle hierarchy over them.
+ * meshes that a loose part stands for. Only projection and material grouping
+ * request a spatial hierarchy. Direct corner reads need none.
  *
  * @param meshes The drawn meshes. `toBody` turns the axes of one into those in which the
  *   rest points stand.
@@ -67,7 +68,7 @@ export function prepareDrawnParts(
       );
       if (Array.isArray(mesh.material) && groups.length > 0) {
         const group: THREE.GeometryGroup | undefined = groups.find(
-          (entry): boolean => at >= entry.start && at < entry.start + entry.count,
+          (entry: THREE.GeometryGroup): boolean => at >= entry.start && at < entry.start + entry.count,
         );
         triangleSlots.push(
           group !== undefined
@@ -85,17 +86,20 @@ export function prepareDrawnParts(
 
   const triangles: Uint32Array = Uint32Array.from(corners);
   const surface: ICollisionTriangleSurface = { values, triangles };
-  const hierarchy: ReturnType<typeof buildTriangleHierarchy> | null =
-    triangles.length >= 3 ? buildTriangleHierarchy(surface) : null;
+  let hierarchy: ReturnType<typeof buildTriangleHierarchy> | undefined;
 
   return {
     surface,
-    hierarchy,
+    get hierarchy(): ReturnType<typeof buildTriangleHierarchy> | null {
+      if (triangles.length < 3) return null;
+      hierarchy ??= buildTriangleHierarchy(surface);
+      return hierarchy;
+    },
     slots,
     triangleSlots: Uint32Array.from(triangleSlots),
     sizes,
     readAttribute: (name: string, vertex: number, part: number): number => {
-      const { first, attributes } = spans[owners[vertex]!]!;
+      const { first, attributes }: (typeof spans)[number] = spans[owners[vertex]!]!;
       return attributes[name]?.getComponent(vertex - first, part) ?? (name === "color" ? 1 : 0);
     },
   };

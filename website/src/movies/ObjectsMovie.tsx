@@ -62,12 +62,14 @@ export default function ObjectsMovie(props: IObjectsProps): ReactElement {
       .toLowerCase();
     return words.every((w: string): boolean => text.includes(w));
   }
-  const groups: IShownGroup[] = props.catalogue.groups.map(
-    (group: IGalleryCatalogue.IGroup): IShownGroup => ({
-      group,
-      shown: group.subjects.filter(matches),
-    }),
-  );
+  const groups: IShownGroup[] = props.catalogue.groups
+    .map(
+      (group: IGalleryCatalogue.IGroup): IShownGroup => ({
+        group,
+        shown: group.subjects.filter(matches),
+      }),
+    )
+    .filter((entry: IShownGroup): boolean => entry.shown.length !== 0);
   const shown: number = groups.reduce(
     (sum: number, g: IShownGroup): number => sum + g.shown.length,
     0,
@@ -110,32 +112,31 @@ export default function ObjectsMovie(props: IObjectsProps): ReactElement {
         </nav>
         <div className="am-indexed-body">
           {groups.map(
-            ({ group, shown: kept }: IShownGroup): ReactElement | null =>
-              kept.length === 0 ? null : (
-                <section
-                  key={group.name}
-                  id={`family-${group.name}`}
-                  className="am-index-category"
-                  aria-labelledby={`am-family-${group.name}`}
-                >
-                  <header>
-                    <h2 id={`am-family-${group.name}`}>
-                      {title(group.name)}
-                      <span className="am-catalogue-count">{kept.length}</span>
-                    </h2>
-                    {ARCHETYPE_FAMILY_NOTES[group.name] === undefined ? null : (
-                      <p>{ARCHETYPE_FAMILY_NOTES[group.name]}</p>
-                    )}
-                  </header>
-                  <ul className="am-object-grid">
-                    {kept.map(
-                      (subject: IGalleryCatalogue.ISubject): ReactElement => (
-                        <ObjectCard key={subject.id} subject={subject} />
-                      ),
-                    )}
-                  </ul>
-                </section>
-              ),
+            ({ group, shown: kept }: IShownGroup): ReactElement => (
+              <section
+                key={group.name}
+                id={`family-${group.name}`}
+                className="am-index-category"
+                aria-labelledby={`am-family-${group.name}`}
+              >
+                <header>
+                  <h2 id={`am-family-${group.name}`}>
+                    {title(group.name)}
+                    <span className="am-catalogue-count">{kept.length}</span>
+                  </h2>
+                  {ARCHETYPE_FAMILY_NOTES[group.name] === undefined ? null : (
+                    <p>{ARCHETYPE_FAMILY_NOTES[group.name]}</p>
+                  )}
+                </header>
+                <ul className="am-object-grid">
+                  {kept.map(
+                    (subject: IGalleryCatalogue.ISubject): ReactElement => (
+                      <ObjectCard key={subject.id} subject={subject} />
+                    ),
+                  )}
+                </ul>
+              </section>
+            ),
           )}
           {shown === 0 ? (
             <p className="am-status">No archetype matches this search.</p>

@@ -1,3 +1,29 @@
+# src/executable/capture/underwear/IHumanUnderwearMount.ts#IHumanUnderwearMount.checkWearer
+
+## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
+
+The binding reads the body, its declared source regions and the independent mesh solids of the prepared rig. Each solid supplies its exact part id. A decoration with no solid contributes no obstacle. Names, measures, sex and pose do not select a method.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+The scene graph supplies each parent and model matrix. Each distinct edge between a drawn piece and the model enters the binding once. Preparation visits the solids, drawn regions and their parent paths. Each check visits the retained edges and the physical surfaces once. It compares identity and existing matrix values without a geometric tolerance, a discretization or a time limit.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
+
+The mount owns its references to one instance, preparation, rest shape and set of parents. The scene and the fit share that check. A missing surface, cyclic path or changed rest shape prevents acquisition. A broken binding or a released mount stops fitting or inspection before a changed drawing can be shown as measured. Returning to the original parent restores the binding. The operation has no state shared between instances.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
+
+`prepareHumanUnderwearMount.test.ts` moves a skin and a separate solid to another group with an identical transform on a tube. `buildHumanUnderwearMatrix.required.test.ts` checks the required layers on another tube fixture. The same parent changes on unrelated full human builds remain unproven.
+
+- satisfied: false
+
 # src/executable/capture/underwear/IHumanUnderwearMount.ts#IHumanUnderwearMount.dispose
 
 ## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
@@ -14,7 +40,7 @@ Unproven. This member of `IHumanUnderwearMount` is a declaration without computa
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. This member of `IHumanUnderwearMount` is a declaration without computation; it is judged by `prepareHumanUnderwearMount` (`src/executable/capture/underwear/prepareHumanUnderwearMount.ts`), which implements it. `src/executable/capture/prepareHumanDrawSource.ts:18` keeps a `WeakMap`. The code it imports calls host math that is not exactly rounded at `src/internal/garment-wearer/measureGarmentWearer.ts:302` (`Math.hypot`), `src/internal/garment-wearer/measureGarmentWearer.ts:309` (`Math.atan2`), `src/internal/garment-wearer/measureGarmentWearer.ts:386` (`Math.hypot`) and 5 further places. Repair: replace it with a plain map owned by the call; take these from `AutoMovieGeometryMath`.
+The mount retires its checks and updates before releasing any resource. It detaches each mesh and attempts geometry and material release even if an earlier step failed. `prepareHumanUnderwearMount.test.ts` verifies independent mounts and a failed geometry release. The test does not cover resource substitution after measurement. Check ownership if a consumer replaces the material or geometry before disposal.
 
 - satisfied: false
 
@@ -40,7 +66,7 @@ Unproven. This member of `IHumanUnderwearMount` is a declaration without computa
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. This member of `IHumanUnderwearMount` is a declaration without computation; it is judged by `prepareHumanUnderwearMount` (`src/executable/capture/underwear/prepareHumanUnderwearMount.ts`), which implements it. `src/executable/capture/prepareHumanDrawSource.ts:18` keeps a `WeakMap`. The code it imports calls host math that is not exactly rounded at `src/internal/garment-wearer/measureGarmentWearer.ts:302` (`Math.hypot`), `src/internal/garment-wearer/measureGarmentWearer.ts:309` (`Math.atan2`), `src/internal/garment-wearer/measureGarmentWearer.ts:386` (`Math.hypot`) and 5 further places. Repair: replace it with a plain map owned by the call; take these from `AutoMovieGeometryMath`.
+`prepareHumanUnderwearMount` checks the current shape revision, retained source order and posed copies before running `fit.update` on the actual draw buffers. A required garment stays hidden after a failed update and the error carries the report. The fit still depends on host `Math.hypot` and `Math.atan2` in `src/internal/garment-wearer/measureGarmentWearer.ts`. Route these calls through `AutoMovieGeometryMath` and verify the measurements.
 
 - satisfied: false
 

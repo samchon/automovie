@@ -782,7 +782,7 @@ describe("A number that changes at a stated speed", (): void => {
   const even = (speed: number): IAutoMovieStagedCurve => ({
     kind: "scalar", width: 1, times: Float64Array.of(1, 5), coefficients: Float64Array.of(speed, 0, 0, 0),
   });
-  const integrate = (props: Partial<AutoMovieKinematicsPathTiming.IRated>): IAutoMovieStagedCurve =>
+  const integrate = (props: Partial<AutoMovieKinematicsPathTiming.IRated>): AutoMovieKinematicsPathTiming.IIntegrated =>
     AutoMovieKinematicsPathTiming.integrate({ rate: even(90), interval: { start: 1, end: 5 }, ramp: 0, value: 0, speed: 0, tolerance: 1e-6, ...props });
   const at = (curve: IAutoMovieStagedCurve, second: number, order: 0 | 1 = 0): number => evaluateStagedCurve(curve, second, order)[0];
   const close = (actual: number, expected: number, within: number = NEAR): void =>
@@ -794,6 +794,66 @@ describe("A number that changes at a stated speed", (): void => {
     close(at(curve, 1), 10);
     close(at(curve, 3), 190);
     close(at(curve, 5, 1), 90);
+  });
+
+  test("zero allowance keeps exact integrals and reports only quartic errors", (): void => {
+    const straight = integrate({ rate: even(8), value: 7, tolerance: 0 });
+    assert.deepEqual(straight.findings, []);
+    assert.deepEqual(straight.times, Float64Array.of(1, 5));
+    assert.deepEqual(straight.coefficients, Float64Array.of(7, 8, 0, 0));
+    assert.equal(at(straight, 5), 39);
+    const squared = integrate({ rate: { ...even(0), coefficients: Float64Array.of(0, 0, 3, 0) }, tolerance: 0 });
+    assert.deepEqual(squared.findings, []);
+    assert.deepEqual(squared.coefficients, Float64Array.of(0, 0, 0, 1));
+    const ramped = integrate({ rate: even(8), ramp: 1, value: 7, tolerance: 0 });
+    assert.deepEqual(ramped.findings.map(({ kind, value }) => [kind, value]), [["missing", 0]]);
+    assert.deepEqual(ramped.times, Float64Array.of(1, 2, 4, 5));
+    // The first ramp integrates 8(3u² − 2u³). Its exact midpoint is 7.75.
+    assert.equal(at(ramped, 1.5) - 7.75, 0.25);
+    assert.match(ramped.findings[0]!.reason, /0\.25/);
+    for (const [second, position, speed] of [[1, 7, 0], [2, 11, 8], [4, 27, 8], [5, 31, 0]] as const) {
+      assert.equal(at(ramped, second), position);
+      assert.equal(at(ramped, second, 1), speed);
+    }
+  });
+
+  test("unrepresentable subdivisions keep the interval and name the requested error", (): void => {
+    for (const tolerance of [Number.MIN_VALUE, 1e-280]) {
+      const ramped = integrate({ rate: even(8), ramp: 1, tolerance });
+      assert.deepEqual(ramped.times, Float64Array.of(1, 2, 4, 5));
+      assert.deepEqual(ramped.findings.map(({ kind, value }) => [kind, value]), [["missed", tolerance]]);
+      assert.equal(at(ramped, 5), 24);
+      assert.equal(at(ramped, 5, 1), 0);
+    }
+    const reachable = integrate({ rate: even(8), ramp: 1, tolerance: 0.01 });
+    assert.deepEqual(reachable.findings, []);
+    assert.equal(reachable.times.length, 8);
+    for (let step = 0; step <= 100; ++step) {
+      const u = step / 100;
+      close(at(reachable, 1 + u), 8 * u * u * u * (1 - u / 2), 0.01);
+    }
+    const short = integrate({ rate: even(8), ramp: 3, tolerance: 0 });
+    assert.deepEqual(short.findings.map(({ kind, value }) => [kind, value]), [["missed", 3], ["missing", 0]]);
+    assert.deepEqual(short.times, Float64Array.of(1, 3, 5));
+    assert.equal(at(short, 5), 16);
+  });
+
+  test("a coarse clock keeps its one representable interior knot", (): void => {
+    // Binary64 has one second between adjacent numbers just above 2^52.
+    const start: number = 1 / Number.EPSILON;
+    const end: number = start + 2;
+    const rate: IAutoMovieStagedCurve = {
+      ...even(0), times: Float64Array.of(start, end), coefficients: Float64Array.of(0, 0, 6, -2),
+    };
+    const split = integrate({ rate, interval: { start, end }, tolerance: 0.125 });
+    assert.deepEqual(split.findings, []);
+    assert.deepEqual(split.times, Float64Array.of(start, start + 1, end));
+    assert.equal(at(split, start + 1), 1.5);
+    assert.equal(at(split, end), 8);
+    const finer = integrate({ rate, interval: { start, end }, tolerance: 0.01 });
+    assert.deepEqual(finer.findings.map(({ kind, value }) => [kind, value]), [["missed", 0.01]]);
+    assert.deepEqual(finer.times, Float64Array.of(start, end));
+    assert.equal(at(finer, end), 8);
   });
 
   test("a ramp goes over from the speed that is there, and to rest at the end", (): void => {

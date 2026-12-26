@@ -16,6 +16,7 @@ import { freeFilmOverlayLayer } from "./freeFilmOverlayLayer";
 import { nameWhiteBalance } from "./nameWhiteBalance";
 import { prepareFilmResponseTargets } from "./prepareFilmResponseTargets";
 import { readRendererOptics } from "./readRendererOptics";
+import { restoreFilmResponse } from "./restoreFilmResponse";
 import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
 
 /**
@@ -30,6 +31,12 @@ import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
  * every layer mask it changes are restored before it returns or throws.
  * Without optics a scene carrying a medium goes the same way, with the curve and
  * exposure the renderer is set to.
+ *
+ * The stage walks the placed scene for overlays and matrices. The response
+ * takes one full raster pass and, for glare, one downsample per level and
+ * the planned separable passes per kernel at its level. A completed shutter
+ * sum replaces the geometry draw. No layer or kernel is dropped to fit a
+ * budget. A draw failure propagates after the restoration attempts.
  */
 export function drawFilmResponseStage(
   stage: IFilmResponseStage,
@@ -74,6 +81,7 @@ export function drawFilmResponseStage(
       ? 1
       : 0;
   const overlays: Map<THREE.Object3D, number> = collectFilmOverlays(scene);
+  let failures: unknown[] | undefined;
   try {
     withFrozenSceneMatrices(scene, (): void => {
       // 1. The scene's linear light, without the display overlays.
@@ -112,14 +120,11 @@ export function drawFilmResponseStage(
         renderer.render(scene, camera);
       }
     });
-  } finally {
-    for (const [object, mask] of overlays) object.layers.mask = mask;
-    camera.layers.mask = prior.cameraMask;
-    scene.background = prior.background;
-    renderer.setRenderTarget(prior.target);
-    renderer.toneMapping = prior.toneMapping;
-    renderer.toneMappingExposure = prior.exposure;
-    renderer.autoClear = prior.autoClear;
-    renderer.shadowMap.autoUpdate = prior.shadowUpdate;
+  } catch (error) {
+    failures = [error];
   }
+  for (const [object, mask] of overlays) object.layers.mask = mask;
+  camera.layers.mask = prior.cameraMask;
+  scene.background = prior.background;
+  restoreFilmResponse(renderer, prior, failures);
 }

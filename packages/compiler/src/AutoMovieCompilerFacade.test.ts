@@ -3,6 +3,7 @@ import type {
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
 } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { describe, test } from "vitest";
@@ -223,9 +224,11 @@ describe("AutoMovieCompiler static facades", (): void => {
         id: "audit-pass",
         bodies: [barrier.bodies[1]!],
       };
-      assert.ok(compiler.replace([passing]).success);
+      const declaration = structuredClone(passing);
+      assert.ok(compiler.replace([declaration]).success);
       const compiled = compiler.staging.compile({ staging: passing.id });
       assert.ok(compiled.success);
+      assert.deepEqual(declaration, passing);
       const passedAudit = AutoMovieCompiler.audit([compiled]);
       assert.equal(passedAudit.state, "passed");
 
@@ -238,7 +241,13 @@ describe("AutoMovieCompiler static facades", (): void => {
       assert.ok(compiler.replace([failing]).success);
       const failedCompile = compiler.staging.compile({ staging: failing.id });
       assert.ok(!failedCompile.success);
-      assert.equal(AutoMovieCompiler.audit([failedCompile]).state, "failed");
+      const failedAudit = AutoMovieCompiler.audit([failedCompile]);
+      assert.equal(failedAudit.state, "failed");
+      assert.ok(failedCompile.value);
+      assert.deepEqual(
+        failedAudit.items.slice(0, failedCompile.errors.length).map(({ judged }) => judged),
+        failedCompile.errors.map((entry) => ({ type: "finding", entry })),
+      );
 
       // Exhausted meeting rounds in report.rounds MUST be judged unverified, never passed.
       const unsettledCompilation: IAutoMovieStagingCompilation = {
@@ -325,22 +334,61 @@ describe("AutoMovieCompiler static facades", (): void => {
         ),
         severity: "warning" as const,
       };
-      const partialDedupAudit = AutoMovieCompiler.audit([
-        {
-          success: true,
-          value: {
-            ...compiled.value,
-            report: { ...compiled.value.report, rounds: [roundA, roundB] },
-          },
-          warnings: [unrelatedUndecided, matchedRoundA],
+      const partial = {
+        success: true as const,
+        value: {
+          ...compiled.value,
+          report: { ...compiled.value.report, rounds: [roundA, roundB] },
         },
-      ]);
+        warnings: [unrelatedUndecided, matchedRoundA],
+      };
+      const partialDedupAudit = AutoMovieCompiler.audit([partial]);
       assert.equal(
         partialDedupAudit.items.filter(
           (item) => item.judged.type === "finding" && item.judged.entry.kind === "undecided",
         ).length,
         3,
       );
+      const batch = [failedCompile, partial, compiled] as const;
+      const audit = AutoMovieCompiler.audit(batch);
+      const copy = structuredClone({ batch, audit });
+      compiler.close();
+      assert.deepEqual(copy.batch, batch);
+      assert.deepEqual(copy.audit, {
+        type: "staging-audit",
+        state: "failed",
+        items: [...failedAudit.items, ...partialDedupAudit.items, ...passedAudit.items],
+      });
+      assert.deepEqual(AutoMovieCompiler.audit(copy.batch), copy.audit);
+      const pending = copy.audit.items.filter(({ staging, state }) =>
+        staging === passing.id && state === "unverified");
+      assert.equal(pending.length, 3);
+      assert.deepEqual(pending.slice(0, 2).map(({ judged }) => judged), [
+        { type: "finding", entry: unrelatedUndecided },
+        { type: "finding", entry: matchedRoundA },
+      ]);
+      const last = pending[2]!.judged;
+      assert.ok(last.type === "finding" && last.entry.kind === "undecided");
+      assert.ok(last.entry.reason.includes(`[${roundIdentity(roundB)}]`));
+
+      const { motion } = copy.batch[2].value;
+      assert.deepEqual(motion.interval, { start: 0, end: 10 });
+      const clock = [
+        { statement: { path: ["closed"], passes: [] }, second: 0 },
+        { statement: { path: ["open"], passes: [] }, second: 2 },
+        { statement: { path: ["late"], passes: [] }, second: 10 },
+      ];
+      assert.deepEqual(motion.instants, clock);
+      assert.deepEqual(motion.events.filter(({ kind }) => kind === "instant")
+        .map(({ statement, second }) => ({ statement, second })), clock);
+      const original = AutoMovieKinematicsMotionPlaying.prepare({ motion: compiled.value.motion });
+      const replay = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+      assert.ok(original.success && replay.success);
+      for (const { second } of clock)
+        for (const side of ["left", "right"] as const) {
+          const input = { second, side, rates: true };
+          assert.deepEqual(replay.value.read(input), original.value.read(input));
+        }
     } finally {
       compiler.close();
     }

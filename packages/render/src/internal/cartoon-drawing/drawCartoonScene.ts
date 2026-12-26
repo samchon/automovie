@@ -1,8 +1,12 @@
 import type { IAutoMovieRenderStyleCartoon } from "@automovie/interface";
 import * as THREE from "three";
 
+import { DIRECT_FAULTS } from "../draw-faults/DIRECT_FAULTS";
+import { startSurfaceDrawing } from "../draw-faults/startSurfaceDrawing";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { ICartoonUnit } from "./ICartoonUnit";
 import { collectCartoonUnits } from "./collectCartoonUnits";
+import { disposeCartoonStage } from "./disposeCartoonStage";
 import { drawCartoonLines } from "./drawCartoonLines";
 import { prepareCartoonLook } from "./prepareCartoonLook";
 import { prepareCartoonNormals } from "./prepareCartoonNormals";
@@ -22,6 +26,20 @@ export function drawCartoonScene(
   camera: THREE.Camera,
   style: IAutoMovieRenderStyleCartoon,
 ): void {
+  try {
+    draw(renderer, scene, camera, style);
+  } catch (error) {
+    restoreRenderModeState([(): void => disposeCartoonStage(renderer)], { error });
+  }
+}
+
+function draw(
+  renderer: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+  style: IAutoMovieRenderStyleCartoon,
+): void {
+  const report: ReturnType<typeof startSurfaceDrawing> = startSurfaceDrawing(scene);
   const units: ICartoonUnit[] = collectCartoonUnits(scene, camera);
   const line: THREE.Vector4 = readCartoonLine(
     camera,
@@ -34,6 +52,7 @@ export function drawCartoonScene(
       const form: ICartoonUnit["form"]["form"] = unit.form.form;
       const smoothed: boolean = prepareCartoonNormals(unit);
       for (const mesh of unit.pieces) {
+        if (DIRECT_FAULTS.has(mesh)) DIRECT_FAULTS.delete(mesh);
         if (form === "omit") {
           const mask: number = mesh.layers.mask;
           restore.push((): void => {
@@ -44,7 +63,7 @@ export function drawCartoonScene(
         }
         const { material }: THREE.Mesh = mesh;
         const look = (source: THREE.Material): THREE.Material =>
-          prepareCartoonLook(mesh, source, form, smoothed, style, line);
+          prepareCartoonLook(mesh, source, form, smoothed, style, line, report);
         restore.push((): void => {
           mesh.material = material;
         });
@@ -58,5 +77,6 @@ export function drawCartoonScene(
     for (const step of restore.reverse()) step();
   }
   if (style.line !== null)
-    drawCartoonLines(renderer, scene, camera, units, style.line, line);
+    drawCartoonLines(renderer, scene, camera, units, style.line, line, report);
+  else disposeCartoonStage(renderer);
 }

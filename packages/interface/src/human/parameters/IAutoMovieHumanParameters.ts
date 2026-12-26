@@ -3,9 +3,10 @@ import type { IAutoMovieHumanExtremityDimensions } from "../limb/IAutoMovieHuman
 import type { IAutoMovieHumanPigmentation } from "../skin/IAutoMovieHumanPigmentation";
 import type { IAutoMovieHumanAppearance } from "./IAutoMovieHumanAppearance";
 import type { IAutoMovieHumanBodyParameters } from "./IAutoMovieHumanBodyParameters";
+import type { IAutoMovieHumanDesign } from "./IAutoMovieHumanDesign";
 
 /**
- * A person's observations.
+ * A person's observations and optional shape intent.
  *
  * Direct observations take precedence over survey predictions. Body defaults
  * apply only at sites with neither. Other groups stay absent when omitted.
@@ -27,4 +28,7 @@ export interface IAutoMovieHumanParameters {
 
   /** Constitutive skin and iris pigmentation. */
   pigmentation?: IAutoMovieHumanPigmentation;
+
+  /** Applied after the neutral person has been measured and estimated. */
+  design?: IAutoMovieHumanDesign;
 }

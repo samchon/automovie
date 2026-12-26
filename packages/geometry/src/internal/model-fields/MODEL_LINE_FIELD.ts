@@ -23,6 +23,7 @@ export const MODEL_LINE_FIELD: ModelField.IRecord<IAutoMovieModelLine> = {
           round: {
             fields: {
               radius: MODEL_PLACE.metres,
+              clearance: MODEL_PLACE.metres,
               axis: modelAxesField(null),
               side: modelAxesField(null),
             },

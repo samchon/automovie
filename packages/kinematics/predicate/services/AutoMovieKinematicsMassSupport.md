@@ -16,12 +16,16 @@ Computes static/dynamic wrench support regions via 0-LP coplanar equivalence (`m
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Code inspection (`packages/kinematics/src/internal/mass-movement/measureMassSupport.ts:39-165`, `readContactShare.ts:16-55`, `findBoundedFeasiblePlace.ts:24-235`): stateless per-moment check with no output-frame-rate sampling; uses 0-LP `measureFlatSupport` only when parallel-force equivalence holds (declining simultaneous/negative caps and tilted frictionless contacts to full 3D rows), returns explicit `missing` or `undecided` findings for absent contacts, missing friction, stalled border search, or stalled load reconstruction, and certifies empty support via Farkas dual lower bounds. Covered by `AutoMovieKinematicsMassSupport.test.ts` (22 cases) and `phase2MassSupport.test.ts` (6 cases).
+The check reads a single moment. `measureFlatSupport` handles parallel forces where that reduction is exact. Tilted frictionless contacts and simultaneous limits can require the full spatial constraints. `findBoundedFeasiblePlace` uses a Farkas dual bound to certify empty support. Missing contacts and unknown friction produce `missing` findings.
+
+At zero resultant, moving the centre leaves the moment unchanged. `measureMassLoads` accepts zero reactions directly only if the moment vanishes and every stated force, cap and axial interval admits zero. Otherwise `braceMassLoad` balances the corner forces and moments together, using mandatory force components for scale when the wrench vanishes. A contradictory cap or primal infeasibility rules out support. Inconclusive searches produce `undecided` findings.
+
+The selected units in `AutoMovieKinematicsMassSupport.test.ts`, `prepareBearingReader.test.ts` and `phase2MassSupport.test.ts` check opposite pressures, signed axle loads, torque, force caps, oblique normals and direct versus prepared reserves. They include force and moment checks on individual contacts and a comparison between an external lift and free fall.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/internal/mass-movement/measureBoundedSupport.test.ts` (5 cases), `packages/kinematics/src/internal/mass-movement/prepareReserveReader.test.ts` (14 cases), `packages/kinematics/src/services/AutoMovieKinematicsMassMovement.test.ts` (30 cases), `packages/kinematics/src/services/AutoMovieKinematicsMassSupport.test.ts` (22 cases). Since CI commit d7d2963f66, 6 files of the call path, such as `packages/kinematics/src/internal/mass-movement/measureFlatSupport.ts` changed (compared to 89e1166bbc), and no finished CI run has reported on this source, so the promise is unverified. Repair: run unit (engine) on the head and judge again.
+All 22 selected support units passed on the working tree based on `b8953db202`. The broader promise still needs the engine run on the revised source, including `measureBoundedSupport.test.ts`, `prepareReserveReader.test.ts`, `AutoMovieKinematicsMassMovement.test.ts` and the rest of `AutoMovieKinematicsMassSupport.test.ts`.
 
 - satisfied: false

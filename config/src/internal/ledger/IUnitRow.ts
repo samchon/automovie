@@ -15,9 +15,9 @@ export interface IUnitRow {
   test?: string;
 
   /**
-   * The verdict. A test whose worker died before its end did not run. A test or
-   * a file that reached its time limit is `not finished`: it hangs or is slow,
-   * and nothing says that its result is wrong. A run with one does not pass.
+   * A test left pending without a verdict counts as `not run`. A timeout
+   * counts as `not finished`. A reported failure counts as `failed` even
+   * after the limit. Either prevents the run from passing.
    */
   state: "passed" | "failed" | "not finished" | "skipped" | "not run";
 
@@ -25,8 +25,7 @@ export interface IUnitRow {
   ms?: number;
 
   /**
-   * Why a case failed or did not finish. The unit suites state it for a stopped
-   * file and leave the rest to Vitest's report.
+   * Error stacks or messages in report order, or why a worker stopped.
    */
   reason?: string;
 

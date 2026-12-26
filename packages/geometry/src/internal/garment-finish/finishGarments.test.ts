@@ -2,6 +2,7 @@ import type { IAutoMovieGarmentTopology } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { AutoMovieGeometryGarment } from "../../model/AutoMovieGeometryGarment";
 import { finishGarments } from "./finishGarments";
 
 const THICKNESS: number = 0.001;
@@ -50,6 +51,110 @@ const vertices = (positions: Float64Array): [number, number, number][] =>
   Array.from({ length: positions.length / 3 }, (_, i) => [positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!]);
 
 describe("finishGarments", () => {
+  it("keeps the two panel charts separate around a sewn hem while sharing its shape and shading", () => {
+    const topology: IAutoMovieGarmentTopology = {
+      flat: [[0, 0], [1, 0], [0, 1], [7, 1], [8, 0], [8, 1]].map(([x, y]) => ({ x: x!, y: y! })),
+      panels: ["a", "a", "a", "b", "b", "b"],
+      particles: [0, 1, 2, 2, 1, 3], masses: [1, 2, 2, 1],
+      indices: [0, 1, 2, 3, 4, 5],
+      seams: [{ id: "diagonal", a: [1, 2], b: [4, 3], notches: [] }],
+      rims: [{ particles: [0, 1, 3, 2], names: ["hem", "hem", "hem", "hem"] }],
+      corners: [0, 1, 2, 3],
+    };
+    for (const levels of [0, 1, 2]) {
+      const finish = AutoMovieGeometryGarment.prepareFinish(
+        [{ topology, thickness: THICKNESS }], { levels, tolerance: TOLERANCE },
+      );
+      const { indices, uvs } = finish.surfaces[0]!;
+      const placed = finish.place([[0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0.2]]);
+      const positions = placed[0]!;
+      const normals = finish.shade(placed)[0]!;
+      for (let i = 0; i < indices.length; i += 3) {
+        const chart = indices.slice(i, i + 3).map((vertex) => uvs[2 * vertex]!);
+        assert.ok(chart.every((u) => u < 2) || chart.every((u) => u > 6), `mixed charts ${chart}`);
+        const [a, b, c] = indices.slice(i, i + 3).map((v) => 2 * v) as [number, number, number];
+        const area = (uvs[b]! - uvs[a]!) * (uvs[c + 1]! - uvs[a + 1]!) -
+          (uvs[b + 1]! - uvs[a + 1]!) * (uvs[c]! - uvs[a]!);
+        assert.ok(area > 0, `collapsed or reversed chart at face ${i / 3}`);
+      }
+      const copies = new Map<string, number>();
+      let shared = 0;
+      for (const [v, point] of vertices(positions).entries()) {
+        const key = point.join(",");
+        const other = copies.get(key);
+        if (other === undefined) copies.set(key, v);
+        else if (Math.abs(uvs[2 * other]! - uvs[2 * v]!) > 4) {
+          assert.deepEqual(normals.slice(3 * v, 3 * v + 3), normals.slice(3 * other, 3 * other + 3));
+          if (point[2] < 0) ++shared;
+        }
+      }
+      assert.ok(shared >= 2);
+    }
+  });
+
+  it("follows the finished triangle, its opening and its closure stops through subdivision", () => {
+    const { topology: plain, points } = sheet(3, (x, y) => [x, y, x * x]);
+    const topology: IAutoMovieGarmentTopology = {
+      ...plain,
+      sites: [
+        {
+          id: "clip", type: "face", normal: "y", side: "outer",
+          particles: [0, 1, 4], weights: [0.4, 0.3, 0.3], along: [0, 3],
+          stops: [{ closure: "closed", particles: [1, 5, 4], weights: [0.2, 0.7, 0.1], along: [3, 0] }],
+        },
+        { type: "mouth", id: "opening", particles: plain.rims[0]!.particles },
+      ],
+    };
+    for (const levels of [0, 1, 2]) {
+      const finish = AutoMovieGeometryGarment.prepareFinish(
+        [{ topology, thickness: THICKNESS }], { levels, tolerance: TOLERANCE },
+      );
+      const surface = finish.surfaces[0]!;
+      const { particles, sites, uvs, indices } = surface;
+      assert.ok(sites && particles);
+      const placed = finish.place([points])[0]!;
+      const rows = new Map(particles.map((p, i) => [p, i]));
+      const mouth = sites[1]!;
+      assert.equal(mouth.type, "mouth");
+      assert.equal(mouth.particles.length, [12, 24, 48][levels]);
+      for (const fastened of [[], ["closed"]]) {
+        const site = AutoMovieGeometryGarment.resolveSite(sites[0]!, fastened);
+        assert.equal(site.type, "face");
+        const row = site.particles.map((p) => rows.get(p)!);
+        assert.ok(indices.some((_, i) => i % 3 === 0 && row.every((v, j) => indices[i + j] === v)));
+        const frame = AutoMovieGeometryGarment.readSite(site, (particle) => {
+          const at = 3 * rows.get(particle)!;
+          return { x: placed[at]!, y: placed[at + 1]!, z: placed[at + 2]! };
+        });
+        assert.ok(frame);
+        const { parts } = AutoMovieGeometryGarment.placeSolids("layer", {
+          topology: surface,
+          solids: [{
+            id: "bead", site: "clip", mass: 0.001, radius: 0.005,
+            line: [{ x: -0.005, y: 0, z: 0 }, { x: 0.005, y: 0, z: 0 }],
+            forms: [{
+              geometry: { type: "primitive", shape: { type: "sphere", radius: 0.01 } },
+              transform: {
+                translation: { x: 0, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+                scale: { x: 1, y: 1, z: 1 },
+              },
+            }],
+          }],
+        }, placed, fastened);
+        assert.deepEqual(parts[0]!.transform!.translation, frame.position);
+        for (let axis = 0; axis < 2; ++axis) {
+          const [a, b, c] = row.map((v) => uvs[2 * v + axis]!) as [number, number, number];
+          const material = a * site.weights[0] + b * site.weights[1] + c * site.weights[2];
+          const expected = fastened.length ? [0.3, 0.8 / 3] : [0.1, 0.1];
+          assert.ok(Math.abs(material - expected[axis]!) < 1e-12);
+          assert.ok(Math.abs((b - a) * site.along[0] + (c - a) * site.along[1] - axis) < 1e-12);
+        }
+        if (levels && !fastened.length) assert.ok(Math.abs(frame.position.z - 0.3 / 9) > 1e-5);
+      }
+    }
+  });
+
   it("draws no point of a cylinder farther from it than its curve allows, and none of the solved ones elsewhere", () => {
     const radius: number = 0.1;
     // A quarter turn of a sleeve.

@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+
 import { FEEDING_BOTTLE_BUILD } from "../../../internal/container-geometry/FEEDING_BOTTLE_BUILD";
 import { FEEDING_BOTTLE_COLORS } from "../../../internal/container-geometry/FEEDING_BOTTLE_COLORS";
 import { FEEDING_BOTTLE_UNITS } from "../../../internal/container-geometry/FEEDING_BOTTLE_UNITS";
@@ -16,6 +18,7 @@ export namespace AutoMovieArchetypeFeedingBottle {
    * bottle to the teat. `grip` is the barrel a hand holds; `teat` the teat's
    * tip, facing `+Y`, which goes to an infant's mouth. The barrel is hollow and
    * open into the teat.
+   * Use `detail: "high"` to round the barrel heel below the milk cavity.
    *
    * @param params Source, identity, filled mass, barrel and teat measurements,
    *   and the milk where it is seen or weighed apart.
@@ -111,7 +114,7 @@ export namespace AutoMovieArchetypeFeedingBottle {
   export const COLORS: Readonly<Record<Colored, string>> = FEEDING_BOTTLE_COLORS;
 
   /** Scene identity, fixed dimensions, milk and build. */
-  export interface IParams extends Record<
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Record<
     Exclude<Dimension, "milkMass">,
     number
   > {

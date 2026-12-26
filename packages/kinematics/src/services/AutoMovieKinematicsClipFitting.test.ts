@@ -5,6 +5,7 @@ import type {
   IAutoMovieClipFit,
   IAutoMovieClipMap,
   IAutoMovieDirections,
+  IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPose,
@@ -631,6 +632,67 @@ describe("A recorded chain on a chain", (): void => {
     agree(spans(drop, 1, 0.005), near);
     assert.deepEqual(spans(() => V.create(0, 1.05, 0), 0.05, 0.005), []);
     assert.deepEqual(spans((second) => V.create(0, 1, 0.2 * second), 0.05, 0.005), []);
+  });
+
+  test("a found touch reports the two adjacent seconds when a finer clock cannot split them", (): void => {
+    const rig: IAutoMovieResolvedRig = admit(createChain([1]));
+    const recorded: IRecordedChain = straight((second: number): IAutoMovieVector3 => V.create(0, 1 + second, 0), 1, { rate: 1, interpolation: "linear" });
+    const contact: IAutoMovieClipContact = touch({ type: "found", speed: 3, distance: 0.5, gap: 0, least: 0 }, {});
+    const answer: ReturnType<typeof AutoMovieKinematicsClipFitting.fit> = AutoMovieKinematicsClipFitting.fit({
+      ...recordChain(recorded), rig, body: "chain", from: { type: "instant", id: "start" },
+      map: mapOf([1], { contacts: [contact] }),
+      tolerance: { ...TOLERANCE, time: Number.EPSILON / 16 },
+    });
+    assert.ok(answer.success);
+    const spans: readonly IAutoMovieMotionInterval[] = answer.value.report.contacts[0]!.spans;
+    assert.equal(spans.length, 1);
+    assert.equal(spans[0]!.start, 0);
+    assert.ok(Math.abs(spans[0]!.end - 0.5) <= Number.EPSILON);
+    type Warning = NonNullable<typeof answer.warnings>[number];
+    assert.deepEqual(answer.warnings?.map(({ kind, segments }: Warning): [Warning["kind"], Warning["segments"]] => [kind, segments]), [
+      ["undecided", ["map", "contacts", 0, "when"]],
+    ]);
+    const [before, after]: readonly [number, number] = answer.warnings![0]!.value as readonly [number, number];
+    assert.ok(before <= spans[0]!.end && spans[0]!.end <= after);
+    assert.ok(before < after && (before + after) / 2 === spans[0]!.end);
+  });
+
+  test("simultaneous contact edges keep the same joint rate in every order", (): void => {
+    const rig: IAutoMovieResolvedRig = admit(createChain([1], () => ({
+      type: "axes", axes: [{ id: "bend", motion: "turn", direction: X, range: { least: -90, most: 90 }, rest: 0 }],
+    })));
+    const turn = Q.prepareAxisAngle(X);
+    const recorded: IRecordedChain = straight(() => V.create(0, 1, 0), 2, {
+      rate: 4, turn: (_, second) => turn(10 * Math.abs(second - 1)),
+    });
+    const edge = (id: string, start: number, end: number): IAutoMovieClipContact => ({
+      ...touch({ type: "stated", spans: [{ start, end }] }, {}), id,
+    });
+    const check = (expected: number, ...contacts: IAutoMovieClipContact[]): void => {
+      const answer = ask(recorded, rig, mapOf([1], {
+        pairs: [{ from: "root", to: "base", align: "attitude" }, { from: "link-0", to: "part-0", align: "attitude" }],
+        contacts,
+      }));
+      const fit: IAutoMovieClipFit = acceptStaged(answer);
+      // Each moving tip leaves its plane. Every warning keeps its authored position.
+      assert.deepEqual(answer.warnings?.map(({ segments }) => segments),
+        contacts.map((_, index) => ["map", "contacts", index, "when"]));
+      const key = baseOf(fit).keys.find(({ at }) => at.type === "instant" && at.offset === 1);
+      const rate = key?.values[0]?.rate;
+      assert.ok(typeof rate === "number" && Math.abs(rate - expected) < 1e-9, `${contacts.map(({ id }) => id)}: ${rate}`);
+    };
+    const left = edge("left", 0, 1);
+    const right = edge("right", 1, 2);
+    // The turn has opposite slopes of equal magnitude, so the centered rate is zero.
+    for (const [same, other, extra, slope] of [
+      [left, right, edge("early", 0.5, 1), -10],
+      [right, left, edge("late", 1, 1.5), 10],
+    ] as const) {
+      check(slope, same, extra);
+      check(0, same, extra, other);
+      check(0, same, other, extra);
+      check(0, other, same, extra);
+    }
   });
 
   test("two sites of one link that touch in turn and together get places as far apart as they are", (): void => {

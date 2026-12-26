@@ -9,6 +9,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { ILeggedContact } from "../entity-rigs/ILeggedContact";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { BIRD_BUILD } from "./BIRD_BUILD";
@@ -44,7 +49,8 @@ export function declareBird(
 
   // A longer bird keeps the shares its bones have of the measured one: an estimate.
   const BONE: number = 1 / build.boneLength;
-  const arm: Bind<number> = lengthOf((build.humerus + build.ulna) * BONE);
+  const armShare: number = (build.humerus + build.ulna) * BONE;
+  const arm: Bind<number> = lengthOf(armShare);
 
   const radius: Bind<number> = lengthOf(build.trunkRadius);
   const head: Bind<number> = lengthOf(build.headRadius);
@@ -55,11 +61,24 @@ export function declareBird(
   const LEAD: number = build.leadShare * build.armChord * CHORD;
   const lead: Bind<number> = spanOf(LEAD);
   const thickness: Bind<number> = lengthOf(build.wingThickness);
+  // At full tuck the trailing edge points back along the arm. Reserve the
+  // distance from the shoulder to the belly, even with the arm pointing down.
+  // The secondaries keep the full arm chord. The primaries fan from the
+  // portion of it that can fold, with their stated tip chord at full span.
+  // This is a conservative projection, not a collision test. If it
+  // leaves no space, keep the spread shape at its stated chord.
+  const clearance = armShare - (1 + build.shoulderRise) * build.trunkRadius;
+  const reach: Bind<number> = clearance > 0 ? lengthOf(clearance) : armChord;
+  const aft: Bind<number> = {
+    operator: "min", left: difference(armChord, lead), right: reach,
+  };
+  const tipChord: Bind<number> = spanOf(build.tipChord * CHORD);
+  const tipLead: Bind<number> = { operator: "max", left: 0, right: difference(tipChord, reach) };
   const hand = (x: number): Bind<number> => ({
     operator: "+",
     left: spanOf(0.5 * x),
     right: lengthOf(
-      -x * (build.shoulderInset * build.trunkRadius + (build.humerus + build.ulna) * BONE),
+      -x * (build.shoulderInset * build.trunkRadius + armShare),
     ),
   });
   const leg: Bind<number> = lengthOf(build.legRadius);
@@ -295,9 +314,9 @@ export function declareBird(
           type: "extrusion",
           outer: [
             { x: 0, y: lead },
-            { x: hand(x), y: 0 },
-            { x: hand(x), y: spanOf(-build.tipChord * CHORD) },
-            { x: 0, y: spanOf(LEAD - build.armChord * CHORD) },
+            { x: hand(x), y: tipLead },
+            { x: hand(x), y: difference(tipLead, tipChord) },
+            { x: 0, y: scaled(-1, aft) },
           ],
           holes: [],
           depth: thickness,
@@ -349,14 +368,25 @@ export function declareBird(
       },
     );
   }
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeBird.Affordance, Dim> = {
     type: "model",
     location: params.location,
     id: params.id ?? "bird",
     name: "bird",
-    draw,
+    draw: clearance > 0 || build.tuck < 90 || build.stroke < 90 ? draw : {
+      ...draw,
+      constraints: [
+        ...(draw.constraints ?? []),
+        {
+          terms: {},
+          minimum: -clearance,
+          open: "minimum",
+          reason: "The arm falls short of the designed belly clearance for a full fold and downstroke.",
+        },
+      ],
+    },
     stands: true,
-    parts,
+    parts: parts.map((part) => ({ roughness: 0.8, ...part })),
     connections,
     fits: [
       { parts: ["trunk", "breast", "rump"], depth: radius },
@@ -414,6 +444,78 @@ export function declareBird(
     }),
     physics: { mass, material: "skin", acoustic: "soft" },
   };
+  if (params.detail !== "high") return model;
+  const bill: Bind<number> = lengthOf(build.bill + (1 - build.billRoot) * build.headRadius);
+  const billRing = (at: number, width: number, depth: number): Sketch.ISection<Dim> =>
+    Sketch.section(scaled(at, bill), [
+      { point: [lengthOf(width * build.billRadius), 0] },
+      { point: [0, lengthOf(depth * build.billRadius)] },
+      { point: [lengthOf(-width * build.billRadius), 0] },
+      { point: [0, lengthOf(-depth * build.billRadius)] },
+    ]);
+  // Flat facing surfaces meet along the entire shared chord. Their plane
+  // contains a point on the wrist axis, so the layers stay in contact as
+  // the hand rotates. Only the exposed face arches away from the join.
+  const feather = (
+    station: Bind<number>, front: Bind<number>, chord: Bind<number>, face: 1 | -1,
+    depth: number,
+  ): Sketch.ISection<Dim> => {
+    const flat = scaled(face * 0.5, thickness);
+    // Separate the contact and exposed faces at both edges. A knife edge
+    // would give two opposing faces the same vertex normal.
+    const edge = scaled(face * (0.5 - 0.5 * depth), thickness);
+    const crown = scaled(face * (0.5 - depth), thickness);
+    const outline = [
+      { point: [front, flat], corner: true },
+      { point: [front, edge], corner: true },
+      { point: [difference(front, scaled(0.5, chord)), crown] },
+      { point: [difference(front, chord), edge], corner: true },
+      { point: [difference(front, chord), flat], corner: true },
+    ] satisfies Sketch.ISection<Dim>["outline"];
+    return Sketch.section(station, face < 0 ? outline : outline.reverse());
+  };
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail: params.detail,
+    drawings: [
+      {
+        part: "bill",
+        form: Sketch.loft([
+          billRing(-0.5, 1, 1), billRing(-0.15, 0.95, 0.84),
+          billRing(0.28, 0.52, 0.45), billRing(0.5, 0.1, 0.12),
+        ]),
+      },
+      ...SIDES.flatMap(([side, x]) => {
+        const inner = [
+          feather(scaled(-0.5 * x, arm), scaled(0.5, armChord), armChord, -1, 1),
+          feather(0, scaled(0.5, armChord), scaled(1.08, armChord), -1, 1),
+          feather(scaled(0.5 * x, arm), scaled(0.5, armChord), armChord, -1, 1),
+        ];
+        const rootChord = sum(lead, aft);
+        const between = (a: Bind<number>, b: Bind<number>) => sum(scaled(0.4, a), scaled(0.6, b));
+        const outer = [
+          feather(0, lead, rootChord, 1, 1),
+          feather(scaled(0.6, hand(x)), between(lead, tipLead), between(rootChord, tipChord), 1, 0.76),
+          feather(hand(x), tipLead, tipChord, 1, 0.36),
+        ];
+        // The hand wing turns 90 degrees around X below the arm wing.
+        const origin = { x: 0, y: 0, z: 0 };
+        return [
+          {
+            part: `${side}-arm-wing`,
+            form: Sketch.loft(x > 0 ? inner : inner.reverse(), {
+              type: "straight", origin, u: { x: 0, y: 0, z: 1 }, v: { x: 0, y: 1, z: 0 },
+            }),
+          },
+          {
+            part: `${side}-hand-wing`,
+            form: Sketch.loft(x > 0 ? outer : outer.reverse(), {
+              type: "straight", origin, u: { x: 0, y: 1, z: 0 }, v: { x: 0, y: 0, z: -1 },
+            }),
+          },
+        ];
+      }),
+    ],
+  });
 }
 type Dim = AutoMovieArchetypeBird.Dimension;
 

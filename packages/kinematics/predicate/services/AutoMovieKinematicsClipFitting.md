@@ -2,13 +2,15 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the recording and its map (declaration), the rig that receives it and the compared pose. The call path has 529 declarations in 318 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+The recording, the declared map, the receiving rig and the compared pose determine the fit. In `fitClip.ts`, each contact names a chain. Its links identify the coordinates affected at each boundary. A coordinate shared by several chains records which sides of the boundary have contacts, independently of their names and order.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The method and rule: one place per contact span as the least-squares constant (clip-fitting/fitContactPlaces.ts), joint angles by closed formulas (transferAttitudes.ts) with the branch chosen over the whole recording (chooseAngleBranches.ts), and keys kept until the cubics hold within half the declared tolerance (keyClipPoses.ts, reduceClipKeys.ts), with the rule of each step at its code; where no tolerance of time above 0 is stated it takes the documented default (staged-answers/ASSUMED_TOLERANCE.ts) and says so (settleClipFit.ts:46). The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+`fitContactPlaces.ts` fits one constant place per span by least squares. `transferAttitudes.ts` uses closed joint formulas and `chooseAngleBranches.ts` chooses a branch over the recording. `measurePoseRate.ts` uses three-point Lagrange differentiation where two neighbours exist and the secant with one. A contact on only one side selects that side when it supplies two neighbours. Contacts on both sides keep the ordinary centered estimate. Jumps separate the samples and repeated recordings share a seam rate.
+
+`sampleClip.ts` tests midpoints against half the declared error until the time tolerance prevents further subdivision. `keyClipPoses.ts` keeps contact edges and jumps. A displacement and angle bound within half the tolerance saves a pose sweep. An unbounded slide requires the sweep. `reduceClipKeys.ts` splits at the largest sampled error above the full declared tolerance. The reported errors cover the samples. `settleClipFit.ts` reports a nonpositive time tolerance and uses the documented default.
 
 - satisfied: true
 
@@ -20,6 +22,6 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsClipFitting.test.ts` (31 cases). They vary the rigs (excavator, two legs, four legs, chains of other link counts), body size, joint axes, mirrored recording axes and leg proportions; a jump, a missing name and an unreached touch are told. Call path and tests are unchanged since d7d2963f66 at 89e1166bbc; its unit (engine) kinematics run passed 1,801 of 1,802, the one failure being an internal test of reportPairs.
+`AutoMovieKinematicsClipFitting.test.ts` varies link counts, joint axes, mirrored recordings, scale and proportions on an excavator, legged rigs and chains. It checks findings for jumps, missing names and unreached contacts. A single hinge turns with equal and opposite slopes at a contact boundary. Moving the lone starting or ending contact among two contacts on the other side preserves the centered rate and the order of the warnings. Two contacts on the same side retain that side’s slope.
 
 - satisfied: true

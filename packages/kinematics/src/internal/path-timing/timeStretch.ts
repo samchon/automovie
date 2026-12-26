@@ -62,7 +62,7 @@ export function timeStretch(
       };
     }
     case "even":
-      return follow(evenLaw(pace, stretch));
+      return follow(evenLaw(pace, stretch, tolerance));
     case "eased":
       return follow(
         easedLaw(last ? pace : { type: "eased", peak: pace.peak }, stretch),

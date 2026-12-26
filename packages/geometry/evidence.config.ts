@@ -3,16 +3,10 @@ import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 const config = {
   claims: [
     {
-      name: "public geometry modules",
+      name: "public geometry functions",
       type: "typescript",
       root: "src",
-      files: [
-        "**/*.ts",
-        "!internal/**",
-        "!operations/**",
-        "!**/*.test.ts",
-        "!**/index.ts",
-      ],
+      files: ["**/*.ts", "!internal/**", "!**/*.test.ts"],
       symbol: "function",
       evidenceFiles: ["predicate/**/*.md"],
       reference: {

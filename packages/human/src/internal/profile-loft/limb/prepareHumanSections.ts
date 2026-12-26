@@ -1,0 +1,115 @@
+import type {
+  AutoMovieBodySide, AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanBodyMeasures, IAutoMovieHumanParts,
+} from "@automovie/interface";
+
+import type { IAutoMovieHumanPartFactories } from "../../../model";
+import type { IHumanSkinForms } from "../IHumanSkinForms";
+import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
+import { HUMAN_FINGER_FORMS } from "./HUMAN_FINGER_FORMS";
+import { HUMAN_FOOT_FORM } from "./HUMAN_FOOT_FORM";
+import { HUMAN_LEG_FORM } from "./HUMAN_LEG_FORM";
+import { HUMAN_PALM_FORM } from "./HUMAN_PALM_FORM";
+import { HUMAN_SECTION_PARTS } from "./HUMAN_SECTION_PARTS";
+import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
+import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
+import type { IHumanLimbForm } from "./IHumanLimbForm";
+import { humanSectionFactory } from "./humanSectionFactory";
+
+const DEFAULTS = {
+  arm: HUMAN_ARM_FORM, leg: HUMAN_LEG_FORM, trunk: HUMAN_TRUNK_FORM,
+  palm: HUMAN_PALM_FORM, foot: HUMAN_FOOT_FORM,
+  fingers: HUMAN_FINGER_FORMS, toes: HUMAN_TOE_FORMS,
+} as const;
+
+/**
+ * Draw each selected set of cross sections once before fitting joint girths.
+ * Adjacent sets have disjoint addresses in the same ordered station list.
+ * Only the shared fitter may move a station, connect a web or cap a limb.
+ */
+export function prepareHumanSections(
+  joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
+  measurements: IAutoMovieHumanBodyMeasures,
+  forms: IHumanSkinForms | undefined,
+  sections: readonly IAutoMovieHumanParts.ISection[],
+  factories: IAutoMovieHumanPartFactories | undefined,
+  accuracyMm: number,
+  notes: IAutoMovieConstructionDiagnostic[],
+): { readonly left: IHumanSkinForms; readonly right?: IHumanSkinForms } {
+  const sides = { left: forms ?? {}, right: forms ?? {} };
+  let separate: boolean = false;
+  for (const selection of sections) {
+    const { region } = selection;
+    const owner = HUMAN_SECTION_PARTS[region];
+    const targets: readonly (AutoMovieBodySide | undefined)[] = owner === "trunk"
+      ? [undefined] : selection.side ? [selection.side] : ["left", "right"];
+    const builder = humanSectionFactory(selection.factory, factories)!;
+    for (const side of targets) {
+      const source: IHumanSkinForms = sides[side ?? "left"];
+      const digits = owner === "fingers" || owner === "toes"
+        ? source[owner] ?? DEFAULTS[owner] : undefined;
+      const form = owner === "fingers" || owner === "toes"
+        ? digits![region]!.skin : source[owner] ?? DEFAULTS[owner];
+      const stations = form.stations.filter((station) => belongs(region, station));
+      const input = stations.map(({ place, ratio, square, side, front }) =>
+        Object.freeze({ place, ratio, square, side, front }));
+      const result = builder.prepare({
+        selection, side, measurements, joints, accuracyMm, stations: Object.freeze(input),
+      });
+      const node = region + (side === "right" ? ".right" : "");
+      for (const note of result.notes ?? []) notes.push({ ...note, node });
+      const rows = result.stations;
+      if (rows.length !== input.length || !rows.length || !input.every((row, i) => {
+        const next = rows[i]!;
+        // The diagonal multiplier is 1 + square at its largest excursion.
+        return row.place === next.place && next.ratio > 0 && next.square > -1 &&
+          (owner !== "trunk" || row.side === next.side);
+      })) {
+        notes.push({
+          node, contract: "ordered section joins",
+          detail: `The ${selection.factory} profile must preserve every station address, positive axes and the trunk midline. Kept the measured sections.`,
+        });
+        continue;
+      }
+      const changes = new Map<IHumanLimbForm.IStation, IHumanLimbForm.IStation>();
+      for (const [i, row] of rows.entries()) {
+        const current = stations[i]!;
+        const { ratio, square, side, front } = row;
+        if (ratio === current.ratio && square === current.square && side === current.side && front === current.front) continue;
+        changes.set(current, { ...current, ratio, square, side, front });
+      }
+      if (!changes.size) continue;
+      const edited = { ...form, stations: form.stations.map((row) => changes.get(row) ?? row) };
+      if (!side) {
+        sides.left = { ...sides.left, trunk: edited };
+        sides.right = { ...sides.right, trunk: edited };
+      } else {
+        separate = true;
+        const drawing = digits ? { ...digits, [region]: { ...digits[region]!, skin: edited } } : edited;
+        sides[side] = { ...source, [owner]: drawing };
+      }
+    }
+  }
+  return separate ? sides : { left: sides.left };
+}
+
+/** A tape owns the same region even when the person's proportions move it. */
+function belongs(region: IAutoMovieHumanParts.Region, { girth }: IHumanLimbForm.IStation): boolean {
+  switch (HUMAN_SECTION_PARTS[region]) {
+    case "trunk":
+      return region === (girth.hipCircumference !== undefined ? "pelvis"
+        : girth.waistCircumference !== undefined ? "trunk"
+          : girth.neckCircumference !== undefined ? "neck" : "chest");
+    case "arm":
+      return region === (girth.forearmCircumference !== undefined || girth.wristCircumference !== undefined
+        ? "lowerArm" : "upperArm");
+    case "leg":
+      return region === (girth.calfCircumference !== undefined || girth.ankleCircumference !== undefined
+        ? "lowerLeg" : "upperLeg");
+    case "palm":
+    case "foot":
+    case "fingers":
+    case "toes":
+      return true;
+  }
+}

@@ -21,10 +21,10 @@ Define each measure by its landmarks, path, units and reference pose, with expli
 
 ## Visual detail
 
-Use `AutoMovieArchetypeDetail.apply` to select the visible surfaces of one parametric model. Keep its dimensions, physical cells, joint axes, contact sites, masses and inertia identical in both modes.
+Expose `detail` on the family and default to `"low"`. Keep its dimensions, physical cells, joint axes, contact sites, masses and inertia identical in both modes.
 
-- In `"low"`, keep the original part surfaces without building meshes from `drawings`.
-- In `"high"`, target each replacement in `drawings` at a rigid part or feature in its local frame.
+- In `"low"`, return the original part surfaces before constructing any drawings.
+- In `"high"`, target each replacement at a rigid part or feature in its local frame. Supply the complete list to `AutoMovieArchetypeDetail.apply(model, { detail, drawings })`. An empty list selects the original surfaces even in high detail.
 
 For a smooth surface, sketch 2D profiles with `AutoMovieArchetypeSketch.section` at successive positions along the part. Bind the profiles to the dimensions that locate the part's joints and contacts. Declare the loft with `AutoMovieArchetypeSketch.loft`. Leave curve interpolation and mesh generation to the compiler.
 
@@ -43,7 +43,7 @@ Name each site as `<side><Part><Role>` in camelCase, such as `leftGrip`, `doorGr
 | `grip` | A hand closes round or holds it; a second grip is `supportGrip` | Out of the thing, toward the palm |
 | `push` | An open hand or foot presses on it | Out of the thing |
 | `wear` | A body lies in or under it | Toward the body |
-| `seat` | Carries a pelvis; the front edge is `seatFrontEdge` | Up |
+| `seat` | Carries a pelvis | Up |
 | `rest` | The thing stands or lies on it | Out of the thing, toward the ground |
 | `top` | Something rests on it | Up |
 | `inside` | Bottom of a hollow | Up, into the hollow |
@@ -53,7 +53,9 @@ Name each site as `<side><Part><Role>` in camelCase, such as `leftGrip`, `doorGr
 | `face` | Surface that strikes, shows or bears | Out of the thing |
 | `mount` | Another thing attaches here | Out of the thing |
 
-- Place the origin in the middle of the bearing surface, `+Y` outward as listed in the table, and `+X` along the bearing surface or span. Give an edge its own site instead of offsetting the surface's origin.
+- Point `+Y` outward as listed in the table and `+X` along the bearing surface or span.
+- For `seat`, place the site origin at the midpoint of the top front edge. Center the bearing surface half its depth behind that origin along local `-Z`.
+- For other sites, place the origin in the middle of the bearing surface. Give an edge its own site instead of offsetting the surface's origin.
 - Place `left` on the model's own left when looking along `+Z` (`+X`). On a model without a front, put the axis before the side.
 - Declare every mirrored pair of joints, sites and ends explicitly in `rig.symmetries`. Never infer the opposite side from a site or joint name.
 

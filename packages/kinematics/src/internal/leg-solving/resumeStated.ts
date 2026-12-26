@@ -18,7 +18,6 @@ import { followPieces } from "../piece-joining/followPieces";
 import { rampAt } from "../root-carrying/rampAt";
 import { nextSecond } from "../schedule-setting/nextSecond";
 import { statementInterval } from "../schedule-setting/statementInterval";
-import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
 
 /**
@@ -42,10 +41,6 @@ export function resumeStated(
   const { passes, staging, schedule } = timed;
   const { body, interval: life } = laid;
   const { id, rig } = staging.bodies[body]!;
-  const silent: Pick<IPasses, "foldMotion" | "tell"> = {
-    foldMotion: passes.foldMotion,
-    tell: () => undefined,
-  };
   const bases: readonly number[] = staging.statements.flatMap(
     ({ statement, bodies }, number) =>
       statement.type === "base" && bodies[0] === body ? [number] : [],
@@ -67,12 +62,12 @@ export function resumeStated(
     isNew: boolean,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> =>
     takeOver({
-      passes: isNew ? passes : silent,
+      passes,
       staging,
       pieces,
       freedom,
       second: at,
-      ramp: isNew ? rampAt(timed, body, at) : 0,
+      ramp: isNew ? rampAt(timed, body, freedom, at) : null,
     });
 
   let entry: IAutoMovieResolvedPieces = followPieces(

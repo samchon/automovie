@@ -1,4 +1,5 @@
 import type {
+  AutoMovieStagingReportPart,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -111,6 +112,14 @@ const ROUND_WORKS: ReadonlySet<string> = new Set([
   "comfort",
 ]);
 
+const REPORT_PARTS: Readonly<Record<AutoMovieStagingReportPart, true>> = {
+  near: true,
+  effort: true,
+  comfort: true,
+  corrections: true,
+  removed: true,
+};
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && value !== undefined && typeof value === "object" && !Array.isArray(value);
 }
@@ -162,16 +171,39 @@ function validateReport(
   if (!Array.isArray(report.asked))
     damaged(["report", "asked"], report.asked, "An array of requested report parts", "The report is missing its asked list.");
   else {
-    for (let i: number = 0; i < report.asked.length; ++i)
-      if (typeof report.asked[i] !== "string")
-        damaged(["report", "asked", i], report.asked[i], "A report part name", "An asked report part must be a string.");
+    for (let i: number = 0; i < report.asked.length; ++i) {
+      const part: unknown = report.asked[i];
+      if (typeof part !== "string")
+        damaged(["report", "asked", i], part, "A report part name", "An asked report part must be a string.");
+      else if (!Object.hasOwn(REPORT_PARTS, part))
+        damaged(["report", "asked", i], part, Object.keys(REPORT_PARTS).join(", "), "The requested report part is unknown.");
+    }
   }
 
-  if (report.corrections !== null && !Array.isArray(report.corrections))
-    damaged(["report", "corrections"], report.corrections, "null or an array of corrections", "The report corrections field must be null or an array.");
-
-  if (report.comfort !== null && !Array.isArray(report.comfort))
-    damaged(["report", "comfort"], report.comfort, "null or an array of comfort entries", "The report comfort field must be null or an array.");
+  for (const section of ["corrections", "comfort"] as const) {
+    const entries: unknown = report[section];
+    if (entries === null) continue;
+    if (!Array.isArray(entries)) {
+      const expected: string = section === "corrections" ? "null or an array of corrections" : "null or an array of comfort entries";
+      damaged(["report", section], entries, expected, `The report ${section} field must be null or an array.`);
+      continue;
+    }
+    for (let i: number = 0; i < entries.length; ++i) {
+      const entry: unknown = entries[i];
+      const at: readonly (string | number)[] = ["report", section, i];
+      if (!isObject(entry)) {
+        damaged(at, entry, "A report entry", `Each entry in ${section} must be an object.`);
+        continue;
+      }
+      if (typeof entry.body !== "string")
+        damaged([...at, "body"], entry.body, "A body id", "The report entry is missing its body id.");
+      if (section === "corrections") validateCorrection(entry, at, damaged);
+      else {
+        validateComfort(entry.played, [...at, "played"], damaged);
+        if (entry.laid !== null) validateComfort(entry.laid, [...at, "laid"], damaged);
+      }
+    }
+  }
 
   if (!Array.isArray(report.statements)) {
     damaged(["report", "statements"], report.statements, "An array of statement reports", "The report is missing its statements list.");
@@ -200,6 +232,73 @@ function validateReport(
     for (let i: number = 0; i < report.rounds.length; ++i)
       validateRound(report.rounds[i], ["report", "rounds", i], damaged);
   }
+}
+
+function validateCoordinate(
+  value: unknown,
+  at: readonly (string | number)[],
+  damaged: Damaged,
+): void {
+  if (!isObject(value)) {
+    damaged(at, value, "A rig coordinate", "The report entry is missing its coordinate.");
+    return;
+  }
+  if (typeof value.of !== "string")
+    damaged([...at, "of"], value.of, "A coordinate owner id", "The coordinate is missing its owner.");
+  if (value.axis !== undefined && typeof value.axis !== "string")
+    damaged([...at, "axis"], value.axis, "An axis id", "The coordinate axis must be named.");
+}
+
+function validateCorrection(
+  entry: Record<string, unknown>,
+  at: readonly (string | number)[],
+  damaged: Damaged,
+): void {
+  if (entry.coordinate !== null) validateCoordinate(entry.coordinate, [...at, "coordinate"], damaged);
+  if (!isInterval(entry.interval))
+    damaged([...at, "interval"], entry.interval, "A motion interval", "The correction has a damaged interval.");
+  if (!isQuantity(entry.most))
+    damaged([...at, "most"], entry.most, "A quantity", "The greatest correction needs a value and a unit.");
+  if (entry.turn !== null && typeof entry.turn !== "number")
+    damaged([...at, "turn"], entry.turn, "Degrees or null", "The greatest turn is invalid.");
+  if (typeof entry.worst !== "number")
+    damaged([...at, "worst"], entry.worst, "A time in seconds", "The correction is missing its peak time.");
+  if (!Array.isArray(entry.for)) {
+    damaged([...at, "for"], entry.for, "An array of opponents", "The correction is missing its causes.");
+    return;
+  }
+  for (let i: number = 0; i < entry.for.length; ++i) {
+    const cause: unknown = entry.for[i];
+    const path: readonly (string | number)[] = [...at, "for", i];
+    if (!isObject(cause))
+      damaged(path, cause, "A statement or limit", "The correction has a damaged cause.");
+    else if (cause.type === "statement") {
+      if (!isAddress(cause.statement))
+        damaged([...path, "statement"], cause.statement, "A statement address", "The correction has a damaged statement address.");
+    } else if (cause.type === "limit") {
+      for (const key of ["body", "part", "field"])
+        if (typeof cause[key] !== "string")
+          damaged([...path, key], cause[key], "A name", `The limit is missing its ${key}.`);
+      if (!isQuantity(cause.limit))
+        damaged([...path, "limit"], cause.limit, "A quantity", "The limit needs a value and a unit.");
+    } else
+      damaged([...path, "type"], cause.type, "statement or limit", "The correction has an unknown cause.");
+  }
+}
+
+function validateComfort(
+  value: unknown,
+  at: readonly (string | number)[],
+  damaged: Damaged,
+): void {
+  if (!isObject(value)) {
+    damaged(at, value, "A comfort value", "The report is missing a comfort value.");
+    return;
+  }
+  for (const key of ["mean", "most", "at", "change"])
+    if (typeof value[key] !== "number")
+      damaged([...at, key], value[key], "A number", `The comfort field ${key} must be a number.`);
+  validateCoordinate(value.coordinate, [...at, "coordinate"], damaged);
 }
 
 function validateStatement(

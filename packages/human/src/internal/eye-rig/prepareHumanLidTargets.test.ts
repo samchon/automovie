@@ -134,18 +134,43 @@ test("a face at rest wakes none of its driven shapes, while active lid poses wak
     }
   });
 
+  let restReads: number = 0;
+  let shading: boolean = false;
+  const placements: Set<string> = new Set();
+  const shape = AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ positions, normals, indices });
   const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
     accuracy: HUMAN_SKIN_ACCURACY,
     rig: lidRig,
-    skin,
-    positions,
+    skin: {
+      ...skin,
+      place: (values) => {
+        const key: string = JSON.stringify(values);
+        assert.ok(!placements.has(key), `placed a full key or subgroup twice: ${key}`);
+        placements.add(key);
+        return skin.place(values);
+      },
+    },
+    positions: new Proxy(positions, {
+      get(target, key, receiver) {
+        if (!shading && typeof key === "string" && /^\d+$/u.test(key)) ++restReads;
+        return Reflect.get(target, key, receiver);
+      },
+    }),
     palette,
     boneIndices,
     weights,
     carried: [],
     gaze: humanGazeJoints(),
-    shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ positions, normals, indices }),
+    shape: (shift, moved, pose) => {
+      shading = true;
+      const result = shape(shift, moved, pose);
+      shading = false;
+      return result;
+    },
   });
+  // All synthetic lid samples lie in the near band. The keys share their rest points.
+  assert.ok(restReads > 0 && restReads <= positions.length);
+  assert.ok(placements.size > 0);
 
   const driven: IAutoMovieMeshMorphTarget[] = targets.filter(({ weight }): boolean => weight !== undefined);
   const leftLids: string[] = driven

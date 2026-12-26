@@ -15,6 +15,12 @@ import { massOver } from "./massOver";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
+/** The borders at rest and the signed distance of the current load from them. */
+interface IRest {
+  readonly place: AutoMovieKinematicsPoseSolve.IMassPlace;
+  readonly reserve: number;
+}
+
 /**
  * Tell the borders within which the contacts of a group bear it at rest, or `null` for none.
  *
@@ -32,7 +38,7 @@ export function supportAtRest(
   pieces: readonly IAutoMovieResolvedPieces[],
   { phase, bodies: own, contacts, burdens }: IMassGroup.IPhase,
   second: number,
-): IAutoMovieStagingResult<AutoMovieKinematicsPoseSolve.IMassPlace | null> {
+): IAutoMovieStagingResult<IRest | null> {
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
   if (contacts.length === 0 || AutoMovieGeometryVector3.length(gravity) === 0)
@@ -82,11 +88,14 @@ export function supportAtRest(
   return {
     success: true,
     value: {
-      bodies: Int32Array.from(bodies),
-      centre: [null, null, null],
-      velocity: null,
-      edges: support.value.edges,
-      rank: AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" }),
+      reserve: support.value.reserve,
+      place: {
+        bodies: Int32Array.from(bodies),
+        centre: [null, null, null],
+        velocity: null,
+        edges: support.value.edges,
+        rank: AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" }),
+      },
     },
   };
 }

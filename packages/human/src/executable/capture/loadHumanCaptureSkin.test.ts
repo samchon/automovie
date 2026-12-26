@@ -124,6 +124,93 @@ describe("loadHumanCaptureSkin", (): void => {
     );
   });
 
+  test("reports only the pending preparation's completed stages before its archive arrives", async (): Promise<void> => {
+    let requested: boolean = false;
+    const invocation: string = "first";
+    const type: string = "application/json-seq";
+    let seen: readonly string[] = [];
+    const encode: TextEncoder = new TextEncoder();
+    await withHost(
+      async (_url: string, init?: RequestInit): Promise<Response> => {
+        if (init?.method !== "POST")
+          return requested
+            ? new Response(archive, {
+                headers: {
+                  "Content-Type": "application/octet-stream",
+                  "Content-Length": String(archive.byteLength),
+                },
+              })
+            : new Response(null, { status: 204 });
+        requested = true;
+        const surface: Uint8Array<ArrayBuffer> = encode.encode(
+          '\x1e{"type":"stage","invocation":"first","stage":"surface"}\n',
+        );
+        const ready: string = JSON.stringify({
+          type: "result", invocation, success: true, identity, source: "prepared",
+        });
+        let started: boolean = false;
+        const stream: ReadableStream<Uint8Array> = new ReadableStream<Uint8Array>({
+          pull(controller: ReadableStreamDefaultController<Uint8Array>): void {
+            if (!started) {
+              started = true;
+              controller.enqueue(surface.subarray(0, 3));
+              controller.enqueue(surface.subarray(3));
+              return;
+            }
+            assert.equal(seen.at(-1), "surface");
+            controller.enqueue(encode.encode(
+              '\x1e{"type":"stage","invocation":"first","stage":"bind.eyes"}\n' +
+              "\x1e" + ready + "\n",
+            ));
+            controller.close();
+          },
+        }, { highWaterMark: 0 });
+        return new Response(stream, { headers: {
+          "Content-Type": type,
+          "X-AutoMovie-Invocation": invocation,
+        } });
+      },
+      async (stages: string[], host: IHumanCaptureSkinHost): Promise<void> => {
+        seen = stages;
+        const loaded: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin(
+          spec, { entry: "synthetic" }, host,
+        );
+        assert.deepEqual(stages, [
+          "hash", "lookup", "prepare-host", "surface", "bind.eyes", "decode", "prepared: host",
+        ]);
+        assert.deepEqual(loaded.mouth, prepared.mouth);
+      },
+    );
+  });
+
+  test.each([
+    ["foreign", '\x1e{"type":"stage","invocation":"other","stage":"surface"}\n', /invocation/u],
+    ["truncated", '\x1e{"type":"stage","invocation":"current","stage":"surface"}', /incomplete/u],
+    ["missing result", "", /incomplete/u],
+    ["late", '\x1e{"type":"result","invocation":"current","success":true,"source":"prepared","identity":"' +
+      identity + '"}\n\x1e{"type":"stage","invocation":"current","stage":"late"}\n', /after the result/u],
+    ["failure", '\x1e{"type":"result","invocation":"current","success":false,"status":500,"stage":"bind","error":"missing joint"}\n', /HTTP 500, its bind failed: missing joint/u],
+  ] as const)("rejects %s preparation reports before any download", async (_name: string, wire: string, failure: RegExp): Promise<void> => {
+    let downloads: number = 0;
+    await withHost(
+      async (_url: string, init?: RequestInit): Promise<Response> => {
+        if (init?.method !== "POST") {
+          ++downloads;
+          return new Response(null, { status: 204 });
+        }
+        return new Response(wire, { headers: {
+          "Content-Type": "application/json-seq",
+          "X-AutoMovie-Invocation": "current",
+        } });
+      },
+      async (stages: string[], host: IHumanCaptureSkinHost): Promise<void> => {
+        await assert.rejects(loadHumanCaptureSkin(spec, { entry: "synthetic" }, host), failure);
+        assert.deepEqual(stages, ["hash", "lookup", "prepare-host"]);
+        assert.equal(downloads, 1);
+      },
+    );
+  });
+
   test("reports a missing or failed host preparation without building in the page", async (): Promise<void> => {
     await withHost(
       async (_url: string, init?: RequestInit): Promise<Response> => {

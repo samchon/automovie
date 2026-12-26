@@ -26,25 +26,31 @@ export function keptDirections(props: {
 }): IAutoMovieStagingResult<Float64Array | null> {
   const { staging, relation } = props;
   const six: Float64Array = new Float64Array(6);
-  for (const { moment, of } of props.reads.statements[relation]!.values) {
+  const values = props.reads.statements[relation]!.values;
+  let measured: Map<number, Float64Array> | undefined;
+  for (const { moment, of } of values) {
     if (of.type !== "direction") continue;
-    const at: AutoMovieKinematicsPoseSolve.IKept | undefined = props.kept.find(
-      (one) => one.moment === moment,
-    );
-    if (at === undefined) return { success: true, value: null };
-    const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn(
-      {
-        passes: props.passes,
-        staging,
-        pose: at.pose,
-        frames: staging.statements[relation]!.frames.slice(0, 2),
-        relations: [],
-      },
-    );
-    if (!placed.success) return placed;
+    let directions: Float64Array | undefined = measured?.get(moment);
+    if (directions === undefined) {
+      const at: AutoMovieKinematicsPoseSolve.IKept | undefined = props.kept.find(
+        (one) => one.moment === moment,
+      );
+      if (at === undefined) return { success: true, value: null };
+      const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn(
+        {
+          passes: props.passes,
+          staging,
+          pose: at.pose,
+          frames: staging.statements[relation]!.frames.slice(0, 2),
+          relations: [],
+        },
+      );
+      if (!placed.success) return placed;
+      directions = directionsBetween(placed.value[0]!.at, placed.value[1]!.at);
+      if (values.length > 1) (measured ??= new Map()).set(moment, directions);
+    }
     const index: number = Reading.DIRECTION_NAMES.indexOf(of.direction);
-    six[index] =
-      directionsBetween(placed.value[0]!.at, placed.value[1]!.at)[index]!;
+    six[index] = directions[index]!;
   }
   return { success: true, value: six };
 }

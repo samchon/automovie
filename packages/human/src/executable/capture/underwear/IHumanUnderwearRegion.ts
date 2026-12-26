@@ -5,5 +5,6 @@ export interface IHumanUnderwearRegion {
   readonly part: THREE.SkinnedMesh;
   /** Absent only when local and source vertex indices coincide. */
   readonly source: Int32Array | undefined;
-  readonly count: number;
+  /** First copies hold their source row. A later copy holds its bitwise complement. */
+  readonly order: Int32Array;
 }

@@ -17,7 +17,12 @@ import { humanBodyParameterConstraints } from "./humanBodyParameterConstraints";
 import { humanDentitionParameterConstraints } from "./humanDentitionParameterConstraints";
 import { humanHeadParameterConstraints } from "./humanHeadParameterConstraints";
 import { humanParameterPair } from "./humanParameterPair";
+import { readHumanAttachmentSelection } from "./readHumanAttachmentSelection";
+import { readHumanDesignTargets } from "./readHumanDesignTargets";
+import { readHumanEarSelection } from "./readHumanEarSelection";
 import { readHumanJointRanges } from "./readHumanJointRanges";
+import { readHumanSectionSelection } from "./readHumanSectionSelection";
+import { readHumanTusks } from "./readHumanTusks";
 
 /**
  * Neutral JSON grammar in author field order.
@@ -265,11 +270,31 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
   },
   appearance: {
     type: "group", optional: true, fields: {
+      attachments: { type: "record", optional: true, independent: true, read: readHumanAttachmentSelection },
       skin: {
         type: "group", fields: {
           oiliness: { type: "range", min: 0, max: 1 },
           wrinkles: { type: "range", min: 0, max: 1 },
           seed: { type: "range", min: 0, max: 0xffffffff, integer: true, optional: true },
+          paint: {
+            type: "group", optional: true, fields: {
+              base: {
+                type: "record", optional: true,
+                read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+                  copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.color, path, errors),
+              },
+              undertone: {
+                type: "record", optional: true,
+                read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+                  copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.color, path, errors),
+              },
+              patterns: {
+                type: "record", optional: true,
+                read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+                  copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.patterns, path, errors),
+              },
+            },
+          },
           marks: {
             type: "group", optional: true, fields: {
               freckle: HUMAN_PARAMETER_SKIN_MARK, lentigo: HUMAN_PARAMETER_SKIN_MARK, mole: HUMAN_PARAMETER_SKIN_MARK,
@@ -341,6 +366,25 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
       oxygenation: { type: "range", min: 0, max: 1, optional: true },
       iris: HUMAN_PARAMETER_IRIS,
       eyes: { type: "group", optional: true, fields: { left: HUMAN_PARAMETER_EYE, right: HUMAN_PARAMETER_EYE } },
+    },
+  },
+  design: {
+    type: "group", optional: true, omitEmpty: true, fields: {
+      base: { type: "record", optional: true, independent: true, read: readHumanDesignTargets },
+      targets: { type: "record", optional: true, independent: true, read: readHumanDesignTargets },
+      pins: { type: "record", optional: true, independent: true, read: readHumanDesignTargets },
+      parts: {
+        type: "group", optional: true, omitEmpty: true, fields: {
+            sections: { type: "record", optional: true, independent: true, read: readHumanSectionSelection },
+            tusks: { type: "record", optional: true, independent: true, read: readHumanTusks },
+          ears: {
+            type: "group", optional: true, omitEmpty: true, fields: {
+              left: { type: "record", optional: true, read: readHumanEarSelection },
+              right: { type: "record", optional: true, read: readHumanEarSelection },
+            },
+          },
+        },
+      },
     },
   },
 };

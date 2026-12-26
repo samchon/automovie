@@ -5,7 +5,10 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
-import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
+import {
+  AutoMoviePhysicsClearance,
+  AutoMoviePhysicsClearanceReading,
+} from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
@@ -250,6 +253,65 @@ function denseCornerMaxSpeed(
 }
 
 describe("Phase 1 articulated finite maxSpeed in placeUnits", (): void => {
+  test("shares ancestor bounds without sampling an unrelated moving branch", (): void => {
+    const { motion } = playStated({
+      end: 1,
+      bodies: ["left", "right"].map((id, i) => ({
+        id,
+        rig: makeArticulatedArmRig(id),
+        place: [i, 0, 0],
+        values: {
+          "shoulder.yaw": [0, 12, -18, 9],
+          "elbow.pitch": [0, i + 2],
+          "elbow.extend": [0, 0.5],
+          "wrist.pitch": [0, i - 5],
+        },
+      })),
+      statements: [],
+    });
+    const reads = motion.bodies.map(({ rig }) => new Uint32Array(rig.coordinates.length));
+    const counted: IAutoMovieStagedMotion = {
+      ...motion,
+      bodies: motion.bodies.map((body, i) => ({
+        ...body,
+        rig: {
+          ...body.rig,
+          coordinates: body.rig.coordinates.map((coordinate, j) => ({
+            ...coordinate,
+            get motion() {
+              ++reads[i]![j]!;
+              return coordinate.motion;
+            },
+          })),
+        },
+      })),
+    };
+    const units = unitsOf(motion);
+    const reference = placeUnits(motion, units, motion.interval);
+    const placed = placeUnits(counted, units, motion.interval);
+    const places = new Float64Array(7 * placed.bodies.links.length);
+    for (const from of [0.75, 0, 0.5, 0.75]) {
+      placed.place(from, places);
+      for (const row of reads) row.fill(0);
+      const speed = placed.prepareSpeedSpan!(from, 1, places);
+      assert.equal(speed(0), 0);
+      assert.ok(reads.every((row) => row.every((n) => n === 0)));
+      assert.equal(speed(1), reference.maxSpeed!(1, from, 1));
+      const shoulder: number = reads[0]![0]!;
+      assert.ok(shoulder > 0);
+      assert.ok(reads[0]!.subarray(1).every((n) => n === 0));
+      assert.equal(speed(3), reference.maxSpeed!(3, from, 1));
+      assert.equal(reads[0]![0], shoulder);
+      assert.ok(reads[0]!.every((n) => n > 0));
+      assert.ok(reads[1]!.every((n) => n === 0));
+      const prior: Uint32Array = reads[0]!.slice();
+      assert.equal(speed(7), reference.maxSpeed!(7, from, 1));
+      assert.ok(reads[1]!.every((n) => n > 0));
+      assert.equal(speed(2), reference.maxSpeed!(2, from, 1));
+      assert.deepEqual(reads[0], prior);
+    }
+  });
+
   test("articulated chain with turn+slide joints and carried payload yields finite conservative speed bounds", (): void => {
     const armRig: IAutoMovieRig = makeArticulatedArmRig("arm");
     const boxRig: IAutoMovieRig = makeSimpleBoxRig("payload", 0.08);
@@ -471,31 +533,57 @@ describe("Phase 1 articulated finite maxSpeed in placeUnits", (): void => {
       start: 0,
       end: 2,
     });
-    let reads: number = 0;
-    const origRead = AutoMoviePhysicsClearanceReading.read.bind(
-      AutoMoviePhysicsClearanceReading,
-    );
-    const spy = vi
-      .spyOn(AutoMoviePhysicsClearanceReading, "read")
-      .mockImplementation((args) => {
-        ++reads;
-        return origRead(args);
-      });
+    let placements: number = 0;
+    let snapshots: number = 0;
+    let preparedReads: number = 0;
+    let selectedPairs: number = 0;
+    const prepare = AutoMoviePhysicsClearance.prepare;
+    const prepared = vi.spyOn(AutoMoviePhysicsClearance, "prepare").mockImplementation((props) => {
+      const read = prepare(props);
+      return (places, near, selection) => {
+        ++preparedReads;
+        selectedPairs += selection?.length ?? props.pairs.length;
+        return read(places, near, selection);
+      };
+    });
+    const direct = vi.spyOn(AutoMoviePhysicsClearanceReading, "read");
     try {
       const [farSampled] = samplePlaced(
-        farPlaced,
+        {
+          ...farPlaced,
+          bodies: {
+            ...farPlaced.bodies,
+            get trees() {
+              ++snapshots;
+              return farPlaced.bodies.trees;
+            },
+          },
+          place: (second, out) => {
+            ++placements;
+            farPlaced.place(second, out);
+          },
+        },
         asked,
         ({ law }) => law.gap,
         { start: 0, end: 2 },
       );
       assert.ok(farSampled !== undefined);
       assert.equal(farSampled.missing, null);
+      assert.ok(placements > 0 && placements <= 8);
+      assert.equal(placements, farSampled.seconds.length);
+      assert.equal(snapshots, 1);
+      assert.equal(prepared.mock.calls.length, 1);
+      assert.equal(direct.mock.calls.length, 0);
+      const reads: number = preparedReads + direct.mock.calls.length;
+      assert.equal(reads, placements);
+      assert.equal(selectedPairs, reads);
       assert.ok(
         reads <= 8,
         `expected conservative advancement over 2s clear articulated sweep to take <= 8 reads (not 48+ frames), got ${reads}`,
       );
     } finally {
-      spy.mockRestore();
+      direct.mockRestore();
+      prepared.mockRestore();
     }
   });
 

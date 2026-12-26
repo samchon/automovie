@@ -1,8 +1,12 @@
 import type {
+  AutoMovieStagingFindingKind,
   IAutoMovieCompilerLocation,
+  IAutoMovieCompilerRegistry,
   IAutoMovieStaging,
   IAutoMovieStagingInstant,
   IAutoMovieStagingReport,
+  IAutoMovieStagingReportStatement,
+  IAutoMovieStagingResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -10,6 +14,8 @@ import { describe, test } from "vitest";
 import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
+import { atMoment } from "../internal/test/trial/atMoment";
+import { spanOf } from "../internal/test/trial/spanOf";
 import { AutoMovieKinematicsReportLocating } from "./AutoMovieKinematicsReportLocating";
 
 describe("The place of a statement in the source", (): void => {
@@ -22,6 +28,106 @@ describe("The place of a statement in the source", (): void => {
     type: "staging-report", staging: staged.id, motion: "motion",
     statements: ids.map((id) => ({ statement: { path: [id], passes: [] }, location: { file: "old.ts", line: 1, column: 1 }, answers: [], unread: [], assumed: [], removed: null })),
     asked: [], corrections: null, limits: [], pairs: [], comfort: null, rounds: [],
+  });
+
+  test("coordinate tracks inherit their source only at the declared paths and ordinals", (): void => {
+    const location: IAutoMovieCompilerLocation = { file: "series.ts", line: 21, column: 7 };
+    let reads: number = 0;
+    const staging: IAutoMovieStaging = {
+      ...staged, statements: [{
+        type: "group", id: "move", location,
+        statements: [
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+          { type: "group", id: "active", statements: [] },
+          { type: "group", id: "other", statements: [] },
+        ],
+        tracks: {
+          body: "a", from: "start", end: "done", into: "active", prefix: "axis", ramp: 0,
+          source: {
+            type: "intervals", change: 0.1, owns: [{ of: "x", value: 0 }],
+            shapes: { low: [{ of: "x", value: 1 }, { of: "y", get value(): number { ++reads; return 2; } }] },
+            cues: [{ shape: "low", begin: 0, end: 1 }],
+          },
+        },
+      }],
+    };
+    const paths: readonly string[][] = [
+      ["done"], ["active", "axis0"], ["active", "axis1"],
+      ["active", "axis2"], ["active", "axis01"], ["other", "axis0"], ["axis0", "active"],
+      ["active", "wrong0"], ["active", "done"], ["active", "axis1", "extra"],
+    ];
+    const before: IAutoMovieStagingReport = {
+      ...report([]), statements: paths.map((path: string[]): IAutoMovieStagingReportStatement => ({
+        ...report(["move"]).statements[0]!, statement: { path: ["move", ...path], passes: [] },
+      })),
+    };
+    const result: IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport> = AutoMovieKinematicsReportLocating.locate({ staging, report: before });
+    assert.deepEqual(refuseStaged(result).map(({ segments }: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>): string | number | undefined => segments[2]), [3, 4, 5, 6, 7, 8, 9]);
+    assert.deepEqual(result.value.statements, before.statements.map((row: IAutoMovieStagingReportStatement, index: number): IAutoMovieStagingReportStatement => index < 3 ? { ...row, location } : row));
+    assert.equal(reads, 0);
+  });
+
+  test("a generated hold keeps its address and takes the location of its sticking meeting", (): void => {
+    const location = { file: "current.ts", line: 21, column: 7 };
+    const meeting = {
+      type: "meeting", id: "join", location, during: spanOf(atMoment("begin")),
+      a: { bodies: ["one"] }, b: { bodies: ["other"] }, law: { type: "stick" },
+    } as const;
+    const staging: IAutoMovieStaging = {
+      ...staged, statements: [{
+        type: "group", id: "stage",
+        statements: [meeting, { ...meeting, id: "pass", law: { type: "pass" } }],
+      }],
+    };
+    const rows = [
+      ["join", "touch-0"], ["join", "touch-12"],
+      ["pass", "touch-0"], ["join", "touch-01"], ["join", "touch-1", "lost"], ["lost", "touch-0"],
+    ];
+    const before: IAutoMovieStagingReport = {
+      ...report([]), statements: rows.map((row) => ({
+        ...report(["stage"]).statements[0]!, statement: { path: ["stage", ...row], passes: [] },
+      })),
+    };
+    const result: IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport> = AutoMovieKinematicsReportLocating.locate({ staging, report: before });
+    const errors = refuseStaged(result);
+    assert.deepEqual(errors.map(({ segments }) => segments[2]), [2, 3, 4, 5]);
+    assert.deepEqual(result.value.statements, before.statements.map((row, index) =>
+      index < 2 ? { ...row, location } : row));
+    assert.equal(before.statements[0]!.location?.file, "old.ts");
+  });
+
+  test("an authored ordinal wins and only a generated child of a sticking law inherits its location", (): void => {
+    const location = { file: "machine.ts", line: 88, column: 3 };
+    const staging: IAutoMovieStaging = {
+      ...staged,
+      statements: [{
+        type: "group", id: "assembly", statements: [
+          { type: "instant", id: "touch-7", location },
+          {
+            type: "meeting", id: "touch-2", during: spanOf(atMoment("touch-7")),
+            a: { bodies: ["roller"] }, b: { bodies: ["plate"] }, law: { type: "stick" },
+          },
+        ],
+      }],
+    };
+    const paths: readonly string[][] = [
+      ["touch-7"], ["touch-2", "touch-17"], ["touch-2", "touch--1"],
+      ["touch-2", "touch-1e1"], ["touch-7", "touch-0"], ["touch-2", "touch-"],
+    ];
+    const before: IAutoMovieStagingReport = {
+      ...report([]),
+      statements: paths.map((path: string[]): IAutoMovieStagingReportStatement => ({
+        ...report(["assembly"]).statements[0]!,
+        statement: { path: ["assembly", ...path], passes: [] },
+      })),
+    };
+    const result: IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport> = AutoMovieKinematicsReportLocating.locate({ staging, report: before });
+    assert.deepEqual(refuseStaged(result).map(({ segments }: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>): string | number | undefined => segments[2]), [2, 3, 4, 5]);
+    const [authored, generated, ...others] = result.value.statements;
+    assert.deepEqual(authored, { ...before.statements[0], location });
+    const { location: _old, ...unlocated } = before.statements[1]!;
+    assert.deepEqual(generated, unlocated);
+    assert.deepEqual(others, before.statements.slice(2));
   });
 
   test("a moved line reaches the report and changes nothing else", (): void => {

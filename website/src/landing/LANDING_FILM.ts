@@ -1,10 +1,6 @@
 import type { ILandingFilm } from "./ILandingFilm";
 
-/**
- * The one scene the landing page follows from its brief to its frames: the
- * brief, the screenplay and the modules a production would hold for it,
- * written in the scaffold's formats.
- */
+/** Abridged examples for the landing page and its illustration of beat coverage. */
 export const LANDING_FILM: ILandingFilm = {
   file: "docs/body/screenplay/round/010-round-one.md",
   heading: "The round",
@@ -13,13 +9,13 @@ export const LANDING_FILM: ILandingFilm = {
     {
       anchor: "s01-b01",
       title: "Feeling out",
-      text: "They circle at kicking range. Kai's jab falls short as Ren leans off it; Ren steps in and feints.",
+      text: "They circle at kicking range. Kai's jab falls short. Ren steps in and feints with his left.",
       cites: ["ren.md#stance", "kai.md#guard"],
     },
     {
       anchor: "s01-b02",
       title: "Ren's combination",
-      text: "Jab, cross, lead hook, then the low kick. Kai takes each on his guard and gives no ground.",
+      text: "Jab, cross, lead hook, then the low kick. Kai blocks the punches and checks the kick.",
       cites: ["ren.md#temper", "kai.md#guard"],
     },
     {
@@ -37,7 +33,7 @@ export const LANDING_FILM: ILandingFilm = {
     {
       anchor: "s01-b05",
       title: "The finish",
-      text: "Ren feints the jab, digs a lead hook into Kai's liver, and the head kick puts him down. Ren raises his arms.",
+      text: "Ren feints with his left. Kai drops his guard to block a body shot. Ren’s right kick catches him on the jaw. Kai falls.",
       cites: ["ren.md#temper", "ren.md#stance"],
     },
   ],
@@ -68,9 +64,9 @@ export const LANDING_FILM: ILandingFilm = {
   ],
   record: [
     "### Feeling out {#s01-b01}",
-    "- Cast: [Ren](../../brief/cast/ren.md#stance), [Kai](../../brief/cast/kai.md#guard)",
-    "- Intent: both find the range at kicking distance; neither commits.",
-    "- Outcome: Kai's jab falls short as Ren leans off it; Ren steps in and feints.",
-    "- Camera: side, full shot, both fighters in frame.",
+    "<!-- @evidence docs/body/brief/cast/ren.md#stance Ren leads with his left. -->",
+    "<!-- @evidence docs/body/brief/cast/kai.md#guard Kai probes with his jab. -->",
+    "",
+    "They circle at kicking range. Kai's jab falls short. Ren steps in and feints with his left.",
   ],
 };

@@ -329,6 +329,8 @@ export namespace IAutoMovieCompiledModel {
      */
     round: {
       radius: number;
+      /** Additional radial clearance in metres. Even zero requests the check. */
+      clearance?: number;
       axis: IAutoMovieVector3 | null;
       side: IAutoMovieVector3 | null;
     } | null;

@@ -6,8 +6,10 @@ import type {
 import type { AutoMovieKinematicsLoadReading } from "../../services/AutoMovieKinematicsLoadReading";
 import { holdsAt } from "../staged-motion/holdsAt";
 import { createContext } from "./createContext";
+import { nameStatement } from "./nameStatement";
 import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { prepareLoads } from "./prepareLoads";
+import { standingLoads } from "./standingLoads";
 
 /**
  * Prepare a reusable relation-load reader for one compiled motion.
@@ -18,6 +20,7 @@ import { prepareLoads } from "./prepareLoads";
  */
 export function prepareRelationLoads(
   props: AutoMovieKinematicsLoadReading.IPrepareProps,
+  demand: "reader" | "instant" = "reader",
 ): AutoMovieKinematicsLoadReading.IReader {
   const { staging, motion } = props;
   const context = createContext(props, null);
@@ -28,9 +31,13 @@ export function prepareRelationLoads(
     const key: string = addressKey(staging.statements[index]!.address);
     if (!byAddress.has(key)) byAddress.set(key, index);
   }
-  const relationIndices: Int32Array = new Int32Array(motion.relations.length);
-  for (let r: number = 0; r < motion.relations.length; ++r)
-    relationIndices[r] = byAddress.get(addressKey(motion.relations[r]!.statement)) ?? -1;
+  const occurrences = motion.relations.map(({ statement }) => {
+    const index: number = byAddress.get(addressKey(statement)) ?? -1;
+    const resolved = staging.statements[index];
+    return resolved?.statement.type === "relation" && resolved.frames.length >= 2
+      ? index
+      : { type: "unknown" as const, missing: `staging relation ${nameStatement(statement)}` };
+  });
 
   const read = (
     second: number,
@@ -39,8 +46,8 @@ export function prepareRelationLoads(
     const loadOf = prepareLoads(context, second, side, measure);
     return motion.relations.map(({ interval }, r) => {
       if (!holdsAt(interval, second, side)) return null;
-      const index: number = relationIndices[r]!;
-      if (index < 0) return null;
+      const index = occurrences[r]!;
+      if (typeof index !== "number") return index;
       const load = loadOf(index);
       if (load === null) return null;
       return "type" in load
@@ -48,7 +55,7 @@ export function prepareRelationLoads(
         : { type: "loaded", ...load };
     });
   };
-  return { read };
+  return demand === "reader" ? (standingLoads(context, read) ?? { read }) : { read };
 }
 
 /** Length-prefixed encoding of `address.path` and `address.passes`, collision-free for any strings. */

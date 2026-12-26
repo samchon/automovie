@@ -23,6 +23,36 @@ describe("locateMeshGap", () => {
     assert.deepEqual(locateMeshGap(floor, blade), { distance: 1, first: [2, 0, 0], second: [2, -1, 0] });
   });
 
+  test("subtracts the two face margins before selecting a pair, even past a raw zero", () => {
+    for (const sign of [1, -1]) {
+      const rows: number[] = Array.from({ length: 32 }, (_, k) => sign * (15 - k));
+      const make = (upper: boolean) => prepareMeshGapSurface(mesh(rows.flatMap((i, k) => {
+        const x: number = 4 * i;
+        const z: number = upper && k !== rows.length - 1 ? 1 / 4 : 0;
+        return [x, 0, z, x + 1, 0, z, x, 1, z];
+      })), "patches");
+      const first = make(true);
+      const second = make(false);
+      const near = new Float64Array(rows.length);
+      const far = new Float64Array(rows.length);
+      near[0] = near[2] = 1 / 8;
+      far[0] = far[2] = 1 / 2;
+      assert.equal(locateMeshGap(first, second).distance, 0);
+      for (const reverse of [false, true]) {
+        const hit = reverse
+          ? locateMeshGap(second, first, { first: far, second: near })
+          : locateMeshGap(first, second, { first: near, second: far });
+        assert.equal(hit.distance, -3 / 8);
+        assert.ok(hit.first[0]! >= rows[0]! * 4 && hit.first[0]! <= rows[0]! * 4 + 1);
+        assert.equal(hit.first[0], hit.second[0]);
+        assert.equal(hit.first[2], reverse ? 0 : 1 / 4);
+        assert.equal(hit.second[2], reverse ? 1 / 4 : 0);
+      }
+      assert.equal(locateMeshGap(first, second, { second: far }).distance, -1 / 4);
+      assert.equal(locateMeshGap(first, second).distance, 0);
+    }
+  });
+
   test("takes the nearest of many triangles and agrees with the measured gap", () => {
     const steps: number[] = [];
     for (let i: number = 0; i < 40; ++i) {

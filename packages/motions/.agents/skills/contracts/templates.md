@@ -2,7 +2,7 @@
 
 ## Primitive composition
 
-The template combines primitives into one action under [Write a template](../action-design/templates.md).
+The template composes declarations from primitives, other templates or both into one action under [Write a template](../action-design/templates.md).
 
 ## No hidden calculation
 

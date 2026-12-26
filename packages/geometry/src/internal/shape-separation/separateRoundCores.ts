@@ -41,7 +41,7 @@ export function separateRoundCores(
     Number.EPSILON *
     (a.reach +
     b.reach +
-    Math.sqrt(m[9]! ** 2 + m[10]! ** 2 + m[11]! ** 2));
+    Math.sqrt(m[9]! * m[9]! + m[10]! * m[10]! + m[11]! * m[11]!));
   /** What the polygons leave in the best direction. */
   let limit: number = -Infinity;
   for (let i: number = 0; i < ways.length; i += 4)

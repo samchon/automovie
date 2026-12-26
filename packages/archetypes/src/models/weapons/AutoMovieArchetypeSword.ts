@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { SWORD_BANDS } from "../../internal/blade-geometry/SWORD_BANDS";
 import { SWORD_MODELS } from "../../internal/blade-geometry/SWORD_MODELS";
 import { CREATE_SWORD_SHAPES_KINDS } from "../../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_KINDS";
@@ -176,7 +177,7 @@ export namespace AutoMovieArchetypeSword {
    * The parameters: the kind, the model, and any free dimension the author
    * states.
    */
-  export type IParams = {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & {
     [K in Kind]: IKindParams<K>;
   }[Kind];
 

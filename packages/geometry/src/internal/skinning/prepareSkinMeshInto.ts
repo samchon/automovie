@@ -13,6 +13,9 @@ import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
  * An optional fourth evaluation argument restricts writes to the listed
  * source vertices at their original offsets. A fifth supplies the pose's
  * corrective offsets where the caller holds them (`prepareSkinEvaluation`).
+ * The caller may also request the derivative of each posed point with
+ * respect to its rest point for a prefix of this vertex order. Each
+ * row-major 3 by 3 matrix occupies nine entries in the supplied buffer.
  *
  * @param mesh The skinned mesh.
  * @param rest The links at rest, parents before children.
@@ -26,6 +29,7 @@ export function prepareSkinMeshInto(
   morphWeights?: readonly (number | undefined)[],
   subset?: Int32Array,
   offsets?: Float64Array,
+  matrices?: Float64Array,
 ) => Float64Array {
   if (mesh.skin === null || mesh.skin.binds)
     throw new Error("skinAutoMovieMesh needs a mesh with a skin over a skeleton");
@@ -38,17 +42,18 @@ export function prepareSkinMeshInto(
     morphWeights?: readonly (number | undefined)[],
     subset?: Int32Array,
     offsets?: Float64Array,
+    matrices?: Float64Array,
   ): Float64Array => {
     if (out.length < size)
       throw new RangeError(
         `prepareSkinMeshInto output buffer needs ${size} entries, got ${out.length}`,
       );
-    place(posed, undefined, offsets)(
-      subset,
-      undefined,
-      out,
-      morphWeights,
-    );
+    if (
+      matrices !== undefined &&
+      (matrices.length % 9 !== 0 || matrices.length / 9 > (subset?.length ?? size / 3))
+    )
+      throw new RangeError("Skin derivatives need one 3 by 3 matrix per selected prefix vertex");
+    place(posed, undefined, offsets)(subset, matrices, out, morphWeights);
     return out;
   };
 }

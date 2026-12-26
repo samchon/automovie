@@ -1,29 +1,42 @@
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFilm,
+  IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
+  IAutoMovieFilmLayer,
+  IAutoMovieSequenceShot,
   IAutoMovieShot,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieFilmOperations } from "../index";
+import { AutoMovieFilmCamera, AutoMovieFilmOperations } from "../index";
 import { HORSE_SITES, horseMotion } from "../internal/test/staged/horseMotion";
 import { postMotion } from "../internal/test/staged/postMotion";
 
 function makeFilm(
   members: readonly object[],
   motions: ReadonlyMap<string, IAutoMovieStagedMotion>,
+  services: Map<string, unknown> = new Map(),
+  options?: {
+    readonly environment?: IAutoMovieCompilerEnvironment;
+    readonly frame?: (value: unknown) => unknown;
+  },
 ): IAutoMovieCompilerFilm {
   const registry: IAutoMovieCompilerRegistry = {
     register(definition) {
-      return (context, key) => definition.execute(context, key);
+      return (context, key) => {
+        const result = definition.execute(context, key);
+        return definition.name === "film.frame" && options?.frame
+          ? options.frame(result.value) as typeof result
+          : result;
+      };
     },
   };
   const bind = AutoMovieFilmOperations.install(registry);
@@ -47,7 +60,8 @@ function makeFilm(
           } as unknown as ReturnType<IAutoMovieCompilerQueryContext["member"]>)
         : undefined;
     },
-    service<Input, Output>(_name: string, fn: (input: Input) => Output, input: Input): Output {
+    service<Input, Output>(name: string, fn: (input: Input) => Output, input: Input): Output {
+      services.set(name, fn);
       return fn(input);
     },
   };
@@ -55,7 +69,7 @@ function makeFilm(
     model: {
       product: () => ({ success: false, value: null, errors: [] }),
     } as unknown as IAutoMovieCompilerModel,
-    environment: {
+    environment: options?.environment ?? {
       compile: () => ({ success: false, value: null, errors: [] }),
     } as unknown as IAutoMovieCompilerEnvironment,
     motion: {} as IAutoMovieCompilerMotion,
@@ -112,11 +126,322 @@ function makeShot(
 }
 
 describe("AutoMovieFilmOperations.install", (): void => {
+  /** Count the input placement reads of a full motion sample, excluding preparation. */
+  function production(
+    continuity: readonly IAutoMovieSequenceShot.IContinuity[],
+    blend: boolean,
+    actor: "post" | "horse",
+    failRead?: number,
+  ) {
+    const motion = actor === "post"
+      ? postMotion({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 0 })
+      : horseMotion([15, -15, -10, 10]);
+    let placements = 0;
+    const bodies = motion.bodies.map((body) => ({
+      ...body,
+      get placements() {
+        if (++placements === failRead) throw new Error("Interrupted pose read");
+        return body.placements;
+      },
+    }));
+    const entries = ["first", "second"].map((id, i) => ({
+      type: "play", id, shot: { type: "reference", target: "shot", id },
+      trim: { type: "seconds", start: blend ? 1 : i, duration: blend ? 1.25 : 1 },
+      playbackRate: 1,
+      transition: blend && i === 0 ? { kind: "crossDissolve", inOffset: 0.25, outOffset: 0.25 } : null,
+      continuity: i === 0 ? [] : continuity,
+    }));
+    const film = makeFilm([
+      { type: "staging", id: "stage", tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        bodies: [{ id: actor, rig: { type: "rig", id: actor } }] },
+      { type: "scene", id: "yard", name: null, environment: null, staging: { type: "reference", target: "staging", id: "stage" } },
+      ...entries.map(({ id }, i) => ({
+        ...makeShot(id, "yard", actor, [], { x: 0, y: 0, z: 1 }),
+        source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 4 } },
+        subjects: [], lightSet: null,
+        placement: { type: "fixed", frame: { position: { x: i, y: 0, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      })),
+      { type: "sequence", id: "edit", name: null, rate: { numerator: 24, denominator: 1 }, entries },
+    ], new Map([["stage", { ...motion, bodies }]]));
+    if (failRead !== undefined) assert.throws(() => film.prepare("edit"), /Interrupted pose read/u);
+    const prepared = film.prepare("edit");
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    return { reader: prepared.value, findings: prepared.warnings ?? [], reads: () => placements };
+  }
+
+  for (const [node, link] of [["post", "arm"], ["horse", "hindRight"]] as const) {
+    test(`a hard cut after an interrupted read gets a fresh pair for ${node}`, (): void => {
+      const requirements = [
+        { node: "absent", component: "translation", tolerance: 0 },
+        { node, component: "rotation", link, tolerance: 0.01 },
+        { node, component: "translation", link, tolerance: 0 },
+      ] as const;
+      const empty = production([], false, node);
+      const fresh = production(requirements, false, node);
+      assert.equal(fresh.reads() - empty.reads(), 2);
+      for (const side of [1, 2]) {
+        const interrupted: number = empty.reads() + side;
+        const next = production(requirements, false, node, interrupted);
+        assert.equal(next.reads() - interrupted, fresh.reads());
+        assert.deepEqual(next.findings, fresh.findings);
+        assert.deepEqual(next.reader.cuts, fresh.reader.cuts);
+        assert.deepEqual(next.reader.continuity, fresh.reader.continuity);
+      }
+    });
+
+    test(`hard cut shares two pose reads across continuity requirements for ${node}`, (): void => {
+      const requirements = [
+        { node, component: "translation", tolerance: 0 },
+        { node, component: "rotation", link, tolerance: 0.01 },
+        { node, component: "translation", link, tolerance: 0 },
+      ] as const;
+      const empty = production([], false, node);
+      const one = production([requirements[0]], false, node);
+      const all = production(requirements, false, node);
+      const reversed = production([...requirements].reverse(), false, node);
+      assert.deepEqual(all.findings, []);
+      assert.deepEqual(all.reader.cuts, empty.reader.cuts);
+      assert.deepEqual(all.reader.continuity, [...reversed.reader.continuity].reverse());
+      assert.deepEqual(all.reader.continuity.map(({ entryId, component, compared, part }) =>
+        [entryId, component, compared, part]), [
+        ["second", "translation", "links", node === "post" ? "post" : "trunk"],
+        ["second", "rotation", "links", link],
+        ["second", "translation", "links", link],
+      ]);
+      for (const item of all.reader.continuity) assert.ok(item.change <= item.tolerance);
+      const absent = production([
+        { node, component: "weights", link, tolerance: 0 },
+        { node: "absent", component: "translation", tolerance: 0 },
+      ], false, node);
+      assert.deepEqual(absent.findings.map(({ segments }) => segments), [
+        ["entries", 1, "continuity", 0], ["entries", 1, "continuity", 1],
+      ]);
+      const work = [absent, one, all, reversed].map((run) => run.reads() - empty.reads());
+      assert.deepEqual(work, [0, 2, 2, 2]);
+    });
+
+    test(`transition clocks match both full views without materializing the poses for ${node}`, (): void => {
+      const { reader, reads, findings } = production([], true, node);
+      assert.deepEqual(findings, []);
+      const start = reads();
+      const plan = reader.plan(1.25);
+      const planned = reads() - start;
+      const picture = reader.read(1.25);
+      const full = reads() - start - planned;
+      assert.ok(plan.success && picture.success);
+      assert.equal(plan.value.shown, "second");
+      assert.equal(plan.value.live, "second");
+      assert.deepEqual(plan.warnings, picture.warnings);
+      assert.ok(picture.value.picture.type === "blend" && plan.value.picture.type === "blend");
+      assert.deepEqual(plan.value.picture.weights, [0.5, 0.5]);
+      for (const [which, second] of [["outgoing", 2.25], ["incoming", 1]] as const) {
+        const layer: IAutoMovieFilmLayer = picture.value.picture[which];
+        const entryId: string = layer.entryId;
+        assert.equal(layer.view.shotSecond, second);
+        assert.equal(layer.view.staged.sample.second, second);
+        assert.deepEqual(plan.value.picture[which], {
+          type: "play", entryId, view: { shotId: entryId, shotSecond: second },
+        });
+        assert.deepEqual(reader.layer(entryId, 1.25).value, layer);
+        assert.equal(reader.layerTime(entryId, 1.25).value, second);
+      }
+      assert.deepEqual([planned, full], [0, 2]);
+    });
+  }
+
+  for (const keyed of [false, true])
+    for (const mode of ["success", "warning", "partial", "no anchor", "no camera"] as const)
+      test(`shot findings follow ${keyed ? "keyed" : "fixed"} placement with ${mode}`, (): void => {
+        const rotation = { x: 0, y: 0, z: 0, w: 1 };
+        const station = (x: number) => ({
+          type: "fixed", anchor: ["rail", String(x)],
+          frame: { rotation, position: { x, y: 0, z: 4 } },
+        } as const);
+        const shot = {
+          ...makeShot("s", "yard", "post", ["top", "base"], { x: 0, y: 0, z: 1 }),
+          lightSet: null,
+          placement: keyed
+            ? { type: "keys", keys: [0, 2].map((seconds) => ({ seconds, placement: station(seconds) })) }
+            : station(0),
+        };
+        const expected: IAutoMovieCompilerFinding[] = [];
+        const visits: string[] = [];
+        function reply(producer: string, value: unknown, unavailable: boolean) {
+          visits.push(producer);
+          if (mode === "success") return { success: true, value };
+          const error = mode === "partial" || unavailable;
+          const cause = {
+            domain: "compiler", producer, kind: producer === "film.frame" ? "service" : "stale",
+            severity: error ? "error" : "warning", segments: ["placement"], value: null,
+            expected: "A resolved transform", reason: producer + " reported a change", fix: "Refresh the binding.",
+            path: "", sources: [], iterations: [],
+          } as const;
+          expected.push(cause);
+          return error
+            ? { success: false, value: unavailable ? null : value, errors: [cause] }
+            : { success: true, value, warnings: [cause] };
+        }
+        const environment = {
+          compile: () => ({ success: true, value: { placements: [] } }),
+          collisionWorld: () => ({ success: true, value: { anchored: [], movable: [] } }),
+          display: () => ({ success: true, value: [] }),
+          lights: () => ({ success: true, value: { lights: [] } }),
+          anchor: ({ path }: { path: readonly string[] }) =>
+            reply("anchor-" + path[1], { path, frame: { rotation, position: { x: 8, y: 0, z: 0 } } }, mode === "no anchor"),
+        } as unknown as IAutoMovieCompilerEnvironment;
+        const motion = postMotion({ x: 0, y: 1, z: 0 }, { x: 0.5, y: 0, z: 0 });
+        const film = makeFilm([
+          { type: "staging", id: "stage", tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+            bodies: [{ id: "post", rig: { type: "rig", id: "post" } }] },
+          { type: "scene", id: "yard", name: null, environment: { type: "reference", target: "environment", id: "deck" },
+            staging: { type: "reference", target: "staging", id: "stage" } },
+          { type: "environment", id: "deck" }, shot,
+        ], new Map([["stage", motion]]), new Map(), {
+          environment,
+          frame: (value) => reply("film.frame", value, mode === "no camera"),
+        });
+        const reader = film.display("s");
+        assert.deepEqual(visits, keyed ? ["anchor-0", "anchor-2", "film.frame"] : ["anchor-0", "film.frame"]);
+        assert.equal(reader.success, keyed || mode !== "no camera");
+        if (reader.success) {
+          const views = reader.value.batch([1, 0.5, 1]);
+          assert.deepEqual(views[0], views[2]);
+          for (const [index, view] of views.entries()) {
+            assert.ok(view.success);
+            const second = index === 1 ? 0.5 : 1;
+            assert.equal(view.value.shotSecond, second);
+            assert.deepEqual(view.value.camera, {
+              rotation, position: { x: (mode === "no anchor" ? 0 : 8) + (keyed ? second : 0), y: 0, z: 4 },
+            });
+            assert.equal(view.value.staged.sample.second, second);
+            assert.deepEqual(view.warnings ?? [], []);
+          }
+        }
+        const findings = [...(reader.success ? [] : reader.errors), ...(reader.warnings ?? [])];
+        const reported = findings.filter((one) => one.producer === "film.frame" || one.causes?.length);
+        const ordered = [...expected.filter(({ severity }) => severity === "error"),
+          ...expected.filter(({ severity }) => severity === "warning")];
+        assert.deepEqual(reported.map((one) => one.causes?.[0] ?? one), ordered);
+        assert.deepEqual(reported.map(({ segments }) => segments[0]), ordered.map(() => "placement"));
+        assert.equal(visits.length, keyed ? 3 : 2);
+      });
+
+  for (const actor of ["post", "horse"] as const)
+    for (const mode of ["warning", "partial", "missing"] as const)
+      test(`single framing retains the ${mode} reason while following ${actor}`, (): void => {
+        const moving = actor === "post";
+        const motion = moving
+          ? postMotion({ x: 0, y: 1, z: 0 }, { x: 0.5, y: 0, z: 0 })
+          : horseMotion([15, -15, -10, 10]);
+        const members = [
+          { type: "staging", id: "stage", tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+            bodies: [{ id: actor, rig: { type: "rig", id: actor } }] },
+          { type: "scene", id: "yard", name: null, environment: null,
+            staging: { type: "reference", target: "staging", id: "stage" } },
+          { ...makeShot("s", "yard", actor, moving ? ["top", "base", "flag"] : HORSE_SITES,
+            moving ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 }), lightSet: null },
+        ];
+        const motions = new Map([["stage", motion]]);
+        const reason: IAutoMovieCompilerFinding = {
+          domain: "compiler", kind: "service", producer: "film.frame", value: null,
+          path: "", segments: [], sources: [], iterations: [],
+          severity: mode === "warning" ? "warning" : "error",
+          expected: "A resolved camera", reason: "The gate changed.", fix: "Refresh the gate.",
+        };
+        let calls = 0;
+        function draw(film: IAutoMovieCompilerFilm) {
+          const prepared = film.display("s");
+          assert.ok(prepared.success);
+          const frames = prepared.value.batch([1, 0.5, 1]).map((answer) => {
+            assert.ok(answer.success);
+            assert.deepEqual(answer.warnings ?? [], []);
+            const { camera, staged, shotSecond } = answer.value;
+            return { camera, sample: staged.sample, shotSecond };
+          });
+          return { frames, findings: prepared.warnings ?? [] };
+        }
+        const control = draw(makeFilm(members, motions));
+        const actual = draw(makeFilm(members, motions, new Map(), {
+          frame(value) {
+            ++calls;
+            return mode === "warning"
+              ? { success: true, value, warnings: [reason] }
+              : { success: false, value: mode === "missing" ? null : value, errors: [reason] };
+          },
+        }));
+        assert.equal(calls, 1);
+        assert.deepEqual(control.findings, []);
+        assert.deepEqual(actual.frames, control.frames);
+        assert.deepEqual(actual.frames.map(({ shotSecond }) => shotSecond), [1, 0.5, 1]);
+        const retained = actual.findings.filter((one) => one.producer === "film.frame" || one.causes?.length);
+        assert.deepEqual(retained.map((one) => one.causes?.[0] ?? one), [reason]);
+        assert.deepEqual(retained.map(({ segments }) => segments), [["placement"]]);
+      });
+
+  for (const [actor, sites, depth] of [
+    ["post", ["top", "base"], 0.5],
+    ["horse", ["dock", "poll"], 0.925],
+  ] as const)
+    for (const solve of [{ type: "hold", seconds: 0.5 }, { type: "track" }] as const)
+      for (const clipped of [false, true])
+        test(`group framing reports ${clipped ? "clipped" : "visible"} ${actor} through ${solve.type} shots`, (): void => {
+          // A square gate of width twice its focal length covers twice
+          // its depth in each axis. The post spans 1 m in Y and the
+          // trunk marks span 1.85 m in X. Both pairs lie on z = 0.
+          const motion = actor === "post"
+            ? postMotion({ x: 0, y: 1, z: 0 }, { x: 0.5, y: 0, z: 0 })
+            : horseMotion([15, -15, -10, 10]);
+          const ranges = clipped
+            ? [[0.125, depth / 2], [depth * 2, 4]]
+            : [[0.125, 4], [0.125, depth], [depth, 4]];
+          const diagnostics = [];
+          for (const [near, far] of ranges) {
+            const film = makeFilm([
+              { type: "staging", id: "stage", tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+                bodies: [{ id: actor, rig: { type: "rig", id: actor } }] },
+              { type: "scene", id: "yard", name: null, environment: null,
+                staging: { type: "reference", target: "staging", id: "stage" } },
+              {
+                ...makeShot("s", "yard", actor, sites, { x: 0, y: 0, z: 1 }),
+                solve, lightSet: null,
+                lens: { near, far, focalLength: 16, sensorWidth: 32, sensorHeight: 32, shiftX: 0, shiftY: 0 },
+                placement: { type: "group", regions: ["focus"], orientation: { x: 0, y: 0, z: 0, w: 1 } },
+              },
+            ], new Map([["stage", motion]]));
+            const shot = film.display("s");
+            assert.equal(shot.success, !clipped || solve.type === "track");
+            const findings = shot.success ? shot.warnings ?? [] : shot.errors;
+            assert.deepEqual(findings.map(({ severity, kind, producer, segments }) =>
+              [severity, kind, producer, segments]), clipped ? [["error", "framing", "film.prepare", ["placement"]]] : []);
+            if (clipped) diagnostics.push(findings[0]!.reason);
+            if (!shot.success) {
+              assert.equal(shot.value, null);
+              continue;
+            }
+            for (const view of shot.value.batch([1, 0.5, 1])) {
+              if (clipped) {
+                assert.ok(!view.success);
+                assert.equal(view.value, null);
+                assert.deepEqual(view.errors.map(({ kind, segments }) => [kind, segments]), [["framing", ["placement"]]]);
+                diagnostics.push(view.errors[0]!.reason);
+              } else {
+                assert.ok(view.success);
+                assert.deepEqual(view.warnings ?? [], []);
+                assert.ok(Math.abs(view.value.camera.position.z - depth) <= Number.EPSILON);
+                assert.equal(view.value.projection.near, near);
+                assert.equal(view.value.projection.far, far);
+              }
+            }
+          }
+          for (const reason of diagnostics) assert.match(reason, /clip/iu);
+        });
+
   test("compiles films over two unrelated rigs and layouts and explains shots without a value", (): void => {
     const tolerance = { distance: 0.001, angle: 0.1, time: 0.001 };
     const post = postMotion({ x: 0, y: 1, z: 0 }, { x: 0.5, y: 0, z: 0 });
     const horse = horseMotion([15, -15, -10, 10]);
 
+    const services = new Map<string, unknown>();
     const film = makeFilm(
       [
         { type: "staging", id: "postStaging", tolerance, bodies: [{ id: "post", rig: { type: "rig", id: "post" } }] },
@@ -132,6 +457,7 @@ describe("AutoMovieFilmOperations.install", (): void => {
         ["postStaging", post],
         ["horseStaging", horse],
       ]),
+      services,
     );
 
     const postView = film.view("postShot", 1);
@@ -143,10 +469,30 @@ describe("AutoMovieFilmOperations.install", (): void => {
     assert.ok(Number.isFinite(horseView.value.camera.position.x));
     assert.notDeepEqual(postView.value.camera.position, horseView.value.camera.position);
 
+    const renamed = makeFilm(
+      [
+        makeShot("cameraZ", "roomY", "targetX", ["top", "base", "flag"], { x: 0, y: 0, z: 1 }),
+        { type: "scene", id: "roomY", name: null, environment: null, staging: { type: "reference", target: "staging", id: "movementW" } },
+        { type: "staging", id: "movementW", tolerance, bodies: [{ id: "targetX", rig: { type: "rig", id: "post" } }] },
+      ],
+      new Map([["movementW", { ...post, bodies: post.bodies.map((body) => ({ ...body, id: "targetX" })) }]]),
+    ).view("cameraZ", 1);
+    assert.ok(renamed.success, JSON.stringify(renamed));
+    assert.deepEqual(renamed.value.camera, postView.value.camera);
+    assert.deepEqual(renamed.value.projection, postView.value.projection);
+    assert.equal(renamed.value.exposure, postView.value.exposure);
+
     // Shot whose scene points to a missing staging has nothing to compile and states why.
     const broken = film.view("brokenShot", 0.5);
     assert.equal(broken.success, false);
     assert.equal(broken.value, null);
     assert.ok(broken.errors.length > 0);
+
+    // The registered functions themselves must be the public service units.
+    assert.deepEqual([...services.keys()].sort((a, b) => a < b ? -1 : a > b ? 1 : 0),
+      ["film.exposure", "film.frame", "film.projection"]);
+    assert.ok(AutoMovieFilmCamera && AutoMovieFilmCamera.projection(postView.value.lens));
+    for (const member of ["projection", "exposure", "frame"] as const)
+      assert.equal(services.get(`film.${member}`), AutoMovieFilmCamera[member]);
   });
 });

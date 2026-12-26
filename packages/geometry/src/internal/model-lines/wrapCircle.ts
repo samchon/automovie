@@ -32,7 +32,9 @@ export function wrapCircle(
   if (!(radius > 0) || aa < rr || bb < rr || dd === 0) return null;
   // The place of the chord that is nearest to the centre.
   const share: number = Math.max(0, Math.min(1, -(dx * a.x + dy * a.y) / dd));
-  const clear: boolean = (a.x + share * dx) ** 2 + (a.y + share * dy) ** 2 >= rr;
+  const x: number = a.x + share * dx;
+  const y: number = a.y + share * dy;
+  const clear: boolean = x * x + y * y >= rr;
   // The line takes the way of the two chords over the side. The straight chord goes the
   // same way if both sweep the same angle, for two ways differ by whole turns.
   const around: number | null = side && winding(a, side) + winding(side, b);
@@ -56,7 +58,7 @@ export function wrapCircle(
       to,
       turn: sign * (back ? 2 * Math.PI - angle : angle),
       crossed: crosses(a, from, b, to),
-      chord: (from.x - to.x) ** 2 + (from.y - to.y) ** 2,
+      chord: (from.x - to.x) * (from.x - to.x) + (from.y - to.y) * (from.y - to.y),
     };
   });
   const [ahead, astern] = [ways[0]!, ways[1]!];

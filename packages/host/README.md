@@ -1,8 +1,8 @@
 # `@automovie/host`
 
-This package runs production commands in Node. It serves pages, controls browser and encoder processes, and writes files. The [compiler](../compiler/README.md) decides which results to reuse and whether a delivery meets its requirements. [Render](../render/README.md) draws the frames.
+This package runs production commands in Node. It serves pages, controls browser and encoder processes, and writes files. The [compiler](https://github.com/samchon/automovie/blob/master/packages/compiler/README.md) decides which results to reuse and whether a delivery meets its requirements. [Render](https://github.com/samchon/automovie/blob/master/packages/render/README.md) draws the frames.
 
-The [launcher](../cli/README.md) resolves `@automovie/host/executable` from the production directory. Run `pnpm exec automovie --help` there for the options supported by the installed host.
+The [launcher](https://github.com/samchon/automovie/blob/master/packages/cli/README.md) resolves `@automovie/host/executable` from the production directory. Run `pnpm exec automovie --help` there for the options supported by the installed host.
 
 ## Production commands
 
@@ -20,7 +20,7 @@ New productions include the host. For an older production, install `@automovie/h
 
 ## Preview and write a GLB
 
-Save the [export module](../exchange/docs/export.md#run-the-production-command) as `model.ts` in the production. The host executes it in Node. Use a trusted module.
+Save the [export module](https://github.com/samchon/automovie/blob/master/packages/exchange/docs/export.md#run-the-production-command) as `model.ts` in the production. The host executes it in Node. Use a trusted module.
 
 ```powershell
 pnpm exec automovie export --module model.ts --strict --preview

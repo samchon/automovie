@@ -6,9 +6,13 @@ export function prepareGarmentSheet(
   count: number,
 ): IGarmentSheet {
   const kept: number[] = [];
+  const ordinals: number[] = [];
   for (let i: number = 0; i < source.length; i += 3) {
     const [a, b, c] = [source[i]!, source[i + 1]!, source[i + 2]!];
-    if (a !== b && b !== c && c !== a) kept.push(a, b, c);
+    if (a !== b && b !== c && c !== a) {
+      kept.push(a, b, c);
+      ordinals.push(i / 3);
+    }
   }
   const indices: Uint32Array = Uint32Array.from(kept);
   const starts: Uint32Array = new Uint32Array(count + 1);
@@ -31,5 +35,12 @@ export function prepareGarmentSheet(
       rim[Math.floor(side / count)] = 1;
       rim[side % count] = 1;
     }
-  return { indices, starts, faces, rim };
+  const free = new Uint8Array(indices.length);
+  for (let i: number = 0; i < indices.length; ++i) {
+    const from: number = i - i % 3;
+    const a: number = indices[from + (i + 1) % 3]!;
+    const b: number = indices[from + (i + 2) % 3]!;
+    if (sides.get(Math.min(a, b) * count + Math.max(a, b)) === 1) free[i] = 1;
+  }
+  return { indices, starts, faces, rim, free, ordinals: Uint32Array.from(ordinals) };
 }

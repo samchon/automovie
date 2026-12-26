@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { HUMAN_PARAMETER_SCHEMA_VERSION } from "./HUMAN_PARAMETER_SCHEMA_VERSION";
 import { admitHumanParameters } from "./admitHumanParameters";
 import { humanParameterError } from "./humanParameterError";
@@ -19,6 +20,7 @@ import { parseHumanDocument } from "./parseHumanDocument";
 export function decodeHumanParameters(
   text: string,
   format: "raw" | "auto" = "raw",
+  factories?: IAutoMovieHumanPartFactories,
 ): ReturnType<typeof admitHumanParameters> {
   const parsed: IAutoMovieResult<unknown, IAutoMovieHumanError, null> = parseHumanDocument(
     text,
@@ -27,7 +29,7 @@ export function decodeHumanParameters(
   const input: unknown = parsed.value;
   if (format === "raw" || typeof input !== "object" || input === null || Array.isArray(input) ||
     (!Object.hasOwn(input, "schema") && !Object.hasOwn(input, "parameters")))
-    return admitHumanParameters(input, true);
+    return admitHumanParameters(input, true, undefined, factories);
   const envelope: Record<string, unknown> = input as Record<string, unknown>;
   const migrationErrors: IAutoMovieHumanError[] = [];
   const parameters: unknown = envelope.schema === 1
@@ -37,6 +39,7 @@ export function decodeHumanParameters(
     parameters,
     true,
     envelope,
+    factories,
   );
   if (envelope.schema === HUMAN_PARAMETER_SCHEMA_VERSION) return admission;
   const value: AutoMovieHumanParameters.IAdmission | null = admission.value;

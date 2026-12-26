@@ -13,7 +13,8 @@ import { prepareGarmentGapWith } from "./prepareGarmentGapWith";
  * past that surface, and the search ends at it. A cloth that lies wholly inside a
  * body crosses nothing and is as deep as its deepest vertex.
  *
- * Both surfaces are read at their middle, without thickness.
+ * Each supplied thickness subtracts half its local value from the signed
+ * gap. With no thickness either side, the gap is between middle surfaces.
  */
 export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
   props,

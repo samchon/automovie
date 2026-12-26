@@ -4,7 +4,10 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
+import { roundedPanel } from "../table-geometry/roundedPanel";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -21,7 +24,7 @@ import { drawHandTool } from "./drawHandTool";
  * striking face toward `+Z` and a claw or a ball behind.
  */
 export function createHammerArchetype(
-  { colors: chosen, ...params }: AutoMovieArchetypeHammer.IParams,
+  { colors: chosen, detail, ...params }: AutoMovieArchetypeHammer.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHammer.Affordance,
@@ -33,7 +36,10 @@ export function createHammerArchetype(
   const span = quantity<HandToolDrawDimension>("headSpan");
   const peenLength = quantity<HandToolDrawDimension>("peenLength");
   const headMass = quantity<HandToolDrawDimension>("headMass");
-  const handle = declareToolHandle(difference(quantity("length"), height), colors.handle, {
+  const shaft = difference<HandToolDrawDimension>(quantity("length"), height);
+  const width = quantity<HandToolDrawDimension>("headWidth");
+  const depth = peen === "plain" ? span : difference(span, peenLength);
+  const handle = declareToolHandle(shaft, colors.handle, {
     atButt: true,
   });
   const back = { part: "head", align: { z: "min" } } as const;
@@ -80,26 +86,28 @@ export function createHammerArchetype(
     plain: { parts: [], connections: [] },
   };
   const { parts, connections } = behind[peen];
-  return {
+  const draw = drawHandTool("hammer", params, seed);
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeHammer.Affordance, HandToolDrawDimension> = {
     type: "model",
     id: params.id ?? "tool",
     location: params.location,
     name: "hammer",
-    draw: drawHandTool("hammer", params, seed),
+    draw,
     parts: [
-      handle.part,
+      { roughness: 0.8, ...handle.part },
       {
         id: "head",
         shape: {
           type: "box",
-          width: quantity("headWidth"),
+          width,
           height,
-          depth: peen === "plain" ? span : difference(span, peenLength),
+          depth,
         },
         color: colors.head,
+        roughness: 0.8,
         ...(peen === "plain" ? { mass: headMass } : {}),
       },
-      ...parts,
+      ...parts.map((part) => ({ roughness: 0.8, ...part })),
     ],
     // The ball is forged round the end of its neck.
     fits: peen === "ball" ? [{ parts: ["neck", "ball"], depth: scaled(0.5, height) }] : [],
@@ -140,6 +148,34 @@ export function createHammerArchetype(
           }),
     },
   };
+  if (detail !== "high") return model;
+  const radius = scaled(0.5, quantity<HandToolDrawDimension>("gripDiameter"));
+  const half = scaled(0.5, shaft);
+  // Both lengths come from the author or the tool's published defaults.
+  // A grip that reaches the head leaves no stock to turn above it.
+  const { gripLength, headHeight } = draw.fixed!;
+  const tapered = gripLength! < params.length - headHeight!;
+  const start = difference(quantity<HandToolDrawDimension>("gripLength"), half);
+  const waist = sum(start, scaled(0.6, difference(half, start)));
+  return Detail.apply(model, {
+    detail,
+    drawings: [
+      { part: "head", form: roundedPanel(width, height, depth, 0.12) },
+      {
+        part: "handle",
+        // Straight segments along the meridian keep the whole grip cylindrical.
+        // A natural spline through the waist would bow out between the grip ends.
+        form: Sketch.revolve<HandToolDrawDimension>([
+          { y: scaled(-1, half), x: radius },
+          ...(tapered ? [
+            { y: start, x: radius },
+            { y: waist, x: scaled(0.74, radius) },
+          ] : []),
+          { y: half, x: tapered ? scaled(0.82, radius) : radius },
+        ]),
+      },
+    ],
+  });
 }
 
 type Node<T> = IAutoMovieModelDeclaration.INode<T, HandToolDrawDimension>;
@@ -167,7 +203,7 @@ function clawArm(
         scaled(along, quantity("clawThickness")),
       ),
       x: scaled(0.25 * sign, sum(width, scaled(along, gap))),
-      z: scaled(-(along ** 2), quantity("clawDrop")),
+      z: scaled(-along * along, quantity("clawDrop")),
     })),
     color,
   );

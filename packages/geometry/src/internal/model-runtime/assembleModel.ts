@@ -44,6 +44,7 @@ import type { IModelRecord } from "./IModelRecord";
 import type { INestedRig } from "./INestedRig";
 import { LeftOut } from "./LeftOut";
 import type { ModelIssues } from "./ModelIssues";
+import { applyModelDrawings } from "./applyModelDrawings";
 import { assemblyKey } from "./assemblyKey";
 import { bendIndex } from "./bendIndex";
 import { checkModelLooks } from "./checkModelLooks";
@@ -245,7 +246,7 @@ export function assembleModel(
   /** The pieces of one source path, all of them and by feature. */
   type Source = { group: IModelPiece[]; features: Map<string | number, IModelPiece> };
   const byPath: IPathTree<string, Source> = { next: new Map() };
-  if (input.sites.length || input.lines.length || input.lights?.length) {
+  if (input.sites.length || input.lines.length || input.lights?.length || input.drawings?.length) {
     const byId = new Map(pieces.map((piece) => [piece.part.id, piece]));
     for (const { source, partId } of features) {
       const piece = byId.get(partId)!;
@@ -418,6 +419,7 @@ export function assembleModel(
   for (const joint of joints)
     for (const id of joint.parts) links.set(id, joint.id);
   const spans: IAutoMovieCompiledModel.ILine[] = [];
+  const linePaths: Map<string, readonly (string | number)[]> = new Map();
   const aligned: Map<string, IAutoMovieTransform> = new Map();
   for (const line of lines) {
     const path = layout.path(line);
@@ -498,7 +500,7 @@ export function assembleModel(
         radius,
         section: section && { ...section, across: across(from, section.across) },
         length: length ?? null,
-        ...(line.through?.length && { through: line.through.map(passed) }),
+        ...(line.through?.length && { through: line.through.map((pass, i) => passed(pass, path, i)) }),
         ...(hangs && { hangs }),
         matter,
         ...(deviation !== undefined && { deviation }),
@@ -509,14 +511,16 @@ export function assembleModel(
           tell("reference", "to", "A line overhang requires a named contact"),
         ),
       };
-      const resolved = resolveLine(spec, parts, affordances);
-      const { span, points, frames: turned } = resolved;
+      const checked: boolean = spec.through?.some((pass) => pass.round?.clearance !== undefined) ?? false;
+      const resolved = resolveLine(spec, parts, affordances, checked ? path : undefined);
+      const { span, bars: points = resolved.points, frames: turned } = resolved;
       // A mechanism may miss the length by what the line measures across, and an elastic line is stretched.
       const reach = section ? section.thickness / 2 : radius!;
       if (length !== undefined && !matter?.stretch && span.length > length + reach)
         issues.warnings.push(familyFinding("model.line", "range", [...path, "length"], length,
           `Line ${id} is ${length} m long, and its way at rest ${span.length} m.`,
           "State its true length, bring its ends together, or state how its matter stretches."));
+      if (resolved.warnings) issues.warnings.push(...resolved.warnings);
       for (const [site, frame] of turned) {
         // The first line keeps the site, and this one leaves it at its own angle.
         if (aligned.has(site))
@@ -560,6 +564,7 @@ export function assembleModel(
         cells: [],
       });
       spans.push(spec);
+      if (checked) linePaths.set(id, path);
     } catch (error) {
       issues.collect(error, "model.line", path);
     }
@@ -585,6 +590,7 @@ export function assembleModel(
     masses,
   );
   const drag = physics?.drag;
+  const dragRadius: number = drag && typeof drag.area !== "number" ? drag.area.diameter / 2 : 0;
   const acoustic = physics?.acoustic ?? made(physics?.material)?.acoustic;
   const contact = physics?.rests ? { rests: physics.rests } : {};
   // An unknown material is told where the model names it. A common one goes on by its
@@ -644,7 +650,7 @@ export function assembleModel(
           coefficient: drag.coefficient,
           area: typeof drag.area === "number"
             ? drag.area
-            : Math.PI * (drag.area.diameter / 2) ** 2,
+            : Math.PI * (dragRadius * dragRadius),
           ...(drag.out && { out: drag.out }),
         },
     spans,
@@ -677,6 +683,8 @@ export function assembleModel(
         ...(model.drag ? { drag: model.drag } : {}),
         ...(model.contact ? { contact: model.contact } : {}),
       };
+  if (input.drawings?.length)
+    applyModelDrawings(input.drawings, parts, byPath, layout.path, issues);
   const scene: IAutoMovieModel = {
     id: model.id,
     name: model.name,
@@ -695,6 +703,7 @@ export function assembleModel(
   // Link masses and unbounded slot capacities are derived from the same finite parts and sites.
   const rig = entity ? { root: entity.root } : null;
   const mechanism = {
+    ...(linePaths.size && { linePaths: Object.fromEntries(linePaths) }),
     ...(assembly.drives.size && { drives: Object.fromEntries(assembly.drives) }),
     ...(statedRig && { statedRig }),
     ...(assembly.laws.length && { laws: assembly.laws }),
@@ -783,14 +792,23 @@ export function assembleModel(
   }
 
   /** What a line passes, in the frames of what carries it. */
-  function passed({ at, round }: IAutoMovieModelLine.IPass): IAutoMovieCompiledModel.ILinePass {
+  function passed(
+    { at, round }: IAutoMovieModelLine.IPass, path: readonly (string | number)[], index: number,
+  ): IAutoMovieCompiledModel.ILinePass {
     if (round && (round.radius <= 0 || [round.axis, round.side].some((way) => way && norm(way) <= 0)))
       throw new RangeError("A round body needs a radius above 0 and directions of a length");
+    let clearance: number | undefined = round?.clearance;
+    if (clearance !== undefined && round && (clearance < 0 || round.radius + clearance === Infinity)) {
+      issues.tell("model.line", "range", [...path, "through", index, "round", "clearance"],
+        "Expected a nonnegative clearance with a representable total radius.", clearance);
+      clearance = undefined;
+    }
     return {
       at: endpoint(at, () => {}),
       round: round
         ? {
             radius: round.radius,
+            ...(clearance !== undefined && { clearance }),
             axis: round.axis ? across(at, round.axis) : null,
             side: round.side ? across(at, round.side) : null,
           }

@@ -1,4 +1,5 @@
 import type { AutoMovieHumanModel } from "@automovie/human";
+import type { IAutoMovieHumanProducts } from "@automovie/interface";
 import type * as THREE from "three";
 
 import { buildRenderHumanPolygon } from "../../internal/polygon-body/buildRenderHumanPolygon";
@@ -138,6 +139,14 @@ export namespace AutoMovieRenderHumanPolygon {
     profile?: AutoMovieHumanModel.IPolygonContactProfile;
   }
 
+  /** A figure measured at the bind, before the rig takes its rest pose. */
+  export interface IBindFigureProps extends IBuildOptions {
+    /** The measured bind in model metres, as given by `polygonBind`. */
+    readonly bones: IAutoMovieHumanProducts["polygonBind"];
+    /** Unit-scale carrier frames and the joints that ride them, from the same model. */
+    readonly humanoid: IAutoMovieHumanProducts["humanoid"];
+  }
+
   /** A posed polygon figure and its owned face/drawing lifecycle. */
   export interface IFigure {
   /** The figure's root; the host places the actor through its parent. */
@@ -158,7 +167,10 @@ export namespace AutoMovieRenderHumanPolygon {
     /**
      * Bind the figure to the rig of its body, as
      * {@link IAutoMovieRenderModelInstance.bindBody} binds any model. The figure
-     * comes to rest first. The channels of the rig move the marks of the face, and
+     * comes to rest first. A figure supplied at the bind takes the rig's
+     * rest pose here. Any joint without a matching rigid carrier stays on
+     * the object with a `carrier-unbound` draw fault.
+     * The channels of the rig move the marks of the face, and
      * the pupils follow the links of the eyes. A channel `compression`, metres,
      * presses the part that a pose compresses, as `place` does.
      */
@@ -208,9 +220,9 @@ export namespace AutoMovieRenderHumanPolygon {
   }
 
   /**
-   * A posed polygon figure with its cartoon face: the original polygon drawing
-   * ({@link AutoMovieRenderHumanPolygon.build}) built once from the evaluator's neutral output,
-   * and a face ({@link AutoMovieRenderHumanCartoon.buildFace}) on its actual head front.
+   * Build the polygon drawing once from an evaluated neutral pose or a
+   * measured bind. With a measured bind, call `bindBody` to take the rig's
+   * rest pose and place its face before the first sample.
    *
    * `place` applies a pose to the existing rigid groups and writes the changed
    * marks of the existing face. A head pose without `eyes` takes the gaze of
@@ -221,7 +233,7 @@ export namespace AutoMovieRenderHumanPolygon {
    *
    * @returns The figure's root object, its drawing, the pose port and disposal.
    */
-  export function createFigure(input: ICreateFigureProps): IFigure {
+  export function createFigure(input: ICreateFigureProps | IBindFigureProps): IFigure {
     return createRenderPolygonFigure(input);
   }
 }

@@ -14,10 +14,15 @@ export function SceneGraph(props: { film: ILandingFilm }): ReactElement {
   const { film }: { film: ILandingFilm } = props;
   const [broken, setBroken]: [boolean, Dispatch<SetStateAction<boolean>>] =
     useState<boolean>(false);
-  const [focus, setFocus]: [
+  const [hovered, setHovered]: [
     string | null,
     Dispatch<SetStateAction<string | null>>,
   ] = useState<string | null>(null);
+  const [focused, setFocused]: [
+    string | null,
+    Dispatch<SetStateAction<string | null>>,
+  ] = useState<string | null>(null);
+  const focus: string | null = hovered ?? focused;
   const last: string = film.beats.at(-1)!.anchor;
   const owner: ILandingFilm["modules"][number] | undefined = film.modules.find(
     (m: ILandingFilm["modules"][number]): boolean => m.beats.includes(last),
@@ -105,8 +110,9 @@ export function SceneGraph(props: { film: ILandingFilm }): ReactElement {
       <figure className="am-graph-figure">
         <svg
           viewBox={`0 0 760 ${y(rows - 1) + 28}`}
-          role="img"
-          aria-labelledby="am-graph-title am-graph-desc"
+          role="group"
+          aria-labelledby="am-graph-title"
+          aria-describedby="am-graph-desc"
         >
           <title id="am-graph-title">How the screenplay becomes a scene</title>
           <desc id="am-graph-desc">
@@ -154,10 +160,18 @@ export function SceneGraph(props: { film: ILandingFilm }): ReactElement {
               <g
                 key={node.id}
                 className="am-graph-node"
+                role="group"
+                aria-label={node.label}
+                tabIndex={0}
                 data-on={lit.has(node.id)}
                 data-missing={broken && node.id === last}
-                onMouseEnter={(): void => setFocus(node.id)}
-                onMouseLeave={(): void => setFocus(null)}
+                onMouseEnter={(): void => setHovered(node.id)}
+                onMouseLeave={(): void => setHovered(null)}
+                onFocus={(): void => {
+                  setHovered(null);
+                  setFocused(node.id);
+                }}
+                onBlur={(): void => setFocused(null)}
               >
                 <circle cx={x(node.column)} cy={y(node.row)} r={7} />
                 <text x={x(node.column) + 12} y={y(node.row) + 4}>
@@ -249,7 +263,7 @@ function passage(
   last: string,
 ): string {
   if (focus === null)
-    return "Point at a node to see which part of the scene it shapes.";
+    return "Point at a node or use Tab to see which part of the scene it shapes.";
   if (focus === "film")
     return broken
       ? `The scene ends before #${last}.`

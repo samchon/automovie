@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelShapePattern,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 import { TREE_BANDS } from "../../internal/vegetation-geometry/TREE_BANDS";
 import { TREE_BREAST_HEIGHT } from "../../internal/vegetation-geometry/TREE_BREAST_HEIGHT";
@@ -221,6 +222,8 @@ export namespace AutoMovieArchetypeTree {
 
   /** How a tree is drawn, `#rrggbb` for its colors. */
   export interface IForm {
+    /** Estimated ground radius between buttresses' cardinal axes, as a multiple of bole radius. */
+    readonly root?: { readonly spread: number };
     readonly wood: Readonly<IWood>;
     readonly leaf: Readonly<ILeaf>;
     readonly colors: Readonly<Record<Colored, string>>;
@@ -233,7 +236,7 @@ export namespace AutoMovieArchetypeTree {
    * The parameters: the kind, the source, and any free dimension, inside its band
    * where the source is published.
    */
-  export type IParams = Partial<Record<TreeDimension, number>> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Partial<Record<TreeDimension, number>> & {
     readonly location?: IAutoMovieCompilerLocation;
     readonly kind: Kind;
     readonly id?: string;

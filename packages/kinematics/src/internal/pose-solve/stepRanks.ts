@@ -102,7 +102,25 @@ export function stepRanks(
           upper[index] = (kept ? Math.max(row.upper, 0) : row.upper) + shift;
           rowWeights[index] = row.weight;
         }
-        return { kind: "rows", rows: changes, lower, upper, weights: rowWeights };
+        return {
+          kind: "rows",
+          rows: changes,
+          lower,
+          upper,
+          weights: rowWeights,
+          // Coupled free turns can lose leverage after their pins are met.
+          // The mean inverse angular cost is meaningful only in a component
+          // with no linear coordinates. Restoration keeps the original ranks.
+          ...(keep === null && ranks[rank]!.phase === 3 && count > 1
+            ? {
+                damp: (columns: readonly number[] | Int32Array, length: number): boolean =>
+                  length > 1 && columns.every((column: number): boolean => {
+                    const { kind } = freedoms[column]!;
+                    return kind === "turn" || kind === "spin";
+                  }),
+              }
+            : {}),
+        };
       }),
     ];
     const invalid = checkStructuredRanks({

@@ -43,6 +43,91 @@ function boxShell(x: number, y: number, z: number): IAutoMovieRigSolidMesh {
 }
 
 describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
+  test("selects only due pairs from a prepared snapshot in request order", (): void => {
+    const mesh = boxShell(1, 1, 1);
+    const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [mesh, mesh, { ...mesh, closed: false }].map((solid) => ({
+        parent: -1, line: null, solids: [solid],
+      })),
+    });
+    const pair = { type: "apart" as const, a: 0, b: 1, gap: 0.25 };
+    const pairs = [pair, { ...pair, b: 5 }, { ...pair, a: 1, b: 0 },
+      { ...pair, type: "inside" as const, b: 2 }];
+    let reads: number = 0;
+    const read = AutoMoviePhysicsClearance.prepare({
+      bodies: { ...bodies, get trees() { ++reads; return bodies.trees; } }, pairs,
+    });
+    assert.equal(reads, 1);
+    for (const x of [3, 1.5, 3]) {
+      const places = Float64Array.of(
+        0, 0, 0, 0, 0, 0, 1, x, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1,
+      );
+      for (const order of [[2], [3, 0, 1, 0], [], [0, 2], [2, 2]]) {
+        const expected = AutoMoviePhysicsClearanceReading.read({
+          bodies, pairs: order.map((i) => pairs[i]!), places, near: 0,
+        });
+        assert.deepEqual(read(places, 0, order), expected);
+      }
+      const invalid = read(places, 0, [0, 4, 2]);
+      assert.equal(invalid.success, false);
+      assert.deepEqual(invalid.errors.map(({ segments }) => segments), [["pairs", 1]]);
+      assert.equal(invalid.value[1], null);
+      assert.deepEqual([invalid.value[0], invalid.value[2]], read(places, 0, [0, 2]).value);
+      assert.equal(reads, 1);
+    }
+  });
+
+  test("a fast step can keep a certified frontier but cannot build a replacement", (): void => {
+    const corners: Float64Array = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
+    const tree: Float64Array = buildSurfaceTree(corners);
+    const first = collectSurfaceFrontier(tree, corners, 1, 1);
+    assert.ok(first);
+    const moved: Float64Array = corners.map((v, i) => i % 3 === 2 ? 1.25 : v);
+    assert.equal(collectSurfaceFrontier(tree, moved, 0.5, 1, first, false), first);
+    assert.ok(first.travel >= 1.25);
+    assert.equal(collectSurfaceFrontier(tree, moved, 1, 1, first, false), undefined);
+    assert.equal(collectSurfaceFrontier(tree.slice(), corners, 1, 1, first, false), undefined);
+  });
+
+  test("the obstacle plane rejects a sloping face across overlapping facet projections", (): void => {
+    const poses: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    for (const scale of [0.001, 1, 100]) {
+      const tree: Float64Array = buildSurfaceTree(
+        Float64Array.of(0, 0, 1, 3, 0, -0.25, 0, 3, -0.25).map((v) => v * scale),
+      );
+      const work = createClearanceWorkspace([]);
+      const flat: Float64Array = Float64Array.of(0, 0, 0, 2, 0, 0, 0, 2, 0).map((v) => v * scale);
+      const core = packTriangle(flat, 0);
+      assert.equal(searchSurface(core, 0, tree, 7, poses, scale / 10, 0, work), Infinity);
+      assert.equal(work.surfaceTriangles.get(tree)?.filledCount ?? 0, 0);
+      const wider = packTriangle(flat.map((v) => v * 1.5), 0);
+      const cut: number = searchSurface(wider, 0, tree, 7, poses, scale / 10, 0, work);
+      assert.ok(cut <= scale * 1e-12);
+      assert.equal(work.surfaceTriangles.get(tree)?.filledCount, 1);
+    }
+  });
+
+  test("a prior triangle bounds a moving facet without selecting the winner or breaking ties", (): void => {
+    const wall: number[] = [];
+    for (const z of [-0.5, -0.25, 0, 0]) wall.push(-1, -1, z, 1, -1, z, 0, 1, z);
+    const tree: Float64Array = buildSurfaceTree(Float64Array.from(wall));
+    const poses: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    const witness = { tree, triangle: -1, weights: new Float64Array(6) };
+    for (const z of [0.125, 0.0625, -0.125, -0.49, 0, 0.125]) {
+      const core = packTriangle(Float64Array.of(-0.1, 0, z, 0.1, 0, z, 0, 0.1, z), 0);
+      const cold = createClearanceWorkspace([]);
+      const warm = createClearanceWorkspace([]);
+      const expected: number = searchSurface(core, 0, tree, 7, poses, 1, 0, cold);
+      const actual: number = searchSurface(core, 0, tree, 7, poses, 1, 0, warm, undefined, undefined, witness);
+      assert.ok(Object.is(actual, expected));
+      assert.deepEqual(warm.found, cold.found);
+      if (z === 0.0625) {
+        assert.equal(cold.surfaceTriangles.get(tree)?.filledCount, 4);
+        assert.equal(warm.surfaceTriangles.get(tree)?.filledCount, 2);
+      }
+    }
+  });
+
   test("prepared poses own the selected geometry and pairs across failures and reordered reads", (): void => {
     for (const scale of [1, 100]) {
       const mesh = boxShell(scale, scale, scale);
@@ -73,9 +158,11 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     const tree = buildSurfaceTree(Float64Array.of(0.9, 0.9, 0, 1, 0.9, 0, 0.9, 1, 0));
     const corners = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
     const first = collectSurfaceFrontier(tree, corners, 0.05, 0.1);
+    assert.ok(first);
     assert.equal(first.root, null);
     const moved = corners.map((v, i) => i % 3 === 2 ? 0.01 : v + 0.4);
     const next = collectSurfaceFrontier(tree, moved, 0.05, 0.1, first);
+    assert.ok(next);
     assert.notEqual(next.root, null);
     const poses = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
     const work = createClearanceWorkspace([]);
@@ -101,11 +188,13 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     const poses: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
     const corners: Float64Array = Float64Array.of(-0.5, -0.1, 0.1, 0.5, -0.1, 0.1, 0, 0.1, 0.1);
     const first = collectSurfaceFrontier(tree, corners, 0.25, 0.25);
+    assert.ok(first);
     assert.ok(first.branches.length < tree[0]! / 2);
     const work = createClearanceWorkspace([]);
     for (const offset of [0, 0.125, -0.2, 0.24, 0.25, 0.375, 3]) {
       const moved: Float64Array = corners.map((v, i) => i % 3 === 0 ? v + offset : v);
       const kept = collectSurfaceFrontier(tree, moved, 0.25, 0.25, first);
+      assert.ok(kept);
       assert.equal(kept === first, Math.abs(offset) < 0.25);
       const core = packTriangle(moved, 0);
       const cold = createClearanceWorkspace([]);

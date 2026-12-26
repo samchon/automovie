@@ -14,6 +14,10 @@ function read(
   const gl: object = new Proxy(
     {
       checkFramebufferStatus: (): string => "FRAMEBUFFER_COMPLETE",
+      getParameter: (parameter: string): object => {
+        assert.equal(parameter, "DRAW_FRAMEBUFFER_BINDING");
+        return {};
+      },
       getFramebufferAttachmentParameter: (
         _target: string,
         _attachment: string,

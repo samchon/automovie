@@ -128,12 +128,24 @@ export namespace grip {
 
   /** Digits that close on a body until each segment touches it, and open again when the hold ends. */
   export function closes({ body, side, on, digits = DIGITS, open = "cupped", later = {}, depth = 0.002, spread = 0.015, begins = 0.15, solid = 0.05 }: ICloses): AutoMovieMotionClosing.IGrasp {
+    const posture: IFingers = FINGERS[open];
     const [first, ...others] = digits.flatMap((digit): readonly AutoMovieMotionClosing.IClose.IMember[] => {
       const bend = (joint: string): IAutoMovieCoordinateReference => bodyOf.joint(body, `${side}${digit}${joint}`, "flexion");
       const [base, middle] = digit === "Thumb" ? (["Metacarpal", "Proximal"] as const) : (["Proximal", "Intermediate"] as const);
       const member = (segment: string, by: AutoMovieMotionClosing.IClose.IMember["by"]): AutoMovieMotionClosing.IClose.IMember =>
         ({ solid: { body: bodyOf.id(body), part: bodyOf.part(body, `${side}${digit}${segment}`) }, by, later: later[digit] ?? 0, spread });
-      return [member(middle, [bend(base), bend(middle)]), member("Distal", [bend("Distal")])];
+      // Both interphalangeal joints place the fingertip. Solve their contacts together
+      // so the last joint can extend while the middle phalanx comes down. A thumb has
+      // just one interphalangeal joint.
+      const tip: AutoMovieMotionClosing.IClose.IMember["by"] = digit === "Thumb"
+        ? [bend("Distal")]
+        : [bend(middle), bend("Distal")];
+      // A spread that the opening names can turn toward the object as the
+      // member closes. Leave every other lateral axis alone.
+      const first: AutoMovieMotionClosing.IClose.IMember["by"] = posture[digit]?.[3] === undefined
+        ? [bend(base), bend(middle)]
+        : [bend(base), bend(middle), bodyOf.joint(body, `${side}${digit}${base}`, "abduction")];
+      return [member(middle, first), member("Distal", tip)];
     });
     const opens = shape({ body, side }, open);
     return { on: { bodies: [on] }, opens, members: [first!, ...others], depth, parts: { bends: opens, begins, solid } };
@@ -170,7 +182,7 @@ export namespace grip {
   /** A hand that goes back to where it was. */
   export interface IHome extends IHand {
     readonly stood: IAutoMovieInstantReference;
-    readonly arrives: number;
+    readonly arrives: number | IAutoMovieInstantReference;
   }
 
   /** The palm of a body that stands still goes back to where it hung at a moment. */

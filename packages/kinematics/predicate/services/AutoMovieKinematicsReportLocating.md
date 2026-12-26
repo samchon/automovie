@@ -2,13 +2,13 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by a stored report and the present statements of the declaration. The call path has 9 declarations in 6 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+The lookup uses a stored statement address and the current declaration. For a generated relation, the law of the parent meeting and the address writer's ordinal format decide which declaration owns the source location. Neither link geometry nor body names enter the lookup.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The method and rule: copies the report and gives each entry the present address of its statement by id. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+`locateReport` looks up the complete path first. If no such declaration exists, it checks whether `appendTouches` could have issued the last component and whether the parent meeting declares a sticking contact. It copies just the current source location into the entry. An unresolved entry keeps its old location and receives a reference finding.
 
 - satisfied: true
 
@@ -20,6 +20,6 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsReportLocating.test.ts` (4 cases). It reads no geometry; the cases move and remove statements in groups, cycles and choices; a report of another staging is told. Call path and tests are unchanged since d7d2963f66 at 89e1166bbc; its unit (engine) kinematics run passed 1,801 of 1,802, the one failure being an internal test of reportPairs.
+The cases in `src/services/AutoMovieKinematicsReportLocating.test.ts` check moved and missing statements, groups, cycles, choices, another staging and generated addresses under a sticking meeting. Generated ordinals follow a changed or removed location. A declared ordinal has its own location. Wrong laws, noncanonical ordinals, deeper paths and missing parents retain their reference findings. This operation reads no geometry.
 
 - satisfied: true

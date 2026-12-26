@@ -7,6 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { quantity } from "../authored-measures/quantity";
+import { roundedPanel } from "../table-geometry/roundedPanel";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { DOOR_BANDS } from "./DOOR_BANDS";
 import { DOOR_BUILD } from "./DOOR_BUILD";
@@ -249,7 +252,16 @@ export function createDoorArchetype(
       },
     },
   };
-  return declareDoor(params, draw, joint ?? motion.joint, build, motion);
+  const door = declareDoor(params, draw, joint ?? motion.joint, build, motion);
+  if (params.detail !== "high") return door;
+  const dim = quantity<DoorDrawDimension>;
+  return Detail.apply(door, {
+    detail: params.detail,
+    drawings: [
+      { part: "leaf", form: roundedPanel(dim("width"), dim("height"), dim("thickness"), 0.1) },
+      { part: "head", form: roundedPanel(dim("width"), build.jamb, build.frame, 0.08) },
+    ],
+  });
 }
 
 /**

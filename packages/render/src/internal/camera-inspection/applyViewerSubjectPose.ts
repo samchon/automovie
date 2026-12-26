@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -35,6 +36,7 @@ function levelUp({
   const x: number = Math.abs(target.x - position.x);
   const y: number = Math.abs(target.y - position.y);
   const z: number = Math.abs(target.z - position.z);
-  if (Math.hypot(x, z) > 1e-9 * y) return { x: 0, y: 1, z: 0 };
+  if (AutoMovieGeometryMath.hypot(x, z) > 1e-9 * y)
+    return { x: 0, y: 1, z: 0 };
   return x < z ? { x: 1, y: 0, z: 0 } : { x: 0, y: 0, z: 1 };
 }

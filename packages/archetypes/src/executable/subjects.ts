@@ -22,6 +22,7 @@ import { archetypeCaptureCatalog } from "./internal/archetypeCaptureCatalog";
 import type { ArchetypeCaptureSubjectFactory } from "./internal/capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArchetypeCaptureSubject";
+import { prepareCaptureLines } from "./internal/capture-subjects/prepareCaptureLines";
 import { environmentCaptureSubjects } from "./internal/environmentCaptureSubjects";
 
 /**
@@ -304,19 +305,12 @@ function build(
   };
 }
 
-/** Draw a fixed member with its collision assembly bound before posing. */
+/** Bind the collision assembly at rest and draw the lines between the posed anchors. */
 function buildCaptureMember(
-  { scene, pose }: IArchetypeCaptureMember,
+  member: IArchetypeCaptureMember,
 ): IAutoMovieRenderModelObject {
-  if (pose !== undefined && (
-    pose.parts.length !== scene.parts.length ||
-    pose.parts.some((part, index) =>
-      part.id !== scene.parts[index]!.id ||
-      part.geometry !== scene.parts[index]!.geometry,
-    )
-  ))
-    throw new Error("Placed capture requires fixed geometry across articulation");
-  const built = AutoMovieRenderSceneLayout.buildModel(scene);
+  const { pose } = member;
+  const built = AutoMovieRenderSceneLayout.buildModel(prepareCaptureLines(member));
   if (pose !== undefined) {
     for (const part of pose.parts)
       if (part.transform !== null)

@@ -17,6 +17,7 @@ import type {
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanBrowSet } from "../brow-appearance/IHumanBrowSet";
 import { prepareHumanBrowAppearance } from "../brow-appearance/prepareHumanBrowAppearance";
@@ -388,6 +389,67 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
     }
     instance.dispose();
   }, 300_000);
+
+  test("independent scalp, brow and lash builders use the selected archived skin and side", () => {
+    const calls: string[] = [];
+    const factories: IAutoMovieHumanPartFactories = { attachments: {
+      locks: {
+        region: "scalp", revision: "one",
+        prepare({ skin, source, anatomical }) {
+          calls.push("scalp");
+          assert.equal(skin, decoded);
+          return { part: anatomical({ ...source, length: 10 }) };
+        },
+      },
+      arch: {
+        region: "brow", revision: "one",
+        prepare({ side, source, anatomical }) {
+          calls.push("brow." + side);
+          return { part: anatomical({ ...source, thickness: 1.5 }) };
+        },
+      },
+      curve: {
+        region: "lash", revision: "one",
+        prepare({ side, source, anatomical }) {
+          calls.push("lash." + side);
+          return { part: anatomical({ ...source, length: 8 }) };
+        },
+      },
+    } };
+    const appearance: IAutoMovieHumanAppearance = {
+      skin: { oiliness: 0.4, wrinkles: 0.5, seed: 3 },
+      hair: CROP, lashPair: LASHES, browPair: BROWS,
+      underwear: { top: "bra", bottom: "boxerBriefs", color: "#124155" },
+      attachments: [
+        { factory: "locks", revision: "one", region: "scalp" },
+        { factory: "arch", revision: "one", region: "brow", side: "right" },
+        { factory: "curve", revision: "one", region: "lash", side: "left" },
+      ],
+    };
+    const { attachments, ...base } = appearance;
+    const draw = prepareHumanAppearanceModel(decoded, decoded, factories);
+    const first = draw(base);
+    assert.deepEqual([...calls], []);
+    const changed = draw(appearance);
+    assert.deepEqual([...calls], ["scalp", "brow.right", "lash.left"]);
+    const part = (result: IHumanAppearanceModel, name: string): IAutoMovieModelPart => {
+      const own = result.model.parts.find(({ id }) => id === name);
+      assert.ok(own);
+      return own;
+    };
+    for (const id of ["brow.left", "lash.right"])
+      assert.equal(part(changed, id), part(first, id));
+    for (const id of ["brow.right", "lash.left"])
+      assert.notDeepEqual(part(changed, id).geometry, part(first, id).geometry);
+    const dressed = AutoMovieHumanPreparedSkin.dress(decoded, { appearance }, DRESS_TEST_IMAGE_EDGE, factories);
+    assert.deepEqual(dressed.model.parts.slice(decoded.model.parts.length),
+      changed.model.parts.slice(decoded.model.parts.length));
+    const unavailable = AutoMovieHumanPreparedSkin.dress(decoded, { appearance }, DRESS_TEST_IMAGE_EDGE);
+    assert.deepEqual(unavailable.findings.filter(({ path }) => path.startsWith("$.appearance.attachments")).map(({ path }) => path),
+      attachments!.map((_, i) => "$.appearance.attachments." + i + ".factory"));
+    assert.deepEqual(unavailable.model.parts.slice(decoded.model.parts.length),
+      first.model.parts.slice(decoded.model.parts.length));
+  });
 
   test("dresses the whole person through the public entry", (): void => {
     const pigmentation: IAutoMovieHumanParameters["pigmentation"] =

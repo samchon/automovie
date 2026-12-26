@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -81,6 +81,32 @@ describe("prepareHumanSkinOpening", (): void => {
     assert.equal(opening.turned(mixed, [mixed, parts[1]], faces), 0);
   });
 
+  test("streams common face bits through the threshold before full inspection", (): void => {
+    const opening: IHumanSkinOpening = prepare();
+    const faces: Int32Array = opening.faces(EVERY);
+    const words: Uint32Array = new Uint32Array((opening.faceCount + 31) >>> 5);
+    for (const t of faces) words[t >>> 5]! |= 1 << (t & 31);
+    const inspection = opening.inspectTurned(null, parts, faces);
+    const firstFace: number = inspection.triangles[0]!;
+    const one: number = opening.turned(null, parts, [firstFace]);
+    const visited: Set<number> = new Set();
+    const counted: Uint32Array = new Proxy(words, {
+      get(target, key) {
+        if (typeof key === "string") visited.add(Number(key));
+        return Reflect.get(target, key, target);
+      },
+    });
+    assert.ok(opening.turnsTogether(parts, counted, words, 0, words.length, one));
+    assert.equal(visited.size, (firstFace >>> 5) + 1);
+    assert.ok(opening.turnsTogether(parts, words, words, 0, words.length, inspection.area));
+    assert.ok(!opening.turnsTogether(parts, words, words, 0, words.length, inspection.area + one));
+    const signBit: Uint32Array = new Uint32Array(words.length);
+    signBit[0] = 1 << 31;
+    assert.ok(opening.turnsTogether(parts, signBit, words, 0, words.length, opening.turned(null, parts, [31])));
+    assert.ok(!opening.turnsTogether(parts, signBit, new Uint32Array(words.length), 0, words.length, 0));
+    assert.deepEqual(opening.inspectTurned(null, parts, faces), inspection);
+  });
+
   test("opens the turned triangles and fades out within its reach", (): void => {
     const opening: IHumanSkinOpening = prepare();
     const shifts: Map<number, AutoMovieVector3Tuple> = opening.open(mixed, parts, opening.faces(EVERY));
@@ -89,7 +115,8 @@ describe("prepareHumanSkinOpening", (): void => {
     for (const [v, shift] of shifts) {
       for (let axis: number = 0; axis < 3; ++axis) skin[3 * v + axis]! += shift[axis]!;
       farthest = Math.max(farthest, Math.abs(v % 31 - 15.5));
-      assert.ok(Math.hypot(...shift) < 0.0013, `vertex ${v} moves ${1000 * Math.hypot(...shift)} mm`);
+      const distance: number = AutoMovieGeometryMath.hypot(...shift);
+      assert.ok(distance < 0.0013, `vertex ${v} moves ${1000 * distance} mm`);
     }
     assert.ok(least(skin) >= 0.05, `${least(skin)}`);
     // The seeds stand half a column beside the gap and reach 12 mm from there.

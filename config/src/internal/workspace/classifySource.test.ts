@@ -9,6 +9,7 @@ import { classifySource } from "./classifySource";
 test("knows a suite by every ending TypeScript compiles, and a fixture and a tool by their folder", (): void => {
   for (const ending of SOURCE_ENDINGS) {
     assert.equal(classifySource(`src/play.test.${ending}`), "test");
+    assert.equal(classifySource(`src/play.integration.test.${ending}`), "test");
     assert.equal(classifySource(`src/internal/test/box.test.${ending}`), "test");
     assert.equal(classifySource(`src/internal/test/box.${ending}`), "fixture");
     assert.equal(classifySource(`src/executable/run.${ending}`), "tool");
@@ -29,9 +30,9 @@ test("the build leaves out and the test program checks each suite and fixture th
   // Every member whose suites are checked is checked with all endings.
   const suites: string = "/src/**/*.test.";
   const members: Set<string> = new Set(
-    checked.filter((pattern: string): boolean => pattern.includes(suites)).map((
-      pattern: string,
-    ): string => pattern.split(suites)[0]!),
+    ["../config", "../packages/*", ...checked
+      .filter((pattern: string): boolean => pattern.includes(suites))
+      .map((pattern: string): string => pattern.split(suites)[0]!)],
   );
   for (const member of members)
     for (const ending of SOURCE_ENDINGS)

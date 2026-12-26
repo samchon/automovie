@@ -1,6 +1,6 @@
 # `@automovie/recovery`
 
-Recover editable measurements, curves and surfaces from photographs or registered triangle meshes. A registration tells the reader how to interpret the mesh's coordinates and units. The [compiler](../compiler/README.md) builds models from the recovered inputs. [Human](../human/README.md) resolves body measurements and generates a figure.
+Recover editable measurements, curves and surfaces from photographs or registered triangle meshes. A registration tells the reader how to interpret the mesh's coordinates and units. The [compiler](https://github.com/samchon/automovie/blob/master/packages/compiler/README.md) builds models from the recovered inputs. [Human](https://github.com/samchon/automovie/blob/master/packages/human/README.md) resolves body measurements and generates a figure.
 
 ## Choose a way
 

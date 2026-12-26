@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { touching } from "../contact-surfaces/touching";
@@ -52,7 +53,7 @@ const RECLINE = {
 } as const;
 /** A car with a whole cabin, whose body its class or its author states. */
 export function createCarArchetype(
-  params: AutoMovieArchetypeCar.IParams,
+  { detail, ...params }: AutoMovieArchetypeCar.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCar.Affordance,
@@ -165,8 +166,9 @@ export function createCarArchetype(
     build,
     lookCar(build, { ...CAR_COLORS, ...params.colors }),
   );
+  const shell = declareCarShell(layout, engine, detail);
   const groups: readonly ICarGroup[] = [
-    declareCarShell(layout, engine),
+    shell,
     declareCarWipers(layout),
     declareCarLamps(layout),
     declareCarRear(layout),
@@ -184,14 +186,15 @@ export function createCarArchetype(
   ];
   const lamps = declareVehicleLamps(["headlamp-left", "headlamp-right"], build.lamps);
   const catches = tieCarCatches(layout, params.cockpit);
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeCar.Affordance, Dimension> = {
     type: "model",
     location: params.location,
     id: params.id ?? "car",
     name: params.kind === "own" ? (params.name ?? "car") : params.kind,
     draw,
     materials: lamps.materials,
-    parts: groups.flatMap((group) => group.parts),
+    parts: groups.flatMap((group) => group.parts).map((part) =>
+      part.material === undefined ? { roughness: 0.8, ...part } : part),
     fits: groups.flatMap((group) => group.fits ?? []),
     connections: groups.flatMap((group) => group.connections ?? []),
     joints: groups.flatMap((group) => group.joints ?? []),
@@ -212,6 +215,7 @@ export function createCarArchetype(
       acoustic: "metal",
     },
   };
+  return Detail.apply(model, { detail, drawings: shell.drawings });
 }
 
 /** What a body has: its author's sizes or the reference of each, and what they have to meet. */

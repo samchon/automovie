@@ -4,49 +4,20 @@ title: Rendering directly
 
 # Rendering directly
 
-In a direct 3D film, the frames of the staged 3D scene are the delivered picture. This page explains how a staged film becomes a finished render.
+Choose a direct 3D render when the staged frames are the finished picture. The scene supplies the geometry, materials, lighting and camera response.
 
-## When to choose it
+## Finish a representative shot
 
-Choose it to keep the motion exactly, without a video model.
+Start with the passage where the action is hardest to read. Compare the polygon figure and the [detailed figure with clothing](/docs/sdk/human/) from the same camera. Check that a new sleeve, shadow or prop leaves the decisive gesture visible.
 
-A direct render's look is what the 3D forms, materials, lights and camera response draw. A generated film takes its look from a video model, which keeps the hint's motion as closely as the model and its inputs allow. Choose between them on the look you want and the motion you must keep.
+Set exposure, focus and depth of field for the shot. Compare the key subject across cuts. Inspect moving edges, contacts and shadows at delivery size before applying the look to the rest of the film.
 
-## Detail after motion
+## Encode the film
 
-Detail is added only after the motion is approved on the simple forms.
+Run `pnpm run render --subject <film>` in the production, replacing `<film>` with the name registered in `src/composition/films/index.ts`. The default film profile writes H.264 video in an MP4 container. Keep the file with its render report.
 
-The timing, staging and camera are approved first. Detail is then added as an option of each entity: a detailed body for a person, a modeled or sourced object, a dressed set. The entity keeps its dimensions, pivots, attachments and contacts, so the accepted performance does not change.
+For a separate compositing layer, use `--background transparent` and inspect the edges over the intended background. For another application that needs a scene or timeline, see [Playback and exchange](/docs/sdk/delivery/).
 
-The agent compares the look and the detail on the decisive passage before detailing the rest. It adds detail where the shot's nearest view needs it, and leaves simple forms where the look calls for them.
+## Review the delivered file
 
-## The look
-
-The film carries its look in code.
-
-It is recorded in `PROJECT.md`: on a short from what you decide, on a series from the settings' cinematography record. The code sets:
-
-- The lights, each placed at the source that motivates it, such as a lamp or a window.
-- The camera response: exposure, white balance, tone curve, and a grade when the look calls for one.
-- Focus and depth of field, set per shot.
-
-Exposure is measured on the key subject by a metering rule recorded in `PROJECT.md`, and checked for jumps across the cuts of each scene.
-
-## How it is checked
-
-On the rendered picture at delivery size, then on the decoded file.
-
-The agent previews the cut and checks that:
-
-- The finished silhouettes serve the adopted look.
-- Contacts and moving edges show no intersections, hidden cues or flicker.
-- Focus, shadows and exposure hold across each cut.
-- Each actor and prop keeps its state through transitions.
-
-It then decodes the delivered file and inspects its frames, because the encoded file is what the audience sees. You watch the film at normal speed, which a still cannot replace.
-
-## The render
-
-One command draws and encodes the film.
-
-`pnpm run render --subject <film>` draws every frame and encodes the film as `media/automovie/<film>/videos/film.mp4`, with a report of what was drawn beside it. Its normal output is H.264 video in an MP4 file, with one stereo AAC track when the film has a soundtrack. A delivery that needs another format is converted in a separate assembly step and checked again after the conversion.
+Decode the actual delivery and inspect the frames around contacts and cuts. Watch continuously at normal speed and listen to any commissioned soundtrack. After conversion or assembly, repeat the checks on the new file and [attach notes](/docs/film/watching/#mark-the-rendered-file) to the version you watched.

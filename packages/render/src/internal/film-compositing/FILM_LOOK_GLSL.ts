@@ -32,8 +32,12 @@ vec3 curveEntry(int index) {
 
 vec3 applyLook(vec3 c) {
   if (uLook == 2) {
-    // This light stands for none: its stop is below every range.
-    c = (log2(max(c, vec3(1e-37))) - uLookStops.x) / (uLookStops.y - uLookStops.x);
+    // Zero light addresses the first entry even for a shifted table.
+    // Keep every positive input intact, and never evaluate log2 at zero.
+    bvec3 lit = greaterThan(c, vec3(0.0));
+    vec3 stops = log2(mix(vec3(1.0), c, lit));
+    vec3 first = uCurves > 0 ? uCurvesMinimum : uLatticeMinimum;
+    c = mix(first, (stops - uLookStops.x) / (uLookStops.y - uLookStops.x), lit);
   }
   if (uCurves > 0) {
     vec3 place = clamp((c - uCurvesMinimum) / (uCurvesMaximum - uCurvesMinimum), 0.0, 1.0) * float(uCurves - 1);

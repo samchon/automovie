@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedPieces } from "@automovie/interface";
+import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { IRollingPlan } from "../contact-resting/IRollingPlan";
 import type { IRootCurves } from "../curve-writing/IRootCurves";
@@ -19,6 +19,9 @@ export interface IMadeMovement {
 
   /** The joints. */
   readonly joints: IMadeMovement.IParts;
+
+  /** Curves changed by a joint stop, before braking, by body and coordinate. */
+  readonly beforeStops?: ReadonlyMap<number, ReadonlyMap<number, IAutoMovieStagedCurve>>;
 
   /** The roots, without what was solved for them. */
   readonly carried: IMadeMovement.ICarried;

@@ -4,60 +4,36 @@ title: The motion hint
 
 # The motion hint
 
-The motion hint is the staged film rendered for a video model. It tells the model who is where, what they do, what they touch and when, and leaves the model to draw what they look like. This page explains what the hint contains and how a video model takes it.
+A motion hint is the staged film rendered for video diffusion. It shows the timing, placement and camera movement you want the generated picture to preserve. A complete hint covers every commissioned scene and transition.
 
-## What it contains
+## Choose the guide passes
 
-A video of the whole film and the guide channels your model accepts.
+Check which inputs the receiving model accepts before rendering. Choose the pass that shows the cue most directly.
 
-The video draws people as block figures and objects as simple shapes. Every channel is rendered from the same performance and camera, so they line up frame for frame.
-
-| Channel | Shows | For a model that takes |
-| --- | --- | --- |
-| `beauty` | The shaded picture itself | A video to edit, or a reference video |
-| `pose` | Each figure's bones over black | Pose guidance |
-| `depth` | Distance from the camera, as gray | Depth guidance |
-| `normal` | Which way each surface faces | Normal-map guidance |
-| `outline` | White silhouette edges on black | Edge or line guidance |
-| `mask` | Each subject in a flat color of its own | Segmentation or regional control |
-| `albedo` | Each surface's base color, unlit | Material guidance |
-| `graphics` | Screens, signs and flat lettering alone, over transparency | Compositing legible text over the finished picture |
-
-The agent renders only the channels your model needs, and records them in `PROJECT.md`. A mask is rendered from the scene, never estimated from pictures, so each subject keeps one color through the whole film.
-
-A complete hint covers every required scene of the film, assembled with its cuts and transitions. Stills and short clips do not complete it.
-
-## How a model takes the hint
-
-Each role a model takes the hint in keeps different things.
-
-| Role | Keeps |
+| Pass | What to inspect |
 | --- | --- |
-| Editing the hint video | Positions, timing and camera; the model redraws the surfaces |
-| A reference video | Blocking and camera movement, more loosely |
-| A gray layout with a first frame | The camera path and placements; the model draws over the simple forms |
-| Control channels such as pose or depth | The guided cue, such as a gesture's pose or an object's screen position, at the strength the request sets |
-| A first or last frame | The instant that frame shows; the prompt states what changes between |
+| `beauty` | The shaded picture and timing of the action |
+| `pose` | The landmarks or bone segments that describe a gesture |
+| `depth` | The distance ordering of overlapping subjects |
+| `normal` | The orientation of visible surfaces |
+| `outline` | The edges of the silhouette |
+| `mask` | Which pixels belong to each object, identified by color |
+| `albedo` | Surface color without lighting |
 
-A stronger control keeps the cue more firmly and may also keep unwanted features of the hint, such as the simple shapes. The agent starts with the simplest hint that can carry each required cue and adds control only where a take loses it.
+For example, to render pose guidance for a registered film, replace `<film>` with its name and select the landmark set the receiver expects.
 
-The agent reads your model's documentation for the roles it accepts, their limits and their formats. The shipped instructions compare editing, reference, layout and control models, with links to each provider's guide.
+```text
+pnpm run render --subject <film> --passes pose --pose coco18
+```
 
-## How it is checked
+For cues that depend on travel, the host can also record point tracks with `--track` or forward optical flow with `--flow` alongside guide passes. Check `pnpm exec automovie render --help` for the request format.
 
-The channels are checked against each other before a model sees them.
+## Compare matched frames
 
-The agent compares them on matched frames: the same frame of every channel, at the same camera, crop and time. It checks the depth range and clipping, the normal convention, and that mask colors identify subjects. Depth, normal and mask values carry no exposure, tone mapping or overlays.
+Use the hint’s camera, crop, frame range and rate for each guide. Compare the first frame, the decisive contact and the last frame. Check the receiver’s depth direction, mask polarity and landmark order. Read camera and tracking data in `controls/record.json`.
 
-The agent cannot prove that a model will read the hint as intended until it sees a take. Without a chosen model, it reports compatibility as unverified.
+If the model misses the hand movement, inspect the pose guide at the same instant. If the pose is correct but one fighter passes through the other, compare depth and silhouette. Test the cue in a [generated take](/docs/video/generation/) before submitting the rest.
 
-## The handoff
+## Hand off the hint
 
-A whole motion hint is handed off with:
-
-- The accepted revision and the identity of each rendered file.
-- A shot list: each shot's name, frame range, camera and lens.
-- The commands that reproduce it.
-- The checks that ran, who observed what, and the limits that remain.
-
-[Generating the video](/docs/video/generation) continues from here.
+Include the shot list, frame ranges, cameras, render commands and source revision. Record the checks that ran and any compatibility limits. Keep the original hint for comparison with each take.

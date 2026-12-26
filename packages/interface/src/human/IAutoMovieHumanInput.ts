@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector3 } from "../geometry";
+import type { IAutoMovieHumanBranch } from "./IAutoMovieHumanBranch";
 import type { AutoMovieHumanJointName } from "./construction/AutoMovieHumanJointName";
 import type { IAutoMovieHumanHeadAnatomy } from "./head/IAutoMovieHumanHeadAnatomy";
 import type { IAutoMovieHumanExtremityDimensions } from "./limb/IAutoMovieHumanExtremityDimensions";
@@ -14,6 +15,8 @@ export type IAutoMovieHumanInput = IIdentity & (
 
 interface IIdentity extends IAutoMovieCompilerNode {
   readonly type: "human";
+  /** Additional links on the resolved frame. Absent or empty keeps the original figure. */
+  readonly branches?: readonly IAutoMovieHumanBranch[];
   /**
    * Independently measured body mass in kilograms.
    *

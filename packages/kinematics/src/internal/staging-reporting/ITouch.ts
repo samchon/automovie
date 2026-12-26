@@ -14,10 +14,10 @@ export interface ITouch {
   readonly core: IAutoMovieMotionInterval;
 
   /**
-   * What brings them together. Around a relation another way may be looked for, before a goal
-   * as well and behind it not, and never where one goes through the other.
+   * What brings them together. Another way may be sought before and after a relation
+   * and before a goal.
    */
-  readonly by: "relation" | "goal" | "passage";
+  readonly by: "relation" | "goal";
 
   /** Metres by which both surfaces give way at most, or 0 where neither states it. */
   readonly depth: number;

@@ -85,6 +85,7 @@ export function pullSheet(
       cell,
       points,
       strained,
+      rows.length === 1 ? rows[0]! : "all",
     );
     for (let k: number = 0; k < rows.length; ++k) {
       misses[k] = values[rows[k]] + (lag > 0 ? lag * readDrift(sweep, points, ways, k) : 0);

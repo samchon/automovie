@@ -46,6 +46,14 @@ export namespace AutoMovieKinematicsPathLaying {
      */
     readonly seconds: Float64Array | null;
 
+    /**
+     * Minimum span in seconds of a timed point course. The frame stays at its last
+     * place for the remaining time. Absent, the last point ends the course.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly duration?: number;
+
     /** Surface that it lies on, in the course's frame, or `null`. */
     readonly surface: IAutoMovieRigSurface | null;
 
@@ -56,11 +64,18 @@ export namespace AutoMovieKinematicsPathLaying {
     readonly solid?: IAutoMovieRigSolid | null;
 
     /**
-     * The second of each key of a keyed attitude after the begin. Absent or `null`, a key
-     * lies at the point that names the same moment, and one without such a point lies evenly between
-     * the keys around it.
+     * The second of each attitude key after the begin. Without these seconds a key
+     * lies at the point that names the same moment. Unmatched keys lie evenly between
+     * their neighbours.
      */
     readonly keys?: Float64Array | null;
+
+    /**
+     * Point index or endpoint sharing each attitude key's resolved moment, or
+     * `null` for an unmatched key. Used only without key seconds. Absent, point
+     * and key references are matched as written.
+     */
+    readonly keyPoints?: readonly (number | "begin" | "end" | null)[];
 
     /** Heights that it follows, or `null` when its own rise decides. */
     readonly heights: IHeights | null;

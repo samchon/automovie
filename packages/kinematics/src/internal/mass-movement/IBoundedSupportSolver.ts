@@ -4,6 +4,7 @@ import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedProjection } from "./IBoundedProjection";
 import type { IBoundedReach } from "./IBoundedReach";
 import type { ILevelPoint } from "./ILevelPoint";
+import type { preparePyramidSeparation } from "./preparePyramidSeparation";
 
 /**
  * Closure-owned prepared bounded-support solver sharing reusable CSC scatter plans and
@@ -13,7 +14,11 @@ import type { ILevelPoint } from "./ILevelPoint";
  * `(question, line) => boolean`.
  */
 export interface IBoundedSupportSolver {
-  (question: IBearingQuestion, line: ILevelPoint): boolean;
+  (
+    question: IBearingQuestion,
+    line: ILevelPoint,
+    separate?: ReturnType<typeof preparePyramidSeparation>,
+  ): boolean;
   readonly project: (
     question: IBearingQuestion,
     line: ILevelPoint,

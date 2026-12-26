@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSpan,
+  IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseJoining } from "../../services/AutoMovieKinematicsPoseJoining";
@@ -10,13 +11,17 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import { delaysOfFrame } from "../frame-owners/delaysOfFrame";
 import type { ILocked } from "../joint-keeping/ILocked";
 import { holdLocks } from "../joint-keeping/holdLocks";
+import type { IMadeMovement } from "../leg-solving/IMadeMovement";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
+import { rootSections } from "../root-carrying/rootSections";
+import { sourcesOfSection } from "../root-carrying/sourcesOfSection";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISwing } from "./ISwing";
 import { findSwings } from "./findSwings";
+import { keepFreeKeys } from "./keepFreeKeys";
 
 /**
  * Join the solved seconds of a span to the difference from the movement below it.
@@ -37,7 +42,10 @@ import { findSwings } from "./findSwings";
  */
 export function joinSpan(
   timed: ITimed,
-  { interval, violated, unknowns }: Pick<IAutoMovieResolvedSpan, "interval" | "violated" | "unknowns">,
+  { interval, violated, unknowns, between }: Pick<IAutoMovieResolvedSpan, "interval" | "violated" | "unknowns"> & {
+    /** A lifted frame has to stay clear between the solved seconds, even at a base key. */
+    readonly between?: "clear";
+  },
   below: readonly IAutoMovieResolvedPieces[],
   solved: readonly ISolvedKnot[],
   movement?: IMovement,
@@ -58,7 +66,8 @@ export function joinSpan(
     unknown: IAutoMovieResolvedPart.IUnknown,
     time: IAutoMovieMotionInterval,
     holder: number,
-    out: IAutoMovieResolvedPieces[],
+    out: IMovement.ICorrection[],
+    kept?: IMadeMovement.IKept,
   ): void => {
     // A border between two holders keeps its whole difference when it is a solved second.
     const grows: boolean = time.start === within.start &&
@@ -79,19 +88,31 @@ export function joinSpan(
       endOf(own[0]!.second, time.start),
       endOf(own.at(-1)!.second, time.end),
     ];
+    // The two sides of a solved handover share a world pose. playMovement
+    // adds root corrections before joining the holders, so subtract the
+    // incoming root before that join. The previous join belonged to the old
+    // pose. Subtracting it too would carry its offset into the new hold.
+    const entering: IMadeMovement.IKept | undefined =
+      holder >= 0 && time.start > within.start && ends[0].type === "kept" ? kept : undefined;
     const one: ReturnType<typeof passes.joinPoses> = passes.joinPoses({
       staging,
       // At a border the entry of the other holder states the root in other axes.
-      base: unknown.root ? base.filter((entry) => entry.body !== body || covers(entry.interval, time)) : base,
+      base: unknown.root ? rootPieces(base, body, time, entering) : base,
       unknowns: [unknown],
       holders,
       knots: own.map(({ second, pose, before }) => ({ second, before: before ?? null, after: pose })),
       ends,
     });
     findings.push(...findingsOf(one));
-    out.push(...one.value);
+    const parts: readonly IAutoMovieResolvedPieces[] = unknown.root || between === "clear"
+      ? one.value
+      : one.value.map((part) => keepFreeKeys(timed, part));
+    if (ends[1].type === "nothing") {
+      const fadeFrom: number = own.at(-1)!.second;
+      for (const part of parts) out.push({ ...part, fadeFrom });
+    } else out.push(...parts);
     swings.push(
-      ...one.value.flatMap((pieces) => findSwings(pieces, ends[0].type === "nothing", ends[1].type === "nothing")),
+      ...parts.flatMap((pieces) => findSwings(pieces, ends[0].type === "nothing", ends[1].type === "nothing")),
     );
   };
 
@@ -110,9 +131,21 @@ export function joinSpan(
       start: Math.max(interval.start, life.start),
       end: Math.min(interval.end, life.end),
     };
-    if (coordinates.length > 0)
+    if (coordinates.length > 0) {
+      // The solve sees physical stops, but playMovement adds the difference to
+      // the original sum before braking again. Subtract that same sum here.
+      const before: ReadonlyMap<number, IAutoMovieStagedCurve> | undefined =
+        movement?.made?.beforeStops?.get(body);
+      const base: readonly IAutoMovieResolvedPieces[] =
+        before === undefined || !coordinates.some((one) => before.has(one))
+          ? below
+          : below.filter((part) => part.body === body).map((part) => {
+              const curves = [...part.coordinates];
+              for (const [axis, curve] of before) curves[axis] = curve;
+              return { ...part, coordinates: curves };
+            });
       joinPart(
-        below,
+        base,
         body,
         life,
         within,
@@ -121,6 +154,7 @@ export function joinSpan(
         -1,
         coordCorrections,
       );
+    }
     if (root) {
       let rootStart: number = within.start;
       let rootEnd: number = within.end;
@@ -147,6 +181,7 @@ export function joinSpan(
   // over a held root section in the same span, replay only those dependent coordinate corrections
   // through carryRoots so the root difference is measured against the post-coordinate carried base.
   let rootBase: readonly IAutoMovieResolvedPieces[] = below;
+  let kept: IMadeMovement.IKept | undefined = movement?.made?.kept;
   if (movement !== undefined && coordCorrections.length > 0 && rootEntries.length > 0) {
     const dependent: readonly IAutoMovieResolvedPieces[] = dependentCoordCorrections(
       timed,
@@ -160,19 +195,23 @@ export function joinSpan(
         ...movement,
         corrections: [...movement.corrections, ...dependent],
       });
-      if (replayed.success) rootBase = replayed.value.pieces;
+      if (replayed.success) {
+        rootBase = replayed.value.pieces;
+        kept = replayed.value.made?.kept;
+      }
     }
   }
   for (const { body, life, within } of rootEntries)
     for (const [unknown, time, holder] of holdersOf(rootBase, body, within))
-      joinPart(rootBase, body, life, within, unknown, time, holder, corrections);
+      joinPart(rootBase, body, life, within, unknown, time, holder, corrections, kept);
 
   return { corrections, swings, findings };
 }
 
 /**
  * Filter `coordCorrections` to those that can causally affect at least one held root section
- * (`holder >= 0`) of `rootEntries` through `carryRoots`, `keepHolders`, or `layRolling`.
+ * of `rootEntries` through `carryRoots`, `keepHolders`, or `layRolling`. A shared grip
+ * reads its bearer even when the movement is written in the world.
  */
 function dependentCoordCorrections(
   timed: ITimed,
@@ -188,12 +227,27 @@ function dependentCoordCorrections(
     one.coordinates.some((curve) => curve !== null),
   );
   if (activeCoords.length === 0) return [];
-  const heldSections: readonly (readonly [number, IAutoMovieMotionInterval, number])[] =
+  const heldSections: (readonly [number, IAutoMovieMotionInterval, number])[] =
     rootEntries.flatMap(({ body, within }) =>
       holdersOf(below, body, within)
         .filter(([, , holder]) => holder >= 0)
         .map(([, time, holder]) => [body, time, holder] as const),
     );
+  if (timed.holders.some(({ body, holder, relations }) =>
+    holder === -1 && relations.length > 1 && rootEntries.some((entry) => entry.body === body),
+  )) {
+    const sections = movement.made?.carried.sections.map(({ section }) => section) ?? rootSections(timed, true);
+    for (const section of sections) {
+      const { body, holder, by, interval } = section;
+      if (holder !== -1 || typeof by !== "number" || sourcesOfSection(timed.staging, section).length === 0)
+        continue;
+      const within = rootEntries.find((entry) => entry.body === body)?.within;
+      if (within === undefined) continue;
+      const start: number = Math.max(interval.start, within.start);
+      const end: number = Math.min(interval.end, within.end);
+      if (start < end) heldSections.push([body, { start, end }, by]);
+    }
+  }
   if (heldSections.length === 0) return [];
 
   const { staging, reads, holders, schedule, rolling } = timed;
@@ -331,7 +385,7 @@ function dependentCoordCorrections(
 
 /** The difference that a span lays on the movement. */
 interface IJoined {
-  readonly corrections: readonly IAutoMovieResolvedPieces[];
+  readonly corrections: readonly IMovement.ICorrection[];
 
   /** Where it leaves the way between nothing and its first or last pose. */
   readonly swings: readonly ISwing[];
@@ -343,6 +397,30 @@ interface IJoined {
 /** A knot at the end of the time keeps its difference. Behind any other one it runs out. */
 function endOf(knot: number, end: number): AutoMovieKinematicsPoseJoining.IEnd {
   return knot === end ? { type: "kept" } : { type: "nothing", second: end };
+}
+
+/** Preserve any root rewritten since the holders were joined, including a resumed or simulated one. */
+function rootPieces(
+  base: readonly IAutoMovieResolvedPieces[],
+  body: number,
+  time: IAutoMovieMotionInterval,
+  entering: IMadeMovement.IKept | undefined,
+): readonly IAutoMovieResolvedPieces[] {
+  const pieces: IAutoMovieResolvedPieces[] = [];
+  for (const part of base) {
+    if (part.body !== body) pieces.push(part);
+    else if (covers(part.interval, time)) {
+      if (entering && part.interval.start === time.start) {
+        const index: number = entering.pieces.indexOf(part);
+        if (index >= 0 && typeof entering.sections[index]?.by === "number") {
+          pieces.push(entering.given[index]!);
+          continue;
+        }
+      }
+      pieces.push(part);
+    }
+  }
+  return pieces;
 }
 
 function covers(

@@ -31,6 +31,13 @@ export namespace IPairTable {
     readonly units: readonly ISolidUnit[];
 
     /**
+     * Prepare the other unit numbers that can have a measured gap with a given unit.
+     * Absent when rules outside the meetings also apply. The report still asks about
+     * missing laws and passages, so it needs the full table.
+     */
+    readonly candidates?: () => (unit: number) => readonly number[];
+
+    /**
      * What two units have to keep, the first one not behind the second: `null` for no pair, and the
      * name of what is missing where nobody states it.
      */

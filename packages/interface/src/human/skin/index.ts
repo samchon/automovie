@@ -33,6 +33,7 @@ export type * from "./IAutoMovieHumanSkinInstanceSnapshot";
 export type * from "./IAutoMovieHumanSkinInstanceUpdateResult";
 export type * from "./IAutoMovieHumanSkinMark";
 export type * from "./IAutoMovieHumanSkinMarks";
+export type * from "./IAutoMovieHumanSkinPaint";
 export type * from "./IAutoMovieHumanSkinPlace";
 export type * from "./IAutoMovieHumanSkinPoint";
 export type * from "./IAutoMovieHumanSkinPreparationStage";

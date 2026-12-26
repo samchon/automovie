@@ -1,8 +1,8 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
+import type { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { slantedBag } from "../garment-pattern/slantedBag";
-import type { ISkirtDraft } from "./ISkirtDraft";
 
 /**
  * The mouth of one quarter's pocket, by the shares of `mouths`, and the corners of its bag.
@@ -25,7 +25,7 @@ import type { ISkirtDraft } from "./ISkirtDraft";
  * hem where the bag would reach farther down.
  */
 export function skirtPockets(
-  { allowances: { seam, waist } }: Pick<ISkirtDraft, "allowances">,
+  { allowances: { seam, waist } }: Pick<Skirt.IBlockDraft, "allowances">,
   mouths: Trousers.IMouths,
   depth: number,
   face: "front" | "back",

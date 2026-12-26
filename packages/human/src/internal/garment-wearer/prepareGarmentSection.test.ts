@@ -1,6 +1,9 @@
+import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import type { IAutoMovieGarmentWearer } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieHumanGarmentWearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { prepareGarmentSection } from "./prepareGarmentSection";
 import { prepareGarmentSectionRanges } from "./prepareGarmentSectionRanges";
 
@@ -17,7 +20,7 @@ test("32 transverse cuts own one physical seam and use the upper band at a share
     for (let j = 0; j <= sides; ++j) {
       const phi = 2 * Math.PI * (j % sides) / sides;
       const radius = 1 + row / 64;
-      positions.push(radius * Math.cos(phi), row, radius * Math.sin(phi));
+      positions.push(radius * M.cos(phi), row, radius * M.sin(phi));
       vertices.push(j === 0 || j === sides ? row : null);
       if (row === 32 || j === sides) continue;
       const i = row * stride + j;
@@ -47,7 +50,7 @@ test("32 transverse cuts own one physical seam and use the upper band at a share
       assert.equal(Math.floor(a / stride), row);
       assert.notEqual(a % stride, sides);
     }
-    const expected = sides / 2 * (1 + row / 64) * Math.sin(Math.PI / sides);
+    const expected = sides / 2 * (1 + row / 64) * M.sin(Math.PI / sides);
     assert.ok(Math.abs(frontLeft - expected) < 1e-12);
   }
   assert.equal(reads, vertices.length);
@@ -68,6 +71,56 @@ test("32 transverse cuts own one physical seam and use the upper band at a share
   assert.ok(retained.success);
   assert.equal(retained.value.left.x, 1);
   assert.deepEqual(retained.value.points, before.value.points);
+});
+
+test("neighbouring heights keep every cut edge across a ring and still reject crossings", (): void => {
+  const prism = (corners: readonly (readonly [number, number])[], reverse: boolean = false): IAutoMovieGarmentWearer => {
+    const positions: number[] = [];
+    const indices: number[] = [];
+    const count: number = corners.length;
+    for (const y of [0, 1, 2])
+      for (const [x, z] of corners) {
+        const a: number = positions.length / 3;
+        positions.push(x, y, z);
+        if (y === 2) continue;
+        const b: number = y * count + (a + 1) % count;
+        if (reverse) indices.push(a, a + count, b + count, a, b + count, b);
+        else indices.push(a, a + count, b, b, a + count, b + count);
+      }
+    return { positions, indices, joints: {} };
+  };
+  const box = prism([[-1, -2], [2, -2], [2, 3], [-1, 3]]);
+  const read = prepareGarmentSection(box);
+  const diamond = prism([[-0.3, 0], [0, -0.4], [0.3, 0], [0, 0.4]], true);
+  const crossed = prism([[-1, -2], [2, 3], [2, -2], [-1, 3]]);
+  const touching = prism([[-2, -2], [2, -2], [2, 3], [1, -2], [-2, 3]]);
+  for (const y of [1 - Number.EPSILON / 2, 1, 1 + Number.EPSILON]) {
+    const center = { x: 0, y, z: 0 };
+    const result = read(center);
+    assert.ok(result.success, JSON.stringify(result));
+    const { points, edges, frontLeft, frontRight, backLeft, backRight } = result.value;
+    assert.equal(points.length, y === 1 ? 4 : 8);
+    assert.equal(edges.length, points.length);
+    for (const [a, b] of edges) {
+      assert.equal(Math.floor(a / 4), Math.floor(y));
+      assert.equal(Math.floor(b / 4), Math.ceil(y));
+    }
+    for (const [i, value] of [frontLeft, frontRight, backLeft, backRight].entries())
+      assert.ok(Math.abs(value - [5, 4, 4, 3][i]!) < 1e-12);
+    for (const shape of [box, diamond]) {
+      const measure = AutoMovieHumanGarmentWearer.section(shape, center);
+      assert.ok(measure.success, JSON.stringify(measure));
+      const arc = measure.value;
+      const expected: number[] = shape === box ? [5, 4, 4, 3] : [0.5, 0.5, 0.5, 0.5];
+      for (const [i, value] of [arc.frontLeft, arc.frontRight, arc.backLeft, arc.backRight].entries())
+        assert.ok(Math.abs(value - expected[i]!) < 1e-12);
+    }
+    for (const shape of [crossed, touching]) {
+      const failure = AutoMovieHumanGarmentWearer.section(shape, center);
+      assert.ok(!failure.success);
+      assert.match(failure.errors[0]!.reason, /crosses itself/);
+    }
+  }
 });
 
 test("a transverse cut carries ordered physical edges and asymmetric arcs into the wearer's frame", (): void => {

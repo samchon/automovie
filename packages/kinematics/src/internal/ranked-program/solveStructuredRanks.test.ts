@@ -11,6 +11,145 @@ import { settleRows } from "./settleRows";
 import { solveRanks } from "./solveRanks";
 import { solveStructuredRanks } from "./solveStructuredRanks";
 
+test("isolates angular preferences from a mixed component in either order", (): void => {
+  for (const size of [2, 4, 12]) {
+    for (const reverse of [false, true]) {
+      const first: number = reverse ? size - 2 : 0;
+      const rows: Float64Array[] = [];
+      const goals: number[] = [];
+      for (const col of size === 2 ? [0] : [0, size - 2]) {
+        for (const sign of reverse ? [-1, 1] : [1, -1]) {
+          const row: Float64Array = new Float64Array(size);
+          row[col] = 1;
+          row[col + 1] = sign;
+          rows.push(row);
+          goals.push(1 + sign);
+        }
+      }
+      const result = solveStructuredRanks({
+        size,
+        weights: new Float64Array(size).fill(1),
+        rounds: 100,
+        ranks: [
+          {
+            kind: "room",
+            lower: new Float64Array(size).fill(-5),
+            upper: new Float64Array(size).fill(5),
+            lines: [],
+          },
+          {
+            kind: "rows",
+            rows,
+            lower: Float64Array.from(goals),
+            upper: Float64Array.from(goals),
+            weights: null,
+            damp: (columns, count): boolean =>
+              count > 1 && columns.every((column: number): boolean => column === first || column === first + 1),
+          },
+        ],
+      });
+      // Both pairs ask for x + y = 2 and x - y = 0. Only the angular pair
+      // also pays twice its squared length, the mean squared residual.
+      assert.equal(result.stopped, "settled");
+      for (const col of size === 2 ? [0] : [0, size - 2])
+        for (const i of [col, col + 1])
+          assert.ok(Math.abs(result.step[i]! - (col === first ? 0.5 : 1)) <= 1e-6);
+    }
+  }
+});
+
+test("damps disconnected preferences independently at every component size", (): void => {
+  for (const size of [4, 8, 12]) {
+    const rank = (a: number, b: number, damp: boolean): IStructuredRank => {
+      const first: Float64Array = new Float64Array(size);
+      const second: Float64Array = new Float64Array(size);
+      first[0] = 1;
+      second[2] = 1;
+      if (damp) {
+        first[1] = 1;
+        second[3] = 1;
+      }
+      return {
+        kind: "rows",
+        rows: [first, second],
+        lower: Float64Array.of(a, b),
+        upper: Float64Array.of(a, b),
+        weights: null,
+        damp: (): boolean => damp,
+      };
+    };
+    const result = solveStructuredRanks({
+      size,
+      weights: new Float64Array(size).fill(1),
+      rounds: 100,
+      ranks: [
+        {
+          kind: "room",
+          lower: new Float64Array(size).fill(-5),
+          upper: new Float64Array(size).fill(5),
+          lines: [],
+        },
+        rank(1, 1, false),
+        rank(2, 4, true),
+      ],
+    });
+    // The two free directions minimize (1 - x)² + x² and (3 - y)² + 9y².
+    assert.equal(result.stopped, "settled");
+    assert.ok(Math.abs(result.step[1]! - 0.5) <= 1e-6);
+    assert.ok(Math.abs(result.step[3]! - 0.3) <= 1e-6);
+  }
+});
+
+test("damps each projected preference while leaving its null space to later ranks", (): void => {
+  for (const size of [3, 12]) {
+    for (const cost of [1, 16]) {
+      const row = (x: number, y: number, z: number): Float64Array => {
+        const values: Float64Array = new Float64Array(size);
+        values.set([x, y, z]);
+        return values;
+      };
+      const rank = (change: Float64Array, goal: number, damp: boolean = false): IStructuredRank => ({
+        kind: "rows",
+        rows: [change],
+        lower: Float64Array.of(goal),
+        upper: Float64Array.of(goal),
+        weights: null,
+        damp: (): boolean => damp,
+      });
+      const lower: Float64Array = new Float64Array(size).fill(-3);
+      const upper: Float64Array = new Float64Array(size).fill(3);
+      // At an active lower stop of 3/4 the stronger solution leaves 1/4
+      // to correct. Minimizing (1/4 - d)² + d²/16 gives d = 4/17.
+      for (const [lo, hi, expected] of [
+        [-3, 3, 0.5],
+        [0.75, 3, 0.75 + 4 / 17],
+        [-3, 0.25, 0.25],
+      ] as const) {
+        lower[1] = lo;
+        upper[1] = hi;
+        const result = solveStructuredRanks({
+          size,
+          weights: new Float64Array(size).fill(cost),
+          rounds: 100,
+          ranks: [
+            { kind: "room", lower, upper, lines: [] },
+            rank(row(1, 0, 0), 1),
+            rank(row(1, 1, 0), 2, true),
+            rank(row(0, 1, 1), 2),
+          ],
+        });
+        const [x, y, z] = result.step;
+        assert.equal(result.stopped, "settled");
+        assert.ok(Math.abs(x! - 1) <= 1e-6);
+        assert.ok(Math.abs(y! - expected) <= 1e-6);
+        assert.ok(Math.abs(y! + z! - 2) <= 1e-6);
+        assert.ok(Math.abs(result.missed[2]![0]! - (x! + y! - 2)) <= 1e-6);
+        assert.ok(Math.abs(result.pressures[1]![0]! - (expected - 1)) <= 1e-6);
+      }
+    }
+  }
+});
+
 describe("Rank #5 block-diagonal splitting, implicit diagonal rows, and Round 2 P1 #9 guards", (): void => {
   test("block-diagonal 32 and 64 unknowns split into exact component widths while coupled control stays full width", (): void => {
     for (const totalSize of [32, 64]) {

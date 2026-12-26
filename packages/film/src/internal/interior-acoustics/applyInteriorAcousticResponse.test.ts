@@ -1,10 +1,12 @@
 import { SPEED_OF_SOUND } from "./SPEED_OF_SOUND";
 import { nclose, throwsError } from "@automovie/config";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieProductionAcousticResponse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInteriorAcousticTestInputs";
 import { applyInteriorAcousticResponse as outcome } from "./applyInteriorAcousticResponse";
+import { prepareLateTail } from "./prepareLateTail";
 import { test12ValuesClose } from "../test/engine/test12ValuesClose";
 
 function applyInteriorAcousticResponse(props: Parameters<typeof outcome>[0]): Float32Array {
@@ -44,6 +46,14 @@ describe("applyInteriorAcousticResponse", (): void => {
   function energy(samples: Float32Array): number {
     return samples.reduce((sum: number, sample: number): number => sum + sample * sample, 0);
   }
+
+  test("the delay preceding the diffuse tail does not wrap at the signed index boundary", (): void => {
+    // Inspect the arithmetic only. No delay line or PCM buffer is allocated here.
+    for (const delay of [0x7fff_ffff, 0x8000_0000]) {
+      const tail = prepareLateTail(0.25, undefined, 4, 1, delay / 2);
+      assert.equal(tail.frames, delay + 1);
+    }
+  });
 
   test("the sound of a room decays by 60 dB in its reverberation time, however long that is", (): void => {
     for (const seconds of [0.3, 1, 5]) {
@@ -99,6 +109,165 @@ describe("applyInteriorAcousticResponse", (): void => {
       const end: number = left.findIndex((value): boolean => value < left[0]! * 10 ** -3.5);
       assert.ok(Math.abs(2 * (end - start) / RATE / seconds - 1) < 0.05, `${low} Hz: ${2 * (end - start) / RATE} is not ${seconds}`);
     }
+  });
+
+  for (const [name, single, seconds] of [
+    ["a middle band", false, 0.4], ["a middle band", false, 1.6],
+    ["a single centre band", true, 0.4], ["a single centre band", true, 1.6],
+  ] as const)
+    test(`${name} retains its own duration and diffuse energy at ${seconds} seconds`, (): void => {
+      const centre = { hz: 1000, reverberationTimeSeconds: seconds };
+      const bands = single ? [centre] : [
+        { hz: 250, reverberationTimeSeconds: 0.8 },
+        centre,
+        { hz: 8000, reverberationTimeSeconds: 0.8 },
+      ];
+      const tail = chordTail(950, 1050, { bands });
+      const flat = chordTail(950, 1050, {});
+      const relative = energy(tail) / energy(flat);
+      const left = new Float64Array(tail.length + 1);
+      for (let i = tail.length - 1; i >= 0; --i) left[i] = left[i + 1]! + tail[i]! * tail[i]!;
+      const start = left.findIndex((value) => value < left[0]! / Math.sqrt(10));
+      const end = left.findIndex((value) => value < left[0]! / (1000 * Math.sqrt(10)));
+      const measured = 2 * (end - start) / RATE;
+      const diagnostic = JSON.stringify({ seconds, measured, relative });
+      // The existing outer-band controls use the same 1 dB and 5% limits.
+      assert.ok(decibels(relative / (seconds / 0.8)) < 1, diagnostic);
+      assert.ok(Math.abs(measured / seconds - 1) < 0.05, diagnostic);
+    });
+
+  test("decay across the whole interval agrees with the isolated second return and with a sustained band", (): void => {
+    // ISO 3382-1:2009 §6 fits the backward integral in decibels by
+    // least squares from -5 dB through -35 dB. Also report both crossings
+    // and the part after the excitation has ended to distinguish the
+    // reverberant response from the 100 ms duration of the chord.
+    function decay(signal: Float32Array, stop: number) {
+      const integral = new Float64Array(signal.length + 1);
+      for (let i = signal.length - 1; i >= 0; --i) {
+        const v = signal[i]!;
+        integral[i] = integral[i + 1]! + v * v;
+      }
+      const start = integral.findIndex((value) => value < integral[0]! / Math.sqrt(10));
+      const end = integral.findIndex((value) => value < integral[0]! / (1000 * Math.sqrt(10)));
+      function fit(from: number) {
+        const mid = (from + end) / 2;
+        let variance = 0;
+        let covariance = 0;
+        for (let i = from; i <= end; ++i) {
+          const level = 10 * AutoMovieGeometryMath.log(integral[i]! / integral[0]!) / Math.LN10;
+          variance += (i - mid) * (i - mid);
+          covariance += (i - mid) * level;
+        }
+        return (-60 * variance) / (RATE * covariance);
+      }
+      return {
+        start: start / RATE, end: end / RATE, fitted: fit(start),
+        free: stop <= start ? fit(start) : fit(stop),
+      };
+    }
+    const { response } = createInteriorAcousticTestInputs();
+    const base = response("same-room", 0.8, 1, null);
+    assert.ok(base.success);
+    const results = [0.4, 0.8, 1.6].map((seconds) => {
+      const centre = { hz: 1000, reverberationTimeSeconds: seconds };
+      const bands = [centre];
+      const wet = applyInteriorAcousticResponse({
+        samples: Float32Array.of(1), channels: 1, sampleRate: RATE,
+        response: { ...base, value: { ...base.value, bands } },
+      });
+      const impulse = wet.slice();
+      impulse[0] = 0;
+      // At twice the first delay, coprime lengths isolate a single
+      // round trip through one row of the 16-line orthogonal matrix.
+      const d = impulse.findIndex((value) => value !== 0);
+      const ratio = Math.sqrt(16) * impulse[2 * d]! / impulse[d]!;
+      const expected = AutoMovieGeometryMath.exp((-3 * Math.LN10 * d) / (RATE * seconds));
+      const middle = [
+        { hz: 250, reverberationTimeSeconds: 0.8 }, centre,
+        { hz: 8000, reverberationTimeSeconds: 0.8 },
+      ];
+      return {
+        seconds, d, ratio, expected, impulse: decay(impulse, 0),
+        single: decay(chordTail(950, 1050, { bands }), RATE / 10),
+        combined: decay(chordTail(950, 1050, { bands: middle }), RATE / 10),
+      };
+    });
+    // Both arrivals round to binary32, with a relative error of at
+    // most 2^-24 each. Four such units include their division.
+    assert.ok(results.every(({ seconds, d, ratio, expected, impulse, single, combined }) =>
+      d > 0 && nclose(ratio, expected, 4 / 16777216) &&
+      [impulse, single, combined].every(({ fitted }) => Math.abs(fitted / seconds - 1) < 0.05)),
+    JSON.stringify(results));
+  });
+
+  test("room bands prepare once and clip the tail without retaining input or filter state", (): void => {
+    const rate = 16000;
+    const first = 80;
+    const wave = Float32Array.of(0, 1, -0.25, 0.5);
+    for (const centres of [[250, 1000, 8000], [500, 1000, 2000], [980, 1000, 1020]]) {
+      let reads = 0;
+      const bands = centres.map((hz, i) => ({
+        hz,
+        get reverberationTimeSeconds() { ++reads; return i === 1 ? 0.25 : 0.125; },
+      }));
+      const tail = prepareLateTail(0.125, bands, rate, 1, 0.01);
+      const prepared = reads;
+      assert.ok(prepared > 0);
+      assert.equal(tail.frames, first + rate / 4);
+      function send(input: Float32Array, size: number) {
+        const out = new Float32Array(size);
+        tail.add(input, 0, input.length - 1, out, 1);
+        return out;
+      }
+      const single = send(wave, wave.length + tail.frames);
+      const padded = new Float32Array(wave.length + first);
+      padded.set(wave);
+      assert.deepEqual(send(padded, single.length), single);
+      assert.deepEqual(send(wave, 2 * first), single.subarray(0, 2 * first));
+      assert.equal(single.findIndex((v) => v !== 0), first + 1);
+      // Check every output sample, including the crossover decay after the source ends.
+      assert.ok(single.every(Number.isFinite));
+      assert.ok(send(new Float32Array(wave.length), single.length).every((v) => v === 0));
+      assert.deepEqual(send(wave, single.length), single);
+      assert.equal(reads, prepared);
+    }
+  });
+
+  test("equal decays and crossovers outside Nyquist leave one unchanged input", (): void => {
+    const { response } = createInteriorAcousticTestInputs();
+    const initial = response("same-room", 0.125, 1, null);
+    assert.ok(initial.success);
+    const send = (bands: IAutoMovieProductionAcousticResponse.IAvailable["bands"]) =>
+      applyInteriorAcousticResponse({
+        channels: 2, sampleRate: 16000, samples: Float32Array.of(0.25, -0.125, 0.5, 1),
+        response: { ...initial, value: { ...initial.value, ...(bands && { bands }) } },
+      });
+    const control = send(undefined);
+    const band = (hz: number, reverberationTimeSeconds = 0.125) => ({ hz, reverberationTimeSeconds });
+    assert.deepEqual(send([band(500), band(1000), band(2000)]), control);
+    assert.deepEqual(send([band(1000), band(4000), band(64000, 0.75)]), control);
+  });
+
+  test("a room beyond the PCM address range keeps dry audio and the original warnings", (): void => {
+    const { response } = createInteriorAcousticTestInputs();
+    const initial = response("same-room", 0.125, 1, null);
+    assert.ok(initial.success);
+    const samples = Float32Array.of(0.5, -0.25);
+    const warning = {
+      domain: "constraint", severity: "warning", kind: "range", path: "$input.response",
+      value: null, expected: "Known delays", reason: "Estimated speed.", fix: "Measure the speed.",
+    } as const;
+    const result = outcome({
+      channels: 2, sampleRate: RATE, samples,
+      response: { ...initial, warnings: [warning], value: {
+        ...initial.value, room: { volumeCubicMeters: 1e308, surfaceSquareMeters: 1 },
+      } },
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.value, samples);
+    assert.notEqual(result.value, samples);
+    assert.deepEqual(result.errors.map(({ kind, path }) => [kind, path]), [["range", "$input.response.value"]]);
+    assert.deepEqual(result.warnings, [warning]);
   });
 
   test("a larger room of the same time brings its first reflection later", (): void => {

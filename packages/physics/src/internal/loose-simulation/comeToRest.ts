@@ -7,6 +7,7 @@ import type { ILooseSettling } from "./ILooseSettling";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import { measureApart } from "./measureApart";
+import { measurePair } from "./measurePair";
 import { readEnd } from "./readEnd";
 import { readOpen } from "./readOpen";
 import { stepFrame } from "./stepFrame";
@@ -37,6 +38,8 @@ export function comeToRest(
   let since: number = start;
   // Anderson acceleration history (m = 5) on quasi-static mesh relaxation after closing holds shut.
   const ANDERSON_M: number = 5;
+  const accelerates: boolean = one.meshes !== null && one.solids.length === 0 &&
+    one.cords.length === 0 && one.rigids.length === 0;
   const histX: Float64Array[] = [];
   const histG: Float64Array[] = [];
   let prevResidual: number = Infinity;
@@ -63,8 +66,11 @@ export function comeToRest(
     frames.push({ start: begin, end, fault });
     ({ span: holds, state } = read);
     lastProjected = state;
-    const stepDelta: number = measureApart(one, state, beforeStep);
     const markDelta: number = measureApart(one, state, mark);
+    // Only the accelerator needs the previous frame. After a reset the mark
+    // already is that frame, unless an extrapolation supplied the next start.
+    const stepDelta: number = !accelerates ? 0 :
+      mark === beforeStep ? markDelta : measureApart(one, state, beforeStep);
     if (markDelta > way) {
       [mark, since] = [state, stop];
     } else if (
@@ -79,10 +85,7 @@ export function comeToRest(
     if (
       frame + 1 < totalFrames &&
       markDelta > way &&
-      one.meshes !== null &&
-      one.solids.length === 0 &&
-      one.cords.length === 0 &&
-      one.rigids.length === 0 &&
+      accelerates &&
       stop >= start + shuts &&
       stepDelta > way * 0.25 &&
       stepDelta < prevResidual * 0.995
@@ -131,10 +134,19 @@ function closingHoldsShut(
 ): boolean {
   for (let holdIndex: number = 0; holdIndex < one.holds.length; ++holdIndex) {
     const hold = one.holds[holdIndex]!;
-    if (!(hold.closes && hold.closes > 0) || state.parted[holdIndex]! > 0) continue;
+    if ((hold.gap === undefined && !(hold.closes && hold.closes > 0)) || state.parted[holdIndex]! > 0) continue;
     if (second < hold.during.start || second >= hold.during.end) continue;
     if (readOpen(hold, second) > 0) return false;
     if (hold.over !== undefined || hold.directions.length === 0) continue;
+    if (hold.gap !== undefined) {
+      // Check the full thickness even where the initial overlap temporarily
+      // reduced the contact radii. Drift of the whole sheet cannot excuse a gap.
+      const a: number = hold.a.points[0]!;
+      const b: number = hold.b.points[0]!;
+      const reach: number = hold.gap === "contact" ? one.radii[a]! + one.radii[b]! : hold.gap;
+      if (Math.abs(measurePair(state.places, a, b) - reach) <= one.distance) continue;
+      return false;
+    }
     const near = readEnd(one, hold.a, state.places, state.rigids, second);
     const far = readEnd(one, hold.b, state.places, state.rigids, second);
     const dx: number = near.place[0] - far.place[0];

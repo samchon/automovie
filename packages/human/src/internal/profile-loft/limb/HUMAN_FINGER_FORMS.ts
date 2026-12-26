@@ -37,7 +37,7 @@ export const HUMAN_FINGER_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
         { place: 0.5, girth: { handCircumference: 0.566 }, ratio: 1.016, square: 0, side: -0.008, front: -0.267 },
         { place: 1, girth: { handCircumference: 0.408 }, ratio: 1.013, square: 0, side: 0.094, front: -0.249 },
         { place: 1.5, girth: { handCircumference: 0.306 }, ratio: 0.909, square: 0, side: 0.011, front: -0.118 },
-        { place: 2, girth: { handCircumference: 0.318 }, ratio: 0.849, square: 0, side: 0.037, front: -0.539 },
+        { place: 2, girth: { handCircumference: 0.318 }, ratio: 0.849, square: 0, side: 0.037, front: -0.539, calipers: ["thumbBreadth"] },
         { place: 2.45, girth: { handCircumference: 0.273 }, ratio: 0.787, square: 0, side: 0.124, front: -0.472 },
       ],
       swellings: {

@@ -12,9 +12,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { admitHumanParameters } from "../parameter-resolution/admitHumanParameters";
+import { humanMeasuredLimbs } from "../parameter-resolution/humanMeasuredLimbs";
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
 import { noteHumanMassOfFat } from "../parameter-resolution/noteHumanMassOfFat";
+import { resolveHumanDesign } from "../parameter-resolution/resolveHumanDesign";
+import { humanEarFactory } from "../profile-loft/face/humanEarFactory";
+import { humanSectionFactory } from "../profile-loft/limb/humanSectionFactory";
 import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
 import type { IHumanRigPlacement } from "./IHumanRigPlacement";
 import { completeHumanMeasures } from "./completeHumanMeasures";
@@ -33,6 +38,7 @@ export function installHumanParameters(
   body: (
     context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IBody>,
   ) => IResult<IAutoMovieModelProducts.IAnthropometry>,
+  factories?: IAutoMovieHumanPartFactories,
 ): IQueries {
   const stations = registry.register<
     { rows: readonly IAutoMovieHumanInput.IBone[]; posture: "T" | "bind" },
@@ -59,7 +65,7 @@ export function installHumanParameters(
     IAdmitInput, IParameters, IAutoMovieModelReader.Finding
   >({
     name: "human.admittedParameters",
-    execute: (_context, { input: { body: bodyInput, anatomy, head, extremities } }) => {
+    execute: (_context, { input: { body: bodyInput, anatomy, head, extremities, design, fixed } }) => {
       // The age, the posture and the ranges of the joints stay as they were stated.
       const known: IParameters["body"] = {
         ...bodyInput,
@@ -68,13 +74,14 @@ export function installHumanParameters(
       const stated: IParameters = {
         body: known,
         ...completeHumanMeasures({ body: known, head, extremities }),
+        ...(design && { design }),
       };
       const sexless: readonly IAutoMovieHumanError[] = known.anatomy.sex !== undefined ? [] : [
         humanParameterError("measurement", "$.body.anatomy.sex", "female or male",
           "The person's sex is not stated. Every absent measure is that of a woman.")];
       // A measure that cannot be read is mended here. A contradiction among
       // readable measures is settled by the smallest change instead.
-      const read = admitHumanParameters(stated);
+      const read = admitHumanParameters(stated, false, undefined, factories);
       const unread: readonly IAutoMovieHumanError[] =
         read.success || read.errors.every(({ kind }) => kind === "constraint") ? [] : read.errors;
       const settledInput: IParameters =
@@ -86,12 +93,15 @@ export function installHumanParameters(
       const admitted =
         findings.length === 0 && measures === settledInput && read.value !== null && (read.success || unread.length === 0)
           ? read
-          : admitHumanParameters(measures);
+          : admitHumanParameters(measures, false, undefined, factories);
       if (admitted.value === null)
         return humanResult("human.skinPreparation", { success: false, value: null, errors: admitted.success ? [] : admitted.errors });
+      const issues: IAutoMovieHumanError[] = [];
+      const neutral = admitted.value.parameters;
+      const parameters = neutral.design ? resolveHumanDesign(neutral, issues, fixed).parameters : neutral;
       return humanResult("human.skinPreparation", {
-        success: true, value: admitted.value.parameters,
-        warnings: [...sexless, ...unread, ...findings, ...noteHumanMassOfFat(admitted.value.parameters), ...(admitted.success ? [] : admitted.errors)]
+        success: true, value: parameters,
+        warnings: [...sexless, ...unread, ...findings, ...noteHumanMassOfFat(neutral), ...(admitted.success ? [] : admitted.errors), ...issues]
           .map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
       });
     },
@@ -116,8 +126,13 @@ export function installHumanParameters(
     generate(context, parameters) {
       // The calibration is found again by all that it reads, so it runs anew for
       // exactly the measures that move a joint or a section.
+      // A profile selection affects the skin only. Give placement the
+      // same inputs as the neutral shape when every dimension agrees.
       const placed: ReturnType<typeof placeHumanRig> = place(context, {
-        input: parameters,
+        input: parameters.design
+          ? { body: parameters.body, head: parameters.head,
+              ...(parameters.extremities && { extremities: parameters.extremities }) }
+          : parameters,
       });
       return placed.success
         ? generate(context, { input: placed.value }) : placed;
@@ -132,7 +147,22 @@ export function installHumanParameters(
         prior: member.field("prior")?.value,
       } });
       if (!anatomy.success) return anatomy;
+      const design = parameters.child("design")?.value;
+      // A shared answer depends on the presence and revision of the named
+      // builders. Installing a builder nobody selected changes no read.
+      const ears = design?.parts?.ears;
+      const sections = design?.parts?.sections?.map(({ factory }) =>
+        humanSectionFactory(factory, factories)?.revision ?? null);
+      const installed = ears && (["left", "right"] as const).flatMap((side) => {
+        const selection = ears[side];
+        if (!selection) return [];
+        const entry = humanEarFactory(selection.factory, factories);
+        return [entry ? [entry.revision, entry.outline] as const : null];
+      });
       const result = admittedParameters(context, { input: {
+        ...(design && { design, fixed: Boolean(member.child("bones") || member.child("observations")?.child(0)) }),
+        ...(installed?.length && { installed }),
+        ...(sections?.length && { sections }),
         body: parameters.child("body")!.value,
         anatomy: anatomy.value,
         head: parameters.child("head")?.value,
@@ -154,13 +184,7 @@ function withoutEstimatedLimbs(
   anatomy: IAutoMovieModelProducts.IAnthropometry,
   extremities: IAutoMovieHumanInput.IParameters["extremities"],
 ): IAutoMovieModelProducts.IAnthropometry {
-  const { arms, legs } = extremities ?? {};
-  const measured = {
-    upperArmLength: arms?.left?.upperArmLength ?? arms?.right?.upperArmLength,
-    forearmLength: arms?.left?.forearmLength ?? arms?.right?.forearmLength,
-    inseam: legs?.left?.inseam ?? legs?.right?.inseam,
-    midpatellaHeight: legs?.left?.midpatellaHeight ?? legs?.right?.midpatellaHeight,
-  };
+  const measured = humanMeasuredLimbs(extremities);
   const reason: string = "The arms or the legs state it.";
   return {
     ...anatomy,
@@ -178,6 +202,10 @@ interface IBody {
 }
 
 interface IAdmitInput {
+  readonly sections?: readonly (string | null)[];
+  readonly installed?: readonly (readonly [string, boolean] | null)[];
+  readonly design?: IAutoMovieHumanParameters["design"];
+  readonly fixed?: boolean;
   readonly body: IAutoMovieHumanInput.IParameters["body"];
   readonly anatomy: IAutoMovieModelProducts.IAnthropometry;
   readonly head: IAutoMovieHumanInput.IParameters["head"];

@@ -37,6 +37,7 @@ export function prepareMeshSpan(
   if (!meshes) return null;
   const pins: ILooseMeshSpan.IPin[] = [];
   const others: number[] = [];
+  const pairsHeld: number[] = [];
   const held: Set<number> = new Set(ties.map(({ point }) => point));
   for (const [hold, { a, b, over, directions, turns, rows, closes }] of holds.entries()) {
     const points: readonly number[] = listHeld({ a, b, over });
@@ -56,6 +57,7 @@ export function prepareMeshSpan(
     )
       pins.push({ hold, point: own.points[0], first: own === a });
     else others.push(hold);
+    if (typeof holds[hold]!.gap === "number") pairsHeld.push(hold);
     for (const point of points) held.add(point);
   }
 
@@ -191,9 +193,9 @@ export function prepareMeshSpan(
     );
   });
   const reversedOrders = orders.map((order) => ({
+    ...order,
     cells: [...order.cells].reverse(),
     threads: [...order.threads].reverse(),
-    branches: order.branches,
   }));
   let cachedPairs: readonly ILoosePair[] | null = null;
   return {
@@ -233,6 +235,7 @@ export function prepareMeshSpan(
     passes,
     pins,
     holds: others,
+    pairsHeld,
     solids: walled,
     work: createClearanceWorkspace(walled.flatMap((own) => (own ? [own] : []))),
     orders,

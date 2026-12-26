@@ -132,7 +132,7 @@ No test calls it through the public name. Its delegate `createSceneSubtreeRetire
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Searched the code of `src/scene/assembly/AutoMovieRenderSceneResource.ts` and the 4 internal modules reachable from `releaseSceneRenderer` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+`releaseSceneRenderer` reads only the renderer's own line stage. Its retirement order is independent of the scene, shapes and camera.
 
 - satisfied: true
 
@@ -144,15 +144,15 @@ Reads, admits, formats, orders or binds declared values (`internal/scene-assembl
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
-Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Ownership as its doc states it: "Release the renderer and propagate disposal failures."
+`releaseSceneRenderer` detaches the renderer's line stage before retiring its resources. It attempts each operation even after an exception, resets the shared WebGL context and disposes the renderer. `restoreRenderModeState` reports failures in call order.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderSceneResource.releaseRenderer` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+`drawCartoonScene.test.ts` calls `AutoMovieRenderSceneResource.releaseRenderer` after drawing with a single scene colour and with a per-material palette. It checks the three render targets, the optional palette, their release before the device and removal of the renderer's stage. Its failure cases count ten disposals, one device reset and one device disposal, including after a failed draw and two throwing disposals.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/assembly/AutoMovieRenderSceneResource.ts#AutoMovieRenderSceneResource.reportRetirement
 

@@ -5,6 +5,7 @@ import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
 import type { IDeliveryDecode } from "./IDeliveryDecode";
 import { createUnlistedAudio } from "./createUnlistedAudio";
 import { planDeliveryDecode } from "./planDeliveryDecode";
+import { prepareDeliveryAudioTracks } from "./prepareDeliveryAudioTracks";
 import { readDeliveryDecode } from "./readDeliveryDecode";
 import { runDeliveryAudioDecode } from "./runDeliveryAudioDecode";
 
@@ -26,25 +27,25 @@ export async function decodeDelivery(
       planDeliveryDecode(artifact, expected.frameRate, thresholds),
     );
     const decoded: IDeliveryDecode = await readDeliveryDecode(log, expected);
-    const audio: IAutoMovieDeliveryContentAudit.IStream[] =
-      decoded.audioIndices.length === 0
-        ? decoded.audio
-        : await Promise.all(
-            decoded.audioIndices.map(
-              (
-                streamIndex: number,
-                order: number,
-              ): Promise<IAutoMovieDeliveryContentAudit.IStream> =>
-                runDeliveryAudioDecode(
-                  binary,
-                  artifact,
-                  { streamIndex, order },
-                  thresholds.silence,
-                  run,
-                  meter,
-                ),
-            ),
-          );
+    if (decoded.audioIndices.length === 0)
+      return { video: decoded.video, audio: decoded.audio };
+
+    // Finish shared I/O before starting the parallel decodes in listing order.
+    const readTrack: Awaited<ReturnType<typeof prepareDeliveryAudioTracks>> =
+      await prepareDeliveryAudioTracks(artifact);
+    const audio: IAutoMovieDeliveryContentAudit.IStream[] = await Promise.all(
+      decoded.audioIndices.map(
+        (streamIndex: number, order: number): Promise<IAutoMovieDeliveryContentAudit.IStream> =>
+          runDeliveryAudioDecode(
+            binary,
+            artifact,
+            { streamIndex, order, track: readTrack(streamIndex) },
+            thresholds.silence,
+            run,
+            meter,
+          ),
+      ),
+    );
     return { video: decoded.video, audio };
   } catch (error) {
     const reason: string =

@@ -176,9 +176,13 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderHumanPolygon.IFigure.bindBody` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+`AutoMovieRenderHumanPolygonPlayback.test.ts` binds a synthetic two-link rig
+with expression channels and a measured figure with links that carry several
+rigid groups. It checks the initial placement, diagnostics, offsets
+through a turn and the return to rest. A reduced rig reports the unbound groups
+and the original one clears those faults on rebinding.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/skeletal/AutoMovieRenderHumanPolygon.ts#AutoMovieRenderHumanPolygon.IFigure.dispose
 
@@ -262,24 +266,24 @@ Only one test block calls it through the public name: "validates ordered placeme
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-`src/scene/skeletal/AutoMovieRenderHumanPolygon.ts` is a human figure: it imports `@automovie/human` and builds it through `src/internal/polygon-body/`, a draw path of its own for one kind of subject. Repair: delete it from render; let the human owner emit ordinary models that the one scene path draws.
+The optional attachments use declared local surfaces, body frames and collision ownership. The existing figure path still imports `@automovie/human` for anatomical rings and marks. Preserve the polygon figure and move the remaining subject-specific construction to its model owner before claiming a subject-independent render path.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-Cited works on its call path: Bullet, DirectXTex, FCL, Godot, Humanoit and 2 more. The docs of the unit and of its delegate do not state both how the cost grows and what it returns when a limit ends the work. Repair: state both on `src/internal/polygon-body/createRenderPolygonFigure.ts`.
+The drawing builds one indexed mesh per declared surface and one group per carrier, with two-sided materials for open sheets. Binding evaluates each rigid group using its carrier rest frame. The contact profile also prepares collision exclusions. Verify the complete cost of its sampled overlaps and the independent face path before accepting the scaling claim.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
-Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object metadata and stages are carried via stateless non-enumerable symbol slots/tags via `createSymbolSlot`/`createSymbolTag` on owned objects and explicitly disposed handles), and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import.
+The drawing owns its geometry, palette and pose bindings. `AutoMovieRenderHumanPolygonPlayback.test.ts` checks the six physical surface releases of a paired assembly, material replacement for open sheets and recovery after a carrier fault on a different rig.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Only one test block calls it through the public name: "moves a figure, its diagnostics and its face by the samples of any rig that names its bones" (`scene/skeletal/AutoMovieRenderHumanPolygonPlayback.test.ts:17`). Repair: add a case on an unrelated scene, shape, size or format through the public export.
+`AutoMovieRenderHumanPolygonPlayback.test.ts` binds a paired folding assembly with decoration and two independent surfaces on a mechanical pivot at 0.125 and 2 scale. It compares positions and rotations after reverse and repeated samples, as well as diagnostic groups with several joints on one link.
 
-- satisfied: false
+- satisfied: true

@@ -1,25 +1,11 @@
-import type { IAutoMovieFilmView, IAutoMovieStagedLoad } from "@automovie/interface";
-import type * as THREE from "three";
+import type { IAutoMovieConstraintError } from "@automovie/interface";
 
-import type { STAGED_MARKS } from "./STAGED_MARKS";
+import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
 
 /** A placed staging and the picture that its marks are drawn into. */
-export interface IStagedMarkProps extends Pick<IAutoMovieFilmView.IStaged, "motion" | "sample"> {
-  /** The kinds that are asked for. */
-  readonly kinds: ReadonlySet<(typeof STAGED_MARKS)[number]>;
-
-  /**
-   * What the relations of the motion bear at the second of the sample, in their order. It
-   * is asked only for the kind `force`.
-   */
-  readonly loads: () => readonly (IAutoMovieStagedLoad | null)[];
-
-  /** The drawn model of a body, `undefined` for one that nothing shows. */
-  readonly objectOf: (body: string) => THREE.Object3D | undefined;
-
-  /** The scene in which the models stand. */
-  readonly scene: THREE.Object3D;
-
-  /** The camera whose picture gives the length of the arrows. */
-  readonly camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
+export interface IStagedMarkProps extends Omit<AutoMovieRenderDraw.IStagedMarksProps, "loads"> {
+  /** Read the last placement only when the picture needs forces. */
+  readonly loads: () => AutoMovieRenderDraw.IStagedMarksProps["loads"];
+  /** The film reports its own load reader's findings at the placement. */
+  readonly report?: (error: IAutoMovieConstraintError) => void;
 }

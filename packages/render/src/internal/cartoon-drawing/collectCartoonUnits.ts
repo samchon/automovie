@@ -16,30 +16,43 @@ export function collectCartoonUnits(
   scene: THREE.Scene,
   camera: THREE.Camera,
 ): ICartoonUnit[] {
-  const units: Map<THREE.Object3D, ICartoonUnit & { pieces: THREE.Mesh[] }> =
-    new Map();
+  const units: Map<THREE.Object3D, IBody> = new Map();
   scene.traverseVisible((object: THREE.Object3D): void => {
     if (!isMesh(object) || !object.layers.test(camera.layers)) return;
     const owner: THREE.Object3D =
       isMorphRegionMesh(object) && object.parent !== null
         ? object.parent
         : object;
-    const known: (ICartoonUnit & { pieces: THREE.Mesh[] }) | undefined =
-      units.get(owner);
-    if (known !== undefined) {
-      known.pieces.push(object);
-      return;
+    let unit: IBody | undefined = units.get(owner);
+    if (unit === undefined) {
+      const form: IAutoMovieRenderCartoonForm =
+        MESH_CARTOON_FORMS.get(owner as THREE.Mesh) ?? SURFACE;
+      const count: number = units.size + 1;
+      unit = {
+        id: form.form === "mass" ? -count : count + kindOf(form),
+        form,
+        pieces: [],
+        slots: 0,
+        hasInk: false,
+      };
+      units.set(owner, unit);
     }
-    const form: IAutoMovieRenderCartoonForm =
-      MESH_CARTOON_FORMS.get(owner as THREE.Mesh) ?? SURFACE;
-    const count: number = units.size + 1;
-    units.set(owner, {
-      id: form.form === "mass" ? -count : count + kindOf(form),
-      form,
-      pieces: [object],
-    });
+    unit.pieces.push(object);
+    const { material }: THREE.Mesh = object;
+    unit.slots += Array.isArray(material) ? material.length : 1;
+    unit.hasInk ||= Array.isArray(material) ? material.some(inked) : inked(material);
   });
   return [...units.values()];
+}
+
+interface IBody extends ICartoonUnit {
+  pieces: THREE.Mesh[];
+  slots: number;
+  hasInk: boolean;
+}
+
+function inked(material: THREE.Material): boolean {
+  return material.userData.automovieCartoonInk !== undefined;
 }
 
 /** The fraction that tells the line program how a body is outlined. */

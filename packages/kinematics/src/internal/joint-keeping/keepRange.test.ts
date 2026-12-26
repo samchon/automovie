@@ -14,6 +14,35 @@ const LEAST: number = -20;
 const SLACK: number = 0.001;
 
 describe("A coordinate that leaves its range between two solved seconds", (): void => {
+  test("a settled endpoint retains its exact zero rate when braking inside the piece", (): void => {
+    for (const sign of [-1, 1]) {
+      const curve = curveOf([0, sign * 19.5, sign * 20], [0.1, sign * 21, 0]);
+      const kept = keepRange(curve, -20, 20, () => false, SLACK);
+      assert.ok(lowestOf(kept) >= -20 - SLACK);
+      assert.ok(highestOf(kept) <= 20 + SLACK);
+      assert.equal(kept.coefficients[1], sign * 20);
+      const last = kept.times.length - 2;
+      nearZero(cubicRate(kept.coefficients, 4 * last, 0.1 - kept.times[last]!));
+    }
+  });
+
+  test("a piece crossing both stops visits them in order and preserves both end rates", (): void => {
+    for (const sign of [-1, 1]) {
+      const rate = sign * 20;
+      const curve = curveOf([0, 0, rate], [1, 0, rate]);
+      const kept = keepRange(curve, -0.5, 0.5, () => false, SLACK);
+      assert.ok(lowestOf(kept) >= -0.5 - SLACK);
+      assert.ok(highestOf(kept) <= 0.5 + SLACK);
+      assert.equal(kept.coefficients[4], sign * 0.5);
+      assert.equal(kept.coefficients[8], -sign * 0.5);
+      assert.equal(kept.coefficients[1], rate);
+      const last = kept.times.length - 2;
+      nearZero(cubicRate(kept.coefficients, 4 * last, 1 - kept.times[last]!) - rate);
+      for (const first of [true, false])
+        assert.equal(keepRange(curve, -0.5, 0.5, (t) => (t < 0.5) === first, SLACK), curve);
+    }
+  });
+
   test("rests at the end of the range where nothing reads it, however far it went", (): void => {
     assert.ok(lowestOf(keepRange(dipOf(3), LEAST, 40, () => false, SLACK)) >= LEAST - SLACK);
   });
@@ -131,6 +160,10 @@ describe("A coordinate that leaves its range between two solved seconds", (): vo
       assert.ok(keptLeading.times[i]! > keptLeading.times[i - 1]!);
   });
 });
+
+function nearZero(rate: number): void {
+  assert.ok(Math.abs(rate) < 1e-9, `residual rate ${rate}`);
+}
 
 /** A parabola over one second that begins and ends as far inside the range as it leaves it in the middle. */
 function dipOf(depth: number): IAutoMovieStagedCurve {

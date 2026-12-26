@@ -1,3 +1,5 @@
+import type { Page } from "playwright-core";
+
 import { GalleryAddress } from "../../gallery/GalleryAddress";
 import { GalleryArchetype } from "../../gallery/package/GalleryArchetype";
 import { GalleryCatalogue } from "../../gallery/package/GalleryCatalogue";
@@ -24,6 +26,9 @@ interface IArchetypeCase {
 
   /** The most WebGL contexts the page may create. */
   contexts?: number;
+
+  /** A check that needs the rendered picture. */
+  check?: (page: Page, problems: string[]) => Promise<void>;
 }
 
 /** One form of a displayed producer with what its page lists. */
@@ -117,6 +122,7 @@ export function archetypeSmokeCases(): readonly IArchetypeCase[] {
         'aside[aria-label="Details"] [role="group"][aria-label="Details view"]',
       ],
       lacks: FAILED,
+      check: checkLabels,
     },
     {
       name: "the former archetype address arrives with its query",
@@ -127,6 +133,38 @@ export function archetypeSmokeCases(): readonly IArchetypeCase[] {
     },
     ...replaced(catalogue),
   ];
+}
+
+/** Marks must keep their labels inside the picture as the page narrows. */
+async function checkLabels(page: Page, problems: string[]): Promise<void> {
+  const original = page.viewportSize()!;
+  for (const width of [390, original.width]) {
+    await page.setViewportSize({ width, height: original.height });
+    const findings: string[] = await page.evaluate(async (): Promise<string[]> => {
+      await document.fonts.ready;
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+      const picture: DOMRect = document.querySelector(".am-viewport-tags")!.getBoundingClientRect();
+      const labels = Array.from(document.querySelectorAll(".am-viewport-tag"), (tag) => ({
+        id: tag.textContent,
+        box: tag.getBoundingClientRect(),
+      }));
+      const errors: string[] = [];
+      if (!labels.length) errors.push("No labels");
+      for (const [index, { id, box }] of labels.entries()) {
+        if (!box.width || !box.height || box.left < picture.left || box.top < picture.top ||
+            box.right > picture.right || box.bottom > picture.bottom)
+          errors.push(`Clipped label: ${id}`);
+        for (const other of labels.slice(0, index))
+          if (box.left < other.box.right && box.right > other.box.left &&
+              box.top < other.box.bottom && box.bottom > other.box.top)
+            errors.push(`Overlapping labels: ${id}, ${other.id}`);
+      }
+      return errors;
+    });
+    for (const finding of findings) problems.push(`${width}px: ${finding}`);
+  }
 }
 
 /** The first replaced producer whose forms became producers, and the first whose forms kept a choice. */

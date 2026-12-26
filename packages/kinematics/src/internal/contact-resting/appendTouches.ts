@@ -10,6 +10,7 @@ import { addressKey } from "../staging-reading/addressKey";
 import { momentKeys } from "../staging-opening/momentKeys";
 import type { IFoundTouch } from "./IFoundTouch";
 import type { ITouch } from "./ITouch";
+import { touchName } from "./touchName";
 
 /**
  * Write touches that were found behind the statements of a staging.
@@ -58,7 +59,7 @@ export function appendTouches(
     counts.set(meeting, count + 1);
     const address: IAutoMovieStagingAddress = {
       ...read.address,
-      path: [...read.address.path, `touch-${count}`],
+      path: [...read.address.path, touchName(count)],
     };
     const pin = (side: "begin" | "end", at: number): number => {
       seconds.push(at);

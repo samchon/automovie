@@ -14,7 +14,7 @@ Holds. It mounts and releases the caller's layers and has no constant.
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Holds. I read the 2 files of its import closure (`mountHumanCaptureFinish.ts`, `mountHumanCaptureLayer.ts`). It reads no clock or random source, keeps no module-level cache or `WeakMap`, calls no inexact host math, and I found no silent default, clamp or dropped part.
+The owner holds the hair and lash layers for one instance and releases both in reverse order. A required finish reports incomplete lashes with the original outcome and identifies each failed placement, including a brow failure followed by a lash failure. A diagnostic capture logs any missing or stale layer. Both paths use the same supplied choice and seed. The mount reads no clock and shares no state across instances.
 
 - satisfied: true
 

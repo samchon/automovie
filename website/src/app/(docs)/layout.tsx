@@ -17,13 +17,15 @@ const COLUMNS: readonly {
       { label: "Setup", href: `${SITE_BASE}/docs/setup/` },
       { label: "How it works", href: `${SITE_BASE}/docs/how-it-works/` },
       { label: "Independent review", href: `${SITE_BASE}/docs/screenplay/review/` },
-      { label: "API", href: `${SITE_BASE}/api/` },
+      { label: "SDK and packages", href: `${SITE_BASE}/docs/sdk/` },
+      { label: "API reference", href: `${SITE_BASE}/api/` },
     ],
   },
   {
-    title: "Catalogues",
+    title: "Tools",
     links: [
       { label: "Archetypes", href: `${SITE_BASE}/archetypes/` },
+      { label: "Motion studies", href: `${SITE_BASE}/motions/` },
       { label: "Measure from photos", href: `${SITE_BASE}/human/photo/` },
     ],
   },
@@ -64,7 +66,7 @@ const footer: ReactElement = (
           <span>AutoMovie</span>
         </span>
         <p>
-          A 3D film production tool for coding agents.
+          Stage a screenplay in 3D with your coding agent.
         </p>
         <p className="am-footer-legal">
           MIT License. Copyright {new Date().getFullYear()}{" "}

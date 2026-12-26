@@ -8,4 +8,4 @@
  * it, an infinity or a NaN, names no matrix these operations can use.
  */
 export const MATRIX_ELEMENT_LIMIT: number =
-  (Number.MAX_VALUE / 24) ** 0.25;
+  Math.sqrt(Math.sqrt(Number.MAX_VALUE / 24));

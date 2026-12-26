@@ -6,14 +6,14 @@ Write a custom action only when no combination of installed actions expresses th
 
 <!-- @reference Published @automovie/motions package guide and action design skill. -->
 
-Read `node_modules/@automovie/motions/AGENTS.md` first. Declare goals, contacts, constraints, freedoms and instants in primitives, and compose primitives into templates.
+Read `node_modules/@automovie/motions/AGENTS.md` first. Declare goals, contacts, paths, cycles, constraints and dependencies in primitives. A template may compose declarations from primitives and other templates. Join actions at their named moments. Keep calculations and algorithms out of the entire motion declaration, including helpers.
 
 ## Order of work
 
 <!-- @reference Published @automovie/motions package guide, action design and verification skills. -->
 
 1. State the beat's observable outcome from the screenplay and performance study.
-2. Search the [installed SDK](../development/sdk.md) for primitives covering each goal, contact and constraint (verifying units, frames and contact ownership), declaring only missing outcomes.
+2. Search the [installed SDK](../development/sdk.md) for templates and primitives that cover the beat. Check units, frames and contact ownership. Declare only the missing outcomes in new primitives.
 3. Verify template ordering, overlaps and handoffs, compiling outside the declaration.
 4. Place files under [source layout](../development/source-layout.md#laws-interactions-and-consequences).
 5. Vary body, target and starting pose to check contacts and timing against studied performance.

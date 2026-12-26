@@ -14,7 +14,7 @@ Broken. `src/executable/capture/measureHumanCaptureBones.ts:74` `SHARED = 0.25` 
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. `src/executable/capture/prepareHumanDrawSource.ts:18` keeps a `WeakMap`. `src/executable/capture/prepareHumanCaptureFraming.ts:40` keeps a `WeakMap` keyed by the caller's pose object, so a mutated pose reads a stale frame. The code it imports calls host math that is not exactly rounded at `src/executable/capture/prepareHumanCaptureCamera.ts:40` (`Math.tan`), `src/executable/capture/prepareHumanCaptureCamera.ts:41` (`Math.atan`), `src/executable/capture/prepareHumanCaptureFraming.ts:66` (`Math.tan`) and 24 further places. Repair: replace it with a plain map owned by the call; drop the `WeakMap`; take these from `AutoMovieGeometryMath`.
+The instance owns its source mapping, layers and current placement. A required outfit records each new appearance mesh with its parent at mounting. A failed mount identifies the wearer and initial pose. A stale brow or lash update or a detached mesh keeps the wearer hidden. The dressed matrix releases the finish in reverse layer order before releasing the figure. If both fail, the caller receives both exceptions. The capture camera still computes the close-up field angle with host functions in `prepareHumanCaptureCamera.ts`. Replace them with the deterministic geometry operations.
 
 - satisfied: false
 

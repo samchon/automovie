@@ -2,6 +2,8 @@ import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 
 import type { ILooseMeshShape } from "./ILooseMeshShape";
 import type { ILooseMeshes } from "./ILooseMeshes";
+import type { ILooseStrained } from "./ILooseStrained";
+import { createStrained } from "./createStrained";
 import { deformCell } from "./deformCell";
 import { keepSlopes } from "./keepSlopes";
 import { readPrincipal } from "./readPrincipal";
@@ -35,15 +37,13 @@ export function yieldMeshes(
     const { first, areas, slopes, sheet: { yields }, mesh: { cells } } = shape.sheets[number];
     if (yields === undefined) continue;
     const own: Float64Array = wear.subarray(from, from + 3 * areas.length);
+    const strain: ILooseStrained = createStrained();
+    const points: number[] = [0, 0, 0];
     for (let cell: number = 0; cell < areas.length; ++cell) {
       if (areas[cell] === 0) continue;
-      const { values } = strainFacet(
-        places,
-        slopes,
-        own,
-        cell,
-        [0, 1, 2].map((corner) => first + cells[3 * cell + corner]),
-      );
+      for (let corner: number = 0; corner < 3; ++corner)
+        points[corner] = first + cells[3 * cell + corner]!;
+      const { values } = strainFacet(places, slopes, own, cell, points, strain, "values");
       const more: Float64Array = values.map((value) => (Math.abs(value) > yields
         ? value - Math.sign(value) * yields
         : 0));

@@ -271,8 +271,7 @@ describe("pressFacets bridging and grazing closed-surface triangles", (): void =
     }
   });
 
-  test("applies no false push to a parallel triangle at z = 2^-31 in the touch band above a closed unit box", (): void => {
-    const gap: number = 1 / 2_147_483_648;
+  function parallel(gap: number, radius: number, count: number): ILooseRun {
     const box: IAutoMovieRigSolidMesh = closedUnitBoxTopAtZero();
     const stands = {
       place: stillCurve("place", [0, 0, 0]),
@@ -330,7 +329,9 @@ describe("pressFacets bridging and grazing closed-surface triangles", (): void =
           },
         },
       ],
-      led: [{ body: 1, link: 0, solid: box, material: null, move: stands }],
+      led: Array.from({ length: count }, (_, link) => ({
+        body: 1, link, solid: link === 0 ? box : { ...box, id: `box${link}` }, material: null, move: stands,
+      })),
       holds: [],
       contacts: [],
       changes: [],
@@ -366,9 +367,8 @@ describe("pressFacets bridging and grazing closed-surface triangles", (): void =
       },
       from: state,
       kept: state,
-      frames: [[stillFrame, stillFrame]],
-      // Zero facet radius tests that witnessed = +2^-31 > 0 yields depth <= 0 (no fabricated push).
-      radii: Float64Array.of(0, 0, 0),
+      frames: Array.from({ length: count }, () => [stillFrame, stillFrame] as const),
+      radii: Float64Array.of(radius, radius, radius),
       room: {
         gaps,
         spots: new Float64Array(9 * one.solids.length),
@@ -384,9 +384,32 @@ describe("pressFacets bridging and grazing closed-surface triangles", (): void =
       end: 1 / 960,
     };
 
+    return run;
+  }
+
+  test("applies no false push to a parallel triangle at z = 2^-31 in the touch band above a closed unit box", (): void => {
+    // Zero facet radius tests that witnessed = +2^-31 > 0 yields depth <= 0 (no fabricated push).
+    const run: ILooseRun = parallel(1 / 2_147_483_648, 0, 1);
+    const { places, before } = run.sweep;
     pressFacets(run);
     assert.equal(run.touches.size, 0, "touch-band parallel triangle with positive gap must not register a contact push");
     for (let i: number = 0; i < places.length; ++i)
       assert.equal(places[i], before[i], `coordinate ${i} must remain untouched`);
+  });
+
+  test("a second support reads the triangle moved by the first in the same sweep", (): void => {
+    for (const gap of [-0.0002, 0.0002, 0.00049]) {
+      const together: ILooseRun = parallel(gap, 0.0005, 2);
+      const apart: ILooseRun = parallel(gap, 0.0005, 2);
+      pressFacets(together);
+      // Splitting only the traversal forces a fresh packing for each wall.
+      assert.deepEqual([...together.room.facets.keys()], [0, 1]);
+      for (const [key, wall] of apart.meshes.walls)
+        pressFacets({ ...apart, meshes: { ...apart.meshes, walls: new Map([[key, wall]]) } });
+      assert.equal(apart.touches.size, 2);
+      assert.deepEqual(together.sweep.places, apart.sweep.places);
+      assert.deepEqual(together.sweep.forces, apart.sweep.forces);
+      assert.deepEqual([...together.touches.values()], [...apart.touches.values()]);
+    }
   });
 });

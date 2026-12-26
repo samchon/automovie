@@ -20,9 +20,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls `AutoMovieRenderScrub.frameTimes` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+The two public cases in `timing/AutoMovieRenderScrub.test.ts` check `frameTimes` against three stills before 0.7 s at 4 Hz and four before a frame-aligned end at 24000/1001 Hz. A zero-length film has no instant strictly before its end and produces an empty array.
 
-- satisfied: false
+- satisfied: true
 
 # src/timing/AutoMovieRenderScrub.ts#AutoMovieRenderScrub.planViewerFrameTimes
 
@@ -46,6 +46,6 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `planViewerFrameTimes` is tested directly (`internal/encoded-timing/planViewerFrameTimes.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderScrub.planViewerFrameTimes` through the public export on two unrelated inputs.
+In `timing/AutoMovieRenderScrub.test.ts` the closing-preview case checks stride in frames and seconds on integral and fractional rates. Explicit instants include the end and are sorted and deduplicated without editing the request. The empty-interval case distinguishes an interval containing no 8 Hz tick from contradictory controls and a fractional frame stride, both errors.
 
-- satisfied: false
+- satisfied: true

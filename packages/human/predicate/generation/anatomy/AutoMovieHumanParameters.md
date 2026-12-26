@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
 
-Holds. I read the functions of its import closure of 81 files and the documentation of its data tables. No branch, offset or constant is kept for one person, pose or garment, and no body's coordinates or posed values are stored. What it states or draws comes from its request and by the same code for every person.
+Holds. Admission checks the same shape for every request. `HUMAN_PARAMETER_FIELDS.ts` assigns linear colours to the record reader and `HUMAN_SKIN_MARK_FORMS.ts` supplies the same station, phase, owner and seeded repeat grammar on both sides. No body, pose or garment selects an exception.
 
 - satisfied: true
 
@@ -28,7 +28,7 @@ Unproven. Test code that calls it: `packages/human/src/internal/parameter-resolu
 
 ## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
 
-Holds. I read the functions of its import closure of 86 files and the documentation of its data tables. No branch, offset or constant is kept for one person, pose or garment, and no body's coordinates or posed values are stored. What it states or draws comes from its request and by the same code for every person.
+Holds. The decoder applies the parameter grammar after JSON parsing. A tattoo centre names its owner and material address in the request. No body coordinates, actor or preset select a decoding rule. `decodeHumanParameters.test.ts` checks the full path of an unknown centre field.
 
 - satisfied: true
 
@@ -184,7 +184,7 @@ Unproven. Test code that calls it: `packages/human/src/internal/parameter-resolu
 
 ## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
 
-Holds. I read the functions of its import closure of 83 files and the documentation of its data tables. No branch, offset or constant is kept for one person, pose or garment, and no body's coordinates or posed values are stored. What it states or draws comes from its request and by the same code for every person.
+Holds. Restore reads the authored record from the saved identity under the same grammar. `decodeHumanParameters.test.ts` compares the restored channels, owner, station, phase and scatter seed with the original input. No skin mesh or person-specific correction is persisted.
 
 - satisfied: true
 

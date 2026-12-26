@@ -14,7 +14,8 @@ import { restingLinks } from "./restingLinks";
 
 /**
  * Expand the profile filter only over emitted parts. Shape runs name their module before
- * the first dot. A capsule has the name of its segment. As in MuJoCo, a body, its direct
+ * the first dot. Mesh ids name entire emitted surfaces, including any dots.
+ * A capsule has the name of its segment. As in MuJoCo, a body, its direct
  * neighbour and declared pairs are excluded. Uncarried parts stay eligible. The pairs
  * beside the neighbours are those that lie in each other anyway.
  *
@@ -27,7 +28,7 @@ export function humanPolygonContacts(
   const owners = new Map<string, string>();
   const groups = new Map<string, number[]>();
   const adjacent = new Map<string, Set<string>>();
-  const errors: ReturnType<typeof humanFinding>[] = [];
+  const errors: ReturnType<typeof humanFinding>[] = [...input.errors ?? []];
   const requested = new Set(input.partIds);
   for (const [i, segment] of input.segments.entries()) {
     if (groups.has(segment.bone))
@@ -44,6 +45,14 @@ export function humanPolygonContacts(
         errors.push(humanFinding("human.polygonContacts", "range", ["segments", i, "shapes", j, "id"],
           "one carrier per polygon part", `Both ${known} and ${segment.bone} carry ${part}.`, id));
       owners.set(part, segment.bone);
+    }
+    for (const [j, id] of (segment.meshes ?? []).entries()) {
+      if (!requested.has(id)) continue;
+      const known = owners.get(id);
+      if (known !== undefined && known !== segment.bone)
+        errors.push(humanFinding("human.polygonContacts", "range", ["segments", i, "meshes", j, "id"],
+          "one carrier per polygon part", `Both ${known} and ${segment.bone} carry ${id}.`, id));
+      owners.set(id, segment.bone);
     }
   }
   for (const [index, part] of input.partIds.entries()) {
@@ -79,8 +88,9 @@ export function humanPolygonContacts(
 
 export namespace humanPolygonContacts {
   export interface IInput {
+    readonly errors?: readonly ReturnType<typeof humanFinding>[];
     readonly partIds: readonly string[];
-    readonly segments: readonly { bone: string; shapes: readonly string[] }[];
+    readonly segments: readonly { bone: string; shapes: readonly string[]; meshes?: readonly string[] }[];
     readonly pairs: readonly (readonly [string, string])[];
   }
 
@@ -89,13 +99,15 @@ export namespace humanPolygonContacts {
     profile: IHumanPolygonContactProfile,
     partIds: readonly string[],
   ): IInput {
-    const parts: readonly overlappingParts.IPart[] = restingLinks(profile);
+    const placed = restingLinks(profile);
+    if (!placed.success) return { partIds, segments: [], pairs: [], errors: placed.errors };
+    const parts = placed.value;
     return {
       partIds,
-      // A rig writes the id of the link before that of the solid.
-      segments: parts.map(({ bone, shapes }) => ({
+      segments: parts.map(({ bone, shapes, meshes }) => ({
         bone,
         shapes: shapes.map(({ id }) => id.startsWith(`${bone}/`) ? id.slice(bone.length + 1) : id),
+        ...(meshes.length && { meshes }),
       })),
       pairs: [
         ...parts.flatMap(({ bone, parent }) => parent === null ? [] : [[parent, bone] as const]),

@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometrySkinning,
   AutoMovieGeometryUnitStepOperations as U,
@@ -23,6 +22,8 @@ import type {
 import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
+import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
+import { listSwingVertices } from "./listSwingVertices";
 
 /**
  * Shape the skin over the swings of the balls of a rig.
@@ -44,6 +45,7 @@ import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
  * @param rig The rig that the skin follows.
  * @param lines The straight pieces of bone that the joints carry.
  * @param accuracy The greatest error of a point that is allowed, metres.
+ * @param reader The target reader of this rest surface.
  * @returns The shapes, none for a side to which no point leaves its bones by more than `SEEN`.
  */
 export function prepareSwingTargets(
@@ -51,6 +53,7 @@ export function prepareSwingTargets(
   rig: IAutoMovieSkinRig,
   lines: readonly AutoMovieGeometrySkinning.ISkinBone[],
   accuracy: number,
+  reader?: ReturnType<typeof prepareHumanTargetShape>,
 ): IAutoMovieMeshMorphTarget[] {
   const { skin, positions, normals, indices } = mesh;
   const balls: readonly (IAutoMovieRigJoint & { readonly motion: IAutoMovieRigJointBall })[] =
@@ -73,9 +76,12 @@ export function prepareSwingTargets(
     ...fold,
     passes: Math.round(fold.passes * WIDER),
   }));
-  const shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape> =
-    AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ positions, normals, indices });
+  const shape: ReturnType<typeof prepareHumanTargetShape> =
+    reader ?? prepareHumanTargetShape({ positions, normals, indices });
   const least: number = leastHumanShift(accuracy);
+  const support: Int32Array = least > 0
+    ? listSwingVertices(meshSkin, movedAll)
+    : Int32Array.from({ length: positions.length / 3 }, (_, v): number => v);
 
   // Hoist invariant rest-bone lookup, fold swings, welded seam groups, directed
   // fold-patch neighbor CSR, and bare skinning/Jacobian evaluators once for the
@@ -105,11 +111,13 @@ export function prepareSwingTargets(
         const { posed, bones } = place([{ coordinate, value: start + ((end - start) * (i + 1)) / STEPS }]);
         return { value: valueOf(posed), ...bend(bones) };
       });
-      if (samples.every(({ most }) => most < SEEN)) return [];
+      if (samples.every(({ seen }) => !seen)) return [];
       return samples.map(({ value, shift }, i): IAutoMovieMeshMorphTarget => {
         const moved: number[] = [];
-        for (let v: number = 0; v < shift.length / 3; ++v)
-          if (AutoMovieGeometryMath.hypot(shift[3 * v]!, shift[3 * v + 1]!, shift[3 * v + 2]!) >= least) moved.push(v);
+        for (let k: number = 0; k < support.length; ++k) {
+          const v: number = support[k]!;
+          if (reaches(shift, v, least)) moved.push(v);
+        }
         const points = [
           { source: samples[i - 1]?.value ?? start, output: 0 },
           { source: value, output: 1 },
@@ -164,10 +172,8 @@ export function prepareSwingTargets(
   function bend(bones: readonly IAutoMovieResolvedBone[]): Omit<ISample, "value"> {
     const shift: Float64Array = new Float64Array(positions.length);
     hold(bones, shift);
-    let most: number = 0;
-    for (let i: number = 0; i < shift.length; i += 3)
-      most = Math.max(most, AutoMovieGeometryMath.hypot(shift[i]!, shift[i + 1]!, shift[i + 2]!));
-    if (most < SEEN || !hoistedWideFolds) return { most, shift };
+    const seen: boolean = support.some((v: number): boolean => reaches(shift, v, SEEN));
+    if (!seen || !hoistedWideFolds) return { seen, shift };
     for (let i: number = 0; i < movedAll.length; ++i) {
       const o: number = 3 * movedAll[i]!;
       wideScratch[o] = 0;
@@ -182,8 +188,16 @@ export function prepareSwingTargets(
       shift[o + 1] = shift[o + 1]! + wideScratch[o + 1]! - usual[o + 1]!;
       shift[o + 2] = shift[o + 2]! + wideScratch[o + 2]! - usual[o + 2]!;
     }
-    return { most, shift };
+    return { seen, shift };
   }
+}
+
+function reaches(shift: Float64Array, v: number, threshold: number): boolean {
+  const x: number = shift[3 * v]!;
+  const y: number = shift[3 * v + 1]!;
+  const z: number = shift[3 * v + 2]!;
+  if (x === 0 && y === 0 && z === 0) return threshold <= 0;
+  return AutoMovieGeometryMath.hypot(x, y, z) >= threshold;
 }
 
 interface IIndexedFoldSwing {
@@ -387,9 +401,8 @@ function prepareHoistedFoldPatch(
   for (let g: number = 0; g < groupCount; ++g)
     groupRep[g] = groupVertices[groupOffsets[g]!]!;
 
-  // Hoist bare skinning evaluator and 3x3 Jacobian evaluator once for the mesh.
-  const skinInto = AutoMovieGeometrySkinning.prepareSkinMeshInto(bareMesh, rest);
-  const jacobians = AutoMovieGeometrySkinning.prepareSkinJacobians(bareMesh, rest);
+  const skinInto: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
+    AutoMovieGeometrySkinning.prepareSkinMeshInto(bareMesh, rest);
 
   // Call-scoped scratch buffers reused across swing samples.
   const gains: Float64Array = new Float64Array(foldCount);
@@ -402,7 +415,6 @@ function prepareHoistedFoldPatch(
   const points: Float64Array = new Float64Array(3 * groupCount);
   const next: Float64Array = new Float64Array(3 * groupCount);
   const matrices: Float64Array = new Float64Array(9 * candidateGroups.length);
-  const activeRepsBuf: Int32Array = new Int32Array(candidateGroups.length);
   const subsetBuf: Int32Array = new Int32Array(groupCount);
   let stamp: number = 0;
 
@@ -481,7 +493,6 @@ function prepareHoistedFoldPatch(
       groupShares[g] = best;
       groupTurns[g] = passCount;
       activeGroups[activeCount] = g;
-      activeRepsBuf[activeCount] = v;
       ++activeCount;
       if (passCount > mostPasses) mostPasses = passCount;
       if (groupStamp[g] !== stamp) {
@@ -508,9 +519,8 @@ function prepareHoistedFoldPatch(
     }
 
     const subset: Int32Array = subsetBuf.subarray(0, includedCount);
-    const activeReps: Int32Array = activeRepsBuf.subarray(0, activeCount);
-    skinInto(posed, blendedFull, undefined, subset, shift);
-    jacobians(posed, activeReps, matrices);
+    // Active representatives precede their neighbours, which need positions alone.
+    skinInto(posed, blendedFull, undefined, subset, shift, matrices.subarray(0, 9 * activeCount));
 
     for (let ii: number = 0; ii < includedCount; ++ii) {
       const g: number = includedGroups[ii]!;
@@ -681,8 +691,8 @@ interface ISample {
   /** The angle that the ball took, degrees. */
   readonly value: number;
 
-  /** Greatest way back to the bones, metres. */
-  readonly most: number;
+  /** Whether any vertex reached the visible hold threshold before folding. */
+  readonly seen: boolean;
 
   /** What each vertex moves before the blend, metres. */
   readonly shift: Float64Array;

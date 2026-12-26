@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
+
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { TABLE_COLORS } from "../../internal/table-geometry/TABLE_COLORS";
 import { TABLE_FORMS } from "../../internal/table-geometry/TABLE_FORMS";
@@ -16,6 +18,7 @@ import { createTableArchetype } from "../../internal/table-geometry/createTableA
 export namespace AutoMovieArchetypeTable {
   /**
    * Creates a table or counter with its physical top and contact frames.
+   * Use `detail: "high"` to round the corners of the work surface.
    *
    * The top sits above the floor origin, with length along `+X` and front
    * toward `+Z`. Use `top` for surface contact and `stack` to support a placed
@@ -253,7 +256,7 @@ export namespace AutoMovieArchetypeTable {
    * A table by its own parts. It has no reference sizes, so each size its parts
    * need is stated, or taken from {@link REFERENCE} by its author.
    */
-  export interface IFormedParams extends Partial<Record<Dimension, number>> {
+  export interface IFormedParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 
@@ -274,7 +277,7 @@ export namespace AutoMovieArchetypeTable {
   }
 
   /** One kind's parameters, offering only the models that kind reads. */
-  export interface IKindParams<K extends Kind> extends Partial<
+  export interface IKindParams<K extends Kind> extends AutoMovieArchetypeDetail.IOptions, Partial<
     Record<Dimension, number>
   > {
     readonly location?: IAutoMovieCompilerLocation;

@@ -14,9 +14,11 @@ Evaluates single-instant relation loads through the prepared `prepareRelationLoa
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-Uses only the prepared motion context, collision-free occurrence index, and hoisted bearing preparation owned by the reader instance (no module-level state and no per-timestamp re-preparation); returns `null` when a relation is inactive or non-bearing and `{ type: "unknown", missing }` when unresolved.
+The prepared occurrence index retains a failed lookup with the address of the statement. The public regression in `AutoMovieKinematicsLoadReading.test.ts` checks that an unresolved holding relation gives `unknown` on the left of its end and `null` on the right. The stationary regression compares returned vectors with one-shot readings on both sides of the phase boundaries, checks distinct ownership and counts mass access through preparation and playback. It also checks that an impact retains instantaneous evaluation.
 
-- satisfied: true
+In a paired run against `115df9a97d`, 51 repetitions of nine reads on the same 480 kg stationary rig required one support solve instead of 306. Both versions prepared the contact topology once, read 4708.8 N while active and returned `null` while inactive. Motion with changing support still requires separate work to avoid solves during playback.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -40,9 +42,9 @@ Builds the measurement context, occurrence index, and `prepareBearingMeasure` on
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human`, or deep physics or geometry import; hoists preparation once per motion so repeated timestamp reads avoid rebuilding context, pieces, occurrence maps, and bearing tables, and reports unresolved loads as `{ type: "unknown", missing }`.
+`prepareRelationLoads.ts` builds the context and occurrence map once per motion, including missing addresses. `standingLoads.ts` checks that every curve is exactly constant and all placement, existence and relation changes agree with phase boundaries. A plain begin or end is allowed there. An influence, prescribed load, impulse, speed condition, changing curve or other event leaves the reader on the dynamic path. The adjacent-second test checks an acceleration change despite a displacement smaller than the distance tolerance. Phase contacts for changing motion are still constructed on first use.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -92,7 +94,7 @@ A scan of their identifiers for action, body-part and object words found only me
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-It samples by an output frame rate: the call path reads FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) where the clause wants spacing derived from the motion and its tolerance.
+`findLoadOver.ts` tests both sides of interior motion cuts in time order. It narrows a witnessed threshold crossing by bisection until the declared time tolerance or consecutive binary64 seconds. The initial schedule also includes picture observations. An excursion between them can still escape detection.
 
 The call path writes 41 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:172`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:198`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:412`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:422`, `packages/kinematics/src/internal/mass-movement/fitContactWay.ts:198`. Repair: derive each from the declared tolerance or state its origin where it is written.
 
@@ -104,7 +106,7 @@ Repair for the rate: derive the spacing from the curves and the declared toleran
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) is read by `seenSeconds` (packages/kinematics/src/internal/motion-measuring/seenSeconds.ts). Repair: derive keys and checks from the motion and its tolerance.
+The adjacent-seconds test in `AutoMovieKinematicsLoadReading.test.ts` uses a 480 kg body whose force rises past 4900 N only on the left of the second cut. Both the narrow and wide windows return that cut. An unknown occurrence or an absent relation number returns a missing reason. In one stationary phase with constant cubics and fixed frames, `hasStandingLoads` allows the whole schedule to use one evaluation. The work test compares the mass reads of a full below-limit search against a search that stops at its first observation. Moving and multiphase searches still need separate evidence for repeated contact solves.
 
 - satisfied: false
 

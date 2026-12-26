@@ -11,7 +11,7 @@ const config = {
   name: "AutoMovie API",
   entryPointStrategy: "packages",
   entryPoints: ["../packages/*"],
-  // The `automovie` command is a program and `core` is retired, so both are left out.
+  // The launcher has no library reference.
   exclude: ["../packages/cli"],
   packageOptions: {
     entryPoints: ["src/index.ts"],

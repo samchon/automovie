@@ -5,6 +5,7 @@ import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePh
 import type { IClearanceReader } from "../clearance/IClearanceReader";
 import type { IFindingReport } from "../findings/IFindingReport";
 import type { ILooseClamp } from "./ILooseClamp";
+import type { ILooseContactHolds } from "./ILooseContactHolds";
 import type { ILooseCord } from "./ILooseCord";
 import type { ILooseCurl } from "./ILooseCurl";
 import type { ILooseGroup } from "./ILooseGroup";
@@ -27,7 +28,18 @@ export interface ILooseCase extends IPreparedPoses {
   readonly report: IFindingReport;
 
   /** The request, without what cannot be read. */
-  readonly props: AutoMoviePhysicsLooseSimulation.IProps;
+  readonly props: AutoMoviePhysicsLooseSimulation.IProps & {
+    /** Holds that draw two mesh points to their surfaces when the named contact acts. */
+    readonly contactHolds?: ILooseContactHolds;
+
+    /** Minimum point-to-wall radius in metres, by solid. A shorter material
+     * radius still applies to self contact and every other wall. */
+    readonly wallRadii?: {
+      readonly minimum: Float64Array;
+      /** Widest radius, used only to exclude remote walls. */
+      readonly maximum: number;
+    };
+  };
 
   /** Everything that is made of points and moved here: the cords, then sheets and volumes, each in the order of the request. */
   readonly matters: readonly ILooseMatter[];

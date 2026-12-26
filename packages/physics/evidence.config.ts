@@ -3,32 +3,12 @@ import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 const config = {
   claims: [
     {
-      name: "physics services",
+      name: "public physics functions",
       type: "typescript",
       root: "src",
-      files: ["services/**/*.ts", "!**/*.test.ts", "!services/index.ts"],
+      files: ["**/*.ts", "!internal/**", "!**/*.test.ts"],
       symbol: "function",
-      evidenceFiles: ["predicate/services/**/*.md"],
-      reference: {
-        type: "markdown",
-        files: [".agents/skills/contracts/clauses.md"],
-        symbol: "h2",
-        checklist: true,
-        noEvidenceExclude: true,
-      },
-    },
-    {
-      name: "public physics modules",
-      type: "typescript",
-      root: "src",
-      files: [
-        "fluid/**/*.ts",
-        "physics/**/*.ts",
-        "!**/*.test.ts",
-        "!**/index.ts",
-      ],
-      symbol: "function",
-      evidenceFiles: ["predicate/modules/**/*.md"],
+      evidenceFiles: ["predicate/**/*.md"],
       reference: {
         type: "markdown",
         files: [".agents/skills/contracts/clauses.md"],

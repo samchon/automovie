@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelDrawing,
   IAutoMovieModelElement,
   IAutoMovieModelEquation,
   IAutoMovieModelFit,
@@ -35,6 +36,7 @@ import type { IModelField } from "../model-fields/IModelField";
 import { MODEL_ANCHOR_FIELD } from "../model-fields/MODEL_ANCHOR_FIELD";
 import { MODEL_BEND_FIELD } from "../model-fields/MODEL_BEND_FIELD";
 import { MODEL_CONNECTION_FIELD } from "../model-fields/MODEL_CONNECTION_FIELD";
+import { MODEL_DRAWING_FIELD } from "../model-fields/MODEL_DRAWING_FIELD";
 import { MODEL_ELEMENT_FIELD } from "../model-fields/MODEL_ELEMENT_FIELD";
 import { MODEL_EQUATION_FIELD } from "../model-fields/MODEL_EQUATION_FIELD";
 import { MODEL_FIT_FIELD } from "../model-fields/MODEL_FIT_FIELD";
@@ -88,6 +90,7 @@ export function bindModel(
   const partIndices: number[] = [];
   const indices: { -readonly [Key in keyof Indices]: Indices[Key] } = {};
   const origin = member.field("origin")?.value;
+  const drawings = member.field("drawings")?.value;
   const rig = member.field("rig")?.value;
   const lights = member.field("lights")?.value;
   const fits = member.field("fits")?.value;
@@ -107,6 +110,7 @@ export function bindModel(
       member.field("parts")!.value,
     ),
     partIndices,
+    ...(drawings?.length && { drawings: list<IAutoMovieModelDrawing>("drawings", MODEL_DRAWING_FIELD, drawings) }),
     repeats: list<IAutoMovieModelRepeat>(
       "repeats",
       MODEL_REPEAT_FIELD,

@@ -13,7 +13,7 @@ import { stateHumanSkinRig } from "./stateHumanSkinRig";
 const hinged = createHumanHingeRig("hips", { x: 0, y: 0, z: 1 }, [
   { link: "leftLowerLeg", parent: "hips", at: { x: 0, y: -1, z: 0 }, most: 90 },
 ]);
-const { rig } = RigPose.prepareRigPoser({
+const poser = RigPose.prepareRigPoser({
   ...hinged,
   rig: {
     ...hinged.rig,
@@ -22,13 +22,38 @@ const { rig } = RigPose.prepareRigPoser({
     )),
   },
 });
-const admit = prepareAdmitHumanSkinPose(rig);
+const { admit } = prepareAdmitHumanSkinPose(poser);
 const poseOf = (...values: Parameters<typeof stateHumanValues>): IAutoMovieRigPose =>
   ({ root: null, values: stateHumanValues(...values) });
 
+for (const id of ["carriage", "boom.joint"])
+  test(`coordinate identity survives separators and omitted axes on ${id}`, (): void => {
+    const source = createHumanHingeRig("rail", { x: 0, y: 1, z: 0 }, [
+      { link: id, parent: "rail", at: { x: 1, y: 0, z: 0 }, most: 90 },
+    ]);
+    const channel = `${id}.flexion`;
+    const machine = RigPose.prepareRigPoser({
+      ...source,
+      rig: {
+        ...source.rig,
+        channels: [{ id: channel, unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
+      },
+    });
+    const { admit: check } = prepareAdmitHumanSkinPose(machine);
+    const separate = poseOf({ [id]: { flexion: 45 }, [channel]: 0.5 });
+    const alias = poseOf({ [id]: 15 });
+    const warnings = [separate.values, separate.values.slice().reverse()].map((values) => [
+      check({ root: null, values }).warnings.map(({ value }) => value),
+      check({ root: null, values: [...values, ...alias.values] }).warnings.map(({ value }) => value),
+    ]);
+    assert.deepEqual(warnings, [[[], [45]], [[], [45]]]);
+  });
+
 test("a pose inside every limit is drawn as it is, without a word", (): void => {
   const pose: IAutoMovieRigPose = poseOf({ leftLowerLeg: { flexion: 90 }, jawOpen: 1 });
-  assert.deepEqual(admit(pose), { drawn: pose, warnings: [] });
+  const { place, ...checked } = admit(pose);
+  assert.deepEqual(checked, { drawn: pose, warnings: [] });
+  assert.deepEqual(place(), poser.pose(pose));
 });
 
 test("a value past its limit is told with the value that is drawn", (): void => {
@@ -56,19 +81,21 @@ test("what the skin does not have and the earlier of two values are told", (): v
       ...stateHumanValues({ leftLowerLeg: { flexion: 20 } }),
     ],
   });
-  assert.deepEqual(warnings.map(({ value }) => value).sort(), [1, 10, 10, 5]);
+  const values = warnings.map(({ value }) => value);
+  values.sort((a, b) => String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0);
+  assert.deepEqual(values, [1, 10, 10, 5]);
   for (const name of ["head.flexion", "leftLowerLeg.twist", "blink"])
     assert.ok(warnings.some(({ reason }) => reason.includes(`no "${name}"`)), name);
   assert.ok(warnings.some(({ reason }) => /leftLowerLeg\.flexion.*more than once/u.test(reason)));
 });
 
 /** The rig of a small person whose eyes turn this far outward, with one channel that turns the left one. */
-function eyesOf(outer: number): ReturnType<typeof prepareAdmitHumanSkinPose> {
+function eyesOf(outer: number): ReturnType<typeof prepareAdmitHumanSkinPose>["admit"] {
   const { skeleton, jointAxes, restFrames } = deriveHumanTubeRig(createHumanTubeConstruction(1, { eyeTurn: { outer } }));
   return prepareAdmitHumanSkinPose(RigPose.prepareRigPoser(stateHumanSkinRig({
     skeleton: { ...skeleton, helpers: [], floors: [] }, jointAxes, restFrames,
     expressionJoints: [{ channel: "eyeLookOutLeft", joint: "leftEye", flexion: 0, abduction: 0, twist: 40 }],
-  })).rig);
+  }))).admit;
 }
 
 test("a gaze of 50 degrees is drawn where the eye goes to 55, and told where it goes to 44", (): void => {

@@ -26,7 +26,9 @@ export function profileRun(
     proven: exact ? least : 0,
     free: least,
     most: most < Infinity ? most : null,
-    tight: fast.reached.find((reach): boolean => reach !== null) ?? null,
+    // A straight profile with a cruise is limited by speed even though it accelerates first.
+    tight: (exact ? fast.reached.find((reach) => reach?.by === "speed") : null) ??
+      fast.reached.find((reach): boolean => reach !== null) ?? null,
     draw: (duration: number): IAutoMovieStagingResult<ITimingPieces> =>
       paint(duration <= least ? fast : mixProfiles(fast, slow, duration)),
     refuse: (duration: number): IAutoMovieStagingResult<never> =>

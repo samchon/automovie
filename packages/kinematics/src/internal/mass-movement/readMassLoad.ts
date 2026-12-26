@@ -11,13 +11,16 @@ import type { IMassReading } from "./IMassReading";
  * By Newton and Euler it is the sum of `m (c'' - g)`, and about the centre that of
  * `m c x (c'' - g)` and of `s a x a''`, with `c` the centre of a part, `a` its principal axes and
  * `s` its spread along each. The second rates are those of the cubics through the places and rates
- * at both ends. A step without a length has none.
+ * at both ends. Where subtracting places loses the displacement, use the velocity
+ * inside the step as well, provided its integral agrees with the places to roundoff.
+ * A step without a length has no acceleration.
  *
  * Streams each cubic second derivative inline after the centre pass without allocating a
  * `12 * parts.length` temporary array, preserving exact declared order and parenthesization.
  *
  * @param seconds Length of the step.
  * @param last Whether it is read at the end of the step instead of its begin.
+ * @param interior Rates at a strictly interior fraction of the step, when available.
  */
 export function readMassLoad(
   parts: readonly IMassPart[],
@@ -26,6 +29,7 @@ export function readMassLoad(
   finish: IMassReading,
   seconds: number,
   last: boolean,
+  interior?: { readonly share: number; readonly rates: Float64Array },
 ): IMassLoad & { readonly centre: Vector } {
   const count: number = parts.length;
   const values: Float64Array = last ? finish.values : begin.values;
@@ -49,11 +53,32 @@ export function readMassLoad(
     cz += values[at + 2]! * share;
   }
 
+  const short: boolean = seconds * seconds <= CANCELLATION;
   const bend = (at: number): number => {
     if (seconds === 0) return 0;
-    const rise: number = (3 * (finishValues[at]! - beginValues[at]!)) / seconds;
+    const from: number = beginValues[at]!;
+    const to: number = finishValues[at]!;
+    const distance: number = to - from;
     const leaves: number = beginRates[at]!;
     const comes: number = finishRates[at]!;
+    if (short && Math.abs(distance) <= CANCELLATION * Math.max(Math.abs(from), Math.abs(to))) {
+      // Velocity at fraction u is leaves + u change + u (1 - u) bow.
+      // Two rates alone determine only its linear part.
+      const change: number = comes - leaves;
+      const u: number = interior?.share ?? 0;
+      const bow: number = interior === undefined
+        ? 0
+        : (interior.rates[at]! - leaves - u * change) / (u * (1 - u));
+      const travel: number = seconds * ((leaves + comes) / 2 + bow / 6);
+      const precision: number = Number.EPSILON * (Math.abs(from) + Math.abs(to));
+      if (
+        (leaves !== 0 || comes !== 0 || bow !== 0) &&
+        Math.abs(travel - distance) <= precision &&
+        Math.abs(from + travel - to) <= precision
+      )
+        return (last ? change - bow : change + bow) / seconds;
+    }
+    const rise: number = (3 * distance) / seconds;
     return (
       (2 *
         (last
@@ -130,3 +155,6 @@ export function readMassLoad(
     centre: { x: cx, y: cy, z: cz },
   };
 }
+
+/** The displacement may have lost at least half its significant bits. */
+const CANCELLATION: number = Math.sqrt(Number.EPSILON);

@@ -18,6 +18,7 @@ import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematics
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { holderLink } from "../frame-owners/holderLink";
+import { comparedFrames } from "../least-work/comparedFrames";
 import { poseBody } from "../least-work/poseBody";
 import { readsMass } from "../least-work/readsMass";
 import { refuseWay } from "../path-laying/refuseWay";
@@ -251,7 +252,7 @@ function isRested(
 ): boolean {
   if (wanted.length === 0) return true;
   const frames: readonly IAutoMovieResolvedFrame[] = wanted.map(
-    ({ statement, target }) => staging.statements[statement]!.frames[target]!,
+    (one) => comparedFrames(staging.statements[one.statement]!, one)[1],
   );
   const weighs: boolean = frames.some(readsMass);
   if (weighs) return false;

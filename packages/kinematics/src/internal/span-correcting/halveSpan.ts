@@ -30,9 +30,9 @@ const ROOM: number = 1 / 4;
  * Each time gets one second at a check, whatever is missed in it. Another miss there is seen by the
  * next check, if that second has not taken it away.
  *
- * A miss at a solved second adds nothing, because the same solve would answer the same. Only a speed or
- * an acceleration that is too great there belongs to the cubic beside it, so that time is divided when
- * no miss inside that time already names a second.
+ * Solving the same pose again adds nothing. A rate at that second depends on the cubic beside
+ * it, as does the acceleration that the supports must bear. Divide that time when no miss
+ * inside it already names a second.
  *
  * @param ids The bodies of the staging by their numbers.
  */
@@ -58,6 +58,7 @@ export function halveSpan(
     }
   > = new Map();
   const ended: IAutoMovieStagingReportRound[] = [];
+  let jointLimited: boolean = work.jointLimited === true;
   for (const violation of violations) {
     const around: IAutoMovieMotionInterval | null = gapAround(
       solved,
@@ -83,6 +84,13 @@ export function halveSpan(
       });
       continue;
     }
+    // A later split can still need a joint correction after the limit itself is met.
+    if (
+      violation.of.type === "limit" &&
+      !isUnborne(violation) &&
+      violation.of.field !== "clearance" &&
+      !isRateLimit(violation)
+    ) jointLimited = true;
     const beside: boolean = around === null;
     const existing = chosen.get(start);
     if (existing !== undefined && (!existing.beside || beside)) continue;
@@ -101,6 +109,7 @@ export function halveSpan(
       ? work
       : {
           ...work,
+          jointLimited,
           halved: [...work.halved, ...halved],
           between: [...work.between, ...seconds].sort((a, b) => a - b),
         },
@@ -128,12 +137,12 @@ function gapAround(
     : { start: seconds[next - 1]!, end: seconds[next]! };
 }
 
-/** The longer time beside a solved second in which a rate is too great, or `null` where nothing of it is. */
+/** The longer time beside a solved second affected by a rate or support miss, if any. */
 function gapBeside(
   seconds: readonly number[],
   violation: IViolation,
 ): IAutoMovieMotionInterval | null {
-  if (!isRateLimit(violation)) return null;
+  if (!isRateLimit(violation) && !isUnborne(violation)) return null;
   const { interval, worst } = violation;
   const at: number = seconds.indexOf(worst);
   const beside: readonly IAutoMovieMotionInterval[] = [

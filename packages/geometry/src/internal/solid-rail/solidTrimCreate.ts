@@ -14,6 +14,7 @@ import * as AutoMovieGeometryPlanarAreaOperations from "../../operations/AutoMov
 import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import * as AutoMovieGeometrySolidJoinOperations from "../../operations/AutoMovieGeometrySolidJoinOperations";
 import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import { orient2d } from "../binary64/orient2d";
 import { placeInRing } from "../planar-outline/placeInRing";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
@@ -21,6 +22,7 @@ import { solidIntersectionTraceBeyond } from "../solid-trace/solidIntersectionTr
 import { SOLID_TRIM_DENSITY } from "./SOLID_TRIM_DENSITY";
 import { solidTrimSelfCrossing } from "./solidTrimSelfCrossing";
 
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const measureTuplePlanarArea = AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea;
 const solidFootOf = AutoMovieGeometrySolidJoinOperations.solidFootOf;
@@ -138,11 +140,35 @@ export function solidTrimCreate(
     return placeInRing([u, w], polygon) > 0;
   }
 
-  // Square to the loop in the first fundamental form, of unit world speed,
-  // turned toward the opening; null where the chart degenerates.
+  // The probe and ribbon use the same metric at their actual parameter.
+  // A regular sample elsewhere cannot certify the station being requested.
+  function transverse(
+    j: Pick<IAutoMovieSolidSurface.IJet, "u" | "v">,
+    du: number,
+    dv: number,
+  ): [number, number] | null {
+    const E: number = AutoMovieGeometrySolidVector.dot(j.u, j.u);
+    const F: number = AutoMovieGeometrySolidVector.dot(j.u, j.v);
+    const G: number = AutoMovieGeometrySolidVector.dot(j.v, j.v);
+    const e: [number, number] | null = AutoMovieGeometrySolidVector.solve2(
+      E, F, F, G, [-dv, du],
+    );
+    if (e === null) return null;
+    const squared: number =
+      E * e[0] * e[0] + 2 * F * e[0] * e[1] + G * e[1] * e[1];
+    if (squared <= 0) return null;
+    const k: number = turning / Math.sqrt(squared);
+    const x: number = e[0] * k;
+    const y: number = e[1] * k;
+    // A transverse direction has to enter the opening. Compare the tangent
+    // with its chart direction, retaining the world-speed scale for the jet.
+    const scale: number = Math.max(Math.abs(x), Math.abs(y));
+    const side: number = orient2d(du, dv, x / scale, y / scale, 0, 0);
+    return turning * side > 0 ? [x, y] : null;
+  }
   function square(
     t: number,
-  ): IAutoMovieResult<ITrimDirection | null, IAutoMovieGeometryError, null> {
+  ): IAutoMovieResult<[number, number] | null, IAutoMovieGeometryError, null> {
     const [u, v, du, dv]: [number, number, number, number] = at(t);
     const sampled: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
       surface,
@@ -151,25 +177,7 @@ export function solidTrimCreate(
     );
     if (!sampled.success) return sampled;
     const j = sampled.value;
-    if (j === null) return { ...sampled, value: null };
-    const E: number = AutoMovieGeometrySolidVector.dot(j.u, j.u);
-    const F: number = AutoMovieGeometrySolidVector.dot(j.u, j.v);
-    const G: number = AutoMovieGeometrySolidVector.dot(j.v, j.v);
-    const e: [number, number] | null = AutoMovieGeometrySolidVector.solve2(
-      E,
-      F,
-      F,
-      G,
-      [-dv, du],
-    );
-    if (e === null) return { ...sampled, value: null };
-    // Rounding can leave a degenerate metric's quadratic form below zero.
-    const squared: number =
-      E * e[0] * e[0] + 2 * F * e[0] * e[1] + G * e[1] * e[1];
-    if (squared <= 0) return { ...sampled, value: null };
-    const speed: number = Math.sqrt(squared);
-    const k: number = turning / speed;
-    return { ...sampled, value: { u, v, du: e[0] * k, dv: e[1] * k } };
+    return { ...sampled, value: j === null ? null : transverse(j, du, dv) };
   }
   for (let i: number = 0; i < polygon.length; i++) {
     const sampled = square((2 * Math.PI * i) / polygon.length);
@@ -189,40 +197,26 @@ export function solidTrimCreate(
     // Read `surface.jet(u, v)` once to compute both the transverse direction
     // and the G2 cross-jet ribbon instead of sampling the surface twice.
     const [u, v, du, dv]: [number, number, number, number] = at(t);
-    const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(
-      u,
-      v,
-    );
+    if (!solidDomainContains(surface, u))
+      return refuseGeometry("surface", "The trim leaves the surface domain.", {
+        path: "$input.t", value: t,
+      });
+    const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(u, v);
     if (!sampled.success) return sampled;
     const j: IAutoMovieSolidSurface.IJet = sampled.value;
-    let dirU: number = 0;
-    let dirV: number = 0;
-    if (solidDomainContains(surface, u)) {
-      const E: number = AutoMovieGeometrySolidVector.dot(j.u, j.u);
-      const F: number = AutoMovieGeometrySolidVector.dot(j.u, j.v);
-      const G: number = AutoMovieGeometrySolidVector.dot(j.v, j.v);
-      const e: [number, number] | null = AutoMovieGeometrySolidVector.solve2(
-        E,
-        F,
-        F,
-        G,
-        [-dv, du],
+    const direction: [number, number] | null = transverse(j, du, dv);
+    if (direction === null) {
+      const failure = refuseGeometry(
+        "surface",
+        "The trim has no regular transverse direction at this parameter.",
+        { path: "$input.t", value: t },
       );
-      if (e !== null) {
-        const squared: number =
-          E * e[0] * e[0] + 2 * F * e[0] * e[1] + G * e[1] * e[1];
-        if (squared > 0) {
-          const k: number = turning / Math.sqrt(squared);
-          dirU = e[0] * k;
-          dirV = e[1] * k;
-        }
-      }
+      return sampled.warnings === undefined
+        ? failure
+        : { ...failure, warnings: [...sampled.warnings] };
     }
     const cross: ReturnType<typeof solidRibbonFromJet> = solidRibbonFromJet(
-      j,
-      dirU,
-      dirV,
-      a,
+      j, direction[0], direction[1], a,
     );
     return sampled.warnings === undefined
       ? { success: true, value: cross }
@@ -234,12 +228,4 @@ export function solidTrimCreate(
     diagnostics,
     ...(warnings.length === 0 ? {} : { warnings }),
   };
-}
-
-/** Point and normalized transverse direction of the trim on its chart. */
-interface ITrimDirection {
-  u: number;
-  v: number;
-  du: number;
-  dv: number;
 }

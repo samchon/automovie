@@ -1,5 +1,5 @@
 import { AutoMovieGeometryLooseSiteOperations } from "@automovie/geometry";
-import type { IAutoMovieRigLoose, IAutoMovieRigLooseMatter } from "@automovie/interface";
+import type { IAutoMovieRigLoose, IAutoMovieRigLooseMatter, IAutoMovieStagedLoose } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { ICarriedPart } from "./ICarriedPart";
@@ -22,7 +22,7 @@ export function moveCarriedPart(
   rest: Float32Array,
   turn: THREE.Quaternion,
 ): ICarriedPart {
-  const [whole] = AutoMovieGeometryLooseSiteOperations.followLooseSite(
+  const [whole]: readonly (ISite | null)[] = AutoMovieGeometryLooseSiteOperations.followLooseSite(
     loose, points, [{ points: rest.length / 3 }],
   );
   const position: THREE.Vector3 = node.position.clone();
@@ -30,10 +30,9 @@ export function moveCarriedPart(
   /** Where it stands in the frame of its site. */
   const beside: THREE.Matrix4 =
     standing(whole!, rest, turn).invert().multiply(matrixIn(object, node));
-  /** What is read of the matter for each set of cells, `null` where nothing at the site is left. */
-  const sites: Map<Uint32Array | null, ISite | null> = new Map([[null, whole!]]);
   return {
-    learn: (blocks): void => {
+    learn: (blocks: readonly IAutoMovieStagedLoose[]): ReturnType<ICarriedPart["learn"]> => {
+      const sites: Map<Uint32Array | null, ISite | null> = new Map([[null, whole!]]);
       let cells: Uint32Array | null = null;
       const followed: readonly (ISite | null)[] =
         AutoMovieGeometryLooseSiteOperations.followLooseSite(loose, points, blocks);
@@ -41,22 +40,21 @@ export function moveCarriedPart(
         cells = block.cells ?? cells;
         sites.set(cells, followed[i]!);
       }
-    },
-    write: (now, cells): boolean => {
-      const known: ISite | null | undefined = sites.get(cells);
-      const site: ISite | null = known === undefined ? sites.get(null)! : known;
-      if (now === null) {
-        node.position.copy(position);
-        node.quaternion.copy(quaternion);
-      } else if (site?.points.every((one): boolean => 3 * one < now.length))
-        matrixIn(object, node.parent!).invert()
-          .multiply(standing(site, now, turn)).multiply(beside)
-          .decompose(node.position, node.quaternion, new THREE.Vector3());
-      if (!node.matrixAutoUpdate) node.updateMatrix();
-      return now === null || site !== null;
+      return (now: Float32Array | null, key: Uint32Array | null): boolean => write(now, sites.get(key) ?? null);
     },
     dispose: (): void => undefined,
   };
+  function write(now: Float32Array | null, site: ISite | null): boolean {
+    if (now === null) {
+      node.position.copy(position);
+      node.quaternion.copy(quaternion);
+    } else if (site?.points.every((one: number): boolean => 3 * one < now.length))
+      matrixIn(object, node.parent!).invert()
+        .multiply(standing(site, now, turn)).multiply(beside)
+        .decompose(node.position, node.quaternion, new THREE.Vector3());
+    if (!node.matrixAutoUpdate) node.updateMatrix();
+    return now === null || site !== null;
+  }
 }
 
 type ISite = AutoMovieGeometryLooseSiteOperations.ILooseSite;
@@ -69,7 +67,7 @@ function standing(
 ): THREE.Matrix4 {
   const places: Float64Array = Float64Array.from(
     { length: 3 * site.points.length },
-    (_, at): number => points[3 * site.points[Math.floor(at / 3)]! + (at % 3)]!,
+    (_: unknown, at: number): number => points[3 * site.points[Math.floor(at / 3)]! + (at % 3)]!,
   );
   const place: AutoMovieGeometryLooseSiteOperations.ILooseSitePlace | null =
     AutoMovieGeometryLooseSiteOperations.placeLooseSite(
@@ -80,7 +78,7 @@ function standing(
   const one: THREE.Vector3 = new THREE.Vector3();
   for (const [i, weight] of site.weights.entries())
     position.addScaledVector(one.fromArray(places, 3 * i), weight);
-  const { x: a, y: b, z: c, w: d } = place?.at.rotation ?? { x, y, z, w };
+  const { x: a, y: b, z: c, w: d }: Pick<THREE.Quaternion, "x" | "y" | "z" | "w"> = place?.at.rotation ?? { x, y, z, w };
   return new THREE.Matrix4().compose(
     position, new THREE.Quaternion(a, b, c, d), new THREE.Vector3(1, 1, 1),
   );

@@ -10,11 +10,11 @@ A scan of their identifiers for action, body-part and object words found only me
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-It samples by an output frame rate: the call path reads FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) where the clause wants spacing derived from the motion and its tolerance.
+`internal/motion-measuring/traceSource.ts` checks each fitted cubic against the quarter points and the observations inside all four quarters. It bisects a piece whose observed error exceeds the requested tolerance while the piece exceeds the time limit. The regression in `seenSeconds.test.ts` locates a peak at 125 ms that is absent at every quarter point of a one-second interval.
 
 The call path writes 41 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:172`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:198`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:412`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:422`, `packages/kinematics/src/internal/mass-movement/fitContactWay.ts:198`. Repair: derive each from the declared tolerance or state its origin where it is written.
 
-Repair for the rate: derive the spacing from the curves and the declared tolerance.
+The additional observations still include every drawn picture. The enclosing readers need a separate review of which observations can be shared.
 
 - satisfied: false
 
@@ -22,7 +22,7 @@ Repair for the rate: derive the spacing from the curves and the declared toleran
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) is read by `seenSeconds` (packages/kinematics/src/internal/motion-measuring/seenSeconds.ts). Repair: derive keys and checks from the motion and its tolerance.
+The fit now uses the observations the source already produced. Repeated source evaluations at shared endpoints of child spans remain unmeasured.
 
 - satisfied: false
 
@@ -44,11 +44,11 @@ A scan of their identifiers for action, body-part and object words found only me
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-It samples by an output frame rate: the call path reads FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) where the clause wants spacing derived from the motion and its tolerance.
+`internal/motion-measuring/compareSpan.ts` measures the deviation of each interior reading from the chord through its neighbours, using the differences to the bounds for a question. `halveMeasure.ts` refines on excessive deviation or a mixed verdict until the time limit. Between cuts, consecutive sampled answers that agree share one report. The report keeps the refined samples, both margin ranges and the final state. Two violations must miss the same bound. `seenSeconds.test.ts` checks the peak and both sides of a jump for an accepted and a missed bound. It also distinguishes coarse and fine readings of a reversal inside 20 ms.
 
 The call path writes 41 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:172`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:198`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:412`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:422`, `packages/kinematics/src/internal/mass-movement/fitContactWay.ts:198`. Repair: derive each from the declared tolerance or state its origin where it is written.
 
-Repair for the rate: derive the spacing from the curves and the declared tolerance.
+This is evidence for the sampled measure. It gives no continuous bound between observations.
 
 - satisfied: false
 
@@ -56,7 +56,7 @@ Repair for the rate: derive the spacing from the curves and the declared toleran
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) is read by `seenSeconds` (packages/kinematics/src/internal/motion-measuring/seenSeconds.ts). Repair: derive keys and checks from the motion and its tolerance.
+The initial schedule retains drawn frames and the midpoint of each span. The accuracy and time requested for the measure determine refinement. Repeated source evaluations during subdivision remain unmeasured.
 
 - satisfied: false
 

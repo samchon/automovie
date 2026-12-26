@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryMeshCrossingQuery,
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryMeshSeparationOperations,
@@ -42,7 +43,106 @@ function box(half: number): IAutoMovieGarmentSolver.ISurface {
   ] };
 }
 const near = (a: number, b: number): void => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
-const dip = (depth: number) => (x: number, y: number): number => Math.hypot(x, y) < 0.05 ? 0.02 - depth : 0.02;
+const dip = (depth: number) => (x: number, y: number): number => AutoMovieGeometryMath.hypot(x, y) < 0.05 ? 0.02 - depth : 0.02;
+
+test("the least surface gap follows both face thicknesses and their original ordinals", (): void => {
+  const failures: number[][] = [];
+  for (const step of [1 / 1024, 1 / 32])
+    for (const reverse of [false, true]) {
+      const left = [0, 1, 2];
+      const right = [3, 4, 5];
+      const indices = reverse ? [...right, ...left] : [...left, ...right];
+      const lower = { positions: [-2, 0, 0, -1, 0, 0, -2, 1, 0, 1, 0, 0, 2, 0, 0, 1, 1, 0], indices };
+      const cloth = {
+        positions: lower.positions.map((v, i) => i % 3 === 2 ? (i < 9 ? 5 : 7) * step : v),
+        indices,
+      };
+      const raw = measureGarmentGap({ inner: lower, outer: cloth, solid: false });
+      near(raw.distance / step, 5);
+      assert.ok(raw.at.x < 0);
+      for (const [below, above, expected] of [[true, false, 2], [false, true, 2], [true, true, -3]] as const) {
+        const faces = Float64Array.from(reverse ? [10, 2] : [2, 10], (v) => v * step);
+        const thick = { ...lower, thickness: { base: 2 * step, faces } };
+        const outer = { ...cloth, thickness: { base: 2 * step, faces: faces.slice() } };
+        const read = prepareGarmentGap({ inner: below ? thick : lower, solid: false });
+        // An edit to the source must not change a reader prepared above.
+        faces.fill(2 * step);
+        const gap = read(above ? outer : cloth);
+        read(cloth);
+        assert.deepEqual(read(above ? outer : cloth), gap);
+        if (Math.abs(gap.distance / step - expected) > 1e-12 || gap.at.x < 1 ||
+          Math.abs(gap.at.z / step - 7) > 1e-12)
+          failures.push([step, Number(reverse), Number(below), Number(above), gap.distance / step, gap.at.x]);
+      }
+    }
+  assert.deepEqual(failures, []);
+});
+
+test("keeps the uniform half thickness when only the facing side varies", (): void => {
+  const unit: number = 1 / 1024;
+  const one = {
+    positions: [-2, 0, 0, -1, 0, 0, -2, 1, 0, 1, 0, 0, 2, 0, 0, 1, 1, 0],
+    indices: [0, 1, 2, 3, 4, 5],
+    thickness: { base: 2 * unit, faces: [2 * unit, 6 * unit] },
+  };
+  const two = {
+    ...one, thickness: { base: 2 * unit },
+    positions: one.positions.map((v, i) => i % 3 === 2 ? (i < 9 ? 2 : 3) * unit : v),
+  };
+  for (const [inner, outer] of [[one, two], [two, one]] as const) {
+    const gap = measureGarmentGap({ inner, outer, solid: false });
+    assert.equal(gap.distance, -unit);
+    assert.ok(gap.at.x >= 1);
+  }
+});
+
+test("takes the facing half thicknesses off the signed burial and penetration depth", (): void => {
+  const step: number = 1 / 1024;
+  const buried = { ...sheet(0.4, () => 1 - 8 * step), thickness: { base: 2 * step } };
+  const dipped = { ...sheet(0.6, dip(0.02 + 8 * step)), thickness: { base: 2 * step } };
+  const lower = { ...sheet(1, () => 0), thickness: { base: 4 * step } };
+  const inside = measureGarmentGap({ outer: buried, inner: box(1), solid: true });
+  const cross = measureGarmentGap({ outer: dipped, inner: lower, solid: false });
+  near(inside.at.z, 1 - 8 * step);
+  near(cross.at.z, -8 * step);
+  near(inside.distance / step, -9);
+  near(cross.distance / step, -11);
+});
+
+test("measures each side of a piercing against the original contacting face", (): void => {
+  const failures: number[][] = [];
+  for (const scale of [1 / 1024, 1 / 64])
+    for (const order of [true, false])
+      for (const sign of [1, -1]) {
+        // The probe crosses the right patch, which follows a remote
+        // patch in one order and precedes it in the other. Both wind toward +Z.
+        const indices = order ? [0, 1, 2, 3, 4, 5] : [3, 4, 5, 0, 1, 2];
+        const probe = {
+          positions: [0, 0, -8 * scale * sign, 0.125, 0, 8 * scale * sign, 0, 0.125, 8 * scale * sign],
+          indices: [0, 1, 2],
+        };
+        const panel = {
+          positions: [-5, -1, 0, -3, -1, 0, -4, 1, 0, -1, -1, 0, 1, -1, 0, 0, 1, 0],
+          indices,
+        };
+        for (const [onProbe, onPanel, depth] of [[false, false, 8], [true, false, 9],
+          [false, true, 10], [true, true, 11]] as const) {
+          const tip = onProbe ? { ...probe, thickness: { base: 2 * scale } } : probe;
+          const support = onPanel ? {
+            ...panel, thickness: { base: scale, faces: Float64Array.from(order ? [12, 4] : [4, 12], (x) => scale * x) },
+          } : panel;
+          const result = measureGarmentGap({
+            outer: sign > 0 ? tip : support,
+            inner: sign > 0 ? support : tip,
+            solid: false,
+          });
+          if (Math.abs(result.distance / scale + depth) > 1e-12 ||
+            Math.abs(result.at.z / scale - (sign > 0 ? -8 : 0)) > 1e-12)
+            failures.push([scale, Number(order), sign, depth, result.distance / scale, result.at.z / scale]);
+        }
+      }
+  assert.deepEqual(failures, []);
+});
 
 test("a clear cloth has its least distance and where it is", (): void => {
   const { distance, at } = measureGarmentGap({
@@ -62,9 +162,31 @@ test("a cloth that dips through the surface is as deep as its lowest vertex", ()
   near(at.z, -0.012);
 });
 
+test("a crossed layer retains its depth and witness when both surfaces change units", (): void => {
+  const missed: number[][] = [];
+  // The low corner lies a quarter unit behind the middle of the support.
+  // Both sloping edges cross its interior. No rim or second layer intervenes.
+  for (const scale of [1, 1e-60, 1e60])
+    for (const sign of [1, -1]) {
+      const triangle = (positions: number[]): IAutoMovieGarmentSolver.ISurface => ({
+        positions: positions.map((x, i) => scale * (i % 3 === 2 ? sign * x : x)),
+        indices: sign > 0 ? [0, 1, 2] : [0, 2, 1],
+      });
+      const inner = triangle([-1, -1, 0, 1, -1, 0, 0, 1, 0]);
+      const outer = triangle([0, 0, -0.25, 0.125, 0, 0.25, 0, 0.125, 0.25]);
+      const { distance, at } = measureGarmentGap({ inner, outer, solid: false });
+      const depth: number = distance / scale;
+      const height: number = sign * at.z / scale;
+      if (!(Math.abs(depth + 0.25) < 1e-12 && Math.abs(height + 0.25) < 1e-12 &&
+        Math.abs(at.x / scale) < 1e-12 && Math.abs(at.y / scale) < 1e-12))
+        missed.push([scale, sign, depth, height, at.x / scale, at.y / scale]);
+    }
+  assert.deepEqual(missed, []);
+});
+
 test("a surface that pokes through a flat cloth is as deep as its peak", (): void => {
   const { distance, at } = measureGarmentGap({
-    outer: sheet(0.6, () => 0), inner: sheet(1, (x, y) => Math.hypot(x, y) < 0.05 ? 0.01 : -0.01), solid: false,
+    outer: sheet(0.6, () => 0), inner: sheet(1, (x, y) => AutoMovieGeometryMath.hypot(x, y) < 0.05 ? 0.01 : -0.01), solid: false,
   });
   near(distance, -0.01);
   near(at.z, 0);

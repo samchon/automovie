@@ -20,6 +20,6 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `decodeFontSources` is tested directly (`internal/font-decoding/decodeFontSources.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderTypography.decodeFontSources` through the public export on two unrelated inputs.
+“Separates embedded and ledger fonts” in `typography/AutoMovieRenderTypography.test.ts` decodes formats 12 and 4 through `decodeFontSources`, compares glyphs and changes one result to show independent ownership. The partial map survives an absent asset, duplicate id and wrong digest with the three input paths in order. “Reads a fresh font” finds no map when the sole asset has no reader, then checks ascender and absent family on a font without a name table.
 
-- satisfied: false
+- satisfied: true

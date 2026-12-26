@@ -272,6 +272,9 @@ describe("Stagings of a session", (): void => {
     try {
       const stage = carryStaging("carry-stage", "above-rig");
       assert.ok(compiler.replace([blockRig("above-rig", 0.1, 2), stage]).success);
+      const compiled = compiler.staging.compile({ staging: stage.id });
+      assert.ok(compiled.value);
+      const kept = structuredClone(compiled);
 
       const reader = compiler.staging.prepareLoads({ staging: "carry-stage" });
       assert.ok(reader.success);
@@ -284,6 +287,8 @@ describe("Stagings of a session", (): void => {
       assert.ok(oldLoad?.type === "loaded");
       const oldForce: number = Math.abs(oldLoad.force.y);
       assert.ok(oldForce > 10);
+      assert.ok(Math.abs(oldLoad.force.y - 2 * 9.81) < 0.02);
+      assert.ok(Math.abs(oldLoad.point.y - 1) < 0.001);
 
       // Update mass from 2 kg -> 20 kg; capacity: 1 forces eviction after every request.
       assert.ok(compiler.replace([blockRig("above-rig", 0.1, 20), stage]).success);
@@ -309,6 +314,31 @@ describe("Stagings of a session", (): void => {
       assert.ok(!staleRead.success);
       assert.equal(staleRead.errors[0]?.kind, "stale");
       assert.deepEqual(reader.value.read({ second: 1, side: "right" }), oldRight);
+      compiler.close();
+      assert.deepEqual(reader.value.read({ second: 1, side: "left" }), oldLeft);
+      assert.deepEqual(reader.value.read({ second: 1, side: "right" }), oldRight);
+      assert.deepEqual(kept, compiled);
+      assert.ok(kept.value);
+      const { motion } = kept.value;
+      assert.deepEqual(motion.interval, { start: 0, end: 2 });
+      assert.deepEqual(motion.instants.map(({ statement, second }) =>
+        [statement.path, statement.passes, second]), [
+        [["start"], [], 0], [["mid"], [], 1], [["stop"], [], 2],
+      ]);
+      let previous: number = motion.interval.start;
+      for (const event of motion.events) {
+        assert.ok(event.second >= previous && event.second <= motion.interval.end);
+        assert.ok(event.bodies instanceof Int32Array);
+        previous = event.second;
+      }
+      const index = motion.events.findIndex(({ kind, statement }) =>
+        kind === "begin" && statement.path.join("/") === "stands");
+      const begin = motion.events[index];
+      assert.ok(begin);
+      assert.deepEqual([begin.statement.passes, begin.second, begin.relation], [[], 0, 0]);
+      assert.deepEqual([...begin.bodies], [0, 1]);
+      begin.bodies.fill(-1);
+      assert.deepEqual([...compiled.value.motion.events[index]!.bodies], [0, 1]);
     } finally {
       compiler.close();
     }

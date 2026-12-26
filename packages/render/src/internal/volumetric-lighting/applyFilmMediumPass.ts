@@ -1,6 +1,7 @@
 import type { IAutoMovieMedium } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { restoreFilmDestination } from "../film-compositing/restoreFilmDestination";
 import type { ILightPatternStore } from "../light-kinds/ILightPatternStore";
 import { withSceneLightPatterns } from "../light-kinds/withSceneLightPatterns";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
@@ -62,6 +63,7 @@ export function applyFilmMediumPass(
       );
       const prior: THREE.WebGLRenderTarget | null = renderer.getRenderTarget();
       const autoClear: boolean = renderer.autoClear;
+      let failures: unknown[] | undefined;
       try {
         pass.quad.material = program;
         renderer.autoClear = true;
@@ -72,10 +74,10 @@ export function applyFilmMediumPass(
         renderer.autoClear = false;
         renderer.setRenderTarget(linear);
         renderer.render(pass.frame, pass.camera);
-      } finally {
-        renderer.setRenderTarget(prior);
-        renderer.autoClear = autoClear;
+      } catch (error) {
+        failures = [error];
       }
+      restoreFilmDestination(renderer, prior, autoClear, failures);
       return prepareFilmHaze(pass, target, media.length, program.uniforms);
     },
   );

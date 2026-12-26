@@ -28,6 +28,7 @@ let fine: IRelief;
 let coarse: IRelief;
 let hollow: IRelief;
 let blurred: IRelief;
+let neutral: Uint8Array;
 
 beforeAll((): void => {
   // The source's own pattern, at the depth its tile has there.
@@ -39,6 +40,7 @@ beforeAll((): void => {
   );
   [fine, coarse] = [metres(sharp!), metres(wide!)];
   [hollow, blurred] = [sharp!.cavity, wide!.cavity];
+  neutral = sharp!.tile.draw(0);
 });
 
 test("the grain stays within tens of microns and repeats after 51.2 mm", (): void => {
@@ -68,6 +70,30 @@ test("the tile's image holds the slopes of its height and repeats", (): void => 
   // A field that repeats rises as much as it falls. The source states the mean square slope.
   for (const value of mean) assert.ok(Math.abs(value) / (size * size) < 0.004, String(value));
   assert.ok(square / (size * size) > 0.004 && square / (size * size) < 0.03, String(square / (size * size)));
+});
+
+test("zero grain leaves the neutral normal tile without sampling either field", (): void => {
+  const flat: IHumanMicroRelief = prepareHumanMicroRelief(0.00005, null);
+  const point: number[] = [0.1, 1.5, 0.02];
+  let reads: number = 0;
+  const normal: number[] = new Proxy([1, 0, 0], {
+    get(target, key): unknown {
+      ++reads;
+      return Reflect.get(target, key);
+    },
+  });
+  assert.equal(flat.height(point, normal), 0);
+  assert.equal(flat.cavity(point, normal), 0);
+  assert.equal(reads, 0);
+  const pixels: Uint8Array = flat.tile.draw(0);
+  assert.deepEqual(pixels, neutral);
+  assert.equal(pixels.length, 3 * 1024 * 1024);
+  assert.ok(pixels.every((byte: number, i: number): boolean => byte === (i % 3 === 2 ? 255 : 128)));
+  // Active relief must read the direction for each of the two fields.
+  fine(point, normal);
+  const heightReads: number = reads;
+  hollow(point, normal);
+  assert.ok(heightReads > 0 && reads > heightReads);
 });
 
 test("a coarser image takes a gentler slope", (): void => {

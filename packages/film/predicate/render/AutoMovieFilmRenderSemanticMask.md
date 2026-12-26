@@ -76,6 +76,8 @@ Colours come from the 32-bit FNV-1a hash (0x811c9dc5, 16777619) with linear prob
 
 `src/render/AutoMovieFilmRenderSemanticMask.test.ts` derives scenes of five and six nodes, populations, 100,000 members, caller drawables of an unlisted kind, and asserts the duplicate and capacity refusals.
 
+The population slot case reverses both populations and drawables, checks identical digests and accepts a name belonging to a slot represented by a hero. A drawable claiming an occupied slot gets one duplicate-identity finding identifying the collision.
+
 - satisfied: true
 
 # src/render/AutoMovieFilmRenderSemanticMask.ts#AutoMovieFilmRenderSemanticMask.digestAutoMovieSemanticMask

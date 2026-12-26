@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
@@ -54,6 +55,235 @@ test("flat charts keep their material points and cannot overlap another layer", 
   );
   assert.ok(!overlap.success);
   assert.equal(overlap.errors[0]!.kind, "uncertain");
+});
+
+test("a flat chart keeps the surface clearance finding and the solver's reason for each conflict", (): void => {
+  const at = { x: 0, y: 0, z: 0 };
+  const touching = placeDressingLayers(surface, [{ ...layer, at }], [cut], {}, undefined, AutoMoviePhysicsGarment);
+  assert.ok(!touching.success);
+  const clear = placeDressingLayers(
+    { ...surface, positions: [0, 0, -1, 1, 0, -1, 0, 1, -1] }, [{ ...layer, at }], [cut], {}, undefined, AutoMoviePhysicsGarment,
+  );
+  assert.ok(clear.success);
+  assert.deepEqual(touching.value[0]!.surface.mesh.positions, clear.value[0]!.surface.mesh.positions);
+  const check = AutoMoviePhysicsGarment.prepareClearance({
+    support: { wearer: surface, fabric: layer.fabric, clearance: layer.clearance },
+    under: [], indices: cut.topology!.indices, count: cut.topology!.masses.length,
+  });
+  assert.ok(check.success);
+  const conflicts = check.value(Float64Array.from(surface.positions));
+  assert.ok(conflicts && conflicts.length > 0);
+  assert.equal(touching.errors.length, conflicts.length);
+  for (const [i, { reason, segments }] of touching.errors.entries()) {
+    assert.deepEqual(segments, ["layers", 0]);
+    assert.ok(reason.includes(conflicts[i]!.reason), reason);
+    assert.match(reason, /surface clearance/u);
+    assert.ok(reason.includes(layer.id), reason);
+  }
+});
+
+for (const pitch of [-90, 90]) {
+  test(`a flat chart turns about X by ${pitch} degrees with its outward normal`, (): void => {
+    const tilted = { ...cut, placements: { panel: {
+      ...cut.placements.panel!, turn: { x: pitch, y: 0, z: 0 },
+    } } };
+    const raised = { ...layer, at: { x: 0, y: 0, z: 2 } };
+    const result = placeDressingLayers(surface, [raised], [tilted], {});
+    assert.ok(result.success);
+    const mesh = result.value[0]!.surface.mesh;
+    // A quarter turn sends +Y to ±Z and +Z to ∓Y. Allow binary64
+    // roundoff for the quaternion products and addition at metre scale.
+    const expected = [0, 0, 2, 1, 0, 2, 0, 0, pitch > 0 ? 3 : 1];
+    for (const [i, value] of expected.entries())
+      assert.ok(nclose(mesh.positions[i]!, value, 16 * Number.EPSILON));
+    for (const row of [0, 3, 6])
+      for (const [axis, value] of [0, pitch > 0 ? -1 : 1, 0].entries())
+        assert.ok(nclose(mesh.normals![row + axis]!, value, 16 * Number.EPSILON));
+  });
+}
+
+test("a chart turns in Y X Z order about its pivot before the wearer's left axis is applied", (): void => {
+  const turned = { ...cut, placements: { panel: {
+    pivot: { x: 1 / 4, y: 1 / 2 }, translation: { x: 1 / 2, y: -1 / 4, z: 1 / 8 },
+    turn: { y: 90, x: 90, z: 90 },
+  } } };
+  // Three quarter turns map the chart axes to -X and +Z. Its outer
+  // normal points up. Turning the support maps these axes to -Z and -X.
+  for (const direction of [-1, 1]) {
+    const wearer = {
+      ...surface, pairs: [["a", "b"]] as const,
+      joints: { a: { x: 0, y: 1, z: direction }, b: { x: 0, y: 0, z: -2 * direction } },
+    };
+    const result = placeDressingLayers(wearer, [{ ...layer, at: { x: 0, y: 0, z: 4 } }], [turned], {});
+    assert.ok(result.success);
+    const mesh = result.value[0]!.surface.mesh;
+    const x = direction * 3 / 8;
+    const z = 4 + direction * 3 / 4;
+    const expected = [x, -1 / 4, z, x, -1 / 4, z - direction, x - direction, -1 / 4, z];
+    // Allow accumulated binary64 roundoff of three turns at the 4 m origin.
+    for (const [i, value] of expected.entries()) {
+      assert.ok(nclose(mesh.positions[i]!, value, 32 * Number.EPSILON));
+      assert.ok(nclose(mesh.normals![i]!, i % 3 === 1 ? 1 : 0, 32 * Number.EPSILON));
+    }
+  }
+});
+
+for (const around of [undefined, "post", "missing"]) {
+  test(`a single panel uses its declared ring, request ${around ?? "none"}`, (): void => {
+    const compiler = new AutoMovieCompiler();
+    const corners = [
+      { x: -1 / 8, z: 1 / 16 }, { x: 1 / 8, z: 1 / 16 },
+      { x: 1 / 8, z: -1 / 16 }, { x: -1 / 8, z: -1 / 16 },
+    ];
+    const garment: IAutoMovieGarmentDeclaration = {
+      type: "garment", id: "strip", name: "strip", density: 1, spacing: 1 / 16, seams: [],
+      pieces: [{
+        id: "wrap", grain: { x: 0, y: 1 },
+        placement: { translation: { x: 0, y: 0, z: 1 / 2 }, ...(around && { around }) },
+        runs: [
+          { x: -1 / 4, y: -1 / 16 }, { x: 1 / 4, y: -1 / 16 },
+          { x: 1 / 4, y: 1 / 16 }, { x: -1 / 4, y: 1 / 16 },
+        ].map((from, i) => ({ id: "edge" + i, from, allowance: 0, opening: "rim" })),
+      }],
+    };
+    try {
+      const result = compiler.model.product({
+        type: "dressing", id: "cover",
+        wearer: {
+          type: "surface", joints: {},
+          positions: [-1 / 4, 1 / 4].flatMap((y) => corners.flatMap(({ x, z }) => [x, y, z])),
+          indices: [
+            0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7,
+            ...corners.flatMap((_, i) => {
+              const j = (i + 1) % 4;
+              return [i, j, j + 4, i, j + 4, i + 4];
+            }),
+          ],
+          rings: { post: {
+            points: corners.map((v) => ({ ...v, y: 0 })),
+            line: [-1 / 4, 1 / 4].map((y) => ({ x: 0, y, z: 0 })),
+            front: { x: 0, y: 0, z: 1 },
+          } },
+        },
+        layers: [{
+          id: layer.id, fabric: layer.fabric, clearance: layer.clearance,
+          at: { x: 0, y: 0, z: 0 }, garment, stretch: 1, color: "#123456",
+        }],
+      }, { type: "layers" });
+      const errors = result.success ? [] : result.errors;
+      assert.deepEqual(result.value?.map(({ id }) => id), ["patch"], JSON.stringify(errors));
+      const points = result.value![0]!.surface.mesh.positions;
+      const depth = points.filter((_, i) => i % 3 === 2);
+      if (around === "missing") {
+        assert.ok(!result.success);
+        assert.match(errors.map(({ reason }) => reason).join(), /ring.*missing/u);
+      } else {
+        assert.ok(result.success, JSON.stringify(errors));
+        // A strip twice as wide as the front of the post continues round
+        // its sides. The same strip with no ring stands flat in front.
+        if (around) assert.ok(Math.min(...depth) < Math.max(...depth));
+        else for (const z of depth) assert.ok(nclose(z, 1 / 2, Number.EPSILON));
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+}
+
+test("a head covering and both back layers name each branch crossing while remaining drawn", () => {
+  const obstacle = (id: string, z: number) => ({
+    id, closed: false,
+    mesh: {
+      positions: [0.2, 0.2, z - 0.25, 0.2, 0.2, z + 0.25, 0.6, 0.2, z],
+      indices: [0, 1, 2], skin: null, uvs: null, normals: null,
+    },
+  });
+  const wearer = {
+    ...surface,
+    joints: { head: { x: 0, y: 0, z: 2 }, chest: { x: 0, y: 0, z: 1 } },
+    obstacles: [obstacle("branch/horn", 2), obstacle("branch/wing/sheet", 1)],
+  };
+  const garments = [
+    { ...layer, id: "cap", at: { type: "joint", name: "head" } },
+    { ...layer, id: "shirt", at: { type: "joint", name: "chest" } },
+    { ...layer, id: "coat", at: { type: "joint", name: "chest", offset: { x: 0, y: 0, z: 0.1 } } },
+  ] as const;
+  const cuts = garments.map(() => cut);
+  const result = placeDressingLayers(wearer, garments, cuts, {});
+  assert.ok(!result.success);
+  assert.deepEqual(result.value.map(({ id }) => id), ["cap", "shirt", "coat"]);
+  assert.deepEqual(result.errors.map(({ segments, reason }) => [segments[1], reason]), [
+    [0, "The layer crosses branch/horn."],
+    [1, "The layer crosses branch/wing/sheet."],
+    [2, "The layer crosses branch/wing/sheet."],
+  ]);
+  assert.ok(placeDressingLayers({ ...wearer, obstacles: [obstacle("branch/clear", 3)] }, garments, cuts, {}).success);
+  const near = placeDressingLayers({ ...wearer, obstacles: [obstacle("branch/near", 2.255)] }, garments, cuts, {});
+  assert.ok(!near.success && near.errors.length === 1);
+  assert.match(near.errors[0]!.reason, /branch\/near.*needs 0\.01 m/);
+});
+
+const flap = {
+  id: "branch/flap", closed: false,
+  mesh: {
+    positions: [0.2, 0.2, 1.75, 0.2, 0.2, 2.25, 0.6, 0.2, 2],
+    indices: [0, 1, 2], skin: null, uvs: null, normals: null,
+  },
+};
+
+test("a supplied wearer keeps independent obstacles through the public query and reports ambiguous names", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const supplied = (obstacles: readonly (typeof flap)[]) => compiler.model.product({
+      type: "dressing", id: "trial", layers: [], wearer: { type: "surface", ...surface, obstacles },
+    }, { type: "wearer" });
+    const result = supplied([flap]);
+    assert.ok(result.success);
+    assert.deepEqual(result.value.obstacles, [flap]);
+    const invalid = supplied([flap, flap, { ...flap, id: "other", mesh: { ...flap.mesh, indices: [0, 1, 3] } }]);
+    assert.ok(!invalid.success);
+    assert.deepEqual(invalid.errors.map(({ segments }) => segments.slice(-2)), [["obstacles", 1], ["obstacles", 2]]);
+    assert.deepEqual(supplied([]).value?.obstacles ?? [], []);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("a moving obstacle invalidates clearance alone on both resting and translated garments", () => {
+  const wearer = { ...surface, obstacles: [flap] };
+  const layers = [
+    { ...layer, color: "#ffffff" },
+    { ...layer, id: "outer", at: { x: 0, y: 0, z: 1.1 }, color: "#000000" },
+  ];
+  const placed = placeDressingLayers(wearer, layers, [cut, cut], {});
+  assert.ok(placed.success);
+  const fit = bindDressingFit(wearer, layers, placed.value, undefined);
+  assert.ok(fit.success);
+  const buffers = layers.map(() => new Float32Array(9));
+  const update: (skin: ArrayLike<number>, buffers: Float32Array[], contacts: boolean,
+    obstacles?: ReadonlyMap<string, number[]>) => ReturnType<typeof fit.value.update> = fit.value.update;
+  for (const dy of [0, 1, 0]) {
+    const skin = Array.from(surface.positions, (v, i) => i % 3 === 1 ? v + dy : v);
+    const points = flap.mesh.positions.map((v, i) => i % 3 === 1 ? v + dy : v);
+    const current = new Map([[flap.id, points]]);
+    const clear = update(skin, buffers, false, current);
+    assert.ok(clear.success);
+    const draw = buffers.map((buffer) => buffer.slice());
+    for (let j = 2; j < points.length; j += 3) points[j]! -= 1;
+    const crossed = update(skin, buffers, false, current);
+    assert.equal(crossed.success, false);
+    assert.deepEqual(crossed.findings, ["patch: The layer crosses branch/flap.", "outer: The layer crosses branch/flap."]);
+    assert.deepEqual(buffers, draw);
+    assert.deepEqual(update(skin, buffers, false, current), crossed);
+    for (const missing of [undefined, new Map([["other", points]]), new Map([[flap.id, points.slice(3)]])]) {
+      const result = update(skin, buffers, false, missing);
+      assert.ok(!result.success);
+      assert.match(result.findings!.join(), /branch\/flap/u);
+    }
+    for (let j = 2; j < points.length; j += 3) points[j]! += 1;
+    assert.deepEqual(update(skin, buffers, false, current), clear);
+    assert.deepEqual(buffers, draw);
+  }
 });
 
 test("a folded or closing piece goes to the shell solver", (): void => {
@@ -142,6 +372,7 @@ test("the solver meets a coarser skin and keeps its deviation as further clearan
   assert.deepEqual(support.wearer.joints, dense.joints);
   assert.deepEqual(support.wearer.rings, rings);
   assert.equal(support.clearance, layer.clearance + WEARER_DEVIATION);
+  assert.equal(support.deviation, WEARER_DEVIATION);
 });
 
 test("a dressing states how far the skin that bears its cloth leaves the drawn one", (): void => {
@@ -172,11 +403,15 @@ test("a dressing states how far the skin that bears its cloth leaves the drawn o
     const { warnings = [] } = placeDressingLayers(
       { positions, indices, joints: {} }, [layer, { ...layer, id: "outer" }], [folded, folded], {}, undefined, solver, [], deviation,
     );
-    return { vertices: support!.wearer.positions.length / 3, clearance: support!.clearance, warnings };
+    return {
+      vertices: support!.wearer.positions.length / 3, clearance: support!.clearance,
+      deviation: support!.deviation, warnings,
+    };
   }
   const [close, wide] = [place(0.00001), place(0.005)];
   assert.ok(close.vertices > wide.vertices, `${close.vertices} is not above ${wide.vertices}`);
   assert.deepEqual([close.clearance, wide.clearance], [layer.clearance + 0.00001, layer.clearance + 0.005]);
+  assert.deepEqual([close.deviation, wide.deviation], [0.00001, 0.005]);
   assert.deepEqual([close.warnings, wide.warnings], [[], []]);
   assert.equal(place(0).clearance, layer.clearance);
   // What is no distance is told once for the dressing, and the garments hang all the same.
@@ -410,7 +645,7 @@ test("dressing scenes draw the solids of a layer at their sites, each with its o
   assert.deepEqual(scene.materials.map(({ id }) => id), ["layer.patch/stud"]);
   // The first corner of the patch lies at z = 1, and the stud 1 cm out of it.
   const { x, y, z } = scene.parts[1]!.transform!.translation;
-  assert.ok(Math.hypot(x, y, z - 1.01) < 1e-9);
+  assert.ok(AutoMovieGeometryMath.hypot(x, y, z - 1.01) < 1e-9);
   // Closing a stop carries the solid to that stop's place on the cloth.
   const travelling: typeof patch = {
     ...worn,
@@ -430,7 +665,7 @@ test("dressing scenes draw the solids of a layer at their sites, each with its o
     body: [], layers: [travelling], coverage: [], report: null,
   });
   const top = shut.parts[1]!.transform!.translation;
-  assert.ok(Math.hypot(top.x, top.y - 1, top.z - 1.01) < 1e-9);
+  assert.ok(AutoMovieGeometryMath.hypot(top.x, top.y - 1, top.z - 1.01) < 1e-9);
 });
 
 test("dressing scenes keep static skin and garment meshes separate and detach draw colours", (): void => {

@@ -1,6 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
+import { roundSection } from "./roundSection";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -20,7 +23,7 @@ export function createFeedingBottleArchetype(
   AutoMovieArchetypeFeedingBottle.Affordance,
   Dimension
 > {
-  const { location, id, build: made, colors: chosen, milk: poured, ...fixed } = params;
+  const { location, id, detail, build: made, colors: chosen, milk: poured, ...fixed } = params;
   const milk = poured?.level === 0 ? undefined : poured;
   const build = { ...FEEDING_BOTTLE_BUILD, ...made };
   const colors = { ...FEEDING_BOTTLE_COLORS, ...chosen };
@@ -59,7 +62,7 @@ export function createFeedingBottleArchetype(
     "m",
     "Measured span of the assembled bottle.",
   );
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeFeedingBottle.Affordance, Dimension> = {
     type: "model",
     id: id ?? "feedingBottle",
     location,
@@ -120,13 +123,14 @@ export function createFeedingBottleArchetype(
           ],
         },
         color: colors.barrel,
+        roughness: 0.8,
         opacity: build.barrelOpacity,
         mass:
           milk === undefined
             ? rest
             : difference(rest, quantity<Dimension>("milkMass")),
       },
-      ...(contents?.parts ?? []),
+      ...(contents?.parts ?? []).map((part) => ({ roughness: 0.8, ...part })),
       {
         id: "teat",
         shape: {
@@ -146,6 +150,7 @@ export function createFeedingBottleArchetype(
           ],
         },
         color: colors.teat,
+        roughness: 0.8,
         mass: teatMass,
       },
     ],
@@ -183,6 +188,20 @@ export function createFeedingBottleArchetype(
       material: "plastic",
     },
   };
+  if (detail !== "high") return model;
+  // The first two tube stations enclose one solid disc in barrel coordinates.
+  // Above it the separate sectors carry the milk cavity and shoulder.
+  return Detail.apply(model, {
+    detail,
+    drawings: [{
+      part: { path: ["barrel"], feature: 0 },
+      form: Sketch.loft([
+        roundSection(0, inner),
+        roundSection(0.4 * wall, difference(outer, 0.25 * wall)),
+        roundSection(wall, outer),
+      ]),
+    }],
+  });
 }
 
 type Dimension = AutoMovieArchetypeFeedingBottle.Dimension;

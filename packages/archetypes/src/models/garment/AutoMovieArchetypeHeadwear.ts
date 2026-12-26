@@ -1,0 +1,29 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration as D } from "@automovie/interface";
+
+import { declareHeadwear } from "../../internal/garment-headwear/declareHeadwear";
+
+/** Sewn cap of equal crown gores, a separate band and optional extensions. */
+export namespace AutoMovieArchetypeHeadwear {
+  export interface IParams {
+    /** Finished band circumference and height in metres. */
+    readonly girth: number;
+    readonly band: number;
+    readonly bandFabric?: D.IPiece["fabric"];
+    /** Height of each flat gore. */
+    readonly crown: number;
+    /** @type uint32 @minimum 4 */
+    readonly gores: number;
+    /** Forward projection at the front sector. */
+    readonly brim?: number;
+    /** Drop on either side of the front sector. */
+    readonly ears?: number;
+    readonly allowance: number;
+    readonly density: number;
+    readonly fabric?: D["fabric"];
+    readonly spacing?: number;
+  }
+
+  export function draft(location: IAutoMovieCompilerLocation | undefined, params: IParams): D {
+    return declareHeadwear(location, params);
+  }
+}

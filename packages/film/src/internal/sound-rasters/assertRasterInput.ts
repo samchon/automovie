@@ -15,6 +15,8 @@ export function assertRasterInput(
     throw new Error(
       "Sound evidence raster dimensions must be positive integers with a safe RGBA byte count.",
     );
+  if (!Number.isSafeInteger(channels) || channels <= 0)
+    throw new Error(`Production ${source} requires a positive whole channel count.`);
   if (pcm.length % channels !== 0)
     throw new Error(`Production ${source} requires interleaved ${channels === 2 ? "stereo" : `${channels}-channel`} PCM.`);
 }

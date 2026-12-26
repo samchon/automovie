@@ -4,20 +4,16 @@ import type { ISampledRow } from "./ISampledRow";
 /**
  * Find the number of which most is missing at a second, counted in its tolerance.
  *
- * Positional axes (`x`, `y`, `z` in metres) are also weighed by their combined Euclidean
- * distance so a 3D place tolerance is rotation-invariant rather than an axis-aligned box.
+ * A place and a rotation vector each have one tolerance. Weigh the length of each
+ * vector of excesses separately, so turning the frame cannot hide a missed hold.
  */
 export function weighRows(
   second: number,
   rows: readonly ISampledRow[],
 ): ISampled {
   let found: ISampled = { second, rows, worst: null, remains: 0, weight: 0 };
-  let posWeightSq: number = 0;
-  let posRemainsSq: number = 0;
-  let posCount: number = 0;
-  let posWorst: ISampledRow | null = null;
-  let posWorstWeight: number = 0;
-  let posWorstSign: number = 1;
+  let place: IVectorError | undefined;
+  let turn: IVectorError | undefined;
   for (const row of rows) {
     const remains: number = row.value > row.most
       ? row.value - row.most
@@ -25,31 +21,42 @@ export function weighRows(
     const weight: number = Math.abs(remains) / row.tolerance;
     if (found.worst === null || weight > found.weight)
       found = { second, rows, worst: row, remains, weight };
-    if (
-      remains !== 0 &&
-      row.unit === "m" &&
-      (row.part === "x" || row.part === "y" || row.part === "z")
-    ) {
-      ++posCount;
-      posWeightSq += weight * weight;
-      posRemainsSq += remains * remains;
-      if (posWorst === null || weight > posWorstWeight) {
-        posWorst = row;
-        posWorstWeight = weight;
-        posWorstSign = remains < 0 ? -1 : 1;
-      }
+    if (remains === 0 || rows.length === 1) continue;
+    const { part, unit } = row;
+    let vector: IVectorError;
+    if (unit === "m" && (part === "x" || part === "y" || part === "z")) {
+      place ??= { count: 0, squared: 0, weight: 0, worst: row, largest: -1, sign: 1 };
+      vector = place;
+    } else if (unit === "deg" && (part === "turnX" || part === "turnY" || part === "turnZ")) {
+      turn ??= { count: 0, squared: 0, weight: 0, worst: row, largest: -1, sign: 1 };
+      vector = turn;
+    } else continue;
+    ++vector.count;
+    vector.squared += remains * remains;
+    vector.weight += weight * weight;
+    if (weight > vector.largest) {
+      vector.worst = row;
+      vector.largest = weight;
+      vector.sign = remains < 0 ? -1 : 1;
     }
   }
-  if (posCount >= 2 && posWorst !== null) {
-    const combinedWeight: number = Math.sqrt(posWeightSq);
-    if (combinedWeight > found.weight)
-      found = {
-        second,
-        rows,
-        worst: posWorst,
-        remains: posWorstSign * Math.sqrt(posRemainsSq),
-        weight: combinedWeight,
-      };
-  }
+  if (place !== undefined) weigh(place);
+  if (turn !== undefined) weigh(turn);
   return found;
+
+  function weigh(vector: IVectorError): void {
+    if (vector.count < 2) return;
+    const weight: number = Math.sqrt(vector.weight);
+    if (weight > found.weight)
+      found = { second, rows, worst: vector.worst, remains: vector.sign * Math.sqrt(vector.squared), weight };
+  }
+}
+
+interface IVectorError {
+  count: number;
+  squared: number;
+  weight: number;
+  worst: ISampledRow;
+  largest: number;
+  sign: number;
 }

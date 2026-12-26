@@ -16,4 +16,10 @@ export interface ICartoonUnit {
 
   /** The mesh first, then its morph regions, all visible. */
   readonly pieces: readonly THREE.Mesh[];
+
+  /** Number of source slots across all pieces, including array materials. */
+  readonly slots: number;
+
+  /** Whether the line pass must distinguish materials on this surface. */
+  readonly hasInk: boolean;
 }

@@ -69,8 +69,10 @@ export function visitGarmentStrain(
       vv += weft * weft;
       // Apply F to the two bias directions before squaring to avoid
       // cancellation in the shorter direction under large shear.
-      plus += (warp + weft) ** 2;
-      minus += (warp - weft) ** 2;
+      const sum: number = warp + weft;
+      const difference: number = warp - weft;
+      plus += sum * sum;
+      minus += difference * difference;
     }
     const principal: number = Math.sqrt(
       (uu + vv + AutoMovieGeometryMath.hypot(uu - vv, 2 * uv)) / 2,

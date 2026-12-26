@@ -115,7 +115,8 @@ interface IFrame {
 /**
  * Box the skin that hangs more on the head than 0.35, from the vertex to under
  * the chin, as the source boxes its cranium. This head also carries much of the
- * neck, so the box ends at the menton.
+ * neck, so the box ends at the menton. The ears set their own boundaries
+ * within this frame. Their projection cannot widen or shift the cranium.
  */
 function frameHead(skin: IHumanHairlineSkin): IFrame {
   const { positions }: IAutoMovieMesh = skin.bodyMesh;
@@ -135,6 +136,11 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
   const boneIndices: ArrayLike<number> = binding.boneIndices;
   const weights: ArrayLike<number> = binding.weights;
   const vertexCount: number = positions.length / 3;
+  const isEar: Uint8Array = Uint8Array.from(
+    skin.owners,
+    (owner: string): number => (HUMAN_EAR_OWNERS.has(owner) ? 1 : 0),
+  );
+  const coordinates: ArrayLike<number> = skin.coordinates;
   let low0: number = Infinity;
   let low2: number = Infinity;
   let high0: number = -Infinity;
@@ -144,7 +150,7 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
   for (let vertex: number = 0; vertex < vertexCount; ++vertex) {
     const v3: number = 3 * vertex;
     const py: number = positions[v3 + 1]!;
-    if (py < chin - CHIN_EPS) continue;
+    if (py < chin - CHIN_EPS || isEar[coordinates[v3]!] === 1) continue;
     let weight: number = 0;
     const slotEnd: number = stride * (vertex + 1);
     for (let slot: number = stride * vertex; slot < slotEnd; ++slot)
@@ -176,11 +182,6 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
   )
     throw new Error("A hairline needs a head of finite size.");
 
-  const isEar: Uint8Array = Uint8Array.from(
-    skin.owners,
-    (owner: string): number => (HUMAN_EAR_OWNERS.has(owner) ? 1 : 0),
-  );
-  const coordinates: ArrayLike<number> = skin.coordinates;
   const backs: number[] = [];
   const heights: number[] = [];
   const cx: number = centre[0];

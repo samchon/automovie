@@ -2,113 +2,36 @@
 title: Your first film
 ---
 
-import { Steps } from "nextra/components";
-
 # Your first film
 
-This page follows a short film from your first message to the handoff: what you say, what the agent asks, what it writes, and when it needs you. It assumes a production from [Setup](/docs/setup), open in your coding agent.
-
-## Your first message
-
-Say what you want to see and where the work should stop. One or two sentences are enough:
+Open the folder you created in [Setup](/docs/setup/) and ask your coding agent for a short film.
 
 > Write a three-minute short about two sparring partners whose friendly round stops being friendly. Deliver the motion hint.
 
-You do not need to write a screenplay or know the formats. The agent asks for what it cannot decide.
+## Set the limits
 
-## The questions before writing
+Tell the agent which events, characters, ending, tone, running time and frame you want to decide. Delegate the remaining choices or leave them open until they matter. The agent records the commission in `PROJECT.md` and the creative requirements in `docs/instructions/`.
 
-The agent confirms three things with you and records the answers in `PROJECT.md`.
+Choose whether to develop an original screenplay with narrative reviews, write directly from your instructions, refine supplied material or keep your screenplay verbatim. This example follows the [short route](/docs/screenplay/writing/#the-short-route) with review.
 
-First, the deliverable: the screenplay, the motion hint, or the finished video.
+## Read the scene
 
-Second, who writes the screenplay and how:
+The writer studies the sport, records the fighters and gym in the brief, and writes one file per scene under `docs/body/screenplay/`. An independent reader checks the screenplay before comparing it with the brief.
 
-| Choice | What happens |
-| --- | --- |
-| This workflow, recommended | The agent develops the screenplay through research, a brief, the screenplay and independent review |
-| Without this workflow | A writer drafts the screenplay directly from your instructions, without those checks |
-| Your screenplay, refined | Your text enters as material and goes through the workflow's layers |
-| Your screenplay, fixed | Your text is used exactly as written |
+Read the exchange in order. If you want the audience to recognize the change in intent before Kai does, name the first beat where you can tell. [Reading the screenplay](/docs/screenplay/reading/) explains how to identify a beat in a note.
 
-Third, the creative decisions: the events, the characters, the ending, the tone, the form, the running time and the frame. For each one you either decide it or delegate it to the agent. You can delegate all the remaining ones at once.
+## Watch the decisive exchange
 
-[Deciding the story](/docs/screenplay/conversation) explains how to answer these questions well.
+Ask to see the feint, the reaction and the knockdown together. In the [inspector](/docs/film/watching/), watch at normal speed before pausing to inspect the hands and feet. If Kai reacts too early, give the time and describe what you saw.
 
-## What follows
+Once the exchange reads clearly, review it in the complete cut. Check that the preceding shots establish the original agreement and that the ending shows what changed.
 
-The agent runs these steps, and the ones that need you say so.
+## Review the hint
 
-They are the steps of a short film with the recommended workflow and a motion hint.
+Choose a video model before requesting model-specific controls. Check the complete [motion hint](/docs/video/motion-hint/) and its guide passes against the staged film. If no receiver has been selected, record compatibility as unverified.
 
-<Steps>
+The handoff identifies the files, source revision, reproduction commands, checks and remaining limits. Look in `docs/acceptance/<output>.md` for who watched which cut and what they observed.
 
-### Research
+## Resume or revise
 
-The agent studies each practice the film shows, such as kickboxing, from rulebooks, teaching texts or practitioner footage. A study records how practitioners perform it: its phases, timing and limits. It is kept under `docs/research/`.
-
-### The brief
-
-A writer, working as a subagent, writes the brief: one file for each character, location and important prop, and each rule the story depends on. A fighter's stance and temper, or the size of the ring, become facts with addresses that the screenplay cites.
-
-### The screenplay
-
-The writer writes one file per scene, in the standard screenplay format, citing the brief and the studies. If a cue may not be possible to show with the 3D figures, the director tests a short passage first and tells the writer what works.
-
-### Independent review
-
-A fresh reviewer reads the screenplay as its audience, then compares it with the brief. The writer accepts or refuses each finding with a reason and repairs the accepted ones. The director then reads the revised screenplay in order and accepts it.
-
-### You read the screenplay, if you want
-
-The screenplay is in `docs/body/screenplay/`, one file per scene in viewing order. Read it before anything is animated, when a change costs least. [Reading the screenplay](/docs/screenplay/reading) explains the format.
-
-### The first passage
-
-The agent first stages the smallest passage that answers the film's decisive question, such as whether the knockdown reads, in 3D with simple figures. You watch it at normal speed in the page `pnpm run dev` serves and say what reads wrong.
-
-### The whole film
-
-The agent stages every scene, judges each on still frames, and assembles the whole film. You watch the complete cut and report what you saw, with its time. [Watching and notes](/docs/film/watching) explains how.
-
-### The motion hint
-
-The agent renders the film as the motion hint, with the guide channels your video model needs, and checks them frame by frame against the film. [The motion hint](/docs/video/motion-hint) explains what it holds.
-
-</Steps>
-
-A finished video continues from the motion hint. [Generating the video](/docs/video/generation) and [Rendering directly](/docs/video/rendering) describe the two ways.
-
-## When the agent needs you
-
-The agent continues without you, except at these points:
-
-- A decision you kept blocks the work.
-- Two conditions you fixed conflict.
-- A check needs a person, such as watching the film at normal speed or listening to its sound.
-- An action is hard to undo or reaches outside your computer, such as a request to a video provider.
-
-Each delegated decision is recorded with its reason. Ask the agent at any time what it decided and why, or what is still open. `PROJECT.md` lists the open choices.
-
-## Changing your mind
-
-You can change a decision at any stage.
-
-The agent records the change and repairs the stage that owns the decision first, then every stage that depends on it, and reruns their checks. A change made early costs less: a new ending changes only text while the screenplay is in review, but it changes scenes and their checks once the film is staged.
-
-## The handoff
-
-At the end the agent hands you:
-
-- The accepted output, with the revision it was made from.
-- The commands that reproduce it.
-- The checks that ran, and who observed what.
-- What remains unverified or limited.
-
-For a motion hint, it adds a shot list with each shot's frame range, camera and lens. The record is kept in `docs/acceptance/<film>.md`.
-
-## If a session ends
-
-Start a new session in the same folder.
-
-A long production can outlast one session with your agent. The agent reads `PROJECT.md` and the records, and continues from where the work stopped.
+Open the same folder in a new session and have the agent read `PROJECT.md` and the acceptance record. If you change the ending, update the requirement first, then recheck the affected text, staging and cut.

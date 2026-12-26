@@ -1,20 +1,11 @@
 import type * as Esbuild from "esbuild";
+
+import type { IPageArchiveRequest } from "./IPageArchiveRequest";
+
 /** What the runner needs beyond the request itself. */
-export interface IPageArchivePreparationProps {
+export interface IPageArchivePreparationProps extends IPageArchiveRequest {
   /** The production root, resolving the entry's dependencies. */
   root: string;
-
-  /** Absolute path of the entry module, which exports `prepareArchive`. */
-  entry: string;
-
-  /** The preparation input. */
-  spec: unknown;
-
-  /** Host shutdown cancels preparation for every coalesced client. */
-  signal?: AbortSignal;
-
-  /** The staging file the archive is written to. */
-  output: string;
 
   /** The folder that keeps results of the entry's stages. Without it none is kept. */
   stages?: string;

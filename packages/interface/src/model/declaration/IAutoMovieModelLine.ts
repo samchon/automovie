@@ -7,8 +7,10 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * band. It is tight, or hangs where it is longer than its way.
  *
  * It runs through the guides and over the round bodies of `through`, on the
- * shortest way that passes them in order, wrapping geodesically over spheres
- * and cylinders like a taut spatial tendon.
+ * shortest way that passes them in order when tight. A hanging stretch keeps
+ * its share of the length as it meets more supports. It follows their surface
+ * to a tangent departure. Where the vertical curve would still enter a support,
+ * its plane can turn about the chord while keeping both ends and its length.
  */
 export interface IAutoMovieModelLine {
   /** Id of the part that draws the line, unique among the parts. */
@@ -186,6 +188,16 @@ export namespace IAutoMovieModelLine {
      * @exclusiveMinimum 0
      */
     radius: number;
+
+    /**
+     * Additional radial clearance of the centreline, metres. State zero to
+     * check the given radius itself. Reports an unmet clearance on the drawn
+     * path, including both overhangs, without moving a fixed end. A cylinder
+     * is checked along its entire axis. Absent, no check is requested.
+     *
+     * @minimum 0
+     */
+    clearance?: number;
 
     /**
      * Direction of the cylinder's axis, of any nonzero length, read in the axes in

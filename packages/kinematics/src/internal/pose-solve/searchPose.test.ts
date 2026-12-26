@@ -121,9 +121,13 @@ describe("searchPose at a stationary miss", (): void => {
   });
 
   test("lowers the root while its higher-ranked tip stays pinned, skipping work at rest", (): void => {
+    const sphere = (y: number) => ({
+      kind: "sphere" as const, id: "bearing", material: "steel", radius: 0.1,
+      transform: { position: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
     const rig: IAutoMovieRig = drawChain("carrier", [
       { length: 0.6 },
-      { length: 0.4, freedom: { range: { least: 0, most: 150 } } },
+      { length: 0.4, solids: [sphere(0.4)], freedom: { range: { least: 0, most: 150 } } },
     ], {
       ends: [{
         id: "chain", from: "base", site: "tip",
@@ -131,11 +135,17 @@ describe("searchPose at a stationary miss", (): void => {
       }],
     });
     let bounds: number = 0;
-    const solve = (height: number): ISolvedSteps => {
+    const solve = (height: number, supported: boolean = false): ISolvedSteps => {
       const stated: stateBodies.IStated = stateBodies({
         bodies: [{
           rig,
           place: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } },
+        }, {
+          fixed: true,
+          rig: {
+            type: "rig", id: "seat", materials: rig.materials,
+            links: [{ id: "base", mass: null, solids: [sphere(-0.2005)] }],
+          },
         }],
         statements: [
           wishFrame({
@@ -149,10 +159,20 @@ describe("searchPose at a stationary miss", (): void => {
         ],
       });
       const asked = askPose(stated);
+      const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({
+        rigs: stated.staging.bodies.map(({ rig }) => rig),
+      }).value;
       const solved: ISolvedSteps = searchPose(stateProblem({
         ...asked,
         habits: Int32Array.from(asked.costs.keys()),
         guess: stated.pose,
+        solids: supported ? {
+          ...prepared, slack: 0.0005,
+          pairs: [{
+            pair: { type: "apart", a: prepared.first[0]! + 2, b: prepared.first[1]!, gap: 0 },
+            statement: null, rank: 1,
+          }],
+        } : null,
         rounds: 20,
         boundReach: (request) => {
           ++bounds;
@@ -168,6 +188,8 @@ describe("searchPose at a stationary miss", (): void => {
     assert.ok(lowered.state.misses.every(({ most }) => most <= 1), JSON.stringify(lowered.state.misses));
     assert.ok(lowered.state.pose.bodies[0]!.values[1]! > 0);
     assert.ok(bounds > 0);
+    const seated = solve(0.8, true);
+    assert.ok(seated.state.misses.every(({ most }) => most <= 1), JSON.stringify(seated.state.misses));
   });
 
   test("lifts a tip along its axis with a straight guess and no declared end", (): void => {

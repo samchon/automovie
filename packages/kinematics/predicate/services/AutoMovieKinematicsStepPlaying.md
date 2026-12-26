@@ -2,91 +2,81 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the timed staging, the steps of the solve order and the movement that is stated or solved. The call path has 4636 declarations in 2548 files of kinematics, physics and geometry.
+`leg-solving/playSteps.ts` follows the timed staging's dependency order. The declared motions, contact and load constraints, earlier leg and bounds on the requested interval decide which steps must run. Bodies enter by their staging indices.
 
-A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk); `isOneLimb` in `packages/kinematics/src/internal/contact-placing/listTaken.ts` was renamed to `isOnOwnChain`.
+When a frame relation fixes the position of a point on the root, `mass-leading/wishMass.ts` uses the corrected joints from the preceding round to locate the centre relative to the solved root. Directions already covered by explicit mass goals remain covered. Flight and contact with an articulated link keep their own placement rules.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-It samples by an output frame rate: the call path reads `FRAME_STEP` (1/30 s, `packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19`) where the clause wants spacing derived from the motion and its tolerance. (`PICTURE` in `findPass.ts` was removed in `f1ffbf62bd`, and internal solver tolerances in `kinematics`/`geometry`/`physics` were documented in `904118e9b1`, `a89d772a9c`, `ee127a759f`, and `f1ffbf62bd`.)
-
-Repair for the rate: derive the spacing from the curves and the declared tolerance.
+For a free contact, `playSteps` calls `meetContacts`. The target branch in `contact-resting/meetTarget.ts` passes both the declared time tolerance and Geometry's `FRAME_STEP` of 1/30 s to `MeetingTime.find`. Derive search spacing from the relative motion and the requested accuracy.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
-
-Work is derived from an output frame rate: `FRAME_STEP` (1/30 s, `packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19`) is read by `meetTarget` (`packages/kinematics/src/internal/contact-resting/meetTarget.ts`). (`PICTURE` in `packages/physics/src/internal/free-flight/findPass.ts` was replaced by motion-derived adaptive subdivision in `f1ffbf62bd`.) Repair: derive keys and checks from the motion and its tolerance.
+`playSteps` can skip finished steps and return early when the schedule needs revision. The contact search still takes its step from the picture rate. Bound the probes by the changes in the contact path and check the probe count independently of playback rate.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts` (1 case). Verifies `play`, `move`, `untested`, and `tell` across unrelated rigs (`person`, `excavator`, scaled custom arm); verified passing via `--maxWorkers=1` Vitest.
+`src/internal/mass-leading/revisedMass.test.ts` checks the implied centre of two equal masses when a hinge turns, with the root turned or straight and the frame order reversed. An unrelated correction, an open translation and a distal contact leave the original target alone. This check reaches the mass wish inside a step.
 
-- satisfied: true
+The [play test](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts#L79-L108) replaces both the person and excavator statements with two instants. Only the custom hinge has a keyed bend. The assertions check the played tag and a lower bound on piece count. Check actual composed poses, timing and findings from active steps on unrelated rigs at different scales and orientations.
+
+- satisfied: false
 
 # src/services/AutoMovieKinematicsStepPlaying.ts#AutoMovieKinematicsStepPlaying.move
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the timed staging, the steps of the solve order and the movement that is stated or solved. The call path has 2784 declarations in 1640 files of kinematics, physics and geometry.
-
-A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk); `isOneLimb` in `packages/kinematics/src/internal/contact-placing/listTaken.ts` was renamed to `isOnOwnChain`.
+The timed staging gives the holding and rolling dependencies. `playMovement` composes the caller's stated motion, additions, corrections and loose runs according to these dependencies and the supplied movement layers.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-It samples by an output frame rate: the call path reads FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) where the clause wants spacing derived from the motion and its tolerance.
-
-The call path writes 69 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:172`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:198`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:412`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:422`, `packages/kinematics/src/internal/mass-movement/fitContactWay.ts:198`. Repair: derive each from the declared tolerance or state its origin where it is written.
-
-Repair for the rate: derive the spacing from the curves and the declared tolerance.
+`playMovement` reaches `walkRolling` through `layRolling`, `SurfaceRolling.roll` and `rollBody`. The rolling integrator averages endpoint rates but starts each interval with at least two steps and at least one per 1/30 s. Derive the subdivision bound from the driven coordinates, rotation and requested tolerances.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
-
-Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) is read by `walkRolling` (packages/kinematics/src/internal/surface-rolling/walkRolling.ts). Repair: derive keys and checks from the motion and its tolerance.
+The caller can supply previously made layers for reuse. When a rolling layer needs recomputation, `surface-rolling/walkRolling.ts` allocates its initial steps from the interval length and `FRAME_STEP`. Bound that work by motion changes, and measure the steps on long slow spans as well as rapid turns.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts` (1 case). Verifies `play`, `move`, `untested`, and `tell` across unrelated rigs (`person`, `excavator`, scaled custom arm); verified passing via `--maxWorkers=1` Vitest.
+The [move call](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts#L110-L124) starts with `MovementWriting.stand`, empty additions and no corrections, masses or runs. It requires success and one piece per body. Check the values composed from nonempty layers, including a holder transition and rolling on differently oriented rigs.
 
-- satisfied: true
+- satisfied: false
 
 # src/services/AutoMovieKinematicsStepPlaying.ts#AutoMovieKinematicsStepPlaying.finish
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the timed staging, the steps of the solve order and the movement that is stated or solved. The call path has 78 declarations in 43 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+The caller supplies a movement, body indices and a cut second. A mass interval depends on all body indices it lists. The operation reads no rig geometry.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The method and rule: cuts each curve layer of the named bodies at the second and leaves every other body as it is. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+`finishMovement` cuts the selected bodies' stated, correction, raised and played pieces. It drops entries starting at or after the cut, shortens led intervals and any mass shared with a selected body, and keeps a selected takeover only before the cut. Additions remain available for recomposition.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+The interval test reuses an earlier complete interval. `cutPieces` returns the original entry for an unchanged span. The function rebuilds the selected layers from the input without a solve. The caller explicitly requests removal of the later portion.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts` (1 case). Verifies `finish` cuts only chosen bodies across unrelated rigs (`person`, `excavator`, scaled custom arm); verified passing via `--maxWorkers=1` Vitest.
+The [service case](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts#L88-L129) checks only that any remaining body-zero pieces end by one second. The [compiler's two public finish cases](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/compiler/src/internal/staging-compilation/changedBodies.test.ts#L79-L111) cut a different, layered two-body movement at two seconds and at zero. They compare the four piece lists, surviving scalar coefficients, the unselected body, led and mass ends, takeover records and addition identity. The zero cut retains only the other body's piece.
 
 - satisfied: true
 
@@ -94,50 +84,50 @@ Tests: `packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts`
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the timed staging, the steps of the solve order and the movement that is stated or solved. The call path has 2 declarations in 2 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+The staging supplies statement addresses, locations, optional goals and conditions and requested report fields. The written motion supplies the digest and interval.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The method and rule: writes one untested entry for each statement. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+`untestedReport` emits one answer over the whole motion interval per resolved statement in order. It marks optional goals and conditions as wishes. The corrections and comfort fields are empty arrays when requested and null otherwise.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+The report is built from the two supplied records without reading a pose or checking constraints. Each answer names the missing movement report as the reason for the untested outcome.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts` (1 case). Verifies `play`, `move`, `untested`, and `tell` across unrelated rigs (`person`, `excavator`, scaled custom arm); verified passing via `--maxWorkers=1` Vitest.
+The [report assertions](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts#L131-L135) compare the staging id and apply nested `every` checks. Empty statements or answers would pass. Compare the exact addresses and one answer per statement, including the interval and missing reason, with different statement kinds and report requests.
 
-- satisfied: true
+- satisfied: false
 
 # src/services/AutoMovieKinematicsStepPlaying.ts#AutoMovieKinematicsStepPlaying.tell
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the timed staging, the steps of the solve order and the movement that is stated or solved. The call path has 2 declarations in 2 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+The staging id, part label, optional statement address, callback and host hook determine the operation. It reads no body or motion data.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The method and rule: calls the work between a begin and an end event of the host; the clock is read only for the event. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+`tellWork` calls the callback directly when the hook is absent. Otherwise it sends a statement event before the callback and sends the same fields with elapsed milliseconds in a `finally` block. The clock contributes only to progress reporting.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+The event and timer belong to the call. Both branches invoke the work once and return its value. The wrapper performs no finding conversion and keeps no result for later calls.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts` (1 case). Verifies `play`, `move`, `untested`, and `tell` across unrelated rigs (`person`, `excavator`, scaled custom arm); verified passing via `--maxWorkers=1` Vitest.
+The [host test](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/kinematics/src/services/AutoMovieKinematicsStepPlaying.test.ts#L21-L37) runs once before any staging loop. It checks the return value, two events and selected fields of the first event. Check event order around the callback, the second event's elapsed field, a null address and a host without a listener.
 
-- satisfied: true
+- satisfied: false

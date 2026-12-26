@@ -5,7 +5,12 @@ import { writeGlslFloat } from "./writeGlslFloat";
 const COMMON: string = /* glsl */ `
 precision highp float;
 uniform highp sampler2D tBodies;
-uniform sampler2D tMarks;
+uniform highp sampler2D tMarks;
+uniform vec4 uBounds;
+#ifdef MATERIAL_INK
+uniform highp sampler2D tInk;
+uniform float uWidest;
+#endif
 uniform vec2 uPixel; // metres a pixel spans: x + y * depth
 uniform float uWidth; // pixels
 uniform float uStroke; // metres
@@ -15,19 +20,54 @@ uniform vec3 uColor;
 out vec4 fragColor;
 
 ivec2 AT;
+ivec2 address( const in ivec2 offset ) {
+  return clamp( AT + offset, ivec2( uBounds.xy ), ivec2( uBounds.zw ) );
+}
+#ifdef MATERIAL_INK
+// A negative slot denotes a mass. The palette keeps the physical id separate.
+vec4 lookupInk( const in float slot, const in int field ) {
+  int index = 2 * ( int( abs( slot ) ) - 1 ) + field;
+  int size = textureSize( tInk, 0 ).x;
+  return texelFetch( tInk, ivec2( index % size, index / size ), 0 );
+}
+#endif
+vec4 rules( const in float slot ) {
+  vec4 value = vec4( slot, 1.0, 1.0, 1.0 );
+  #ifdef MATERIAL_INK
+    if ( slot != 0.0 ) value = lookupInk( slot, 0 );
+  #endif
+  return value;
+}
+vec4 ink( const in float slot ) {
+  vec4 value = vec4( uColor, uWidth );
+  #ifdef MATERIAL_INK
+    if ( slot != 0.0 ) value = lookupInk( slot, 1 );
+  #endif
+  return value;
+}
 vec2 body( const in ivec2 offset ) {
-  return texelFetch( tBodies, clamp( AT + offset, ivec2( 0 ), textureSize( tBodies, 0 ) - 1 ), 0 ).rg;
+  return texelFetch( tBodies, address( offset ), 0 ).rg;
 }
 /** Depth, body and the facet's slope to the right and up. */
 vec4 facet( const in ivec2 offset ) {
-  return texelFetch( tBodies, clamp( AT + offset, ivec2( 0 ), textureSize( tBodies, 0 ) - 1 ), 0 );
+  vec4 f = texelFetch( tBodies, address( offset ), 0 );
+  f.g = rules( f.g ).r;
+  return f;
+}
+vec4 sampleMark( const in ivec2 offset ) {
+  return texelFetch( tMarks, address( offset ), 0 );
 }
 vec4 mark( const in ivec2 offset ) {
-  return texelFetch( tMarks, clamp( AT + offset, ivec2( 0 ), textureSize( tMarks, 0 ) - 1 ), 0 );
+  vec4 found = sampleMark( offset );
+  #ifdef MATERIAL_INK
+    found.a = found.a > 0.0 ? 1.0 : 0.0;
+  #endif
+  return found;
 }
 float pixelAt( const in float depth ) { return uPixel.x + uPixel.y * depth; }
 float strokeAt( const in float depth ) { return min( uWidth, uStroke / pixelAt( depth ) ); }
-float sigmaOf( const in float width ) { return max( 0.5 * width, 1.2 ); } // a narrower bell shows the pixels
+float sigmaOf( const in float width ) { return max( 0.5 * width, ${writeGlslFloat(RULES.sigma)} ); }
+int filterReach( const in float sigma ) { return int( ceil( ${writeGlslFloat(RULES.span)} * sigma ) ); }
 /** Depth of the nearest body that a line over this pixel can belong to. */
 float depthNear() {
   vec2 centre = body( ivec2( 0 ) );
@@ -43,6 +83,34 @@ float widthAt( const in float depth ) { return max( strokeAt( depth ), ${writeGl
 float widthNear() { return widthAt( depthNear() ); }
 /** A mark weighs the length of line in its pixel, from 1 to the root of 2, over 2. */
 const float MARK = 2.0;
+#ifdef MATERIAL_INK
+/**
+ * Sum coverage with each mark's own projected width. Carry one discrete ink,
+ * the strongest contribution, breaking ties by depth then slot.
+ */
+vec4 gather( const in ivec2 axis ) {
+  vec2 centre = body( ivec2( 0 ) );
+  float id = rules( centre.g ).r;
+  float sum = 0.0, best = 0.0;
+  vec3 source = vec3( 0.0 );
+  int reach = filterReach( sigmaOf( uWidest ) );
+  for ( int k = - reach; k <= reach; k ++ ) {
+    vec4 one = sampleMark( k * axis );
+    if ( one.r == 0.0 ) continue;
+    if ( centre.g != 0.0 && centre.r < one.a && id != rules( one.g ).r ) continue;
+    float sigma = sigmaOf( one.b );
+    float weight = one.r * exp( - 0.5 * float( k * k ) / ( sigma * sigma ) );
+    if ( axis.x != 0 ) weight /= 2.5066 * sigma;
+    sum += weight;
+    if ( weight > best || ( weight == best && ( one.a < source.z ||
+         ( one.a == source.z && one.g < source.x ) ) ) ) {
+      best = weight;
+      source = one.gba;
+    }
+  }
+  return vec4( sum, source );
+}
+#endif
 `;
 
 /**
@@ -94,20 +162,25 @@ export const CARTOON_LINE_SHADERS: Readonly<
 > = {
   edges: /* glsl */ `${COMMON}
 const float SURE = ${writeGlslFloat(RULES.sure)};
-/** Whether the pixel lies in a gap of one nearer body, at most a line wide along the way. */
-bool gap( const in ivec2 way, const in vec2 c, const in float width, const in float lap ) {
+/** The nearer lip of a gap in one body. On a tie keep the first side. */
+float gap( const in ivec2 way, const in vec2 c, const in float width, const in float lap ) {
   int most = int( max( 1.0, floor( width ) ) );
   for ( int p = 1; p <= most; p ++ ) {
     vec2 a = body( - p * way );
-    if ( a.g == c.g ) continue;
-    if ( a.g <= 0.0 || fract( a.g ) == 0.5 || ( c.g != 0.0 && c.r - a.r <= lap ) ) return false;
+    float id = rules( a.g ).r;
+    if ( id == c.g ) continue;
+    if ( id <= 0.0 || fract( id ) == 0.5 || ( c.g != 0.0 && c.r - a.r <= lap ) ) return 0.0;
     for ( int q = 1; q <= most + 1 - p; q ++ ) {
       vec2 b = body( q * way );
-      if ( b.g != c.g ) return b.g == a.g && ( c.g == 0.0 || c.r - b.r > lap );
+      float other = rules( b.g ).r;
+      if ( other == c.g ) continue;
+      if ( other != id || ( c.g != 0.0 && c.r - b.r <= lap ) ) return 0.0;
+      float edge = a.r <= b.r ? a.g : b.g;
+      return ( c.g == 0.0 ? rules( edge ).g : rules( edge ).b ) > 0.0 ? edge : 0.0;
     }
-    return false;
+    return 0.0;
   }
-  return false;
+  return 0.0;
 }
 
 /**
@@ -155,9 +228,13 @@ float crease( const in vec4 c, const in vec4 n, const in ivec2 o, const in float
 
 void main() {
   AT = ivec2( gl_FragCoord.xy );
-  vec4 c = facet( ivec2( 0 ) );
+  vec4 c = texelFetch( tBodies, AT, 0 );
+  float slot = c.g;
+  vec4 switches = rules( slot );
+  c.g = switches.r;
+  float owner = slot;
   float pixel = pixelAt( c.r );
-  float limit = uStep * uWidth * pixel;
+  float limit = uStep * ink( slot ).a * pixel;
   float lap = ${writeGlslFloat(RULES.lap)} * limit;
   bool flat_ = fract( c.g ) == 0.5;
   bool plain = fract( c.g ) == 0.0;
@@ -170,24 +247,35 @@ void main() {
     vec4 n = facet( o );
     float reach = length( vec2( o ) );
     float strength = 0.0;
-    if ( c.g > 0.0 && ! flat_ && n.g == 0.0 ) {
+    float source = slot;
+    if ( c.g > 0.0 && ! flat_ && n.g == 0.0 && switches.g > 0.0 ) {
       strength = 2.0;
       if ( o.x == 0 || o.y == 0 ) hard = 1.0;
     } else if ( c.g > 0.0 && ! flat_ ) {
-      strength = jump( c, n, o, limit, lap );
-      if ( plain && n.g == c.g )
+      if ( switches.b > 0.0 ) strength = jump( c, n, o, limit, lap );
+      if ( switches.a > 0.0 && plain && n.g == c.g )
         strength = max( strength, crease( c, n, o, pixel ) );
     }
-    if ( k < 4 && c.g >= 0.0 && gap( o, c.rg, widthAt( c.g == 0.0 ? depthNear() : c.r ) / reach, lap ) ) strength = 2.0;
+    if ( k < 4 && c.g >= 0.0 ) {
+      float lip = gap( o, c.rg, widthAt( c.g == 0.0 ? depthNear() : c.r ) / reach, lap );
+      if ( lip != 0.0 ) { source = lip; strength = 2.0; }
+    }
     if ( strength > 0.0 ) {
       strength = min( strength, 2.0 );
       vec2 u = vec2( o ) / reach;
       across += strength * strength * vec2( u.x * u.x - u.y * u.y, 2.0 * u.x * u.y );
-      if ( o.x == 0 || o.y == 0 ) best = max( best, strength );
+      if ( ( o.x == 0 || o.y == 0 ) && strength > best ) {
+        owner = source;
+        best = strength;
+      }
     }
   }
   vec2 along = dot( across, across ) > 0.0 ? - normalize( across ) : vec2( 0.0 );
   fragColor = vec4( 0.5 * best, 0.5 + 0.5 * along, hard );
+  #ifdef MATERIAL_INK
+    // A positive slot is hard, a negative one follows the line threshold.
+    fragColor.a = best == 0.0 ? 0.0 : hard > 0.0 ? owner : -owner;
+  #endif
 }
 `,
 
@@ -216,10 +304,10 @@ vec2 around() {
  */
 float follow( const in vec2 start, const in float width ) {
   const vec2 AROUND[ 8 ] = vec2[ 8 ]( vec2( 1, 0 ), vec2( 0, 1 ), vec2( - 1, 0 ), vec2( 0, - 1 ), vec2( 1, 1 ), vec2( 1, - 1 ), vec2( - 1, - 1 ), vec2( - 1, 1 ) );
-  float most = min( ${writeGlslFloat(RULES.hold)} * width, 64.0 );
+  float most = min( ${writeGlslFloat(RULES.hold)} * width, ${writeGlslFloat(RULES.walk)} );
   vec2 way = start, place = vec2( 0.0 );
   float sum = 0.0, gone = 0.0;
-  for ( int k = 0; k < 64 && gone < most; k ++ ) {
+  for ( int k = 0; k < ${RULES.walk} && gone < most; k ++ ) {
     vec2 at = round( place ), go = vec2( 0.0 );
     float best = 0.0, strength = 0.0;
     for ( int o = 0; o < 8; o ++ ) {
@@ -253,8 +341,16 @@ float held( const in float one, const in float other ) {
 }
 
 float reaches( const in vec2 way, const in float width ) {
-  for ( float k = 1.0; k <= ceil( ${writeGlslFloat(RULES.bridge)} * width ); k ++ )
-    if ( mark( ivec2( round( k * way ) ) ).r >= 0.25 ) return 1.0;
+  for ( float k = 1.0; k <= ceil( ${writeGlslFloat(RULES.bridge)} * width ); k ++ ) {
+    vec4 found = sampleMark( ivec2( round( k * way ) ) );
+    if ( found.r >= 0.25 ) {
+      #ifdef MATERIAL_INK
+        return abs( found.a );
+      #else
+        return 1.0;
+      #endif
+    }
+  }
   return 0.0;
 }
 
@@ -281,69 +377,113 @@ void main() {
   AT = ivec2( gl_FragCoord.xy );
   vec4 own = mark( ivec2( 0 ) );
   float keep = own.a;
-  float width = widthAt( body( ivec2( 0 ) ).r );
+  vec2 centre = body( ivec2( 0 ) );
+  float width = widthAt( centre.r );
+  #ifdef MATERIAL_INK
+    float owner = abs( sampleMark( ivec2( 0 ) ).a );
+    float depth = owner == centre.g ? centre.r : depthNear();
+    float projected = min( ink( owner ).a, uStroke / pixelAt( depth ) );
+    width = max( projected, ${writeGlslFloat(RULES.finest)} );
+  #endif
   vec2 way = around();
   bool less = weaker( own, way, width );
   if ( less ) keep = 0.0;
   else if ( keep == 0.0 && way != vec2( 0.0 ) ) {
     // Two ends of one line face each other across a pixel without a start.
-    float open_ = own.r > 0.0 ? 1.0
-      : mark( ivec2( round( vec2( - way.y, way.x ) ) ) ).r > 0.0 || mark( ivec2( round( vec2( way.y, - way.x ) ) ) ).r > 0.0 ? 0.0
-      : reaches( way, width ) * reaches( - way, width );
+    float open_ = own.r > 0.0 ? 1.0 : 0.0;
+    if ( open_ == 0.0 && mark( ivec2( round( vec2( - way.y, way.x ) ) ) ).r == 0.0 &&
+         mark( ivec2( round( vec2( way.y, - way.x ) ) ) ).r == 0.0 ) {
+      float a = reaches( way, width ), b = reaches( - way, width );
+      if ( a == b && a != 0.0 ) {
+        open_ = 1.0;
+        #ifdef MATERIAL_INK
+          owner = a;
+          projected = min( ink( owner ).a, uStroke / pixelAt( depth ) );
+        #endif
+      }
+    }
     if ( open_ > 0.0 )
       keep = open_ * smoothstep( ${writeGlslFloat(RULES.held[0])}, ${writeGlslFloat(RULES.held[1])}, held( follow( way, width ), follow( - way, width ) ) );
   }
   float slant = max( abs( way.x ), abs( way.y ) );
   fragColor = vec4( keep / ( MARK * ( slant == 0.0 ? 1.0 : slant ) ) );
+  #ifdef MATERIAL_INK
+    fragColor.gba = vec3( owner, projected, depth );
+  #endif
 }
 `,
 
   spread: /* glsl */ `${COMMON}
 void main() {
   AT = ivec2( gl_FragCoord.xy );
+  #ifdef MATERIAL_INK
+  fragColor = gather( ivec2( 1, 0 ) );
+  #else
   float sigma = sigmaOf( widthNear() );
-  int reach = int( ceil( 2.5 * sigma ) );
+  int reach = filterReach( sigma );
   float sum = 0.0;
   for ( int x = - reach; x <= reach; x ++ )
     sum += mark( ivec2( x, 0 ) ).r * exp( - 0.5 * float( x * x ) / ( sigma * sigma ) );
   // A row of marks fills the bell, so the sum fits the picture.
   fragColor = vec4( sum / ( 2.5066 * sigma ) );
+  #endif
 }
 `,
 
   stroke: /* glsl */ `${COMMON}
+uniform vec2 uTile;
 /** Within a disc: the share of masses, that of the background, the depth of the masses times their share and the nearest depth. */
-vec4 around( const in float ring ) {
+vec4 around( const in float ring, out float owner ) {
   vec4 found = vec4( 0.0, 0.0, 0.0, 1e9 );
+  owner = 0.0;
   for ( int k = 0; k < 24; k ++ ) {
     float a = float( k ) * 2.399963;
     vec2 q = body( ivec2( round( ring * sqrt( ( float( k ) + 0.5 ) / 24.0 ) * vec2( cos( a ), sin( a ) ) ) ) );
     if ( q.g < 0.0 ) found.xz += vec2( 1.0, q.r ) / 24.0;
     if ( q.g == 0.0 ) found.y += 1.0 / 24.0;
-    else found.w = min( found.w, q.r );
+    else if ( q.r < found.w ) { found.w = q.r; owner = q.g; }
   }
   return found;
 }
 float hole( const in float mass ) { return smoothstep( ${writeGlslFloat(RULES.hole - RULES.soft.hole)}, ${writeGlslFloat(RULES.hole + RULES.soft.hole)}, mass ); }
 
 void main() {
-  AT = ivec2( gl_FragCoord.xy );
+  AT = ivec2( gl_FragCoord.xy ) + ivec2( uTile );
   vec2 centre = body( ivec2( 0 ) );
   float depth = depthNear();
+  float rim;
   // The middle of a hole takes its width from the bodies around it.
-  if ( centre.g == 0.0 && depth == 1e9 ) depth = around( ${writeGlslFloat(RULES.rim * RULES.wide)} * uWidth ).w;
+  if ( centre.g == 0.0 && depth == 1e9 ) depth = around( ${writeGlslFloat(RULES.rim * RULES.wide)} * uWidth, rim ).w;
   float width = widthAt( depth );
+  #ifdef MATERIAL_INK
+  vec4 start = gather( ivec2( 0, 1 ) );
+  float sum = start.r;
+  float owner = start.g;
+  float projected = start.b;
+  if ( owner != 0.0 ) width = max( projected, ${writeGlslFloat(RULES.finest)} );
   float sigma = sigmaOf( width );
-  int reach = int( ceil( 2.5 * sigma ) );
+  #else
+  float sigma = sigmaOf( width );
+  int reach = filterReach( sigma );
   float sum = 0.0;
   for ( int y = - reach; y <= reach; y ++ )
     sum += mark( ivec2( 0, y ) ).r * exp( - 0.5 * float( y * y ) / ( sigma * sigma ) );
+  #endif
   // A straight line of marks sums to one on itself and falls as the bell beside it.
   float distance_ = sigma * sqrt( max( 0.0, - 2.0 * log( max( 1e-6, MARK * sum ) ) ) );
   float line = 1.0 - smoothstep( 0.5 * width - 0.5, 0.5 * width + 0.5, distance_ );
 
-  float ring = max( ${writeGlslFloat(RULES.rim)} * width, 5.0 ); // under five pixels the disc has too few to count
-  vec4 found = around( ring );
+  float ring = max( ${writeGlslFloat(RULES.rim)} * width, ${writeGlslFloat(RULES.disc)} );
+  vec4 found = around( ring, rim );
+  #ifdef MATERIAL_INK
+    float edge = line;
+    line = 0.0;
+    if ( rim != 0.0 && ink( rim ).a != uWidth ) {
+      width = max( min( ink( rim ).a, uStroke / pixelAt( found.w ) ), ${writeGlslFloat(RULES.finest)} );
+      ring = max( ${writeGlslFloat(RULES.rim)} * width, ${writeGlslFloat(RULES.disc)} );
+      found = around( ring, rim );
+    }
+  #endif
   // Across a straight rim the share changes by 2 / pi over one radius.
   float half_ = 0.3183 * width / ring;
   if ( found.y > ${writeGlslFloat(RULES.open)} )
@@ -352,7 +492,9 @@ void main() {
   if ( centre.g >= 0.0 ) line = max( line, hole( found.x ) );
   if ( centre.g == 0.0 ? depth < 1e9 : centre.g > 0.0 && found.x > ${writeGlslFloat(RULES.within)} ) {
     ring *= ${writeGlslFloat(RULES.wide)};
-    found = around( ring );
+    float outer;
+    found = around( ring, outer );
+    if ( rim == 0.0 ) rim = outer;
     // What shows through a wider hole, but deeper than the hole is wide, is out of the light.
     if ( centre.g == 0.0 || centre.r * found.x - found.z > 2.0 * ring * pixelAt( centre.r ) * found.x )
       line = max( line, hole( found.x ) );
@@ -361,8 +503,18 @@ void main() {
       line = max( line, 1.0 - smoothstep( ${writeGlslFloat(RULES.pore - RULES.soft.pore)}, ${writeGlslFloat(RULES.pore + RULES.soft.pore)}, found.y ) );
   }
 
-  line *= min( 1.0, strokeAt( depth ) / ${writeGlslFloat(RULES.finest)} );
-  fragColor = vec4( mix( vec3( 1.0 ), uColor, line ), 1.0 );
+  #ifdef MATERIAL_INK
+    if ( rim == 0.0 || ( centre.g > 0.0 ? rules( rim ).b : rules( rim ).g ) == 0.0 ) line = 0.0;
+    if ( line > edge ) {
+      owner = rim;
+      projected = min( ink( rim ).a, uStroke / pixelAt( depth ) );
+    }
+    line = max( line, edge ) * min( 1.0, projected / ${writeGlslFloat(RULES.finest)} );
+    fragColor = vec4( mix( vec3( 1.0 ), ink( owner ).rgb, line ), 1.0 );
+  #else
+    line *= min( 1.0, strokeAt( depth ) / ${writeGlslFloat(RULES.finest)} );
+    fragColor = vec4( mix( vec3( 1.0 ), uColor, line ), 1.0 );
+  #endif
 }
 `,
 };

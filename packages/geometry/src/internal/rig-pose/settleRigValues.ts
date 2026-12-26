@@ -15,6 +15,11 @@ import { listRigFollowers } from "./listRigFollowers";
 import { orderFollowers } from "./orderFollowers";
 import { prepareRigNumbers } from "./prepareRigNumbers";
 
+interface IFollowerOrder {
+  readonly order: readonly number[];
+  readonly cyclic: boolean;
+}
+
 /**
  * Give every coordinate of a rig its value in a pose, within what the rig admits.
  *
@@ -42,7 +47,7 @@ export function settleRigValues(
     stated.add(number);
   }
   const followers: readonly number[] = listRigFollowers(rig, stated);
-  const order: readonly number[] = orderCouplings();
+  const { order, cyclic } = orderCouplings();
   // The range of one can depend on another one, whose own range depends on a third one.
   for (let pass: number = 0; pass <= stated.size; ++pass) {
     let changed: boolean = false;
@@ -76,7 +81,7 @@ export function settleRigValues(
    * The couplings that give a value, each behind those that give what it or the range of its
    * follower reads. Those that read each other in a ring come last, as they are stated.
    */
-  function orderCouplings(): readonly number[] {
+  function orderCouplings(): IFollowerOrder {
     const led: ReadonlySet<number> = new Set(followers.filter((one) => one >= 0));
     const waits: readonly (ReadonlySet<number> | null)[] = couplings.map((coupling, index) => {
       const follower: number = followers[index]!;
@@ -90,10 +95,11 @@ export function settleRigValues(
       return new Set(read.filter((one) => led.has(one)));
     });
     const reached: Set<number> = new Set(orderFollowers(followers, waits));
+    const ordered: number = reached.size;
     waits.forEach((open, index): void => {
       if (open) reached.add(index);
     });
-    return [...reached];
+    return { order: [...reached], cyclic: reached.size !== ordered };
   }
 
   /**
@@ -102,17 +108,24 @@ export function settleRigValues(
    */
   function follow(kept: ReadonlySet<number>): void {
     for (let pass: number = 0; pass <= couplings.length; ++pass) {
-      const moved: Set<number> = new Set();
+      let changed: boolean = false;
+      const swings: Set<number> = new Set();
       for (const index of order) {
         const follower: number = followers[index]!;
         if (kept.has(follower)) continue;
         const before: number = values[follower]!;
         values[follower] = followerOf(rig, couplings[index]!, follower, values)!.value;
         cut(follower);
-        if (values[follower] !== before) moved.add(follower);
+        if (values[follower] === before) continue;
+        changed = true;
+        const { motion } = coordinates[follower]!;
+        if (motion === "swing-x" || motion === "swing-y") swings.add(follower);
       }
-      if (moved.size === 0) return;
-      hold(moved);
+      if (!changed) return;
+      // An ordered pass already propagated every change except a joint swing
+      // brought back after its two coordinates were read, or a cyclic dependency.
+      if (swings.size > 0) hold(swings);
+      else if (!cyclic) return;
     }
   }
 }

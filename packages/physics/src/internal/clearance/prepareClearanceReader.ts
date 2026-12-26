@@ -111,17 +111,15 @@ export function prepareClearanceReader(
         pointB: { ...ball.pointB },
         normal: { ...ball.normal },
       };
-    const { normal, pointA, pointB } = best;
-    const apart: number =
-      (pointB.x - pointA.x) * normal.x +
-      (pointB.y - pointA.y) * normal.y +
-      (pointB.z - pointA.z) * normal.z;
+    // A representable gap can be smaller than the spacing between world
+    // coordinates. The lower bound may also belong to a different solid.
+    const { normal, pointA, pointB, distance } = best;
     const uncertainty: number = best.far - best.near;
     const exact: boolean = uncertainty <=
       roundnessByLink[a]! + roundnessByLink[b]! + 4 * Number.EPSILON * Math.abs(best.near);
     if (best.exhausted && !exact) exhausted?.(uncertainty);
     return {
-      distance: apart,
+      distance,
       exact,
       pointA: { ...pointA },
       pointB: { ...pointB },

@@ -1,6 +1,6 @@
 # `@automovie/physics`
 
-Physics evaluates contact, clearance and motion of materials on compiled shapes. [Geometry](../geometry/README.md) supplies the shapes and their static relationships. [Kinematics](../kinematics/README.md) supplies trajectories and schedules interactions.
+Physics evaluates contact, clearance and motion of materials on compiled shapes. [Geometry](https://github.com/samchon/automovie/blob/master/packages/geometry/README.md) supplies the shapes and their static relationships. [Kinematics](https://github.com/samchon/automovie/blob/master/packages/kinematics/README.md) supplies trajectories and schedules interactions.
 
 ## Check clearance over time
 
@@ -15,8 +15,8 @@ Two poses can both satisfy a gap even when the parts intersect between them. `Au
 
 ## Choose a physical calculation
 
-- `AutoMoviePhysicsGarment` fits a sewn garment to its wearer and prepares clearance and pose queries. [Archetypes](../archetypes/README.md) supplies the garment declaration.
+- `AutoMoviePhysicsGarment` fits a sewn garment to its wearer and prepares clearance and pose queries. [Archetypes](https://github.com/samchon/automovie/blob/master/packages/archetypes/README.md) supplies the garment declaration.
 - `AutoMoviePhysicsLooseFollowing` and `AutoMoviePhysicsLooseSimulation` handle loose parts. The staging specifies which parts follow a body and which require simulation.
 - [`AutoMoviePhysicsFluid`](src/physics/AutoMoviePhysicsFluid.ts) validates and samples shallow-water domains. Use `sample` for one time, `replay` for repeated step queries and `surface` for a mesh of a solved state.
 
-The [package root](src/index.ts) also exports collision, constraint, cloth and fluid operations. For a production, use the [compiler](../compiler/README.md) to keep physical queries and staging on the same revision.
+The [package root](src/index.ts) also exports collision, constraint, cloth and fluid operations. For a production, use the [compiler](https://github.com/samchon/automovie/blob/master/packages/compiler/README.md) to keep physical queries and staging on the same revision.

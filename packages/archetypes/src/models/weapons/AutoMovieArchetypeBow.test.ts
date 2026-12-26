@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
+
+for (const [params, seed] of [
+  [{ kind: "longbow", nockHeight: 0.012 }, 1],
+  [{ kind: "recurve", depth: 0.034, mass: 1.8, draw: 160 }, 3],
+  [{ kind: "crossbow", spanning: "stirrup", triggerTravel: 0.01 }, 5],
+] as const)
+  test(`the grip or stock retains its depth as the string moves (${params.kind})`, () => {
+    const low = AutoMovieArchetypeBow.create({ ...params, detail: "low" }, seed);
+    assert.deepEqual(low, AutoMovieArchetypeBow.create(params, seed));
+    const high = AutoMovieArchetypeBow.create({ ...params, detail: "high" }, seed);
+    assertArchetypeDetail(low, high, [{ string: [0.05] }, { string: [0.1] }]);
+    const { dimensions, parts } = prepareArchetype(high).model;
+    const geometry = parts.find(({ id }) => id === (params.kind === "crossbow" ? "stock" : "grip"))!.geometry;
+    assert.ok(geometry.type === "mesh");
+    const values = Array.from(geometry.mesh.positions).filter((_, i) => i % 3 === (params.kind === "crossbow" ? 0 : 2));
+    const span: number = Math.max(...values) - Math.min(...values);
+    assert.ok(Math.abs(span - (dimensions.depth!)) <= 1e-12);
+  });

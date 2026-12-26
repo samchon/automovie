@@ -14,6 +14,7 @@ export function createPointMeshGapProbe(): IPointMeshGapProbe {
   const corners: Float64Array = new Float64Array(9);
   const coords: [number, number, number] = [0, 0, 0];
   const triangle: IMeshGapTriangle = {
+    ordinal: 0,
     corners,
     low: coords,
     high: coords,

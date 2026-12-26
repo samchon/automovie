@@ -19,6 +19,9 @@ export interface IWeighedBody {
   /** Its centre of mass in the world. All moments of `wrenches` are about it. */
   readonly centre: IAutoMovieVector3;
 
+  /** Which links load the root. All do when nothing has come off. */
+  readonly attached: Uint8Array | null;
+
   /** For each link the force and the moment that its own mass needs, with its weight borne. */
   readonly wrenches: readonly IWrench[];
 }

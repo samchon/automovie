@@ -1,3 +1,5 @@
+import type { ISheetAttribute } from "./ISheetAttribute";
+
 /** The drawn surface around the points of a loose part, for one set of cells. */
 export interface ILooseSurface {
   /** Number of the point that carries each vertex. */
@@ -14,6 +16,9 @@ export interface ILooseSurface {
    * drawn part at rest. Absent, the part has them.
    */
   readonly coordinates?: Float32Array;
+
+  /** Paint that can differ across the corners carried by a single point. */
+  readonly attributes?: readonly ISheetAttribute[];
 
   /** Write the place and the normal of each vertex for the places of the points. */
   readonly place: (

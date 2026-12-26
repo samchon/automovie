@@ -181,11 +181,12 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
    *
    * Declared kinds may be skipped when unselected. Keep undeclared kinds for
    * colour admission. A subject's description is read before anything is placed,
-   * so it asks for the undeclared kinds only.
+   * so it asks for the undeclared kinds only. Report selection failures when
+   * binding and sample failures while reading that sample.
    */
   prepareMarks?: (
     asks: (kind: string) => boolean,
-    report?: (findings: readonly IAutoMovieConstraintError[]) => void,
+    report?: IAutoMovieRenderDrawScene.MarkReporter,
   ) => NonNullable<IAutoMovieRenderDrawScene["marks"]>;
 
   /**
@@ -285,6 +286,17 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
 
 /** Types shared by the draw and review hosts of a placed subject. */
 export namespace IAutoMovieRenderDrawScene {
+  /** A mark constraint or a service's original diagnostic rows in reading order. */
+  export type MarkFinding = IAutoMovieConstraintError | Pick<
+    IAutoMovieInspectionDiagnostics, "findings" | "coverage"
+  >;
+
+  /** Report constraints and optionally the service diagnostics of this read. */
+  export type MarkReporter = (
+    findings: readonly IAutoMovieConstraintError[],
+    diagnostics?: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">,
+  ) => void;
+
   /** An instant of the subject worth going to, whatever happens at it. */
   export interface IEvent {
     /** The event's id as its declaration gives it. */

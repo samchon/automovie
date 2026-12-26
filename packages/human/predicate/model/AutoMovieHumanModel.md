@@ -106,25 +106,25 @@ Broken. No tracked test under `packages/` or `test/` calls it by name. Repair: t
 
 ## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
 
-Unproven. I read the public source, but not all of its import closure: 6 of 35 files (1454 lines in the closure) are unread, such as `HUMANOID_SKIN_GIVE.ts`, `humanJointTurns.ts`, `overlappingParts.ts`, 3 more. A branch or stored table for one person cannot be ruled out. Repair: read those files and judge them.
+The contact profile supplies each physical carrier, mesh id and parent. Empty links pass on the nearest physical ancestor. `humanJointTurns` also samples named clinical ranges when two nonadjacent convex parts may overlap. The applicability of those axis ranges to all supported builds remains to be established.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-Unproven. I read the public source, but not all of its import closure: 6 of 35 files (1454 lines in the closure) are unread, such as `HUMANOID_SKIN_GIVE.ts`, `humanJointTurns.ts`, `overlappingParts.ts`, 3 more. The origin, unit and range of its constants are unchecked. Repair: read those files and state each constant's basis.
+The geometry dependency plan checks every parent before composing the rest frames in metres. Each occupied link contributes its proxies and complete mesh ids. The overlap test samples two joints over their clinical limits and excludes a pair when it overlaps for a strict majority of the sampled turns. Establish the basis of the separate 0.01 m allowance in `HUMANOID_SKIN_GIVE.ts` and the sampling coverage between turns.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Broken. The code it imports calls host math that is not exactly rounded at `src/internal/humanoid-rom/measureShoulderBorder.ts:56` (`Math.sin`), `src/internal/humanoid-rom/measureShoulderBorder.ts:57` (`Math.sin`), `src/internal/humanoid-rom/measureShoulderBorder.ts:58` (`Math.cos`) and 11 further places. Repair: take these from `AutoMovieGeometryMath`.
+`measureShoulderBorder.ts` now calls `AutoMovieGeometryMath` for the trigonometric functions. A cyclic parent path has a joint finding before any placement. Verify the entire imported range calculation and reproducible ordering of overlap findings across platforms.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
 
-Unproven. Test code that calls it: `packages/render/src/internal/polygon-body/declareHumanPolygonBody.test.ts`, `test/src/benchmarks/motion/workloads/collisionWorld.ts`. I found none that states unrelated builds, sexes, ages and proportions (or unrelated shapes and sizes) as what it varies for this promise. Repair: add such a test through the export and name what it varies.
+`figureBranches.test.ts` calls the public export on an articulated body with a membrane, on a spindle with a mesh between two solids at 0.125 and 8 scale and on a rotating carrier with opposite offsets. Verify the clinical range exclusions independently on unrelated anatomical builds.
 
 - satisfied: false
 
@@ -288,7 +288,7 @@ Broken. No tracked test under `packages/` or `test/` calls it by name. Repair: t
 
 ## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
 
-Holds. I read the 5 files of its import closure (`AutoMovieHumanModel.ts`, `verifyHumanPreparation.ts`, `humanBindFindings.ts`, `humanSkinIdentity.ts`, 1 more). No branch, offset or constant is kept for one person, pose or garment, and no body's coordinates or posed values are stored. What it states or draws comes from its request and by the same code for every person.
+`verifyHumanPreparation` compares the digest of the supplied parameters, skeleton, bind and construction with the preparation identity. It checks each selected ear against the available factories and pairs supplied bind paths with the T stations by identity, region, side and joint. These checks use the same rules for every person.
 
 - satisfied: true
 
@@ -300,12 +300,12 @@ Holds. It checks or reads the caller's data and has no coefficient and scales no
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Holds. I read the 5 files of its import closure (`AutoMovieHumanModel.ts`, `verifyHumanPreparation.ts`, `humanBindFindings.ts`, `humanSkinIdentity.ts`, 1 more). It reads no clock or random source, keeps no module-level cache or `WeakMap`, calls no inexact host math, and I found no silent default, clamp or dropped part.
+The caller supplies the digest. The verifier reads the immutable factory definitions and checks the exact revision and radial controls on both sides. An unavailable selection fails verification even if the sender recomputes the digest. Bind checks use local maps. No check mutates the preparation or saves state between calls.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
 
-Broken. No tracked test under `packages/` or `test/` calls it by name. Repair: test it through its export on unrelated people, or on unrelated shapes and sizes if it reads no person.
+`humanSkinIdentity.test.ts` calls `AutoMovieHumanModel.verifyPreparation` on surveys of a small woman at 20, a large man at 49 and a woman with unequal sides at 38. The registered surveys pass with their selected contours. Removing a bind path or naming an unavailable revision fails even with a matching digest. The detached profile case also checks the reported archive path for a missing factory and an incompatible revision.
 
-- satisfied: false
+- satisfied: true

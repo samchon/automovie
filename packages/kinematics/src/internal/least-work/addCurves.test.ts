@@ -1,0 +1,75 @@
+import { nclose, ulps } from "@automovie/config";
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { addCurves } from "./addCurves";
+import { curveStretch } from "./curveStretch";
+
+test("a sum of two stopping cubics has their incoming rate even when one starts later", (): void => {
+  // Two independent slides on [2, 3] and [2.75, 3]. Both have zero terminal
+  // velocity, followed by a separate stroke. Negating both reverses the stroke.
+  const observe = (scale: number, start: number, binary: boolean) => {
+    const piece = (time: number, values: readonly number[], step: number): IAutoMovieStagedCurve => ({
+      kind: "scalar", width: 1,
+      times: Float64Array.of(start + time, start + 1, start + 2),
+      coefficients: Float64Array.from([...values, 0, step, 0, 0], (v) => v * scale),
+    });
+    const first = piece(0, binary ? [0.5, 0, -1.5, 1] : [0.35, 0, -1.0499999999999998, 0.7], 2);
+    const second = piece(0.75, binary
+      ? [0.03125, -0.125, -0.5, 2]
+      : [0.020312500000000108, -0.05625000000000002, -0.525000000000005, 1.7000000000000135], -0.5);
+    const end = start + 1;
+    const rate = (curve: IAutoMovieStagedCurve, side: "left" | "right"): number => {
+      const velocity = new Float64Array(1);
+      Cubic.readStagedCurve(curve, end, side, new Float64Array(1), velocity);
+      return velocity[0]!;
+    };
+    const incoming = [rate(first, "left"), rate(second, "left")];
+    const split = curveStretch(first, { start: start + 0.75, end })!;
+    const rebased = Cubic.cubicRate(split.coefficients, 0, split.seconds);
+    const sum = addCurves(first, second);
+    const reversed = addCurves(second, first);
+    assert.deepEqual(sum, reversed);
+    return { scale, start, binary, incoming, rebased, final: rate(sum, "left"),
+      outgoing: rate(sum, "right"), piece: [...sum.coefficients.slice(4, 8)] };
+  };
+  const rows = [1, -1, 2, -2].flatMap((scale) => [0, 2].flatMap((start) =>
+    [true, false].map((binary) => observe(scale, start, binary))));
+  const detail: string = JSON.stringify(rows);
+  for (const { scale, incoming, outgoing, final } of rows) {
+    assert.ok(incoming.every((v) => v === 0), detail);
+    assert.equal(outgoing, 1.5 * scale, detail);
+    assert.equal(final, incoming[0]! + incoming[1]!, detail);
+  }
+});
+
+test("a shared stop preserves the displacement and acceleration of the sum and leaves moving axes alone", (): void => {
+  const drift = Number.EPSILON / 16;
+  const place = (start: number, x: number[], y: number[], z: number[]): IAutoMovieStagedCurve => ({
+    kind: "place", width: 3, times: Float64Array.of(start, 1),
+    coefficients: Float64Array.from([...x, ...y, ...z]),
+  });
+  const a = place(0, [0.35, 0, -1.0499999999999998, 0.7], [0, drift, 0, 0], [0, 1, -1, 0]);
+  const b = place(0.75, [0.020312500000000108, -0.05625000000000002, -0.525000000000005, 1.7000000000000135],
+    [0, 0, 0, 0], [1, 0, 0, 0]);
+  const { coefficients } = addCurves(a, b);
+  const start = 12;
+  assert.equal(Cubic.cubicRate(coefficients, start, 0), Cubic.cubicRate(a.coefficients, 0, 0.75) + b.coefficients[1]!);
+  assert.equal(Cubic.cubicRate(coefficients, start, 0.25), 0);
+  // The other axes are a constant drift and t(1-t) translated by one.
+  assert.deepEqual([...coefficients.slice(start + 4)], [0.75 * drift, drift, 0, 0, 1.1875, -0.5, -1, 0]);
+  for (const t of [0, 0.0625, 0.125, 0.1875, 0.25]) {
+    // Compare the two separate motions with the joined one. Each cubic evaluation
+    // takes at most six roundings. The initial shift and addition round once more.
+    for (const read of [Cubic.cubicValue, Cubic.cubicRate, Cubic.cubicAcceleration]) {
+      const left = read(a.coefficients, 0, 0.75 + t);
+      const right = read(b.coefficients, 0, t);
+      const expected = left + right;
+      const actual = read(coefficients, start, t);
+      const magnitude = read === Cubic.cubicAcceleration ? 6 * 0.7 : read === Cubic.cubicRate ? 3 * 0.7 : 1.05;
+      assert.ok(nclose(actual, expected, ulps(magnitude, 3 * 6 + 2)), JSON.stringify({ t, actual, expected }));
+    }
+  }
+});

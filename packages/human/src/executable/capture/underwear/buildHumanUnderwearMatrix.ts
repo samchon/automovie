@@ -1,15 +1,20 @@
 import type {
+  IAutoMovieGarmentStretchFit,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanUnderwear,
 } from "@automovie/interface";
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
+import type { IHumanCaptureAction } from "../IHumanCaptureAction";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureShot } from "../IHumanCaptureShot";
+import type { IHumanCaptureSurveyScene } from "../IHumanCaptureSurveyScene";
 import { buildHumanCaptureSurvey } from "../buildHumanCaptureSurvey";
 import { mountHumanCaptureLayer } from "../mountHumanCaptureLayer";
+import { prepareHumanOutfitInspection } from "./prepareHumanOutfitInspection";
+import { releaseHumanOutfit } from "./releaseHumanOutfit";
 
 /**
  * Draw an opaque sports set on a private, single-instance figure.
@@ -21,6 +26,8 @@ import { mountHumanCaptureLayer } from "../mountHumanCaptureLayer";
  * @param mannequin Whether every surface first becomes a matte clay, which keeps the
  *   deformation of its material. Otherwise the caller's paint stays.
  * @param follow What else follows the drawn skin at each placement, after the set.
+ * @param required Keep the entire subject hidden until both garments cover the pose.
+ * @param attachments The meshes added by the finish and the parents that carry them.
  */
 export function buildHumanUnderwearMatrix(
   figure: IHumanCaptureFigure,
@@ -29,9 +36,18 @@ export function buildHumanUnderwearMatrix(
     prepared: IAutoMovieHumanPreparedSkin,
     instance: IAutoMovieRenderModelInstance,
     choice: IAutoMovieHumanUnderwear,
-  ) => { update(): void; dispose(): void },
+  ) => {
+    update(): IAutoMovieGarmentStretchFit.IReport | void;
+    readonly checkWearer?: () => void;
+    dispose(): void;
+  },
   choice: Readonly<IAutoMovieHumanUnderwear>,
-  { mannequin, follow }: { readonly mannequin: boolean; readonly follow?: () => void },
+  { mannequin, follow, required = false, attachments }: {
+    readonly mannequin: boolean;
+    readonly follow?: () => void;
+    readonly required?: boolean;
+    readonly attachments?: ReadonlyMap<THREE.Mesh, THREE.Object3D | null>;
+  },
 ): IHumanCaptureActionScene {
   const { root, instance, prepared }: IHumanCaptureFigure = figure;
   root.visible = false;
@@ -54,21 +70,25 @@ export function buildHumanUnderwearMatrix(
     material.needsUpdate = true;
   });
   const names: readonly string[] = [choice.top, choice.bottom].filter((name) => name !== "none").map((name) => `underwear.${name}`);
-  const garment: ReturnType<typeof mount> | undefined = names.length === 0
-    ? undefined
-    : mountHumanCaptureLayer("the garments", () => mount(prepared, instance, choice));
+  let garment: ReturnType<typeof mount> | undefined;
+  let inspection: ReturnType<typeof prepareHumanOutfitInspection> | undefined;
   const pieceOf = (name: string): THREE.Object3D | undefined => instance.model.object.getObjectByName(name);
-  const refit = (set: ReturnType<typeof mount>): void => {
+  const refit = (set: ReturnType<typeof mount>, pose: string): void => {
     try {
       if (!body?.matrixWorld.equals(instance.model.object.matrixWorld))
         throw new Error("The garment requires body vertices in model space.");
-      set.update();
+      const coverage: IAutoMovieGarmentStretchFit.IReport | void = set.update();
+      if (inspection !== undefined) {
+        inspection.cover(coverage, pose);
+        return;
+      }
     } catch (error) {
       // The cloth would hang where the last pose had it.
       for (const name of names) {
         const piece: THREE.Object3D | undefined = pieceOf(name);
         if (piece !== undefined) piece.visible = false;
       }
+      if (required) throw error;
       console.error("The person is drawn without the garments, which could not be fitted to the pose:", error);
       return;
     }
@@ -81,37 +101,70 @@ export function buildHumanUnderwearMatrix(
         console.error(`The person is drawn without an opaque garment surface ${name}.`);
     }
   };
-  const onPlaced = (): void => {
-    if (garment !== undefined) refit(garment);
+  const onPlaced = (action: IHumanCaptureAction): void => {
+    if (garment !== undefined) refit(garment, action.name);
     follow?.();
   };
+  function failure(pose: string, error: unknown): Error {
+    return new Error(`${figure.person} at ${pose}, ${names.join(", ")}: ${String(error)}`, { cause: error });
+  }
   try {
-    const matrix: IHumanCaptureActionScene = buildHumanCaptureSurvey(figure, shots, { onPlaced });
+    if (required) {
+      if (choice.top === "none" || choice.bottom === "none")
+        throw new Error(`Missing ${choice.top === "none" ? "upper" : "lower"} garment.`);
+      garment = mount(prepared, instance, choice);
+      inspection = prepareHumanOutfitInspection(figure, names, attachments, garment.checkWearer);
+    } else if (names.length !== 0)
+      garment = mountHumanCaptureLayer("the garments", () => mount(prepared, instance, choice));
+    const matrix: IHumanCaptureSurveyScene = buildHumanCaptureSurvey(figure, shots, {
+      onPlaced,
+      onPoseFaults(faults): void {
+        if (required)
+          throw new Error(`Unresolved pose: ${faults.map((fault) =>
+            fault.reason === "root" ? "root" : `${fault.coordinate.of} (${fault.reason})`).join(", ")}.`, { cause: faults });
+        console.error("The garment follows an adjusted pose:", faults);
+      },
+    });
     let disposed: boolean = false;
+    let generation: number = 0;
     return {
       ...matrix,
       async seek(seconds: number): Promise<void> {
         if (disposed) throw new Error("Disposed garment inspection.");
+        const seeking: number = ++generation;
         root.visible = false;
+        // The survey selects the action synchronously. A newer request can
+        // change shown() while this continuation waits to report a failure.
+        const placement = matrix.seek(seconds);
+        const action = matrix.shown().action.name;
         try {
-          await matrix.seek(seconds);
-        } finally {
-          if (!disposed) root.visible = true;
+          await placement;
+          if (disposed || generation !== seeking) return;
+          inspection?.check();
+          root.visible = true;
+        } catch (error) {
+          if (required) throw failure(action, error);
+          throw error;
         }
       },
       dispose(): void {
         if (disposed) return;
         disposed = true;
         root.visible = false;
-        try {
-          garment?.dispose();
-        } finally {
-          figure.dispose();
-        }
+        releaseHumanOutfit([
+          () => inspection?.dispose(),
+          () => garment?.dispose(),
+          () => figure.dispose(),
+        ]);
       },
     };
   } catch (error) {
-    garment?.dispose();
+    try {
+      releaseHumanOutfit([() => inspection?.dispose(), () => garment?.dispose()]);
+    } catch (cleanup) {
+      throw new AggregateError([error, cleanup], `Outfit mount and cleanup failed: ${String(error)}`);
+    }
+    if (required) throw failure(shots[0]?.action.name ?? "mount", error);
     throw error;
   }
 }

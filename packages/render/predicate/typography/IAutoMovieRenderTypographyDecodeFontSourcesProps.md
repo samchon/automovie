@@ -20,6 +20,6 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Fewer than two test blocks exercise this member through a public export on unrelated inputs. No test reaches it. Repair: drive it through the public unit that returns or takes `IAutoMovieRenderTypographyDecodeFontSourcesProps`, on two unrelated scenes.
+In `typography/AutoMovieRenderTypography.test.ts`, the ledger case records the two asset paths reached through `AutoMovieRenderTypography.decodeFontSources`. A rejected read keeps the host error as its cause. Neither a repeated id nor embedded data calls the host. The fresh-font case first verifies the missing-reader result, then checks the exact Unicode path passed to the reader.
 
-- satisfied: false
+- satisfied: true

@@ -15,7 +15,7 @@ import "./site.css";
 
 const title: string = "AutoMovie";
 const description: string =
-  "Tell your coding agent the story you want. It writes the screenplay with you, stages it in 3D and renders it, then keeps the render as the film or hands it to a video diffusion model.";
+  "Write a screenplay with your coding agent. Stage it in 3D and render deterministic frames for a film or a motion hint for video diffusion.";
 
 /** The text and interface face. */
 const sans: NextFontWithVariable = Geist({
@@ -51,7 +51,7 @@ const script: NextFontWithVariable = Courier_Prime({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
   title: {
-    default: `${title}: a 3D film production tool for coding agents`,
+    default: `${title} | Stage a screenplay in 3D`,
     template: "%s | AutoMovie",
   },
   description,

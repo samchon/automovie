@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -89,6 +90,8 @@ export function playMovement(
     (one) => one.place !== null,
   );
 
+  let beforeStops: Map<number, ReadonlyMap<number, IAutoMovieStagedCurve>> | undefined =
+    made?.beforeStops === undefined ? undefined : new Map(made.beforeStops);
   const joints: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
     listInputs(movement.stated, added.pieces, inner, moved),
     made?.joints,
@@ -100,9 +103,14 @@ export function playMovement(
         tolerance,
       );
       if (!folded.success) return folded;
+      // Only bodies whose joint inputs changed need a new reference for later corrections.
+      if (beforeStops !== undefined)
+        for (const body of bodies) beforeStops.delete(body);
       const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(
         timed,
-        keepRanges(timed, folded.value),
+        keepRanges(timed, folded.value, (body, curves) => {
+          (beforeStops ??= new Map()).set(body, curves);
+        }),
       );
       return stood.success
         ? endReleases(
@@ -169,17 +177,22 @@ export function playMovement(
     made?.rolled,
   );
   if (!rolled.success) return rolled;
+  const pieces: readonly IAutoMovieResolvedPieces[] =
+    movement.resumed === undefined || timed.begin === 0
+      ? rolled.value.pieces
+      : keepFinished(movement.resumed, rolled.value.pieces, timed.schedule.seconds[timed.begin]!);
   return {
     success: true,
     value: {
       ...movement,
       added,
-      pieces: rolled.value.pieces,
-      locks: holdLocks(timed, rolled.value.pieces),
+      pieces,
+      locks: holdLocks(timed, pieces),
       slips: rolled.value.findings,
       made: {
         of,
         joints: joints.value,
+        ...(beforeStops?.size ? { beforeStops } : {}),
         carried: carried.value,
         rooted: rooted.value,
         kept: kept.value,
@@ -188,6 +201,42 @@ export function playMovement(
       },
     },
   };
+}
+
+/**
+ * Keep the played curves up to the decision that began this leg.
+ *
+ * A joint stop depends on the extrema of its whole cubic. Folding a shortened
+ * cubic can move that stop even before the cut. The next mass and holder must
+ * read the same incoming pose and velocity that the earlier leg played.
+ */
+function keepFinished(
+  resumed: readonly IAutoMovieResolvedPieces[],
+  played: readonly IAutoMovieResolvedPieces[],
+  second: number,
+): readonly IAutoMovieResolvedPieces[] {
+  const earlier: Map<number, IAutoMovieResolvedPieces[]> = new Map();
+  for (const piece of resumed) {
+    if (piece.interval.end > second) continue;
+    const list = earlier.get(piece.body);
+    if (list === undefined) earlier.set(piece.body, [piece]);
+    else list.push(piece);
+  }
+  // Only bodies cut at this decision begin again. Others retain their whole way.
+  for (const [body, list] of earlier)
+    if (list.at(-1)!.interval.end !== second) earlier.delete(body);
+  if (earlier.size === 0) return played;
+  const pieces: IAutoMovieResolvedPieces[] = [];
+  for (const piece of played) {
+    const front = earlier.get(piece.body);
+    const { start, end } = piece.interval;
+    if (front === undefined || start >= second) pieces.push(piece);
+    else {
+      if (start === front[0]!.interval.start) pieces.push(...front);
+      if (end > second) pieces.push(cutPieces(piece, { start: second, end }));
+    }
+  }
+  return pieces;
 }
 
 /** What the curves of each body are made from, one list after the other, in a single O(P) pass. */

@@ -53,6 +53,7 @@ export function prepareMeshGapSurface(
     const hy: number = y0 > y1 ? (y0 > y2 ? y0 : y2) : y1 > y2 ? y1 : y2;
     const hz: number = z0 > z1 ? (z0 > z2 ? z0 : z2) : z1 > z2 ? z1 : z2;
     triangles[t] = {
+      ordinal: t,
       corners: allCorners.subarray(off, off + 9),
       low: [lx, ly, lz],
       high: [hx, hy, hz],

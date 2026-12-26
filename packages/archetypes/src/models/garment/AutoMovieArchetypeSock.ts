@@ -10,6 +10,27 @@ import { declareSock } from "../../internal/garment-sock/declareSock";
  * and the leg. It fits either foot. All lengths are in metres.
  */
 export namespace AutoMovieArchetypeSock {
+  /** A leg section above the ankle, before the cuff. */
+  export interface ILevel {
+    readonly height: number;
+    readonly girth: number;
+  }
+
+  export interface IBand {
+    /** Included in the finished leg height. */
+    readonly height: number;
+    readonly fabric: NonNullable<IAutoMovieGarmentDeclaration.IPiece["fabric"]>;
+    readonly plies?: number;
+  }
+
+  /** A sewn guard on each face, centred at half the flat foot height. */
+  export interface IGuard extends Omit<IBand, "height"> {
+    /** Inset from the heel or toe end of the chart. */
+    readonly inset: number;
+    readonly width: number;
+    readonly height: number;
+  }
+
   /** Cut-line offsets from the stitch line. */
   export interface IAllowance {
     readonly seam: number;
@@ -21,6 +42,13 @@ export namespace AutoMovieArchetypeSock {
    * Finished dimensions. A knit is cut smaller than the leg it stretches over.
    */
   export interface IParams {
+    /** Footless ends at the ankle. Open toe ends where the toe round begins. */
+    readonly style?: "closed" | "openToe" | "footless";
+    /** Ordered upward from the ankle. */
+    readonly profile?: readonly ILevel[];
+    readonly band?: IBand;
+    readonly heelGuard?: IGuard;
+    readonly toeGuard?: IGuard;
     /** Circumference round the ball of the foot. */
     readonly foot: number;
     /** Smallest circumference above the ankle bones. */

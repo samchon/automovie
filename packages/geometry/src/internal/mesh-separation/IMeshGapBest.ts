@@ -4,6 +4,14 @@ import type { IMeshGapTriangle } from "./IMeshGapTriangle";
 export interface IMeshGapBest {
   distance2: number;
 
+  /** Subtract the two local offsets before choosing the nearest pair. */
+  readonly margins?: {
+    readonly first?: ArrayLike<number>;
+    readonly second?: ArrayLike<number>;
+    readonly maximum: number;
+    gap: number;
+  };
+
   /** The first surface's triangle of the pair at that distance. */
   first?: IMeshGapTriangle;
 

@@ -15,29 +15,16 @@ const config = {
       name: "public film functions",
       type: "typescript",
       root: "src",
-      files: [
-        "operations/**/*.ts",
-        "render/**/*.ts",
-        "sound/**/*.ts",
-        "!**/*.test.ts",
-        "!**/index.ts",
-      ],
+      files: ["**/*.ts", "!internal/**", "!**/*.test.ts"],
       symbol: "function",
       evidenceFiles: ["predicate/**/*.md"],
       reference,
     },
     {
-      // `sound/` is left out here: a constant that merges with a namespace of its
-      // own name has one address for two units, which evidence cannot bind.
       name: "public film members and constants",
       type: "typescript",
       root: "src",
-      files: [
-        "operations/**/*.ts",
-        "render/**/*.ts",
-        "!**/*.test.ts",
-        "!**/index.ts",
-      ],
+      files: ["**/*.ts", "!internal/**", "!**/*.test.ts"],
       symbol: "property",
       evidenceFiles: ["predicate/**/*.md"],
       reference,

@@ -29,11 +29,15 @@ export function pointNormals(
   }
   const normals: Float32Array = new Float32Array(points.length);
   for (let at: number = 0; at < sums.length; at += 3) {
-    const length: number = Math.hypot(sums[at]!, sums[at + 1]!, sums[at + 2]!);
+    // Products of the Float32 coordinates and their squared sums fit in binary64.
+    const x: number = sums[at]!;
+    const y: number = sums[at + 1]!;
+    const z: number = sums[at + 2]!;
+    const length: number = Math.sqrt(x * x + y * y + z * z);
     if (length === 0) continue;
-    normals[at] = sums[at]! / length;
-    normals[at + 1] = sums[at + 1]! / length;
-    normals[at + 2] = sums[at + 2]! / length;
+    normals[at] = x / length;
+    normals[at + 1] = y / length;
+    normals[at + 2] = z / length;
   }
   return normals;
 }

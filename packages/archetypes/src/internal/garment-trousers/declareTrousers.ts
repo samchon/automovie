@@ -60,7 +60,10 @@ const FACE = { front: "Front", back: "Back" } as const;
 export function declareTrousers(
   location: IAutoMovieCompilerLocation | undefined,
   params: Trousers.IParams,
+  options?: Trousers.IBlockOptions,
 ): IAutoMovieGarmentDeclaration {
+  const attached: boolean = options?.attachedWaist ?? false;
+  const waistY: IAutoMovieGarmentDeclaration.Formula | undefined = attached ? options?.waistY : undefined;
   const { rise, depth, band } = params;
   const plies: Trousers.IPlies = { waist: 2, fly: 2, hem: 3, ...params.plies };
   const { button = GARMENT_FASTENERS.trouserButton, slider = GARMENT_FASTENERS.slider } = params;
@@ -70,7 +73,7 @@ export function declareTrousers(
   });
   const fastened: readonly IAutoMovieGarmentSite[] = params.fly
     ? [
-        lip("waistButton", "waistIn.fit", "fly.band"),
+        ...(attached ? [] : [lip("waistButton", "waistIn.fit", "fly.band")]),
         ...(slider === null
           ? params.fly.map((_, i) => lip(`flyButton${i}`, `fly.${i}`, `fly.${i}.low`))
           : [
@@ -89,7 +92,10 @@ export function declareTrousers(
       ]
     : [];
   const centre = ["rise", "crotch"];
-  const panels = SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face)));
+  type Panel = IAutoMovieGarmentDeclaration.IPiece;
+  const panels: Panel[] = SIDES.flatMap((side: Side): Panel[] => FACES.map((face: Face): Panel =>
+    piece(params, side, face, attached, waistY !== undefined),
+  ));
   const bags = SIDES.flatMap((side) => FACES.map((face) => trouserPocket(params, side, face)))
     .flatMap((pocket, i) => (pocket ? [pocketPart(panels[i]!, pocket)] : []));
   return {
@@ -100,7 +106,10 @@ export function declareTrousers(
     density: params.density,
     fabric: params.fabric,
     spacing: params.spacing,
-    figures: trouserFigures(params),
+    figures: [
+      ...trouserFigures(params),
+      ...(waistY === undefined ? [] : [{ id: "waistLevel", value: waistY }]),
+    ],
     pieces: [...panels, ...bags.flatMap(({ pieces }) => pieces)],
     unknowns: SIDES.flatMap((side) => [
       // The waist tilts by less than a right angle.
@@ -218,7 +227,7 @@ export function declareTrousers(
     ],
     overlays: bags.flatMap(({ overlays }) => overlays),
     ...(params.fly && {
-      closures: [...params.fly.map((_, i) => `fly.${i}`), "fly.waist"].map((
+      closures: [...params.fly.map((_, i) => `fly.${i}`), ...(attached ? [] : ["fly.waist"])].map((
         id,
       ) => {
         const point: string = id === "fly.waist" ? "waistIn.fit" : id;
@@ -228,18 +237,18 @@ export function declareTrousers(
     // As FreeSewing sews its chinos: a fly with a facing, a waistband folded over and hems
     // turned twice.
     finishes: [
-      { opening: "waist", plies: plies.waist },
+      ...(attached ? [] : [{ opening: "waist", plies: plies.waist }]),
       ...(params.fly ? [{ opening: "fly", plies: plies.fly }] : []),
       ...SIDES.map((side) => ({ opening: `${side}.cuff`, plies: plies.hem })),
       ...bags.flatMap(({ finishes }) => finishes),
     ],
-    holds: [{ opening: "waist", depth: band }],
+    holds: attached ? [] : [{ opening: "waist", depth: band }],
     passages: SIDES.map((side) => ({
       opening: `${side}.cuff`,
       girth: params[side].passage,
     })),
     sites: [
-      ...trouserSites(waistRuns(params, "left", "front").at(-1)!),
+      ...trouserSites(attached ? undefined : waistRuns(params, "left", "front").at(-1)!),
       ...bags.flatMap(({ sites }) => sites),
       ...fastened,
     ],
@@ -288,9 +297,12 @@ function piece(
   params: Trousers.IParams,
   side: Side,
   face: Face,
+  attached: boolean,
+  positioned: boolean,
 ): IAutoMovieGarmentDeclaration.IPiece {
   const { segments } = params;
   const { seam, waist, hem } = params.allowance;
+  const band = attached ? { allowance: waist } : { allowance: waist, opening: "waist" };
   const shin = { figure: `${side}.shin`, positive: true };
   const short = { ...shin, positive: false };
   const dart: Trousers.IDart | undefined = params.darts.find(
@@ -315,7 +327,7 @@ function piece(
       pivot: top("fork"),
       translation: {
         x: side === "left" ? GARMENT_STAND.middle : -GARMENT_STAND.middle,
-        y: { at: 0, plus: { rise: -1 } },
+        y: { at: 0, plus: { rise: -1, ...(positioned && { waistLevel: 1 }) } },
         z: GARMENT_STAND.bottoms[face],
       },
       turn: { y: face === "front" ? 0 : 180 },
@@ -347,8 +359,7 @@ function piece(
               from: top("waistOut"),
               bend: [top("waistOutHandle"), top("waistInHandle")] as const,
               segments,
-              allowance: waist,
-              opening: "waist",
+              ...band,
             },
           ]
         : [
@@ -357,22 +368,20 @@ function piece(
               from: top("waistOut"),
               bend: [top("waistOutHandle"), top("dartMouthOutCp")] as const,
               segments,
-              allowance: waist,
-              opening: "waist",
+              ...band,
             },
             {
               id: "mouth",
               from: top("dartMouthOut"),
               allowance: waist,
-              opening: "waist",
+              opening: attached ? "dart" : "waist",
             },
             {
               id: "waistband.in",
               from: top("dartMouthIn"),
               bend: [top("dartMouthInCp"), top("waistInHandle")] as const,
               segments,
-              allowance: waist,
-              opening: "waist",
+              ...band,
             },
           ]),
       {

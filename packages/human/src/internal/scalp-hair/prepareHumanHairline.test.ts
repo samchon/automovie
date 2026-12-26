@@ -151,6 +151,44 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
       assert.ok(nclose(height(skin, "bellShaped", azimuth), height(skin, "round", azimuth), 1e-6));
   });
 
+  test("changing the span of an ear leaves forehead coverage in the head frame", () => {
+    const skin = head(true);
+    const before = prepareHumanHairline(skin, "bellShaped", CENTRE[1]);
+    const positions = Array.from(skin.bodyMesh.positions);
+    for (let i = 0; i < positions.length; i += 3)
+      if (skin.coordinates[i] === 1)
+        positions[i + 2] = CENTRE[2] + 1.5 * (positions[i + 2]! - CENTRE[2]);
+    const after = prepareHumanHairline({ ...skin, bodyMesh: { ...skin.bodyMesh, positions } }, "bellShaped", CENTRE[1]);
+    // The cranium and the eye plane are unchanged. Test the same forehead
+    // samples and the same nape on either side of an independent ear edit.
+    const rays = [-0.2, 0, 0.2, Math.PI];
+    assert.deepEqual(rays.map((ray) => leave(after, ray)), rays.map((ray) => leave(before, ray)));
+  });
+
+  test("paired ear projections preserve the off-centre bell and its midline height", (): void => {
+    const skin: ISkin = head(true);
+    const base: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(skin, "bellShaped", CENTRE[1]);
+    const points: AutoMovieVector3Tuple[] = [0, 0.12, -0.12, 0.2, -0.2, Math.PI]
+      .map((ray) => leave(base, ray));
+    const lost: string[] = [];
+    for (const scale of [1.25, 1.5]) {
+      const positions: number[] = Array.from(skin.bodyMesh.positions);
+      for (let i: number = 0; i < positions.length; i += 3)
+        if (skin.coordinates[i] === 1 || skin.coordinates[i] === 2)
+          positions[i + 2] = CENTRE[2] + scale * (positions[i + 2]! - CENTRE[2]);
+      const wider: ISkin = { ...skin, bodyMesh: { ...skin.bodyMesh, positions } };
+      const bell: typeof base = prepareHumanHairline(wider, "bellShaped", CENTRE[1]);
+      const round: typeof base = prepareHumanHairline(wider, "round", CENTRE[1]);
+      assert.ok(nclose(leave(bell, 0)[1] - leave(round, 0)[1], 0.02, 1e-7));
+      for (const point of points) {
+        const change: number = bell(point) - base(point);
+        if (change !== 0)
+          lost.push(`Ear projection ${scale} moved the line at ${1000 * point[2]} mm by ${1000 * change} mm.`);
+      }
+    }
+    assert.deepEqual(lost, []);
+  });
+
   test("a level front keeps its height to the corner, and a triangular one falls in a straight line", (): void => {
     const skin: ISkin = head(true);
     // Near the middle, before the temples recede or dip.

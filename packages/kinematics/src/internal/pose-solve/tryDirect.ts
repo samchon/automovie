@@ -1,3 +1,5 @@
+import type { IAutoMovieResolvedFrame } from "@automovie/interface";
+
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
@@ -65,6 +67,7 @@ export function tryDirect(
   let stalled: number = 0;
   let noProgress: number = 0;
 
+  let linear: boolean | undefined;
   const last: number = Math.min(ROUNDS, limit);
   for (let round: number = 1; round <= last; ++round) {
     const { ease, box } = now;
@@ -78,7 +81,7 @@ export function tryDirect(
             row,
             key: keys[index]!,
             side: row.lower === row.upper ? 0 : side!,
-            target: side === 1 ? row.upper : row.lower,
+            target: side === 1 ? row.directUpper ?? row.upper : row.lower,
           },
         ];
       },
@@ -161,7 +164,12 @@ export function tryDirect(
     const beyond: boolean = linesToward(box, step).some(
       ({ terms, room }) => terms.reduce((sum: number, [unknown, share]) => sum + share * step[unknown]!, 0) > room + SMALL,
     );
-    if (far || beyond) return { state: null, rounds: round };
+    if (beyond) return { state: null, rounds: round };
+    if (far) {
+      linear ??= hasLinearShifts(problem);
+      if (!linear || !step.every((change, index) => change === 0 || freedoms[index]!.kind === "shift"))
+        return { state: null, rounds: round };
+    }
 
     const next: IPoseState = readState(
       problem,
@@ -210,6 +218,42 @@ export function tryDirect(
     now = next;
   }
   return { state: null, rounds: Math.max(last, 0) };
+}
+
+/**
+ * A root origin has no lever arm. In axes independent of the unknowns its
+ * coordinates and their projections are affine in the world shifts, however
+ * far the sites of the rig lie from the root. Check the original asks, since
+ * a slack contact can be absent from the rows of this pose.
+ */
+function hasLinearShifts({ props, ground, bodies, freedoms }: IPoseProblem): boolean {
+  if (
+    ground.asks.size === 0 || props.solids !== null || props.reach !== null || props.rates !== null ||
+    freedoms.some(({ coordinate }) => coordinate >= 0)
+  ) return false;
+  const fixed = (frame: IAutoMovieResolvedFrame): boolean =>
+    frame.type === "fixed"
+      ? !bodies.some(({ body }) => body === frame.body)
+      : frame.type === "derived" &&
+        (frame.rule.type === "base" || frame.rule.type === "held" || frame.rule.type === "delayed");
+  const origin = (frame: IAutoMovieResolvedFrame): boolean => {
+    if (frame.type !== "fixed" || frame.link !== 0) return false;
+    const { x, y, z } = frame.transform.position;
+    return x === 0 && y === 0 && z === 0;
+  };
+  for (const [number, asks] of ground.asks) {
+    // Masses, joints, bends and speeds have their own negative numbers.
+    if (number < 0 || asks.length === 0 || props.staging.statements[number]!.statement.type !== "goal")
+      return false;
+    for (const ask of asks) {
+      if (ask.type === "hold") {
+        if (ask.surfaces !== null || !fixed(ask.a) || !origin(ask.b) ||
+          ask.directions.some((direction, axis) => axis >= 3 && direction !== null)) return false;
+      } else if (ask.type !== "measure" || ask.reader.type !== "distance" ||
+        ask.reader.along === null || !fixed(ask.reader.from) || !origin(ask.reader.to)) return false;
+    }
+  }
+  return true;
 }
 
 /** Tolerances beyond which a bounded row counts as passed. */

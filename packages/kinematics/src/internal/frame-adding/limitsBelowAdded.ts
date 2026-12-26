@@ -10,11 +10,11 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import { locateStatement } from "../finding-placing/locateStatement";
 import { stagingFinding } from "../finding-placing/stagingFinding";
-import { coordinateLimits } from "../joint-keeping/coordinateLimits";
+import { rateAllowance } from "../least-work/rateAllowance";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { missingTime } from "../schedule-setting/missingTime";
-import type { IAddedLayer } from "./IAddedLayer";
+import type { IMeasuredLayers } from "./IMeasuredLayers";
 import { certainBelowAdded } from "./certainBelowAdded";
 import { cubicBelowAdded } from "./cubicBelowAdded";
 
@@ -31,13 +31,18 @@ import { cubicBelowAdded } from "./cubicBelowAdded";
  * every way passes the limit or only the cubic does.
  */
 export function limitsBelowAdded(
-  { staging, schedule }: Pick<ITimed, "staging" | "schedule">,
-  movement: { readonly pieces: readonly IAutoMovieResolvedPieces[]; readonly added: Pick<IAddedLayer, "parts"> },
+  timed: ITimed,
+  movement: IMeasuredLayers,
   violations: readonly IViolation[],
+  coordinates: Int32Array,
 ): IBelow {
+  const { staging, schedule } = timed;
+  const bound: ReturnType<typeof certainBelowAdded> = certainBelowAdded(timed, movement);
   const findings: IPasses.IFinding[] = [];
+  const measured: IViolation[] = [...violations];
   const kept: readonly IViolation[] = violations.flatMap((
     violation,
+    index,
   ): readonly IViolation[] => {
     const { of, bodies, interval, remains } = violation;
     const body: number = bodies[0] ?? -1;
@@ -46,22 +51,34 @@ export function limitsBelowAdded(
     )
       return [violation];
     const { field, part, limit } = of;
-    const { id, rig } = staging.bodies[body]!;
-    const coordinate: number = rig.coordinates.findIndex((_, number) => coordinateLimits(id, rig, number)[field]?.part === part);
+    const { id } = staging.bodies[body]!;
+    const coordinate: number = coordinates[index]!;
+    if (coordinate < 0) return [violation];
     const parts: readonly AutoMovieKinematicsMotionAddition.IPart[] = movement.added.parts.filter(
       ({ body: other, coordinate: own, curve: { times } }) =>
         other === body && own === coordinate && times[0]! <= interval.end && interval.start <= times.at(-1)!,
     );
-    if (parts.length === 0) return [violation];
     const power: 1 | 2 = field === "speed" ? 1 : 2;
+    const time: number = staging.staging.tolerance.time;
+    if (parts.length === 0) {
+      if ((violation.certain ?? 0) <= 0) return [violation];
+      const every: number | null = bound(body, coordinate, interval, power);
+      if (every === null) return [violation];
+      const excess: number = every - limit.value;
+      const allowed: number = rateAllowance(schedule.phases, interval, limit.value, power, time);
+      measured[index] = { ...violation, certain: excess > allowed ? excess : 0 };
+      return [measured[index]!];
+    }
     const greatest: number = greatestBelow(movement.pieces, parts, interval, power);
     const longest: number = Math.max(0, ...schedule.phases.filter((one) => touches(one.interval, interval)).map((
       { interval: { start, end } },
     ) => end - start));
     const lacks = (rate: number): boolean => missingTime(rate, limit.value, power, longest) > staging.staging.tolerance.time;
     if (lacks(greatest)) {
-      const every: number = certainBelowAdded(schedule, movement.pieces, parts, interval, power);
-      return [{ ...violation, remains: { ...remains, value: greatest - limit.value }, certain: lacks(every) ? every - limit.value : 0 }];
+      const every: number = bound(body, coordinate, interval, power)!;
+      const certain: number = lacks(every) ? every - limit.value : 0;
+      measured[index] = { ...violation, certain };
+      return [{ ...violation, remains: { ...remains, value: greatest - limit.value }, certain }];
     }
     for (const statement of new Set(parts.map((one) => one.statement)))
       findings.push(
@@ -69,21 +86,23 @@ export function limitsBelowAdded(
           kind: "conflict",
           severity: "warning",
           segments: locateStatement(staging.staging.statements, staging.statements[statement]!.address),
-          value: limit.value + remains.value,
+          value: limit.value + Math.abs(remains.value),
           expected: `At most ${limit.value} ${limit.unit} at ${part} of ${id}`,
-          reason: `With what is added there ${part} of ${id} passes its limit \`${field}\` by ${remains.value} ${remains.unit} from ${interval.start} s to ${interval.end} s. The movement below reaches ${greatest} ${limit.unit} and keeps it. More time does not slow an addition, so none is given.`,
+          reason: `With what is added there ${part} of ${id} passes its limit \`${field}\` by ${Math.abs(remains.value)} ${remains.unit} from ${interval.start} s to ${interval.end} s. The movement below reaches ${greatest} ${limit.unit} and keeps it. More time does not slow an addition, so none is given.`,
           fix: "Make the addition smaller or slower, or raise the limit of the rig.",
         }),
       );
     return [];
   });
-  return { violations: kept, findings };
+  return { measured, violations: kept, findings };
 }
 
 type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
 
 /** The limits for which more time is asked, and those that no time would keep. */
 interface IBelow {
+  /** The played misses in the original order, with the same indices as the correction spans. */
+  readonly measured: readonly IViolation[];
   readonly violations: readonly IViolation[];
   readonly findings: readonly IPasses.IFinding[];
 }

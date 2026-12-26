@@ -13,6 +13,9 @@ import { stepProduct } from "./stepProduct";
  * @param rate The rate over the mean one of the movement.
  */
 export function shareForRate(step: IUnitStep, rate: number): number {
+  // A complete step ends at rest. Its last cubic can round the derivative
+  // to either side of zero, which is not an interior root to search for.
+  if (rate === 0) return 1;
   if (rate < 0) return AGAINST;
   if (rate >= stepProduct(step, step.low)) return step.low;
   return solveBracket(

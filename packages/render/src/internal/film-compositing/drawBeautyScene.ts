@@ -2,7 +2,9 @@ import type { IAutoMovieRenderStyleCartoon } from "@automovie/interface";
 import type * as THREE from "three";
 
 import { SCENE_CARTOONS } from "../cartoon-drawing/SCENE_CARTOONS";
+import { disposeCartoonStage } from "../cartoon-drawing/disposeCartoonStage";
 import { drawCartoonScene } from "../cartoon-drawing/drawCartoonScene";
+import { DIRECT_FAULTS } from "../draw-faults/DIRECT_FAULTS";
 import { withSceneLightPatterns } from "../light-kinds/withSceneLightPatterns";
 import { drawWithMaskEdges } from "../mask-coverage/drawWithMaskEdges";
 import { drawWithStrands } from "../strand-coverage/drawWithStrands";
@@ -25,6 +27,7 @@ export function drawBeautyScene(
   camera: THREE.Camera,
   march?: () => IFilmHaze | null,
 ): void {
+  DIRECT_FAULTS.delete(camera);
   withSceneLightPatterns(scene, (): void => {
     const cartoon: IAutoMovieRenderStyleCartoon | undefined =
       SCENE_CARTOONS.get(scene);
@@ -33,6 +36,8 @@ export function drawBeautyScene(
       march?.();
       return;
     }
+    if (cartoon === undefined)
+      disposeCartoonStage(renderer as THREE.WebGLRenderer);
     drawWithStrands(scene, (): void =>
       drawWithMaskEdges(renderer, scene, (): void =>
         drawWithSubsurface(renderer, scene, camera, (): void => {

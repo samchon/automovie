@@ -69,12 +69,12 @@ const MESHES: Readonly<Record<string, IGrid>> = {
 const ERROR: number = 1e-4;
 
 /** The rows of the vertices between the first and the last ring of a grid. */
-function between(mesh: IGrid): IHarmonicField {
+function between(mesh: IGrid, repeatedChannels?: number): IHarmonicField {
   const free: Uint8Array = Uint8Array.from(
     mesh.at,
     ([, v]: [number, number]): number => (v > 0.01 && v < 0.99 ? 1 : 0),
   );
-  return prepareHarmonicField({ ...mesh, free });
+  return prepareHarmonicField({ ...mesh, free }, repeatedChannels);
 }
 
 function extend(
@@ -90,6 +90,53 @@ function extend(
 }
 
 describe("prepareHarmonicField", (): void => {
+  test("solves each distinct load once per field and returns independent answers", (): void => {
+    // CG copies the load through its iterator before the first matrix product.
+    let solves: number = 0;
+    class Load extends Float64Array {
+      public override [Symbol.iterator](): ArrayIterator<number> {
+        ++solves;
+        return super[Symbol.iterator]();
+      }
+    }
+    const mesh: IGrid = MESHES.sheet!;
+    for (const channels of [1, 3, 4, 7]) {
+      const field: IHarmonicField = between(mesh, channels);
+      const load: Load = new Load(field.vertices.length * channels);
+      field.boundary.row.forEach((row: number, e: number): void => {
+        load[channels * row]! += field.boundary.weight[e]!;
+      });
+      solves = 0;
+      const first: Float64Array = field.solve(load, channels);
+      assert.equal(solves, 1);
+      const expected: Float64Array = first.slice();
+      first.fill(-2);
+      const saved: number = load[0]!;
+      load[0] = saved + 1;
+      const changed: Float64Array = field.solve(load, channels);
+      assert.notDeepEqual(changed, expected);
+      load[0] = saved;
+      for (let i: number = 0; i < 3; ++i)
+        assert.deepEqual(field.solve(load, channels), expected);
+      assert.equal(solves, 2);
+      const zero: number = load.indexOf(0);
+      assert.ok(zero >= 0);
+      load[zero] = -0;
+      field.solve(load, channels);
+      assert.equal(solves, 3);
+      load[zero] = 0;
+      const direct: IHarmonicField = between(mesh);
+      assert.deepEqual(direct.solve(load, channels), expected);
+      assert.equal(solves, 4);
+      assert.deepEqual(direct.solve(load, channels), expected);
+      assert.equal(solves, 5);
+      const other: IHarmonicField = between(mesh, channels + 1);
+      assert.deepEqual(other.solve(load, channels), expected);
+      assert.deepEqual(other.solve(load, channels), expected);
+      assert.equal(solves, 7);
+    }
+  });
+
   describe.each(Object.entries(MESHES))("%s", (_: string, mesh: IGrid): void => {
     const field: IHarmonicField = between(mesh);
 

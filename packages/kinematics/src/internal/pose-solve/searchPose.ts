@@ -3,6 +3,7 @@ import { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 
 import { takeStaged } from "../staged-answers/takeStaged";
 import { sweepScene } from "../statement-measuring/sweepScene";
+import { approachOf } from "../target-solving/approachOf";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseState } from "./IPoseState";
 import type { ISolvedSteps } from "./ISolvedSteps";
@@ -63,8 +64,9 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
         if (next.misses[held]!.most >= warmed.misses[held]!.most) break;
         warmed = next;
       }
-      if (comparePoses(warmed, begun, gathered) && clearSweep(problem, begun.pose, warmed.pose))
-        begun = warmed;
+      // A pin follows a curved path in joint space. Judge its restored pose
+      // here, as a straight interpolation of the angles would break the pin.
+      if (comparePoses(warmed, begun, gathered)) begun = warmed;
     }
   }
 
@@ -77,12 +79,18 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   const solved: ISolvedSteps = stated
     ? followBase(problem, begun, limit - spent)
     : solveSteps(problem, begun, limit - spent);
-  const first: ISolvedSteps = { ...solved, rounds: spent + solved.rounds };
+  let first: ISolvedSteps = { ...solved, rounds: spent + solved.rounds };
   const misses: boolean = first.state.misses.some(
     ({ most }, rank: number): boolean => most > 1 && (ranks[rank]!.phase === 1 || ranks[rank]!.phase === 2),
   );
   if (stated || !misses || first.rounds >= limit) return first;
   if (proveMisses(problem, first.state).length > 0) return first;
+  if (solids !== null && props.kept.length > 0) {
+    const projected = projectContacts(problem, begun, first);
+    if (projected.state !== first.state || projected.rounds >= limit)
+      return projected;
+    first = projected;
+  }
 
   // Keep the progress already made. The midpoint can itself be straight in a
   // symmetric range, so use the interior of one trust step in that case.
@@ -120,7 +128,78 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   return { ...best, rounds: first.rounds + second.rounds };
 }
 
-/** Certify the entire move to a new start, including pairs omitted as distant at either end. */
+/**
+ * A shared joint can stop against one contact with another still out of reach.
+ * Try the opposite fold before spending the rest of the budget at that stop.
+ * Keep shared axes central and move independent ones to the end farther from
+ * rest. A projection takes the shortest step back to the original constraints,
+ * without pulling a free turn back through the obstacle toward rest.
+ */
+function projectContacts(
+  problem: IPoseProblem,
+  begun: IPoseState,
+  first: ISolvedSteps,
+): ISolvedSteps {
+  const { props, freedoms, bodyIndex, ranks } = problem;
+  const contacts = first.state.rows.flat().filter(({ directUpper }) => directUpper !== undefined);
+  if (contacts.length < 2 || !contacts.some(({ upper }) => upper < -1)) return first;
+  const uses = new Int32Array(freedoms.length);
+  let start: number | undefined;
+  for (const { statement } of contacts) {
+    const goal = props.staging.statements[statement]!;
+    const approach = approachOf(goal);
+    if (
+      approach === null || approach.from === null || approach.own.length > 0 ||
+      (start !== undefined && start !== approach.from)
+    ) return first;
+    start = approach.from;
+    for (const { body, coordinates } of goal.coordinates) {
+      const columns = bodyIndex?.get(body)?.columns;
+      if (columns === undefined) continue;
+      for (const coordinate of coordinates) {
+        const index = columns[coordinate]!;
+        if (index >= 0) ++uses[index]!;
+      }
+    }
+  }
+  const opening = props.kept.find(({ moment }) => moment === start)?.pose;
+  if (
+    opening === undefined ||
+    !uses.some((count) => count > 1) ||
+    !problem.bodies.every(({ body }) => opening.bodies.some((one) => one.body === body))
+  ) return first;
+  let folds: boolean = false;
+  const delta = Float64Array.from(freedoms, ({ kind }, index) => {
+    if (kind !== "turn" || uses[index] === 0) return 0;
+    const low = begun.box.least[index]!;
+    const high = begun.box.most[index]!;
+    if (low === -Infinity || high === Infinity) return 0;
+    if (uses[index]! > 1 || -low === high) return (low + high) / 2;
+    folds = true;
+    return -low > high ? low : high;
+  });
+  if (!folds) return first;
+  let state = readState(problem, movePose(problem, begun.pose, delta), undefined, true);
+  let rounds = first.rounds;
+  while (rounds < props.rounds) {
+    ++rounds;
+    const correction = takeStaged(stepRanks(problem, state, 1, ranks.length), problem.findings);
+    if (correction === null) break;
+    const next = readState(problem, movePose(problem, state.pose, correction.step), undefined, true);
+    if (next.misses.every(({ most }) => most <= MET)) {
+      const from = movePose(problem, begun.pose, departPose(problem, opening, begun.pose));
+      if (comparePoses(next, first.state, 0) && clearSweep(problem, from, next.pose))
+        return { state: next, rounds, settled: true, eased: false };
+      break;
+    }
+    // Restoring a stronger separation can temporarily increase a lower wish's miss.
+    if (!comparePoses(next, state, 0)) break;
+    state = next;
+  }
+  return { ...first, rounds };
+}
+
+/** Certify a range restart against kept pairs, including those distant at either end. */
 function clearSweep(
   problem: IPoseProblem,
   from: IAutoMovieResolvedPose,
@@ -187,6 +266,18 @@ function clearSweep(
     vary: (a, b, out) => {
       const span = Math.abs(b[0]! - a[0]!);
       travel.forEach((value, i) => { out[i] = i % 3 === 2 ? value : value * span; });
+    },
+    // Along a linear coordinate segment each slide has constant speed.
+    // Successive local turns rotate each other's axes, so the sum of the
+    // pairwise speed products is bounded by the squared total angular speed.
+    bend: (_, __, out) => {
+      for (let link = 0; link < bodies.links.length; ++link) {
+        const turn = travel[3 * link + 1]!;
+        out[4 * link] = travel[3 * link]!;
+        out[4 * link + 1] = 0;
+        out[4 * link + 2] = turn;
+        out[4 * link + 3] = turn * turn;
+      }
     },
     slack,
     resolution: Float64Array.of(1 / rounds),

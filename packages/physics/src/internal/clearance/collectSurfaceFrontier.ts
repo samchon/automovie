@@ -20,7 +20,8 @@ export function collectSurfaceFrontier(
   within: number,
   margin: number,
   previous?: ISurfaceFrontier,
-): ISurfaceFrontier {
+  build: boolean = true,
+): ISurfaceFrontier | undefined {
   if (previous?.tree === tree) {
     const left: number = facetLowerBound(previous.reference, corners);
     if (left >= within) {
@@ -29,6 +30,9 @@ export function collectSurfaceFrontier(
       return previous;
     }
   }
+  // The predicted next step governs construction only. The reference
+  // positions above certify the actual travel, including a return trip.
+  if (!build) return undefined;
   const reference: Float64Array = new Float64Array(10);
   reference.set(corners, 1);
   const limit: number = within + margin;

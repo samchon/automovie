@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSex,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanDesign,
   IAutoMovieHumanError,
   IAutoMovieHumanParameters,
   IAutoMovieHumanSurveyPrior,
@@ -19,6 +20,7 @@ import { replayHumanParameters } from "../../internal/parameter-resolution/repla
 import { resolveHumanParameters } from "../../internal/parameter-resolution/resolveHumanParameters";
 import { restoreHumanBodyEstimate } from "../../internal/parameter-resolution/restoreHumanBodyEstimate";
 import { restoreHumanParameters } from "../../internal/parameter-resolution/restoreHumanParameters";
+import type { IAutoMovieHumanPartFactories } from "../../model";
 
 /** Human observations, neutral identity and survey inference before surface generation. */
 export namespace AutoMovieHumanParameters {
@@ -174,23 +176,36 @@ export namespace AutoMovieHumanParameters {
     readonly identity: string;
   }
 
+  /** One resolved design target. The path names the winning input row. */
+  export interface IProportion extends IAutoMovieHumanDesign.ISite {
+    readonly path: string;
+    readonly neutralMm: number;
+    /** Absent if the request depends on a cycle or exceeds the numeric range. */
+    readonly requestedMm?: number;
+    readonly achievedMm: number;
+  }
+
   /** Author observations and their interpretation under one survey policy. */
   export interface IResolution {
     /** Save author.identity and estimate.identity to replay. */
     readonly author: IAdmission;
     /** Observed body sites, prediction errors and unresolved sites. */
     readonly estimate: IBodyEstimate;
-    /** Neutral input with accepted predictions added at missing body sites. */
+    /** Effective construction input. Reuse it directly without applying the design twice. */
     readonly parameters: Readonly<IAutoMovieHumanParameters>;
     /** Body resolver defaults fill remaining gaps only in this projection. */
     readonly measures: Readonly<IAutoMovieHumanBodyMeasures>;
+    /** Effective targets in declaration order, left before right for a pair. */
+    readonly proportions?: readonly IProportion[];
   }
 
   /**
    * Resolve full measurements without promoting defaults to observations.
    *
    * Supplied body observations override the estimates of {@link estimateBody}.
-   * Head, extremities, appearance and pigmentation retain their own fields.
+   * Design rows apply after inference. A pin or incompatible relation keeps
+   * the neutral measure beside a finding. Author and estimate retain the
+   * original measurements. Without a design, all other fields pass through.
    *
    * Findings follow body, prior and the remaining groups, then undeclared
    * top-level fields. A failure still has its resolution, mended as
@@ -200,8 +215,9 @@ export namespace AutoMovieHumanParameters {
   export function resolve(
     parameters: IAutoMovieHumanParameters,
     prior: IAutoMovieHumanSurveyPrior,
+    factories?: IAutoMovieHumanPartFactories,
   ): IAutoMovieResult<IResolution, IAutoMovieHumanError, IResolution | null> {
-    return resolveHumanParameters(parameters, prior);
+    return resolveHumanParameters(parameters, prior, factories);
   }
 
   /**
@@ -225,8 +241,9 @@ export namespace AutoMovieHumanParameters {
    */
   export function admit(
     parameters: IAutoMovieHumanParameters,
+    factories?: IAutoMovieHumanPartFactories,
   ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, IAdmission | null> {
-    return admitHumanParameters(parameters);
+    return admitHumanParameters(parameters, false, undefined, factories);
   }
 
   /**
@@ -269,8 +286,9 @@ export namespace AutoMovieHumanParameters {
   export function decode(
     text: string,
     format: "raw" | "auto" = "raw",
+    factories?: IAutoMovieHumanPartFactories,
   ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, IAdmission | null> {
-    return decodeHumanParameters(text, format);
+    return decodeHumanParameters(text, format, factories);
   }
 
   /**
@@ -282,8 +300,9 @@ export namespace AutoMovieHumanParameters {
   export function replay(
     authorIdentity: string,
     estimateIdentity: string,
+    factories?: IAutoMovieHumanPartFactories,
   ): IAutoMovieResult<IResolution, IAutoMovieHumanError, null> {
-    return replayHumanParameters(authorIdentity, estimateIdentity);
+    return replayHumanParameters(authorIdentity, estimateIdentity, factories);
   }
 
   /**
@@ -295,7 +314,8 @@ export namespace AutoMovieHumanParameters {
    */
   export function restore(
     identity: string,
+    factories?: IAutoMovieHumanPartFactories,
   ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null> {
-    return restoreHumanParameters(identity);
+    return restoreHumanParameters(identity, factories);
   }
 }

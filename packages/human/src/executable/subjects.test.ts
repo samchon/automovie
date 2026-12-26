@@ -8,6 +8,16 @@ import { HUMAN_CAPTURE_POSES } from "./capture/HUMAN_CAPTURE_POSES";
 import { bareHumanParameters } from "./capture/bareHumanParameters";
 import { subjects } from "./subjects";
 
+test("the clothed style subject shares the finished adult and respects commissioned names", (): void => {
+  const offered = subjects();
+  assert.ok(Object.hasOwn(offered, "style-outfit"));
+  assert.equal(offered["style-outfit"], offered["f-finished@style-outfit"]);
+  const commissioned = subjects({ human: HUMAN_CAPTURE_PEOPLE["m-average"]!.parameters });
+  assert.ok(Object.hasOwn(commissioned, "human@style-outfit"));
+  assert.equal(Object.hasOwn(commissioned, "style-outfit"), false);
+  assert.equal(Object.hasOwn(commissioned, "f-finished@style-outfit"), false);
+});
+
 test("every person names a shape without appearance that prepares the same skin", (): void => {
   function identity(shape: string, parameters: IAutoMovieHumanParameters): string {
     return AutoMovieHumanPreparedSkin.specIdentity({

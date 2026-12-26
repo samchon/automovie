@@ -207,18 +207,6 @@ function layOnce(
   const resumed: number = timed.begin === 0
     ? -Infinity
     : schedule.seconds[timed.begin]!;
-  // The way of a root sets off there from the place that is played, so nothing that was corrected lies on it.
-  const corrections: readonly IAutoMovieResolvedPieces[] = start.corrections.flatMap((
-    one,
-  ) => {
-    const { start: from, end } = one.interval;
-    const isOver: boolean = one.place !== null && resumed < end && plans.some((
-      plan,
-    ) => plan.freedom === "root" && plan.body === one.body && plan.start === resumed);
-    if (!isOver) return [one];
-    return from < resumed ? [cutPieces(one, { start: from, end: resumed })] : [];
-  });
-
   // Pre-index plan starts by `(body, freedom)` and rolling ends once per freedom to avoid O(P^2) scans.
   const startsByFreedom: Map<string, number[]> = new Map();
   for (let i: number = 0; i < plans.length; ++i) {
@@ -231,6 +219,49 @@ function layOnce(
     }
     list.push(plan.start);
   }
+  // A previous solve fades to the original movement after its last knot.
+  // When the next approach takes over in that tail it starts at the played
+  // pose. Keep every solved knot, but do not add the old fade to the new way.
+  const inherited = new Map<string, Set<"root" | number>>();
+  const corrections: readonly IAutoMovieResolvedPieces[] = start.corrections.flatMap((one) => {
+    const { body, interval: { start: from, end } } = one;
+    const until = (freedom: "root" | number, curve: IAutoMovieStagedCurve): number => {
+      const begins = startsByFreedom.get(`${body}/${freedom}`);
+      if (!begins) return end;
+      // A resumed root already starts at the played pose of the preceding leg.
+      if (freedom === "root" && begins.includes(resumed) && resumed < end) return resumed;
+      if (one.fadeFrom === undefined) return end;
+      // Keep any later base key inserted between contacts as well.
+      const last = Math.max(one.fadeFrom, curve.times.at(-2) ?? end);
+      let cut = end;
+      for (const second of begins)
+        if (from < second && last <= second && second < cut) cut = second;
+      if (cut < end) {
+        const key = `${body}/${cut}`;
+        const axes = inherited.get(key) ?? new Set<"root" | number>();
+        axes.add(freedom);
+        inherited.set(key, axes);
+      }
+      return cut;
+    };
+    // A correction from a solve contains either a root or a set of joints.
+    if (one.place !== null) {
+      const cut = until("root", one.place);
+      if (cut === end) return [one];
+      return from < cut ? [cutPieces(one, { start: from, end: cut })] : [];
+    }
+    const ends = one.coordinates.map((curve, index) => curve === null ? end : until(index, curve));
+    if (ends.every((cut) => cut === end)) return [one];
+    // Joint corrections share knots but may be taken over at different seconds.
+    const parts: IAutoMovieResolvedPieces[] = [];
+    for (const cut of new Set(ends)) {
+      const coordinates = one.coordinates.map((curve, i) => ends[i] === cut ? curve : null);
+      const still = one.still.map((value, i) => ends[i] === cut ? value : 0);
+      if (coordinates.every((curve) => curve === null) && still.every((value) => value === 0)) continue;
+      parts.push(cutPieces({ ...one, coordinates, still }, { start: from, end: cut }));
+    }
+    return parts;
+  });
   const rollingCache: Map<string, readonly number[]> = new Map();
   const rollingOf = (body: number, freedom: "root" | number): readonly number[] => {
     const key: string = `${body}/${freedom}`;
@@ -468,7 +499,9 @@ function layOnce(
         if (ownedCoords === null) ownedCoords = [...entry.coordinates];
         ownedCoords[freedom] = write(
           "scalar",
-          ownedCoords[freedom]!,
+          ownedCoords[freedom] ?? (inherited.get(`${body}/${begin}`)?.has(freedom)
+            ? standCurve("scalar", [entry.still[freedom]!], life)
+            : null),
           laid?.coordinates[freedom] ?? null,
           now.values.slice(freedom, freedom + 1),
         );
@@ -505,7 +538,7 @@ function layOnce(
             pieces: entry,
             freedom,
             second: plan.until,
-            ramp: rampAt(timed, body, plan.until),
+            ramp: rampAt(timed, body, freedom, plan.until),
           },
         );
         if (!over.success) return over;
@@ -545,15 +578,17 @@ function layOnce(
     const lifeStart: number = schedule.seconds[staging.bodies[body]!.from]!;
     if (begin > lifeStart) {
       const hasRoot: boolean = group.some(({ freedom }) => freedom === "root");
-      const hasRolling: boolean = group.some(
+      const inheritedHere = inherited.get(`${body}/${begin}`);
+      const readsJoints: boolean = group.some(
         ({ freedom }) =>
-          freedom !== "root" && rollingOf(body, freedom).includes(begin),
+          freedom !== "root" && (inheritedHere?.has(freedom) || rollingOf(body, freedom).includes(begin)),
       );
       const entry: IAutoMovieResolvedPieces = stated.find(
         (one) => one.body === body,
       )!;
       const isPlaced: boolean =
         begin !== resumed &&
+        !inheritedHere?.has("root") &&
         entry.place !== null &&
         led.some(
           (one) =>
@@ -561,7 +596,7 @@ function layOnce(
             one.interval.start < begin &&
             begin <= one.interval.end,
         );
-      const needsRef: boolean = (hasRoot && !isPlaced) || hasRolling;
+      const needsRef: boolean = (hasRoot && !isPlaced) || readsJoints;
       if (needsRef) {
         const deps: Float64Array = depUntil[body]!;
         let mustReplay: boolean = false;
@@ -569,7 +604,7 @@ function layOnce(
           const limit: number = deps[src]!;
           if (limit === -Infinity) continue;
           const dirtyAt: number =
-            src === body && !hasRolling && !selfJointAffectsRoot[body]
+            src === body && !readsJoints && !selfJointAffectsRoot[body]
               ? earliestDirtyRoot[src]!
               : earliestDirtyAny[src]!;
           if (dirtyAt === Infinity) continue;
@@ -652,7 +687,8 @@ function layOnce(
       entry.place === initialEntry.place &&
       entry.attitude === initialEntry.attitude;
     // The root has curves of its own here only behind a target that has placed it.
-    const isPlaced: boolean = second !== resumed &&
+    const inheritedHere = inherited.get(`${body}/${second}`);
+    const isPlaced: boolean = second !== resumed && !inheritedHere?.has("root") &&
       entry.place !== null &&
       led.some((
       one,
@@ -667,13 +703,13 @@ function layOnce(
     ]);
     if (!now.success) return now;
     const own: IAutoMovieResolvedPose.IBody = now.value.bodies[0]!;
-    const rollingCoords: number[] = [];
+    const carriedCoords: number[] = [];
     for (let coordinate: number = 0; coordinate < own.values.length; ++coordinate) {
-      if (rollingOf(body, coordinate).includes(second))
-        rollingCoords.push(coordinate);
+      if (inheritedHere?.has(coordinate) || rollingOf(body, coordinate).includes(second))
+        carriedCoords.push(coordinate);
     }
     let beforeBody: IAutoMovieResolvedPose.IBody | null = null;
-    if ((!isPlaced && !isPreviewed) || rollingCoords.length > 0) {
+    if ((!isPlaced && !isPreviewed) || carriedCoords.length > 0) {
       const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
         referencePieces,
       );
@@ -725,8 +761,8 @@ function layOnce(
       stands && !hasTargetRates
         ? new Float64Array(values.length)
         : ((begun ?? own).rates?.slice() ?? null);
-    // A coordinate that has rolled until now goes on from where that has led it.
-    if (rollingCoords.length > 0) {
+    // Carry the incoming pose once, without adding the layer twice.
+    if (carriedCoords.length > 0) {
       const played: IAutoMovieResolvedPose.IBody = beforeBody!;
       const above: ReturnType<typeof sumAdded> = sumAdded(
         start.added,
@@ -734,11 +770,11 @@ function layOnce(
         second,
         "left",
       );
-      for (let i: number = 0; i < rollingCoords.length; ++i) {
-        const coordinate: number = rollingCoords[i]!;
+      for (let i: number = 0; i < carriedCoords.length; ++i) {
+        const coordinate: number = carriedCoords[i]!;
         values[coordinate] =
           played.values[coordinate]! - (above?.values[coordinate] ?? 0);
-        if (rates !== null && !stands)
+        if (rates !== null && (!stands || inheritedHere?.has(coordinate)))
           rates[coordinate] =
             (played.rates?.[coordinate] ?? 0) - (above?.rates[coordinate] ?? 0);
       }
@@ -750,7 +786,7 @@ function layOnce(
         root: isRootPosed ? posed!.root : rooted.root,
         values,
         velocity:
-          stands || isCaught
+          (stands && !inheritedHere?.has("root")) || isCaught
             ? { linear: ZERO, angular: ZERO }
             : (begun ?? rooted).velocity,
         rates,

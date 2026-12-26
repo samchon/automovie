@@ -4,6 +4,7 @@ import { describe, it } from "vitest";
 
 import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { createRandom } from "../counter-random/createRandom";
 import type { ISeparation } from "./ISeparation";
 import { createSeparation } from "./createSeparation";
@@ -91,6 +92,139 @@ const KINDS: readonly (() => IAutoMoviePhysicalShape)[] = [
 ];
 
 describe("separateCores", () => {
+  it("encloses all corners in the prepared capsule independent of length units", () => {
+    const faults: string[] = [];
+    for (const exponent of [0, -545, -511, 515]) {
+      const h: number = powerOfTwo(exponent);
+      const { axis, girth, reach } = prepareSeparationCore(box(h / 2, h / 2, h / 2));
+      // Each candidate axis of the cube is parallel to a coordinate axis.
+      // A corner's distance to the segment is therefore the length of
+      // the three signed excesses over its coordinate intervals.
+      const ends = Array.from(axis, (value) => value / h);
+      let largest: number = 0;
+      for (let i: number = 0; i < 8; ++i) {
+        let square: number = 0;
+        for (let j: number = 0; j < 3; ++j) {
+          const coordinate: number = (i & (1 << j)) === 0 ? -0.5 : 0.5;
+          const a = ends[j]!, b = ends[j + 3]!;
+          const delta: number = Math.max(Math.min(a, b) - coordinate, coordinate - Math.max(a, b), 0);
+          square += delta * delta;
+        }
+        largest = Math.max(largest, Math.sqrt(square));
+      }
+      if (girth / h >= largest && girth <= reach && reach / h === Math.sqrt(0.75)) continue;
+      faults.push(`${exponent}: ${largest},${girth / h},${reach / h}`);
+    }
+    assert.deepEqual(faults, []);
+  });
+
+  it("keeps signed gaps and strict admission when lengths fit but squares do not", () => {
+    const faults: string[] = [];
+    for (const exponent of [0, -545, -511, 515]) {
+      const h: number = powerOfTwo(exponent);
+      const core = prepareSeparationCore(sphere(h / 64));
+      const workspace = createSeparationWorkspace([core, core]);
+      const out = createSeparation();
+      const failures = new Map<string, number>();
+      function check(name: string, ok: boolean): void {
+        if (!ok) failures.set(name, 1 + (failures.get(name) ?? 0));
+      }
+      for (const [x, y, z, length] of [
+        [1, 0, 0, 1], [0, 1, 0, 1], [0, 0, 1, 1], [3, 4, 0, 5],
+        [0, 36, 0, 36], [0, -31, 0, 31], [0, 4, 0, 4],
+        [0, 1 / 32, 0, 1 / 32], [0, 0, 1 / 64, 1 / 64],
+      ] as const) {
+        const one = pack(place(sphere(h / 64)));
+        const two = pack(place(sphere(h / 64), at(h * x, h * y, h * z)));
+        const gap: number = length - 1 / 32;
+        for (const [a, b, sign] of [[one, two, 1], [two, one, -1]] as const) {
+          const hit = separateCores(core, a, 0, core, b, 0, Infinity, workspace, out);
+          check("read", hit);
+          if (hit) {
+            // Each component is rounded once on division, once per product
+            // and once per addition when returned to the world frame.
+            const error: number = 8 * Number.EPSILON * Math.max(1, length);
+            check("gap", Math.abs(out.distance / h - gap) <= error);
+            check("sign", Math.sign(out.distance) === Math.sign(gap));
+            for (const [i, key] of (["x", "y", "z"] as const).entries()) {
+              const expected: number = sign * [x, y, z][i]! / length;
+              check("normal", Math.abs(out.normal[key] - expected) <= 8 * Number.EPSILON);
+              check("A", Math.abs(out.pointA[key] / h - (a[i]! / h + expected / 64)) <= error);
+              check("B", Math.abs(out.pointB[key] / h - (b[i]! / h - expected / 64)) <= error);
+            }
+          }
+          if (length !== 1) continue;
+          // The gap is 31h/32. Its adjacent values are half an epsilon times h away.
+          for (const step of [-1, 0, 1]) {
+            const within: number = h * (gap + step * Number.EPSILON / 2);
+            for (const target of [out, null])
+              check(target ? "strict" : "quick",
+                separateCores(core, a, 0, core, b, 0, within, workspace, target) === (step > 0));
+          }
+        }
+      }
+      if (failures.size) faults.push(`${exponent}: ${JSON.stringify(Object.fromEntries(failures))}`);
+    }
+    assert.deepEqual(faults, []);
+  });
+
+  it("preserves an interior closest feature on a segment and a face after rescaling", () => {
+    const faults: string[] = [];
+    for (const exponent of [0, -545, -511, 515]) {
+      const h: number = powerOfTwo(exponent);
+      const ball: IPlaced = place(sphere(h / 8), at(h, h / 4, 0));
+      for (const [shape, extent] of [[capsule(h / 2, h / 8), 1 / 8], [box(h / 2, h / 2, h / 2), 1 / 2]] as const) {
+        for (const reverse of [false, true]) {
+          const result = reverse ? separate(ball, place(shape)) : separate(place(shape), ball);
+          const label: string = `${exponent} ${shape.kind} ${reverse}`;
+          if (!result) {
+            faults.push(`${label}: no hit`);
+            continue;
+          }
+          const a = reverse ? result.pointB : result.pointA;
+          const b = reverse ? result.pointA : result.pointB;
+          // The perpendicular from the centre meets the segment or the face
+          // at the same height. Compare in units of h at the feature tolerance.
+          const errors: number[] = [
+            result.distance / h - (7 / 8 - extent), result.normal.x - (reverse ? -1 : 1),
+            result.normal.y, result.normal.z, a.x / h - extent, a.y / h - 1 / 4, a.z / h,
+            b.x / h - 7 / 8, b.y / h - 1 / 4, b.z / h,
+          ];
+          if (errors.every((error) => Math.abs(error) <= 1e-9)) continue;
+          faults.push(`${label}: ${errors.join(",")}`);
+        }
+      }
+    }
+    assert.deepEqual(faults, []);
+  });
+
+  it("subtracts common local centres before adding a smaller separation", () => {
+    const offset: number = powerOfTwo(54);
+    const faults: string[] = [];
+    for (const local of [0, offset]) {
+      const shape = (radius: number): IAutoMoviePhysicalShape => ({
+        ...sphere(radius), transform: { position: at(local, 0, 0), rotation: STILL },
+      });
+      for (const rotation of [STILL, { x: 0, y: 0, z: 0.6, w: 0.8 }]) {
+        const origin = local === 0 ? at(offset, 0, 0) : at(-0.28 * local, -0.96 * local, 0);
+        const one = place(shape(1.5), origin, rotation);
+        const two = place(shape(1), at(origin.x + 4, origin.y, 0), rotation);
+        for (const reverse of [false, true]) {
+          const result = reverse ? separate(two, one) : separate(one, two);
+          const label: string = `${local} ${rotation.z} ${reverse}`;
+          // Both local offsets undergo the same rotation, so they cancel.
+          // Twelve operations in the relative quaternion and normal transform.
+          if (result && Math.abs(result.distance - 1.5) <= 12 * Number.EPSILON &&
+            Math.abs(result.normal.x - (reverse ? -1 : 1)) <= 12 * Number.EPSILON &&
+            Math.abs(result.normal.y) <= 12 * Number.EPSILON &&
+            Math.abs(result.normal.z) <= 12 * Number.EPSILON) continue;
+          faults.push(`${label}: ${result?.distance} ${result?.normal.x},${result?.normal.y}`);
+        }
+      }
+    }
+    assert.deepEqual(faults, []);
+  });
+
   for (const [i, first] of KINDS.entries())
     for (const [j, second] of KINDS.entries())
       it(`leaves the greatest gap over all directions, ${first().kind} and ${second().kind}`, () => {

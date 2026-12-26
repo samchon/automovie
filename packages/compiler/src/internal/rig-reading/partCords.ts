@@ -11,6 +11,7 @@ import type {
   IAutoMovieRigSite,
   IAutoMovieRigSiteOnLoose,
   IAutoMovieRigidTransform,
+  IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMoviePhysicsCordMechanics } from "@automovie/physics";
@@ -21,9 +22,11 @@ import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { carriedParts } from "./carriedParts";
+import { cordPointsFit } from "./cordPointsFit";
 import { limpParts } from "./limpParts";
 import { looseId } from "./looseId";
 import { rigLosses } from "./rigLosses";
+import { rigProperty } from "./rigProperty";
 import { siteId } from "./siteId";
 
 /**
@@ -57,7 +60,8 @@ export function partCords(
   const pointToRoot = AutoMovieGeometryRigidTransform.prepareLocalPoint(root);
   const cords: readonly ILaidCord[] = limpParts(source, "cord").flatMap((long): readonly ILaidCord[] => {
     if (stated.has(long.id)) return [];
-    const laid: ILaidCord | string = lay(long);
+    const laid: ILaidCord | string | null = lay(long);
+    if (laid === null) return [];
     if (typeof laid !== "string") return [laid];
     losses.push([long.id, laid]);
     return [];
@@ -84,7 +88,9 @@ export function partCords(
   };
 
   /** Lay a part out, or say why it stays rigid. */
-  function lay({ id, parts, give }: ILimpPart<"cord">): ILaidCord | string {
+  function lay({ id, parts, give }: ILimpPart<"cord">): ILaidCord | string | null {
+    const read = (result: IAutoMovieStagingResult<number>): number | null =>
+      rigProperty(report, ["yields", parts[0]!], result);
     const course: AutoMovieGeometryCordCourseOperations.ICordCourse | null =
       AutoMovieGeometryCordCourseOperations.cordCourse(parts.flatMap((part) =>
         (source.solids[part] ?? []).map((solid): IAutoMoviePhysicalShape => ({
@@ -120,27 +126,29 @@ export function partCords(
       const next: number | undefined = marks[index + 1] ?? (closed ? way.length : undefined);
       return next === undefined ? [] : [{ from, length: next - from }];
     });
-    const curvature: number = Math.max(way.bend, ...hanging(holds.map((hold) => hold.way)));
-    const longest: number = Math.min(
-      // It bends under all that hangs on it, so what it carries makes its pieces shorter too.
-      AutoMoviePhysicsCordMechanics.pieceLengthForBending({
-        bend: give.matter.bend,
-        density: (own + weigh(carried)) / way.length,
-        gravity: AutoMovieGeometryGravity.STANDARD,
-        whole: way.length,
-      }),
-      give.deviation === undefined
-        ? Infinity
-        : AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({
-            curvature,
-            deviation: give.deviation,
-          }),
-    );
+    const curvature: number | null = hanging(holds.map((hold) => hold.way));
+    // What the cord carries contributes to its bending load.
+    const bending: number | null = read(AutoMoviePhysicsCordMechanics.pieceLengthForBending({
+      bend: give.matter.bend,
+      density: (own + weigh(carried)) / way.length,
+      gravity: AutoMovieGeometryGravity.STANDARD,
+      whole: way.length,
+    }));
+    const limit: number | null = give.deviation === undefined || curvature === null
+      ? Infinity
+      : read(AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({
+          curvature, deviation: give.deviation,
+        }));
+    if (curvature === null || bending === null || limit === null) return null;
+    const longest: number = Math.min(bending, limit);
     // A ring needs three points, and any other cord two pieces to bend.
     const least: number = Math.ceil((closed ? 3 : 2) / spans.length);
+    const counts: readonly number[] = spans.map(({ length }) => Math.max(least, Math.ceil(length / longest)));
+    const total: number = counts.reduce((sum, count) => sum + count, closed ? 0 : 1);
+    if (!cordPointsFit(total, report, ["yields", parts[0]!])) return null;
     const ways: number[] = [];
-    for (const { from, length } of spans) {
-      const count: number = Math.max(least, Math.ceil(length / longest));
+    for (const [index, { from, length }] of spans.entries()) {
+      const count: number = counts[index]!;
       for (let step: number = 0; step < count; ++step) ways.push(from + (length * step) / count);
     }
     if (!closed) ways.push(way.length);
@@ -148,17 +156,26 @@ export function partCords(
     const lengths: readonly number[] = points.slice(closed ? 0 : 1).map((point, index) =>
       AutoMovieGeometryVector3.distance(closed ? point : points[index]!, closed ? points[(index + 1) % points.length]! : point));
     const whole: number = lengths.reduce((sum, length) => sum + length, 0);
-    const widest: number = Math.max(...lengths);
+    const widest: number = lengths.reduce((largest, length) => Math.max(largest, length), 0);
+    const error: number | null = read(AutoMoviePhysicsCordMechanics.chordError({ curvature, piece: widest }));
+    if (error === null) return null;
     losses.push([
       id,
-      `${give.deviation === undefined ? "It states no deviation." : `Its deviation of ${give.deviation} m is kept at rest and for a limp part that hangs there.`} Its pieces are up to ${widest} m long and miss its own curve, and that in which a limp part would hang there, by up to ${AutoMoviePhysicsCordMechanics.chordError({ curvature, piece: widest })} m.`,
+      `${give.deviation === undefined ? "It states no deviation." : `Its deviation of ${give.deviation} m is kept at rest and for a limp part that hangs there.`} Its pieces are up to ${widest} m long and miss its own curve, and that in which a limp part would hang there, by up to ${error} m.`,
     ]);
     if (course.radius - course.thinnest > ROUNDING * course.radius)
       losses.push([id, `Its radius goes from ${course.thinnest} m to ${course.radius} m. It touches with the greater one everywhere, and its weight and its resistance to bending are the same along the whole length.`]);
     if (carried.length > 0)
       losses.push([id, "What lies on it follows its nearest place and weighs there. It touches others there as a ball of its least thickness. What has no solid bends with the cord, and its weight is spread over the whole."]);
-    if (course.flat !== null)
-      losses.push([id, "It is taken as even matter where it bends within its flat side, and it touches others with half of its thickness, also where it stands on its edge."]);
+    const { flat } = course;
+    const rigidity: number | null = flat === null ? null : read(AutoMoviePhysicsCordMechanics.bendingFromMoments({
+      bend: give.matter.bend,
+      ratio: flat.reduce((largest, side) => Math.max(largest, side.stiffer), 0),
+    }));
+    if (flat !== null)
+      losses.push([id, rigidity === null
+        ? "Its transverse rigidity cannot be represented. It bends and touches as a round cord of the same area."
+        : "It is taken as even matter where it bends within its flat side, and it touches others with half of its thickness, also where it stands on its edge."]);
     const fixed: Map<string, number[]> = new Map();
     const seen: Set<number> = new Set();
     for (const { link, way: held } of holds) {
@@ -168,7 +185,6 @@ export function partCords(
       fixed.set(link, [...(fixed.get(link) ?? []), point]);
     }
     const at = (place: IAutoMovieVector3): readonly IAutoMovieRigSiteOnLoose.IPoint[] => between(way.nearest(place));
-    const { flat } = course;
     const { carries, spread } = carriedParts(source, carried, (place) => at(pointToRoot(place)));
     return {
       parts: new Set(parts),
@@ -194,10 +210,10 @@ export function partCords(
         bend: give.matter.bend,
         twist: give.matter.twist,
         damping: give.matter.damping,
-        ...(flat === null ? {} : { flat: {
+        ...(flat === null || rigidity === null ? {} : { flat: {
           out: Float64Array.from(lengths.flatMap((_, index) => AutoMovieGeometryVector3.toTuple(outAt(flat, index)))),
-          thickness: Math.max(...flat.map((side) => side.thickness)),
-          bend: give.matter.bend * Math.max(...flat.map((side) => side.stiffer)),
+          thickness: flat.reduce((largest, side) => Math.max(largest, side.thickness), 0),
+          bend: rigidity,
         } }),
       },
     };
@@ -216,21 +232,21 @@ export function partCords(
     }
 
     /** Bound the bend of a limp cord between each hold and the next one. A free end hangs straight. */
-    function hanging(held: readonly number[]): readonly number[] {
+    function hanging(held: readonly number[]): number | null {
       const order: readonly number[] = [...held].sort((a, b) => a - b);
-      return order.flatMap((from, index): readonly number[] => {
-        const next: number | undefined = order[index + 1];
-        const to: number | undefined = next ?? (closed ? order[0]! + way.length : undefined);
-        return to === undefined || to - from <= same
-          ? []
-          : [
-              AutoMoviePhysicsCordMechanics.catenaryCurvature({
-                from: way.at(from),
-                to: way.at(to % way.length),
-                length: to - from,
-              }),
-            ];
-      });
+      let bound: number | null = way.bend;
+      for (const [index, from] of order.entries()) {
+        const to: number | undefined = order[index + 1] ?? (closed ? order[0]! + way.length : undefined);
+        if (to === undefined || to - from <= same) continue;
+        const curvature: number | null = read(AutoMoviePhysicsCordMechanics.catenaryCurvature({
+          from: way.at(from),
+          to: way.at(closed ? to % way.length : to),
+          length: to - from,
+        }));
+        if (curvature === null) bound = null;
+        else if (bound !== null) bound = Math.max(bound, curvature);
+      }
+      return bound;
     }
 
     function nearestOf(held: number): number {

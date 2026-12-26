@@ -13,6 +13,7 @@ import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
 import type { IFlatEdge } from "./IFlatEdge";
+import { SignedMeshFeatureError } from "./SignedMeshFeatureError";
 import { signedFeatureError } from "./signedFeatureError";
 import { spreadFlatNormals } from "./spreadFlatNormals";
 
@@ -414,7 +415,7 @@ export function createSignedMeshQuery(
       (deg === 2 && edgeBal[e] !== 0) ||
       (deg === 1 && !open)
     )
-      throw new Error(
+      throw new SignedMeshFeatureError(
         open
           ? "Signed sheet queries require singly or oppositely paired edges."
           : "Signed mesh queries require paired oppositely wound edges.",
@@ -477,7 +478,7 @@ export function createSignedMeshQuery(
       }
     }
     if (visited !== total)
-      throw new Error(
+      throw new SignedMeshFeatureError(
         "A signed mesh vertex cannot join disconnected surface fans.",
       );
     // No hit rests on a vertex that only triangles without area use.

@@ -38,20 +38,24 @@ export function easeMassKeys(
   let ended: number = arrives && runsBeyond(arrives, ahead!, last!)
     ? timeOf(arrives, last!, -1)
     : 0;
-  const [opens, closes]: readonly [number, number] = [next!.second - first!.second, last!.second - ahead!.second];
+  const opens: number = next!.second - first!.second;
   const isOne: boolean = count === 2 && begun > 0 && ended > 0 && begun + ended >= opens;
   if (isOne)
     [begun, ended] = [(opens * begun) / (begun + ended), (opens * ended) / (begun + ended)];
+  // A shorter duration can still round onto an existing key when added
+  // to the absolute time. Only strictly interior keys have two slopes.
+  const opening: number = first!.second + begun;
+  const closing: number = last!.second - ended;
   const added: INode[] = [];
-  if (begun > 0 && begun < opens)
+  if (first!.second < opening && opening < next!.second)
     added.push(
-      add(first!.second + begun, first!, leaves!, 1, first!, next!),
+      add(opening, first!, leaves!, 1, first!, next!),
     );
-  if (ended > 0 && ended < closes)
+  if (ahead!.second < closing && closing < last!.second)
     added.push(
-      add(last!.second - ended, last!, arrives!, -1, ahead!, last!),
+      add(closing, last!, arrives!, -1, ahead!, last!),
     );
-  if (isOne && added.length === 2)
+  if ((isOne || opening === closing) && added.length === 2)
     added.splice(0, 2, {
       second: added[0]!.second,
       place: V.scale(V.add(added[0]!.place, added[1]!.place), 0.5),

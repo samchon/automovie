@@ -1,16 +1,21 @@
+import { separationScale } from "./separationScale";
+
 /**
  * Find a slim capsule around a set of points: the one of least volume whose
  * axis runs through their centre along one of the given edges.
  *
  * @param edges Fifteen numbers per edge, with its unit direction from the
  *   fourth. Without an edge the capsule is a sphere.
+ * @param around Distance to the farthest vertex from the centre.
  * @returns The two ends of the axis, then the radius.
  */
 export function encloseSeparationCore(
   vertices: Float64Array,
   centre: Float64Array,
   edges: Float64Array,
+  around: number,
 ): Float64Array {
+  const scale: number = separationScale(around);
   const best: Float64Array = new Float64Array(7);
   let least: number = Infinity;
   for (let e: number = 3; e === 3 || e < edges.length; e += 15) {
@@ -40,30 +45,25 @@ export function encloseSeparationCore(
     if (volume >= least) continue;
     least = volume;
     best.set([
-      centre[0]! + from * x,
-      centre[1]! + from * y,
-      centre[2]! + from * z,
-      centre[0]! + to * x,
-      centre[1]! + to * y,
-      centre[2]! + to * z,
-      radius,
+      centre[0]! + from * x / scale,
+      centre[1]! + from * y / scale,
+      centre[2]! + from * z / scale,
+      centre[0]! + to * x / scale,
+      centre[1]! + to * y / scale,
+      centre[2]! + to * z / scale,
+      radius / scale,
     ]);
 
     function along(o: number): number {
-      return (vertices[o]! -
-        centre[0]!) * x +
-        (vertices[o +
-        1]! -
-        centre[1]!) * y +
-        (vertices[o +
-        2]! -
-        centre[2]!) * z;
+      return (vertices[o]! - centre[0]!) * scale * x +
+        (vertices[o + 1]! - centre[1]!) * scale * y +
+        (vertices[o + 2]! - centre[2]!) * scale * z;
     }
     function across(o: number): number {
       const at: number = along(o);
-      const u: number = vertices[o]! - centre[0]! - at * x;
-      const v: number = vertices[o + 1]! - centre[1]! - at * y;
-      const w: number = vertices[o + 2]! - centre[2]! - at * z;
+      const u: number = (vertices[o]! - centre[0]!) * scale - at * x;
+      const v: number = (vertices[o + 1]! - centre[1]!) * scale - at * y;
+      const w: number = (vertices[o + 2]! - centre[2]!) * scale - at * z;
       return u * u + v * v + w * w;
     }
   }

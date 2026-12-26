@@ -1,10 +1,15 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedRig, IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieRigLooseSheet, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import type { IFinding } from "../findings/IFinding";
+import type { IFindingReport } from "../findings/IFindingReport";
 import { createFindingReport } from "../findings/createFindingReport";
+import type { ILooseCase } from "./ILooseCase";
+import type { ILooseSpan } from "./ILooseSpan";
+import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
 import type { ILooseSweep } from "./ILooseSweep";
 import { createState } from "./createState";
@@ -63,6 +68,39 @@ describe("holdMeshes basis parity, moveRows fast-path parity, and driveMeshes no
       mass: null,
     };
   }
+
+  test("keeps valid distances and the centre of mass when other ties name missing points", (): void => {
+    const rig: IAutoMovieResolvedRig = makeTwoPointSheetRig();
+    const sheet: IAutoMovieRigLoose = rig.rig.loose![0]!;
+    assert.ok(sheet.type === "sheet");
+    const tied: IAutoMovieRigLooseSheet = { ...sheet, ties: Uint32Array.of(0, 0, 0, 1, 1, 3, 2) };
+    const report: IFindingReport = createFindingReport("sheet-ties");
+    const one: ILooseCase = prepareLoose(report, {
+      bodies: [{
+        body: 0, rig: { ...rig, rig: { ...rig.rig, loose: [tied] } }, loose: [0], shape: [],
+        pieces: { body: 0, interval: always, holder: -1, place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0) },
+      }],
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance: 1e-4, angle: 0.1, time: 1e-3 },
+      interval: { start: 0, end: 1 }, start: [], most: 1e9,
+    });
+    assert.deepEqual(report.findings.filter(({ kind }: IFinding): boolean => kind === "reference")
+      .map(({ value }: IFinding): IFinding["value"] => value),
+      [[0, 0, 0], [0, 0, 2], [0, 0, 3]]);
+    const state: ILooseState = createState(one, layStart(one, 0), 0, one.rest);
+    const span: ILooseSpan = prepareSpan(one, 0, 1, state);
+    // Both points now lie on Z. The second has half the mass and moves twice as far.
+    const places: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 4, 0, 1, 0);
+    const forces: Float64Array = new Float64Array(9);
+    holdMeshes(one, {
+      length: 1, places, before: state.places, lightness: Float64Array.of(1, 2, 1), forces,
+      states: state.rigids, inerts: new Float64Array(), thrusts: new Float64Array(), moved: new Float64Array(),
+    }, span.meshes!.holds, state, 0, 1);
+    assert.equal(places[5]! - places[2]!, 1);
+    assert.equal(2 * places[2]! + places[5]!, 4);
+    assert.equal(forces[2]! + forces[5]!, 0);
+    assert.ok(forces.every((force: number, i: number): boolean => i === 2 || i === 5 || force === 0));
+  });
 
   test("holdMeshes identity fast path matches cyclic XYZ basis permutation at exact threshold 3072 and adjacent floats", (): void => {
     const H: number = 1 / 960;

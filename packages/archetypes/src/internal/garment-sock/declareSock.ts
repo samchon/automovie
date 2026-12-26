@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeSock as Sock } from "../../models/garment/AutoMo
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { segmentsLimit } from "../garment-pattern/segmentsLimit";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { sockTrims } from "./sockTrims";
 
 /**
  * A sock: two halves that each show the profile, heel at the chart's left, sole
@@ -17,6 +18,10 @@ export function declareSock(
   location: IAutoMovieCompilerLocation | undefined,
   params: Sock.IParams,
 ): IAutoMovieGarmentDeclaration {
+  const halves = [half(params, "left"), half(params, "right")];
+  const trims = sockTrims(params, halves);
+  const footless: boolean = params.style === "footless";
+  const rim = (side: string): string => params.band ? `${side}.band` : side;
   return {
     type: "garment",
     location,
@@ -34,22 +39,25 @@ export function declareSock(
           type: "product",
           values: [
             1 / 4,
-            { type: "most", values: [params.foot, params.ankle, params.cuff] },
+            { type: "most", values: [
+              ...(footless ? [] : [params.foot]), params.ankle, params.cuff,
+              ...(params.profile ?? []).map((level) => level.girth),
+            ] },
           ],
         },
       },
     ],
-    pieces: [half(params, "left"), half(params, "right")],
+    pieces: [...halves, ...trims.pieces],
     // The right half's chart is not mirrored, so it walks the profile forward.
-    seams: [sewRuns("profile", "right", "left", profile(params))],
+    seams: [...profile(params), ...trims.seams],
+    overlays: trims.overlays,
     holds: [{ opening: "cuff" }],
     sites: [
       ...(
         [
-          ["leftCuff", "left", "cuff"],
-          ["rightCuff", "right", "cuff"],
-          ["heel", "left", "heel"],
-          ["toe", "left", "toe"],
+          ["leftCuff", rim("left"), "cuff"],
+          ["rightCuff", rim("right"), "cuff"],
+          ...(footless ? [] : [["heel", "left", "heel"], ["toe", "left", "toe"]] as const),
         ] as const
       ).map(
         ([id, piece, run]) =>
@@ -58,28 +66,24 @@ export function declareSock(
       {
         type: "socket",
         id: "mouth",
-        depth: params.height,
+        depth: params.height - (footless ? params.ankleHeight : 0),
         at: { type: "opening", opening: "cuff" },
       },
     ],
-    limits: limits(params),
+    limits: [...limits(params), ...trims.limits],
   };
 }
 
 type Side = "left" | "right";
 
 /** All of the outline but the cuff, from its back round the foot to its front. */
-const profile = ({ pouch = 0 }: Sock.IParams): readonly string[] =>
-  [
-    "back",
-    ...(pouch > 0 ? ["pouch"] : []),
-    "heel",
-    "sole",
-    "toe",
-    "instep",
-    "ankle",
-    "shin",
-  ];
+function profile({ pouch = 0, style }: Sock.IParams): IAutoMovieGarmentDeclaration["seams"] {
+  const back: string[] = ["back", ...(pouch > 0 ? ["pouch"] : []), "heel", "sole"];
+  const front: string[] = ["instep", "ankle", "shin"];
+  const groups: string[][] = style === "footless" ? [["back"], ["shin"]]
+    : style === "openToe" ? [back, front] : [[...back, "toe", ...front]];
+  return groups.map((runs, i) => sewRuns(i === 0 ? "profile" : "front", "right", "left", runs));
+}
 
 /** How far the heel and the toe are rounded: half as far as the flat foot is high, or as stated. */
 const rounds = ({ foot, heel = foot /
@@ -99,6 +103,25 @@ function half(
   const out: number = side === "left" ? 1 : -1;
   const { heel, toe } = rounds(params);
   const curve = { segments, allowance: seam };
+  const top: number = height - (params.band?.height ?? 0);
+  const footless: boolean = params.style === "footless";
+  const footRuns: IAutoMovieGarmentDeclaration.IRun[] = footless
+    ? [{ id: "ankleRim", from: { x: pouch, y: ankleHeight }, opening: "ankle", allowance: seam }]
+    : [
+      { id: "sole", from: { x: heel, y: 0 }, allowance: seam },
+      {
+        id: "toe", from: { x: length - toe, y: 0 }, allowance: seam,
+        ...(params.style === "openToe" ? { opening: "toe" }
+          : { bend: { middle: { x: length, y: foot / 4 } }, segments }),
+      },
+      { id: "instep", from: { x: length - toe, y: foot / 2 }, allowance: seam },
+      {
+        id: "ankle",
+        from: { x: pouch + ankle / 2 + ankleHeight - foot / 2, y: foot / 2 },
+        bend: { x: pouch + ankle / 2, y: foot / 2 },
+        ...curve,
+      },
+    ];
   return {
     id: side,
     grain: { x: 0, y: 1 },
@@ -109,35 +132,20 @@ function half(
       turn: { y: out * 90 },
     },
     runs: [
-      { id: "sole", from: { x: heel, y: 0 }, allowance: seam },
+      ...footRuns,
       {
-        id: "toe",
-        from: { x: length - toe, y: 0 },
-        bend: { middle: { x: length, y: foot / 4 } },
-        ...curve,
+        id: "shin", from: { x: pouch + ankle / 2, y: ankleHeight }, allowance: seam,
+        through: params.profile?.map((level) => ({ x: pouch + level.girth / 2, y: level.height })),
       },
-      {
-        id: "instep",
-        from: { x: length - toe, y: foot / 2 },
-        allowance: seam,
-      },
-      // The turn up into the leg is as long as it is high.
-      {
-        id: "ankle",
-        from: { x: pouch + ankle / 2 + ankleHeight - foot / 2, y: foot / 2 },
-        bend: { x: pouch + ankle / 2, y: foot / 2 },
-        ...curve,
-      },
-      { id: "shin", from: { x: pouch + ankle / 2, y: ankleHeight }, allowance: seam },
       {
         id: "cuff",
-        from: { x: pouch + cuff / 2, y: height },
-        allowance: params.allowance.cuff,
-        opening: "cuff",
+        from: { x: pouch + cuff / 2, y: top },
+        allowance: params.band ? seam : params.allowance.cuff,
+        opening: params.band ? undefined : "cuff",
       },
-      { id: "back", from: { x: pouch, y: height }, allowance: seam },
+      { id: "back", from: { x: pouch, y: top }, allowance: seam },
       // Upright at both ends, from the leg out to the heel.
-      ...(pouch > 0
+      ...(!footless && pouch > 0
         ? [{
             id: "pouch",
             from: { x: pouch, y: ankleHeight },
@@ -148,7 +156,7 @@ function half(
             ...curve,
           }]
         : []),
-      { id: "heel", from: { x: 0, y: heel }, bend: { x: 0, y: 0 }, ...curve },
+      ...(footless ? [] : [{ id: "heel", from: { x: 0, y: heel }, bend: { x: 0, y: 0 }, ...curve }]),
     ],
   };
 }
@@ -156,6 +164,11 @@ function half(
 function limits(params: Sock.IParams): readonly IAutoMovieGarmentLimit[] {
   const { foot, ankle, length, ankleHeight, height, pouch, segments, spacing } = params;
   const { heel, toe } = rounds(params);
+  if (params.style === "footless") return [
+    ...garmentLimits("", params, ["ankle", "cuff", "height", "density"], { above: 0, reason: "a measure is positive" }),
+    ...garmentLimits("allowance", params.allowance, ["seam", "cuff"], { minimum: 0, reason: "the cut encloses the seam" }),
+    { path: "ankleHeight", value: ankleHeight, minimum: 0, below: height, reason: "the leg ends below the cuff" },
+  ];
   return [
     ...garmentLimits("", { heel, toe }, ["heel", "toe"], {
       above: 0,

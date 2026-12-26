@@ -1,7 +1,9 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedDuration,
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -11,11 +13,13 @@ import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKi
 import { leadsOfRolling } from "../contact-resting/leadsOfRolling";
 import { placeFinding } from "../finding-placing/placeFinding";
 import { tellDelayRings } from "../finding-placing/tellDelayRings";
+import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { listRates } from "../joint-keeping/listRates";
 import type { ILeg } from "../leg-solving/ILeg";
 import type { IPassState } from "../leg-solving/IPassState";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import { hasPassed } from "../moment-times/hasPassed";
 import { momentKeys } from "../staging-opening/momentKeys";
 import { silenceReading } from "../staging-opening/silenceReading";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
@@ -31,6 +35,7 @@ import { boundKeys } from "./boundKeys";
 import { boundRateKeys } from "./boundRateKeys";
 import { boundWays } from "./boundWays";
 import { cutSchedule } from "./cutSchedule";
+import { fastestNeed } from "./fastestNeed";
 import { findFree } from "./findFree";
 import { listFound } from "./listFound";
 import { openContact } from "./openContact";
@@ -131,10 +136,11 @@ export function setTimes(props: {
     ...boundKeys(passes, staging),
   ];
   const first: Times = solve("", [...limits, ...found]);
-  const quicker: readonly IAskedDuration[] = boundRates(planOf(first).seconds);
+  const initial = planOf(first);
+  const quicker: readonly IAskedDuration[] = boundRates(initial.staging, initial.plan.seconds);
   const asked: readonly IAskedDuration[] = [...limits, ...quicker, ...found];
   const times: Times = quicker.length === 0 ? first : solve("/rates", asked);
-  const plan: AutoMovieKinematicsMomentTimes.IPlan = planOf(times);
+  const { plan, cut, staging: playedAt } = times === first ? initial : planOf(times);
   const { seconds } = plan;
   const isShort = ({ bound: { from, to, least } }: IAskedDuration): boolean => seconds[to]! - seconds[from]! <
     least - tolerance;
@@ -152,7 +158,7 @@ export function setTimes(props: {
 
   const { staging: settled, schedule }: ICut = cutSchedule(
     passes,
-    settleMoments(staging, seconds),
+    playedAt,
     plan,
   );
   const isWhole: boolean = settled.statements.every(
@@ -165,6 +171,7 @@ export function setTimes(props: {
 
   const failed: Map<number, readonly IPasses.IFinding[]> = new Map();
   const played: IPlayedWay[] = [];
+  const approaches: Map<string, IAskedDuration> = new Map();
   for (const way of ways) {
     if (settled.statements[way.statement]!.statement.type !== "path") continue;
     const one: IAutoMovieStagingResult<IPlayedWay> = playWay({
@@ -179,8 +186,10 @@ export function setTimes(props: {
         : way,
       seconds: schedule.seconds,
     });
-    if (one.success) played.push(one.value);
-    else failed.set(way.statement, one.errors);
+    if (one.success) {
+      played.push(one.value);
+      if (one.value.joints?.length) boundPlayed(one.value);
+    } else failed.set(way.statement, one.errors);
   }
   if (failed.size > 0) {
     // Each turn leaves out one path at least, so there are no more turns than paths.
@@ -209,10 +218,11 @@ export function setTimes(props: {
     reads: reads.value,
     schedule,
     begin,
-    cut: leg === undefined ? null : (times.value.before?.moment ?? null),
+    cut,
     curved: plan.curved,
     opened: leg === undefined ? new Map() : openedLocks(staging, leg.locks),
     ways: played,
+    ...(approaches.size && { approaches }),
     rates: listRates(passes, settled, schedule.seconds),
     holders: holders.value,
     steps: [],
@@ -252,20 +262,62 @@ export function setTimes(props: {
   const value: ITimed = { ...ordered, rolling: leadsOfRolling(ordered) };
   const lasting: IPassState["wanted"] = isRead ? [] : passesOnWays(value);
   return lasting.length === 0
-    ? { success: true, value }
+    ? { success: true, value: cut === null ? value : endAdditions(value, staging) }
     : setTimes({
         ...props,
         state: { ...state, wanted: [...state.wanted, ...lasting] },
       });
 
-  /** The plan that is played: the one that holds until something in force is called off. */
-  function planOf({ value }: Times): AutoMovieKinematicsMomentTimes.IPlan {
-    return leg === undefined ? value : (value.before ?? value);
+  /**
+   * A joint played by a path needs no target solve. Its endpoint travel still
+   * bounds the approach. The fitted clock can take longer to keep the whole path.
+   */
+  function boundPlayed({ way, joints }: IPlayedWay): void {
+    if (way.path.pace.type !== "fastest" || way.marks.length > 0) return;
+    const { course, start } = way.course;
+    if (start.rate !== null) return;
+    const end = course.type === "points" ? course.points.at(-1)?.velocity : undefined;
+    if (end && (end.x !== 0 || end.y !== 0 || end.z !== 0)) return;
+    const { from, to } = settled.statements[way.statement]!;
+    if (!(schedule.seconds[to]! > schedule.seconds[from]!)) return;
+    const name: string = `${from}/${to}`;
+    for (const { body, coordinate, curve } of joints!) {
+      const { times, coefficients } = curve;
+      const last: number = times.length - 2;
+      const distance: number = Math.abs(AutoMovieGeometryCubicPieceOperations.cubicValue(
+        coefficients, 4 * last, times[last + 1]! - times[last]!,
+      ) - coefficients[0]!);
+      if (distance === 0) continue;
+      const { id, rig } = settled.bodies[body]!;
+      const { speed, acceleration } = coordinateLimits(id, rig, coordinate);
+      const need: ReturnType<typeof fastestNeed> = fastestNeed(distance, speed, acceleration);
+      if (!need || need.seconds <= (approaches.get(name)?.bound.least ?? 0)) continue;
+      approaches.set(name, {
+        statement: way.statement,
+        bound: { from, to, least: need.seconds, most: Infinity, prefers: null, statement: null, limit: need.limit },
+      });
+    }
+  }
+
+  /** Both the seconds and the contacts must describe the same side of the next cut. */
+  function planOf({ value }: Times): {
+    readonly plan: AutoMovieKinematicsMomentTimes.IPlan;
+    readonly cut: number | null;
+    readonly staging: IAutoMovieResolvedStaging;
+  } {
+    const before = leg === undefined ? null : value.before;
+    const plan: AutoMovieKinematicsMomentTimes.IPlan = before ?? value;
+    const { seconds } = plan;
+    const cut: number | null = before?.moment ?? null;
+    // passBegin replays earlier decisions. nextCut orders the rest by second, then moment number.
+    const taken = cut === null ? undefined : (moment: number): boolean =>
+      hasPassed(open.past, moment) || seconds[moment]! < seconds[cut]! ||
+      (seconds[moment] === seconds[cut] && moment < cut);
+    return { plan, cut, staging: settleMoments(staging, seconds, taken) };
   }
 
   /** Bounds of what turns or changes too fast at some seconds. */
-  function boundRates(present: Float64Array): readonly IAskedDuration[] {
-    const at: IAutoMovieResolvedStaging = settleMoments(staging, present);
+  function boundRates(at: IAutoMovieResolvedStaging, present: Float64Array): readonly IAskedDuration[] {
     const lasting: readonly IWay[] = ways.filter(({ statement }) => {
       const { statement: path, from, to } = at.statements[statement]!;
       return path.type === "path" && present[to]! > present[from]!;
@@ -309,3 +361,24 @@ export function setTimes(props: {
 }
 
 type Times = ReturnType<IPasses["solveTimes"]>;
+
+/**
+ * A declared ramp fades before its known end. Give every reader of an addition
+ * that end without shortening the plan that sets the clocks and contacts.
+ * An undecided event or choice, and every moment waiting on it, has no second
+ * and cannot end the ramp. A later leg can use the decision once it has come.
+ */
+function endAdditions(timed: ITimed, declared: IAutoMovieResolvedStaging): ITimed {
+  const { staging, schedule: { seconds } } = timed;
+  let statements: IAutoMovieResolvedStatement[] | undefined;
+  for (const [index, one] of staging.statements.entries()) {
+    if (one.statement.type !== "addition") continue;
+    let to: number = one.to;
+    for (const cut of declared.statements[index]!.cuts)
+      if (seconds[cut]! < seconds[to]!) to = cut;
+    if (to === one.to) continue;
+    statements ??= [...staging.statements];
+    statements[index] = { ...one, to };
+  }
+  return statements === undefined ? timed : { ...timed, staging: { ...staging, statements } };
+}

@@ -3,6 +3,8 @@ import type { IAutoMovieMotionInterval } from "@automovie/interface";
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { existenceEdges } from "../motion-measuring/existenceEdges";
+import type { IPairLaw } from "../staging-reporting/IPairLaw";
+import type { IPairRules } from "../staging-reporting/IPairRules";
 import type { IPairMeeting } from "../staging-reporting/IPairMeeting";
 import type { ISolidUnit } from "../staging-reporting/ISolidUnit";
 import type { ITouch } from "../staging-reporting/ITouch";
@@ -13,6 +15,7 @@ import { movesLink } from "../staging-reporting/movesLink";
 import { pairLaw } from "../staging-reporting/pairLaw";
 import { splitSolids } from "../staging-reporting/splitSolids";
 import type { IPairTable } from "./IPairTable";
+import { indexMeetings } from "./indexMeetings";
 
 /**
  * Prepare what every pair of a motion has to keep.
@@ -30,7 +33,10 @@ export function preparePairTable(
 ): IPairTable {
   const { motion, staging } = context;
   const meetings: readonly IPairMeeting[] = findMeetings(context);
-  const touches: readonly ITouch[] = findTouches(context, meetings);
+  const onlyMeetings: boolean = staging.staging.clearance === null && rigs.every(
+    (rules: readonly AutoMovieKinematicsClearanceMeasuring.IRule[]): boolean => rules.length === 0,
+  );
+  const touches: readonly ITouch[] = findTouches(context);
   const all: readonly ISolidUnit[] = staging.bodies.flatMap(({ rig }, body) => {
     const sets = meetings.flatMap(({ a, b }) => [...a.parts, ...b.parts]).filter((
       part,
@@ -57,7 +63,7 @@ export function preparePairTable(
       const present: readonly number[] = [...motion.bodies.keys()].filter(
         (body) => motion.bodies[body]!.exists.some(isNow),
       );
-      const rules: Parameters<typeof pairLaw>[0] = {
+      const rules: IPairRules = {
         staging,
         rigs,
         second,
@@ -70,11 +76,13 @@ export function preparePairTable(
           }),
         ),
       };
+      const units: readonly ISolidUnit[] = all.filter(({ body }) => present.includes(body));
       return {
         present,
-        units: all.filter(({ body }) => present.includes(body)),
+        units,
+        ...(onlyMeetings ? { candidates: (): ((unit: number) => readonly number[]) => indexMeetings(units, rules.meetings) } : {}),
         lawOf: (a, b) => {
-          const law = pairLaw(rules, a, b);
+          const law: IPairLaw | string | null = pairLaw(rules, a, b);
           if (
             law !== null &&
             typeof law !== "string" &&

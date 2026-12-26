@@ -4,10 +4,7 @@ import type {
   IAutoMovieStagingKeys,
 } from "@automovie/interface";
 
-import type { ISignalTrack } from "../../internal/signal/ISignalTrack";
-import { measureTrack } from "../../internal/signal/measureTrack";
-import { signalled } from "../../internal/signal/signalled";
-import { spanCues } from "../../internal/signal/spanCues";
+import { declareTracks } from "../../internal/statement/declareTracks";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 
 /**
@@ -97,7 +94,7 @@ export namespace AutoMovieMotionSignal {
    */
   export function speak<Shape extends string>(props: ISpeak<Shape>): IAutoMovieStagingGroup {
     const { shapes, owns, cues, change, ...start } = props;
-    return signalled({ ...start, ...spanCues({ shapes, owns, cues, change }), ramp: 0 });
+    return declareTracks(start, { type: "intervals", shapes, owns, cues, change }, 0);
   }
 
   /** Numbers that a signal has at its times. */
@@ -156,14 +153,7 @@ export namespace AutoMovieMotionSignal {
    * @returns The act with the moments `begin` and `end`, the time of the last sample.
    */
   export function measure(props: IMeasure): IAutoMovieStagingGroup {
-    const { samples, reads, ...start } = props;
-    return signalled({
-      ...start,
-      lasts: samples[samples.length - 1]!.second,
-      tracks: reads.map(({ rows, ...read }: IMeasure.IRead): ISignalTrack => ({
-        ...read,
-        keys: measureTrack(samples, rows),
-      })),
-    });
+    const { samples, reads, ramp, ...start }: IMeasure = props;
+    return declareTracks(start, { type: "samples", samples, reads }, ramp);
   }
 }

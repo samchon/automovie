@@ -33,7 +33,8 @@ export function prepareMorphTargetShape(mesh: {
   moved: readonly number[],
   pose?: IMorphTargetPose,
 ) => IMorphTargetShape {
-  const { positions, normals, indices }: typeof mesh = mesh;
+  const { positions, normals }: typeof mesh = mesh;
+  const indices: Uint32Array = Uint32Array.from(mesh.indices);
   const count: number = positions.length / 3;
   // The triangles round vertex v are fan[start[v]] to fan[start[v + 1]].
   const start: Int32Array = new Int32Array(count + 1);
@@ -44,33 +45,91 @@ export function prepareMorphTargetShape(mesh: {
   for (let k: number = 0; k < indices.length; ++k)
     fan[next[indices[k]!]!++] = Math.floor(k / 3);
 
-  // The last call that turned a vertex, placed it or read a triangle.
-  const turned: Int32Array = new Int32Array(count);
-  const placed: Int32Array = new Int32Array(count);
-  const taken: Int32Array = new Int32Array(indices.length / 3);
-  const place: Float64Array = new Float64Array(3 * count);
-  const sum: Float64Array = new Float64Array(3 * count);
-  const size: Float64Array = new Float64Array(count);
-  const out: number[] = [0, 0, 0];
-  let call: number = 0;
+  // Targets overlap without moving identical sets. Expand each requested
+  // vertex's fan once, retaining the first visit order of its corners.
+  const offset: Int32Array = next.fill(-1);
+  const seenBy: Int32Array = new Int32Array(count).fill(-1);
+  const corners: number[] = [];
+  function support(m: number): number {
+    if (offset[m]! >= 0) return offset[m]!;
+    const first: number = corners.length;
+    for (let q: number = start[m]!; q < start[m + 1]!; ++q)
+      for (let k: number = 0; k < 3; ++k) {
+        const v: number = indices[3 * fan[q]! + k]!;
+        if (seenBy[v] === m) continue;
+        seenBy[v] = m;
+        corners.push(v);
+      }
+    corners.push(-1);
+    offset[m] = first;
+    return first;
+  }
+
+  // A pose callback can request another target on the same topology.
+  interface IScratch {
+    call: number;
+    turned: Int32Array;
+    placed: Int32Array;
+    taken: Int32Array;
+    place: Float64Array;
+    sum: Float64Array;
+    size: Float64Array;
+    out: number[];
+  }
+  const idle: IScratch[] = [];
+  function scratch(): IScratch {
+    return {
+      call: 0,
+      turned: new Int32Array(count),
+      placed: new Int32Array(count),
+      taken: new Int32Array(indices.length / 3),
+      place: new Float64Array(3 * count),
+      sum: new Float64Array(3 * count),
+      size: new Float64Array(count),
+      out: [0, 0, 0],
+    };
+  }
 
   return (
     shift: Float64Array,
     moved: readonly number[],
     pose?: IMorphTargetPose,
   ): IMorphTargetShape => {
-    ++call;
+    const work: IScratch = idle.pop() ?? scratch();
+    try {
+      return evaluate(work, shift, moved, pose);
+    } finally {
+      idle.push(work);
+    }
+  };
+
+  function evaluate(
+    work: IScratch,
+    shift: Float64Array,
+    moved: readonly number[],
+    pose?: IMorphTargetPose,
+  ): IMorphTargetShape {
+    const { turned, placed, taken, place, sum, size, out }: IScratch = work;
+    // Restart before two calls can have the same 32-bit visit stamp.
+    if (work.call === 0x7fffffff) {
+      turned.fill(0);
+      placed.fill(0);
+      taken.fill(0);
+      work.call = 0;
+    }
+    const call: number = ++work.call;
     const vertices: number[] = [];
     for (const m of moved)
-      for (let q: number = start[m]!; q < start[m + 1]!; ++q)
-        for (let k: number = 0; k < 3; ++k) {
-          const v: number = indices[3 * fan[q]! + k]!;
-          if (turned[v] === call) continue;
-          turned[v] = call;
-          vertices.push(v);
-          sum.fill(0, 3 * v, 3 * v + 3);
-          size[v] = 0;
-        }
+      for (let j: number = support(m); corners[j] !== -1; ++j) {
+        const v: number = corners[j]!;
+        if (turned[v] === call) continue;
+        turned[v] = call;
+        vertices.push(v);
+        size[v] = 0;
+        sum[3 * v + 2] = 0;
+        sum[3 * v + 1] = 0;
+        sum[3 * v] = 0;
+      }
 
     /** The offset of a vertex's place, laid once in a call. */
     function lay(v: number): number {
@@ -116,23 +175,25 @@ export function prepareMorphTargetShape(mesh: {
 
     const shape: IMorphTargetShape = {
       indices: vertices.sort((a: number, b: number): number => a - b),
-      positions: [],
-      normals: [],
+      positions: new Array<number>(3 * vertices.length),
+      normals: new Array<number>(3 * vertices.length),
     };
+    let write: number = 0;
     for (const v of vertices) {
       const o: number = 3 * v;
       const normal: number[] = [sum[o]!, sum[o + 1]!, sum[o + 2]!];
-      const seen: boolean =
-        hypotBinary64(normal[0]!, normal[1]!, normal[2]!) > roundingBound(8, size[v]!);
-      if (seen && pose !== undefined) pose.back(v, [...normal], normal);
-      const length: number = hypotBinary64(normal[0]!, normal[1]!, normal[2]!);
-      for (let k: number = 0; k < 3; ++k) {
-        shape.positions.push(shift[o + k]!);
-        shape.normals.push(
-          seen && length > 0 ? normal[k]! / length - normals[o + k]! : 0,
-        );
+      let length: number = hypotBinary64(normal[0]!, normal[1]!, normal[2]!);
+      const seen: boolean = length > roundingBound(8, size[v]!);
+      if (seen && pose !== undefined) {
+        pose.back(v, [...normal], normal);
+        length = hypotBinary64(normal[0]!, normal[1]!, normal[2]!);
+      }
+      for (let k: number = 0; k < 3; ++k, ++write) {
+        shape.positions[write] = shift[o + k]!;
+        shape.normals[write] =
+          seen && length > 0 ? normal[k]! / length - normals[o + k]! : 0;
       }
     }
     return shape;
-  };
+  }
 }

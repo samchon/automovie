@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { applyHumanEstimate } from "./applyHumanEstimate";
 import { humanParameterError } from "./humanParameterError";
 import { restoreHumanBodyEstimate } from "./restoreHumanBodyEstimate";
@@ -19,8 +20,9 @@ import { restoreHumanParameters } from "./restoreHumanParameters";
 export function replayHumanParameters(
   authorIdentity: string,
   estimateIdentity: string,
+  factories?: IAutoMovieHumanPartFactories,
 ): IAutoMovieResult<AutoMovieHumanParameters.IResolution, IAutoMovieHumanError, null> {
-  const author = restoreHumanParameters(authorIdentity);
+  const author = restoreHumanParameters(authorIdentity, factories);
   if (!author.success) return author;
   const estimate = restoreHumanBodyEstimate(estimateIdentity);
   if (!estimate.success) return estimate;
@@ -36,8 +38,12 @@ export function replayHumanParameters(
         "The estimate belongs to different body measurements.",
       )],
     };
+  const findings: IAutoMovieHumanError[] = [];
+  const value = applyHumanEstimate(author.value, estimate.value, findings);
   return {
     success: true,
-    value: applyHumanEstimate(author.value, estimate.value),
+    value,
+    ...(findings.length && { warnings: findings.map((error): IAutoMovieHumanError =>
+      ({ ...error, severity: "warning" })) }),
   };
 }

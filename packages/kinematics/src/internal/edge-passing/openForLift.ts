@@ -1,10 +1,13 @@
 import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
 } from "@automovie/interface";
 
 import { isRolled } from "../contact-resting/isRolled";
 import { activeAt } from "../frame-moving/activeAt";
+import { linksApart } from "../frame-owners/linksApart";
 import { freedBy } from "../joint-keeping/freedBy";
 import { isRated } from "../joint-keeping/isRated";
 import { openTied } from "../joint-keeping/openTied";
@@ -40,7 +43,11 @@ export function openForLift(
     !freed(body, one) || isRolled(timed, body, one, second) || isRated(timed, body, one, second);
   const found: Map<number, IAutoMovieResolvedPart.IUnknown> = new Map();
   const carried: Set<number> = new Set();
-  const visit = (statement: number): void => {
+  const holders: Map<number, IAutoMovieResolvedFrameFixed> = new Map();
+  // Open the relation's own joints before visiting any holder. Otherwise the carrier
+  // can claim the same body first and hide the branch that actually lifts the frame.
+  const pending: Set<number> = new Set([relation]);
+  for (const statement of pending) {
     for (const { body, root, coordinates } of reads.statements[statement]!.may) {
       if (found.has(body)) continue;
       const { fixed, rig } = staging.bodies[body]!;
@@ -71,17 +78,41 @@ export function openForLift(
       found.set(body, { body, root: true, coordinates: free });
       if (!isHeld) continue;
       if (typeof by === "number" || !isLedRoot) carried.add(body);
+      if (statement === relation && typeof by === "number")
+        for (const frame of staging.statements[by]!.frames.slice(0, 2))
+          if (frame.type === "fixed" && frame.body !== body && frame.body >= 0)
+            holders.set(by, frame);
       for (const other of active)
         if (
           staging.statements[other]!.statement.type === "relation" &&
-          reads.statements[other]!.may.some((
-          one,
-        ) => one.body === body && one.root)
+          reads.statements[other]!.may.some((one) => one.body === body && one.root)
         )
-          visit(other);
+          pending.add(other);
     }
-  };
-  visit(relation);
+  }
+  // A joint above both branches moves the frames together. Keep it open only for
+  // an independent demand, or for a mechanical coupling restored by openTied.
+  for (const [by, holder] of holders) {
+    const { body } = holder;
+    const own: IAutoMovieResolvedPart.IUnknown | undefined = found.get(body);
+    if (own === undefined || own.root) continue;
+    const frame: IAutoMovieResolvedFrame | undefined = staging.statements[relation]!.frames
+      .slice(0, 2)
+      .find((one) => one.type === "fixed" && one.body === body);
+    if (frame === undefined) continue;
+    const { rig } = staging.bodies[body]!;
+    const links: readonly number[] | null = linksApart(rig, [frame], [holder]);
+    if (links === null) continue;
+    const coordinates: Int32Array = own.coordinates.filter((one) =>
+      links.includes(rig.coordinates[one]!.link) ||
+      active.some((other) =>
+        other !== by && other !== relation &&
+        reads.statements[other]!.may.some((part) => part.body === body && part.coordinates.includes(one)),
+      ),
+    );
+    if (coordinates.length === 0) found.delete(body);
+    else found.set(body, { ...own, coordinates });
+  }
   const open: readonly IAutoMovieResolvedPart.IUnknown[] = openTied(
     staging,
     [...found.values()].sort((a, b) => a.body - b.body),

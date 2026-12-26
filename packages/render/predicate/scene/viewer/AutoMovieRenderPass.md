@@ -20,9 +20,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `appliesPassParameter` is tested directly (`internal/render-passes/readPassSettings.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderPass.applies` through the public export on two unrelated inputs.
+“Applies the depth law” in `scene/viewer/AutoMovieRenderPass.test.ts` checks that the default depth selection leaves both distance fields inactive. The test reads an explicit linear and an inverse range and then requires `applies` to enable every field with those settings.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderPass.ts#AutoMovieRenderPass.describe
 
@@ -46,9 +46,9 @@ Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object m
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `describeRenderPasses` is tested directly (`internal/render-passes/describeRenderPasses.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderPass.describe` through the public export on two unrelated inputs.
+In `scene/viewer/AutoMovieRenderPass.test.ts`, the landmark test describes a supplied pass at the built-in pose slot, reads its settings from that description and checks that its colours are fixed. The recolouring test compares the menu's colour flag against actual material replacement for beauty, clay and depth.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderPass.ts#AutoMovieRenderPass.list
 
@@ -72,9 +72,9 @@ Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object m
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `listRenderPasses` is tested directly (`internal/render-passes/listRenderPasses.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderPass.list` through the public export on two unrelated inputs.
+The supplied-landmark test in `scene/viewer/AutoMovieRenderPass.test.ts` locates the original pose slot and verifies list length, slot position and object identity when two different rigs supply wider passes. Taking a reserved request key fails instead of changing the menu.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderPass.ts#AutoMovieRenderPass.pose
 
@@ -98,15 +98,15 @@ Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object m
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `createPosePass` is tested directly (`internal/render-passes/createPosePass.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderPass.pose` through the public export on two unrelated inputs.
+“Keeps a supplied landmark set” in `scene/viewer/AutoMovieRenderPass.test.ts` gives a crane pivot and a bird tip different weighted joints and escaped set ids. The selected set reaches the pass report by identity, with visibility restored afterward. A set with no point is refused.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderPass.ts#AutoMovieRenderPass.read
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Searched the code of `src/scene/viewer/AutoMovieRenderPass.ts` and the 7 internal modules reachable from `readPassSettings` for subject words. Words found: character. They name traversal trees and walks, view geometry, text characters, geometric feet, tone-curve knees, colour wheels, carried-part riders and the ids of any performing body. No branch or table found there chooses by action, body, body part or kind of object.
+`readPassSettings` takes defaults and token order from the parameter list. The token reader selects numeric, choice or switch syntax by the declared type. Escaped names supplied later by a rig use the same percent decoder for every extensible choice.
 
 - satisfied: true
 
@@ -124,9 +124,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `readPassSettings` is tested directly (`internal/render-passes/readPassSettings.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderPass.read` through the public export on two unrelated inputs.
+In `scene/viewer/AutoMovieRenderPass.test.ts`, “round trips rig-only landmark names” decodes commas, percent text, whitespace, Unicode and other delimiters when the rig has yet to supply choices. The depth and numeric cases compare both range modes and reject extra fields or a magnitude above the safe integer bound.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderPass.ts#AutoMovieRenderPass.traits
 
@@ -150,9 +150,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `readPassTraits` is tested directly (`internal/render-passes/readPassTraits.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderPass.traits` through the public export on two unrelated inputs.
+“Distinguishes a recolourable lit picture” in `scene/viewer/AutoMovieRenderPass.test.ts` checks `samples` only for beauty and `filler` for beauty and clay. An actual colour request changes both of those materials and preserves the depth material used to represent measurements.
 
-- satisfied: false
+- satisfied: true
 
 # src/scene/viewer/AutoMovieRenderPass.ts#AutoMovieRenderPass.write
 
@@ -176,6 +176,6 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `writePassSettings` is tested directly (`internal/render-passes/readPassSettings.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderPass.write` through the public export on two unrelated inputs.
+The depth-law case in `scene/viewer/AutoMovieRenderPass.test.ts` expects null when every setting is default, then compares both explicit range texts. The numeric case round-trips an exponent, a fraction and the largest safe integer and rejects the next integer. The rig-only case checks that an escaped percent sequence survives exactly once.
 
-- satisfied: false
+- satisfied: true

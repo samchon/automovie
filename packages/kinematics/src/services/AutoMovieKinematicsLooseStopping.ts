@@ -41,6 +41,8 @@ export namespace AutoMovieKinematicsLooseStopping {
    *
    * A later run goes on from the end of an earlier one and never from its middle, so what lies across
    * the second is run again up to it. What is played before the second is then the run that ends there.
+   * Each stopped run carries its own findings alongside the available curves, so a caller that keeps
+   * the original course instead also keeps only the original findings.
    *
    * @param movement The movement. What leads the runs is finished in it up to the second.
    * @param requests The requests of the plan.

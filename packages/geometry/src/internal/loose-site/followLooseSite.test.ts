@@ -54,6 +54,44 @@ describe("Following a site through the changes of a loose part", (): void => {
     assert.deepEqual([...followLooseSite(solid, [{ index: 1, weight: 1 }], [{ points: 5 }])[0]!.points], [0, 1, 2, 3, 4]);
   });
 
+  const tetrahedron: IAutoMovieRigLooseVolume = {
+    ...MATTER,
+    type: "volume",
+    rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+    tetrahedra: Uint32Array.of(0, 1, 2, 3),
+    density: 600,
+    stiffness: 1000,
+    contraction: 0.4,
+  };
+  // Keep the base and cut the tip back to the centroid.
+  const shortened: ILooseBlock = {
+    points: 4,
+    from: {
+      points: Uint32Array.of(0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 3, 2, 0, 1, 2, 3),
+      weights: Float64Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0.25, 0.25, 0.25, 0.25),
+    },
+  };
+
+  test("four origins place the new tip at the centroid between blocks of three", (): void => {
+    const same: ILooseBlock = change([one(0), one(1), one(2), one(3)]);
+    const [before, cut, after]: readonly (ILooseSite | null)[] = followLooseSite(
+      tetrahedron, [{ index: 0, weight: 1 }], [same, shortened, same],
+    );
+    assert.ok(before && cut && after);
+    assert.deepEqual(before.rest, tetrahedron.rest);
+    near([...cut.rest], [0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0.25, 0.25], 1e-14);
+    assert.deepEqual(after.rest, cut.rest);
+  });
+
+  test("a point supplied by the fourth origin alone remains the carrier", (): void => {
+    const [cut]: readonly (ILooseSite | null)[] = followLooseSite(
+      tetrahedron, [{ index: 2, weight: 1 }], [shortened],
+    );
+    assert.ok(cut);
+    assert.deepEqual(carriers(cut), [2]);
+    near(placeOf(cut), [0, 1, 0], 1e-14);
+  });
+
   test("the direction of a cord is that between both neighbours, at an end that of its last piece", (): void => {
     const rest: readonly number[] = [0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0];
     const tangent = (closed: boolean, index: number): readonly (readonly [number, number])[] => {

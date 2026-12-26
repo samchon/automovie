@@ -7,8 +7,8 @@ export interface ITackWearer
   /** Height at the withers, metres. */
   withersHeight: number;
 
-  /** Its head and the bars of its limbs. */
-  body: Readonly<Pick<AutoMovieArchetypeQuadrupedBody.IBody, "head" | "bones">>;
+  /** Its head, neck and the bars of its limbs. */
+  body: Readonly<Pick<AutoMovieArchetypeQuadrupedBody.IBody, "head" | "neck" | "bones">>;
 
   /** Every tack size, the author's own or the stock one. */
   fit: AutoMovieArchetypeEquid.IFittings;

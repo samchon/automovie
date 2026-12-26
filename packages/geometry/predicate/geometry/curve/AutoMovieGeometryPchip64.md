@@ -8,15 +8,15 @@ The call closure (`fieldSlopes`, `resolvePchipFieldSlopes`, `readPchipWidths`, `
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`fieldSlopes`, `resolvePchipFieldSlopes`, `readPchipWidths`, `readPchipSecants`, `resolvePchipSlopes`, `resolvePchipEndSlope`) was read in full. Method: componentwise Fritsch-Butland monotone piecewise cubic Hermite slopes (`src/internal/curve-interpolation/resolvePchipSlopes.ts`, citing Fritsch & Butland 1984 SIAM J. Sci. Stat. Comput. 5(2):300-304). It holds no constant beyond 0 to 3 of that definition and no tolerance or iteration limit.
+Each of the three components of a node uses the same Fritsch–Butland interpolation as `slopes`. The component shares the station widths with all other nodes. Large finite widths can overflow the common weights. Establish the usable range and preserve a constant component slope through the shared calculation.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Verified through the public namespace in src/geometry/curve/AutoMovieGeometryPchip64.test.ts across multi-node 3D rows with nonuniform widths and refusals for non-3-component nodes, non-increasing stations and mismatched row counts.
+The [public field case](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/curve/AutoMovieGeometryPchip64.test.ts#L74-L108) compares two nodes on three axes to scalar slopes at four unevenly spaced stations. The [invalid field](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/curve/AutoMovieGeometryPchip64.test.ts#L142-L147) has two components per node. Exercise non-increasing stations and mismatched row counts through `fieldSlopes` itself and check a linear field independently at extreme widths.
 
-- satisfied: true
+- satisfied: false
 
 # src/geometry/curve/AutoMovieGeometryPchip64.ts#AutoMovieGeometryPchip64.fromSecants
 
@@ -28,15 +28,15 @@ The call closure (`fromSecants`, `resolvePchipSlopes`, `resolvePchipEndSlope`) w
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`fromSecants`, `resolvePchipSlopes`, `resolvePchipEndSlope`) was read in full. Method: Fritsch-Butland weighted harmonic mean interior slopes and non-overshooting one-sided endpoint slopes (`src/internal/curve-interpolation/resolvePchipSlopes.ts`, citing Fritsch & Butland 1984). It holds no constant beyond 0 to 3 of that definition and no tolerance or iteration limit.
+Fritsch–Butland interpolation uses a weighted harmonic mean for adjacent nonzero secants of the same sign. The [finite-width contract](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/curve/AutoMovieGeometryPchip64.ts#L47-L56) admits two widths of `Number.MAX_VALUE` and two unit secants. Both weights overflow, so the interior quotient is infinity divided by infinity. Scale the widths before forming weights and endpoint estimates to preserve the unit slope.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Verified through the public namespace in src/geometry/curve/AutoMovieGeometryPchip64.test.ts across single-interval, nonuniform harmonic-mean and sign-changing cases, plus refusals on empty, nonpositive, `NaN` or infinite widths/secants.
+The [direct secant examples](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/curve/AutoMovieGeometryPchip64.test.ts#L59-L72) cover one interval and two positive secants on unequal widths. The sign change is tested through `slopes`. The [failure cases](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/curve/AutoMovieGeometryPchip64.test.ts#L128-L141) use empty arrays, a NaN width and an infinite secant. Check sign changes, nonpositive and infinite widths, mismatched lengths and the constant slope at extreme finite widths directly.
 
-- satisfied: true
+- satisfied: false
 
 # src/geometry/curve/AutoMovieGeometryPchip64.ts#AutoMovieGeometryPchip64.prototype.at
 
@@ -48,15 +48,15 @@ The call closure (`at`, `readPchipSplineAt`, `evaluatePchipPowers`, `overflowsBi
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`at`, `readPchipSplineAt`, `evaluatePchipPowers`, `overflowsBinary64`) was read in full. Method: evaluation of the stored cubic; a coordinate outside the range or an overflow throws. Its numerals above 3 are those of that definition: `6` (src/internal/curve-interpolation/evaluatePchipPowers.ts:13).
+The [scalar evaluator](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/curve/AutoMovieGeometryPchip64.ts#L7-L33) advances on equality at each interior knot and uses the last interval at the final knot. Horner evaluation uses the offset from the interval start. Differentiating the cubic gives factors three and two and a slope in value units per coordinate unit. A coordinate outside the closed domain or an infinite evaluation throws.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Verified through the public namespace in src/geometry/curve/AutoMovieGeometryPchip64.test.ts across linear and monotone-bump splines at scales `1e-3` to `1e3`, right-interval selection at interior knots with explicit derivatives, and refusals on out-of-range, `NaN` and `Infinity` coordinates.
+The [public spline case](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/curve/AutoMovieGeometryPchip64.test.ts#L7-L57) covers linear and plateau data at three scales and rejects extrapolation, NaN and positive infinity. At the explicit knot `x = 1`, both adjacent cubics give value 1 and derivative 2. Check right-interval selection with a knot whose left evaluation rounds differently from the stored right value.
 
-- satisfied: true
+- satisfied: false
 
 # src/geometry/curve/AutoMovieGeometryPchip64.ts#AutoMovieGeometryPchip64.slopes
 
@@ -68,12 +68,12 @@ The call closure (`slopes`, `resolvePchipStationSlopes`, `readPchipWidths`, `rea
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`slopes`, `resolvePchipStationSlopes`, `readPchipWidths`, `readPchipSecants`, `resolvePchipSlopes`, `resolvePchipEndSlope`) was read in full. Method: Fritsch-Butland monotone piecewise cubic Hermite slopes (`src/internal/curve-interpolation/resolvePchipSlopes.ts`, citing Fritsch & Butland 1984). It holds no constant beyond 0 to 3 of that definition and no tolerance or iteration limit.
+The [station calculation](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/curve/AutoMovieGeometryPchip64.ts#L35-L45) takes adjacent differences and secants before the Fritsch–Butland step. With both stations and values equal to `[-M, 0, M]` for `M = Number.MAX_VALUE`, both widths and unit secants are representable. The weights still overflow. Resolve the scaling in the common slope calculation.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Verified through the public namespace in src/geometry/curve/AutoMovieGeometryPchip64.test.ts across two-point secant, interior extremum flattening, nonuniform widths and refusals for fewer than two stations, non-increasing/`NaN` stations and mismatched lengths.
+The [public slope cases](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/curve/AutoMovieGeometryPchip64.test.ts#L59-L127) check the two-point secant, a local maximum, too few stations, repeated or NaN stations and a missing value. The field comparison uses `slopes` as its expected result. Check the scalar answer independently on uneven intervals and on the extreme linear data above.
 
-- satisfied: true
+- satisfied: false

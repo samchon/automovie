@@ -10,6 +10,7 @@ import type { IGarmentRing } from "./IGarmentRing";
 import type { IGarmentSection } from "./IGarmentSection";
 import type { IGarmentStrip } from "./IGarmentStrip";
 import { anchorGarmentStrip } from "./anchorGarmentStrip";
+import { fitGarmentOutline } from "./fitGarmentOutline";
 import { laneGarmentOutline } from "./laneGarmentOutline";
 import { outlineGarmentSection } from "./outlineGarmentSection";
 import { slideGarmentStrips } from "./slideGarmentStrips";
@@ -58,8 +59,7 @@ export function layGarmentRing(props: {
         (sum, strip) => sum + (strip.layer === layer ? Math.max(0, strip.most[row]! - strip.least[row]!) : 0),
         0,
       ) - (laps.get(layer) ?? 0);
-      const bare: number = outlineGarmentSection(sections[row]!, 0).cumulative[GARMENT_LANES]!;
-      return Math.max(offset, (width - bare) / (2 * Math.PI));
+      return fitGarmentOutline(sections[row]!, offset, width);
     });
     outlines.set(layer, sections.map((section, row) => outlineGarmentSection(section, offsets[row]!)));
     below = offsets;
@@ -74,6 +74,9 @@ export function layGarmentRing(props: {
     const [a, b] = [owners.get(from), owners.get(to)];
     if (a === undefined || b === undefined) return [];
     const row: number = Math.round(rowOf((strips[a]!.levels.get(from)! + strips[b]!.levels.get(to)!) / 2));
+    // Free ends can fold across the end of the support. The stitches draw
+    // them together without rotating the part that rests on the support.
+    if (sections[row]!.extended) return [];
     const share = (i: number, draw: number): number =>
       (anchors[i]![row]! + strips[i]!.ways.get(draw)!) / lengthOf(i, row);
     const turn: number = share(b, to) - share(a, from);
@@ -97,7 +100,7 @@ export function layGarmentRing(props: {
   return laid;
 
   function rowOf(level: number): number {
-    return Math.max(0, Math.min(last, (level - low) / step));
+    return step > 0 ? Math.max(0, Math.min(last, (level - low) / step)) : 0;
   }
   function lengthOf(i: number, row: number): number {
     return outlines.get(strips[i]!.layer)![row]!.cumulative[GARMENT_LANES]!;
@@ -107,12 +110,18 @@ export function layGarmentRing(props: {
     const outline: IGarmentOutline = outlines.get(layer)![row]!;
     const length: number = lengthOf(i, row);
     const target: number = anchors[i]![row]! + way + moves[i]!;
-    let lifts: number = Math.max(0, Math.floor((Math.min(way, most[row]!) - least[row]!) / length)) || 0;
+    // The perimeter and both anchors accumulate one rounded chord per lane.
+    // A common boundary has no area on which to place another ply.
+    const rounding: number = 3 * GARMENT_LANES * Number.EPSILON * length;
+    let lifts: number = Math.max(0, Math.floor((Math.min(way, most[row]!) - least[row]! - rounding) / length)) || 0;
     for (let k: number = i + 1; k < strips.length; ++k) {
       const other: IGarmentStrip = strips[k]!;
       if (other.layer !== layer || other.most[row]! <= other.least[row]!) continue;
       const past: number = target - (anchors[k]![row]! + other.least[row]! + moves[k]!);
-      if (past - length * Math.floor(past / length) < other.most[row]! - other.least[row]!) ++lifts;
+      const into: number = past - length * Math.floor(past / length);
+      const span: number = other.most[row]! - other.least[row]!;
+      if ((into > rounding && into < span - rounding) ||
+        (into <= rounding && into + length < span - rounding)) ++lifts;
     }
     const [x, z] = spotGarmentOutline(outline, laneGarmentOutline(outline, target));
     const [u, v] = sections[row]!.centre;

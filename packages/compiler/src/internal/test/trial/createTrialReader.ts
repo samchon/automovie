@@ -30,7 +30,10 @@ const linesOf = (findings: readonly object[]): string => findings.map((finding) 
  * A staging with a fault is drawn all the same, and `findings` names the fault. Only one that
  * gives no motion at all cannot be opened.
  */
-export function createTrialReader(staging: IAutoMovieStaging): ITrialReader {
+export function createTrialReader(
+  staging: IAutoMovieStaging,
+  onSample?: (second: number, side: AutoMovieCompilerSide) => void,
+): ITrialReader {
   const db = createDatabase();
   const run = AutoMovieCompilerStagingCompilation.install({
     records: AutoMovieCompilerRecording.create({ registry: db }),
@@ -47,9 +50,13 @@ export function createTrialReader(staging: IAutoMovieStaging): ITrialReader {
   const player: IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample> = prepared.value;
 
   // Several names are read at one second, so the newest sample stays.
-  let newest: IAutoMovieStagedSample = player.read({ second: motion.interval.start, side: "right", rates: true });
+  const playSample = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagedSample => {
+    onSample?.(second, side);
+    return player.read({ second, side, rates: true });
+  };
+  let newest: IAutoMovieStagedSample = playSample(motion.interval.start, "right");
   const sampleAt = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagedSample => {
-    if (newest.second !== second || newest.side !== side) newest = player.read({ second, side, rates: true });
+    if (newest.second !== second || newest.side !== side) newest = playSample(second, side);
     return newest;
   };
   const bodyOf = (id: string): readonly [index: number, body: IAutoMovieStagedBody] => {

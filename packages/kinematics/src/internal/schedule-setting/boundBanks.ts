@@ -48,9 +48,9 @@ export function boundBanks(props: {
         timeWay: (unit, asked) => passes.timeWay(`${unit}/bank`, asked),
         playWay: (unit, asked) => {
           const answer: ReturnType<IPasses["playWay"]> = passes.playWay(`${unit}/bank`, asked);
-          const { bank } = asked;
+          const { bank, begin } = asked;
           const { roll } = answer.value;
-          if (bank !== null && roll !== null) heard.push({ roll, bank });
+          if (bank !== null && roll !== null) heard.push({ roll, bank, begin });
           return answer;
         },
         // Whatever is wrong with the way is told where it is played for good.
@@ -63,7 +63,7 @@ export function boundBanks(props: {
     const now: IBanked | undefined = played.success ? heard.at(-1) : undefined;
     if (now === undefined) return [];
     if (!("type" in now.bank))
-      return boundPieces({ statement: way.statement, curve: now.bank, begin: start, moments, seconds, limit, tolerance });
+      return boundPieces({ statement: way.statement, curve: now.bank, begin: now.begin, moments, seconds, limit, tolerance });
     // What lacks less time than the tolerance is no violation.
     const missing: number = missingTime(now.roll, most, 3, duration);
     if (missing <= tolerance) return [];
@@ -76,6 +76,9 @@ export function boundBanks(props: {
 
 /** A way as it is played in its present time. */
 interface IBanked {
+  /** Origin of the clock used for both the progress and the bank. */
+  readonly begin: number;
+
   /** How fast its bank changes at most, degrees per second. */
   readonly roll: number;
 

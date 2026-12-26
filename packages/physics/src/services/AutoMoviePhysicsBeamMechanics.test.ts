@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsBeamMechanics } from "../index";
+import { acceptedProperty as accepted } from "../internal/test/acceptedProperty";
 
 const ZERO = { x: 0, y: 0, z: 0 };
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
@@ -20,15 +21,60 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
     stiffness: 1e9,
   };
 
+  test("distinguishes an undamped hinge from invalid section, elastic and damping inputs", (): void => {
+    const law = AutoMoviePhysicsBeamMechanics;
+    assert.equal(accepted(law.criticalDamping({ stiffness: 1, inertia: 2, damping: 0 })), 0);
+    for (const bad of [-1, Number.NaN, Infinity]) {
+      for (const [result, fields] of [
+        [law.circularSecondMoment(bad), ["radius"]],
+        [law.hingeStiffness({ length: bad, radius: bad, tip: bad, stiffness: bad }),
+          ["length", "radius", "tip", "stiffness"]],
+        [law.criticalDamping({ stiffness: bad, inertia: bad, damping: bad }),
+          ["stiffness", "inertia", "damping"]],
+      ] as const) {
+        assert.equal(result.success, false);
+        assert.equal(result.value, null);
+        assert.deepEqual(result.errors.map(({ kind }) => kind), fields.map(() => "range"));
+        result.errors.forEach(({ reason }, index) => assert.ok(reason.startsWith(fields[index]!)));
+      }
+    }
+    const overflow = law.circularSecondMoment(1e100);
+    assert.equal(overflow.success, false);
+    assert.equal(overflow.value, null);
+    assert.deepEqual(overflow.errors.map(({ kind }) => kind), ["range"]);
+  });
+
+  test("reports missing and invalid carried masses together and scales inertia with mass and squared length", (): void => {
+    const law = AutoMoviePhysicsBeamMechanics;
+    const props = {
+      link: "a", axis: { x: 0, y: 0, z: 1 },
+      joints: [{ parent: "a", child: "b", frame: { position: ZERO, rotation: IDENTITY } }],
+    };
+    const mixed = law.subtreeTurningInertia({
+      ...props, links: [{ id: "a", mass: null }, { id: "b", mass: pointMass(-2, 1) }],
+    });
+    assert.equal(mixed.success, false);
+    assert.equal(mixed.value, null);
+    assert.deepEqual(mixed.errors.map(({ kind }) => kind), ["range"]);
+    assert.deepEqual(mixed.warnings?.map(({ kind }) => kind), ["missing"]);
+    for (const [mass, length] of [[1, 1], [3, 2.5]] as const) {
+      const result = law.subtreeTurningInertia({
+        ...props,
+        links: [{ id: "a", mass: pointMass(mass, length) }, { id: "b", mass: pointMass(2 * mass, 2 * length) }],
+      });
+      assert.ok(nclose(accepted(result), 9 * mass * length * length, 1e-12));
+    }
+  });
+
   test("matches numerical tip deflection integration of a tapered round cantilever", (): void => {
-    const k: number = AutoMoviePhysicsBeamMechanics.hingeStiffness(beam);
+    const k: number = accepted(AutoMoviePhysicsBeamMechanics.hingeStiffness(beam));
     let aside: number = 0;
     const steps: number = 20_000;
     for (let step: number = 0; step < steps; ++step) {
       const left: number = beam.length - ((step + 0.5) * beam.length) / steps;
       const radius: number =
         beam.tip + ((beam.radius - beam.tip) * left) / beam.length;
-      const second: number = AutoMoviePhysicsBeamMechanics.circularSecondMoment(radius);
+      const second: number = accepted(AutoMoviePhysicsBeamMechanics.circularSecondMoment(radius));
       aside += ((left * left) / (beam.stiffness * second)) * (beam.length / steps);
     }
     assert.ok(nclose((beam.length * beam.length) / k / aside, 1, 0.001));
@@ -48,12 +94,12 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
       { id: "tip", mass: pointMass(0.5, 0) },
     ];
     // 1 kg at 1 m + 2 kg at 2 m + 0.5 kg at 3 m = 1 + 8 + 4.5 = 13.5 kg·m².
-    const inertia: number | null = AutoMoviePhysicsBeamMechanics.subtreeTurningInertia({
+    const inertia: number | null = accepted(AutoMoviePhysicsBeamMechanics.subtreeTurningInertia({
       link: "rod",
       axis: { x: 0, y: 0, z: 5 },
       joints,
       links,
-    });
+    }));
     assert.ok(inertia !== null && nclose(inertia, 13.5, 1e-12));
 
     const result = AutoMoviePhysicsBeamMechanics.beamHinge({
@@ -107,51 +153,51 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
     const sL: number = 2.5;
     const sM: number = 3.0;
     const sT: number = 0.8;
-    const baseI: number = AutoMoviePhysicsBeamMechanics.circularSecondMoment(beam.radius);
-    const scaledI: number = AutoMoviePhysicsBeamMechanics.circularSecondMoment(beam.radius * sL);
+    const baseI: number = accepted(AutoMoviePhysicsBeamMechanics.circularSecondMoment(beam.radius));
+    const scaledI: number = accepted(AutoMoviePhysicsBeamMechanics.circularSecondMoment(beam.radius * sL));
     assert.ok(nclose(scaledI / baseI, sL ** 4, 1e-12));
 
-    const baseK: number = AutoMoviePhysicsBeamMechanics.hingeStiffness(beam);
-    const scaledK: number = AutoMoviePhysicsBeamMechanics.hingeStiffness({
+    const baseK: number = accepted(AutoMoviePhysicsBeamMechanics.hingeStiffness(beam));
+    const scaledK: number = accepted(AutoMoviePhysicsBeamMechanics.hingeStiffness({
       length: beam.length * sL,
       radius: beam.radius * sL,
       tip: beam.tip * sL,
       stiffness: beam.stiffness * (sM / (sL * sT * sT)),
-    });
+    }));
     assert.ok(nclose(scaledK / baseK, (sM * sL * sL) / (sT * sT), 1e-12));
 
     const baseJ: number = 9;
     const scaledJ: number = baseJ * sM * sL * sL;
-    const baseC: number = AutoMoviePhysicsBeamMechanics.criticalDamping({
+    const baseC: number = accepted(AutoMoviePhysicsBeamMechanics.criticalDamping({
       stiffness: baseK,
       inertia: baseJ,
       damping: 0.15,
-    });
-    const scaledC: number = AutoMoviePhysicsBeamMechanics.criticalDamping({
+    }));
+    const scaledC: number = accepted(AutoMoviePhysicsBeamMechanics.criticalDamping({
       stiffness: scaledK,
       inertia: scaledJ,
       damping: 0.15,
-    });
+    }));
     assert.ok(nclose(scaledC / baseC, (sM * sL * sL) / sT, 1e-12));
 
     // Extreme-scale overflow/underflow regression for criticalDamping and circularSecondMoment.
-    const hugeDamping: number = AutoMoviePhysicsBeamMechanics.criticalDamping({
+    const hugeDamping: number = accepted(AutoMoviePhysicsBeamMechanics.criticalDamping({
       stiffness: 1e200,
       inertia: 1e200,
       damping: 0.5,
-    });
+    }));
     assert.ok(Number.isFinite(hugeDamping), `expected 1e200, got ${hugeDamping}`);
     assert.ok(Math.abs(hugeDamping - 1e200) <= 1e-12 * 1e200);
 
-    const tinyDamping: number = AutoMoviePhysicsBeamMechanics.criticalDamping({
+    const tinyDamping: number = accepted(AutoMoviePhysicsBeamMechanics.criticalDamping({
       stiffness: 1e-200,
       inertia: 1e-200,
       damping: 0.5,
-    });
+    }));
     assert.ok(tinyDamping > 0 && Number.isFinite(tinyDamping), `expected 1e-200, got ${tinyDamping}`);
     assert.ok(Math.abs(tinyDamping - 1e-200) <= 1e-12 * 1e-200);
 
-    const hugeMoment: number = AutoMoviePhysicsBeamMechanics.circularSecondMoment(1e77);
+    const hugeMoment: number = accepted(AutoMoviePhysicsBeamMechanics.circularSecondMoment(1e77));
     const expectedMoment: number = (Math.PI / 4) * 1e154 * 1e154;
     assert.ok(Number.isFinite(hugeMoment), `expected finite moment, got ${hugeMoment}`);
     assert.ok(Math.abs(hugeMoment - expectedMoment) <= 1e-12 * expectedMoment);
@@ -161,7 +207,7 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
     // Child frame rotated +90 deg about X: maps child Y -> parent Z, child Z -> parent -Y.
     // Axis along parent (0, 1/sqrt(2), 1/sqrt(2)) rotates via R^T into child (0, 1/sqrt(2), -1/sqrt(2)).
     const rotX90 = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
-    const inertia: number | null = AutoMoviePhysicsBeamMechanics.subtreeTurningInertia({
+    const inertia: number | null = accepted(AutoMoviePhysicsBeamMechanics.subtreeTurningInertia({
       link: "base",
       axis: { x: 0, y: 1, z: 1 },
       joints: [
@@ -187,7 +233,7 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
           },
         },
       ],
-    });
+    }));
     // Base: u = (0, s, s), s = 1/sqrt(2) -> 2*(0.5) + 4*(0.5) + 2*0.5*(0.5) = 3.5.
     // Arm local axis: R^T u = (0, s, -s) -> 6*(0.5) + 8*(0.5) + 2*1.2*(-0.5) = 7 - 1.2 = 5.8.
     // Arm centre in base frame: (2, 0, 0) + R(0, 1, 0) = (2, 0, 1).
@@ -203,7 +249,7 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
         axis: ZERO,
         joints: [],
         links: [{ id: "rod", mass: pointMass(1, 1) }],
-      }),
+      }).value,
       null,
     );
     assert.equal(
@@ -212,7 +258,7 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
         axis: { x: Number.NaN, y: 0, z: 1 },
         joints: [],
         links: [{ id: "rod", mass: pointMass(1, 1) }],
-      }),
+      }).value,
       null,
     );
 
@@ -237,7 +283,7 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
   });
 
   test("terminates cleanly on cyclic joint graphs and counts each carried link once", (): void => {
-    const inertia: number | null = AutoMoviePhysicsBeamMechanics.subtreeTurningInertia({
+    const inertia: number | null = accepted(AutoMoviePhysicsBeamMechanics.subtreeTurningInertia({
       link: "a",
       axis: { x: 0, y: 0, z: 1 },
       joints: [
@@ -248,7 +294,7 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
         { id: "a", mass: pointMass(1, 1) },
         { id: "b", mass: pointMass(2, 0) },
       ],
-    });
+    }));
     // a: 1 kg at (1,0,0) -> 1; b: 2 kg at (2,0,0) -> 8; total = 9.
     assert.ok(inertia !== null && nclose(inertia, 9, 1e-12));
   });
@@ -266,7 +312,7 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
           axis: { x: 0, y: 0, z: 1 },
           joints: [],
           links: [{ id: "rod", mass: badMass }],
-        }),
+        }).value,
         null,
       );
       const hinged = AutoMoviePhysicsBeamMechanics.beamHinge({

@@ -3,14 +3,16 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import { roundSection } from "../container-geometry/roundSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { contentsOf } from "../vessel-contents/contentsOf";
-import type { IDrinkwareStation } from "./IDrinkwareStation";
 import { outlineDrinkware } from "./outlineDrinkware";
 
 type Dimension = AutoMovieArchetypeDrinkware.Dimension;
@@ -50,8 +52,9 @@ export function declareDrinkware(
   const { fracture, colors } = params;
   const { stem: stemmed, handle: handled } = form;
   const necked: boolean = form.outline === "shoulder";
-  const coat = {
+  const coat: ICoat = {
     color: colors?.vessel ?? form.color,
+    roughness: 0.8,
     opacity: form.opacity,
   };
   const wall = dim("wall");
@@ -69,20 +72,12 @@ export function declareDrinkware(
   const rise: Length = stemmed ? difference(below, base) : below;
   /** The height inside the body, from its floor to its rim or its neck. */
   const body = difference(rise, wall);
-  const outerAt = (station: IDrinkwareStation): Length =>
-    sum(
-      sum(scaled(station.floor, floor), scaled(station.widest, radius)),
-      scaled(station.end, end),
-    );
-  const outline = outlineDrinkware(form, belly);
-  const inside = (stations: readonly IDrinkwareStation[]) =>
-    stations.map((station) => ({
-      y: scaled(station.at, body),
-      outer: difference(outerAt(station), wall),
-    }));
+  const stations = outlineDrinkware(form, belly, body, floor, radius, end).map(
+    ({ y, outer }) => ({ y, outer, inner: difference(outer, wall) }),
+  );
   /** All that is open to a drink, up to the rim or the mouth. */
-  const room = [
-    ...inside(outline),
+  const room = () => [
+    ...stations.map(({ y, inner }) => ({ y, outer: inner })),
     ...(necked
       ? [{ y: sum(body, dim("neckHeight")), outer: difference(end, wall) }]
       : []),
@@ -92,7 +87,7 @@ export function declareDrinkware(
       ? null
       : contentsOf<Dimension>({
           id: "drinkRoom",
-          shape: { type: "tube", stations: room },
+          shape: { type: "tube", stations: room() },
           color: colors?.drink ?? form.drinkColor,
           on: { part: "bottom", align: { y: "max" } },
           depth: scaled(level, body),
@@ -103,7 +98,7 @@ export function declareDrinkware(
     ...(stemmed ? [declareStem(coat, wall)] : []),
     ...(handled ? [declareHandle(coat, radius, wall, base, rise)] : []),
   ];
-  return {
+  const model: Declaration = {
     type: "model",
     id: params.id ?? "drinkware",
     ...(params.location === undefined ? {} : { location: params.location }),
@@ -118,16 +113,9 @@ export function declareDrinkware(
       {
         id: "body",
         ...coat,
-        shape: {
-          type: "tube",
-          stations: outline.map((station) => ({
-            y: scaled(station.at, body),
-            outer: outerAt(station),
-            inner: difference(outerAt(station), wall),
-          })),
-        },
+        shape: { type: "tube", stations },
       },
-      ...(contents?.parts ?? []),
+      ...(contents?.parts ?? []).map((part) => ({ roughness: 0.8, ...part })),
       ...fitted.flatMap((each) => each.parts),
     ],
     // The handle's stubs start in the wall and end in its axis.
@@ -189,10 +177,33 @@ export function declareDrinkware(
       ...(fracture === undefined ? {} : { outcome: { fracture } }),
     },
   };
+  if (params.detail !== "high") return model;
+  const bearing = stemmed ? scaled(0.5, dim("baseDiameter")) : floor;
+  // Turn the heel of a tumbler into its wall, or dish the foot under a stem.
+  const heel = stemmed ? bearing : difference(bearing, scaled(0.75, wall));
+  const top = stemmed ? scaled(0.5, dim("stemDiameter")) : bearing;
+  // Sample a parabola halfway up. Equal knot spacing keeps the cubic
+  // between the bearing and the wall, or between the bearing and the stem.
+  const shoulder = difference(
+    bearing,
+    scaled(0.25, difference(bearing, stemmed ? top : heel)),
+  );
+  return Detail.apply(model, {
+    detail: params.detail,
+    drawings: [{
+      part: stemmed ? "foot" : "bottom",
+      form: Sketch.loft([
+        roundSection(scaled(-0.5, wall), heel),
+        roundSection(0, shoulder),
+        roundSection(scaled(0.5, wall), top),
+      ]),
+    }],
+  });
 }
 
 interface ICoat {
   color: string;
+  roughness: number;
   opacity: number;
 }
 

@@ -107,8 +107,9 @@ export namespace AutoMovieFilmSound {
   }
 
   /**
-   * Masters a rendered mix to its integrated loudness and true-peak targets. A master
-   * that still misses its loudness is given with a finding that tells by how much.
+   * Masters a rendered mix to its integrated loudness and true-peak targets.
+   * A mix below the loudness gate keeps its gain and carries a warning.
+   * A measurable miss returns the closest master with an error.
    */
   export function masterProductionSound(
     props: IAutoMovieMasterProductionSound.IProps,
@@ -189,7 +190,11 @@ export namespace AutoMovieFilmSound {
     return soundWaveformInternal(pcm, width, height, channels);
   }
 
-  /** Converts an admitted speech sample count to its exclusive end frame. */
+  /**
+   * First frame whose nearest sample tick reaches the exclusive speech end.
+   * Half ticks round forward. The sample count must be a positive safe integer
+   * and the start tick and both frames must be addressable.
+   */
   export function speechEndFrame(
     clock: IFrameClock,
     startFrame: number,

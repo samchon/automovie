@@ -1,5 +1,13 @@
 import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieHumanToothPlacement, IAutoMovieModelProducts, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanHeadIdentity,
+  IAutoMovieHumanParameters,
+  IAutoMovieHumanSharedSkeleton,
+  IAutoMovieHumanToothPlacement,
+  IAutoMovieModelProducts,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
@@ -10,6 +18,7 @@ import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyRe
 import { layHumanFace } from "../profile-loft/face/layHumanFace";
 import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
 import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
+import { humanJawConstraint } from "../skin-rig/humanJawConstraint";
 import { registerHumanSkinFace } from "../skin-rig/registerHumanSkinFace";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
@@ -68,6 +77,85 @@ describe("prepared F1 skin parity", (): void => {
   });
 });
 
+test.each(["smallWoman", "largeMan", "heavyMan", "unequalWoman"] as const)(
+  "the light jaw read follows the carried lip and neck landmarks on %s",
+  (name): void => {
+    const { params } = HUMAN_TEST_PEOPLE[name];
+    const differences: unknown[] = [];
+    for (const missing of [false, true]) {
+      // A missing lower edge makes the lip contact, rather than the crown,
+      // the moving end of the lever. Both use the same measured cranium.
+      const person: IAutoMovieHumanParameters = structuredClone(params);
+      const incisors: string[] = ["lower.left.centralIncisor", "lower.right.centralIncisor"];
+      if (missing) person.head.face.mouth.dentition = { occlusalCant: 5, missing: incisors };
+      const survey: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey({ params: person });
+      const read: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(survey.bind!, "human.rig");
+      assert.ok(read.success);
+      const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(survey.parameters);
+      const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(survey.parameters, measures);
+      const face: ReturnType<typeof layHumanFace> = layHumanFace(read.value, measures, head, []);
+      const { mouth } = registerHumanSkinFace(
+        face, read.value, humanBodyAnatomySexOf(survey.parameters), survey.construction.accuracy,
+        head.face.mouth.dentition,
+      );
+      for (const name of incisors)
+        assert.equal(mouth.teeth.some((tooth) => tooth.name === name && !tooth.crown.missing), !missing);
+      const station: IAutoMovieHumanSharedSkeleton.IStation = survey.bind!.flatMap(({ stations }) => stations)
+        .find(({ joints }) => joints.includes("jaw"))!;
+      const { x, y, z } = station.position;
+      const expected: IHumanJawJoint["range"] = humanJawConstraint(deriveHumanJawRig(mouth, head, [z, y, -x]));
+      const joint: IHumanJawJoint = jointOf(survey);
+      assert.deepEqual(joint.pivot, station.position);
+      assert.deepEqual(jointOf({ ...survey, bind: [...survey.bind!].reverse() }), joint);
+      for (const axis of ["flexion", "abduction", "twist"] as const)
+        if (!Object.is(joint.range[axis].max, expected[axis].max) ||
+          !Object.is(joint.range[axis].min, expected[axis].min))
+          differences.push({ missing, axis, got: joint.range[axis], expected: expected[axis] });
+    }
+    assert.deepEqual(differences, []);
+  },
+);
+
+test.each(["child", "averageWoman", "largeMan"] as const)(
+  "cervical displacement preserves the jaw of the registered face on %s",
+  (name): void => {
+    const input: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey(HUMAN_TEST_PEOPLE[name]);
+    const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(input.parameters);
+    const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(input.parameters, measures);
+    const native: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(input.bind!, "human.rig");
+    assert.ok(native.success);
+    const original: ReturnType<typeof layHumanFace> = layHumanFace(native.value, measures, head, []);
+    const chin: number = original.landmarks.menton[1];
+    const changes: unknown[] = [];
+    // All teeth are present. Only the height of the cervical station changes.
+    for (const share of [0.15, 0.05, 0.025]) {
+      const y: number = (chin - share * head.height) / 1000;
+      const bind: IAutoMovieHumanSharedSkeleton.ILine[] = input.bind!.map((line) => ({
+        ...line,
+        stations: line.stations.map((station) => station.joints.includes("neck")
+          ? { ...station, position: { ...station.position, y } } : station),
+      }));
+      const read: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(bind, "human.rig");
+      assert.ok(read.success);
+      const face: ReturnType<typeof layHumanFace> = layHumanFace(read.value, measures, head, []);
+      const { mouth } = registerHumanSkinFace(
+        face, read.value, humanBodyAnatomySexOf(input.parameters), input.construction.accuracy,
+        head.face.mouth.dentition,
+      );
+      const station: IAutoMovieHumanSharedSkeleton.IStation = bind.flatMap(({ stations }) => stations)
+        .find(({ joints }) => joints.includes("jaw"))!;
+      const p: IAutoMovieVector3 = station.position;
+      const expected: IHumanJawJoint["range"] = humanJawConstraint(deriveHumanJawRig(mouth, head, [p.z, p.y, -p.x]));
+      const joint: IHumanJawJoint = jointOf({ ...input, bind });
+      assert.deepEqual(joint.pivot, p);
+      for (const axis of ["flexion", "abduction", "twist"] as const)
+        if (!Object.is(joint.range[axis].max, expected[axis].max))
+          changes.push({ share, axis, got: joint.range[axis].max, expected: expected[axis].max });
+    }
+    assert.deepEqual(changes, []);
+  },
+);
+
 test("a person without a station of the jaw is answered with its name", (): void => {
   const bind: NonNullable<IAutoMovieModelProducts.ISkinPreparation["bind"]> = SURVEY.bind!.map((line) => ({
     ...line,
@@ -123,4 +211,62 @@ test("matches the skin face path on a short neck with nonzero occlusal cant and 
       assert.equal(fast.range[axis].min, 0 - fast.range[axis].max);
     }
   }
+});
+
+test("measured cant and loss of the upper or lower edges survive a failed jaw read", (): void => {
+  const baseParams: IAutoMovieHumanParameters = HUMAN_TEST_PEOPLE.child.params;
+  const lower = ["lower.left.centralIncisor", "lower.right.centralIncisor"] as const;
+  const upper = ["upper.left.centralIncisor", "upper.right.centralIncisor"] as const;
+  const comparisons: unknown[] = [];
+  const references: unknown[] = [];
+  for (const dentition of [
+    { occlusalCant: 5 },
+    {
+      occlusalCant: 5,
+      missing: lower,
+      left: { lower: { centralIncisor: { wear: 0.2 } } },
+      right: { lower: { centralIncisor: { wear: 0.8 } } },
+    },
+    { occlusalCant: 5, missing: upper },
+    { occlusalCant: 5, missing: [...lower, ...upper] },
+    { occlusalCant: 5, missing: [lower[1]] },
+  ] as const) {
+    const params: IAutoMovieHumanParameters = structuredClone(baseParams);
+    params.head.face.mouth.dentition = dentition;
+    const survey: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey({ params });
+    const fast: IHumanJawJoint = jointOf(survey);
+    const jointsRead: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(survey.bind!, "human.rig");
+    assert.ok(jointsRead.success);
+    const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
+    const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(params, measures);
+    assert.deepEqual(head.face.mouth.dentition, dentition);
+    const laid: ReturnType<typeof layHumanFace> = layHumanFace(jointsRead.value, measures, head, []);
+    const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(
+      laid,
+      jointsRead.value,
+      humanBodyAnatomySexOf(params),
+      survey.construction.accuracy,
+      head.face.mouth.dentition,
+      [],
+    );
+    const station: IAutoMovieHumanSharedSkeleton.IStation = survey.bind!.flatMap(({ stations }) => stations).find(({ joints }) => joints.includes("jaw"))!;
+    const { x, y, z } = station.position;
+    const absent: Set<string> = new Set<string>(head.face.mouth.dentition?.missing);
+    for (const name of [...lower, ...upper])
+      assert.equal(face.mouth.teeth.some((tooth) => tooth.name === name && !tooth.crown.missing), !absent.has(name));
+    const reference: IHumanJawRig = deriveHumanJawRig(face.mouth, head, [z, y, -x]);
+    const expected = {
+      flexion: { min: 0, max: reference.flexionLimit },
+      ...Object.fromEntries((["abduction", "twist"] as const).map((axis) => {
+        const max: number = Math.max(...reference.channels.map((c) => Math.abs(c[axis])));
+        return [axis, { min: 0 - max, max }];
+      })),
+    };
+    const result: ReturnType<typeof humanJawJoint> = humanJawJoint({ ...survey, bind: [] }, "human.rig");
+    assert.ok(!result.success && result.errors.some((item) => item.value === "jaw"));
+    assert.deepEqual(jointOf(survey), fast);
+    comparisons.push({ absent: [...absent], range: fast.range });
+    references.push({ absent: [...absent], range: expected });
+  }
+  assert.deepEqual(comparisons, references);
 });

@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `flaps`, `load`, `rating`, `sideHandles`, `build` and `colors`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+High detail folds each outside corner across the mitre between two carton walls. Each optional flap carries its own rounded outline. Omit `detail` or choose `"low"` for the original surfaces.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 15 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes. The 4 hand-written constraint rows in those files bound the order and containment of those sizes for the compiler to check.
+The board thickness sets the fold. The wall profiles terminate at the same inner corners as the hollow carton. The compiler moves each flap about its declared hinge.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/boxFlapsCases.ts` and `src/executable/cases/containerCases.ts` and `src/models/props/container/AutoMovieArchetypeBox.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`AutoMovieArchetypeBox.test.ts` checks all four mitres of a handled carton and a wider carton with moving flaps at 90 and 180 degrees. The existing contract cases include `src/executable/cases/boxFlapsCases.ts` and `src/executable/cases/containerCases.ts` and `src/models/props/container/AutoMovieArchetypeBox.test.ts`.
 
 - satisfied: true

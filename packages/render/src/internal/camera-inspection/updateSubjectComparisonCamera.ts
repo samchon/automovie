@@ -11,6 +11,14 @@ import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
  * scale. The frame is read back from its projection, so a shifted lens or a view
  * window is kept.
  *
+ * @reference [Pharr, Jakob and Humphreys, Physically Based Rendering, 4th ed.,
+ *   section 5.2](https://pbr-book.org/4ed/Cameras_and_Film/Projective_Camera_Models).
+ *   Unproject opposite normalized corners at near depth (-1 in WebGL) and
+ *   scale both rays to the target distance in metres. Matching that rectangle
+ *   costs one ancestor walk and a fixed number of matrix operations, independent
+ *   of the raster. MATRIX_ELEMENT_LIMIT bounds the four-factor products of
+ *   the determinant in binary64.
+ *
  * @throws When the source sees nothing, when the target does not lie before it,
  *   when the comparison camera hangs from a parent and when a matrix leaves the
  *   range these operations have.

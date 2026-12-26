@@ -60,6 +60,7 @@ function wrapReadCounter(
     low: node.low,
     high: node.high,
     triangles: node.triangles.map((tri: IMeshGapTriangle): IMeshGapTriangle => ({
+      ordinal: tri.ordinal,
       get corners(): Float64Array {
         ++reads.count;
         return tri.corners;

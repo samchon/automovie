@@ -62,6 +62,23 @@ export function measureMassSupport(
       ? V.scale(wrench.force, 1 / length)
       : up,
   );
+  if (length === 0) {
+    // With no resultant, translating the centre leaves the moment unchanged.
+    const loads = measureMassLoads(contacts, wrench, props.centre, 0, props.loads);
+    if (loads === "undecided")
+      return refuseMass(SERVICE, "undecided", null, "Equilibrium of the contacts", "The search for reactions with zero resultant ended without an answer.", "Check the stated contact forces and the moment about the centre.");
+    return {
+      success: true,
+      value: {
+        reserve: loads ? Infinity : -Infinity,
+        toward: frame.leave({ x: 1, y: 0, z: 0 }),
+        edges: [],
+        loads: props.loads && loads ? loads : null,
+        binding: loads ? new Int32Array() : listRelations(contacts),
+      },
+    };
+  }
+
   const turned: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
     (contact) => ({
       ...contact,
@@ -84,27 +101,6 @@ export function measureMassSupport(
   ) => corners.map((
     corner,
   ) => V.length(corner) + V.distance(corner, centre))));
-
-  if (length === 0) {
-    const idle: boolean = V.length(wrench.moment) === 0;
-    const loads: readonly IContactLoad[] | undefined = idle
-      ? contacts.map(({ corners }) => ({
-          force: wrench.force,
-          point: V.mean(corners),
-          moment: wrench.force,
-        }))
-      : measureMassLoads(contacts, wrench, props.centre, near);
-    return {
-      success: true,
-      value: {
-        reserve: loads ? Infinity : -Infinity,
-        toward: frame.leave({ x: 1, y: 0, z: 0 }),
-        edges: [],
-        loads: props.loads && loads ? loads : null,
-        binding: loads ? new Int32Array() : listRelations(contacts),
-      },
-    };
-  }
 
   const line: Vector = V.add(centre, asked.shift);
   const question: IBearingQuestion = {
@@ -136,10 +132,21 @@ export function measureMassSupport(
     };
   }
   const reserve: IRegionReserve = measureRegionReserve(region, line, near);
-  const loads: readonly IContactLoad[] | undefined = props.loads && reserve.reserve >= 0
-    ? measureMassLoads(turned, asked, centre, near)
-    : undefined;
-  if (props.loads && reserve.reserve >= 0 && !loads)
+  let loads: readonly IContactLoad[] | "undecided" | undefined;
+  if (props.loads && reserve.reserve >= 0) {
+    // A single level contact that bears the vertical load and its turn
+    // has no share to solve. Its pressure point is the line on the plane.
+    if (
+      flat && turned.length === 1 && asked.twist !== 0 &&
+      asked.force.x === 0 && asked.force.z === 0 && asked.force.y > 0
+    ) loads = [{
+      force: asked.force,
+      point: { x: line.x, y: turned[0]!.corners[0]!.y, z: line.z },
+      moment: { x: 0, y: asked.twist, z: 0 },
+    }];
+    else loads = measureMassLoads(turned, asked, centre, near);
+  }
+  if (loads === "undecided" || (props.loads && reserve.reserve >= 0 && !loads))
     return refuseMass(SERVICE, "undecided", reserve.reserve, "The force of each contact", "The contacts can bear the motion, but the search for their forces ended without an answer.", "Ask without `loads`, or move the centre of mass away from the border of the support.");
   return {
     success: true,

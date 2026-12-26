@@ -35,37 +35,29 @@ export function createPhysicalHullShapeFactory(): AutoMovieGeometryPhysicalHull.
         transform: { position, rotation },
         kind: "hull",
         points,
-        ...(hull === undefined ? {} : { hull }),
       };
-      // Build derived hull faces lazily on first read of this shape instance
-      // so callers that only read geometry/bounds or discard `hull` skip it.
-      if (hull === undefined) {
-        Object.defineProperty(record, "hull", {
-          enumerable: true,
-          configurable: true,
-          get(): IAutoMoviePhysicalHullFaces.IHull {
-            const built: IAutoMoviePhysicalHullFaces.IHull =
-              buildPhysicalHullFaces(points);
-            Object.defineProperty(record, "hull", {
-              value: built,
-              enumerable: true,
-              writable: true,
-              configurable: true,
-            });
-            return built;
-          },
-          set(value: IAutoMoviePhysicalHullFaces.IHull | undefined): void {
-            Object.defineProperty(record, "hull", {
-              value,
-              enumerable: true,
-              writable: true,
-              configurable: true,
-            });
-          },
-        });
-      }
+      // A prepared reader retains its faces. A new reader sees the current
+      // point array, even if the previous faces came from the caller.
+      let faces = hull;
+      let source = hull === undefined ? undefined : points;
+      Object.defineProperty(record, "hull", {
+        enumerable: true,
+        configurable: true,
+        get(): IAutoMoviePhysicalHullFaces.IHull | undefined {
+          const current = record.points;
+          if (source !== current) {
+            faces = buildPhysicalHullFaces(current);
+            source = current;
+          }
+          return faces;
+        },
+        set(value: IAutoMoviePhysicalHullFaces.IHull | undefined): void {
+          faces = value;
+          source = record.points;
+        },
+      });
       Object.defineProperty(record, PHYSICAL_HULL_SOURCE_POINTS, {
-        value: points,
+        get: () => source,
       });
       return record;
     },

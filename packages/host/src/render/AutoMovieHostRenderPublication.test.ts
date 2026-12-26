@@ -1,0 +1,251 @@
+import type { IAutoMovieDrawnFilmCameras } from "@automovie/interface";
+import assert from "node:assert/strict";
+import * as path from "node:path";
+import { beforeEach, test, vi } from "vitest";
+
+import { createRenderDeliveryHost } from "../internal/test/cli/createRenderDeliveryHost";
+import { AutoMovieHostRender } from "./AutoMovieHostRender";
+
+// A NUL keeps even an unmocked call from reaching a real output.
+const root: string = path.resolve("production\0");
+const out: string = path.join(root, "out");
+const film: string = path.join(out, "film.mp4");
+const report: string = path.join(out, "render-report.json");
+const failed: string = path.join(out, "render-report.failed.json");
+const controls: string = path.join(out, "controls");
+const record: string = path.join(controls, "record.json");
+const note: string = path.join(out, "note.txt");
+const staging: string = path.join(out, ".render-1");
+const backup: string = path.join(staging, "previous-film.mp4");
+const guides: string = path.join(staging, "previous-controls");
+const candidate: string = path.join(staging, "film.mp4");
+
+const files: Map<string, Buffer> = new Map();
+const faults: Map<string, Error> = new Map();
+const events: string[] = [];
+let serial: number;
+let competing: boolean;
+beforeEach(() => {
+  files.clear();
+  faults.clear();
+  events.length = 0;
+  serial = 0;
+  competing = false;
+  files.set(film, Buffer.from("former film"));
+  files.set(report, Buffer.from("former report"));
+  files.set(record, Buffer.from("former controls"));
+  files.set(note, Buffer.from("unrelated"));
+});
+
+function entries(folder: string): string[] {
+  return [...files.keys()].filter(
+    (key: string): boolean => key === folder || key.startsWith(folder + path.sep),
+  );
+}
+
+function visit(action: string): void {
+  events.push(action);
+  const fault: Error | undefined = faults.get(action);
+  if (fault !== undefined) throw fault;
+}
+
+function absent(): never {
+  throw Object.assign(new Error("Missing file"), { code: "ENOENT" });
+}
+
+vi.mock("node:child_process", () => ({ execFileSync: () => "" }));
+vi.mock("node:fs", () => ({
+  existsSync: () => false,
+  createReadStream: (file: string): Buffer[] => [files.get(file) ?? absent()],
+}));
+vi.mock("node:fs/promises", () => ({
+  mkdir: async () => undefined,
+  mkdtemp: async (prefix: string) => prefix + ++serial,
+  writeFile: async (file: string, value: string | Uint8Array) => {
+    files.set(path.normalize(file), Buffer.from(value));
+  },
+  stat: async (file: string) =>
+    files.has(file) ? { isFile: () => true } : absent(),
+  open: async (file: string) => {
+    const data: Buffer = files.get(file) ?? absent();
+    return {
+      stat: async () => ({ size: data.length }),
+      read: async (buf: Buffer, start: number, size: number, at: number) => ({
+        bytesRead: data.copy(buf, start, at, at + size),
+      }),
+      close: async () => undefined,
+    };
+  },
+  rename: async (from: string, to: string) => {
+    const moved: string[] = entries(from);
+    if (moved.length === 0) absent();
+    if (competing && from === candidate) files.set(to, Buffer.from("competing"));
+    visit(from + " -> " + to);
+    if (to === controls && entries(to).length !== 0) throw new Error("Occupied");
+    for (const key of moved) {
+      files.set(to + key.slice(from.length), files.get(key)!);
+      files.delete(key);
+    }
+  },
+  rm: async (folder: string) => {
+    visit("remove " + folder);
+    for (const key of entries(folder)) files.delete(key);
+  },
+  unlink: async (ticket: string) => {
+    visit("release " + ticket);
+    if (!files.delete(ticket)) absent();
+  },
+  rmdir: async (folder: string) => {
+    if (entries(folder).length !== 0)
+      throw Object.assign(new Error("Occupied"), { code: "ENOTEMPTY" });
+  },
+}));
+
+const camera: IAutoMovieDrawnFilmCameras.ISource = {
+  entry: null,
+  shot: null,
+  time: 0,
+  projection: {
+    width: 2,
+    height: 2,
+    worldToView: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+    viewToClip: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1.02, -1, 0, 0, -2.02, 0],
+    layers: 1,
+  },
+};
+
+async function render() {
+  const host = createRenderDeliveryHost(root);
+  const input: AutoMovieHostRender.IRenderVideoInput = {
+    ...host.input,
+    passes: ["depth"],
+    host: {
+      ...host.input.host,
+      async session(props) {
+        const session = await host.input.host.session(props);
+        return {
+          ...session,
+          frame: async (_seconds, passes) =>
+            passes.map((pass: string) => ({
+              pass,
+              ...(pass === "beauty"
+                ? { filmCameras: { shown: camera, layers: [{ ...camera, weight: 1 }] } }
+                : {}),
+              picture: {
+                width: 2,
+                height: 2,
+                pixels: new Uint8ClampedArray(16).fill(255),
+              },
+            })),
+        };
+      },
+    },
+  };
+  const result = await AutoMovieHostRender.renderVideo(input, host.run);
+  assert.equal(host.state.sessionsClosed, 1);
+  assert.equal(files.get(note)?.toString(), "unrelated");
+  assert.equal(entries(host.reservation).length, 0);
+  assert.ok(events.at(-1)?.startsWith("release " + host.reservation + path.sep));
+  return result;
+}
+
+function refuse(from: string, to: string, reason: string): Error {
+  const failure: Error = new Error(reason);
+  faults.set(from + " -> " + to, failure);
+  return failure;
+}
+
+function refuseReport(): Error {
+  return refuse(path.join(staging, "render-report.json"), report, "Report refused");
+}
+
+for (const stranded of ["film", "controls", "both"]) {
+  test("retains each original after failed restoration of " + stranded, async () => {
+    const primary: Error = refuseReport();
+    const causes: Error[] = [primary];
+    if (stranded !== "controls")
+      causes.push(refuse(backup, film, "Film restore refused"));
+    if (stranded !== "film")
+      causes.push(refuse(guides, controls, "Guide restore refused"));
+    const failure = await render();
+    assert.ok(!failure.success);
+    const previous: string = stranded === "controls" ? film : backup;
+    const folder: string = stranded === "film" ? controls : guides;
+    assert.equal(files.get(previous)?.toString(), "former film");
+    assert.equal(files.get(path.join(folder, "record.json"))?.toString(), "former controls");
+    assert.equal(files.get(report)?.toString(), "former report");
+    assert.equal(failure.value?.report, failed);
+    const error: unknown = failure.errors[0]!.value;
+    assert.ok(error instanceof AggregateError);
+    assert.equal(error.cause, primary);
+    assert.equal(error.errors.length, causes.length);
+    for (const [i, cause] of causes.entries()) {
+      assert.equal(error.errors[i], cause);
+      assert.ok(failure.errors[0]!.reason.includes(cause.message));
+    }
+    const message: string = JSON.parse(files.get(failed)!.toString()).failure.message;
+    assert.equal(message, failure.errors[0]!.reason);
+    for (const file of [previous, folder])
+      if (file.startsWith(staging)) assert.ok(message.includes(file));
+    assert.equal(files.has(film), stranded === "controls");
+    assert.equal(files.has(record), stranded === "film");
+    const kept: string[] = entries(staging);
+    assert.equal(kept.length, causes.length - 1);
+
+    faults.clear();
+    const retry = await render();
+    assert.ok(retry.success);
+    assert.deepEqual(entries(staging), kept);
+    assert.equal(files.has(failed), false);
+    assert.equal(JSON.parse(files.get(report)!.toString()).status, "published");
+    assert.equal(JSON.parse(files.get(record)!.toString()).filmSha256,
+      JSON.parse(files.get(report)!.toString()).source.sha256);
+  });
+}
+
+test("protects an earlier report when installing and restoring the film both fail", async () => {
+  refuse(candidate, film, "Install refused");
+  refuse(backup, film, "Restore refused");
+  const failure = await render();
+  assert.ok(!failure.success);
+  assert.equal(failure.value?.report, failed);
+  assert.deepEqual(entries(staging), [backup]);
+  assert.equal(files.get(backup)?.toString(), "former film");
+  assert.equal(files.get(report)?.toString(), "former report");
+  assert.equal(files.get(record)?.toString(), "former controls");
+});
+
+test("leaves a competing film alone if installation never succeeded", async () => {
+  files.delete(film);
+  competing = true;
+  const primary: Error = refuse(candidate, film, "Destination changed");
+  const failure = await render();
+  assert.ok(!failure.success);
+  assert.equal(failure.errors[0]!.value, primary);
+  assert.equal(files.get(film)?.toString(), "competing");
+  assert.equal(files.get(record)?.toString(), "former controls");
+  assert.deepEqual(entries(staging), []);
+});
+
+test("preserves independent recovery and cleanup errors through release", async () => {
+  const primary: Error = refuseReport();
+  const restore: Error = refuse(guides, controls, "Guide restore refused");
+  const secondary: Error = refuse(path.join(staging, "render-report.json"), failed, "Diagnostic refused");
+  const cleanup: Error = new Error("Scratch refused");
+  faults.set("remove " + path.join(root, ".cache", "render", "frames-2"), cleanup);
+  const failure = await render();
+  assert.ok(!failure.success);
+  assert.equal(failure.value, null);
+  assert.equal(files.get(film)?.toString(), "former film");
+  assert.equal(files.get(path.join(guides, "record.json"))?.toString(), "former controls");
+  const value: unknown = failure.errors[0]!.value;
+  assert.ok(value instanceof AggregateError);
+  assert.equal(value.cause, primary);
+  assert.equal(value.errors[1], restore);
+  const findings: unknown = failure.errors[1]!.value;
+  assert.ok(findings instanceof AggregateError);
+  assert.equal(findings.cause, value);
+  assert.equal(findings.errors[1], secondary);
+  assert.ok(failure.errors[1]!.reason.includes(secondary.message));
+  assert.equal(failure.errors[2]!.value, cleanup);
+});

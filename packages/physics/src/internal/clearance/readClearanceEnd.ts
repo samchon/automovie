@@ -26,6 +26,7 @@ export function readClearanceEnd(
     const valid: number = Number.isFinite(distance) ? distance : NaN;
     best.near = valid;
     best.far = valid;
+    best.distance = valid;
   } else {
     const between: number = type === "inside"
       ? -Infinity

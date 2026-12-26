@@ -40,13 +40,13 @@ describe("A coupling that a staging states", (): void => {
     return askPose(stated, { part: { statements: Int32Array.of(stated.numbers.get("tied")!), unknowns: stated.unknowns, after: new Int32Array() } });
   };
   /** A movement of stated curves, as whatever checks one reads it. */
-  const play = (props: Omit<playStated.IProps, "end">): { readonly movement: AutoMovieKinematicsBaseChecking.IProps; readonly number: number } => {
-    const { staging, schedule, motion, numberOf } = playStated({ ...props, end: 4 });
+  const play = (props: Omit<playStated.IProps, "end">, end: number = 4): { readonly movement: AutoMovieKinematicsBaseChecking.IProps; readonly number: number } => {
+    const { staging, schedule, motion, numberOf } = playStated({ ...props, end });
     return {
       number: numberOf("tied"),
       movement: {
         staging, schedule, pieces: createContext({ staging, schedule, motion }, null).pieces, reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
-        masses: [], clearances: [], wanted: [], interval: { start: 0, end: 4 }, last: null,
+        masses: [], clearances: [], wanted: [], interval: { start: 0, end }, last: null,
       },
     };
   };
@@ -91,6 +91,116 @@ describe("A coupling that a staging states", (): void => {
     assert.equal(faults.length, 1);
     const { start, end } = faults[0]!.interval;
     assert.ok(start > 0.9 && start < 1.1 && end > 1.9 && end < 2.1);
+  });
+
+  test("a short engagement and a release and return survive between two pictures", (): void => {
+    const hub = drawChain("hub", [{ length: 0.1 }]);
+    const lever = drawChain("lever", [{ length: 3, direction: { x: 0, y: 0, z: 1 } }, { length: 1 }]);
+    const given = (drive: readonly number[]) => play({
+      bodies: [
+        { id: "drive", rig: hub, fixed: true, values: { "joint-1": drive } },
+        { id: "driven", rig: lever, fixed: true, values: { "joint-1": [0, 1] } },
+      ],
+      statements: [couple({
+        ...difference(1), at: "engaged",
+        while: [{ coordinate: turnOf("drive"), range: { least: 0.2, most: 0.8 } }],
+      })],
+    }, 0.04);
+    const follow = ({ movement, number }: ReturnType<typeof play>, second: number) =>
+      acceptStaged(AutoMovieKinematicsStatementMeasuring.follow({
+        ...movement, statement: number, second, side: "right",
+      }))!;
+    const linear = given([0, 40]);
+    assert.equal(follow(linear, 0.005).state.engaged, false);
+    const held = follow(linear, 0.01);
+    assert.ok(held.state.engaged);
+    assert.ok(Math.abs(held.state.at - 0.195) < 1e-12);
+    assert.equal(follow(linear, 0.025).state.engaged, false);
+    const tied = followTie(linear.movement, linear.number)!;
+    assert.deepEqual(tied(0.01, "right"), held);
+    const nominal = tieFaults(linear.movement, linear.number, tied, { start: 0, end: 0.02 });
+    assert.ok(nominal.faults.some(({ worst }) => worst > 0.005 && worst <= 0.02));
+    assert.equal(nominal.faults[0]!.worst, 0.02);
+    const faults = tieFaults(linear.movement, linear.number, tied, { start: 0, end: 0.03 });
+    // The existing angular allowance keeps the near side of the last bisection active.
+    assert.equal(faults.faults.length, 1);
+    assert.equal(faults.faults[0]!.worst, (0.02 + (0.02 + 0.025) / 2) / 2);
+    const curved = given([0.5, 100, -5000]);
+    assert.equal(follow(curved, 0.01).state.engaged, false);
+    const again = follow(curved, 0.019);
+    // The descending quadratic meets 0.8 at (100 + sqrt(4000)) / 10000 seconds.
+    const second: number = (100 + Math.sqrt(4000)) / 10000;
+    assert.ok(again.state.engaged && Math.abs(again.state.at - (0.8 - second)) < 1e-10);
+    const jump: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1, times: Float64Array.of(0, 0.01, 0.02, 0.04),
+      coefficients: Float64Array.of(0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0, 0, 0),
+    };
+    const stepped = {
+      number: linear.number,
+      movement: {
+        ...linear.movement,
+        pieces: linear.movement.pieces.map((piece) =>
+          piece.body === 0 ? { ...piece, coordinates: [jump] } : piece),
+      },
+    };
+    const once = followTie(stepped.movement, stepped.number)!;
+    for (const at of [0.015, 0.01, 0.019, 0.02, 0.021, 0.005]) {
+      const answer = follow(stepped, at);
+      assert.deepEqual(once(at, "right"), answer);
+      assert.equal(answer.state.engaged, at > 0.01 && at < 0.02);
+      if (answer.state.engaged) assert.equal(answer.state.at, 0.49);
+    }
+    const standing = {
+      ...linear.movement, statement: linear.number, second: 0.01, side: "right" as const,
+      pieces: linear.movement.pieces.filter(({ body }) => body !== 1),
+    };
+    const fallback = acceptStaged(AutoMovieKinematicsStatementMeasuring.follow(standing));
+    assert.equal(fallback?.state.at, 0.2);
+    const missing = AutoMovieKinematicsStatementMeasuring.follow({
+      ...standing,
+      staging: {
+        ...standing.staging,
+        bodies: standing.staging.bodies.map((body, index) =>
+          index === 1 ? { ...body, start: null } : body),
+      },
+    });
+    assert.ok(!missing.success && missing.value === null && missing.errors[0]!.kind === "missing");
+  });
+
+  test("a prepared tie and a fresh query remember the same side across frame seeks", (): void => {
+    const { movement, number } = play({
+      bodies: [
+        { id: "drive", rig: wheel, fixed: true },
+        { id: "driven", rig: drawChain("lever", [{ length: 3, direction: { x: 0, y: 0, z: 1 } }]),
+          fixed: true, values: { "joint-1": [0, 1] } },
+      ],
+      statements: [couple({
+        ...difference(2), at: "engaged",
+        while: [{ coordinate: turnOf("drive"), range: { least: 10, most: 20 } }],
+      })],
+    }, 1);
+    const jump: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1, times: Float64Array.of(0, 0.4, 0.8, 1),
+      coefficients: Float64Array.of(0, 0, 0, 0, 15, 0, 0, 0, 0, 0, 0, 0),
+    };
+    const props = {
+      ...movement,
+      pieces: movement.pieces.map((one) => one.body === 0 ? { ...one, coordinates: [jump] } : one),
+    };
+    const read = followTie(props, number)!;
+    const frames = Array.from({ length: 31 }, (_, i) => i / 30);
+    for (const second of [...frames, ...frames.reverse(), 0.8, 0.4, 0.5])
+      for (const side of ["left", "right"] as const) {
+        const expected = acceptStaged(AutoMovieKinematicsStatementMeasuring.follow({
+          ...props, statement: number, second, side,
+        }))!;
+        assert.deepEqual(read(second, side), expected);
+        // A tie remembers the pose strictly before a query. It starts binding
+        // just after the jump, through the incoming side of the release.
+        const holds = second > 0.4 && (second < 0.8 || (second === 0.8 && side === "left"));
+        assert.equal(expected.state.engaged, holds);
+        if (holds) assert.ok(Math.abs(expected.state.at - 14.2) < 1e-12);
+      }
   });
 
   test("a turn between two frames counts on beyond half a turn", (): void => {

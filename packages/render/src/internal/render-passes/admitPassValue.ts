@@ -18,7 +18,8 @@ export function admitPassValue(
         parameter;
       if (
         typeof value === "number" &&
-        Math.abs(value) < Infinity &&
+        // The request must survive readInspectionNumber after serialization.
+        Math.abs(value) <= Number.MAX_SAFE_INTEGER &&
         value >= minimum &&
         value <= maximum
       )

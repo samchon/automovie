@@ -8,7 +8,6 @@ import type {
   IAutoMovieStagingCycle,
 } from "@automovie/interface";
 
-import { sameContent } from "../frame-reading/sameContent";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
@@ -19,6 +18,7 @@ import { readFrame } from "./readFrame";
 import { readShift } from "./readShift";
 import { replaceOffset } from "./replaceOffset";
 import { resolveFrame } from "./resolveFrame";
+import { sameAxes } from "./sameAxes";
 import { splitFrame } from "./splitFrame";
 
 /**
@@ -59,14 +59,19 @@ export function shiftPasses(
             readShift(reading, entry, [...segments, "shift"], shift.shift),
           ),
         };
+    if (moved.length === 0) continue;
     const { root, offset } = splitFrame(held);
-    const step: IAutoMovieRigidTransform = Rigid.prepareCompose(Rigid.prepareCompose(offset)(powerTransform(by, at.pass)))(
-      Rigid.inverse(offset),
-    );
+    const pass: number = at.pass;
+    let apply: ReturnType<typeof Rigid.prepareCompose> | undefined;
     const move = (frame: IAutoMovieResolvedFrame): IAutoMovieResolvedFrame => {
       const own: splitFrame.ISplit = splitFrame(frame);
-      if (sameContent(own.root, root))
-        return replaceOffset(frame, Rigid.prepareCompose(step)(own.offset));
+      if (sameAxes(own.root, root)) {
+        if (apply === undefined) {
+          const step: IAutoMovieRigidTransform = Rigid.prepareCompose(offset)(powerTransform(by, pass));
+          apply = Rigid.prepareCompose(Rigid.prepareCompose(step)(Rigid.inverse(offset)));
+        }
+        return replaceOffset(frame, apply(own.offset));
+      }
       return frame.type === "derived"
         ? { ...frame, of: frame.of.map(move) }
         : frame;

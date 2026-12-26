@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieToneMapping,
   IAutoMovieFilmOptics,
@@ -22,5 +23,8 @@ export function readRendererOptics(
   );
   if (toneMapping === undefined)
     throw new Error(`The renderer's tone mapping ${renderer.toneMapping} is none of the film's curves: ${curves.join(", ")}`);
-  return { ev100: -Math.log2(1.2 * renderer.toneMappingExposure), toneMapping };
+  return {
+    ev100: -AutoMovieGeometryMath.log(1.2 * renderer.toneMappingExposure) * Math.LOG2E,
+    toneMapping,
+  };
 }

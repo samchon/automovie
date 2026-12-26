@@ -1,0 +1,114 @@
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedSpan,
+  IAutoMovieResolvedStatement,
+  IAutoMovieStaging,
+  IAutoMovieStagingBody,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { AutoMovieKinematicsStretchOrder as Order } from "../../services/AutoMovieKinematicsStretchOrder";
+import type { ITimed } from "../leg-solving/ITimed";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { createReachRig } from "../test/trial/createReachRig";
+import { meetAt } from "../test/trial/meetAt";
+import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { withTimed } from "../test/trial/withTimed";
+import { cutSpans } from "./cutSpans";
+
+const ids: readonly string[] = ["first", "middle", "last"];
+const during: IAutoMovieMotionInterval = { start: 0, end: 2 };
+
+function stage(from: string, to: string): IAutoMovieStaging {
+  return {
+    ...TRIAL_SETTING, id: "shared", end: atMoment("end"),
+    bodies: ids.map((id: string): IAutoMovieStagingBody =>
+      placeBody(id, createReachRig(id, ["x"], 1, 0), {}, true)),
+    statements: [
+      momentAt("start", 0), momentAt("cut", 1), momentAt("end", 2),
+      meetAt("early", spanOf(atMoment("start"), atMoment("cut")), onBody("first", "tip"), onBody("middle", "tip")),
+      meetAt("next", spanOf(atMoment(from), atMoment(to)), onBody("middle", "tip"), onBody("last", "tip")),
+    ],
+  };
+}
+
+function miss(...bodies: number[]): Checking.IViolation {
+  return {
+    of: { type: "limit", body: ids[bodies[0]!]!, part: "tip", field: "clearance", limit: { value: 0, unit: "m" } },
+    statement: -1, bodies: Int32Array.from(bodies), interval: { start: 0, end: 1 },
+    worst: 0.5, remains: { value: -0.02, unit: "m" },
+  };
+}
+
+function select(
+  timed: ITimed,
+  current: readonly number[],
+  violations: readonly Checking.IViolation[],
+): readonly IAutoMovieResolvedSpan[] {
+  const next: IAutoMovieResolvedStatement = timed.staging.statements.find(
+    (one: IAutoMovieResolvedStatement): boolean => one.address.path.at(-1) === "early",
+  )!;
+  function step(bodies: readonly number[], to: number): Order.IStep {
+    return {
+      stretches: bodies.map((body: number): Order.IStretch => ({ body, from: next.from, to })),
+      runs: [], after: new Int32Array(),
+    };
+  }
+  const steps: Order.IStep[] = [
+    step(current, next.to),
+    step(ids.flatMap((_: string, body: number): number[] => current.includes(body) ? [] : [body]), 1),
+  ];
+  const span: IAutoMovieResolvedSpan = {
+    interval: during, violated: during, worst: 0.5, seconds: Float64Array.of(0.5, 1, 1.5), price: 1,
+    statements: Int32Array.from(timed.staging.statements.flatMap(
+      (one: IAutoMovieResolvedStatement, index: number): number[] => one.statement.type === "relation" ? [index] : [],
+    )),
+    violations: Int32Array.from(violations, (_: Checking.IViolation, index: number): number => index),
+    unknowns: ids.map((_: string, body: number): IAutoMovieResolvedSpan["unknowns"][number] =>
+      ({ body, root: false, coordinates: Int32Array.of(0) })),
+  };
+  return cutSpans({ ...timed, steps }, 0, {
+    spans: [span], violations, holds: [], untested: [],
+    answers: { requirements: [], supports: [], clearances: [] },
+  });
+}
+
+describe("A correction shared by successive contacts", (): void => {
+  test("the following contact cannot hold up an earlier pair", (): void => {
+    withTimed(stage("cut", "end"), (timed: ITimed): void => {
+      const [first]: readonly IAutoMovieResolvedSpan[] = select(timed, [0, 1], [miss(0), miss(2)]);
+      assert.ok(first, "the first and middle tips can move independently of the last tip until the cut");
+      assert.deepEqual(Array.from(first.violations), [0]);
+      assert.deepEqual(first.unknowns.map(({ body }: IAutoMovieResolvedSpan["unknowns"][number]): number => body), [0, 1]);
+      assert.deepEqual(Array.from(first.seconds), [0.5, 1]);
+      assert.deepEqual(select(timed, [0, 1], [miss(2)]), []);
+      assert.deepEqual(select(timed, [0, 1], [miss(0, 2)]), []);
+      assert.deepEqual(select(timed, [0], [miss(0)]), []);
+    });
+  });
+  test("the independent part of a step can move while the other waits for a partner", (): void => {
+    withTimed(stage("cut", "end"), (timed: ITimed): void => {
+      const [last]: readonly IAutoMovieResolvedSpan[] = select(timed, [0, 2], [miss(0), miss(2)]);
+      assert.deepEqual(Array.from(last!.violations), [1]);
+      assert.deepEqual(last!.unknowns.map(({ body }: IAutoMovieResolvedSpan["unknowns"][number]): number => body), [2]);
+    });
+  });
+  test("an instant at the cut joins both intervals", (): void => {
+    withTimed(stage("cut", "cut"), (timed: ITimed): void => {
+      assert.deepEqual(select(timed, [0, 1], [miss(0)]), []);
+    });
+  });
+  test("a simultaneous chain waits for the last body even when only the first one misses", (): void => {
+    withTimed(stage("start", "end"), (timed: ITimed): void => {
+      assert.deepEqual(select(timed, [0, 1], [miss(0)]), []);
+      const [whole]: readonly IAutoMovieResolvedSpan[] = select(timed, [0, 1, 2], [miss(0)]);
+      assert.deepEqual(Array.from(whole!.violations), [0]);
+    });
+  });
+});

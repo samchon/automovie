@@ -6,6 +6,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinOpening } from "./IHumanSkinOpening";
 import type { IHumanSkinSprings } from "./IHumanSkinSprings";
+import { prepareHumanSkinEdges } from "./prepareHumanSkinEdges";
 import { relaxHumanSkinShift } from "./relaxHumanSkinShift";
 
 /**
@@ -177,6 +178,22 @@ export function prepareHumanSkinOpening(input: {
       return incident(list, true);
     },
     facesOf: (vertices) => incident(vertices, true),
+    turnsTogether: ([a, b], first, second, startWord, endWord, threshold): boolean => {
+      // Only the threshold matters until we pose the pair. Visit low bits
+      // first to keep the same area sum as the full inspection.
+      let sum: number = 0;
+      for (let word: number = startWord; word < endWord; ++word) {
+        let shared: number = first[word]! & second[word]!;
+        while (shared !== 0) {
+          const t: number = 32 * word + 31 - Math.clz32(shared & -shared);
+          if (left(a, t, b) < 0 && left(a, t) > 0 && left(b, t) > 0)
+            sum += halfAreas[t]!;
+          if (sum >= threshold) return true;
+          shared &= shared - 1;
+        }
+      }
+      return false;
+    },
     inspectTurned: (mixed, parts, faces) => turned(mixed, parts, faces),
     turned: (mixed, parts, faces): number => turned(mixed, parts, faces).area,
     open: (
@@ -241,6 +258,7 @@ export function prepareHumanSkinOpening(input: {
       let best: Float64Array = shift.slice();
       let lack: number = Infinity;
       const limit: number = Math.max(0, Math.floor(maxRounds ?? MAX_ROUNDS));
+      let edges: ReturnType<typeof prepareHumanSkinEdges> | undefined;
       for (let round: number = 0; round <= limit; ++round) {
         let [over, closed, lacking]: [boolean, boolean, number] = [false, false, 0];
         springs.weight.set(weights);
@@ -276,7 +294,8 @@ export function prepareHumanSkinOpening(input: {
         if (lacking < lack) best = shift.slice();
         if (!closed || round === limit || lacking > (over ? STAY : HELP) * lack) break;
         lack = lacking;
-        relaxHumanSkinShift(springs, shift);
+        edges ??= prepareHumanSkinEdges(springs, shift.length);
+        relaxHumanSkinShift(springs, shift, edges);
         vertices.forEach((v: number, i: number): void => {
           for (let axis: number = 0; axis < 3; ++axis)
             posed[3 * v + axis] = mixed[3 * v + axis]! + shift[3 * i + axis]!;

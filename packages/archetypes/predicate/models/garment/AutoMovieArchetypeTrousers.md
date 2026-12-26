@@ -2,18 +2,38 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `pockets`, `mouths`, `block`, `plies`, `density`, `fabric`, `waist`, `waistEase`, `seat`, `seatEase`, `levels`, `darts`, `crotch`, `crotchEase` and 13 more. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+The draft declares four leg panels, cut-on waistband, optional fly, pockets and dart intakes.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 29 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes.
+The compiler solves the crotch, side and waist lengths from the named runs.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/models/garment/AutoMovieArchetypeTrousers.test.ts` (passed 14/14 locally with `--maxWorkers=1`, including `fabric` and custom `button` on zipped and buttoned flies), `src/models/garment/garmentDartWaist.test.ts` and `src/models/garment/garmentPockets.test.ts` call it. Faulty tests expect findings for invalid inputs, and every parameter is named by a test.
+`AutoMovieArchetypeTrousers.test.ts` covers the SDK contract. The trouser, pocket and dart suites check leg and waist lengths, hardware, opening topology, fabric and findings for impossible measures.
+
+- satisfied: true
+
+# src/models/garment/AutoMovieArchetypeTrousers.ts#AutoMovieArchetypeTrousers.block
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The attached cut retains the leg passages and fly below the seam. It omits the free waistband, support and top button.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The mirrored panels reverse the order of the two waistband runs beside the dart. The compiler closes each dart and fits the arc.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+`AutoMovieArchetypeTrousers.test.ts` covers the SDK contract. The jumpsuit case sews both mirrored and unmirrored darts to a sleeveless top. It checks both leg openings, armholes, neck, fly hardware and absence of waistband support.
 
 - satisfied: true

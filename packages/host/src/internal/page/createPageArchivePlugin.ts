@@ -118,6 +118,7 @@ export function createPageArchivePlugin(
         entry: request.entry,
         spec: request.spec,
         output: request.output,
+        onStage: request.onStage,
         stages: stagesDirectory,
         esbuild: resolved.esbuild,
         timeoutMs,
@@ -130,9 +131,14 @@ export function createPageArchivePlugin(
   // memory, and parallel spikes would multiply the peak. Identical keys in
   // flight share one run, except a corrupt-recovery replacement never coalesces
   // onto an earlier non-replacing request that may short-circuit on disk.
+  interface IPreparationProgress {
+    readonly invocation: string;
+    readonly listeners: Set<ServerResponse>;
+  }
   interface IInFlightPrepare {
     readonly promise: Promise<IPageArchiveOutcome | IPageArchiveStoreFailure>;
     readonly replace: boolean;
+    readonly progress: IPreparationProgress;
   }
   let queue: Promise<void> = Promise.resolve();
   const preparing: Map<string, IInFlightPrepare> = new Map();
@@ -491,14 +497,16 @@ export function createPageArchivePlugin(
     }
     signal.throwIfAborted();
     const existingInFlight: IInFlightPrepare | undefined = preparing.get(file);
-    let active: Promise<IPageArchiveOutcome | IPageArchiveStoreFailure>;
+    let active: IInFlightPrepare;
     if (
       existingInFlight !== undefined &&
       (!replace || existingInFlight.replace)
     ) {
-      active = existingInFlight.promise;
+      active = existingInFlight;
     } else {
+      const progress: IPreparationProgress = { invocation: randomUUID(), listeners: new Set() };
       const next: IInFlightPrepare = {
+        progress,
         promise: enqueue(
           producer,
           folder,
@@ -507,21 +515,35 @@ export function createPageArchivePlugin(
           identity,
           record.spec,
           replace,
+          progress,
         ).then((outcome) => {
           // Told once, however many requests share the run.
           if (!outcome.success && !signal.aborted)
             tell(producer, failureOf(subject, outcome));
           return outcome;
+        }).finally((): void => {
+          if (preparing.get(file) === next) preparing.delete(file);
         }),
         replace,
       };
       preparing.set(file, next);
-      active = next.promise.finally((): void => {
-        if (preparing.get(file) === next) preparing.delete(file);
-      });
+      active = next;
     }
-    const outcome: IPageArchiveOutcome | IPageArchiveStoreFailure = await active;
+    const { invocation, listeners }: IPreparationProgress = active.progress;
+    if (req.headers.accept === "application/json-seq") listeners.add(res);
+    const outcome: IPageArchiveOutcome | IPageArchiveStoreFailure = await active.promise;
+    listeners.delete(res);
     signal.throwIfAborted();
+    if (res.destroyed) return;
+    // Once a stage has reached this subscriber, the terminal record carries
+    // any refusal. Other clients still receive the ordinary HTTP response.
+    if (res.headersSent) {
+      const result: object = outcome.success
+        ? { success: true, identity, bytes: outcome.bytes, source: "prepared" }
+        : { success: false, status: outcome.type === "build" ? 501 : 500, ...failureOf(subject, outcome) };
+      res.end(`\x1e${JSON.stringify({ type: "result", invocation, ...result })}\n`);
+      return;
+    }
     if (!outcome.success)
       return refuse(
         res,
@@ -558,10 +580,11 @@ export function createPageArchivePlugin(
     identity: string,
     spec: unknown,
     replace: boolean,
+    progress: IPreparationProgress,
   ): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> {
     const ran: Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> = queue.then(
       (): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> =>
-        execute(producer, folder, file, entryFile, identity, spec, replace),
+        execute(producer, folder, file, entryFile, identity, spec, replace, progress),
     );
     queue = ran.then((): void => undefined).catch((): void => undefined);
     return ran;
@@ -579,6 +602,7 @@ export function createPageArchivePlugin(
     identity: string,
     spec: unknown,
     replace: boolean,
+    progress: IPreparationProgress,
   ): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> {
     signal.throwIfAborted();
     // A concurrent writer may have completed the archive while this run
@@ -594,7 +618,8 @@ export function createPageArchivePlugin(
     } else if (bundleCache !== undefined) {
       evictBundleEntriesForFile(bundleCache, entryFile);
     }
-    const staged: string = path.join(folder, randomUUID());
+    const { invocation, listeners }: IPreparationProgress = progress;
+    const staged: string = path.join(folder, invocation);
     try {
       await mkdir(folder, { recursive: true });
       signal.throwIfAborted();
@@ -603,6 +628,22 @@ export function createPageArchivePlugin(
         entry: entryFile,
         spec,
         output: staged,
+        // @reference [RFC 7464](https://www.rfc-editor.org/rfc/rfc7464#section-2.2) frames each UTF-8 JSON text with RS and LF.
+        onStage(stage: string): void {
+          if (signal.aborted || listeners.size === 0) return;
+          const record: string = `\x1e${JSON.stringify({ type: "stage", invocation, stage })}\n`;
+          for (const listener of listeners) {
+            if (listener.destroyed || listener.writableEnded) {
+              listeners.delete(listener);
+              continue;
+            }
+            if (!listener.headersSent) {
+              listener.setHeader("Content-Type", "application/json-seq");
+              listener.setHeader("X-AutoMovie-Invocation", invocation);
+            }
+            listener.write(record);
+          }
+        },
       };
       onPrepare?.(request);
       signal.throwIfAborted();

@@ -12,6 +12,8 @@ import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_IN
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeSword } from "./AutoMovieArchetypeSword";
 
 const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
@@ -356,3 +358,23 @@ test("turns a reverse grip end for end", (): void => {
     assert.ok(reverseEnd < middle, `${kind} reverse grip`);
   }
 });
+
+for (const [kind, seed] of [
+  ["longsword", 2],
+  ["sabre", 2],
+  ["dagger", 5],
+] as const)
+  test(`shaped hilt keeps its span on straight and curved blades (${kind})`, () => {
+    const params = BLADE_PROP_INPUTS.sword[kind];
+    const low = AutoMovieArchetypeSword.create({ ...params, detail: "low" }, seed);
+    assert.deepEqual(low, AutoMovieArchetypeSword.create(params, seed));
+    const high = AutoMovieArchetypeSword.create({ ...params, detail: "high" }, seed);
+    assertArchetypeDetail(low, high);
+    const { parts } = prepareArchetype(high).model;
+    const geometry = parts.find(({ id }) => id === "pommel")!.geometry;
+    assert.ok(geometry.type === "mesh");
+    const values = Array.from(geometry.mesh.positions).filter((_, i) => i % 3 === 1);
+    const span: number = Math.max(...values) - Math.min(...values);
+    const { cap, pommel } = AutoMovieArchetypeSword.SHAPES[kind];
+    assert.ok(Math.abs(span - (cap ?? 2 * pommel)) <= 1e-12);
+  });

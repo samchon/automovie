@@ -2,25 +2,51 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Searched the code of `src/scene/material/AutoMovieRenderStyle.ts` and the 2 internal modules reachable from `bindRenderStyle` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+`bindRenderStyle` selects by the declared style. `readCartoonBands` compares stop order, colour components and cosine ranges on the scene or material that owns the declaration. Neither path inspects a model name, shape or action.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-This unit computes, but no `@reference` on its call path (2 internal modules) names the method it uses or the work it comes from. Its docs also do not state how the cost grows and what a limit returns. Repair: cite the published method at the code in `src/internal/cartoon-drawing/bindRenderStyle.ts` that applies it (or show it is plain arithmetic), and state origin, unit, valid sizes and cost there.
+`bindRenderStyle` stores a declaration and performs no optical calculation. `readCartoonBands` checks the stops once in order, comparing dimensionless cosines after binary32 rounding and checking optional colour labels through `AutoMovieGeometryMath.linearColorToSrgbHex`. The style permits one to eight stops, each costing one fragment vector and one filtered transition. An invalid count or a collapsed interval reports a fault and inherits the underlying shading without truncation. This limit is independent of image size and depth. Beauty later uses the same light and shadow samples for all stops, with work linear in lights plus stops per fragment. `createCartoonPatch` cites the half-vector method for highlights.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
 
-Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Its doc hands it no resource to own beyond what it returns or restores.
+The scene owns its current declaration and admission faults. A new bind clears obsolete band faults and a physical or null binding removes the cartoon selection. Binding allocates no GPU resources. `prepareCartoonLook` ties each later shader copy to the source material and removes the disposal listener when releasing that copy.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-Called through the public name in 6 test blocks, among them "draws a scene without a style, or with the realistic one, once in its own materials" (`internal/cartoon-drawing/drawCartoonScene.test.ts:94`); "wears cartoon copies, leaves clear glass and hides omitted detail, then draws the bodies" (`internal/cartoon-drawing/drawCartoonScene.test.ts:106`); "fills the uniforms of a deformation and of a cutout before the bodies are drawn" (`internal/cartoon-drawing/drawCartoonScene.test.ts:128`). CI job 160235514070 (`unit (rest)`, commit 0c3c9c9833, 2496 of 2496 render tests passed; this call path is unchanged since).
+`drawCartoonScene.test.ts` calls `AutoMovieRenderStyle.bind` on physical and cartoon scenes with glass, omitted geometry, cutouts and deformation. “keeps material overrides local across sharing, cloning and removal” compares same-named materials. “reports invalid and collapsed stops beside inherited shading and clears faults on rebind” covers reversed and coincident thresholds, an invalid exponent and a failed draw. `checkCartoonBands` compares three positions on an orthographic plane against linear RGBA8 values, including hard and softened equality, a moving blocker, opposing rays, fill alone and a grazing rim. One RGB code accounts for rounding at eight bits and alpha must match exactly.
+
+- satisfied: true
+
+# src/scene/material/AutoMovieRenderStyle.ts#AutoMovieRenderStyle.draw
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The scene's style and override material select the drawing operation. The outline reads surface identifiers, depth, material slots, projection and viewport. No mesh name or use participates.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+The standalone view shares the beauty pass's image-space edge detection and coherent line filtering. `CARTOON_LINE_SHADERS` cites Nienhaus and Döllner and Kang, Lee and Chui. `planCartoonTile` composes the edge stencil, the longest walk or gap search and one separable Gaussian radius per axis, taking the larger of that support and the rim disc. Widths are actual raster samples after supersampling. Only the depth and intermediate mark rasters grow by this border, bounded by the full gate. A texture limit reduces the available border and reports a camera warning.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+The host retains its renderer policy. The scene keeps its binding and materials. `drawCartoonLines` restores the original projection, inverse, target, layers and renderer state even on a draw failure. Materials release their shader copies. The renderer owns the palette and filtering stage until an unstyled draw, a draw failure or `AutoMovieRenderSceneResource.releaseRenderer`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+`drawCartoonScene.test.ts` exercises the public standalone draw over physical and standard meshes, glass and hidden detail with and without an override. It compares the host policy during each draw and verifies release on removal. The crop test preserves a shifted lens in perspective and parallel projection even on failure. `checkCartoonInkCoverage` compares every RGBA channel of cropped curved contours with the corresponding full-gate pixels at 256 and 512 pixels, with uniform and per-material widths.
 
 - satisfied: true
 

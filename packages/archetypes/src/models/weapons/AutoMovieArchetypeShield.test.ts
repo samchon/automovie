@@ -7,6 +7,8 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeShield } from "./AutoMovieArchetypeShield";
 
 const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
@@ -121,3 +123,22 @@ test("draws catalogued bucklers inside their cited diameters and weights over 20
     [],
   );
 });
+
+for (const [kind, seed] of [
+  ["buckler", 1],
+  ["round", 4],
+  ["strapped", 5],
+] as const)
+  test(`contoured bar spans the hand hole or the grip posts (${kind})`, () => {
+    const params = BLADE_PROP_INPUTS.shield[kind];
+    const low = AutoMovieArchetypeShield.create({ ...params, detail: "low" }, seed);
+    assert.deepEqual(low, AutoMovieArchetypeShield.create(params, seed));
+    const high = AutoMovieArchetypeShield.create({ ...params, detail: "high" }, seed);
+    assertArchetypeDetail(low, high);
+    const { dimensions, parts } = prepareArchetype(high).model;
+    const geometry = parts.find(({ id }) => id === "grip")!.geometry;
+    assert.ok(geometry.type === "mesh");
+    const values = Array.from(geometry.mesh.positions).filter((_, i) => i % 3 === 1);
+    const span: number = Math.max(...values) - Math.min(...values);
+    assert.ok(Math.abs(span - (dimensions.gripLength!)) <= 1e-12);
+  });

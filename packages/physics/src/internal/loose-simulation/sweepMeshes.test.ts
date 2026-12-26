@@ -1,13 +1,18 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigLooseSheet, IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRigLooseSheet, IAutoMovieRigSolidMesh, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createFindingReport } from "../findings/createFindingReport";
+import { requestGarment } from "../garment-wear/requestGarment";
+import type { ILooseCase } from "./ILooseCase";
+import type { ILooseMeshOrder } from "./ILooseMeshOrder";
 import type { ILooseStep } from "./ILooseStep";
+import type { ILooseWatch } from "./ILooseWatch";
 import { createCloseCollector } from "./createCloseCollector";
 import { createState } from "./createState";
 import { layStart } from "./layStart";
 import { listClose } from "./listClose";
+import { meshSweepCost } from "./meshSweepCost";
 import { nearestOnFacet } from "./nearestOnFacet";
 import { nearestShares } from "./nearestShares";
 import { prepareLoose } from "./prepareLoose";
@@ -148,6 +153,193 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     assert.deepEqual(rebuilt.step.state.speeds, fresh.step.state.speeds);
   });
 
+  test("distinguishes the closed hold from the thickness kept between unjoined corners", (): void => {
+    const dt: number = 1 / 960;
+    for (const sign of [1, -1]) {
+      // The two equal panels meet at their tips. No edge or face is shared.
+      const sheet: IAutoMovieRigLooseSheet = {
+        type: "sheet", id: "tips", material: "cloth", fixed: [],
+        thickness: 0.002, density: 0.2, stretch: 800, across: 400, shear: 50, bend: 0, damping: 0,
+        rest: Float64Array.of(
+          -0.002, 0, 0, -0.05, 0, 0.05, -0.05, 0, -0.05,
+          0.002, 0, 0, 0.05, 0, -0.05, 0.05, 0, 0.05,
+        ).map((v, i) => i % 3 === 0 ? v * sign : v),
+        triangles: Uint32Array.of(0, 1, 2, 3, 4, 5),
+      };
+      const props = requestGarment(sheet, sheet.thickness, [], [], [[0, 3]], zero, 0.25);
+      const start: number = props.holds[0]!.closes!;
+      for (const contact of [false, true]) {
+        const one = prepareLoose(createFindingReport("tips"), {
+          ...props, contacts: contact ? props.contacts : [],
+        });
+        const state = createState(one, layStart(one, 0), 0, one.rest);
+        const span = prepareSpan(one, 0, start + dt, state);
+        const swept = sweepMeshes(
+          one, span, state, makeDummyStep(state, start + dt, dt), start, null, { left: props.most }, true,
+        );
+        const places: Float64Array = swept.step.state.places;
+        const gap: number = sign * (places[9]! - places[0]!);
+        assert.ok(Math.abs(places[9]! + places[0]!) < 1e-12);
+        assert.equal(swept.step.laps.length, contact ? 1 : 0);
+        // A hold acts at coincident points. The later contact acts on the
+        // facing tips, including the 0.5 mm allowance on the whole sheet.
+        assert.ok(Math.abs(gap - (contact ? 0.0025 : 0)) < 1e-12, String([contact, sign, gap]));
+      }
+    }
+  });
+
+  test("accounts for reprojections separately from contact on a connected sheet", (): void => {
+    const dt: number = 1 / 960;
+    const steps: number = 16;
+    // Sixteen steps, in the order below. The operation budget counts even
+    // rejected passes. A satisfied hold can need none. A nearby plate can
+    // be queried without a single accepted reaction.
+    // [extra projections, point pairs, facet entries, candidates, touches]
+    const expected = [
+      [0, 0, 0, 64, 0], [1, 0, 0, 64, 0], [45, 0, 0, 64, 0],
+      [0, 50, 2, 64, 7], [1, 50, 2, 64, 4], [45, 40, 2, 64, 0],
+      [0, 0, 0, 400, 0], [0, 0, 0, 400, 0], [5, 0, 0, 432, 0],
+      [0, 82, 4, 400, 16], [0, 82, 4, 400, 16], [5, 38, 4, 432, 1],
+    ] as const;
+    const measurements: string[] = [];
+    const comparisons: (() => void)[] = [];
+    const checks: (() => void)[] = [];
+    for (const columns of [1, 2]) {
+      const width: number = columns + 1;
+      const rest = Float64Array.from(Array.from({ length: 2 * width }, (_, i) =>
+        [0.05 * (i % width), 0.00125, 0.05 * Math.floor(i / width)]).flat());
+      const triangles = Uint32Array.from(Array.from({ length: columns }, (_, i) =>
+        [i, i + 1, i + width, i + 1, i + width + 1, i + width]).flat());
+      const sheet: IAutoMovieRigLooseSheet = {
+        type: "sheet", id: "fold", material: "cloth", rest, triangles, fixed: [],
+        thickness: 0.002, density: 0.2, stretch: 800, across: 400, shear: 50, bend: 1e-5, damping: 0,
+        flat: Float64Array.from(Array.from(triangles, (i) => [rest[i * 3]!, rest[i * 3 + 2]!]).flat()),
+        thread: Float64Array.from(Array.from({ length: triangles.length / 3 }, () => [1, 0, 0]).flat()),
+      };
+      const plate: IAutoMovieRigSolidMesh = {
+        kind: "mesh", id: "plate", material: "stone", closed: true,
+        transform: { position: zero, rotation: still },
+        positions: Float64Array.from([-0.2, 0.2].flatMap((x) =>
+          [-0.4, 0].flatMap((y) => [-0.2, 0.2].flatMap((z) => [x, y, z])))),
+        indices: Uint32Array.of(
+          0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1,
+          2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3,
+        ),
+      };
+      for (const raised of [false, true])
+        for (const load of ["free", "level", "lift"]) {
+          const held: boolean = load !== "free";
+          // Preserve the single level at rest. Also test the coupled solve
+          // with one side raised after its opening has completely closed.
+          const levels = held ? [{ particle: 0, height: rest[1]! }] : [];
+          if (load === "lift") levels.push({ particle: columns, height: rest[1]! + 0.04 });
+          const support = raised ? plate : { ...plate, transform: {
+            ...plate.transform, position: { ...zero, y: -2 },
+          } };
+          const props = requestGarment(
+            sheet, sheet.thickness, [support], levels, [], { ...zero, y: -9.81 }, 0.5,
+          );
+          const start: number = load === "lift" ? props.holds[0]!.closes! : 0;
+          const run = (count: boolean) => {
+            const prepared = prepareLoose(createFindingReport("fold"), props);
+            const reader = prepared.clearance!;
+            let pairs: number = 0;
+            const one: ILooseCase = count ? {
+              ...prepared, clearance: { ...reader, readBatch: (...args) => {
+                pairs += args[0].length;
+                return reader.readBatch(...args);
+              } },
+            } : prepared;
+            const initial = createState(one, layStart(one, start), start, one.rest);
+            const span = prepareSpan(one, start, start + steps * dt, initial);
+            const own = span.meshes!;
+            const threads: number = own.shape(0).sheets[0]!.threads.length;
+            let built: number = 0;
+            let worn: number = 0;
+            let pulls: number = 0;
+            let residuals: number = 0;
+            if (count) {
+              Object.defineProperty(own, "matterHooks", { value: {
+                onThreadBuild: () => { ++built; },
+                onThreadWear: () => { ++worn; },
+              } });
+              for (const order of [own.orders[0]!, own.reversedOrders[0]!]) {
+                const { threads: yarns, branches } = order;
+                Object.defineProperties(order, {
+                  threads: { get(): ILooseMeshOrder["threads"] { ++pulls; return yarns; } },
+                  branches: { get(): ILooseMeshOrder["branches"] { ++residuals; return branches; } },
+                });
+              }
+            }
+            // The raised corner puts adjacent faces under load. Neither the
+            // chart nor the plate changes between the paired runs.
+            const places = initial.places.slice();
+            places[3 * columns + 1]! += 0.02;
+            let state: ReturnType<typeof createState> = { ...initial, places };
+            let watch: ILooseWatch | null = null;
+            const budget = { left: props.most };
+            const history: ILooseStep[] = [];
+            let extra: number = 0;
+            let faces: number = 0;
+            let searches: number = 0;
+            let candidates: number = 0;
+            for (let i: number = 0; i < steps; ++i) {
+              const before: number = budget.left;
+              const swept = sweepMeshes(
+                one, span, state, makeDummyStep(state, start + (i + 1) * dt, dt), start + i * dt, watch, budget, true,
+              );
+              history.push(swept.step);
+              state = swept.step.state;
+              if (swept.watch !== watch) ++searches;
+              watch = swept.watch!;
+              const nearby: number = (watch.corners.length + watch.edges.length) / 2;
+              candidates += nearby;
+              const cost: number = meshSweepCost(triangles.length, own.pairCount, rest.length / 3, nearby);
+              const repeat: number = meshSweepCost(triangles.length, 0, rest.length / 3, 0);
+              extra += (before - budget.left - cost) / repeat;
+              faces = Math.max(faces, watch.room.facets.size);
+            }
+            return { history, budget, findings: one.report.findings, threads, built, worn, pulls, residuals, extra, pairs, faces, searches, candidates };
+          };
+          const plain = run(false);
+          const counted = run(true);
+          const { history, findings, budget, ...work } = counted;
+          const contacts: number = history.reduce((sum, step) => sum + step.touches.length, 0);
+          const baseline = expected[measurements.length]!;
+          measurements.push(JSON.stringify({ columns, raised, load, ...work, contacts }));
+          comparisons.push(() => {
+            assert.deepEqual(history, plain.history);
+            assert.deepEqual(findings, plain.findings);
+            assert.deepEqual(budget, plain.budget);
+            assert.equal(counted.extra, plain.extra);
+            assert.equal(counted.faces, plain.faces);
+            assert.equal(counted.searches, plain.searches);
+            assert.equal(counted.candidates, plain.candidates);
+          });
+          checks.push(() => {
+            const measured: string = measurements.join("\n");
+            assert.ok(counted.budget.left > 0);
+            assert.ok(counted.threads > 0);
+            assert.equal(counted.built, counted.threads, measured);
+            assert.equal(counted.worn, steps * counted.threads, measured);
+            assert.equal(counted.searches, 1, measured);
+            assert.ok(Number.isInteger(counted.extra));
+            assert.equal(counted.extra, baseline[0], measured);
+            assert.ok(held ? counted.extra >= 0 && counted.extra <= 7 * steps : counted.extra === 0, measured);
+            assert.equal(counted.pulls, steps + counted.extra, measured);
+            assert.equal(counted.residuals, (held ? 2 : 1) * steps + counted.extra, measured);
+            assert.equal(counted.pairs > 0, raised, measured);
+            assert.equal(counted.faces > 0, raised, measured);
+            assert.equal(counted.history.some(({ touches }) => touches.length > 0), baseline[4] > 0, measured);
+            assert.deepEqual([counted.extra, counted.pairs, counted.faces, counted.candidates, contacts], baseline, measured);
+          });
+        }
+    }
+    assert.equal(measurements.length, expected.length);
+    for (const compare of comparisons) compare();
+    for (const check of checks) check();
+  });
+
   test("caps orthotropic reprojection at <= 8 passes, sums vector reactions across passes for breaking, and skips break after a jump", (): void => {
     const dt: number = 1 / 960;
     function makeOrthotropicHoldCase(breaksForce: number | null) {
@@ -238,11 +430,19 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     const strong = makeOrthotropicHoldCase(totalMag * 1.01);
     const sweptStrong = sweepMeshes(strong.one, strong.span, strong.state, makeDummyStep(strong.state, dt, dt), 0, null, { left: 1e9 }, false);
     assert.deepEqual(sweptStrong.step.parted, []);
+    assert.deepEqual(sweptStrong.step.loads, swept.step.loads);
+    assert.deepEqual(sweptStrong.step.state.places, swept.step.state.places);
+    assert.deepEqual(sweptStrong.step.state.speeds, swept.step.state.speeds);
+    assert.equal(sweptStrong.step.missed, swept.step.missed);
 
     // 3. After a jump (`before.jumped === true`): must not part even below limit.
     const jumpedState = { ...weak.state, jumped: true };
     const sweptJumped = sweepMeshes(weak.one, weak.span, jumpedState, makeDummyStep(jumpedState, dt, dt), 0, null, { left: 1e9 }, false);
     assert.deepEqual(sweptJumped.step.parted, []);
+    assert.deepEqual(sweptJumped.step.loads, sweptWeak.step.loads);
+    assert.deepEqual(sweptJumped.step.state.places, sweptWeak.step.state.places);
+    assert.deepEqual(sweptJumped.step.state.speeds, sweptWeak.step.state.speeds);
+    assert.equal(sweptJumped.step.missed, sweptWeak.step.missed);
   });
 
   test("Rank #6: fresh searchMeshes streams first close pass in N calls (not 2N), evaluates folded edges once, and reused watch recomputes", (): void => {

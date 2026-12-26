@@ -4,7 +4,10 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
+import { roundedPanel } from "../table-geometry/roundedPanel";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -32,7 +35,7 @@ export function createBoxArchetype(
   AutoMovieArchetypeBox.Affordance,
   AutoMovieArchetypeBox.Dimension
 > {
-  const { location, id, sideHandles, flaps, load, rating, build, colors: chosen, ...fixed } =
+  const { location, id, detail, sideHandles, flaps, load, rating, build, colors: chosen, ...fixed } =
     params;
   const made = { ...BOX_BUILD, ...build };
   const colors = { ...BOX_COLORS, ...chosen };
@@ -57,7 +60,8 @@ export function createBoxArchetype(
     flapped === undefined
       ? { ...floor, height: difference(height, scaled(2, board)) }
       : floor;
-  return {
+  const walls = flapped ? difference(height, scaled(2, board)) : height;
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeBox.Affordance, AutoMovieArchetypeBox.Dimension> = {
     type: "model",
     location,
     id: id ?? "box",
@@ -129,7 +133,8 @@ export function createBoxArchetype(
       },
     },
     parts: [
-      ...declareHollowCarton(flapped !== undefined, colors.board),
+      ...declareHollowCarton(flapped !== undefined, colors.board, walls)
+        .map((part) => ({ roughness: 0.8, ...part })),
       ...(load === undefined
         ? []
         : [
@@ -137,11 +142,14 @@ export function createBoxArchetype(
               id: "contents",
               shape: held,
               mass: { dimension: "load" as const },
+              color: "#808080",
+              roughness: 0.8,
               opacity: 0,
             },
           ]),
-      ...(flapped === undefined ? [] : flapped.parts),
-      ...(bars ? SIDES.flatMap((side) => declareBar(side, bar, colors.bars)) : []),
+      ...(flapped?.parts ?? []).map((part) => ({ roughness: 0.8, ...part })),
+      ...(bars ? SIDES.flatMap((side) => declareBar(side, bar, colors.bars)) : [])
+        .map((part) => ({ roughness: 0.8, ...part })),
     ],
     connections: [
       { parent: { part: null }, child: { part: "box", align: { y: "min" } } },
@@ -257,6 +265,46 @@ export function createBoxArchetype(
       material: "paper",
     },
   };
+  if (detail !== "high") return model;
+  type Dimension = AutoMovieArchetypeBox.Dimension;
+  // The four wall cells meet along the mitres of the original loft.
+  const outline = (sx: number, sz: number, dx: number, dz: number) => ({
+    point: [
+      scaled(sx, difference(scaled(0.5, width), scaled(dx, board))),
+      scaled(sz, difference(scaled(0.5, depth), scaled(dz, board))),
+    ],
+    corner: true,
+  } as const);
+  const cut: number = 1 - Math.SQRT1_2;
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
+  const folds = corners.map(([x, z], feature) => {
+    const [u, v] = corners[(feature + 1) % corners.length]!;
+    const alongX: number = x === u ? 0 : 1;
+    const ring = [
+      outline(x, z, cut, cut),
+      outline(x, z, alongX, 1 - alongX),
+      outline(u, v, alongX, 1 - alongX),
+      outline(u, v, cut, cut),
+      outline(u, v, 1, 1),
+      outline(x, z, 1, 1),
+    ];
+    return {
+      part: { path: ["box"] as const, feature },
+      form: Sketch.loft<Dimension>([Sketch.section(0, ring), Sketch.section(walls, ring)]),
+    };
+  });
+  const major = roundedPanel<Dimension>(width, board, scaled(0.5, depth), 0.4);
+  const minor = roundedPanel<Dimension>(quantity("minorReach"), board, depth, 0.4);
+  return Detail.apply(model, {
+    detail,
+    drawings: [
+      ...folds,
+      ...(flapped ? [
+        { part: "frontFlap", form: major }, { part: "backFlap", form: major },
+        { part: "leftFlap", form: minor }, { part: "rightFlap", form: minor },
+      ] : []),
+    ],
+  });
 }
 
 /** The board that closes a carton's bottom or top inside its walls. */
@@ -288,17 +336,14 @@ function halfOf(
 function declareHollowCarton(
   flapped: boolean,
   color: string,
+  walls: IAutoMovieModelDeclaration.IExpression<AutoMovieArchetypeBox.Dimension>,
 ): IAutoMovieModelDeclaration.INode<
   IAutoMovieModelElement,
   AutoMovieArchetypeBox.Dimension
 >[] {
   const board = quantity<AutoMovieArchetypeBox.Dimension>("board");
   const width = quantity<AutoMovieArchetypeBox.Dimension>("width");
-  const height = quantity<AutoMovieArchetypeBox.Dimension>("height");
   const depth = quantity<AutoMovieArchetypeBox.Dimension>("depth");
-  const walls = flapped
-    ? difference<AutoMovieArchetypeBox.Dimension>(height, scaled(2, board))
-    : height;
   const ring = (
     y: IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeBox.Dimension>,
     inset: IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeBox.Dimension>,

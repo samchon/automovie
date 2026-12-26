@@ -20,9 +20,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `lastPresentationFrame` is tested directly (`internal/encoded-timing/lastPresentationFrame.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderFrameGrid.last` through the public export on two unrelated inputs.
+In `timing/AutoMovieRenderScrub.test.ts`, “keeps encoded stills and the closing preview on their respective clocks” calls `last` on a partial last frame at 4 Hz and four complete frames at 24000/1001 Hz. It expects closing indices 3 and 4. “Distinguishes an empty grid interval” checks that zero duration leaves only presentation index 0.
 
-- satisfied: false
+- satisfied: true
 
 # src/timing/AutoMovieRenderFrameGrid.ts#AutoMovieRenderFrameGrid.nearest
 
@@ -46,9 +46,9 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `nearestPresentationFrame` is tested directly (`internal/encoded-timing/nearestPresentationFrame.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderFrameGrid.nearest` through the public export on two unrelated inputs.
+“Keeps encoded stills and the closing preview on their respective clocks” in `timing/AutoMovieRenderScrub.test.ts` seeks forward, backward and repeatedly on the quarter-second and 1001/24000-second grids. For each, `nearest` returns the closing index at the exact end and the last encoded index immediately before it.
 
-- satisfied: false
+- satisfied: true
 
 # src/timing/AutoMovieRenderFrameGrid.ts#AutoMovieRenderFrameGrid.time
 
@@ -72,6 +72,6 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
-No test calls it through the public name. Its delegate `readPresentationFrameTime` is tested directly (`internal/encoded-timing/lastPresentationFrame.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderFrameGrid.time` through the public export on two unrelated inputs.
+The closing-preview test in `timing/AutoMovieRenderScrub.test.ts` compares `time` with independently enumerated stills for 0.7 s at 4 Hz and 1001/6000 s at 24000/1001 Hz. Both closing indices return the supplied duration exactly, including when the next grid tick would overshoot it.
 
-- satisfied: false
+- satisfied: true

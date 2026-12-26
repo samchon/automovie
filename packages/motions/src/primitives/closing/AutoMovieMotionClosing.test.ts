@@ -1,8 +1,10 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieRigJoint, IAutoMovieRigLink } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
+import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
@@ -13,9 +15,10 @@ import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
 import { turnedBy } from "../../internal/statement/turnedBy";
 import { AutoMovieMotionClosing } from "./AutoMovieMotionClosing";
-import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+import { readClosingGap } from "../../internal/test/staging/readClosingGap";
+import { usePoseCounts } from "../../internal/test/staging/usePoseCounts";
 
-useStageCompiler();
+const poseWork = usePoseCounts();
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 };
 const SIDES = [{ id: "left", sign: 1 }, { id: "right", sign: -1 }] as const;
@@ -52,6 +55,10 @@ describe("Members that close and members that stand between others", (): void =>
         members: [member("left", 0), member("right", 0.2)], parts,
       })],
     });
+    const prepared = poseWork();
+    assert.ok(prepared.executed > 0, JSON.stringify(prepared));
+    assert.equal(prepared.active, 0);
+    assert.equal(prepared.depth, 1, "a jaw pose must not recursively execute another pose");
     assertNear(played.second("grips/closed"), 1, "closed");
     assertNear(played.value("vice", "left", 0.4), 0.09, "left open");
     assertNear(played.value("vice", "right", 0.4), 0.07, "right open");
@@ -59,6 +66,7 @@ describe("Members that close and members that stand between others", (): void =>
     for (const second of [1.2, 1.5, 2]) assertNear(played.value("vice", "right", second), half, `right at ${second}`, 0.0021);
     assert.ok(played.value("vice", "right", 1) > half + 0.001, "the second one is still on its way");
     for (let step = 0; step <= 100; step++) for (const { id } of SIDES) assert.ok(played.value("vice", id, step / 50) >= half - 0.0021, `${id} goes in at ${step / 50}`);
+    assert.deepEqual(poseWork(), prepared, "playing both jaws asks for no further pose");
   });
 
   test("jaws begin to open before the hold is over and stand open at its end", (): void => {
@@ -79,6 +87,7 @@ describe("Members that close and members that stand between others", (): void =>
         },
       })],
     });
+    assert.equal(poseWork().depth, 1);
     assertNear(played.second("grips/end"), 2, "end");
     for (const { id } of SIDES) {
       for (const second of [0, 0.1, 0.2]) assertNear(played.value("vice", id, second), 0.08, `${id} rests before the act at ${second}`);
@@ -133,6 +142,8 @@ describe("Members that close and members that stand between others", (): void =>
     );
     assert.ok(errors.length > 0 || missed.length > 0, "short member must produce a finding");
     assert.ok(missed.length > 0, "report must name the unmet member goal");
+    assert.equal(poseWork().depth, 1);
+    assert.ok(poseWork().reused > 0, "unreachable holds also share identical requests");
     assertNear(played.value("vice", "left", 1.2), 0.04, "left stops at nearest limit", 0.002);
   });
 
@@ -147,9 +158,84 @@ describe("Members that close and members that stand between others", (): void =>
     const full = playActs({ seconds: 1.6, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), block], statements: [closeAct()] });
     assertNear(full.second("clamps/closed"), 1, "closed");
     assert.ok(full.value("arm", "lift", 1.2) < 50, "turning joints closed downward onto block");
+    const beforeCut = poseWork();
 
     const cut = playActs({ seconds: 1.6, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), block], statements: [closeAct({ type: "instant", id: "start", offset: 0.45 })] });
     assert.ok(Math.abs(cut.value("arm", "lift", 1.2) - full.value("arm", "lift", 1.2)) > 2, "until stops closing before contact");
+    assert.equal(poseWork().depth, 1);
+    assert.ok(poseWork().reused > beforeCut.reused, "cutting a movement retains shared pose work");
+    const paths = [full, cut].map((played, i) => {
+      const gap = readClosingGap(played, "arm", ["far"], "block");
+      checkTurningGap(played, gap, i === 0 ? 1.6 : 0.45);
+      return [gap(0, 0.4, 24), gap(0.4, 0.45, 3), gap(0.45, 1, 33), gap(1, 1.6, 36)];
+    });
+    for (const [i, path] of paths.entries()) {
+      const held = i === 0 ? path : path.slice(0, 2);
+      assert.ok(held.every((span) => span.shown.shown.least >= -0.002), JSON.stringify(held));
+    }
+  });
+
+  test("a turning member already open reaches the same block without crossing it", (): void => {
+    const member = { body: "arm", part: "far" };
+    const opens = { lift: 55, bend: -60 };
+    const played = playActs({
+      seconds: 1.6,
+      bodies: [
+        placeReacher({ id: member.body, length: 0.5, at: ORIGIN, values: opens }),
+        placeBox({ id: "block", half: { x: 0.08, y: 0.08, z: 0.08 }, mass: null, at: { x: 0, y: 0.72, z: 0.72 } }),
+      ],
+      statements: [AutoMovieMotionClosing.close({
+        id: "clamps", from: STAGE_START, on: { bodies: ["block"] }, arrives: 0.4, closes: 0.6, depth: 0.002, lasts: null,
+        opens: [{ coordinate: { body: member.body, of: "lift" }, value: opens.lift, spread: 0.5 }, { coordinate: { body: member.body, of: "bend" }, value: opens.bend, spread: 0.5 }],
+        members: [{ solid: member, by: [{ body: member.body, of: "lift" }, { body: member.body, of: "bend" }], later: 0, spread: 0.002 }],
+        parts: null,
+      })],
+    });
+    assertNear(played.second("clamps/open"), 0.4, "open");
+    assertNear(played.second("clamps/closed"), 1, "closed");
+    const gap = readClosingGap(played, member.body, [member.part], "block");
+    const spans = [gap(0, 0.4, 24), gap(0.4, 1, 36), gap(1, 1.6, 36)];
+    assert.ok(spans[0]!.first.least > 0);
+    assert.ok(spans[1]!.last.least <= 0.002);
+    assert.ok(spans.every((span) => span.shown.shown.least >= -0.002), JSON.stringify(spans));
+  });
+
+  test("the side of a turning approach follows its declared opening and clearance", (): void => {
+    const results = [];
+    for (const start of [{ lift: 40, bend: -80 }, { lift: 55, bend: -60 }]) {
+      const bodies = [
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN, values: start }),
+        placeBox({ id: "block", half: { x: 0.08, y: 0.08, z: 0.08 }, mass: null, at: { x: 0, y: 0.72, z: 0.72 } }),
+      ];
+      const initial = playActs({ seconds: 1.6, bodies, statements: [] });
+      const before = readClosingGap(initial, "arm", ["far"], "block")(0, 0.4, 1).first.least;
+      const opens = [
+        { coordinate: { body: "arm", of: "lift" }, value: 55, spread: 0.5 },
+        { coordinate: { body: "arm", of: "bend" }, value: -60, spread: 0.5 },
+      ] as const;
+      const played = playActs({
+        bodies, seconds: 1.6, statements: [AutoMovieMotionClosing.close({
+          id: "clamps", from: STAGE_START, on: { bodies: ["block"] },
+          arrives: 0.4, closes: 0.6, depth: 0.002, lasts: null, opens,
+          members: [{ solid: { body: "arm", part: "far" }, by: [opens[0].coordinate, opens[1].coordinate],
+            later: 0, spread: 0.002 }], parts: null,
+        })],
+      });
+      const distance = readClosingGap(played, "arm", ["far"], "block");
+      checkTurningGap(played, distance, 1.6);
+      const path = [distance(0, 0.4, 24), distance(0.4, 1, 36), distance(1, 1.6, 36)];
+      const angles = [0, 0.4, 1, 1.6].map((at) =>
+        opens.map(({ coordinate }) => played.value("arm", coordinate.of, at, undefined, at === 1.6 ? "left" : "right")));
+      results.push({ start, before, angles, least: path.map(({ shown }) => shown.shown.least),
+        placed: path[0]!.first.least, open: path[1]!.first.least, contact: path[1]!.last.least });
+    }
+    for (const { start, before, angles, least, placed, open, contact } of results) {
+      if (before > 0) {
+        assert.deepEqual(angles[0], [start.lift, start.bend], JSON.stringify(results));
+        assertNear(placed, before, "initial clearance", 1e-9);
+      }
+      assert.ok(open > 0 && contact <= 0.002 && least.every((value) => value >= -0.002), JSON.stringify(results));
+    }
   });
 
   test("thread supports finite lasts, lasts: 0, multiple members, articulated digits, and reports out-of-reach gaps", (): void => {
@@ -236,3 +322,68 @@ describe("Members that close and members that stand between others", (): void =>
     assert.ok(unreachable.played.frame("arm", "tip", 0.75).position.z > 0.9, "arm reaches toward the unreachable gap");
   });
 });
+
+/** Bound the played far capsule against the stationary block between readings. */
+function checkTurningGap(
+  { motion }: IPlayedActs,
+  gap: ReturnType<typeof readClosingGap>,
+  end: number,
+): void {
+  const cuts = new Set([0, end]);
+  for (const body of motion.bodies) {
+    for (const placement of body.placements) {
+      assert.ok(placement.type === "free");
+      for (const curve of [placement.place, placement.attitude])
+        assert.equal(Cubic.stagedCurveVaries(motion.curves[curve]!, 0), false);
+      cuts.add(placement.interval.start);
+      cuts.add(placement.interval.end);
+    }
+  }
+  const arm = motion.bodies.find(({ id }) => id === "arm")!;
+  const turns = Array.from(arm.coordinates, (index, i) => {
+    const { of, unit } = arm.rig.coordinates[i]!;
+    assert.equal(unit, "deg");
+    assert.ok(of === "turn" || of === "lift" || of === "bend");
+    const curve = motion.curves[index];
+    if (index < 0) return null;
+    assert.ok(curve?.kind === "scalar" && !curve.repeats);
+    for (const knot of curve.times) cuts.add(knot);
+    // The two bars are 0.5 m each, including the rounded cap. Every point
+    // is within one bar of the bend and two bars of the lift and post axes.
+    return { curve, radius: of === "bend" ? 0.5 : 1 };
+  });
+  const up = (value: number): number =>
+    value + Math.max(Number.MIN_VALUE, Math.abs(value) * Number.EPSILON);
+  const knots = [...cuts].filter((time) => time >= 0 && time <= end).sort((a, b) => a - b);
+  for (let i = 1; i < knots.length; ++i) {
+    const a = knots[i - 1]!;
+    const b = knots[i]!;
+    let speed = 0;
+    for (const turn of turns) {
+      if (!turn) continue;
+      const { times, coefficients } = turn.curve;
+      const { piece, outside } = Cubic.locateCurvePiece(times, a, "right");
+      if (outside) continue;
+      // The Bernstein hull of the quadratic derivative includes both
+      // endpoints and every interior extremum of the actual cubic's rate.
+      const width = up(times[piece + 1]! - times[piece]!);
+      const rate = Cubic.cubicHullBounds(coefficients, 4 * piece, width).maxAbsRate;
+      speed = up(speed + up(turn.radius * up(rate * up(Math.PI / 180))));
+    }
+    const check = (from: number, to: number): void => {
+      // Each endpoint covers half the interval. The distance to the fixed
+      // block can drop by at most speed times the time from the nearer end.
+      // At a knot the adjacent checks read its left and right limits.
+      const { first, last } = gap(from, to, 1);
+      const room = Math.min(first.least, last.least) + 0.002;
+      const travel = up(speed * up(to - from)) / 2;
+      if (-up(-room) >= travel) return;
+      // Unresolved at the staging's time resolution is a failure.
+      assert.ok(room >= 0 && to - from > 0.001, JSON.stringify({ from, to, first, last, travel }));
+      const mid = from + (to - from) / 2;
+      check(from, mid);
+      check(mid, to);
+    };
+    check(a, b);
+  }
+}

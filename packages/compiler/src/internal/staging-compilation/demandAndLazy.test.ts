@@ -15,6 +15,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { AutoMovieCompilerRigReading } from "../../services/AutoMovieCompilerRigReading";
+import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import { createDatabase } from "../records/createDatabase";
 import { DRAWN_READERS } from "../rig-reading/DRAWN_READERS";
 import { RIG_READERS } from "../rig-reading/RIG_READERS";
@@ -409,6 +410,146 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
     };
     verifyOrder(false);
     verifyOrder(true);
+
+    // Count the actual body-local solves, including those whose curves are dropped later.
+    const solve = (outputs: readonly string[]) => {
+      const database = createDatabase();
+      const poses: string[] = [];
+      try {
+        const records = AutoMovieCompilerRecording.create({ registry: database });
+        const operations = AutoMovieCompilerStagingCompilation.open({
+          records: {
+            record: (definition) => records.record({
+              ...definition,
+              compute(context, input) {
+                if (definition.name === "stagingCompilation.pose")
+                  poses.push(definition.identity!(input));
+                return definition.compute(context, input);
+              },
+            }),
+          },
+          rig: () => assert.fail("Both rigs are inline."),
+        });
+        const result = read(database, (context) => operations.motion(context, {
+          staging: twoBarriers,
+          demand: { outputs: outputs.map((body) => ({ body })), report: false },
+        }));
+        assert.ok(result.success);
+        const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: result.value });
+        assert.ok(player.success);
+        const sample = player.value.read({ second: 1 });
+        return {
+          values: sample.bodies.map((body) => {
+            assert.ok(body.type === "present");
+            return body.values[0];
+          }),
+          solves: twoBarriers.bodies.map(({ id }) => poses.filter((unit) => unit.endsWith(`/${id}`)).length),
+        };
+      } finally {
+        database.close();
+      }
+    };
+    const both = solve(["second", "first"]);
+    const first = solve(["first"]);
+    const second = solve(["second"]);
+    assert.deepEqual(first.values, [both.values[0], 0]);
+    assert.deepEqual(second.values, [0, both.values[1]]);
+    assert.ok(both.solves.every((count) => count > 0));
+    assert.deepEqual([first.solves, second.solves], [[both.solves[0], 0], [0, both.solves[1]]]);
+  });
+
+  test("output pruning retains required work and findings across reordered independent rigs", (): void => {
+    const trials: { required: boolean; reverse: boolean; all: number; selected: number }[] = [];
+    for (const reverse of [false, true]) for (const required of [false, true]) {
+      const base = createBarrierStaging({ angle: 60, end: 4 });
+      const gate = base.bodies[1]!;
+      const id = reverse ? "west" : "east";
+      const cart = {
+        id, fixed: true, rig: createCartRig("track", [{ id: "front", steers: true }, { id: "rear" }]),
+        start: { in: { type: "world" as const }, place: { position: { x: 6, y: 0, z: 0 }, rotation: still } },
+      };
+      const stage: IAutoMovieStaging = {
+        ...base, id: "crossing", report: ["corrections"],
+        bodies: reverse ? [cart, gate] : [gate, cart],
+        statements: [
+          ...base.statements,
+          {
+            type: "base", id: "straight", body: id,
+            during: { type: "interval", from: { type: "instant", id: "closed" }, to: { type: "instant", id: "late" } },
+            pace: { type: "eased" },
+            keys: ["closed", "late"].map((at) => ({
+              at: { type: "instant", id: at }, values: [{ of: "frontFork", axis: "turn", value: 0 }],
+            })),
+          },
+          {
+            type: "goal", id: "steer", required,
+            when: { type: "moment", at: { type: "instant", id: "open" } },
+            aim: {
+              type: "measure", measure: { type: "coordinate", coordinate: { body: id, of: "frontFork", axis: "turn" } },
+              within: { least: 30, most: 30 },
+            },
+          },
+        ],
+      };
+      const examine = (all: boolean) => {
+        const work: string[] = [];
+        const compiler = new AutoMovieCompiler({
+          observe(event) {
+            if (event.type === "execute") work.push(event.name);
+          },
+        });
+        try {
+          assert.ok(compiler.replace([stage]).success);
+          const outputs = all ? [{ body: gate.id }, { body: id }] : [{ body: gate.id }];
+          const query = { staging: stage.id, demand: { outputs, report: false } };
+          const motion = compiler.staging.motion(query);
+          assert.ok(motion.success);
+          const poses = work.filter((event) => event === "stagingCompilation.pose").length;
+          const report = compiler.staging.report(query);
+          const final = compiler.staging.compile({ staging: stage.id, demand: { outputs: structuredClone(outputs) } });
+          assert.ok(final.success && report.success);
+          assert.deepEqual(report.value, final.value.report);
+          assert.deepEqual(report.warnings, final.warnings);
+          assert.deepEqual(motion.value, final.value.motion);
+          assert.equal(work.filter((event) => event === "stagingCompilation.played").length, 1);
+          const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: motion.value });
+          assert.ok(player.success);
+          const sample = player.value.read({ second: 2, side: "left", rates: true });
+          const chosen = sample.bodies[reverse ? 1 : 0];
+          const other = sample.bodies[reverse ? 0 : 1];
+          assert.ok(chosen?.type === "present" && other?.type === "present");
+          assert.ok(Math.abs(chosen.values[0]! - 60) <= stage.tolerance.angle);
+          assert.ok(Math.abs(other.values[0]! - (required || all ? 30 : 0)) <= stage.tolerance.angle);
+          const bad: IAutoMovieStaging = {
+            ...stage,
+            statements: [...stage.statements, ...["missing-a", "missing-b"].map((name) => ({
+              type: "goal" as const, id: name,
+              when: { type: "moment" as const, at: { type: "instant" as const, id: "open" } },
+              aim: {
+                type: "measure" as const, measure: { type: "coordinate" as const, coordinate: { body: id, of: name } },
+                within: { least: 0, most: 0 },
+              },
+            }))],
+          };
+          const failed = compiler.staging.compile({ ...query, staging: bad });
+          assert.ok(!failed.success && failed.value !== null);
+          const at = stage.statements.length;
+          assert.deepEqual(failed.errors.map(({ segments }) => segments[1]), [at, at + 1]);
+          assert.ok(compiler.replace([structuredClone(stage)]).success);
+          assert.deepEqual(compiler.staging.motion(query), motion);
+          return { poses, chosen, errors: failed.errors };
+        } finally {
+          compiler.close();
+        }
+      };
+      const full = examine(true);
+      const selected = examine(false);
+      assert.deepEqual(selected.chosen, full.chosen);
+      assert.deepEqual(selected.errors, full.errors);
+      trials.push({ required, reverse, all: full.poses, selected: selected.poses });
+    }
+    assert.ok(trials.every(({ all, selected, required }) =>
+      selected > 0 && (required ? selected === all : selected < all)), JSON.stringify(trials));
   });
 
   test("an unaltered path body stays met in reportPlayed even when another body is corrected", (): void => {

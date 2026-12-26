@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedStatement,
   IAutoMovieRig,
   IAutoMovieStagedMotion,
   IAutoMovieStagingAddress,
@@ -13,7 +14,10 @@ import { GROUND_RIG } from "../internal/test/GROUND_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { relateBodies } from "../internal/test/relateBodies";
 import { standBodies } from "../internal/test/standBodies";
+import { AutoMovieKinematicsConditionJudging } from "./AutoMovieKinematicsConditionJudging";
 import { AutoMovieKinematicsLoadReading } from "./AutoMovieKinematicsLoadReading";
+import { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
+import { AutoMovieKinematicsMotionPlaying } from "./AutoMovieKinematicsMotionPlaying";
 import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
 
 // The torso and both pairs of legs put the line of weight here along Z.
@@ -50,7 +54,94 @@ const stand = (
   return { staging, schedule, motion };
 };
 
+/** A resolved question about the normal force during the first relation. */
+function forceLimit(held: IAutoMovieResolvedStatement): IAutoMovieResolvedStatement {
+  return {
+    ...held,
+    address: { path: ["limit"], passes: [] },
+    frames: [],
+    moments: Int32Array.of(held.from, held.to),
+    statements: Int32Array.of(0),
+    statement: {
+      type: "condition", id: "limit",
+      when: {
+        type: "interval",
+        from: { type: "edge", statement: "held", side: "begin" },
+        to: { type: "edge", statement: "held", side: "end" },
+      },
+      that: {
+        type: "within", measure: { type: "load", relation: "held", part: "normal" },
+        within: { most: 5000 }, tolerance: 0.01,
+      },
+    },
+  };
+}
+
 describe("Load of the relations of a motion at one second", (): void => {
+  test("a stationary load is weighed once for each search, condition, range and trace", (): void => {
+    const given = stand(FOUR_LEGGED_RIG);
+    let reads: number = 0;
+    const staging = {
+      ...given.staging,
+      bodies: given.staging.bodies.map((body) => ({
+        ...body,
+        rig: { ...body.rig, rig: {
+          ...body.rig.rig,
+          links: body.rig.rig.links.map((link) => ({
+            ...link,
+            get mass() {
+              ++reads;
+              return link.mass;
+            },
+          })),
+        } },
+      })),
+    };
+    const props = {
+      ...given, staging, interval: { start: 0, end: 1 }, side: "right" as const,
+      statement: forceLimit(staging.statements[0]!), measure: 0,
+    };
+    const over = (most: number) => AutoMovieKinematicsLoadReading.over({ ...props, relation: 0, most });
+    assert.deepEqual(over(1), { second: 0, missing: null });
+    const once: number = reads;
+    assert.ok(once > 0);
+    reads = 0;
+    assert.deepEqual(over(1e9), { second: null, missing: null });
+    assert.equal(reads, once);
+    reads = 0;
+    const judged = acceptStaged(AutoMovieKinematicsConditionJudging.judge({ ...props, first: false }));
+    assert.deepEqual(judged.windows.map(({ outcome }) => outcome.type), ["met"]);
+    assert.equal(reads, once);
+    reads = 0;
+    const measured = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
+      ...props, question: null, resolution: 0.01,
+    }));
+    const weight: number = 480 * 9.81;
+    assert.deepEqual(measured.spans, [{
+      type: "known", interval: props.interval, least: weight, most: weight, first: weight, last: weight, by: "samples",
+    }]);
+    assert.equal(reads, once);
+    reads = 0;
+    const trace = acceptStaged(AutoMovieKinematicsMotionMeasuring.trace({ ...props, tolerance: 0.01 }));
+    assert.equal(trace.values.coefficients[0], weight);
+    assert.equal(reads, once);
+  });
+
+  test("a missing, mistyped or incomplete relation leaves its load condition untested", (): void => {
+    const given = stand(FOUR_LEGGED_RIG);
+    const held = given.staging.statements[0]!;
+    const statement = forceLimit(held);
+    for (const statements of [[], [{ ...statement, address: held.address }], [{ ...held, frames: [] }]]) {
+      const judged = acceptStaged(AutoMovieKinematicsConditionJudging.judge({
+        ...given, staging: { ...given.staging, statements }, interval: { start: 0, end: 1 },
+        statement, side: "right", first: false,
+      }));
+      assert.deepEqual(judged.windows.map(({ outcome }) => outcome), [
+        { type: "untested", missing: statements.length ? "staging relation held" : "staging relation 0" },
+      ]);
+    }
+  });
+
   test("a body at rest is held with its weight, and by nothing once the relation ends", (): void => {
     const given = stand(FOUR_LEGGED_RIG);
     // 480 kilograms under the gravity of the staging.
@@ -63,12 +154,150 @@ describe("Load of the relations of a motion at one second", (): void => {
     assert.deepEqual(AutoMovieKinematicsLoadReading.read({ ...given, second: 1.5, side: "right" }), [null]);
   });
 
+  test("a dynamic load follows the played side through events, frame reads and seeks", (): void => {
+    const given = stand(FOUR_LEGGED_RIG);
+    const place = given.motion.bodies[1]!.placements[0]!.place;
+    // A vertical excursion from rest with a positive, negative and positive
+    // acceleration. The body comes back to its starting height at release.
+    const curves = given.motion.curves.map((curve, i) => {
+      if (i !== place) return curve;
+      const coefficients = new Float64Array(48);
+      for (let n = 0; n < 4; ++n) coefficients.set(curve.coefficients, 12 * n);
+      coefficients.set([0, 0, 0.5, 0], 16);
+      coefficients.set([1 / 32, 0.25, -1, 0], 28);
+      coefficients.set([1 / 32, -0.25, 0.5, 0], 40);
+      return { ...curve, times: Float64Array.of(0, 0.25, 0.5, 0.75, 1), coefficients };
+    });
+    const motion = { ...given.motion, curves };
+    const props = { ...given, motion };
+    const play = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+    const loads = AutoMovieKinematicsLoadReading.prepare(props);
+    const seconds = [...new Set([
+      ...Array.from({ length: 60 }, (_, i) => i / 30),
+      ...motion.events.map((event) => event.second), 0.25, 0.5, 0.75, 1, 2,
+    ])].sort((a, b) => a - b);
+    const requests = seconds.flatMap((second) =>
+      (second === 0 ? ["right" as const] : second === 2 ? ["left" as const] : ["left", "right"] as const)
+        .map((side) => ({ second, side, rates: true })),
+    );
+    const forward = play.batch(requests);
+    for (const i of [...requests.keys(), ...Array.from(requests.keys()).reverse()]) {
+      const request = requests[i]!;
+      const { second, side } = request;
+      const pose = play.read(request);
+      assert.deepEqual(pose, forward[i]);
+      const after = (cut: number) => second > cut || (second === cut && side === "right");
+      const held = !after(1);
+      assert.deepEqual([...pose.relations], held ? [0] : []);
+      const result = loads.read(second, side);
+      assert.deepEqual(result, AutoMovieKinematicsLoadReading.read({ ...props, second, side }));
+      const [load] = result;
+      if (!held) {
+        assert.equal(load, null);
+        continue;
+      }
+      const acceleration = !after(0.25) ? 0 : after(0.5) && !after(0.75) ? -2 : 1;
+      assert.ok(load?.type === "loaded");
+      assert.ok(Math.abs(load.force.y - 480 * (9.81 + acceleration)) < 1e-6);
+      if (second === 0.5) {
+        const body = pose.bodies[1]!;
+        assert.ok(body.type === "present");
+        assert.equal(body.frames[1], 1 / 32);
+        assert.equal(body.velocities![1], 0.25);
+      }
+    }
+  });
+
   test("a force that is over its bound from the begin is found there, and one below it nowhere", (): void => {
     const given = stand(FOUR_LEGGED_RIG);
     const over = (most: number): AutoMovieKinematicsLoadReading.IOver =>
       AutoMovieKinematicsLoadReading.over({ ...given, relation: 0, interval: { start: 0, end: 2 }, most });
     assert.deepEqual(over(1), { second: 0, missing: null });
     assert.deepEqual(over(1e9), { second: null, missing: null });
+  });
+
+  test("an unresolved active occurrence names what is missing and stays inactive outside its interval", (): void => {
+    const given = stand(FOUR_LEGGED_RIG);
+    const relation = given.motion.relations[0]!;
+    const statement = { path: ["unresolved"], passes: [3] };
+    const props = {
+      ...given,
+      motion: { ...given.motion, relations: [{ ...relation, statement }] },
+    };
+    const reader = AutoMovieKinematicsLoadReading.prepare(props);
+    const missing: string = "staging relation unresolved#3";
+    const expected = [{ type: "unknown", missing }];
+    assert.deepEqual(reader.read(0.5, "right"), expected);
+    assert.deepEqual(reader.read(1, "left"), expected);
+    assert.deepEqual(reader.read(1, "right"), [null]);
+    assert.deepEqual(AutoMovieKinematicsLoadReading.read({ ...props, second: 0.5, side: "right" }), expected);
+    const interval = { start: 0, end: 1 };
+    const over = (index: number) =>
+      AutoMovieKinematicsLoadReading.over({ ...props, relation: index, interval, most: 1 });
+    assert.deepEqual(over(0), { second: null, missing });
+    assert.deepEqual(over(1), { second: null, missing: "relation 1 in the motion" });
+  });
+
+  test("a crossing between adjacent seconds is visible on either side of a cut without a stalled midpoint", (): void => {
+    const given = stand(FOUR_LEGGED_RIG);
+    const start: number = 0.5;
+    const span: number = Number.EPSILON / 2;
+    const end: number = start + span;
+    const index: number = given.motion.bodies[1]!.placements[0]!.place;
+    const curve = given.motion.curves[index]!;
+    const base: Float64Array = curve.coefficients;
+    const rising: Float64Array = base.slice();
+    // The vertical acceleration of the cubic reaches 1 m/s² at the left limit.
+    rising[7] = 1 / (6 * span);
+    const curves = given.motion.curves.map((one, number) => number !== index ? one : {
+      ...curve,
+      times: Float64Array.of(0, start, end, 1),
+      coefficients: Float64Array.from([...base, ...rising, ...base]),
+    });
+    const props = {
+      ...given,
+      motion: { ...given.motion, curves },
+      staging: {
+        ...given.staging,
+        staging: {
+          ...given.staging.staging,
+          tolerance: { ...given.staging.staging.tolerance, time: span / 2 },
+        },
+      },
+    };
+    const reader = AutoMovieKinematicsLoadReading.prepare(props);
+    const force = (second: number, side: "left" | "right"): number => {
+      const [load] = reader.read(second, side);
+      assert.ok(load?.type === "loaded");
+      return load.force.y;
+    };
+    const most: number = 4900;
+    assert.ok(force(start, "right") < most);
+    assert.ok(force(end, "left") > most);
+    assert.ok(force(end, "right") < most);
+    for (const interval of [{ start, end }, { start: 0, end: 1 }]) {
+      let guards: number = 0;
+      const tolerance = props.staging.staging.tolerance;
+      const result = AutoMovieKinematicsLoadReading.over({
+        ...props,
+        staging: {
+          ...props.staging,
+          staging: {
+            ...props.staging.staging,
+            tolerance: {
+              ...tolerance,
+              get time(): number {
+                // This bracket has no interior binary64 second. Abort a repeated subdivision.
+                assert.ok(++guards <= 12, "the load bracket did not shrink");
+                return tolerance.time;
+              },
+            },
+          },
+        },
+        relation: 0, interval, most,
+      });
+      assert.deepEqual(result, { second: end, missing: null });
+    }
   });
 
   test("repeated statement occurrences with the same address path and different passes resolve distinctly", (): void => {
@@ -207,5 +436,53 @@ describe("Load of the relations of a motion at one second", (): void => {
       assert.deepEqual(actual, expected);
     }
     assert.equal(phaseReads, 1, "prepare the active phase once and skip the inactive phase");
+  });
+
+  test("stationary phase loads reuse the prepared weight and keep each side and returned vector independent", (): void => {
+    const given = stand(FOUR_LEGGED_RIG);
+    let reads: number = 0;
+    const staging = {
+      ...given.staging,
+      bodies: given.staging.bodies.map((body) => ({
+        ...body,
+        rig: {
+          ...body.rig,
+          rig: {
+            ...body.rig.rig,
+            links: body.rig.rig.links.map((link) => ({
+              ...link,
+              get mass() {
+                ++reads;
+                return link.mass;
+              },
+            })),
+          },
+        },
+      })),
+    };
+    const reader = AutoMovieKinematicsLoadReading.prepare({ ...given, staging });
+    const prepared: number = reads;
+    assert.ok(prepared > 0);
+    for (const second of [0.9, 0.1, 0.5, 0.5, 0.25, 0.75, 1.1, 1.5, 1.9, 0, 1, 2])
+      for (const side of ["left", "right"] as const)
+        assert.deepEqual(reader.read(second, side),
+          AutoMovieKinematicsLoadReading.read({ ...given, second, side }));
+    const [a] = reader.read(0.5, "right");
+    const [b] = reader.read(0.5, "right");
+    assert.ok(a?.type === "loaded" && b?.type === "loaded");
+    assert.notEqual(a.force, b.force);
+    assert.notEqual(a.point, b.point);
+    assert.notEqual(a.moment, b.moment);
+    assert.equal(reads, prepared);
+    const impact = {
+      ...given.motion,
+      events: given.motion.events.map((event, index) => index === 0
+        ? { ...event, kind: "impact" as const } : event),
+    };
+    const dynamic = AutoMovieKinematicsLoadReading.prepare({ ...given, staging, motion: impact });
+    const before: number = reads;
+    assert.deepEqual(dynamic.read(0.5, "right"),
+      AutoMovieKinematicsLoadReading.read({ ...given, motion: impact, second: 0.5, side: "right" }));
+    assert.ok(reads > before);
   });
 });

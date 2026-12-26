@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieConstraintError,
-  IAutoMovieInspectionRequest,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
@@ -14,7 +11,7 @@ import { matchInspectionPath } from "../inspection-identity/matchInspectionPath"
 export function prepareDrawInspectionMarks(
   subject: IAutoMovieRenderDrawScene,
   request: IAutoMovieInspectionRequest,
-  report?: (findings: readonly IAutoMovieConstraintError[]) => void,
+  report?: IAutoMovieRenderDrawScene.MarkReporter,
 ): IAutoMovieRenderDrawScene["marks"] {
   if (request.marks.length === 0 && request.color.length === 0)
     return undefined;
@@ -22,11 +19,24 @@ export function prepareDrawInspectionMarks(
     return subject.marks === undefined
       ? undefined
       : (seconds) => subject.marks?.(seconds) ?? [];
-  return subject.prepareMarks(
+  // A selector may be reused across pictures. Its binding findings belong
+  // to each picture that actually reads it, even if no marks are produced.
+  const bound: Parameters<IAutoMovieRenderDrawScene.MarkReporter>[] = [];
+  let binding: boolean = true;
+  const read: NonNullable<IAutoMovieRenderDrawScene["marks"]> = subject.prepareMarks(
     (kind: string): boolean => request.marks.some(
       (pattern: string): boolean =>
         pattern !== "" && matchInspectionPath(kind, pattern),
     ),
-    report,
+    report === undefined ? undefined : (...args): void => {
+      if (binding) bound.push(args);
+      else report(...args);
+    },
   );
+  binding = false;
+  if (bound.length === 0) return read;
+  return (seconds) => {
+    for (const args of bound) report?.(...args);
+    return read(seconds);
+  };
 }

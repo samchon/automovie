@@ -17,7 +17,7 @@ export function signCase(name: string, sign: AutoMovieMotionSign.Name | AutoMovi
   const rides: boolean = near.lead === undefined && near.other === undefined && Object.keys(near.bends ?? {}).some((key) => /^(chest|spine)|Shoulder/.test(key));
   const moves = (one: AutoMovieBodySide): boolean => rides || (one === side ? near.lead !== undefined : (both ?? paired) || near.other !== undefined);
   const given: AutoMovieMotionSign.ISign = typeof sign === "string" ? SIGNS[sign] : sign;
-  const resolved: AutoMovieMotionSign.IResolvedTimes = { count: 0, cycle: 0.5, keep: 1, back: 0.5, ...given.times, ...times };
+  const resolved = { count: 0, cycle: 0.5, keep: 1, back: 0.5, ...given.times, ...times } satisfies AutoMovieMotionSign.IResolvedTimes;
   const { arrives, count, cycle, lasts: stays, back } = resolved;
   const duration: number = (typeof arrives === "number" ? arrives : 0) + (given.far === undefined ? 0 : count * cycle) + (typeof stays === "number" ? stays : 0) + (back ?? 0);
   return standingCase(name, BEGIN + duration + 0.3, () => [

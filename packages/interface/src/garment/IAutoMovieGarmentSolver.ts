@@ -16,7 +16,7 @@ export interface IAutoMovieGarmentSolver {
    */
   wear(
     cut: IAutoMovieGarmentCut,
-    support: IAutoMovieGarmentSupport,
+    support: IAutoMovieGarmentSolver.IWearSupport,
     left: IAutoMovieVector3,
     under: readonly IAutoMovieGarmentSolver.IObstacle[],
   ): IAutoMovieResult<IAutoMovieGarmentSolver.IWorn, IAutoMovieArchetypeError, IAutoMovieGarmentSolver.IWorn | null>;
@@ -27,13 +27,17 @@ export interface IAutoMovieGarmentSolver {
     under: readonly IAutoMovieGarmentSolver.IObstacle[];
     indices: readonly number[];
     count: number;
+    /** The checked cloth. Absent: every face has the support fabric's thickness. */
+    thickness?: IAutoMovieGarmentSolver.IThickness;
   }): IAutoMovieResult<(
     pose: Float64Array,
   ) => readonly IAutoMovieGeometryError[] | null, IAutoMovieGeometryError, null>;
 
   /**
    * Prepare a surface in one pose for the measurement of how cloths lie on it.
-   * Thickness is not taken off.
+   * With no thickness on either surface, measure their middle surfaces.
+   * Each supplied thickness takes half its local value off the signed
+   * distance before the least gap and its position are selected.
    *
    * @returns Of a cloth, the least distance in metres, negative as deep as the two cross or
    *   as the cloth lies inside a solid, and where on the cloth that is.
@@ -58,6 +62,38 @@ export interface IAutoMovieGarmentSolver {
 }
 
 export namespace IAutoMovieGarmentSolver {
+  /** The stationary surface used to settle cloth, possibly coarser than the drawn skin. */
+  export interface IWearSupport extends IAutoMovieGarmentSupport {
+    /**
+     * Maximum distance in metres from the drawn skin to this support.
+     * Already included in `clearance`. Each face keeps the greater of
+     * `clearance` and its own half thickness plus this distance. This
+     * allowance applies only to the support, never between garments.
+     * Absent for the drawn skin itself, where the distance is zero.
+     *
+     * @minimum 0
+     */
+    readonly deviation?: number;
+  }
+
+  /** Full thicknesses of a cloth, in metres. */
+  export interface IThickness {
+    /**
+     * Thickness of one ply of the support fabric.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly base: number;
+
+    /**
+     * Full thickness per triangle in the original order of the index triples.
+     * Each face uses its panel's fabric and the mean ply count of its three
+     * draw corners, even after sewing joins particles. Absent: every face
+     * has the base thickness. Empty only for a surface without faces.
+     */
+    readonly faces?: ArrayLike<number>;
+  }
+
   /** A garment on its wearer. */
   export interface IWorn {
     /** `XYZ` metres in the order of the sewn particles. */
@@ -100,7 +136,7 @@ export namespace IAutoMovieGarmentSolver {
     /** Greatest admitted extension of the fabric over the flat pattern. */
     readonly stretch: number;
 
-    /** Particles of the openings that are held on the wearer, as a waistband is. */
+    /** Both ends of the supported runs and all particles held within their stated depth. */
     readonly held: readonly number[];
 
     /** Pairs of particles that a button or a stitch holds together. */
@@ -117,10 +153,18 @@ export namespace IAutoMovieGarmentSolver {
   export interface ISurface {
     readonly positions: ArrayLike<number>;
     readonly indices: ArrayLike<number>;
+
+    /** Thickness of the cloth at each face. Absent: a surface without thickness. */
+    readonly thickness?: IThickness;
   }
 
-  /** A frozen layer below the proposed one, with mid-surface clearance in metres. */
+  /** A frozen layer below the proposed one. */
   export interface IObstacle extends ISurface {
+    /**
+     * Required distance between the middle surfaces for their base fabrics,
+     * in metres. Each face changes this by half the difference between its
+     * actual and base thicknesses, retaining any additional requested gap.
+     */
     readonly clearance: number;
   }
 }

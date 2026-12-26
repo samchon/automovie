@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type {
+  IAutoMovieGarmentStretchFit,
   IAutoMovieHumanAppearance,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMesh,
@@ -7,8 +8,12 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
+  AutoMovieRenderSceneResource,
+  AutoMovieRenderStrands,
+  AutoMovieRenderStyle,
   type IAutoMovieRenderModelInstance,
   type IAutoMovieRenderPreparedModel,
+  type IAutoMovieRenderStrandsObject,
 } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -18,6 +23,7 @@ import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOu
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { bindHumanTube } from "../../../internal/test/skin-rig/bindHumanTube";
+import { HUMAN_CAPTURE_CARTOON } from "../HUMAN_CAPTURE_CARTOON";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureShot } from "../IHumanCaptureShot";
@@ -32,6 +38,7 @@ import { F_FINISHED_PARAMETERS } from "../skin-appearance/F_FINISHED_PARAMETERS"
 import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
 import { prepareHumanSkinPaint } from "../skin-appearance/prepareHumanSkinPaint";
 import type { IHumanDressedMounts } from "./IHumanDressedMounts";
+import type { IHumanUnderwearMount } from "./IHumanUnderwearMount";
 import { buildHumanDressedMatrix } from "./buildHumanDressedMatrix";
 import { prepareHumanUnderwearMount } from "./prepareHumanUnderwearMount";
 
@@ -381,3 +388,237 @@ test.each([
     }
   },
 );
+
+test("a required finish reports the wearer, pose and failed layer and releases the other mounts", (): void => {
+  const tube: IAutoMovieHumanPreparedSkin = bindHumanTube(false).skin;
+  for (const [stage, reason] of [
+    ["garment", /tube at neutral.*Missing garment surface/u],
+    ["appearance", /tube at neutral.*refused look/u],
+    ["lashes", /tube at neutral.*another skin/u],
+  ] as const) {
+    const subject: IFigure = figure(tube);
+    const before: ITemplateState = capture(subject.instance);
+    const record: IRecord = blank();
+    try {
+      assert.throws(() => buildHumanDressedMatrix(
+        scene(subject, () => assert.fail("The caller still owns the instance.")),
+        shots(subject), failing(stage, record, subject.root), AUTHOR, true,
+      ), reason);
+      assert.equal(subject.root.visible, false);
+      restored(subject.instance, before);
+      const disposed: string[] = [...record.disposed].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+      assert.deepEqual(disposed, ["appearance", "lashes", "paint"]);
+    } finally {
+      subject.instance.dispose();
+      subject.template.dispose();
+    }
+  }
+});
+
+test("a dressed figure retains both a failed finish release and a failed figure release", (): void => {
+  const subject: IFigure = figure(bindHumanTube(false).skin);
+  const record = blank();
+  const owner = new Error("The figure did not release.");
+  const finish = new Error("The lash buffer did not release.");
+  const source = mounts(record, subject.root);
+  const matrix = buildHumanDressedMatrix(
+    scene(subject, () => { throw owner; }),
+    shots(subject),
+    {
+      ...source,
+      lashes(...args) {
+        const layer = source.lashes(...args);
+        return {
+          ...layer,
+          dispose(): void {
+            layer.dispose();
+            throw finish;
+          },
+        };
+      },
+      garment() {
+        return {
+          update: () => assert.fail("Disposal needs no placement."),
+          dispose: () => { record.disposed.push("garment"); },
+        };
+      },
+    },
+    AUTHOR,
+  );
+  function leaves(error: unknown): unknown[] {
+    return error instanceof AggregateError ? error.errors.flatMap(leaves) : [error];
+  }
+  try {
+    assert.throws(() => matrix.dispose(), (error: Error): boolean => {
+      assert.deepEqual(leaves(error), [finish, owner]);
+      return true;
+    });
+    matrix.dispose();
+    assert.deepEqual(record.disposed, ["garment", "lashes", "appearance", "paint"]);
+    assert.equal(subject.root.visible, false);
+  } finally {
+    subject.instance.dispose();
+    subject.template.dispose();
+  }
+});
+
+/** The same required layers through placement, inspection and release. */
+interface IRequiredFinish {
+  readonly subject: IFigure;
+  readonly root: THREE.Group;
+  readonly instance: IAutoMovieRenderModelInstance;
+  readonly before: ITemplateState;
+  readonly record: IRecord;
+  readonly matrix: IHumanCaptureActionScene;
+}
+
+function requiredFinish(): IRequiredFinish {
+  const subject: IFigure = figure(bindHumanTube(false).skin);
+  const { root, instance }: IFigure = subject;
+  const before: ITemplateState = capture(instance);
+  const record: IRecord = blank();
+  const owner: IHumanCaptureFigure = scene(subject, (): void => {});
+  const matrix: IHumanCaptureActionScene = buildHumanDressedMatrix(owner, shots(subject), {
+    ...mounts(record, root),
+    garment(): IHumanUnderwearMount {
+      const pair: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>[] = PIECES.map((
+        name: string,
+      ): THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> => {
+        const mesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> =
+          new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }));
+        mesh.name = name;
+        instance.model.object.add(mesh);
+        return mesh;
+      });
+      return {
+        update: (): IAutoMovieGarmentStretchFit.IReport => ({
+          success: true,
+          regions: ["chest", "pelvis"].map((name: string): IAutoMovieGarmentStretchFit.IRegion =>
+            ({ name, success: true, required: 1, uncovered: 0, unresolved: 0, reason: null })),
+        }),
+        dispose(): void {
+          record.disposed.push("garment");
+          for (const mesh of pair) {
+            mesh.removeFromParent();
+            mesh.geometry.dispose();
+            mesh.material.dispose();
+          }
+        },
+      };
+    },
+  }, AUTHOR, true);
+  return { subject, root, instance, before, record, matrix };
+}
+
+test("a required finish follows the same wearer through stale, detached and hidden attachments", async (): Promise<void> => {
+  const { subject, root, instance, before, record, matrix }: IRequiredFinish = requiredFinish();
+  try {
+    const hair: NonNullable<IRecord["hair"]> = record.hair!;
+    const head: THREE.Object3D = hair.parent!;
+    await matrix.seek(0);
+    assert.equal(root.visible, true);
+    record.stale = true;
+    await assert.rejects(matrix.seek(1), /hip-abduction.*Stale lash skin/u);
+    assert.equal(root.visible, false);
+    record.stale = false;
+    await matrix.seek(1);
+    assert.equal(root.visible, true);
+    instance.model.object.add(hair);
+    await assert.rejects(matrix.seek(1), /hip-abduction.*scalp.cards/u);
+    assert.equal(root.visible, false);
+    head.add(hair);
+    await matrix.seek(1);
+    hair.layers.disableAll();
+    assert.throws(() => matrix.scene.onBeforeRender(
+      { clippingPlanes: [] } as unknown as THREE.WebGLRenderer,
+      matrix.scene, matrix.camera, hair.geometry, hair.material, root,
+    ), /hip-abduction.*scalp.cards/u);
+    assert.equal(root.visible, false);
+    hair.layers.enable(0);
+    await matrix.seek(0);
+    assert.equal(root.visible, true);
+    lashes(instance)[0]!.removeFromParent();
+    await assert.rejects(matrix.seek(1), /hip-abduction.*lashes/u);
+    assert.equal(root.visible, false);
+  } finally {
+    matrix.dispose();
+    try {
+      assert.deepEqual(record.disposed, ["garment", "lashes", "appearance", "paint"]);
+      restored(instance, before);
+    } finally {
+      instance.dispose();
+      subject.template.dispose();
+    }
+  }
+});
+
+test.each(["strands", "cartoon"])("a required finish checks the original and drawn %s slots", async (style: string): Promise<void> => {
+  const { subject, root, instance, before, record, matrix }: IRequiredFinish = requiredFinish();
+  const { scene, camera }: IHumanCaptureActionScene = matrix;
+  const hair: THREE.Mesh = record.hair!;
+  const source: THREE.Material = record.hair!.material;
+  hair.geometry.setAttribute(AutoMovieRenderStrands.OFFSET,
+    new THREE.BufferAttribute(new Float32Array(3 * hair.geometry.getAttribute("position").count), 3));
+  const binding: IAutoMovieRenderStrandsObject = AutoMovieRenderStrands.bind(hair);
+  const calls: string[] = [];
+  let replace: boolean = false;
+  const gl: THREE.WebGLRenderer = {
+    clippingPlanes: [],
+    resetState(): void {},
+    dispose(): void {},
+    shadowMap: { autoUpdate: true },
+    getCurrentViewport: (out: THREE.Vector4): THREE.Vector4 => out.set(0, 0, 128, 128),
+    getDrawingBufferSize: (out: THREE.Vector2): THREE.Vector2 => out.set(128, 128),
+    getRenderTarget: (): null => null,
+    getActiveCubeFace: (): number => 0,
+    getActiveMipmapLevel: (): number => 0,
+    setRenderTarget(): void {},
+    getClearColor: (out: THREE.Color): THREE.Color => out,
+    getClearAlpha: (): number => 1,
+    setClearColor(): void {},
+    render: (drawn: THREE.Object3D): void => {
+      if (drawn !== scene) return;
+      const slot: THREE.Mesh["material"] = hair.material;
+      calls.push(Array.isArray(slot) ? "pair" : slot.visible ? "paint" : "outline");
+      if (replace && calls.at(-1) !== "paint") hair.material = source;
+      scene.onBeforeRender(gl, scene, camera, hair.geometry, source, root);
+    },
+  } as unknown as THREE.WebGLRenderer;
+  if (style === "cartoon") {
+    source.transparent = true;
+    AutoMovieRenderStyle.bind(scene, HUMAN_CAPTURE_CARTOON);
+  }
+  function draw(): void {
+    AutoMovieRenderStyle.draw(gl, scene, camera);
+  }
+  try {
+    await matrix.seek(0);
+    draw();
+    assert.deepEqual(calls, style === "cartoon" ? ["paint", "outline"] : ["pair"]);
+    assert.equal(hair.material, source);
+    assert.equal(root.visible, true);
+    replace = true;
+    assert.throws(draw, /neutral.*scalp.cards/u);
+    assert.equal(root.visible, false);
+    replace = false;
+    await matrix.seek(0);
+    source.visible = false;
+    assert.throws(draw, /neutral.*scalp.cards/u);
+    assert.equal(root.visible, false);
+    source.visible = true;
+    await matrix.seek(0);
+    draw();
+    assert.equal(root.visible, true);
+  } finally {
+    AutoMovieRenderStyle.bind(scene, null);
+    AutoMovieRenderSceneResource.releaseRenderer(gl);
+    binding.dispose();
+    matrix.dispose();
+    try {
+      restored(instance, before);
+    } finally {
+      instance.dispose();
+      subject.template.dispose();
+    }
+  }
+});

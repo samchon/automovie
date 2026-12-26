@@ -17,11 +17,10 @@ import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse"
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
 import type { IPreparedClosestSegment } from "../../segment-geometry/IPreparedClosestSegment";
 import { prepareClosestSegment } from "../../segment-geometry/prepareClosestSegment";
-import { segmentShare } from "../../segment-geometry/segmentShare";
 import { solveClosestSegmentParameters } from "../../segment-geometry/solveClosestSegmentParameters";
 import { add as addVector3 } from "../../vectors/vector3/add";
-import { distance as distanceVector3 } from "../../vectors/vector3/distance";
 import { length as lengthVector3 } from "../../vectors/vector3/length";
+import { normalize as normalizeVector3 } from "../../vectors/vector3/normalize";
 import { scale as scaleVector3 } from "../../vectors/vector3/scale";
 import { subtract as subtractVector3 } from "../../vectors/vector3/subtract";
 import type { IPhysicalShapeFrame } from "../frame/IPhysicalShapeFrame";
@@ -40,10 +39,12 @@ export function prepareShapeLocalQuery(
     shape.kind === "sphere" || shape.kind === "capsule"
       ? shape.radius
       : undefined;
+  const halfLength: number = shape.kind === "capsule" ? shape.halfLength : 0;
+  const roundWeld: number = weldDistance(halfLength + (radius ?? 0));
   const roundEnds: ReturnType<typeof prepareRoundEnds> | undefined =
     radius === undefined
       ? undefined
-      : prepareRoundEnds(shape.kind === "capsule" ? shape.halfLength : 0);
+      : prepareRoundEnds(halfLength);
   // The segment search, its probes and the final contact share one hull.
   const hull: IAutoMoviePhysicalHullFaces.IHull | undefined =
     shape.kind === "hull" ? readPhysicalShapeHull(shape) : undefined;
@@ -151,30 +152,9 @@ export function prepareShapeLocalQuery(
         if (taper === undefined) {
           const isPoint: boolean =
             a === b || (a.x === b.x && a.y === b.y && a.z === b.z);
-          if (ends !== undefined) {
-            if (isPoint) {
-              const e0: IAutoMovieVector3 = ends[0];
-              const e1: IAutoMovieVector3 = ends[1];
-              const sx: number = e1.x - e0.x;
-              const sy: number = e1.y - e0.y;
-              const sz: number = e1.z - e0.z;
-              const px: number = a.x - e0.x;
-              const py: number = a.y - e0.y;
-              const pz: number = a.z - e0.z;
-              const t: number = segmentShare(
-                px * sx + py * sy + pz * sz,
-                sx * sx + sy * sy + sz * sz,
-              );
-              const ux: number = px - sx * t;
-              const uy: number = py - sy * t;
-              const uz: number = pz - sz * t;
-              const dSq: number = ux * ux + uy * uy + uz * uz;
-              const d: number =
-                dSq > 1e-290 && dSq < 1e290
-                  ? Math.sqrt(dSq)
-                  : hypotBinary64(ux, uy, uz);
-              return d - radius!;
-            }
+          // A point projects by clamping its local Y, without squaring
+          // the length of the axis or forming a ratio of two dot products.
+          if (ends !== undefined && !isPoint) {
             return (
               AutoMovieGeometryMath.closestPointsBetweenSegments(
                 a,
@@ -239,14 +219,8 @@ export function prepareShapeLocalQuery(
             ends[1],
           );
           const normal: IAutoMovieVector3 =
-            closest.distance > weldDistance(lengthVector3(closest.pointA) + lengthVector3(closest.pointB))
-              ? scaleVector3(
-                  subtractVector3(
-                    closest.pointA,
-                    closest.pointB,
-                  ),
-                  1 / closest.distance,
-                )
+            closest.distance > roundWeld
+              ? normalizeVector3(subtractVector3(closest.pointA, closest.pointB))
               : rotateVectorQuaternion(rotation, {
                   x: 1,
                   y: 0,
@@ -517,18 +491,14 @@ function prepareBox(h: IAutoMovieVector3): ISolid {
 function prepareRound(half: number, radius: number): ISolid {
   return {
     distance: (p) =>
-      distanceVector3(p, {
-        x: 0,
-        y: Math.min(half, Math.max(-half, p.y)),
-        z: 0,
-      }) - radius,
+      hypotBinary64(p.x, p.y - Math.min(half, Math.max(-half, p.y)), p.z) - radius,
     local: (p) => {
       const y: number = Math.min(half, Math.max(-half, p.y));
       const offset: IAutoMovieVector3 = { x: p.x - 0, y: p.y - y, z: p.z - 0 };
       const away: number = lengthVector3(offset);
       const normal: IAutoMovieVector3 =
         away > weldDistance(half + radius)
-          ? scaleVector3(offset, 1 / away)
+          ? normalizeVector3(offset)
           : { x: 1, y: 0, z: 0 };
       return {
         distance: away - radius,

@@ -1,6 +1,6 @@
 # `automovie`
 
-The `automovie` package installs the command-line launcher and creates [AutoMovie](../../README.md) productions. A production is the folder for one film. A pnpm workspace can hold several productions and share dependency versions between them.
+The `automovie` package installs the command-line launcher and creates [AutoMovie](https://github.com/samchon/automovie/blob/master/README.md) productions. A production is the folder for one film. A pnpm workspace can hold several productions and share dependency versions between them.
 
 ## Create one production
 
@@ -34,6 +34,6 @@ Use `--name` with `create` or `add` to set the package name. Use `--force` to in
 
 ## Command dispatch
 
-`pnpm exec automovie --version` prints the launcher's version. Help combines launcher options with the commands of the [host](../host/README.md) installed in the current production. The launcher resolves `@automovie/host/executable` there and forwards the original arguments.
+`pnpm exec automovie --version` prints the launcher's version. Help combines launcher options with the commands of the [host](https://github.com/samchon/automovie/blob/master/packages/host/README.md) installed in the current production. The launcher resolves `@automovie/host/executable` there and forwards the original arguments.
 
 From TypeScript, import `AutoMovieCliCommand` to parse or run a command, `AutoMovieCliScaffold` to assemble files in memory, or `AutoMovieCliLint.PRESET` for the lint configuration. See the [public exports](src/index.ts).

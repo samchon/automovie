@@ -125,7 +125,7 @@ export namespace AutoMovieMotionReaction {
           })]),
           ...(hands === undefined ? [] : [AutoMovieMotionSign.give({
             id: "hands", location, from: at("goes/still"), body, side, sign: hands, face: null, stood,
-            times: { arrives: at("goes/given"), count: 0, cycle: 0, keep: 1, lasts: at("goes/leaves"), back: typeof back === "number" ? back : times[2] },
+            times: { arrives: at("goes/given"), count: 0, cycle: 0, keep: 1, lasts: at("goes/leaves"), back: typeof back === "number" ? back : at("goes/stands") },
           })]),
         ],
       };

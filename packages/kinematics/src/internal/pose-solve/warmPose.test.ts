@@ -2,11 +2,13 @@ import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPose,
   IAutoMovieRig,
+  IAutoMovieRigJoint,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { frameOfLink } from "../frame-moving/frameOfLink";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import { acceptStaged } from "../test/acceptStaged";
@@ -16,6 +18,7 @@ import { stateBodies } from "../test/stateBodies";
 import { wishFrame } from "../test/wishFrame";
 import type { IPoseProblem } from "./IPoseProblem";
 import { beginPose } from "./beginPose";
+import { readState } from "./readState";
 import { solvePose } from "./solvePose";
 import { stateProblem } from "./stateProblem";
 import { warmPose } from "./warmPose";
@@ -156,6 +159,93 @@ function buildFiveLinkBallArmRig(): IAutoMovieRig {
 }
 
 describe("warmPose", (): void => {
+  test("folds offset pins on the allowed branch for fixed and moving roots", (): void => {
+    const sides: readonly number[] = [-1, 1];
+    const swing = { range: { least: -120, most: 120 }, rest: 0 };
+    for (const fixed of [false, true]) {
+      for (const axis of [1, -1]) {
+        const axial: number = axis > 0 ? 0 : 0.04;
+        const rig: IAutoMovieRig = {
+          type: "rig",
+          id: "bracket",
+          links: ["base", "a0", "b0", "a1", "b1"].map((id: string) => ({
+            id, mass: null, solids: [],
+          })),
+          joints: sides.flatMap((side: number, i: number): IAutoMovieRigJoint[] => [
+            {
+              id: `pivot${i}`, parent: "base", child: `a${i}`,
+              frame: { position: { x: side * 0.15, y: 0, z: 0 }, rotation: STILL },
+              motion: {
+                type: "ball", axis: { x: 0, y: -1, z: 0 }, side: { x: -1, y: 0, z: 0 },
+                x: swing, y: swing, twist: { range: { least: -90, most: 90 }, rest: 0 },
+              },
+            },
+            {
+              id: `fold${i}`, parent: `a${i}`, child: `b${i}`,
+              frame: { position: { x: 0, y: -0.4, z: 0 }, rotation: STILL },
+              motion: {
+                type: "axes",
+                axes: [{
+                  motion: "turn", id: "bend", direction: { x: axis, y: 0, z: 0 },
+                  range: axis > 0 ? { least: 0, most: 150 } : { least: -150, most: 0 },
+                  rest: 0,
+                }],
+              },
+            },
+          ]),
+          sites: sides.map((side: number, i: number) => ({
+            id: `tip${i}`, surface: { type: "point" },
+            on: {
+              type: "link", id: `b${i}`,
+              frame: { position: { x: side * axial, y: -0.4, z: 0.08 }, rotation: STILL },
+            },
+          })),
+          ends: sides.map((side: number, i: number) => ({
+            id: `pair${i}`, site: `tip${i}`, from: "base",
+            rest: { position: { x: side * (0.15 + axial), y: -0.8, z: 0.08 }, rotation: STILL },
+            bend: { type: "toward", joint: `fold${i}`, direction: { x: 0, y: 0, z: 1 } },
+          })),
+        };
+        for (const shift of [0, 0.06]) {
+          const pins: IAutoMovieStagingStatement[] = sides.map((side: number, i: number) =>
+            wishFrame({
+              id: `pin${i}`, of: { type: "body", body: rig.id, frame: `tip${i}` },
+              hold: { x: side * (0.15 + axial), y: 0, z: 0.08 + i * shift }, rank: 1,
+            }),
+          );
+          if (axis < 0) pins.reverse();
+          if (!fixed)
+            pins.push(wishFrame({
+              id: "move", of: { type: "body", body: rig.id },
+              hold: { x: 0, y: 0.6, z: 0 }, rank: 2,
+            }));
+          const stated: stateBodies.IStated = stateBodies({
+            bodies: [{ rig, fixed, place: { position: { x: 0, y: fixed ? 0.6 : 0.8, z: 0 }, rotation: STILL } }],
+            statements: pins,
+          });
+          const props = askPose(stated, { guess: stated.pose });
+          const request: AutoMovieKinematicsPoseSolve.IProps = {
+            ...props, habits: Int32Array.from(props.costs.keys()),
+          };
+          const problem: IPoseProblem = stateProblem(request);
+          const warm: IAutoMovieResolvedPose | null = warmPose(problem, beginPose(problem));
+          assert.ok(warm);
+          const state = readState(problem, warm);
+          assert.ok(state.misses[1]!.most <= 1, JSON.stringify(state.misses));
+          const solved = acceptStaged(AutoMovieKinematicsPoseSolve.solve(request));
+          assert.ok(solved.answers.every(({ outcome }) => outcome.type === "met"), JSON.stringify(solved.answers));
+          const values: Float64Array = solved.pose.bodies[0]!.values;
+          for (const index of [3, 7])
+            assert.ok(axis * values[index]! > 0 && axis * values[index]! <= 150);
+          if (shift === 0) {
+            for (const [i, sign] of [1, -1, -1, 1].entries())
+              assert.ok(Math.abs(values[i]! - sign * values[i + 4]!) <= 1e-6);
+          } else assert.ok(axis * (values[3]! - values[7]!) > 1);
+        }
+      }
+    }
+  });
+
   test("warm-starts a 5-link spherical-shoulder + straight-elbow + movable-wrist arm across its own trunk", (): void => {
     const rig: IAutoMovieRig = buildFiveLinkBallArmRig();
     const across: IAutoMovieStagingStatement = {

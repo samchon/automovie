@@ -7,6 +7,7 @@ import { rollingEnds } from "../contact-resting/rollingEnds";
 import type { IKeyedRun } from "../joint-keeping/IKeyedRun";
 import type { IStated } from "../joint-keeping/IStated";
 import { keyedRuns } from "../joint-keeping/keyedRuns";
+import { listKeys } from "../joint-keeping/listKeys";
 import { statedBy } from "../joint-keeping/statedBy";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRootSection } from "../root-carrying/IRootSection";
@@ -39,11 +40,12 @@ export function planApproaches(
   const { staging, schedule, steps } = timed;
   const { seconds } = schedule;
   const sections: readonly IRootSection[] = rootSections(timed, true);
-  const bases: readonly { readonly stated: IStated; readonly interval: IAutoMovieMotionInterval }[] =
+  const bases: readonly { readonly number: number; readonly stated: IStated; readonly interval: IAutoMovieMotionInterval }[] =
     staging.statements.flatMap(({ statement }, number) =>
       statement.type === "base"
         ? [
             {
+              number,
               stated: statedBy(staging, [number]),
               interval: statementInterval(staging, seconds, number),
             },
@@ -113,7 +115,8 @@ export function planApproaches(
                 interval.start <= second &&
                 (second < interval.end ||
                   (second === interval.end &&
-                    !open.some(({ interval: other }) => other.start === second))),
+                    (!open.some(({ interval: other }) => other.start === second) ||
+                      arrivesFromBefore(targets[index]!, body)))),
             )
           : undefined;
       let start: number =
@@ -124,6 +127,23 @@ export function planApproaches(
         const one: number = starts[s]!;
         if (one < second && one > start) start = one;
       }
+      // An explicit approach within a base leaves its earlier keys in place. The first
+      // two moments of a base are its bounds, followed by a moment for each key.
+      if (freedom !== "root")
+        for (const base of bases) {
+          if (base.interval.start >= second || second > base.interval.end || !base.stated(body, freedom))
+            continue;
+          const { statement, moments, coordinates } = staging.statements[base.number]!;
+          if (statement.type !== "base") continue;
+          start = Math.max(start, base.interval.start);
+          let use: number = 0;
+          for (const [key, { values }] of statement.keys.entries()) {
+            const at: number = seconds[moments[key + 2]!]!;
+            if (start < at && at < second && coordinates.slice(use, use + values.length).some((one) => one.coordinates.includes(freedom)))
+              start = at;
+            use += values.length;
+          }
+        }
       let bucket: number[] | undefined = lists.get(start);
       if (bucket === undefined) {
         bucket = [];
@@ -137,8 +157,19 @@ export function planApproaches(
     ];
     for (const [start, list] of lists) {
       const last: number = targets[list[list.length - 1]!]!.second;
-      const stands: boolean = keptBehindSet.has(start);
-      let until: number = life.end;
+      const run = runs.find(({ interval }) => interval.start <= start && start < interval.end);
+      // A lasting constraint splits the plan, but a key on this very axis
+      // can explicitly carry its pace through the cut. An unstated speed
+      // still leaves the next approach to the constraint.
+      const stands: boolean = keptBehindSet.has(start) && (run === undefined ||
+        freedom === "root" || !listKeys(staging.statements[run.statement]!).some(
+          ({ moment, use, rate }) => rate !== null && seconds[moment] === start &&
+            use.coordinates.length === 1 && use.coordinates[0] === freedom,
+        ));
+      // A continuing base takes the coordinate back at the wish.
+      let until: number = freedom !== "root" && stated.some((one) => one.start <= last && last < one.end)
+        ? last
+        : life.end;
       for (let u: number = 0; u < untils.length; ++u) {
         const one: number = untils[u]!;
         if (one >= last && one > start && one < until) until = one;
@@ -149,7 +180,7 @@ export function planApproaches(
         start,
         until,
         stands,
-        paced: stands ? null : (runs.find(({ interval }) => interval.start <= start && start < interval.end) ?? null),
+        paced: stands ? null : run ?? null,
         meets: list
           .filter((index) => targets[index]!.second > start)
           .map((index, place, all) => meetOf(index, body, freedom, start, place === 0 ? null : targets[all[place - 1]!]!.second)),
@@ -157,6 +188,21 @@ export function planApproaches(
     }
   }
   return plans;
+
+  /** An explicit approach reaches the shared boundary from the preceding
+   * open section. Starting it in the next one would leave no time to meet it.
+   * A new contact on its own still starts with the following section. */
+  function arrivesFromBefore(target: IPosedTarget, body: number): boolean {
+    return decidersOf(target, body, "root").some((number) => {
+      const entry = staging.statements[number]!;
+      if (entry.statement.type !== "goal" || entry.statement.approach?.from === undefined)
+        return false;
+      if (!timed.reads.statements[number]!.may.some((one) => one.body === body && one.root))
+        return false;
+      const from = approachOf(entry)?.from;
+      return from !== undefined && from !== null && seconds[from]! < target.second;
+    });
+  }
 
   /** Statements of a target that decide a freedom there, by their part of the pose. */
   function decidersOf(

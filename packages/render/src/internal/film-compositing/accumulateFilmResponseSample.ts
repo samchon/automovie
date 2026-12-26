@@ -14,6 +14,13 @@ import { prepareFilmResponseTargets } from "./prepareFilmResponseTargets";
  * the caller in sample order, and add it to the running average that
  * {@link drawFilmResponseStage} with `accumulated: true` then responds to. The
  * sum itself is `addFilmSample`'s.
+ *
+ * @reference [Physically Based Rendering, 4th ed., Box Filter](https://pbr-book.org/4ed/Sampling_and_Reconstruction/Image_Reconstruction).
+ *   Here the equal weights apply over the shutter interval. Each admitted
+ *   sample costs one scene draw, any declared medium march and one raster
+ *   addition. The last divides by count in one more raster pass. Two RGBA
+ *   float targets alternate regardless of count. No partial average is
+ *   published on failure. The caller restarts at index zero.
  */
 export function accumulateFilmResponseSample(
   stage: IFilmResponseStage,

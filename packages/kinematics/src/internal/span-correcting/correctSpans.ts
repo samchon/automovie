@@ -43,14 +43,14 @@ export function correctSpans(
   start: IMovement,
   step: number,
   targets: readonly IPosedTarget[],
-  { growths, known }: IFrom,
+  { growths, known, previous = null }: IFrom,
   play: typeof playMovement = playMovement,
 ): IAutoMovieStagingResult<ICorrected> {
   const ids: readonly string[] = timed.staging.bodies.map(({ id }) => id);
   const larger: IAutoMovieResolvedSpan[] = [];
   let works: readonly ISpanWork[] = [];
   let movement: IMovement = start;
-  let last: ILook | null = null;
+  let last: ILook | null = previous;
   for (let grown: number = 0; ; ) {
     const looked: ReturnType<typeof checkMovement> = checkMovement(
       timed,
@@ -75,6 +75,7 @@ export function correctSpans(
       grown < growths,
       ids,
       known,
+      targets,
     );
     const end = (): IAutoMovieStagingResult<ICorrected> => {
       works.forEach(({ findings }) =>
@@ -165,6 +166,9 @@ interface IFrom {
 
   /** Larger spans that earlier rounds of the step have found. */
   readonly known: readonly IAutoMovieResolvedSpan[];
+
+  /** A check of the same declarations and times, before this step moved anything. */
+  readonly previous?: ILook | null;
 }
 
 function correctionsOf(

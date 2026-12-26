@@ -16,12 +16,13 @@ export function windLoftSolid(
   if (root === null) return 1;
   if (boundLoftSolid(solid, 0, x, y, z) > 0) return 0;
   if (middle) {
-    const useLeaves: Int32Array | undefined =
-      leaves !== undefined &&
-      reach !== undefined &&
-      (x - middle.x) ** 2 + (y - middle.y) ** 2 + (z - middle.z) ** 2 <= reach * reach
-        ? leaves
-        : undefined;
+    let useLeaves: Int32Array | undefined;
+    if (leaves !== undefined && reach !== undefined) {
+      const dx: number = x - middle.x;
+      const dy: number = y - middle.y;
+      const dz: number = z - middle.z;
+      if (dx * dx + dy * dy + dz * dz <= reach * reach) useLeaves = leaves;
+    }
     // Every passage through the surface changes the number by one.
     return middle.turns - crossLoftSolid(solid, root, middle.x, middle.y, middle.z, x, y, z, useLeaves);
   }

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentFabric,
   IAutoMovieGarmentSection,
   IAutoMovieGarmentSolid,
 } from "@automovie/interface";
@@ -9,6 +10,8 @@ import { CHARLIE_POCKETS } from "../../internal/garment-pattern/CHARLIE_POCKETS"
 import { SKIRT_BLOCK } from "../../internal/garment-skirt/SKIRT_BLOCK";
 import { declareSkirt } from "../../internal/garment-skirt/declareSkirt";
 import { declareSkirtFromSections } from "../../internal/garment-skirt/declareSkirtFromSections";
+import { skirtPanels } from "../../internal/garment-skirt/skirtPanels";
+import type { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 import type { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
 
 /** Unlined flared panels held at the waist, in metres, `+Y` up. */
@@ -174,6 +177,40 @@ export namespace AutoMovieArchetypeSkirt {
      * from the front and `+Z` out of it. Absent: an estimated metal one with a pull 30 mm long.
      */
     readonly slider?: IAutoMovieGarmentSolid.IBody;
+  }
+
+  /** Reference figures of another block for the waist or hip arcs. */
+  export interface IBlockQuarter extends Omit<IQuarter, "waist" | "hip"> {
+    readonly waist: IAutoMovieGarmentDeclaration.Formula;
+    readonly hip: IAutoMovieGarmentDeclaration.Formula;
+  }
+
+  /** A numeric draft or one that reads figures declared earlier in the assembly. */
+  export interface IBlockDraft extends Omit<
+    IDraft, "frontLeft" | "frontRight" | "backLeft" | "backRight" | "hipDrop" | "spacing"
+  > {
+    readonly frontLeft: IBlockQuarter;
+    readonly frontRight: IBlockQuarter;
+    readonly backLeft: IBlockQuarter;
+    readonly backRight: IBlockQuarter;
+    readonly hipDrop: IAutoMovieGarmentDeclaration.Formula;
+    readonly spacing?: number;
+  }
+
+  export interface IBlockOptions {
+    /** Prefix local names for repeated use. */
+    readonly id?: string;
+    /** Leave the four waist quarters for sewing and omit the waist support. */
+    readonly attachedWaist?: boolean;
+    /** Height of the attached waist in the upper block's frame. Defaults to zero. */
+    readonly waistY?: IAutoMovieGarmentDeclaration.Coordinate;
+    /** Cloth for the skirt panels when it differs from the assembly's. */
+    readonly fabric?: IAutoMovieGarmentFabric;
+  }
+
+  /** Join each `waist.<quarter>` port to its upper counterpart with Garment.join. */
+  export function block(input: IBlockDraft, options?: IBlockOptions): G.IBlock {
+    return skirtPanels(input, options);
   }
 
   /**

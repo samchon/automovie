@@ -23,6 +23,7 @@ export function createBird(
     sizes,
     build: _build,
     colors: _colors,
+    detail: _detail,
     ...fixed
   } = params;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeBird.Dimension> = {

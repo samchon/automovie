@@ -18,12 +18,14 @@ Lays declared paths and routes onto scene surfaces using cubic travel curves and
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Code inspection (`packages/kinematics/src/internal/way-playing/layWays.ts:50-85`): stateless single pass over declared path statements in deterministic order (skipping non-path and rate statements), isolates every failing path statement via `placeFinding` without discarding other paths, and forwards all `layWay`/`limitWay`/`timeWay` findings via `passes.tell`. Covered by `packages/kinematics/src/services/AutoMovieKinematicsWayLaying.test.ts`.
+`layWays.ts` visits declared paths in order, skipping coordinate rates. It reports failed paths through `placeFinding` and keeps the other paths. Before lifting the first point into the starting frame, it associates the resolved moment of each spatial attitude key with the interval boundary or the first point at that moment. An unmatched key retains a null entry for the laying service to report.
+
+When the path is relative to the same body's fixed root frame, `wayTracks` retains the largest distance that a pose answer proves unreachable among the sampled places. It reports that lower bound and its parameter once at the course, including when the witness is a midpoint omitted from the joint fit. The reported gap does not estimate the maximum over the continuous path.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsWayLaying.test.ts` (1 case). Verifies `lay` on point and route paths across scales (`0.05`, `1`, `20`) and rotated start orientations, confirming scale-invariant shortest durations; verified passing via `--maxWorkers=1` Vitest.
+`AutoMovieKinematicsWayLaying.test.ts` checks shortest durations on rotated point and route paths at scales 0.05, 1 and 20. On a second rig it checks an eased course whose first point and first attitude name the same moment with implicit and explicit zero offsets. Only the added interior key without a matching point produces a missing finding.
 
 - satisfied: true

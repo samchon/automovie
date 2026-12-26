@@ -1,14 +1,12 @@
-import type {
-  IAutoMovieResolvedSet,
-  IAutoMovieResolvedStaging,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IPairLaw } from "./IPairLaw";
-import type { IPairMeeting } from "./IPairMeeting";
+import type { IPairRules } from "./IPairRules";
 import type { ISolidUnit } from "./ISolidUnit";
 import type { ITouch } from "./ITouch";
 import type { ITouchLink } from "./ITouchLink";
+import { containsUnit } from "./containsUnit";
 
 /**
  * Tell what two units of solids have to keep, by the one table of the clearance.
@@ -86,12 +84,12 @@ export function pairLaw(
   for (let i: number = meetings.length - 1; i >= 0; --i) {
     const meeting = meetings[i]!;
     const direct: boolean =
-      contains(meeting.a, meeting.bodiesA, a) &&
-      contains(meeting.b, meeting.bodiesB, b);
+      containsUnit(meeting.a, meeting.bodiesA, a) &&
+      containsUnit(meeting.b, meeting.bodiesB, b);
     const turned: boolean =
       !direct &&
-      contains(meeting.a, meeting.bodiesA, b) &&
-      contains(meeting.b, meeting.bodiesB, a);
+      containsUnit(meeting.a, meeting.bodiesA, b) &&
+      containsUnit(meeting.b, meeting.bodiesB, a);
     if (!direct && !turned) continue;
     const { law, statement } = meeting;
     if (law.type === "pass") return null;
@@ -152,32 +150,9 @@ export function pairLaw(
   return clearance ? clear(clearance.margin, -1, null) : "clearance";
 }
 
-/** Everything that can decide over a pair at one time. */
-interface IPairRules {
-  readonly staging: IAutoMovieResolvedStaging;
-
-  /** The time in which all of it holds, by a second inside. */
-  readonly second: number;
-
-  /** The relations of the rig of each body. */
-  readonly rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[];
-
-  /** The meetings that hold, with the bodies that belong to both groups now. */
-  readonly meetings: readonly (IPairMeeting & {
-    readonly bodiesA: ReadonlySet<number>;
-    readonly bodiesB: ReadonlySet<number>;
-  })[];
-
-  /** The touches that are let through. */
-  readonly touches: readonly ITouch[];
-}
-
 /** Whether what is too near at a second may be led around. The touch itself stays, and so does what lies behind a goal. */
 function leadsAway({ by, core }: ITouch, second: number): boolean {
-  return (
-    by !== "passage" &&
-    (second < core.start || (by === "relation" && second > core.end))
-  );
+  return second < core.start || (by === "relation" && second > core.end);
 }
 
 /** How far the drawn surfaces of both links stand out of their solids together, or 0 where one does not state it. */
@@ -211,18 +186,6 @@ function holds(
     links.includes(link) ||
     numbers.every((number) => solids.includes(number))
   );
-}
-
-function contains(
-  set: IAutoMovieResolvedSet,
-  bodies: ReadonlySet<number>,
-  { body, link, numbers }: ISolidUnit,
-): boolean {
-  const own = set.parts.find((part) => part.body === body);
-  return own
-    ? own.links.includes(link) ||
-        numbers.every((number) => own.solids.includes(number))
-    : bodies.has(body);
 }
 
 function names(

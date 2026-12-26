@@ -424,7 +424,7 @@ Options, root and environment come from the caller; the checkpoint identity cove
 
 ## @evidence .agents/skills/contracts/clauses.md#atomic-publication-and-clean-release
 
-`internal/render/renderProduction.ts` now catches `closeCaptureHost` and checkpoint removal failures in `finally`, attaching them as cleanup findings on the returned video result (or as an `AggregateError` with the render error as `cause`) without replacing a published result, and `renderVideoImplementation.ts` preserves a published `render-report.json` beside a kept film. No interrupt/abort signal is handled yet. Repair: accept and propagate an abort signal.
+`internal/render/renderProduction.ts` keeps the video result and adds host or checkpoint cleanup failures as findings. If rendering throws, the combined error retains it as the cause. The video publication step reports where any previous film or guides await recovery. Interrupt handling remains unverified. Accept and propagate an abort signal.
 
 - satisfied: false
 
@@ -450,18 +450,18 @@ Renders the given subject with the given delivery; other owners' findings come f
 
 ## @evidence .agents/skills/contracts/clauses.md#atomic-publication-and-clean-release
 
-`internal/render/renderVideoImplementation.ts` now keeps an existing published `render-report.json` untouched beside a kept published film and writes a failed follow-up attempt's report beside it as `render-report.failed.json` (cleaned on the next successful publish; verified on Windows in `internal/render/renderVideoImplementation.test.ts`). No interrupt/abort signal is handled yet, which can leave `.render-*` and `frames-*`. Repair: accept an abort signal.
+`internal/render/publishRenderAttempt.ts` rolls back the installed film and guides independently. When an original cannot return, the failure identifies its staging path. `renderVideoImplementation.ts` removes only the candidates from that directory, keeps the previous report even when the film could not return, and releases the output reservation after cleanup. Interrupt handling and checks for linked or changed destinations remain open.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#delivered-results-and-honest-findings
 
-The film is published with every audit finding as a warning; a failed attempt returns its errors and report.
+The film is published with audit findings as warnings. A publication failure keeps its original cause and each rollback error. If writing the failure report also fails, the result carries that error and no report path.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-inputs
 
-No test calls this public unit; `internal/render/renderVideoImplementation.test.ts` varies failures, cleanup, checkpoints, guides, layers and declared deliveries on the implementation. Repair: add a test through the public name that varies the same through `renderVideo`.
+`src/render/AutoMovieHostRenderPublication.test.ts` exercises the public operation with in-memory film and guide files. It varies installation, restoration, report writing, competing output, cleanup and retry. Verify real renames on Windows and Linux and cover cancellation, checkpoints, layers and declared deliveries through the public operation.
 
 - satisfied: false

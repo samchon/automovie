@@ -1,4 +1,3 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedParted,
@@ -16,6 +15,7 @@ import type { IMoving } from "./IMoving";
 import { WORLD } from "./WORLD";
 import { carryMotion } from "./carryMotion";
 import { frameOfLink } from "./frameOfLink";
+import { readJointValues } from "./readJointValues";
 import { velocityOfLink } from "./velocityOfLink";
 
 /**
@@ -80,11 +80,13 @@ export function readPose(props: {
       holder,
       readFrameCurves(pieces.place, pieces.attitude, props.second, props.side),
     );
+    const rates = new Float64Array(pieces.still.length);
     const value: IAutoMovieResolvedPose.IBody = {
       body,
       root,
       velocity,
-      ...coordinatesOf(pieces, props.second, props.side),
+      values: readJointValues(pieces, props.second, props.side, rates),
+      rates,
       ...partedOf(pieces, props.second, props.side),
     };
     found.set(body, value);
@@ -121,18 +123,4 @@ function partedOf(
     },
   );
   return off.length === 0 ? {} : { parted: off };
-}
-
-function coordinatesOf(
-  pieces: IAutoMovieResolvedPieces,
-  second: number,
-  side: AutoMovieCompilerSide,
-): { readonly values: Float64Array; readonly rates: Float64Array } {
-  const values: Float64Array = pieces.still.slice();
-  const rates: Float64Array = new Float64Array(values.length);
-  pieces.coordinates.forEach((curve, coordinate): void => {
-    if (curve !== null)
-      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, values, rates, coordinate);
-  });
-  return { values, rates };
 }

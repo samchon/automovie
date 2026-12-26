@@ -10,15 +10,30 @@ import { visitMeshGap } from "./visitMeshGap";
  * that cross. Several pairs of places may lie equally near; the walk's first is
  * returned.
  *
- * @returns The distance, and the place on each surface as x, y and z.
+ * @param margins Nonnegative offsets in metres per input triangle, in each
+ *   surface's original order. Absent offsets are zero. The pair minimizes
+ *   distance minus both offsets. Ties then follow the original face order.
+ * @returns The gap, and the place on each middle surface as x, y and z.
  */
 export function locateMeshGap(
   first: IMeshGapSurface,
   second: IMeshGapSurface,
+  margins?: { readonly first?: ArrayLike<number>; readonly second?: ArrayLike<number> },
 ): { distance: number; first: number[]; second: number[] } {
-  const best: IMeshGapBest = { distance2: Infinity };
+  const best: IMeshGapBest = margins === undefined ? { distance2: Infinity } : {
+    distance2: Infinity,
+    margins: { ...margins, maximum: maximum(margins.first) + maximum(margins.second), gap: Infinity },
+  };
   const scratch: Float64Array = new Float64Array(3);
   visitMeshGap(first.root, second.root, best, scratch);
   const places = locateMeshGapPair(best.first!, best.second!, scratch);
-  return { distance: Math.sqrt(best.distance2), ...places };
+  return { distance: best.margins?.gap ?? Math.sqrt(best.distance2), ...places };
+
+  function maximum(values?: ArrayLike<number>): number {
+    let largest: number = 0;
+    if (values)
+      for (let i: number = 0; i < values.length; ++i)
+        largest = Math.max(largest, values[i]!);
+    return largest;
+  }
 }

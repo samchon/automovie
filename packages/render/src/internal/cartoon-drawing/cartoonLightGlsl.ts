@@ -25,8 +25,9 @@ import { writeGlslFloat } from "./writeGlslFloat";
  * @reference [three.js](https://github.com/mrdoob/three.js): the light loops, their unrolling and the shadow reads
  * @reference [MToon](https://github.com/Santarh/MToon): ambient light as the mean of up and down
  * @param normal Expression of the unit normal in view space.
+ * @param view Whether a view-dependent accent needs the projection's ray.
  */
-export function cartoonLightGlsl(normal: string): string {
+export function cartoonLightGlsl(normal: string, view: boolean): string {
   return `
   vec3 cartoonNormal = normalize( ${normal} );
   vec3 cartoonKey = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;
@@ -112,6 +113,7 @@ export function cartoonLightGlsl(normal: string): string {
     #endif
   }
   float cartoonFacing = dot( cartoonNormal, cartoonKey );
+  ${view ? "vec3 cartoonView = isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition );" : ""}
   // Two thirds is the mean cosine over the disc a lit ball shows its light.
   vec3 cartoonLevel = cartoonFill + 0.6667 * cartoonKeyColor;`;
 }

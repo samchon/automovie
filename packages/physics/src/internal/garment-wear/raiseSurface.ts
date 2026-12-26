@@ -42,7 +42,7 @@ export function raiseSurface(
       u![2]! * v![0]! - u![0]! * v![2]!,
       u![0]! * v![1]! - u![1]! * v![0]!,
     ];
-    const length: number = Math.sqrt(normal[0]! ** 2 + normal[1]! ** 2 + normal[2]! ** 2);
+    const length: number = normalLength(normal);
     if (!(length > 0)) continue;
     kept.push(...own);
     const unit: readonly number[] = normal.map((value) => value / length);
@@ -67,7 +67,7 @@ export function raiseSurface(
   const leans: Float64Array = new Float64Array(numbers.size).fill(1);
   for (let corner: number = 0; corner < numbers.size; ++corner) {
     const own: Float64Array = sums.subarray(3 * corner, 3 * corner + 3);
-    const length: number = Math.sqrt(own[0]! ** 2 + own[1]! ** 2 + own[2]! ** 2);
+    const length: number = normalLength(own);
     if (length > 0) for (let axis: number = 0; axis < 3; ++axis) own[axis]! /= length;
   }
   for (const [at, corner] of kept.entries()) {
@@ -88,3 +88,10 @@ export function raiseSurface(
 
 /** Least share by which a corner still goes farther. A guess: a sharper tip would become a spike, so it is blunted. */
 const SHARPEST: number = 1 / 2;
+
+function normalLength(normal: ArrayLike<number>): number {
+  const x: number = normal[0]!;
+  const y: number = normal[1]!;
+  const z: number = normal[2]!;
+  return Math.sqrt(x * x + y * y + z * z);
+}

@@ -19,6 +19,8 @@ export interface IHumanEar {
   furrow(turn: number): AutoMovieVector3Tuple;
   /** Outermost line of the auricle, as high as the crest of the helix. */
   edge(turn: number): AutoMovieVector3Tuple;
+  /** Authored edge in the plate before making room for the concha and helix. */
+  requestedEdge?(turn: number): readonly [number, number];
   /** Place at which the side that looks at the head turns from the plate down the shell of the concha. */
   behind(turn: number): AutoMovieVector3Tuple;
   /** How far the edge grows out of the head, from none to one. */
@@ -28,8 +30,8 @@ export interface IHumanEar {
   /** Breadth of the helix, and how far the shell of the concha narrows for its way to the head. */
   readonly helix: number;
   readonly narrow: number;
-  /** How far the skin of the head stands out at a place of the plate. */
-  head(back: number, up: number): number;
+  /** Head height along the outward axis of the given plate placement. */
+  head(back: number, up: number, apply?: IHumanEar["place"]): number;
   /** The point on the person. */
   place(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple;
 }

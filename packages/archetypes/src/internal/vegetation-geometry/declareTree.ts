@@ -5,6 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { TREE_BREAST_HEIGHT } from "./TREE_BREAST_HEIGHT";
@@ -80,6 +83,7 @@ export function declareTree(
       : [
           {
             id: "branch",
+            roughness: 0.8,
             color: bark,
             density: { as: "trunk" },
             shape: {
@@ -95,7 +99,7 @@ export function declareTree(
             },
           },
         ];
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeTree.Affordance, AutoMovieArchetypeTree.Dimension> = {
     type: "model",
     location,
     id,
@@ -104,6 +108,7 @@ export function declareTree(
     parts: [
       {
         id: "trunk",
+        roughness: 0.8,
         color: bark,
         mass: trunk,
         shape: { type: "cylinder", radius, height: base },
@@ -111,6 +116,7 @@ export function declareTree(
       ...limbs,
       {
         id: "crown",
+        roughness: 0.8,
         color: colors.leaf,
         // The drawn limbs and leaves stand in its place; the ball keeps the
         // crown's mass and collider and draws nothing.
@@ -122,6 +128,7 @@ export function declareTree(
       },
       {
         id: "wood",
+        roughness: 0.8,
         color: bark,
         drawn: true,
         shape: {
@@ -139,6 +146,7 @@ export function declareTree(
       },
       {
         id: "leaves",
+        roughness: 0.8,
         drawn: true,
         color: colors.leaf,
         shape: {
@@ -263,4 +271,39 @@ export function declareTree(
       material: "wood",
     },
   };
+  if (params.detail !== "high") return model;
+  // Buttresses flare between the cardinal radii. The front remains at the
+  // measured radius throughout, including the trunk contact at breast height.
+  type Position = IAutoMovieModelDeclaration.IExpression<AutoMovieArchetypeTree.Dimension>;
+  const ring = (station: Position, diagonal: number): Sketch.ISection<AutoMovieArchetypeTree.Dimension> => {
+    const wide = scaled(diagonal, radius);
+    const back = scaled(-diagonal, radius);
+    const opposite = scaled(-1, radius);
+    return Sketch.section(station, [
+      { point: [radius, 0] }, { point: [wide, wide] },
+      { point: [0, radius] }, { point: [back, wide] },
+      { point: [opposite, 0] }, { point: [back, back] },
+      { point: [0, opposite] }, { point: [wide, back] },
+    ]);
+  };
+  // The buttress rises one radius, at most halfway to the crown. Its
+  // natural cubic has zero curvature at the foot and joins the straight
+  // bole with zero slope and curvature. On two equal intervals that puts
+  // one sixth of the excess at the midpoint.
+  const rise: Position = { operator: "min", left: radius, right: scaled(0.5, base) };
+  const half = scaled(0.5, base);
+  const spread = params.form?.root?.spread ?? form.root?.spread ?? 1;
+  const flare = (spread - 1) * Math.SQRT1_2;
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail: params.detail,
+    drawings: [{
+      part: "trunk",
+      form: Sketch.loft([
+        ring(scaled(-1, half), Math.SQRT1_2 + flare),
+        ring(difference(scaled(0.5, rise), half), Math.SQRT1_2 + flare / 6),
+        ring(difference(rise, half), Math.SQRT1_2),
+        ring(half, Math.SQRT1_2),
+      ]),
+    }],
+  });
 }

@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { SHIELD_FORMS } from "../../internal/stage-prop-geometry/SHIELD_FORMS";
 import { SHIELD_MODELS } from "../../internal/stage-prop-geometry/SHIELD_MODELS";
@@ -234,7 +235,7 @@ export namespace AutoMovieArchetypeShield {
    * The parameters: the kind, a buckler's model, and any free dimension fixed
    * to a value inside its band.
    */
-  export type IParams = {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & {
     [K in Kind]: IKindParams<K>;
   }[Kind];
 

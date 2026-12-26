@@ -7,16 +7,19 @@
  * finds a lag of twice the accepted one, and the correlation is no value of the
  * recommendation.
  */
-export const AutoMovieFilmLipSync: Readonly<AutoMovieFilmLipSync.ITolerance> =
-  {
-    leadMilliseconds: -45,
-    lagMilliseconds: 125,
-    windowSeconds: 0.25,
-    minimumCorrelation: 0.3,
-  };
-
-/** Named shapes of `AutoMovieFilmLipSync`. */
 export namespace AutoMovieFilmLipSync {
+  /** Earliest perceptible audio lead under ITU-R BT.1359-1, in milliseconds. */
+  export const leadMilliseconds: number = -45;
+
+  /** Latest perceptible audio lag under ITU-R BT.1359-1, in milliseconds. */
+  export const lagMilliseconds: number = 125;
+
+  /** Search twice the lag allowance on each side, in seconds. */
+  export const windowSeconds: number = 0.25;
+
+  /** Delivery cutoff for a weak normalized peak, dimensionless. */
+  export const minimumCorrelation: number = 0.3;
+
   /** The accepted lip-sync lag range and its measurement window. */
   export interface ITolerance {
     /** Earliest accepted lag, sound ahead of the picture, in milliseconds. */

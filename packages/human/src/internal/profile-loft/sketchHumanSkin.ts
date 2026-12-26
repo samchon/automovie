@@ -5,12 +5,16 @@ import type {
   IAutoMovieHumanFingerGirths,
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanPair,
+  IAutoMovieHumanParts,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanPartFactories } from "../../model";
+import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanSkinForms } from "./IHumanSkinForms";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import type { IHumanFace } from "./face/IHumanFace";
 import { drawHumanFace } from "./face/drawHumanFace";
+import { prepareHumanSections } from "./limb/prepareHumanSections";
 import { sketchHumanBody } from "./limb/sketchHumanBody";
 
 /**
@@ -25,15 +29,21 @@ export function sketchHumanSkin(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
   fingers?: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths>,
   forms?: IHumanSkinForms,
+  parts?: IAutoMovieHumanParts,
+  factories?: IAutoMovieHumanPartFactories,
+  accuracy?: number,
 ): { readonly sketches: Readonly<Record<string, IHumanSkinSketch>>; readonly face: IHumanFace; readonly notes: readonly IAutoMovieConstructionDiagnostic[] } {
   const notes: IAutoMovieConstructionDiagnostic[] = [];
-  const face: IHumanFace = drawHumanFace(joints, measures, head, notes, forms);
+  const face: IHumanFace = drawHumanFace(joints, measures, head, notes, forms, parts?.ears, factories, accuracy);
+  const body = parts?.sections?.length
+    ? prepareHumanSections(joints, measures, forms, parts.sections, factories, 1000 * (accuracy ?? HUMAN_SKIN_ACCURACY), notes)
+    : undefined;
   return {
     face,
     notes,
     sketches: {
       ...face.sketches,
-      ...sketchHumanBody(joints, measures, face.sketches.head!, notes, fingers, forms),
+      ...sketchHumanBody(joints, measures, face.sketches.head!, notes, fingers, body?.left ?? forms, body?.right),
     },
   };
 }

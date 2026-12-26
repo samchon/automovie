@@ -8,6 +8,7 @@ import type {
 
 import { integrateRate } from "../internal/path-timing/integrateRate";
 import { timePath } from "../internal/path-timing/timePath";
+import type { StagedFinding } from "../internal/staged-answers/StagedFinding";
 
 /** Let time run along a way that is known in space. */
 export namespace AutoMovieKinematicsPathTiming {
@@ -123,8 +124,20 @@ export namespace AutoMovieKinematicsPathTiming {
     /** The parameter over the seconds since the begin. It never falls. */
     readonly progress: IAutoMovieStagedCurve;
 
+    /** The original coordinate law when one scalar length sets a rest-to-rest pace. */
+    readonly scalar?: IScalar;
+
     /** The limit that forbids less time than `least`, or `null` when none does. */
     readonly tight: ITight | null;
+  }
+
+  /** A timed coordinate before fitting the inverse from its length to the path parameter. */
+  export interface IScalar {
+    /** Index of the coordinate's first limited track in `along`. */
+    readonly track: number;
+
+    /** Signed values in the track's own units over seconds since the begin. */
+    readonly curve: IAutoMovieStagedCurve;
   }
 
   /** The limit that makes a way slow. */
@@ -210,11 +223,17 @@ export namespace AutoMovieKinematicsPathTiming {
     readonly speed: number;
 
     /**
-     * Greatest error of the number.
+     * Greatest error of the number. Zero means that no approximation is allowed.
      *
-     * @exclusiveMinimum 0
+     * @minimum 0
      */
     readonly tolerance: number;
+  }
+
+  /** A directly playable scalar curve with the decisions that affected it. */
+  export interface IIntegrated extends IAutoMovieStagedCurve {
+    /** A shortened ramp first, then the largest unmet interpolation error, if any. */
+    readonly findings: readonly StagedFinding[];
   }
 
   /**
@@ -222,12 +241,13 @@ export namespace AutoMovieKinematicsPathTiming {
    *
    * It has no place to arrive at, so the time is the stated one and nothing is searched.
    * At every knot the value and the speed are exact, and between two knots the value is
-   * within the tolerance. Speed and its change go on evenly over the ends of both ramps.
+   * within the tolerance where the curve can represent it. A quartic without a positive
+   * allowance or enough precision keeps both ends and reports the remaining error.
    *
    * No limit is read here. How fast the stated speed itself changes between two of its keys
    * follows from its curve before any number does. The cost grows with the pieces.
    */
-  export function integrate(props: IRated): IAutoMovieStagedCurve {
+  export function integrate(props: IRated): IIntegrated {
     return integrateRate(props);
   }
 }

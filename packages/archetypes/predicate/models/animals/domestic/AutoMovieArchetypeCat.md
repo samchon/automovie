@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `mass`, `build`, `colors` and `tack`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+Omitting `detail` keeps the original surfaces. `detail: "high"` selects rigid lofts. The head profile uses the selected head girth and snout length. Each ear tapers from its existing hinge.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 89 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes.
+Only rigid drawings change. The compiler retains the original coat chains and calculates the mass and contact frames from the same body.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/domesticAnimalCases.ts` and `src/executable/cases/quadrupedModels.test.ts` and `src/models/animals/domestic/AutoMovieArchetypeQuadruped.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/models/animals/domestic/AutoMovieArchetypeQuadruped.test.ts` compares joint travel and the physical model in both modes. The shared checks cover poses, sites, mass properties, solids, closed outward meshes and deterministic compilation. See also `src/executable/cases/domesticAnimalCases.ts`, `src/executable/cases/quadrupedModels.test.ts`.
 
 - satisfied: true

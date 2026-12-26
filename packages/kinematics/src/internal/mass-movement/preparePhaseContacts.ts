@@ -27,6 +27,7 @@ import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { takeStaged } from "../staged-answers/takeStaged";
 import { pairFriction } from "../staging-reading/pairFriction";
+import { relationMomentStart } from "../staging-reading/relationMomentStart";
 import type { IRollingPair } from "../surface-rolling/IRollingPair";
 import { seePair } from "../surface-rolling/seePair";
 import type { ContactSlip } from "./ContactSlip";
@@ -656,15 +657,13 @@ function prepareLoad(
   const scalar = load.type === "share" ? load.share : load.normal;
   if (typeof scalar === "number")
     return { kind: "constant", type: load.type, value: scalar };
+  const first: number = relationMomentStart(statement, moments, "load");
   const { start, end }: IAutoMovieMotionInterval = interval;
   const curve: IAutoMovieStagedCurve | null =
     AutoMovieKinematicsNumberWriting.write({
       scalar,
       interval: end > start ? interval : { start, end: start + 1 },
-      seconds: Array.from(
-        moments.subarray(moments.length - scalar.keys.length),
-        (moment) => seconds[moment]!,
-      ),
+      seconds: scalar.keys.map((_, key) => seconds[moments[first + key]!]!),
     });
   if (!curve) return { kind: "missing" };
   return {

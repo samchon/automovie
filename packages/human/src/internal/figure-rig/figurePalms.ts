@@ -13,9 +13,8 @@ import type { IHumanFigure } from "./IHumanFigure";
 /**
  * Read the palms and all other regions from the surfaces that every reader of a body shares.
  *
- * All surfaces are resolved at once, so a body of unusual proportions can lose them
- * together. The rig then finds the palm on the solids of the hand and has no site for a
- * region beside those of hands, feet and eyes. A warning tells each.
+ * Each independent ray reports its own missing site. When the profile itself
+ * cannot supply the shared frames, the rig finds each palm on the hand solids.
  */
 export function figurePalms(
   { joints, axes, solids }: Pick<IHumanFigure, "joints" | "axes" | "solids">,
@@ -41,7 +40,17 @@ export function figurePalms(
     }),
   );
   try {
-    return { regions: resolveHumanoidSurfaces(rest, { segments, closing }), warnings: [] };
+    const warnings: IFigurePalms["warnings"][number][] = [];
+    const regions = resolveHumanoidSurfaces(rest, { segments, closing }, segments.length ? (region, error) => {
+      const site = FIGURE_REGIONS[region]!;
+      if (OWN.test(site)) return;
+      const cause: string = error instanceof Error ? error.message : "The ray failed.";
+      const reason: string = region.startsWith("palm")
+        ? `The palm uses the resting face of its own hand. ${cause}`
+        : `No surface for ${site}. ${cause}`;
+      warnings.push(warning([site], reason));
+    } : undefined);
+    return { regions, warnings };
   } catch (error) {
     const { SITES } = AutoMovieHumanRigIds;
     const cause: string = `${error instanceof Error ? error.message : "The surfaces failed"}.`;

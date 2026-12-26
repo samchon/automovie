@@ -3,7 +3,7 @@ import {
   AutoMovieRenderSceneOrder,
   AutoMovieRenderSceneRenderMode,
   AutoMovieRenderSceneResource,
-  AutoMovieRenderStrands,
+  AutoMovieRenderStyle,
 } from "@automovie/render";
 import * as THREE from "three";
 
@@ -75,10 +75,7 @@ export function mountViewer(
           drawPictureArea(
             renderer,
             planPictureArea(viewed, canvas.clientWidth, canvas.clientHeight),
-            (): void =>
-              AutoMovieRenderStrands.draw(scene, (): void =>
-                renderer.render(scene, camera),
-              ),
+            (): void => AutoMovieRenderStyle.draw(renderer, scene, camera),
           );
           return true;
         },

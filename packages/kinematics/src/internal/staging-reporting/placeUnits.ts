@@ -8,7 +8,9 @@ import type {
 } from "@automovie/interface";
 import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
-import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
+import { bendLink } from "../staged-motion/bendLink";
+import { prepareTravel } from "../staged-motion/prepareTravel";
+import { varyLink } from "../staged-motion/varyLink";
 import type { IPlacedUnits } from "./IPlacedUnits";
 import type { ISolidUnit } from "./ISolidUnit";
 
@@ -36,12 +38,12 @@ export function placeUnits(
   const bodies: Int32Array = Int32Array.from(
     new Set(units.map(({ body }) => body)),
   );
-  const travel = AutoMovieKinematicsLinkTravel.prepare({
+  const travel = prepareTravel({
     movement: { type: "motion", motion },
     bodies,
     interval,
-  });
-  const { first, jumps, knots, links, place, vary, bend } = travel.value;
+  }, "units");
+  const { first, jumps, knots, links, place, byLink } = travel.value;
   const count: number = links.length;
   const intervalStart: number =
     interval.start <= interval.end ? interval.start : interval.end;
@@ -115,7 +117,10 @@ export function placeUnits(
     const validRange: boolean =
       from <= to && from >= intervalStart && to <= intervalEnd;
     const jumped: boolean = validRange ? hasJumpInside(jumps, from, to) : true;
-    let bentBuf: Float64Array | null = null;
+    // A link can serve several due solids. Read its rates first and its travel only
+    // for an articulated chain with motion. Neither depends on the requesting solid.
+    const state: Uint8Array = new Uint8Array(count);
+    const bentBuf: Float64Array = new Float64Array(4 * count);
     let varyBuf: Float64Array | null = null;
     let poseBuf: Float64Array | null =
       placesAtFrom !== undefined && placesAtFrom.length >= 7 * count
@@ -123,25 +128,22 @@ export function placeUnits(
         : null;
     const centerBuf: Float64Array = new Float64Array(3);
     const fromBuf: Float64Array = Float64Array.of(from);
-    const toBuf: Float64Array = Float64Array.of(to);
 
     return (unit: number): number => {
       if (unit < 0 || unit >= unitCount) return 0;
       const parent: number = parents[unit]!;
       if (parent < 0) return 0;
       if (!validRange || jumped) return Infinity;
-      if (bentBuf === null) {
-        bentBuf = new Float64Array(4 * count);
-        bend(from, to, bentBuf);
-      }
       let still: boolean = true;
       for (let k: number = parent; k >= 0; k = links[k]!.parent) {
+        if (state[k] === 0) {
+          const body = byLink[k]!;
+          bendLink(body, k - body.first, from, to, bentBuf);
+          state[k] = 1;
+        }
         const lin: number = bentBuf[4 * k]!;
         const ang: number = bentBuf[4 * k + 2]!;
-        if (lin !== 0 || ang !== 0) {
-          still = false;
-          break;
-        }
+        if (lin !== 0 || ang !== 0) still = false;
       }
       if (still) return 0;
       if (links[parent]!.parent < 0) {
@@ -160,10 +162,7 @@ export function placeUnits(
       const ballOff: number = 4 * (count + unit);
       const radius: number = balls[ballOff + 3]!;
       if (!(radius >= 0 && radius < Infinity)) return Infinity;
-      if (varyBuf === null) {
-        varyBuf = new Float64Array(3 * count);
-        vary(fromBuf, toBuf, varyBuf);
-      }
+      varyBuf ??= new Float64Array(3 * count);
       if (poseBuf === null) {
         poseBuf = new Float64Array(7 * count);
         place(fromBuf, poseBuf);
@@ -209,6 +208,11 @@ export function placeUnits(
             16 * Number.EPSILON * (Math.abs(pkx) + Math.abs(pky) + Math.abs(pkz));
         const lin: number = bentBuf[4 * k]!;
         const ang: number = bentBuf[4 * k + 2]!;
+        if (state[k] === 1) {
+          const body = byLink[k]!;
+          varyLink(body, k - body.first, from, to, varyBuf);
+          state[k] = 2;
+        }
         const slide: number = varyBuf[3 * k]!;
         const turn: number = varyBuf[3 * k + 1]!;
         const offset: number = varyBuf[3 * k + 2]!;
