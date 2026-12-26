@@ -55,6 +55,7 @@ describe("Additions on frames over a finished movement", (): void => {
     keys: readonly number[] = [1, 2, 3],
     looks: readonly number[] = [],
     height: (second: number) => number = () => LIFT,
+    speed: (second: number, side: "left" | "right") => number = () => 0,
   ): Raised => {
     const { staging, seconds, unknowns, pose, numbers } = stated;
     const interval: IAutoMovieMotionInterval = { start: 0, end: END };
@@ -73,9 +74,9 @@ describe("Additions on frames over a finished movement", (): void => {
         interval, keys, looks, ramp: RAMP,
         part: { statements: new Int32Array(), unknowns, after: new Int32Array() },
         costs: new Float64Array(unknowns.reduce((sum, { root, coordinates }) => sum + (root ? 6 : 0) + coordinates.length, 0)).fill(1),
-        moved: (second) => [{
+        moved: (second, side) => [{
           statement: numbers.get("sways")!, target: 0, shift: true, turn: false,
-          at: { position: { ...position, y: position.y + height(second) }, rotation }, velocity: { linear: nothing, angular: nothing },
+          at: { position: { ...position, y: position.y + height(second) }, rotation }, velocity: { linear: { ...nothing, y: speed(second, side) }, angular: nothing },
         }],
       }],
     });
@@ -124,6 +125,24 @@ describe("Additions on frames over a finished movement", (): void => {
     const { distance } = stated.staging.staging.tolerance;
     for (const [share, times] of [[0.05, [0, 1, 3, END]], [0.3, [0, 1, 2, 3, END]]] as const)
       assert.deepEqual(secondsOf(raise(stated, [], keys, looks, (second) => (second > 1 && second < 3 ? share * distance : 0))), times);
+  });
+
+  test("a bend counts by the way that it changes over the time beside it", (): void => {
+    const stated = build(true);
+    const { distance } = stated.staging.staging.tolerance;
+    /** How much faster the first joint runs behind the second key than before it, when the addition has a bend there. */
+    const bendOf = (jump: number, keys: readonly number[]): number => {
+      const raised = raise(stated, [], keys, [], undefined, (second, side) => (second === 2 && side === "right" ? jump : 0));
+      const curve = raised.value[0]!.coordinates[0]!;
+      const [before, behind] = [2 - 1e-9, 2 + 1e-9].map((second) => evaluateStagedCurve(curve, second, 1)[0]!);
+      return Math.abs(behind! - before!);
+    };
+    // A rate that differs by r at the end of a cubic of h seconds moves it by up to 4/27 r h. A tenth of the tolerance is free.
+    const free: number = (0.1 * distance * 27) / 4;
+    assert.ok(bendOf(0.8 * free, [1, 2, 3]) < 1e-6);
+    assert.ok(bendOf(1.2 * free, [1, 2, 3]) > 1e-3);
+    assert.ok(bendOf(1.2 * free, [1.5, 2, 2.5]) < 1e-6, "the same bend between two near keys");
+    assert.ok(bendOf(2.4 * free, [1.5, 2, 2.5]) > 1e-3);
   });
 
   test("a held link stays and what carries on behind it follows the addition", (): void => {

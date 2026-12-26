@@ -1,17 +1,18 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { AutoMovieKinematicsCoordinateTolerance } from "../../services/AutoMovieKinematicsCoordinateTolerance";
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import { AutoMovieKinematicsMotionFolding } from "../../services/AutoMovieKinematicsMotionFolding";
@@ -60,6 +61,17 @@ export function raiseFrames(
         second: number,
         side: AutoMovieCompilerSide,
       ): INear | null => readNear(props, one, holders, second, side, told);
+      const looks: ReadonlySet<number> = new Set(one.looks);
+      const seconds: readonly number[] = raisingSeconds(run, [...one.keys, ...looks], held, one.ramp);
+      const isLooked = (second: number): boolean =>
+        unknowns.length > 0 && run.start < second && second < run.end && looks.has(second) &&
+        !held.some(({ interval }) => interval.start === second || interval.end === second);
+      const bends: readonly number[] = seconds.filter((second) => !isLooked(second));
+      /** The longer of both times from a second to the bends around it. No joined piece beside it lasts longer. */
+      const lengthAt = (second: number): number => {
+        const [before, after] = [bends.filter((at) => at < second), bends.filter((at) => at > second)];
+        return Math.max(second - (before.at(-1) ?? second), (after[0] ?? second) - second);
+      };
       const startNear: INear | null =
         one.ramp > 0 && run.start === one.interval.start
           ? near(run.start, "right")
@@ -69,10 +81,9 @@ export function raiseFrames(
           ? near(run.end, "left")
           : null;
       const fadeStart: boolean =
-        startNear !== null && isRested(props, startNear);
-      const fadeEnd: boolean = endNear !== null && isRested(props, endNear);
+        startNear !== null && isRested(props, startNear, lengthAt(run.start));
+      const fadeEnd: boolean = endNear !== null && isRested(props, endNear, lengthAt(run.end));
       const knots: AutoMovieKinematicsPoseJoining.IKnot[] = [];
-      const looks: ReadonlySet<number> = new Set(one.looks);
       const looked: number[] = [];
       /** The movement with what is joined already. While it is absent, no second is only looked at. */
       let joined: readonly IAutoMovieResolvedPieces[] | null = null;
@@ -89,7 +100,7 @@ export function raiseFrames(
               : near(second, "right")
             : null,
         ];
-        const passes: boolean = before !== null && after !== null && isAlike(before, after);
+        const passes: boolean = before !== null && after !== null && isAlike(props, before, after, lengthAt(second));
         if (passes && joined !== null && isServed(joined, second, after!)) return;
         const solve = (
           entry: INear | null,
@@ -137,15 +148,13 @@ export function raiseFrames(
         );
       };
 
-      for (const second of raisingSeconds(run, [...one.keys, ...looks], held, one.ramp)) {
+      for (const second of seconds) {
         if (
           (fadeStart && second === run.start) ||
           (fadeEnd && second === run.end)
         )
           continue;
-        const isLooked: boolean = unknowns.length > 0 && run.start < second && second < run.end && looks.has(second) &&
-          !held.some(({ interval }) => interval.start === second || interval.end === second);
-        if (isLooked) looked.push(second);
+        if (isLooked(second)) looked.push(second);
         else visit(second);
       }
       if (looked.length > 0 && knots.length > 0) {
@@ -300,10 +309,11 @@ function solveKey(
   };
 }
 
-/** Whether every addition target at a boundary already matches the movement below with zero shift. */
+/** Whether the movement below already meets every addition target at a border, over the piece of `length` seconds beside it. */
 function isRested(
   { staging }: AutoMovieKinematicsMotionAddition.IRaising,
   { pose, wanted }: INear,
+  length: number,
 ): boolean {
   if (wanted.length === 0) return true;
   const frames: readonly IAutoMovieResolvedFrame[] = wanted.map(
@@ -338,66 +348,56 @@ function isRested(
     tolerance: staging.staging.tolerance.distance,
   });
   if (!placed.success) return false;
+  const { distance, angle } = staging.staging.tolerance;
   for (let i: number = 0; i < wanted.length; ++i) {
-    const { at, velocity, shift, turn } = wanted[i]!;
-    const current = placed.value[i]!;
-    if (shift) {
-      if (AutoMovieGeometryVector3.distance(current.at.position, at.position) > ALIKE)
-        return false;
-      if (
-        current.velocity !== null &&
-        velocity !== null &&
-        AutoMovieGeometryVector3.distance(current.velocity.linear, velocity.linear) > ALIKE
-      )
-        return false;
-    }
-    if (turn) {
-      if (
-        Math.abs(AutoMovieGeometryQuaternion.dot(current.at.rotation, at.rotation)) <
-        1 - ALIKE * ALIKE
-      )
-        return false;
-      if (
-        current.velocity !== null &&
-        velocity !== null &&
-        AutoMovieGeometryVector3.distance(current.velocity.angular, velocity.angular) > ALIKE
-      )
-        return false;
-    }
+    const { shift, turn } = wanted[i]!;
+    const { metres, degrees } = apartOver(placed.value[i]!, wanted[i]!, length);
+    if ((shift && metres > ADDITION_SHARE * distance) || (turn && degrees > ADDITION_SHARE * angle)) return false;
   }
   return true;
 }
 
-/** Whether a movement passes a second without a bend. */
-function isAlike(before: INear, after: INear): boolean {
-  if (before.pose.bodies.length !== after.pose.bodies.length || before.wanted.length !== after.wanted.length)
-    return false;
-  for (const [index, one] of before.pose.bodies.entries()) {
-    const other: IAutoMovieResolvedPose.IBody = after.pose.bodies[index]!;
-    if (one.body !== other.body || one.values.length !== other.values.length) return false;
-  }
-  for (const [index, one] of before.wanted.entries()) {
-    const other: AutoMovieKinematicsStatementMeasuring.IMoved = after.wanted[index]!;
-    if (one.statement !== other.statement || one.target !== other.target ||
-      one.shift !== other.shift || one.turn !== other.turn ||
-      (one.velocity === null) !== (other.velocity === null)) return false;
-    const a: IAutoMovieQuaternion = one.at.rotation;
-    const b: IAutoMovieQuaternion = other.at.rotation;
-    if (Math.abs(a.x - b.x) > ALIKE || Math.abs(a.y - b.y) > ALIKE ||
-      Math.abs(a.z - b.z) > ALIKE || Math.abs(a.w - b.w) > ALIKE ||
-      AutoMovieGeometryVector3.distance(one.at.position, other.at.position) > ALIKE) return false;
-    if (one.velocity && other.velocity && (
-      AutoMovieGeometryVector3.distance(one.velocity.linear, other.velocity.linear) > ALIKE ||
-      AutoMovieGeometryVector3.distance(one.velocity.angular, other.velocity.angular) > ALIKE
-    )) return false;
-  }
-  const numbersOf = ({ bodies }: IAutoMovieResolvedPose): readonly number[] =>
-    bodies.flatMap(({ root: { position, rotation }, values, velocity, rates }) => [
-      position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w,
-      ...values, ...rates!, ...[velocity!.linear, velocity!.angular].flatMap(({ x, y, z }) => [x, y, z]),
-    ]);
-  const other: readonly number[] = numbersOf(after.pose);
-  return numbersOf(before.pose).every((one: number, index: number): boolean => Math.abs(one - other[index]!) <= ALIKE);
+/**
+ * Whether one pose with one rate serves both sides of a second.
+ *
+ * It does where the pieces beside it would not go another way by more than an addition may miss.
+ */
+function isAlike(
+  { staging: { bodies, staging: { tolerance } } }: AutoMovieKinematicsMotionAddition.IRaising,
+  before: INear,
+  after: INear,
+  length: number,
+): boolean {
+  const isOne = (a: IMovingFrame, b: IMovingFrame): boolean => {
+    const { metres, degrees } = apartOver(a, b, length);
+    return metres <= ADDITION_SHARE * tolerance.distance && degrees <= ADDITION_SHARE * tolerance.angle;
+  };
+  return before.pose.bodies.length === after.pose.bodies.length &&
+    before.wanted.length === after.wanted.length &&
+    before.wanted.every((one, index) => {
+      const other: AutoMovieKinematicsStatementMeasuring.IMoved = after.wanted[index]!;
+      return one.statement === other.statement && one.target === other.target &&
+        one.shift === other.shift && one.turn === other.turn &&
+        (one.velocity === null) === (other.velocity === null) && isOne(one, other);
+    }) &&
+    before.pose.bodies.every((one, index) => {
+      const other: IAutoMovieResolvedPose.IBody = after.pose.bodies[index]!;
+      if (one.body !== other.body || !isOne({ at: one.root, velocity: one.velocity }, { at: other.root, velocity: other.velocity })) return false;
+      const { rig } = bodies[one.body]!;
+      return one.values.every((value, coordinate) =>
+        Math.abs(value - other.values[coordinate]!) + BEND * length * Math.abs(one.rates![coordinate]! - other.rates![coordinate]!) <=
+          ADDITION_SHARE * AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance }));
+    });
+}
+
+/** How far two frames come apart over a piece of `length` seconds, metres and degrees, when one goes on with the speed of the other. */
+function apartOver(a: IMovingFrame, b: IMovingFrame, length: number): { readonly metres: number; readonly degrees: number } {
+  const faster = (kind: "linear" | "angular"): number =>
+    (a.velocity === null || b.velocity === null ? 0 : BEND * length * AutoMovieGeometryVector3.distance(a.velocity[kind], b.velocity[kind]));
+  return {
+    metres: AutoMovieGeometryVector3.distance(a.at.position, b.at.position) + faster("linear"),
+    degrees: AutoMovieGeometryMath.degrees(AutoMovieGeometryQuaternion.angle(a.at.rotation, b.at.rotation)) + faster("angular"),
+  };
 }
 
 /** Tell what is wrong with one addition or one body. Nothing of it stops the others. */
@@ -416,8 +416,11 @@ function round(value: number): number {
 /** How often one pose is improved. It begins at the movement below, which lies near. */
 const ROUNDS: number = 20;
 
-/** Metres, degrees and their speeds by which both sides of a second may differ without a bend that anybody sees. */
-const ALIKE: number = 1e-6;
+/** A rate that differs by `r` at the end of a cubic of `h` seconds moves it by at most this part of `r h`. */
+const BEND: number = 4 / 27;
+
+/** A frame with its speed, or `null` when that is unknown. */
+type IMovingFrame = Pick<AutoMovieKinematicsStatementMeasuring.IMoved, "at" | "velocity">;
 
 /** Acquired pose and exact `moved` demands at one `(second, side)`. */
 interface INear {
