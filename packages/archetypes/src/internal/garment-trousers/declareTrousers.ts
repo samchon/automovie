@@ -92,7 +92,8 @@ export function declareTrousers(
       ]
     : [];
   const centre = ["rise", "crotch"];
-  const panels = SIDES.flatMap((side) => FACES.map((face) =>
+  type Panel = IAutoMovieGarmentDeclaration.IPiece;
+  const panels: Panel[] = SIDES.flatMap((side: Side): Panel[] => FACES.map((face: Face): Panel =>
     piece(params, side, face, attached, waistY !== undefined),
   ));
   const bags = SIDES.flatMap((side) => FACES.map((face) => trouserPocket(params, side, face)))
