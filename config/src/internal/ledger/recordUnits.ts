@@ -15,7 +15,8 @@ import { relativeFile } from "./relativeFile.ts";
 
 /**
  * Add the ledger to the reporters, let a dying worker leave its report and stop
- * a file that never ends.
+ * a file that never ends. What it states replaces what the configuration states under the
+ * same name, so `buildUnitConfig` names every setup file itself.
  */
 export function recordUnits(folder: string): NonNullable<ViteUserConfig["test"]> {
   return {
@@ -42,7 +43,6 @@ export function recordUnits(folder: string): NonNullable<ViteUserConfig["test"]>
         }),
     },
     reporters: ["default", "github-actions", createUnitLedger(folder)],
-    setupFiles: [path.join(__dirname, "setupHeapUse.ts")],
     execArgv: fatalReportFlags(folder),
   };
 }
