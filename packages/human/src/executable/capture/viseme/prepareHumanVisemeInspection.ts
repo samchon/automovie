@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieViseme,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceUpdateResult,
@@ -28,7 +29,8 @@ import { expressHumanCaptureSounds } from "./expressHumanCaptureSounds";
  * The lining faces the air, so a negative signed distance places a tongue
  * vertex in flesh. The sign is undefined at an open boundary. Count those
  * queries separately so a missing surface cannot pass as containment.
- * For PP, measure each rim vertex against the opposite lip's segments.
+ * For PP, measure each rim vertex against the opposite lip's segments. Where the
+ * skin has no two lips, a finding of its own says that they were not measured.
  */
 export function prepareHumanVisemeInspection(
   prepared: IAutoMovieHumanPreparedSkin,
@@ -47,16 +49,19 @@ export function prepareHumanVisemeInspection(
   });
   const oral: number[] = lining.indices.map((i: number): number => at[i]!);
   const triangles: ArrayLike<number> = body.indices!;
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
   const sides: Int8Array = readHumanMouthRimSides(
     triangles,
     prepared.coordinates,
     prepared.owners,
     body.positions,
+    notes,
   );
   const upper: number[] = [];
   const lower: number[] = [];
   for (let v: number = 0; v < sides.length; ++v)
     if (sides[v] !== 0) (sides[v] === 1 ? upper : lower).push(v);
+  const lips: boolean = upper.length > 0 && lower.length > 0;
   for (const edge of [upper, lower])
     edge.sort((a: number, b: number): number =>
       body.positions[3 * a + 2]! - body.positions[3 * b + 2]!,
@@ -64,7 +69,7 @@ export function prepareHumanVisemeInspection(
 
   // Each commissure closes both sides though the rim's two paths
   // give it to one. Include the shared endpoints in both polylines.
-  for (const [from, to] of [
+  if (lips) for (const [from, to] of [
     [upper, lower],
     [lower, upper],
   ] as const) {
@@ -121,7 +126,7 @@ export function prepareHumanVisemeInspection(
         { name: "boundary", value: boundary, unit: "vertices", limit: 0 },
         { name: "penetration", value: penetration, unit: "mm", limit: 0 },
       ];
-      if (viseme === "PP") {
+      if (viseme === "PP" && lips) {
         const line: THREE.Line3 = new THREE.Line3();
         const sample: THREE.Vector3 = new THREE.Vector3();
         const closest: THREE.Vector3 = new THREE.Vector3();
@@ -163,7 +168,16 @@ export function prepareHumanVisemeInspection(
         confidence: "confirmed",
         message: `${viseme} tongue containment and lip contact`,
         witness: { measurements },
-      }];
+      }, ...(viseme !== "PP" || lips ? [] : [{
+        check: "human.viseme",
+        key: `${viseme}.lips`,
+        code: "viseme.lips.unavailable",
+        paths: ["mouth"],
+        category: "error",
+        confidence: "confirmed",
+        message: `The distance between the lips cannot be measured. ${notes[0]?.detail ?? "The skin has no rim of a mouth."}`,
+        witness: {},
+      } satisfies IAutoMovieInspectionDiagnostics.IFinding])];
     },
     dispose: (): void => probe.dispose(),
   };
