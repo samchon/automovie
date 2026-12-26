@@ -63,6 +63,18 @@ describe("the skin of a trunk", (): void => {
     near(tapeHumanSkin(at(round!, 1.5)), 700, 0.01);
   });
 
+  test("runs the front straight over the ribs from the waist to the chest, whatever the form has there", (): void => {
+    for (const front of [-0.1, 0.2]) {
+      const { skin, told } = fit({ girths: [900, 840, 800, 860], sections: { 1: [300, 230] }, swellings: { muscle: 0 }, breast: undefined }, {
+        ...FORM, stations: [FORM.stations[0]!, station(1, { section: "waist", front: 0.15 }), station(1.6, { front }), FORM.stations[2]!],
+      });
+      assert.deepEqual(told, []);
+      const [waist, ribs, chest]: number[] = [1, 1.6, 2].map((place) => skin.middle(place)[1] + skin.radius(place, 90));
+      near(ribs!, waist! + 0.6 * (chest! - waist!), 0.1);
+      near(tapeHumanSkin(at(skin, 1.6)), 800, 0.01);
+    }
+  });
+
   test("has corners over the chest that wane up to the notch, whatever the form has there", (): void => {
     const over = (square: number): IHumanLimbSkin => fit({
       girths: [900, 672, 907, 800, 700], swellings: { muscle: 0 }, sections: { 2: [280, 239] }, breast: undefined,

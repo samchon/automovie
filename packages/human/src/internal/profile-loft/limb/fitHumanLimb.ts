@@ -60,10 +60,15 @@ function projectBust(ribs: Float64Array, mound: IHumanMound | undefined): Float6
  * form would put its girth into the breadth where its neighbours have it in the corners, and
  * the side would swell and fall between them.
  *
+ * No measure tells how far the lowest ribs stand ahead either. From the waist to the chest the front runs straight, for one that hung on the
+ * girth of the ribs would stand in from the belly and the chest of a man and make a corner on both.
+ *
  * Over the chest nothing measures the squareness, so it runs on up to that at the notch, where the shoulder points and the
  * median lay the section. A chest whose corners ended at the next station would stand out of the back as a shelf.
  */
-function interpolateIntermediateSections(stations: IHumanLimbForm.IStation[]): void {
+function interpolateIntermediateSections(stations: IHumanLimbForm.IStation[], radii: readonly number[]): void {
+  /** Depth of a section before its bones against its radius, where its middle is not set forward. */
+  const deep = (ratio: number): number => 2 * ratio / (1 + ratio);
   const anchors: number[] = [];
   for (let i: number = 0; i < stations.length; ++i)
     if (stations[i]!.section !== undefined) anchors.push(i);
@@ -74,11 +79,17 @@ function interpolateIntermediateSections(stations: IHumanLimbForm.IStation[]): v
     const to: IHumanLimbForm.IStation = stations[b]!;
     const span: number = to.place - from.place;
     if (span <= 0) continue;
+    const ribs: boolean = from.section === "waist" && to.section === "chest";
+    const [low, high]: number[] = [a, b].map((i) => (stations[i]!.front + deep(stations[i]!.ratio)) * radii[i]!);
     for (let j: number = a + 1; j < b; ++j) {
       const station: IHumanLimbForm.IStation = stations[j]!;
       if (station.section !== undefined) continue;
       const t: number = (station.place - from.place) / span;
-      stations[j] = { ...station, ratio: (1 - t) * from.ratio + t * to.ratio, square: (1 - t) * from.square + t * to.square };
+      const ratio: number = (1 - t) * from.ratio + t * to.ratio;
+      stations[j] = {
+        ...station, ratio, square: (1 - t) * from.square + t * to.square,
+        ...(ribs && { front: ((1 - t) * low! + t * high!) / radii[j]! - deep(ratio) }),
+      };
     }
   }
   const [chest, notch]: number[] = [stations.findIndex(({ section }) => section === "chest"), stations.findIndex(({ level }) => level === "suprasternale")];
@@ -124,9 +135,10 @@ export function fitHumanLimb(
 ): IHumanLimbSkin {
   const ribs: number = chest && breast && form.breast ? form.stations.findIndex(({ section }) => section === "chest") : -1;
   const initialStations: IHumanLimbForm.IStation[] = [...form.stations];
-  interpolateIntermediateSections(initialStations);
+  const initialRadii: readonly number[] = girths.map((girth) => girth / (2 * Math.PI));
+  interpolateIntermediateSections(initialStations, initialRadii);
   let state: IState = {
-    radii: girths.map((girth) => girth / (2 * Math.PI)), stations: initialStations, height: 0,
+    radii: initialRadii, stations: initialStations, height: 0,
     held: girths.map((_, i) => i !== ribs && sections[i]?.every((span) => span !== undefined) !== true),
   };
   const open: IHumanLimbForm.IReach = { ...form.reach, round: undefined };
@@ -259,7 +271,7 @@ export function fitHumanLimb(
         ...(front !== undefined && { front: front / next.radii[i]! }), ...(behind !== undefined && { behind: behind / next.radii[i]! }),
       };
     });
-    interpolateIntermediateSections(next.stations);
+    interpolateIntermediateSections(next.stations, next.radii);
     const offs: number[] = [uneven, ...misses.map(({ off, yields }) => (yields ? 0 : off))];
     // One measure that no skin reaches is the greatest miss of every round, and only the sum tells how near the others came.
     const far: number = offs.reduce((sum, off) => sum + off, 0);
