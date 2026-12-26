@@ -1,10 +1,8 @@
-import {
-  AutoMovieGeometryPhysicalHullFaces,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPhysicalHullFaces } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMoviePhysicalHullFaces,
+  IAutoMoviePhysicalShape,
   IAutoMovieRingModule,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,9 +10,13 @@ import type {
 /**
  * Join consecutive measured rings along the side faces of their convex hull,
  * including the pitched jaw. Preserve the original point indices across both sides of every ring.
+ *
+ * @param solidOf The solid of a band by its id, whose points are those of its two rings in this
+ *   order, in any frame without a turn. A band without one finds its own hull.
  */
 export function humanPolygonMesh(
   module: IAutoMovieRingModule,
+  solidOf: (id: string) => IAutoMoviePhysicalShape | undefined = () => undefined,
 ): IAutoMovieMesh {
   const positions: number[] = [];
   const indices: number[] = [];
@@ -35,16 +37,20 @@ export function humanPolygonMesh(
   }
   for (let i: number = 1; i < module.rings.length; ++i) {
     const lower: IAutoMovieVector3[] = module.rings[i - 1]!.points;
-    const points: IAutoMovieVector3[] = [...lower, ...module.rings[i]!.points];
-    const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieGeometryPhysicalHullFaces.build(
-      points,
+    // A pole below the first ring closes the solid with a band of its own.
+    const solid: IAutoMoviePhysicalShape | undefined =
+      solidOf(`${module.bone}.${module.basePole === undefined ? i - 1 : i}`);
+    const { points, hull }: IBand = solid?.kind === "hull" && solid.hull
+      ? { points: solid.points, hull: solid.hull }
+      : bandOf([...lower, ...module.rings[i]!.points]);
+    // The corners of a face are the very points that the hull was built from.
+    const numbers: ReadonlyMap<IAutoMovieVector3, number> = new Map(
+      points.map((point, k): [IAutoMovieVector3, number] => [point, k]),
     );
     const first: number = starts[i - 1]!;
     const covered: Set<number> = new Set();
     for (const face of hull.faces) {
-      const loop: number[] = face.loop.map((p: IAutoMovieVector3): number =>
-        points.findIndex((q: IAutoMovieVector3): boolean =>
-          AutoMovieGeometryVector3.distance(p, q) <= hull.tolerance));
+      const loop: number[] = face.loop.map((p: IAutoMovieVector3): number => numbers.get(p) ?? -1);
       if (loop.includes(-1)) throw new Error("Unknown ring vertex.");
       if (loop.every((k: number): boolean => k < lower.length) ||
           loop.every((k: number): boolean => k >= lower.length)) continue;
@@ -68,4 +74,14 @@ export function humanPolygonMesh(
     }
   }
   return { positions, indices, normals: null, uvs: null, skin: null };
+}
+
+/** The points of two rings and their hull. */
+interface IBand {
+  readonly points: readonly IAutoMovieVector3[];
+  readonly hull: IAutoMoviePhysicalHullFaces.IHull;
+}
+
+function bandOf(points: readonly IAutoMovieVector3[]): IBand {
+  return { points, hull: AutoMovieGeometryPhysicalHullFaces.build(points, false) };
 }

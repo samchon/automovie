@@ -187,9 +187,14 @@ export function installHumanModel(
       ): IProjection<"polygon"> => {
         const bones = bind(context, key);
         if (!bones.success) return bones;
-        return humanPolygon(
-          rings(context, { input: bones.value }),
-        );
+        const surface = rings(context, { input: bones.value });
+        const person = humanoid(context, { input: key.input.rig });
+        // The rig asks for the same solids, so their hulls are built once for both. A body without
+        // them is drawn all the same.
+        const bands = person.success ? solids(context, { input: {
+          layout: humanSegmentLayout(person.value), joints: person.value.joints, bones: bones.value,
+        } }) : null;
+        return humanPolygon(surface, bands?.success ? bands.value : []);
       },
     },
   );
