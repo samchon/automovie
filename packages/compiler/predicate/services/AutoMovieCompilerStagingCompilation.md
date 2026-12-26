@@ -14,7 +14,7 @@ The meeting-contact round limit (`AutoMovieKinematicsTouchFinding.ROUNDS_OF_BODY
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-Exhausted rounds now emit `undecided` findings (`src/internal/staging-compilation/tellMissed.ts`, verified in `demandAndLazy.test.ts`, 9/9 PASS locally), and jointed-rig edit-versus-fresh parity is verified in `src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally). The suites of whole people, horses and machines are abolished, and the walks, the strikes, the glass, the excavator with a pipe and the handshake that failed in them stay open defects. Repair: find the cause of each in a small case of its owner.
+Exhausted rounds emit `undecided` findings (`src/internal/staging-compilation/tellMissed.ts`). `tellMissed.test.ts` proves it with "rounds that stopped before a meeting settled are told as undecided at its first body". `src/AutoMovieCompilerFacade.test.ts` compares an edited jointed rig with a fresh one in "jointed staging edit-versus-fresh parity and barrier staging sanity". The suites of whole people, horses and machines are abolished, and the walks, the strikes, the glass, the excavator with a pipe and the handshake that failed in them stay open defects. Repair: find the cause of each in a small case of its owner.
 
 - satisfied: false
 
@@ -34,6 +34,6 @@ One `played` record serves `compile`, `motion`, `report`, `loads` and `prepareLo
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-`loadReader`, `prepareLoads` and `loads` (`src/services/AutoMovieCompilerStagingCompilation.ts`, `src/internal/staging/installStaging.ts`) now propagate the played motion's errors and warnings beside the fallback reader and load values (verified in `src/internal/staging-compilation/demandAndLazy.test.ts`, 9/9 PASS locally), and `tellMissed.ts` emits `undecided` findings for exhausted rounds. The motions that failed in the abolished suites of whole people, horses and machines stay open defects. Repair: find the cause of each in a small case of its owner.
+`loadReader`, `prepareLoads` and `loads` (`src/services/AutoMovieCompilerStagingCompilation.ts`, `src/internal/staging/installStaging.ts`) propagate the played motion's errors and warnings beside the fallback reader and load values. `src/internal/staging-compilation/registerStaging.test.ts` proves it for errors with "the loads of a staging whose body has no rig come with that fault"; no case proves it for warnings. `tellMissed.ts` emits `undecided` findings for exhausted rounds, which `tellMissed.test.ts` proves. The motions that failed in the abolished suites of whole people, horses and machines stay open defects. Repair: find the cause of each in a small case of its owner.
 
 - satisfied: false
