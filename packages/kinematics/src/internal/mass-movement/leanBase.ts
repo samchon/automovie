@@ -184,7 +184,7 @@ export function leanBase(
       });
       return shiftLoads(
         nodes,
-        [{ x: 1, z: 0, miss: missing.x / pace }, { x: 0, z: 1, miss: missing.z / pace }].map((one) => ({ ...one, gains, spare: tolerance / 100, weight: BEGUN, isFirst: true })),
+        [{ x: 1, z: 0, miss: missing.x / pace }, { x: 0, z: 1, miss: missing.z / pace }].map((one) => ({ ...one, gains, spare: tolerance / 100, weight: BEGUN, rank: 0 })),
         close,
       )?.map(({ x, z }) => ({ x, y: 0, z })) ?? [];
     }

@@ -18,8 +18,8 @@ const SAME: number = 1e-9;
  *
  * What is asked depends evenly on the nodes, so the nearest nodes solve one small linear system. A
  * node on a support that is a line moves along it alone, and one on a point stays.
- * Where supports do not bear them, a convex program finds how much of it those give that they bear, and
- * a second one the nearest nodes that give as much but for what each ask can spare.
+ * Where supports do not bear them, a convex program finds how much of it those give that they bear, rank
+ * by rank, and a last one the nearest nodes that give as much but for what each ask can spare.
  *
  * @reference Kajita, S. et al. (2003). Biped Walking Pattern Generation by Using Preview Control of
  *   Zero-Moment Point. IEEE ICRA, 1620-1626.
@@ -53,29 +53,38 @@ export function shiftLoads(
     return isShut || (way >= least - close && way <= most + close);
   }))) return moved;
 
-  const nearest: readonly number[] | null = comeNearest();
+  const nearest: INearest | null = comeNearest();
   if (!nearest) return null;
   // The last hair of a place at a border would hold the load there for as long as anything still gets nearer.
-  const ways: readonly number[] = solve(asks.map((ask) => around(ask, amountOf(ask, nearest))), () => false) ?? nearest;
+  const ways: readonly number[] = solve(asks.map((ask, row) => around(ask, nearest.given[row]!)), () => false) ?? nearest.ways;
   return nodes.map((_, node) => ({ x: ways[2 * node]!, z: ways[2 * node + 1]! }));
 
   /**
-   * Bring the mass as near as the supports bear to what is asked first, and then to the rest.
+   * Bring the mass as near as the supports bear to what is asked in the first place, and then to the rest in turn.
    *
-   * Priced against each other, a place that the supports cannot give would bend the first speed, and what
+   * Priced against each other, a place that the supports cannot give would bend what they can, and what
    * leads the mass back from there would press beside them.
    */
-  function comeNearest(): readonly number[] | null {
-    const rest = ({ isFirst }: ILoadAsk): boolean => !isFirst;
-    const hasRest: boolean = asks.some(rest);
-    const both: readonly number[] | null = hasRest
-      ? solve(asks.map((ask) => ask.isFirst ? around(ask, ask.miss) : [ask.miss, ask.miss]), rest)
+  function comeNearest(): INearest | null {
+    const ranks: readonly number[] = [...new Set(asks.map(({ rank }) => rank))].sort((a, b) => a - b);
+    const last: number = ranks[ranks.length - 1]!;
+    // Most often the supports give all but the last.
+    const whole: readonly number[] | null = ranks.length > 1
+      ? solve(asks.map((ask) => ask.rank < last ? around(ask, ask.miss) : [ask.miss, ask.miss]), ({ rank }) => rank === last)
       : null;
-    if (both) return both;
-    const first: readonly number[] | null = solve(asks.map(({ isFirst, miss }) => isFirst ? [miss, miss] : null), ({ isFirst }) => isFirst);
-    return first && hasRest
-      ? solve(asks.map((ask) => ask.isFirst ? around(ask, amountOf(ask, first)) : [ask.miss, ask.miss]), rest) ?? first
-      : first;
+    if (whole) return { ways: whole, given: asks.map((ask) => ask.rank < last ? ask.miss : amountOf(ask, whole)) };
+    let found: INearest | null = null;
+    for (const own of ranks) {
+      const before: readonly number[] = found?.given ?? [];
+      const ways: readonly number[] | null = solve(
+        asks.map((ask, row) => ask.rank < own ? around(ask, before[row]!) : ask.rank === own ? [ask.miss, ask.miss] : null),
+        ({ rank }) => rank === own,
+      );
+      if (!ways) return found;
+      // What was given in an earlier place stays its measure, so nothing spares twice.
+      found = { ways, given: asks.map((ask, row) => ask.rank < own ? before[row]! : amountOf(ask, ways)) };
+    }
+    return found;
   }
 
   /** What some ways of the nodes give of an ask. */
@@ -149,6 +158,15 @@ export function shiftLoads(
 }
 
 const NONE: ILevelPoint = { x: 0, z: 0 };
+
+/** What comes as near as the supports bear. */
+interface INearest {
+  /** The ways of all nodes along x and z. */
+  readonly ways: readonly number[];
+
+  /** The amount of each ask that the supports give, before anything is spared of it. */
+  readonly given: readonly number[];
+}
 
 /** The least and the greatest way of a node along one direction. */
 interface IBound {

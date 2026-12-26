@@ -51,7 +51,7 @@ const FAINT: number = 1e-6;
 /** Times of a pendulum between two nodes of a load that is aimed. */
 const STEP: number = 0.5;
 
-/** What a miss of the first speed and of a wished place cost, beside a load that moves as far. Both are met wherever the supports allow it, the first one before the other. */
+/** What a miss of the first speed and of a wished place cost, beside a load that moves as far. Both are met wherever the supports allow it. */
 const [BEGUN, MET]: readonly [number, number] = [1e8, 1e6];
 
 /** Least part of the weight with which a mass that is let down presses on its supports. */
@@ -358,18 +358,23 @@ export function leanMass(
     // The load moves only as long as something later may be wrong by it.
     let until: number = known ? since + AHEAD / pace : -Infinity;
     /** What the mass has to go along each direction, at a second or, without one, by its first speed. */
-    const wished: (Pick<ILoadAsk, "x" | "z" | "miss"> & { readonly second: number | null })[] = [];
-    const ask = (missing: Vector, second: number | null, along: readonly Vector[]): void => {
+    const wished: (Pick<ILoadAsk, "x" | "z" | "miss" | "rank"> & { readonly second: number | null })[] = [];
+    // First comes the speed at the begin, then the places that the supports bear, and at last what they cannot give in any time.
+    const ask = (missing: Vector, second: number | null, along: readonly Vector[], isBorne: boolean): void => {
       for (const { x, z } of along)
-        wished.push({ x, z, second, miss: missing.x * x + missing.z * z });
+        wished.push({ x, z, second, miss: missing.x * x + missing.z * z, rank: isBorne ? (second === null ? 0 : 1) : 2 });
     };
-    if (known) ask(V.scale(V.subtract(level(known.rate), way[0]!.read(0).rate), 1 / pace), null, LEVEL);
+    // A load where the mass would come to rest by its speed gives it that speed. Where nothing bears that load, the mass tips over at any rate.
+    if (known)
+      ask(V.scale(V.subtract(level(known.rate), way[0]!.read(0).rate), 1 / pace), null, LEVEL, takes(
+        first, since, "right", V.addScaled(level(known.place), level(known.rate), 1 / pace),
+      ));
     for (const [second, place] of lines.slice(1)) {
       const index: number | undefined = own.find((one) => heights[one] && second <= stretches[one]!.end + near);
       if (index === undefined || stretches[index]!.begin >= second) continue;
       const there: Vector = readWay(way.filter(({ stretch }) => stretch === index), second, "left").place;
       if (stop && Math.abs(second - over) <= near) {
-        ask(V.subtract(level(stop.place), there), second, LEVEL);
+        ask(V.subtract(level(stop.place), there), second, LEVEL, true);
         continue;
       }
       const along: readonly Vector[] = directionsAt(second);
@@ -384,7 +389,7 @@ export function leanMass(
         along.length > 1 ? clampBy(pulled, [region], "wished") : clampAlong(pulled, along[0]!, region)));
       // A wish that nothing bears asks for no more than its supports give.
       if (V.distance(there, pulled) > V.distance(borne, pulled))
-        ask(V.subtract(borne, there), second, along);
+        ask(V.subtract(borne, there), second, along, V.distance(borne, pulled) <= world.tolerance);
     }
     if (wished.every(({ miss }) => Math.abs(miss) <= world.tolerance)) return null;
     for (const { miss, second } of wished)
@@ -459,10 +464,10 @@ export function leanMass(
     const shifts = shiftLoads(
       moving.map(({ sides, time }) => ({ sides, share: time / whole })),
       // Half of the tolerance is left to the cubics between the knots, and no first speed is seen below a hundredth of it.
-      wished.map(({ x, z, miss, second }, row) => ({
-        x, z, miss, gains: gains[row]!, ...(second === null
-          ? { spare: world.tolerance / 100, weight: BEGUN, isFirst: true }
-          : { spare: world.tolerance / 2, weight: MET, isFirst: false }),
+      wished.map(({ x, z, miss, rank, second }, row) => ({
+        x, z, miss, rank, gains: gains[row]!, ...(second === null
+          ? { spare: world.tolerance / 100, weight: BEGUN }
+          : { spare: world.tolerance / 2, weight: MET }),
       })),
       close,
     );
