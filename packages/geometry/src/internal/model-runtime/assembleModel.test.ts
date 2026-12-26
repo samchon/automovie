@@ -2066,6 +2066,25 @@ test("a mass that the stated bound raises is told with both masses", (): void =>
   assert.equal((pins(0.0005).warnings ?? []).some(({ producer }) => producer === "model.mass"), false);
 });
 
+test("a mass that is stated on a part without a volume is told where it is stated", (): void => {
+  const told = (over: Partial<IModelInput["parts"][number]>) => {
+    const { value, warnings = [] } = modelResult<IModelRecord>("model.assembly", (issues) =>
+      assembleModel({ ...panel, joints: [], sites: [], connections: [], physics: { density: 2, material: "wood" },
+        parts: [
+          { id: "block", shape: { type: "box", width: 1, height: 1, depth: 1 } },
+          { id: "sheet", shape: { type: "sheet", outline: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }] }, ...over },
+        ],
+      }, (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), digestTestContent, issues));
+    assert.equal(value!.model.properties!.mass, 2, "the block alone is weighed");
+    return warnings.filter(({ producer }) => producer === "model.mass").map(({ value: stated, segments }) => ({ stated, segments }));
+  };
+  assert.deepEqual(told({ mass: 3 }), [{ stated: 3, segments: ["parts", 1, "mass"] }]);
+  assert.deepEqual(told({ density: 5 }), [{ stated: 5, segments: ["parts", 1, "density"] }]);
+  assert.deepEqual(told({ massPer: { squareMetre: 0.2, across: "z" } }), [{ stated: null, segments: ["parts", 1, "massPer"] }]);
+  assert.deepEqual(told({}), []);
+  assert.deepEqual(told({ mass: 3, drawn: true }), []);
+});
+
 test("parts that are placed on each other in a ring are told with the closed path", (): void => {
   const on = (child: string, parent: string): NonNullable<IModelInput["connections"]>[number] =>
     ({ parent: { part: parent, align: { y: "max" } }, child: { part: child, align: { y: "min" } } });

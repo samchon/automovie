@@ -105,6 +105,21 @@ export function modelMass(
     })(matter.centroid);
     centers.set(piece.part.id, center);
   }
+  const untaken: Set<string> = new Set();
+  for (const { element, member } of pieces) {
+    const { id } = element;
+    if (member !== undefined || element.drawn || volumes.has(id) || untaken.has(id)) continue;
+    const basis = (["mass", "massPer", "share", "density"] as const).find((name) => element[name] !== undefined);
+    if (basis === undefined) continue;
+    untaken.add(id);
+    const value = element[basis];
+    issues.warnings.push({
+      ...familyFinding("model.mass", "unsupported", [...layout.partPath(id), basis], typeof value === "number" ? value : null,
+        `${id} states its ${basis}, but its shape encloses no volume over which a mass could lie, so it weighs nothing.`,
+        "Give the part a shape with a volume, state the mass on the part that carries it, or declare the part as drawn."),
+      severity: "warning",
+    });
+  }
   if (!input.unweighed) weigh(physics);
   for (const [id, volume] of volumes) {
     const least: number | undefined = layout.placed.get(
