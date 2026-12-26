@@ -182,7 +182,7 @@ export namespace grip {
   /** A hand that goes back to where it was. */
   export interface IHome extends IHand {
     readonly stood: IAutoMovieInstantReference;
-    readonly arrives: number;
+    readonly arrives: number | IAutoMovieInstantReference;
   }
 
   /** The palm of a body that stands still goes back to where it hung at a moment. */

@@ -64,7 +64,8 @@ export namespace AutoMovieMotionSign {
     readonly cycle: number;
     readonly keep: number;
     readonly lasts: AutoMovieMotionWhen;
-    readonly back: number | null;
+    /** Seconds to return, a shared arrival moment, or `null` to stay. */
+    readonly back: number | IAutoMovieInstantReference | null;
   }
 
   /** Who gives which sign, and when. */
@@ -229,7 +230,7 @@ function shown(props: IShow): IAutoMovieStagingGroup {
   const { location } = props;
   return act(props, ({ body, signs, names, side, toward, stood = at("begin") }) => {
     const said: readonly ISaid[] = signs.map(posed);
-    const back: number | null = said.at(-1)!.times.back ?? null;
+    const back = said.at(-1)!.times.back ?? null;
     const from = (index: number): IAutoMovieInstantNamed => at(index === 0 ? "begin" : names.leaves(index - 1));
     const shows = (index: number): IAutoMovieInstantNamed => at(names.shown(index));
     const left = (index: number): IAutoMovieInstantNamed => at(names.leaves(index));
@@ -486,7 +487,7 @@ interface IBent extends Pick<IAutoMovieMotionStart, "location"> {
   readonly body: IAutoMovieMotionBody;
   readonly side: AutoMovieBodySide;
   readonly said: readonly ISaid[];
-  readonly back: number | null;
+  readonly back: AutoMovieMotionSign.IResolvedTimes["back"];
   readonly shows: (index: number) => IAutoMovieInstantNamed;
   readonly left: (index: number) => IAutoMovieInstantNamed;
 }

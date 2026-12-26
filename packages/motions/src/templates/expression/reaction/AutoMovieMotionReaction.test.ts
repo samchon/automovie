@@ -1,7 +1,9 @@
+import type { IAutoMovieStagingGroup, IAutoMovieStagingInstant, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -9,13 +11,85 @@ import { assertNear } from "../../../internal/test/staging/assertNear";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionReaction } from "./AutoMovieMotionReaction";
 
 useStageCompiler();
 
 const GROUND_TOP = onPart("ground", "top");
 
+function moment(group: IAutoMovieStagingGroup, path: string): IAutoMovieStagingInstant {
+  let current: IAutoMovieStagingStatement = group;
+  for (const id of path.split("/")) {
+    assert.ok(current.type === "group", path);
+    const next: IAutoMovieStagingStatement | undefined = current.statements.find((part) => part.id === id);
+    assert.ok(next, path);
+    current = next;
+  }
+  assert.ok(current.type === "instant", path);
+  return current;
+}
+
 describe("Reactions: give, stagger, and fall", (): void => {
+  const reach = {
+    type: "reach", frame: worldAt(ORIGIN), to: worldAt({ x: 2, y: 0, z: 0 }),
+    distance: 1, seconds: 0.35, power: 1,
+  } as const;
+  for (const [name, how, timing, duration, end] of [
+    ["seconds", "flinch", { recovers: 0.55 }, 0.55, 1.25],
+    ["omitted duration", "flinch", {}, 0.4, 1.1],
+    ["named cue", "flinch", { recovers: at("cue") }, null, 1.5],
+    ["distance", "flinch", { recovers: reach }, reach, 1.4],
+    ["no hand sign", "pulled", { recovers: at("cue") }, null, 1.5],
+  ] as const) {
+    const give = () => AutoMovieMotionReaction.give({
+      id: "reacts", from: STAGE_START, body: "a", how, way: { x: 0, z: -1 },
+      share: 0.8, chestAngle: 5, side: "right", notices: 0.2, rises: 0.3, holds: 0.2, ...timing,
+    });
+
+    test(`give keeps recovery on one clock with ${name}`, (): void => {
+      const reaction = give();
+      const stands = moment(reaction, "way/goes/stands");
+      assert.deepEqual(stands.bounds, duration === null
+        ? [{ after: at("leaves"), least: 0 }, { after: at("../../../cue"), least: 0, most: 0 }]
+        : [{ after: at("leaves"), least: 0, prefers: duration }]);
+      if (how === "pulled") {
+        const way = reaction.statements.find(({ id }) => id === "way");
+        assert.ok(way?.type === "group" && way.statements.every(({ id }) => id !== "hands"));
+        return;
+      }
+      for (const [path, recovery] of [
+        ["end", "../goes/stands"],
+        ["way/strokes/way/returns0/arrival", "../../../../../goes/stands"],
+        ["way/strokes/way/returns1/arrival", "../../../../../goes/stands"],
+      ] as const) {
+        const arrival = moment(reaction, `way/hands/${path}`);
+        if (typeof duration === "number") assert.equal(arrival.bounds?.[0]?.prefers, duration, path);
+        else assert.deepEqual(arrival.bounds?.at(-1), { after: at(recovery), least: 0, most: 0 }, path);
+      }
+    });
+
+    test(`give plays the shared recovery through the SDK with ${name}`, (): void => {
+      const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+      const played = playActs({
+        bodies: [body], declarations: [declaration],
+        statements: [
+          { type: "instant", id: "cue", at: { type: "second", second: 1.5 } },
+          give(),
+        ],
+      });
+      assertNear(played.second("reacts/end"), end, "body recovery", 0.001);
+      if (how === "pulled") {
+        assert.ok(!played.motion.instants.some(({ statement }) => statement.path.includes("hands")));
+        return;
+      }
+      assertNear(played.second("reacts/way/hands/end"), end, "sign recovery", 0.001);
+      for (const hand of ["returns0", "returns1"]) {
+        assertNear(played.second(`reacts/way/hands/way/strokes/way/${hand}/arrival`), end, hand, 0.001);
+      }
+    });
+  }
+
   test("give plays through the SDK and recovers over staying feet", (): void => {
     const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
     const played = playActs({
