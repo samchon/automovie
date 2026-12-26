@@ -118,13 +118,18 @@ export namespace IAutoMovieGarmentSolver {
      *   was read yet, over the garments beneath it in the
      *   order of `under`. It keeps its place on the skin, gives until its edges have their
      *   length again, and lies clear of what is beneath. It depends on no earlier pose.
-     *   The optional callback receives each original skin triangle whose pose and
+     *   The first optional callback receives each original skin triangle whose pose and
      *   neighbours leave its rotation undetermined. Its offset stays in the rest frame.
+     *   The second receives each pair of the garment's own triangles that still pierce each other.
      */
     readonly bind: (
       cloth: IAutoMovieGarmentSolver.ICarried,
     ) => IAutoMovieResult<
-      (under: readonly ArrayLike<number>[], unturned?: (face: number) => void) => Float64Array,
+      (
+        under: readonly ArrayLike<number>[],
+        unturned?: (face: number) => void,
+        pierced?: (face: number, other: number) => void,
+      ) => Float64Array,
       IAutoMovieGeometryError,
       null
     >;

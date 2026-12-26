@@ -1,5 +1,6 @@
 import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
+import type { IGarmentRise } from "./IGarmentRise";
 import type { boxGarmentSheet } from "./boxGarmentSheet";
 
 interface ISurface {
@@ -29,7 +30,7 @@ export interface IGarmentTouch {
    * point's own.
    *
    * @param place Receives the place and the unit normal out of the surface there.
-   *   A seventh slot receives the change in half thickness from the base.
+   *   A seventh slot receives the change in half thickness from the base, an eighth the face.
    * @returns The distance in metres, negative below the surface, and `Infinity`
    *   past a free edge.
    */
@@ -48,5 +49,14 @@ export interface IGarmentTouch {
     z: number,
     reach: number,
     place: Float64Array,
+  ) => number;
+
+  /** Read which point of the surface stands farthest out through a flat triangle over it, as {@link IGarmentRise} tells. */
+  readonly rise: (
+    from: number,
+    triangle: ArrayLike<number>,
+    up: ArrayLike<number>,
+    reach: number,
+    out: Float64Array,
   ) => number;
 }

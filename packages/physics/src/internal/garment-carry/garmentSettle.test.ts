@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
 import type { IAutoMovieVector2 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
@@ -156,12 +156,45 @@ describe("garment settle", () => {
     pose.set([0, -d / 2, z - d, 0, -d / 2, z + d, 0, 3 * d / 2, z], 9);
     assert.equal(test(chart).crossings.length, 0);
     assert.equal(test(pose).crossings.length, 1);
-    settle(pose);
+    const left: number[][] = [];
+    settle(pose, (...pair) => left.push(pair));
     assert.equal(test(pose).crossings.length, 0);
+    assert.deepEqual(left, []);
     assert.ok(longest(chart, pose, indices) <= 1.5);
     const rest = chart.slice();
     settle(rest);
     assert.deepEqual(rest, chart);
+  });
+
+  it("tells the faces that it cannot part, since they stand on the same three points", () => {
+    const chart = Float64Array.of(-0.03, -0.03, 0.05, 0.03, -0.03, 0.05, 0, 0.03, 0.05);
+    const indices = [0, 1, 2, 0, 2, 1];
+    const left: number[][] = [];
+    prepareGarmentSettle({
+      chart, indices, flat: patternOf({ positions: chart, indices }), stretch: 0.5, held: [], ties: [], thickness: { base: 0.001 },
+      under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],
+    })(chart.slice(), (...pair) => left.push(pair));
+    assert.deepEqual(left, [[0, 1]]);
+  });
+
+  it("a sheet of many faces on a skin that bends into waves stays clear of itself", () => {
+    const sheet = grid(40, 0.0095, () => 0.003);
+    const wave = (x: number): number => 0.02 * AutoMovieGeometryMath.sin(10 * Math.PI * x);
+    const support = touchOf(skin);
+    const run = prepareGarmentSettle({
+      chart: sheet.positions, indices: sheet.indices, flat: patternOf(sheet), stretch: 0.5, held: [], ties: [],
+      thickness: { base: 0.001 }, under: [{ touch: support, gap: 0.001, solid: true }],
+    });
+    const meet = AutoMovieGeometryMeshCrossingQuery.prepareSelf({
+      positions: Array.from(sheet.positions), indices: sheet.indices, normals: null, uvs: null, skin: null,
+    });
+    support.pose(grid(40, 0.01, wave).positions);
+    const positions = sheet.positions.map((value, i) => i % 3 === 2 ? value + wave(sheet.positions[i - 2]!) : value);
+    const left: number[][] = [];
+    run(positions, (...pair) => left.push(pair));
+    assert.deepEqual(meet(positions).crossings, []);
+    assert.deepEqual(left, []);
+    assert.ok(longest(sheet.positions, positions, sheet.indices) <= 1.5);
   });
 
   it("a bump between the samples of a posed face stays below the sheet", () => {

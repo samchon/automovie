@@ -35,7 +35,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     if (!bound.success) return bound;
     const carry = bound.value;
     const beneath: readonly IGarmentTouch[] = cloth.under.map(touchOf);
-    const settle: (positions: Float64Array) => void = prepareGarmentSettle({
+    const settle: ReturnType<typeof prepareGarmentSettle> = prepareGarmentSettle({
       chart,
       indices: cloth.indices,
       flat: cloth.flat,
@@ -50,11 +50,11 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     });
     return {
       success: true,
-      value: (under, unturned) => {
+      value: (under, unturned, pierced) => {
         for (const [i, touch] of beneath.entries()) touch.pose(under[i]!);
         const places: Float64Array = new Float64Array(chart.length);
         carry(posed, places, unturned);
-        settle(places);
+        settle(places, pierced);
         return places;
       },
     };

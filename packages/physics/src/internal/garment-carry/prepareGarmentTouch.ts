@@ -2,11 +2,13 @@ import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geomet
 import type { IAutoMovieGarmentSolver, IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
 import type { IGarmentPlace } from "./IGarmentPlace";
+import type { IGarmentRise } from "./IGarmentRise";
 import type { IGarmentSheet } from "./IGarmentSheet";
 import type { IGarmentTouch } from "./IGarmentTouch";
 import { boxGarmentSheet } from "./boxGarmentSheet";
 import { findGarmentPlace } from "./findGarmentPlace";
 import { measureGarmentFace } from "./measureGarmentFace";
+import { prepareGarmentRise } from "./prepareGarmentRise";
 
 const { refitMeshQueryHierarchy } = AutoMovieGeometryMeshQueryHierarchyOperations;
 
@@ -30,7 +32,8 @@ export function prepareGarmentTouch(
   const marks: Uint32Array = new Uint32Array(indices.length / 3);
   let stamp: number = 0;
   pose(neutral);
-  return { pose, own, near, any, extra, surface };
+  const climb: IGarmentRise = prepareGarmentRise(sheet, offsets);
+  return { pose, own, near, any, extra, surface, rise: (...given) => climb(positions, normals, ...given) };
 
   function surface(): ReturnType<IGarmentTouch["surface"]> {
     return { positions, indices, offsets, boxes: hierarchy() };
@@ -158,6 +161,7 @@ export function prepareGarmentTouch(
       b === 0 ? (c === 0 ? rim[p] : free[3 * face + 1]) : c === 0 && free[3 * face + 2])
       return Infinity;
     if (place.length > 6) place[6] = offsets?.[face] ?? 0;
+    if (place.length > 7) place[7] = face;
     for (let axis: number = 0; axis < 3; ++axis) {
       place[axis] =
         a * positions[3 * p +
