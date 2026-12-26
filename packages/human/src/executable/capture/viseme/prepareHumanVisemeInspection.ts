@@ -96,8 +96,9 @@ export function prepareHumanVisemeInspection(
         throw new Error(update.errors.map((e) => e.reason).join("; "));
       const posed: Float64Array = probe.positions();
       const tongue: Float64Array = probe.partPositions("mouth.tongue");
-      const query: IAutoMovieSignedMeshQuery =
-        AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery(
+      // A skin without a lining holds no tongue vertex, so each of them counts as one at an open boundary.
+      const query: IAutoMovieSignedMeshQuery | null = oral.length === 0 ? null
+        : AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery(
           {
             positions: places.flatMap((v: number): number[] =>
               Array.from(posed.subarray(3 * v, 3 * v + 3)),
@@ -113,9 +114,9 @@ export function prepareHumanVisemeInspection(
       let boundary: number = 0;
       let penetration: number = 0;
       for (let i: number = 0; i < tongue.length; i += 3) {
-        const hit: IAutoMovieSignedMeshQueryHit =
-          query([tongue[i]!, tongue[i + 1]!, tongue[i + 2]!]);
-        if (hit.boundary) ++boundary;
+        const hit: IAutoMovieSignedMeshQueryHit | undefined =
+          query?.([tongue[i]!, tongue[i + 1]!, tongue[i + 2]!]);
+        if (hit === undefined || hit.boundary) ++boundary;
         else if (hit.signedDistance < 0) {
           ++outside;
           penetration = Math.max(penetration, -1000 * hit.signedDistance);
