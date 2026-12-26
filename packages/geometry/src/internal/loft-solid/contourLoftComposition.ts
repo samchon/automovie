@@ -9,6 +9,7 @@ import type { ILoftMesh } from "./ILoftMesh";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { enterLoftFrame } from "./enterLoftFrame";
+import { faceLoftCreases } from "./faceLoftCreases";
 import { findTurnedLoftFaces } from "./findTurnedLoftFaces";
 import { groupLoftSheets } from "./groupLoftSheets";
 import { isSameLoftFrame } from "./isSameLoftFrame";
@@ -18,6 +19,7 @@ import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
 import { reflectLoftFrame } from "./reflectLoftFrame";
+import { thinLoftCreases } from "./thinLoftCreases";
 import { unfoldLoftFaces } from "./unfoldLoftFaces";
 
 /**
@@ -643,6 +645,7 @@ export function contourLoftComposition(
     );
     land(id);
   }
+  thinLoftCreases({ faces, creased });
   // Release octree and dual-edge tables once every vertex has its home cell.
   corners.clear();
   for (let i: number = 0; i < crossingsByOctAxis.length; ++i) crossingsByOctAxis[i]!.clear();
@@ -783,11 +786,15 @@ export function contourLoftComposition(
           normals[mo]!, normals[mo + 1]!, normals[mo + 2]!,
         ]);
       }
-      const step: number[] = meet(planes, here, SPRING * planes.length);
-      // Sheets that run almost along each other meet nowhere near.
-      const far: number = hypotBinary64(step[0]!, step[1]!, step[2]!) / (reaches[id]! / 4);
-      const div: number = Math.max(1, far);
-      met.set(id, [here[0]! + step[0]! / div, here[1]! + step[1]! / div, here[2]! + step[2]! / div]);
+      // Around a corner the planes of several vertices all meet in it. Each keeps to its
+      // own cell, so one alone stands there and the others line up along the creases.
+      const half: number = reaches[id]! / 4;
+      const step: number[] = meetWithin(
+        planes, here, SPRING * planes.length,
+        here.map((v, a) => (homes[id]![a] as number) - half - v),
+        here.map((v, a) => (homes[id]![a] as number) + half - v),
+      );
+      met.set(id, [here[0]! + step[0]!, here[1]! + step[1]!, here[2]! + step[2]!]);
     }
     for (const [id, place] of met) {
       const o: number = 3 * id;
@@ -797,6 +804,18 @@ export function contourLoftComposition(
     }
     reflect();
   }
+  const ridges: readonly (readonly number[])[] = faces.filter((face) => face.some((id) => creased[id]));
+  /** Settle what follows from placed vertices: their reflections, and the normals on creases, of which landing knows one side only. */
+  const follow = (): void => {
+    reflect();
+    if (!ridges.length) return;
+    faceLoftCreases({ positions, normals, faces: ridges, creased });
+    reflect();
+  };
+  // The planes beside a round ridge meet beyond it, so the vertices on a crease
+  // land as all others did. The faces are judged and laid out only after that.
+  for (let id: number = 0; id < count; ++id) if (creased[id]) landed[id] = land(id);
+  follow();
   if (findTurnedLoftFaces({ positions, normals, faces }).length > 0) {
     const neighbors: Set<number>[] = Array.from({ length: count }, (_, id) => {
       const set: Set<number> = new Set();
@@ -813,7 +832,7 @@ export function contourLoftComposition(
       land: (id) => {
         landed[id] = land(id);
       },
-      reflect,
+      reflect: follow,
     });
   }
 
@@ -843,15 +862,12 @@ export function contourLoftComposition(
     owners.push(owner);
     charts.push(...chart);
   };
-  // The planes beside a round ridge meet beyond it, so the vertices on a crease
-  // land once more.
   const shaped: ILoftComposition.IReading["parts"][number][] = landed.map(
-    (reading, id) =>
-      (creased[id] ? land(id) : reading).parts.reduce(
+    (reading) =>
+      reading.parts.reduce(
         (a, b) => (Math.abs(b.weight) > Math.abs(a.weight) ? b : a),
       ),
   );
-  reflect();
   const turned: readonly (readonly number[])[] = findTurnedLoftFaces({
     positions,
     normals,
@@ -910,39 +926,6 @@ export function contourLoftComposition(
       vertices: [triangles[3 * nearest]!, triangles[3 * nearest + 1]!, triangles[3 * nearest + 2]!],
       shares: [1 - s1 - s2, s1, s2],
     });
-  }
-
-  // On a crease the surface has two normals. Its vertices take the mean of the
-  // faces around them, so shading does not jump from one side to the other.
-  const sums: Map<number, number[]> = new Map();
-  creased.forEach((sharp, id) => sharp && sums.set(id, [0, 0, 0]));
-  if (sums.size) {
-    for (const face of faces) {
-      if (!face.some((id) => creased[id])) continue;
-      const area: number[] = [0, 0, 0];
-      face.forEach((id, i) => {
-        const next: number = face[(i + 1) % face.length]!;
-        for (let a = 0; a < 3; ++a) {
-          const [b, c]: [number, number] = [(a + 1) % 3, (a + 2) % 3];
-          // Relative to one corner of the face, which keeps the digits.
-          const base: number = 3 * face[0]!;
-          area[a]! += (positions[3 * id + b]! - positions[base + b]!) * (positions[3 * next + c]! - positions[base + c]!)
-            - (positions[3 * id + c]! - positions[base + c]!) * (positions[3 * next + b]! - positions[base + b]!);
-        }
-      });
-      for (const id of face) {
-        const sum: number[] | undefined = sums.get(id);
-        if (sum) for (let a = 0; a < 3; ++a) sum[a]! += area[a]!;
-      }
-    }
-    for (const [id, sum] of sums) {
-      const size: number = hypotBinary64(sum[0]!, sum[1]!, sum[2]!);
-      if (size)
-        for (let a = 0; a < 3; ++a)
-        normals[3 * id +
-        a] = sum[a]! / size;
-    }
-    reflect();
   }
 
   // A quad splits where its two triangles face the surface best.
@@ -1030,10 +1013,37 @@ function settle(
 }
 
 /**
- * Step from a point to where planes, given by point and normal, meet. A weak
- * spring holds the directions that no plane decides.
+ * Step from a point to where planes meet, within bounds of the step along each axis.
+ *
+ * Where they meet outside, the axis that leaves its bounds farthest is held on them
+ * and the others are solved again, so the step follows the line of two planes to the
+ * bound. That takes three solves more at most.
  */
-function meet(planes: number[][], from: number[], spring: number): number[] {
+function meetWithin(
+  planes: number[][], from: number[], spring: number, low: readonly number[], high: readonly number[],
+): number[] {
+  const held: (number | null)[] = [null, null, null];
+  for (;;) {
+    const step: number[] = meet(planes, from, spring, held);
+    let out: number = -1;
+    let farthest: number = 0;
+    for (let a: number = 0; a < 3; ++a) {
+      const beyond: number = Math.max(low[a]! - step[a]!, step[a]! - high[a]!);
+      if (held[a] === null && beyond > farthest) [out, farthest] = [a, beyond];
+    }
+    if (out < 0) return step;
+    held[out] = step[out]! < low[out]! ? low[out]! : high[out]!;
+  }
+}
+
+/**
+ * Step from a point to where planes, given by point and normal, meet. A weak
+ * spring holds the directions that no plane decides. The step along a held axis is
+ * given.
+ */
+function meet(
+  planes: number[][], from: number[], spring: number, held: readonly (number | null)[] = [null, null, null],
+): number[] {
   let [xx, xy, xz, yy, yz, zz, bx, by, bz] = [
     spring,
     0,
@@ -1064,6 +1074,19 @@ function meet(planes: number[][], from: number[], spring: number): number[] {
     bx += d * nx;
     by += d * ny;
     bz += d * nz;
+  }
+  const [hx, hy, hz] = held as [number | null, number | null, number | null];
+  if (hx !== null) {
+    [by, bz] = [by - xy * hx, bz - xz * hx];
+    [xx, xy, xz, bx] = [1, 0, 0, hx];
+  }
+  if (hy !== null) {
+    [bx, bz] = [bx - xy * hy, bz - yz * hy];
+    [yy, xy, yz, by] = [1, 0, 0, hy];
+  }
+  if (hz !== null) {
+    [bx, by] = [bx - xz * hz, by - yz * hz];
+    [zz, xz, yz, bz] = [1, 0, 0, hz];
   }
   const [ca, cb, cc]: number[] = [
     yy * zz - yz * yz,
