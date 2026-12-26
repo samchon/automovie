@@ -2,13 +2,13 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The call closure (`mesh`, `prepareLoftSolid`, `shareLoftSkin`, `contourLoftComposition`, `faceLoftPlane`, `relateLoftFrame`, `leaveLoftFrame`, `turnLoftFrame`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
+The call closure (`mesh`, `prepareLoftSolid`, `meshLoftGrid`, `shareLoftSkin`, `contourLoftComposition`, `faceLoftPlane`, `relateLoftFrame`, `leaveLoftFrame`, `turnLoftFrame`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`mesh`, `prepareLoftSolid`, `shareLoftSkin`, `contourLoftComposition`) was read in full. Method: prepares periodic/open C2 cubic loft solids (`4`/`5`/`6` knot/ring layout), evaluates CSG union/difference smooth-blended signed distances (`shareLoftSkin`), and extracts a closed manifold mesh via dual contouring (`contourLoftComposition`, `16`-grid octree subdivision) with optional exact plane reflection (`faceLoftPlane`, `leaveLoftFrame`, `turnLoftFrame`).
+The call closure (`mesh`, `prepareLoftSolid`, `meshLoftGrid`, `shareLoftSkin`, `contourLoftComposition`) was read in full. Method: prepares periodic/open C2 cubic loft solids (`4`/`5`/`6` knot/ring layout), meshes a single part that neither folds nor crosses itself from its own samples along and round it (`meshLoftGrid`), and for every other tree evaluates CSG union/difference smooth-blended signed distances (`shareLoftSkin`), and extracts a closed manifold mesh via dual contouring (`contourLoftComposition`, `16`-grid octree subdivision) with optional exact plane reflection (`faceLoftPlane`, `leaveLoftFrame`, `turnLoftFrame`).
 
 - satisfied: true
 

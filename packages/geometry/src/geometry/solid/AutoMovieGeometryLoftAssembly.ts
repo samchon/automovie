@@ -9,6 +9,7 @@ import type { ILoftSolidSketch } from "../../internal/loft-solid/ILoftSolidSketc
 import { contourLoftComposition } from "../../internal/loft-solid/contourLoftComposition";
 import { faceLoftPlane } from "../../internal/loft-solid/faceLoftPlane";
 import { leaveLoftFrame } from "../../internal/loft-solid/leaveLoftFrame";
+import { meshLoftGrid } from "../../internal/loft-solid/meshLoftGrid";
 import { prepareLoftSolid } from "../../internal/loft-solid/prepareLoftSolid";
 import { readLoftSolid } from "../../internal/loft-solid/readLoftSolid";
 import { reduceLoftSketch } from "../../internal/loft-solid/reduceLoftSketch";
@@ -75,6 +76,8 @@ export namespace AutoMovieGeometryLoftAssembly {
   /**
    * Loft every part, combine them and mesh the result once.
    *
+   * A single part that does not cross itself is meshed along its sketches and round them.
+   *
    * @param mirror Plane across which the whole tree is its own reflection. The
    *   mesh is then one half and its reflection, at half the cost.
    */
@@ -100,7 +103,11 @@ export namespace AutoMovieGeometryLoftAssembly {
         ({ type: "part", name, solid, frame: view ? relateLoftFrame(view, place) : place, root: 0 }));
     };
     const symmetric: boolean = mirror !== undefined;
-    const cut: IMesh = contourLoftComposition(shareLoftSkin(join(compose(tree)), symmetric), symmetric);
+    const body: ILoftComposition = join(compose(tree));
+    // A part that joins nothing knows its surface already, unless it crosses itself.
+    const alone: IMesh | null = body.type === "part" && !symmetric ? meshLoftGrid(body) : null;
+    if (alone) return alone;
+    const cut: IMesh = contourLoftComposition(shareLoftSkin(body, symmetric), symmetric);
     if (!view) return cut;
     const { positions, normals, turned } = cut;
     for (let i = 0; i < positions.length; i += 3) {
