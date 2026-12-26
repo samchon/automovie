@@ -2,15 +2,11 @@ import type {
   IAutoMovieRig,
   IAutoMovieRigAxis,
   IAutoMovieStaging,
-  IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { setTimes } from "../schedule-setting/setTimes";
-import { readDeclaration } from "../staging-opening/readDeclaration";
-import { bindPasses } from "../test/bindPasses";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -19,16 +15,7 @@ import { createBlockRig } from "../test/trial/createBlockRig";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
-import { layWays } from "../way-playing/layWays";
-import type { IPassState } from "./IPassState";
-import type { IPasses } from "./IPasses";
-import type { ITimed } from "./ITimed";
-import { playSteps } from "./playSteps";
-
-const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value => {
-  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors.map(({ segments, reason }) => ({ segments, reason }))));
-  return result.value;
-};
+import { playRounds } from "../test/trial/playRounds";
 
 /** One joint that moves a bar beside a block that stands still. */
 interface IMember {
@@ -90,27 +77,11 @@ const stage = ({ name, to, motion, direction, start, block }: IMember, rest: num
   };
 };
 
-/** Play a staging until no step asks for other times, with everything that was asked on the way. */
+/** The second of the moment `ready`, with what was asked on the way. */
 const play = (staging: IAutoMovieStaging): { readonly ready: number; readonly detail: string } => {
-  const told: string[] = [];
-  const passes: IPasses = { ...bindPasses(), tell: ({ reason }) => { told.push(reason); } };
-  const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
-  const ways = valueOf(layWays({ passes, ...declared }));
-  const solve = (state: IPassState): IAutoMovieStagingResult<ITimed> => setTimes({ passes, ...declared, ways, state });
-  let state: IPassState = { durations: [], limits: new Map(), wanted: [], counts: new Map() };
-  let timed: ITimed = valueOf(solve(state));
-  const trace: unknown[] = [];
-  for (;;) {
-    const answer: ReturnType<typeof playSteps> = playSteps(timed, state, solve);
-    trace.push({
-      seconds: [...timed.schedule.seconds], open: timed.open, counts: [...state.counts], found: state.durations.map(({ statement, bound: { from, to, least } }) => [statement, from, to, least]),
-      ...(answer.type === "again" ? {} : { rounds: answer.rounds, bodies: answer.movement.pieces.map(({ interval, coordinates }) => [interval, coordinates.map((one) => one?.coefficients)]) }),
-    });
-    if (answer.type !== "again") break;
-    ({ timed, state } = answer);
-  }
-  const ready: number = declared.staging.statements.find(({ address }) => address.path[0] === "ready")!.from;
-  return { ready: timed.schedule.seconds[ready]!, detail: JSON.stringify({ told, trace }) };
+  const { timed, detail } = playRounds(staging);
+  const ready: number = timed.staging.statements.find(({ address }) => address.path[0] === "ready")!.from;
+  return { ready: timed.schedule.seconds[ready]!, detail };
 };
 
 describe("A moment that comes as early as it may", (): void => {
