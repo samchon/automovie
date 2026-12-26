@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSpan,
@@ -482,6 +483,54 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     if (change === "inside" || change === "gap") return;
     assert.ok(results.every(({ between }) => between <= TRIAL_SETTING.tolerance.distance), JSON.stringify(results));
     assert.deepEqual(results[0]!.folds, results[1]!.folds);
+  });
+
+  // A leg that pushes its root off, and the boom of a crane that lowers it, both faster at the end.
+  for (const [name, length, from, speed, gain, end] of [
+    ["a leg of 0.6 m", 0.3, 0.42, 0.5, 19.6, 0.08],
+    ["a boom of 6 m", 3, 5, -1, -8, 0.32],
+  ] as const) test(`${name} turns no faster through close solves than its foot asks`, (): void => {
+    const open = { type: "open" } as const;
+    const highAt = (t: number): number => from + speed * t + 0.5 * gain * t * t;
+    const kneeAt = (t: number): number => (2 * AutoMovieGeometryMath.acos(highAt(t) / (2 * length)) * 180) / Math.PI;
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "push", end: atMoment("end"),
+      bodies: [placeBody("leg", createReachRig("leg", ["x", "x"], length, 0), {}, true)],
+      statements: [momentAt("begin", 0), momentAt("end", end), {
+        type: "relation", id: "plant", meet: "frames", a: { type: "world" }, b: onBody("leg", "tip"), during: spanOf(atMoment("begin")),
+        hold: { turnX: open, turnY: open, turnZ: open },
+      }],
+    });
+    const base = acceptStaged(layBase(timed));
+    const coefficients = new Float64Array(12);
+    Cubic.writeCubicPiece(coefficients, 8, end, -highAt(0), -speed, -highAt(end), -speed - gain * end);
+    const below = acceptStaged(playMovement(timed, { ...base, led: [{ body: 0, interval: { start: 0, end } }], corrections: [], masses: [], stated: base.stated.map((one) => ({
+      ...one, still: Float64Array.of(-kneeAt(0) / 2, kneeAt(0)),
+      place: { kind: "place", width: 3, times: Float64Array.of(0, end), coefficients }, attitude: standCurve("attitude", [0, 0, 0, 1], { start: 0, end }),
+    })) }));
+    const interval = { start: 0, end };
+    const counts: number[] = [];
+    const work = acceptStaged(solveSpan({ ...timed, passes: { ...timed.passes, solvePose: (unit, props) => {
+      const answer = timed.passes.solvePose(unit, props);
+      if (props.rounds > 0) counts.push(answer.value.rounds);
+      return answer;
+    } } }, below, {
+      span: {
+        interval, violated: interval, violations: new Int32Array(0), worst: 0.06, seconds: Float64Array.of(0, end),
+        statements: Int32Array.of(timed.staging.statements.findIndex((one) => one.statement.id === "plant")),
+        unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+      },
+      between: [3 / 4, 15 / 16, 63 / 64].map((share) => share * end), knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+    }, []));
+    const { pieces } = acceptStaged(playMovement(timed, { ...below, corrections: work.corrections }));
+    const { times, coefficients: bends } = pieces[0]!.coordinates[1]!;
+    const step: number = 1e-3 * end;
+    const asked = (second: number): number => Math.abs(kneeAt(second - step) - 2 * kneeAt(second) + kneeAt(second + step)) / (step * step);
+    const most: number = Math.max(...Array.from({ length: 9 }, (_, index) => asked((end * index) / 8)));
+    // A cubic holds the ends of its time and not each acceleration between them.
+    const taken: readonly number[] = Array.from({ length: times.length - 1 }, (_, piece) => [0, times[piece + 1]! - times[piece]!].map((at) =>
+      Math.abs(2 * bends[4 * piece + 2]! + 6 * bends[4 * piece + 3]! * at))).flat();
+    assert.ok(Math.max(...taken) <= 1.2 * most, JSON.stringify({ most, taken, counts, away: work.knots.map((knot) => [knot.second, knot.pose.bodies[0]!.values[1]! - kneeAt(knot.second)]) }));
   });
 
   test("a reused contact fits the joint rate to the moving root at either edge", (): void => {

@@ -20,7 +20,10 @@ import { rowError } from "./rowError";
  * equations of one small matrix. A range or a bounded wish that is passed joins them, and
  * leaves when it does not hold the pose back.
  *
- * A pose in which everything holds already and nothing is eased comes back to the last bit.
+ * A pose in which everything holds already and nothing is eased takes one step to the middle of what
+ * it holds. The rates are found for that place, and beside it the curve through value and rate would
+ * bend by more the nearer the next solved second is. A pose that stands there already comes back to
+ * the last bit.
  */
 export function tryDirect(
   problem: IPoseProblem,
@@ -33,11 +36,11 @@ export function tryDirect(
   const holds = ({ misses }: IPoseState): boolean => misses.every(
     ({ most }) => most <= MET,
   );
-  if (
-    holds(start) &&
-    start.ease.offsets.every((offset: number): boolean => offset === 0)
-  )
-    return { state: start, rounds: 0 };
+  const worstMiss = ({ misses }: IPoseState): number =>
+    misses.reduce((most: number, { most: one }): number => Math.max(most, one), 0);
+  const stands: boolean = holds(start) &&
+    start.ease.offsets.every((offset: number): boolean => offset === 0);
+  if (stands && (worstMiss(start) <= SETTLED || limit < 1)) return { state: start, rounds: 0 };
 
   const series = prepareSeries(freedoms);
   /** Unknowns at a bound, with the side. */
@@ -61,8 +64,6 @@ export function tryDirect(
   };
   join(start);
 
-  const worstMiss = ({ misses }: IPoseState): number =>
-    misses.reduce((most: number, { most: one }): number => Math.max(most, one), 0);
   let bestMiss: number = worstMiss(start);
   let stalled: number = 0;
   let noProgress: number = 0;
@@ -164,8 +165,9 @@ export function tryDirect(
     const beyond: boolean = linesToward(box, step).some(
       ({ terms, room }) => terms.reduce((sum: number, [unknown, share]) => sum + share * step[unknown]!, 0) > room + SMALL,
     );
-    if (beyond) return { state: null, rounds: round };
+    if (beyond) return { state: stands ? start : null, rounds: round };
     if (far) {
+      if (stands) return { state: start, rounds: round };
       linear ??= hasLinearShifts(problem);
       if (!linear || !step.every((change, index) => change === 0 || freedoms[index]!.kind === "shift"))
         return { state: null, rounds: round };
@@ -177,6 +179,7 @@ export function tryDirect(
       spared,
       true,
     );
+    if (stands) return { state: worstMiss(next) < worstMiss(start) ? next : start, rounds: round };
     if (join(next)) anew = true;
     const small: boolean = step.every(
       (change: number, unknown: number): boolean => Math.abs(change) <= SMALL * freedoms[unknown]!.width,
@@ -255,6 +258,9 @@ function hasLinearShifts({ props, ground, bodies, freedoms }: IPoseProblem): boo
   }
   return true;
 }
+
+/** Tolerances within which a pose stands in the middle of what it holds. A step from a tenth ends far within. */
+const SETTLED: number = 1e-4;
 
 /** Tolerances beyond which a bounded row counts as passed. */
 const PASSED: number = 0.01;
