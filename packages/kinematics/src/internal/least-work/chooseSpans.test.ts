@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { chainCurves } from "../curve-writing/chainCurves";
+import { lineCurve } from "../curve-writing/lineCurve";
+import { standCurve } from "../curve-writing/standCurve";
 import { drawChain } from "../test/drawChain";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -232,6 +235,83 @@ describe("chooseSpans coordinate and attachment-chain target seeding", (): void 
         assert.ok(!seconds.includes(1.4), `unrelated-branch rightKey (1.4) must NOT be seeded, got ${seconds}`);
         assert.ok(!seconds.includes(1.8), `unrelated-branch rightReach (1.8) must NOT be seeded, got ${seconds}`);
       },
+    );
+  });
+
+  test("the bends of a laid curve are told as bends, whoever has laid it", (): void => {
+    const during = spanOf(atMoment("begin"), atMoment("end"));
+    /** The spans of an arm whose tip is missed while its hinge zigzags at every quarter second, with other statements beside. */
+    const spansOf = (others: readonly IAutoMovieStagingStatement[]) =>
+      withTimed(
+        {
+          ...TRIAL_SETTING,
+          id: "zigzag",
+          end: atMoment("end"),
+          bodies: [placeBody("arm", drawChain("arm", [{ length: 0.3 }]), { place: TRIAL_ORIGIN })],
+          statements: [
+            momentAt("begin", 0),
+            momentAt("end", 2),
+            {
+              type: "goal",
+              id: "aim",
+              when: during,
+              aim: {
+                type: "frame",
+                in: { type: "world" },
+                frame: onBody("arm", "tip"),
+                hold: { x: { type: "open" }, y: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+              },
+            },
+            ...others,
+          ],
+        },
+        ({ staging, schedule, reads }) => {
+          const interval = { start: 0, end: 2 };
+          const statement: number = staging.statements.findIndex((one) => one.statement.id === "aim");
+          const zigzag = chainCurves(
+            Array.from({ length: 8 }, (_, index) =>
+              lineCurve("scalar", index / 4, (index + 1) / 4, [index % 2 === 0 ? -20 : 20], [index % 2 === 0 ? 20 : -20])),
+          );
+          const result = chooseSpans(
+            {
+              staging, schedule, reads, interval, clearances: [], wanted: [], last: null, masses: [],
+              pieces: [{
+                body: 0, interval, holder: -1,
+                place: standCurve("place", [0, 0, 0], interval),
+                attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+                coordinates: [zigzag],
+                still: new Float64Array(1),
+              }],
+            } as unknown as AutoMovieKinematicsBaseChecking.IProps,
+            [{
+              statement,
+              of: { type: "statement", statement: staging.statements[statement]!.address },
+              bodies: Int32Array.of(0),
+              interval,
+              worst: 1.1,
+              weight: 1,
+              cells: { first: 0, weights: Float64Array.of(1) },
+              remains: { value: 0.02, unit: "m" },
+              reads: [],
+            }],
+          );
+          assert.ok(result.success);
+          return result.value.map(({ seconds, bends }) => ({ seconds: [...seconds], bends: bends?.map(({ second }) => second) }));
+        },
+      );
+    const plain = spansOf([]);
+    assert.deepEqual(plain.map(({ bends }) => bends), [[0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75]]);
+    assert.ok(plain[0]!.seconds.every((second) => second === 0 || second === 2 || second === 1.1), JSON.stringify(plain));
+    assert.deepEqual(
+      spansOf([{
+        type: "addition",
+        id: "shakes",
+        during,
+        ramp: 0.25,
+        law: { type: "wave", period: 0.5, sines: [{ amplitude: 20, phase: 90 }] },
+        on: [{ type: "coordinate", coordinate: { body: "arm", of: "joint-1", axis: "turn" }, factor: 1 }],
+      }]),
+      plain,
     );
   });
 
