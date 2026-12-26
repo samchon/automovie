@@ -5,6 +5,7 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
+import { colourNoise } from "./colourNoise";
 import { filterSound } from "./filterSound";
 import { noiseStream } from "./noiseStream";
 import { seededNoise } from "./seededNoise";
@@ -31,11 +32,10 @@ export function renderSoundGraph(
     switch (node.type) {
       case "noise": {
         const start: number = whole * noises++;
-        return Float64Array.from(
-          { length },
-          (_: unknown, index: number): number =>
-            seededNoise(stream, start + index),
-        );
+        const white: Float64Array = new Float64Array(length);
+        for (let index: number = 0; index < length; ++index)
+          white[index] = seededNoise(stream, start + index);
+        return node.power ? colourNoise(white, node.power, sampleRate) : white;
       }
       case "oscillator": {
         const samples: Float64Array = new Float64Array(length);

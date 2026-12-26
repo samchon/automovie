@@ -7,7 +7,6 @@ import { absorbSound } from "../sound-propagation/absorbSound";
 import type { ISoundStage } from "../spatial-sound/ISoundStage";
 import { STEREO_STAGE } from "../spatial-sound/STEREO_STAGE";
 import type { ISoundSampleClock } from "./ISoundSampleClock";
-import { accumulateMixSample } from "./accumulateMixSample";
 import { eventStartSample } from "./eventStartSample";
 import { renderEventSignal } from "./renderEventSignal";
 
@@ -58,6 +57,6 @@ export function mixEvent(
     // preserving source-relative levels rather than clipping individual masses.
     const value: number = heard[index]! * distGain * densityGain;
     for (let channel: number = 0; channel < gains.length; ++channel)
-      accumulateMixSample(pcm, (start + index) * gains.length + channel, value * gains[channel]!);
+      pcm[(start + index) * gains.length + channel]! += value * gains[channel]!;
   }
 }

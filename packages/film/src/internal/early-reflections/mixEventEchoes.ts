@@ -14,7 +14,6 @@ import { bandDecibels } from "../sound-propagation/bandDecibels";
 import { highFrequencyPole } from "../sound-propagation/highFrequencyPole";
 import { levelAtDistance } from "../sound-propagation/levelAtDistance";
 import type { ISoundSampleClock } from "../sound-rendering/ISoundSampleClock";
-import { accumulateMixSample } from "../sound-rendering/accumulateMixSample";
 import { eventStartSample } from "../sound-rendering/eventStartSample";
 import type { ISoundStage } from "../spatial-sound/ISoundStage";
 import type { IRoomEchoes } from "./IRoomEchoes";
@@ -100,7 +99,7 @@ export function mixEventEchoes(
     for (let index: number = 0; index < end; ++index) {
       heard = signal[index]! * gain + heard * pole;
       for (let channel: number = 0; channel < gains.length; ++channel)
-        accumulateMixSample(pcm, (first + index) * gains.length + channel, heard * gains[channel]!);
+        pcm[(first + index) * gains.length + channel]! += heard * gains[channel]!;
     }
   }
 }

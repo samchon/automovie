@@ -66,4 +66,16 @@ describe("renderSoundGraph", (): void => {
     assert.deepEqual(render(noise), alone);
     assert.ok(render({ type: "sum", inputs: [] }).every((value: number): boolean => value === 0));
   });
+
+  test("colours a noise by a power of the frequency and keeps its loudness", (): void => {
+    function band(hz: number, power?: number): number {
+      return level(render({ type: "filter", pass: "band", hz, q: 5, input: { type: "noise", power } }, 4));
+    }
+    // A band as wide as its centre is high holds hz^(power + 1), so four octaves apart
+    // the level of white noise is 4 times as high and that of brown noise a quarter.
+    for (const [power, rise] of [[undefined, 4], [-1, 1], [-2, 1 / 4]] as const)
+      assert.ok(Math.abs(band(4000, power) / band(250, power) / rise - 1) < 0.15, `${power}`);
+    const pink: number = level(render({ type: "noise", power: -1 }, 4));
+    assert.ok(Math.abs(pink / Math.sqrt(1 / 3) - 1) < 0.1, `${pink}`);
+  });
 });

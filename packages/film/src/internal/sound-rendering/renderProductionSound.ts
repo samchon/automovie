@@ -27,7 +27,6 @@ import type { ISoundStage } from "../spatial-sound/ISoundStage";
 import { preparePlacedGains } from "../spatial-sound/preparePlacedGains";
 import { prepareSoundStage } from "../spatial-sound/prepareSoundStage";
 import type { IRenderProductionSoundCueSampleRanges } from "./IRenderProductionSoundCueSampleRanges";
-import { accumulateMixSample } from "./accumulateMixSample";
 import { assertMixWithinFloat32 } from "./assertMixWithinFloat32";
 import { cueSampleRanges } from "./cueSampleRanges";
 import { edgeEnvelope } from "./edgeEnvelope";
@@ -355,7 +354,7 @@ export function renderProductionSound(
         const value: number = shaped[at]! * level;
         const gains: ArrayLike<number> = gainsAt(at);
         for (let channel: number = 0; channel < heard.channels; ++channel)
-          accumulateMixSample(out, (start + at) * heard.channels + channel, value * gains[channel]!);
+          out[(start + at) * heard.channels + channel]! += value * gains[channel]!;
       }
     }
   }
