@@ -1,4 +1,5 @@
-import type { IAutoMovieStagingGoal, IAutoMovieStagingValue } from "@automovie/interface";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieStagingGoal,IAutoMovieStagingValue } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -16,6 +17,9 @@ import { stateProblem } from "./stateProblem";
 
 /** The rounds that a moment of a movement gives to one pose. */
 const ROUNDS: number = 20;
+/** Metres between the joints of a leg. */
+const THIGH: number = 0.375;
+const SHANK: number = 0.5;
 const STRONG: number = 100;
 const WEAK: number = 1000;
 
@@ -106,6 +110,22 @@ function state({ body, strong, weak, masses = [] }: ICase, whole: boolean, round
 }
 
 const missed = ({ misses }: ISolvedSteps["state"]): string => misses.map(({ most }) => most.toPrecision(4)).join(" ");
+
+// The soles and the balance leave the ankles no angle of 0, and nothing states where the pelvis is across them.
+test("a leg that leans by nothing seen does not turn about its length where its ankle gives way", (): void => {
+  const stated: ICase = squat(true);
+  // The soles stand flat under a pelvis at rest: the angles of each leg cancel each other.
+  const values: readonly IAutoMovieStagingValue[] = ["left", "right"].flatMap((side) => [
+    { of: `${side}Thigh`, axis: "x", value: -90 }, { of: `${side}Shank`, axis: "x", value: 100 }, { of: `${side}Foot`, axis: "x", value: -10 },
+    { of: `${side}Thigh`, axis: "z", value: 0.001 }, { of: `${side}Foot`, axis: "z", value: -0.001 },
+  ]);
+  const lean: number = Math.PI / 18;
+  const place = { position: { x: 0, y: 0.125 + SHANK * AutoMovieGeometryMath.cos(lean), z: SHANK * AutoMovieGeometryMath.sin(lean) - THIGH }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const problem = state({ ...stated, body: { ...stated.body, place, values } }, true, ROUNDS);
+  const { state: found, rounds, stopped }: ISolvedSteps = searchPose(problem);
+  const { x } = found.pose.bodies[0]!.root.position;
+  assert.ok(Math.abs(x) <= 1e-4, `root at ${x} m, ${stopped} after ${rounds} rounds`);
+});
 
 describe("A wish of a later rank never keeps an earlier one from being met", (): void => {
   for (const one of [squat(true), squat(false), rail(), fourLegged(false), fourLegged(true)])

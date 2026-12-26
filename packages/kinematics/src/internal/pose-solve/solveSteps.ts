@@ -31,9 +31,9 @@ import { stepRanks } from "./stepRanks";
  *
  * @param contradicts Whether the start meets the stronger wishes and what it misses contradicts
  *   them. No pose serves all of them then, so the order of the ranks judges from the first step.
- * @param foresees Whether the way is so short, or the contradiction so sure, that a step within its greatest
- *   length tells which wishes for joints the stronger ones contradict. Their joints count whole from that
- *   step on. Told only by the pose in which the steps end, a leg has turned about its own length by then.
+ * @param foresees Whether a step that is not cut in the joints of a wish tells which wishes for joints the
+ *   stronger ones contradict. These joints count whole from that step on. Told only by the pose in which the
+ *   steps end, a leg has turned about its own length by then.
  * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): trust-region least-squares step control.
  * @reference [Momentum](https://github.com/facebookresearch/momentum): trust-region QR solver step acceptance.
  */
@@ -97,14 +97,15 @@ export function solveSteps(
       if (asked === null)
         return { state: answer, rounds, stopped: "rounds", eased: false };
       const { promised } = asked;
-      // A step that its greatest length cuts misses wishes for that alone.
-      if (isOpen && largest(asked.step, "step") < TOUCHES * radius) {
-        isOpen = false;
+      if (isOpen) {
         const shared: IPoseProblem = keepPosture(problem, { rows: now.rows, misses: promised });
-        if (shared !== problem) {
+        // A joint that the greatest length of a step cuts misses its wish for that alone.
+        const isCut = (unknown: number): boolean => Math.abs(asked.step[unknown]!) >= TOUCHES * radius * freedoms[unknown]!.step;
+        if (shared !== problem && ![...shared.posture!.joints].some(isCut)) {
           const rest: ISolvedSteps = solveSteps(shared, readState(shared, now.pose, spared, true), limit - rounds, spared, true);
           return { ...rest, rounds: rounds + rest.rounds, shared };
         }
+        isOpen = shared !== problem || largest(asked.step, "step") >= TOUCHES * radius;
       }
       const gains: boolean = compareMisses(promised, best.misses, gathered) > 0;
       const within: boolean = now.misses.every(({ most }) => isMet(most));

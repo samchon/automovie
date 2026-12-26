@@ -92,7 +92,7 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
     ? { state: nearest, rounds: 0, stopped: "rounds", eased: false, contradicts: true }
     : stated
       ? followBase(problem, begun, limit - spent)
-      : solveSteps(problem, begun, limit - spent);
+      : solveSteps(problem, begun, limit - spent, undefined, false, true);
   return shareOut(problem, begun, { ...solved, rounds: spent + solved.rounds }, stated);
 }
 

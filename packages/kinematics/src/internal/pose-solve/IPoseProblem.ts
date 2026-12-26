@@ -164,6 +164,9 @@ export namespace IPoseProblem {
 
     /** The weight in it of each unknown. */
     readonly weights: ReadonlyMap<number, number>;
+
+    /** All unknowns of those joints, also the axes that are stated. */
+    readonly joints: ReadonlySet<number>;
   }
 
   /** Two frames that stay in place against each other, by a rig or because a link has to stay. */
