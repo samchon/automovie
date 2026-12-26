@@ -31,6 +31,7 @@ export function buildUnitConfig(
       maxWorkers,
       isolate: false,
       globalSetup: [path.join(__dirname, "../bundle/setupBundle.ts")],
+      setupFiles: [path.join(__dirname, "forgetModules.ts")],
       // This cache keys a test file by its own text, so it would answer with an
       // earlier run's bundle after a source the test reaches has changed.
       fsModuleCache: false,
