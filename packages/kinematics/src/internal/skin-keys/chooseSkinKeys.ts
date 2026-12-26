@@ -76,9 +76,9 @@ export function chooseSkinKeys(
   const drawn: IDrawnRig = prepareDrawnRig(rig, model.rig);
   const { links, coordinates: own } = drawn.poser.rig;
   const linkNumbers: ReadonlyMap<string, number> = new Map(links.map(({ id }, index) => [id, index]));
-  const parts: readonly ISkinSteps[] = cutSkinSteps({
+  const parts: readonly IPictures[] = cutSkinSteps({
     motion, body: 0, interval, longest: AutoMovieGeometryMotionSampling.FRAME_STEP,
-  });
+  }).map(readPictures);
   const tracks: readonly IAutoMovieSkinTrack[] = skins.map(solve);
   return answerWith<readonly IAutoMovieSkinTrack[]>(
     tracks.filter(({ keys }) => keys.length > 0),
@@ -107,41 +107,43 @@ export function chooseSkinKeys(
     return { part: skin.part, reach, keys: parts.flatMap(choose) };
 
     /** Choose the keys of an interval without a jump, read from inside of it. */
-    function choose({ start, end, count }: ISkinSteps): readonly IAutoMovieSkinTrack.IKey[] {
-      const secondOf = (pose: number): number =>
-        pose === count ? end : start + (pose * (end - start)) / count;
-      const valuesOf = (pose: number): Float64Array =>
-        valuesAt(secondOf(pose), pose === count && end > start ? "left" : "right");
-      // Fast-path when none of the coordinates driving this skin have curves (constant pose).
-      const hasMovingLeading: boolean = leading.some((one) => coordinates[one]! >= 0);
-      const hasAnyCurve: boolean = hasMovingLeading || coordinates.some((c) => c >= 0);
-      if (!hasAnyCurve) {
-        const posed = drawn.pose(valuesOf(0));
-        return [{ second: start, surface: skin.shade(posed, skin.solve(posed)) }];
+    function choose({ count, pictureAt }: IPictures): readonly IAutoMovieSkinTrack.IKey[] {
+      // A body that stands has one surface.
+      if (count === 0) {
+        const { second, posed } = pictureAt(0);
+        return [{ second, surface: skin.shade(posed, skin.solve(posed)) }];
       }
-      // Cache `drawn.pose` once per sample index so `poses`, `skin.solve`, and `skin.shade` never re-pose.
-      const posedCache: ReturnType<IDrawnRig["pose"]>[] = new Array(count + 1);
-      const posedAt = (pose: number): ReturnType<IDrawnRig["pose"]> => {
-        let hit = posedCache[pose];
-        if (hit === undefined) {
-          hit = drawn.pose(valuesOf(pose));
-          posedCache[pose] = hit;
-        }
-        return hit;
-      };
       // Turns count in radians, so that a turn and a slide weigh alike.
-      const poses: readonly Float64Array[] = Array.from({ length: count + 1 }, (_, pose): Float64Array => {
-        const values: Float64Array = valuesOf(pose);
-        const posed = drawn.pose(values);
-        posedCache[pose] = posed;
+      const poses: readonly Float64Array[] = Array.from({ length: count + 1 }, (_, pose) => {
+        const { values, posed } = pictureAt(pose);
         return Float64Array.of(
           ...leading.map((one) => scaled(rig.coordinates[one]!, values[one]!)),
           ...following.map((one) => scaled(own[one]!, posed.values[one]!)),
         );
       });
-      return AutoMovieGeometryMotionKeys.select(poses, (pose) => skin.solve(posedAt(pose)), miss, 1)
-        .map(({ pose, value }) => ({ second: secondOf(pose), surface: skin.shade(posedAt(pose), value) }));
+      return AutoMovieGeometryMotionKeys.select(poses, (pose) => skin.solve(pictureAt(pose).posed), miss, 1)
+        .map(({ pose, value }) => {
+          const { second, posed } = pictureAt(pose);
+          return { second, surface: skin.shade(posed, value) };
+        });
     }
+  }
+
+  /** Pose the rig of the model once at each second of an interval without a jump, for all skins that follow it. */
+  function readPictures({ start, end, count }: ISkinSteps): IPictures {
+    const pictures: Map<number, IPicture> = new Map();
+    return {
+      count: coordinates.some((curve) => curve >= 0) ? count : 0,
+      pictureAt: (pose) => {
+        const known: IPicture | undefined = pictures.get(pose);
+        if (known !== undefined) return known;
+        const second: number = pose === count ? end : start + (pose * (end - start)) / count;
+        const values: Float64Array = valuesAt(second, pose === count && end > start ? "left" : "right");
+        const picture: IPicture = { second, values, posed: drawn.pose(values) };
+        pictures.set(pose, picture);
+        return picture;
+      },
+    };
   }
 
   /** The value of each staged coordinate at one second. */
@@ -154,6 +156,26 @@ export function chooseSkinKeys(
     });
     return values;
   }
+}
+
+/** An interval without a jump in even steps. */
+interface IPictures {
+  /** Number of the last picture, 0 when the body stands. */
+  readonly count: number;
+
+  /** The body at a picture, or at a fraction of the way to the next one. */
+  readonly pictureAt: (pose: number) => IPicture;
+}
+
+/** The body as all of its skins see it at one second. */
+interface IPicture {
+  readonly second: number;
+
+  /** The value of each staged coordinate. */
+  readonly values: Float64Array;
+
+  /** The rig of the model with them. */
+  readonly posed: ReturnType<IDrawnRig["pose"]>;
 }
 
 /** Numbers of the coordinates between both sides of the folds, with further ones, rising. */

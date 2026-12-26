@@ -54,6 +54,22 @@ describe("AutoMovieKinematicsSkinKeys", (): void => {
     }
   });
 
+  test("poses the rig once for two skins that follow it", (): void => {
+    const { motion, model } = foldTube();
+    const prepared = AutoMovieGeometrySkinKeys.prepareModel(model);
+    const [skin] = prepared.skins;
+    const solved = ["one", "other"].map((part) => {
+      const poses: Set<unknown> = new Set();
+      return { poses, skin: { ...skin!, part, solve: (posed) => (poses.add(posed), skin!.solve(posed)) } satisfies typeof skin };
+    });
+    const [one, other] = acceptStaged(AutoMovieKinematicsSkinKeys.choose({
+      motion, body: 0, model, prepared: { ...prepared, skins: solved.map((each) => each.skin) }, interval: motion.interval,
+    }));
+    assert.deepEqual(one!.keys, other!.keys);
+    assert.ok(solved[0]!.poses.size > 1);
+    assert.ok([...solved[1]!.poses].every((posed) => solved[0]!.poses.has(posed)));
+  });
+
   test("finds a fold that comes and goes inside one frame", (): void => {
     const { motion, model } = foldTube(["lower", "upper"], 0.01);
     const [track] = choose(motion, model);
