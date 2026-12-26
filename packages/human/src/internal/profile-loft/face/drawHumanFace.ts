@@ -49,13 +49,17 @@ export function drawHumanFace(
     const selection = ears?.[side] ?? { factory: "anatomical", revision: HUMAN_EAR_FACTORIES.anatomical!.revision };
     const builder = humanEarFactory(selection.factory, factories)!;
     const measurements = earPair[side];
+    const report = (note: IAutoMovieConstructionDiagnostic): void => {
+      notes.push(side === "right" ? { ...note, node: note.node + ".right" } : note);
+    };
     const profile: IHumanEar = builder.prepare({
       side, measurements, selection, accuracyMm: 1000 * accuracy,
       tragion: head.tragion, skull: head.side,
-      anatomical: (outline) => shapeHumanEar(head, measurements, forms?.ear, outline),
-      report: (note) => notes.push(side === "right" ? { ...note, node: note.node + ".right" } : note),
+      anatomical: (outline) => shapeHumanEar(head, measurements, forms?.ear, outline, selection.reach?.length),
+      report,
     });
-    const { ear, earHollow } = drawHumanEar(selection.plate ? applyHumanEarPlate(profile, selection.plate) : profile);
+    const plate = selection.plate ? applyHumanEarPlate(profile, selection.plate) : profile;
+    const { ear, earHollow } = drawHumanEar(plate, selection.reach?.length, report);
     return { ear: { ...ear, half: measurements.breadth / 2 }, earHollow };
   };
   const drawEye = (own: IHumanLidOpening): Readonly<Record<"lids" | "globe", IHumanSkinSketch>> =>

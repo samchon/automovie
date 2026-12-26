@@ -22,7 +22,10 @@ function outline({ reach }: IAutoMovieHumanParts.IEar): (turn: number) => number
   const widest: number = reach!.reduce((high, r) => Math.max(high, r), 0);
   const radii: readonly number[] = reach!.map((radius) => radius / widest);
   return (turn: number): number => {
-    const at: number = (turn - Math.floor(turn)) * radii.length;
+    const fraction: number = turn - Math.floor(turn);
+    const at: number = fraction * radii.length;
+    const knot: number = Math.round(at);
+    if (fraction === knot / radii.length) return radii[knot]!;
     const index: number = Math.floor(at);
     const share: number = at - index;
     const from: number = radii[index % radii.length]!;

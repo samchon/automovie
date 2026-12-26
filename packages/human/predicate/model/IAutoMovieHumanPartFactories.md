@@ -40,13 +40,13 @@ On smallWoman and largeMan, `external ear profiles draw` repeats the query at ea
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-The closure is local to each ear, but its current `shapeHumanEar` implementation still uses host trigonometry and exponential functions. The custom outline can also miss authored knots.
+The closure is local to each ear. The outline retains its authored knots in the shell and hollow. If the helix needs more room, the construction notes give the maximum displacement and its turn. The underlying `shapeHumanEar` implementation still uses host trigonometry and exponential functions.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
 
-On smallWoman and largeMan, `external ear profiles draw` checks the measured profile against the unmodified sketch and changes just the opposite helix. It does not exercise a public surface build.
+On smallWoman and largeMan, `external ear profiles draw` checks the measured profile against the unmodified sketch and changes just the opposite helix. `the ear and hollow retain every outline knot` checks both signs of a narrow change between sample rays, the shared turn order, replay and the finding for an infeasible rim. A public surface build still needs coverage.
 
 - satisfied: false
 

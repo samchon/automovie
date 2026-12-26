@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryPeriodicCubic,
   AutoMovieGeometrySolidVector as V,
   AutoMovieGeometryUnitStepOperations as U,
@@ -49,6 +50,7 @@ export function shapeHumanEar(
   { length, breadth, protrusion, plateThickness, helixWidth, lobuleLength, conchaLength, conchaBreadth, conchaDepth, scaphaWidth, antihelixWidth, attachmentDrop }: IAutoMovieHumanEar,
   form: IHumanEarForm = HUMAN_EAR_FORM,
   outline?: Line,
+  knots: number = 0,
 ): IHumanEar {
   const lines = ({ reach, height }: Readonly<Record<keyof ILines, IRing>>): ILines =>
     ({ reach: prepareRing(reach), height: prepareRing(height) });
@@ -70,18 +72,26 @@ export function shapeHumanEar(
     [wide / 2 * Math.sin(2 * Math.PI * turn), -length / 2 * Math.cos(2 * Math.PI * turn)];
 
   // The outline has the measured length and breadth, whatever its curve is.
-  const ends = (ring: Line): readonly [low: number, high: number, far: number] => {
-    const points: readonly (readonly [number, number])[] = Array.from({ length: PLACES }, (_, i) => {
-      const [back, up] = ray(i / PLACES);
-      return [ring(i / PLACES) * back, ring(i / PLACES) * up];
-    });
-    return [Math.min(...points.map(([, up]) => up)), Math.max(...points.map(([, up]) => up)), Math.max(...points.map(([back]) => back))];
+  const ends = (ring: Line, extra: number = 0): readonly [low: number, high: number, far: number] => {
+    let low: number = Infinity;
+    let high: number = -Infinity;
+    let far: number = -Infinity;
+    for (const count of [PLACES, extra])
+      for (let i: number = 0; i < count; ++i) {
+        const turn: number = i / count;
+        const [back, up] = ray(turn);
+        const reach: number = ring(turn);
+        low = Math.min(low, reach * up);
+        high = Math.max(high, reach * up);
+        far = Math.max(far, reach * back);
+      }
+    return [low, high, far];
   };
-  const [low, high, far] = ends(line.edge.reach);
+  const [low, high, far] = ends(line.edge.reach, outline ? knots : 0);
   const tall: number = length / (high - low);
   const middle: readonly [number, number] = [form.middle * wide, form.from * length - tall * low];
   const across: number = (form.breadth * wide - middle[0]) / far;
-  const outer = (turn: number): readonly [number, number] => {
+  const requested = (turn: number): readonly [number, number] => {
     const [back, up] = ray(turn);
     const reach: number = line.edge.reach(turn);
     return [middle[0] + reach * back * across, middle[1] + reach * up * tall];
@@ -89,9 +99,14 @@ export function shapeHumanEar(
 
   // The concha has its own measures where they were taken. The intertragic notch is its lowest place.
   const [bottom, top, wall] = ends(line.rim.reach);
-  const upright: number = conchaLength === undefined ? tall : conchaLength / (top - bottom);
-  const broad: number = conchaBreadth === undefined ? across : (conchaBreadth - middle[0]) / wall;
-  const notch: number = lobuleLength === undefined ? middle[1] + tall * bottom : form.from * length + lobuleLength;
+  // Normalizing an authored contour must not resize the independent bowl.
+  const [baseLow, baseHigh, baseFar] = outline ? ends(prepareRing(form.edge.reach)) : [low, high, far];
+  const baseTall: number = length / (baseHigh - baseLow);
+  const upright: number = conchaLength === undefined ? baseTall : conchaLength / (top - bottom);
+  const broad: number = conchaBreadth === undefined
+    ? (form.breadth * wide - middle[0]) / baseFar
+    : (conchaBreadth - middle[0]) / wall;
+  const notch: number = lobuleLength === undefined ? middle[1] + baseTall * bottom : form.from * length + lobuleLength;
   const inner = (turn: number): readonly [number, number] => {
     const [back, up] = ray(turn);
     const reach: number = line.rim.reach(turn);
@@ -103,11 +118,22 @@ export function shapeHumanEar(
     return wide * (above + deep * (height - above));
   };
   // The furrow lies between the antihelix and the helix.
+  const tube: number = helixWidth ?? form.helix * wide;
+  const outer = !outline ? requested : (turn: number): readonly [number, number] => {
+    const target = requested(turn);
+    const rim = inner(turn);
+    const [x, y] = ray(turn);
+    const dx: number = x * across;
+    const dy: number = y * tall;
+    const span: number = AutoMovieGeometryMath.hypot(dx, dy);
+    const deficit: number = tube + ((rim[0] - target[0]) * dx + (rim[1] - target[1]) * dy) / span;
+    if (deficit <= 0) return target;
+    return [target[0] + deficit * dx / span, target[1] + deficit * dy / span];
+  };
   const [[own], [end]] = [inner(BACK), outer(BACK)];
   const furrow: number = antihelixWidth === undefined || scaphaWidth === undefined ? 1
     : (antihelixWidth + scaphaWidth / 2) / ((end - own) * line.furrow.reach(BACK));
   const thickness: number = plateThickness ?? form.thickness * wide;
-  const tube: number = helixWidth ?? form.helix * wide;
   const between = (turn: number, share: number): readonly [number, number] => {
     const [[a, b], [c, d]] = [inner(turn), outer(turn)];
     return [a + share * (c - a), b + share * (d - b)];
@@ -185,6 +211,7 @@ export function shapeHumanEar(
       return [...between(turn, Math.min(most, furrow * line.furrow.reach(turn))), lowest(turn)];
     },
     edge: (turn) => [...outer(turn), wide * line.edge.height(turn)],
+    ...(outline && { requestedEdge: requested }),
     behind: (turn) => [...between(turn, line.behind.reach(turn)), wide * line.furrow.height(turn) - thickness * line.behind.depth(turn)],
     rooted: (turn) => U.smoothstepBetween(0, 1, (turn - free) / form.root.ease + 0.5) * U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.ease + 0.5),
     wide, helix: tube,
