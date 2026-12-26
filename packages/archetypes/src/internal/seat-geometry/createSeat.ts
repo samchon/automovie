@@ -19,7 +19,7 @@ const PAIRS = [
 
 /** A chair, stool, bench or sofa with its measured contacts. */
 export function createSeat(
-  params: AutoMovieArchetypeSeat.IParams,
+  { detail, ...params }: AutoMovieArchetypeSeat.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSeat.Affordance,
@@ -29,7 +29,7 @@ export function createSeat(
   const places: number = form.shared ? (params.places ?? 1) : 1;
   const seat = addSeatLifts(
     addSeatArticulations(
-      declareSeat(drawSeat(params, form, places, seed), params, form, places),
+      declareSeat(drawSeat(params, form, places, seed), params, form, places, detail),
       form,
     ),
     form,

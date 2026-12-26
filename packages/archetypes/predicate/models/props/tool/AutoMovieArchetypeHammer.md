@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `colors`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+The hammer has a shaft and a head with a claw, a ball or a plain end. High detail eases the head corners and tapers the handle above the grip. Omit `detail` or choose `"low"` for the original surfaces.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 32 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes. The 1 hand-written constraint row in those files bounds the order and containment of those sizes for the compiler to check.
+The handle turns a meridian around the shaft. Its radius stays constant from the butt to the end of the grip. The head keeps its striking plane and the selected peen retains its mounting frame.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/swungCases.ts` and `src/executable/cases/workshopCases.ts` and `src/models/props/tool/AutoMovieArchetypeHammer.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`AutoMovieArchetypeHammer.test.ts` checks all three peens on two sizes, with a full-length grip as well. It measures the striking face and the shaft diameter over the grip. The existing contract cases include `src/executable/cases/swungCases.ts` and `src/executable/cases/workshopCases.ts` and `src/models/props/tool/AutoMovieArchetypeHammer.test.ts`.
 
 - satisfied: true

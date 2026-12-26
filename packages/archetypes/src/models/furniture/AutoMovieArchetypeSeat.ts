@@ -5,6 +5,8 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
+
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { SEAT_COLORS } from "../../internal/seat-geometry/SEAT_COLORS";
 import { SEAT_FORMS } from "../../internal/seat-geometry/SEAT_FORMS";
@@ -16,6 +18,7 @@ import { createSeat } from "../../internal/seat-geometry/createSeat";
 export namespace AutoMovieArchetypeSeat {
   /**
    * Creates a seat with the contacts supported by its chosen furniture kind.
+   * Use `detail: "high"` for a turned stool rim or eased pan, back and arms.
    *
    * The origin is on the floor under the seat's centre. The `seat` frame is at
    * the top of the front edge and faces `+Z`. A bench, backless bench or sofa
@@ -374,7 +377,7 @@ export namespace AutoMovieArchetypeSeat {
    * dimensions, in that dimension's unit. A size of a part the seat does not
    * have is reported, and each one a named kind leaves out is its reference.
    */
-  interface ISharedParams extends Partial<Record<AuthoredDimension, number>> {
+  interface ISharedParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<AuthoredDimension, number>> {
     /** The empty seat's mass for each of its places, kilograms. */
     mass: number;
 

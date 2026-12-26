@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `kind`, `form`, `colors`, `breach` and `fractureEnergy`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+High detail rounds the ends of a solid slab. A wall with a breach keeps its separate masonry cells in both modes so the specified blocks can break away. Omit `detail` or choose `"low"` for the original surfaces.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 14 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes.
+The slab sections span the declared wall height. The compiler lays the block courses and selects loose cells from the breach outline.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/fixtureModels.test.ts` and `src/executable/cases/furnitureLiftCases.ts` and `src/executable/cases/mountedFixtureCases.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`AutoMovieArchetypeWall.test.ts` checks the front ledge on low and full walls and shows how to sketch a separate arched lintel and two columns at two spans. The existing contract cases include `src/executable/cases/fixtureModels.test.ts` and `src/executable/cases/furnitureLiftCases.ts` and `src/executable/cases/mountedFixtureCases.ts`.
 
 - satisfied: true

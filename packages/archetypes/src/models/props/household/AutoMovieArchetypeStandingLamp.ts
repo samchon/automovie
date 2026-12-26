@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { STANDING_LAMP_FORMS } from "../../../internal/practical-lighting/STANDING_LAMP_FORMS";
@@ -14,6 +16,7 @@ export namespace AutoMovieArchetypeStandingLamp {
   /**
    * Declare a round base at Y zero, an upright stem and a hollow shade open
    * above and below, carried by wires at the stem's top.
+   * Use `detail: "high"` for a turned base with a collar below the stem.
    *
    * The `light` socket points `+Y` from the top of the stem, inside the shade.
    * The `grip` lies on the stem halfway between base and shade and faces `-X`.
@@ -60,7 +63,7 @@ export namespace AutoMovieArchetypeStandingLamp {
   export type Affordance = "grip" | "light";
 
   /** Shared standing-lamp geometry inputs in metres. */
-  export interface IBaseParams {
+  export interface IBaseParams extends AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

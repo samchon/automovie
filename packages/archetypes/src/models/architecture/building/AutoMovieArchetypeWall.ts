@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { WALL_FORMS } from "../../../internal/mounted-fixtures/WALL_FORMS";
 import { WALL_MASONRY_MODULE } from "../../../internal/mounted-fixtures/WALL_MASONRY_MODULE";
@@ -23,6 +25,9 @@ export namespace AutoMovieArchetypeWall {
    * front face toward `+Z`. `face` is that front face, leaned or pushed on; `top`
    * is the front edge of its top, a ledge a body climbs or hangs from; a low
    * wall's top is also a `seat` facing `+Z`.
+   *
+   * Choose `detail: "high"` for rounded slab ends. A coursed wall keeps its
+   * individual blocks in both detail modes.
    *
    * A wall with a `breach` and a `fractureEnergy` breaks there
    * (the prepared reader returns the split): it is laid in masonry courses, each block of
@@ -115,7 +120,7 @@ export namespace AutoMovieArchetypeWall {
   }
 
   /** Measured span, height, depth and complete mass, before any impact. */
-  interface ISharedParams extends Record<
+  interface ISharedParams extends AutoMovieArchetypeDetail.IOptions, Record<
     Exclude<Dimension, "fractureEnergy">,
     number
   > {

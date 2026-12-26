@@ -17,6 +17,8 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeBox } from "./AutoMovieArchetypeBox";
+import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeDrinkware } from "./AutoMovieArchetypeDrinkware";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
@@ -256,3 +258,47 @@ test("reports cross-kind, missing, and geometrically impossible drinkware inputs
     "beerBottle neck and walls exceeding height",
   );
 });
+
+for (const params of [
+  { kind: "mug", mass: 0.31, diameter: 0.09 },
+  { kind: "wineGlass", mass: 0.19, baseDiameter: 0.07 },
+  { kind: "wineGlass", mass: 0.19, wall: 0.004, baseDiameter: 0.0016, stemDiameter: 0.001 },
+  { kind: "waterBottle", mass: 0.024, diameter: 0.068 },
+  { kind: "waterBottle", mass: 0.024, diameter: 0.068, fill: 0.5, fullContents: 0.5 },
+] as const)
+  test(`high detail keeps the ${params.kind} upright on its shaped foot ${"baseDiameter" in params ? params.baseDiameter : "fill" in params ? "filled" : "empty"}`, () => {
+    const create = AutoMovieArchetypeDrinkware.create;
+    const low = create({ ...params, detail: "low" }, 33);
+    const high = create({ ...params, detail: "high" }, 33);
+    assert.deepEqual(create(params, 33), low);
+    assertArchetypeDetail(low, high);
+    const { model, site, publication } = prepareArchetype(high);
+    const stemmed = params.kind === "wineGlass";
+    const foot = model.parts.find(({ id }) => id === (stemmed ? "foot" : "bottom"))!;
+    assert.ok(foot.geometry.type === "mesh");
+    const p = foot.geometry.mesh.positions;
+    let base = 0;
+    let upper = 0;
+    let shoulder = 0;
+    for (let i = 0; i < p.length; i += 3) {
+      const y = p[i + 1]! + foot.transform!.translation.y;
+      if (Math.abs(y) <= 1e-12) base = Math.max(base, p[i]!);
+      if (y > 1e-12 && y < model.dimensions.wall! - 1e-12)
+        shoulder = Math.max(shoulder, p[i]!);
+      if (Math.abs(y - model.dimensions.wall!) <= 1e-12) upper = Math.max(upper, p[i]!);
+    }
+    assert.ok(stemmed ? base > upper : upper > base);
+    assert.ok(shoulder > Math.min(base, upper) && shoulder < Math.max(base, upper));
+    if (stemmed) near(2 * upper, model.dimensions.stemDiameter!);
+    // The fill output clips a full room at draw time. Inspect the opening on the empty vessel.
+    if (!("fill" in params)) {
+      const report = requireArchetypeFixture(archetypeFamilyCompiler.model.checkForm(publication, {
+        empty: [{ x: 0, y: site("lip").y - model.dimensions.wall!, z: 0 }],
+      }));
+      assert.deepEqual(report.loose, []);
+      assert.deepEqual(report.findings.filter(({ subject }) => subject === "form"), []);
+    }
+    assert.ok(Math.abs(2 * (stemmed ? base : upper) -
+      (stemmed ? params.baseDiameter : params.diameter)) <= 1e-12);
+    assert.ok(Math.abs(site("lip").y - model.dimensions.height!) <= 1e-12);
+  });

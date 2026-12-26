@@ -3,7 +3,10 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import { roundSection } from "../container-geometry/roundSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -50,8 +53,9 @@ export function declareDrinkware(
   const { fracture, colors } = params;
   const { stem: stemmed, handle: handled } = form;
   const necked: boolean = form.outline === "shoulder";
-  const coat = {
+  const coat: ICoat = {
     color: colors?.vessel ?? form.color,
+    roughness: 0.8,
     opacity: form.opacity,
   };
   const wall = dim("wall");
@@ -103,7 +107,7 @@ export function declareDrinkware(
     ...(stemmed ? [declareStem(coat, wall)] : []),
     ...(handled ? [declareHandle(coat, radius, wall, base, rise)] : []),
   ];
-  return {
+  const model: Declaration = {
     type: "model",
     id: params.id ?? "drinkware",
     ...(params.location === undefined ? {} : { location: params.location }),
@@ -127,7 +131,7 @@ export function declareDrinkware(
           })),
         },
       },
-      ...(contents?.parts ?? []),
+      ...(contents?.parts ?? []).map((part) => ({ roughness: 0.8, ...part })),
       ...fitted.flatMap((each) => each.parts),
     ],
     // The handle's stubs start in the wall and end in its axis.
@@ -189,10 +193,30 @@ export function declareDrinkware(
       ...(fracture === undefined ? {} : { outcome: { fracture } }),
     },
   };
+  if (params.detail !== "high") return model;
+  const bearing = stemmed ? scaled(0.5, dim("baseDiameter")) : floor;
+  // Turn the heel of a tumbler into its wall, or dish the foot under a stem.
+  const heel = stemmed ? bearing : difference(bearing, scaled(0.75, wall));
+  const top = stemmed ? scaled(0.5, dim("stemDiameter")) : bearing;
+  const shoulder = stemmed
+    ? difference(bearing, scaled(0.2, difference(bearing, top)))
+    : difference(bearing, scaled(0.2, wall));
+  return Detail.apply(model, {
+    detail: params.detail,
+    drawings: [{
+      part: stemmed ? "foot" : "bottom",
+      form: Sketch.loft([
+        roundSection(scaled(-0.5, wall), heel),
+        roundSection(scaled(-0.2, wall), shoulder),
+        roundSection(scaled(0.5, wall), top),
+      ]),
+    }],
+  });
 }
 
 interface ICoat {
   color: string;
+  roughness: number;
   opacity: number;
 }
 

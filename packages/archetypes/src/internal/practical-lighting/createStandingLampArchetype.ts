@@ -4,7 +4,10 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
+import { roundSection } from "../container-geometry/roundSection";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";
@@ -25,7 +28,7 @@ import { shadeWall } from "./shadeWall";
  * open above and below, which wires at the stem's top carry.
  */
 export function createStandingLampArchetype(
-  params: AutoMovieArchetypeStandingLamp.IParams,
+  { detail, ...params }: AutoMovieArchetypeStandingLamp.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStandingLamp.Affordance,
@@ -41,7 +44,7 @@ export function createStandingLampArchetype(
   const stem: Bind = quantity("stem");
   const shade: Bind = scaled(0.5, quantity("shade"));
   const hem: Bind = difference(quantity("overall"), quantity("height"));
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeStandingLamp.Affordance, Dimension> = {
     type: "model",
     location: params.location,
     id: params.id ?? "light",
@@ -85,6 +88,7 @@ export function createStandingLampArchetype(
           to: { part: null, offset: { y: quantity("plate") } },
         },
         color: colors.metal,
+        roughness: 0.8,
       },
       {
         id: "stem",
@@ -95,6 +99,7 @@ export function createStandingLampArchetype(
           to: { part: null, offset: { y: stem } },
         },
         color: colors.metal,
+        roughness: 0.8,
       },
       {
         id: "spoke",
@@ -108,6 +113,7 @@ export function createStandingLampArchetype(
           },
         },
         color: colors.metal,
+        roughness: 0.8,
       },
       {
         id: "shade",
@@ -118,6 +124,7 @@ export function createStandingLampArchetype(
           quantity("wall"),
         ),
         color: colors.shade,
+        roughness: 0.8,
         mass: quantity("shadeMass"),
       },
     ],
@@ -167,6 +174,24 @@ export function createStandingLampArchetype(
       acoustic: "metal",
     },
   };
+  if (detail !== "high") return model;
+  const plate = quantity<Dimension>("plate");
+  const radius = scaled(0.5, quantity<Dimension>("base"));
+  const post = scaled(0.5, quantity<Dimension>("post"));
+  // The upper shoulder ends in a collar wide enough to carry the stem.
+  const shoulder = difference(radius, post);
+  return Detail.apply(model, {
+    detail,
+    drawings: [{
+      part: "base",
+      form: Sketch.loft([
+        roundSection(scaled(-0.5, plate), radius),
+        roundSection(scaled(-0.2, plate), difference(radius, scaled(0.08, shoulder))),
+        roundSection(scaled(0.25, plate), difference(radius, scaled(0.65, shoulder))),
+        roundSection(scaled(0.5, plate), difference(radius, scaled(0.8, shoulder))),
+      ]),
+    }],
+  });
 }
 type Dimension = AutoMovieArchetypeStandingLamp.Dimension;
 

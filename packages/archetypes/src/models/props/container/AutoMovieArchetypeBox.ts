@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+
 import { BOX_BUILD } from "../../../internal/container-geometry/BOX_BUILD";
 import { BOX_COLORS } from "../../../internal/container-geometry/BOX_COLORS";
 import { BOX_UNITS } from "../../../internal/container-geometry/BOX_UNITS";
@@ -13,6 +15,7 @@ import { createBoxArchetype } from "../../../internal/container-geometry/createB
 export namespace AutoMovieArchetypeBox {
   /**
    * Build a cardboard carton with two side contacts and a stacking face.
+   * Use `detail: "high"` to shape each fold and round the flap corners.
    *
    * The box's width is along +X and its bottom is at y = 0. With `sideHandles:
    * true`, two round bars run along the depth at half height, with mounts that
@@ -140,7 +143,7 @@ export namespace AutoMovieArchetypeBox {
   export const COLORS: Readonly<Record<Colored, string>> = BOX_COLORS;
 
   /** Box dimensions, load and the optional supported side handles. */
-  export interface IParams extends Record<
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Record<
     "width" | "height" | "depth" | "mass",
     number
   > {

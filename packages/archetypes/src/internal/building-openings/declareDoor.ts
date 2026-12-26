@@ -600,7 +600,7 @@ export function declareDoor(
     id,
     name,
     draw,
-    parts,
+    parts: parts.map((part) => ({ roughness: 0.8, ...part })),
     connections,
     ...(fits.length > 0 ? { fits } : {}),
     sites: touching(sites),

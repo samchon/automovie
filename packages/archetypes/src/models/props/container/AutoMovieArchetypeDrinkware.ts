@@ -6,6 +6,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DRINKWARE_BREAKING } from "../../../internal/tableware-geometry/DRINKWARE_BREAKING";
 import { DRINKWARE_FORMS } from "../../../internal/tableware-geometry/DRINKWARE_FORMS";
@@ -18,6 +20,7 @@ import { createDrinkwareArchetype } from "../../../internal/tableware-geometry/c
 export namespace AutoMovieArchetypeDrinkware {
   /**
    * A drinking vessel with its grips, rim and opening.
+   * Use `detail: "high"` for a rounded heel or a dished glass foot.
    *
    * The vessel stands at the origin with `+Y` up. A mug and a glass run straight
    * from floor to rim, a cup opens to its rim, a wine glass opens to its belly
@@ -241,7 +244,7 @@ export namespace AutoMovieArchetypeDrinkware {
    * A vessel by its own parts. It has no reference sizes, so its author states
    * each one the parts need, or takes them from {@link REFERENCE}.
    */
-  export interface IFormedParams extends Partial<Record<Dimension, number>> {
+  export interface IFormedParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     /** Never present: the parts are stated instead. */
     kind?: never;
 
@@ -268,7 +271,7 @@ export namespace AutoMovieArchetypeDrinkware {
   }
 
   /** One kind's parameters, offering only the models that kind reads. */
-  export interface IKindParams<K extends Kind> extends Partial<
+  export interface IKindParams<K extends Kind> extends AutoMovieArchetypeDetail.IOptions, Partial<
     Record<Dimension, number>
   > {
     /** Which vessel. */

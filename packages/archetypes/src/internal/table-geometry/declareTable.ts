@@ -69,8 +69,9 @@ export function declareTable(
           depth,
         },
         color: colors.top,
+        roughness: 0.8,
       },
-      ...support.parts,
+      ...support.parts.map((part) => ({ roughness: 0.8, ...part })),
     ],
     connections: [
       {

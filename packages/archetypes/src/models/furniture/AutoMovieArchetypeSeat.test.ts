@@ -4,6 +4,8 @@ import { describe, test } from "vitest";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { publishedParts } from "../../executable/cases/internal/publishedParts";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeSeat } from "./AutoMovieArchetypeSeat";
 
 describe("AutoMovieArchetypeSeat", (): void => {
@@ -59,3 +61,54 @@ describe("AutoMovieArchetypeSeat", (): void => {
     }
   });
 });
+
+for (const params of [
+  { kind: "dining", mass: 5, seatWidth: 0.39 },
+  { kind: "sofa", places: 3, mass: 20, seatWidth: 0.63 },
+  { kind: "office", mass: 15, seatWidth: 0.48, recline: 25 },
+  { kind: "stool", mass: 3, seatWidth: 0.32 },
+  { kind: "barStool", mass: 4, seatWidth: 0.44 },
+] as const)
+  test(`high detail keeps the ${params.kind} pan under its contacts`, () => {
+    const create = AutoMovieArchetypeSeat.create;
+    const seed = 17;
+    const low = create({ ...params, detail: "low" }, seed);
+    const high = create({ ...params, detail: "high" }, seed);
+    assert.deepEqual(create(params, seed), low);
+    assertArchetypeDetail(low, high, params.kind === "office"
+      ? [{ swivel: [90], recline: [12.5] }, { swivel: [-180], recline: [25] }]
+      : []);
+    const { model, site } = prepareArchetype(high);
+    const pan = model.parts.find(({ id }) => id === "seat")!;
+    assert.ok(pan.geometry.type === "mesh");
+    const p = pan.geometry.mesh.positions;
+    let width = 0;
+    let top = -Infinity;
+    for (let i = 0; i < p.length; i += 3) {
+      width = Math.max(width, 2 * p[i]!);
+      top = Math.max(top, p[i + 1]!);
+    }
+    const places = params.kind === "sofa" ? params.places : 1;
+    assert.ok(Math.abs(width - params.seatWidth * places) <= 1e-12);
+    assert.ok(Math.abs(top + pan.transform!.translation.y - site("seat").y) <= 1e-12);
+    if (params.kind !== "stool" && params.kind !== "barStool") return;
+    let underside = 0;
+    for (let i = 0; i < p.length; i += 3)
+      if (Math.abs(p[i + 1]! + top) <= 1e-12)
+        underside = Math.max(underside, p[i]!);
+    assert.ok(underside > 0 && underside < width / 2);
+    const legs = model.parts.filter(({ id }) => id.startsWith("leg-"));
+    assert.equal(legs.length, 4);
+    for (const leg of legs) {
+      assert.ok(leg.geometry.type === "mesh");
+      const q = leg.geometry.mesh.positions;
+      const { x, y, z } = leg.transform!.translation;
+      let joint = -Infinity;
+      for (let j = 1; j < q.length; j += 3) joint = Math.max(joint, q[j]!);
+      assert.ok(Math.abs(y + joint - (pan.transform!.translation.y - top)) <= 1e-12);
+      let radius = 0;
+      for (let j = 0; j < q.length; j += 3)
+        if (Math.abs(q[j + 1]! - joint) <= 1e-12) radius = Math.max(radius, q[j]!);
+      assert.ok(radius > 0 && Math.sqrt(x * x + z * z) + radius <= underside + 1e-12);
+    }
+  });
