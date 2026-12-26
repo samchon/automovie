@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerNode } from "../../compiler/IAutoMovieCompilerNode";
 import type { IAutoMovieStagingStatement } from "../IAutoMovieStagingStatement";
+import type { IAutoMovieStagingCycle } from "../cycle/IAutoMovieStagingCycle";
 import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
 import type { IAutoMovieStagingBindings } from "./IAutoMovieStagingBindings";
 import type { IAutoMovieStagingTracks } from "./IAutoMovieStagingTracks";
@@ -29,6 +30,14 @@ export interface IAutoMovieStagingGroup extends IAutoMovieCompilerNode {
 
   /** The statements. */
   readonly statements: readonly IAutoMovieStagingStatement[];
+
+  /**
+   * Symmetries through which the group is read, by the body they belong to, such as the one that
+   * makes a stroke of the left hand one of the right. Each place, turn, site and coordinate of that
+   * body is read as its image. What stands around the group adds its own symmetries behind these.
+   * Absent, the group is read as it is stated.
+   */
+  readonly symmetries?: readonly IAutoMovieStagingCycle.ISymmetry[];
 
   /** Coordinate tracks on a common clock. Absent, no tracks are added. */
   readonly tracks?: IAutoMovieStagingTracks;

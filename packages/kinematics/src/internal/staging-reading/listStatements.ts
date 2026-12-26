@@ -106,7 +106,9 @@ export function listStatements(
     checkId(entry);
     const inner: Omit<IReadingAround, "scope"> = { address, phase, symmetries };
     if (node.type === "group")
-      walk(node.statements, [...segments, "statements"], { ...inner, scope: open(entry, 0) });
+      walk(node.statements, [...segments, "statements"], {
+        ...inner, symmetries: [...(node.symmetries ?? []), ...symmetries], scope: open(entry, 0),
+      });
     if (node.type === "choice") {
       node.groups.forEach(({ id, weight }, group: number): void => {
         Reading.checkNumber(report, [...segments, "groups", group, "weight"], weight, { above: 0 });

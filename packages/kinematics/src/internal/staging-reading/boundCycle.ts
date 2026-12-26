@@ -13,6 +13,7 @@ import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainFrame } from "./PlainFrame";
 import { addDuration } from "./addDuration";
+import { checkMirrors } from "./checkMirrors";
 import { entryFrameNames } from "./entryFrameNames";
 import { findMirror } from "./findMirror";
 import { findMoment } from "./findMoment";
@@ -31,11 +32,8 @@ export function boundCycle(
   const { segments, address, cycle } = entry;
   const { least, most, prefers } = node.period;
   const place: Reading.ReadingPath = [...segments, "period"];
-  node.members.forEach(({ symmetries }, member: number): void => symmetries?.forEach((
-    symmetry,
-    index: number,
-  ): void =>
-    void findMirror(reading, [...segments, "members", member, "symmetries", index], symmetry)));
+  node.members.forEach(({ symmetries }, member: number): void =>
+    checkMirrors(reading, [...segments, "members", member], symmetries));
   const low: number = least === undefined
     ? reading.staging.tolerance.time
     : readNumber(reading, entry, [...place, "least"], least, {
