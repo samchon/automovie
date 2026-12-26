@@ -135,10 +135,19 @@ export function prepareLateTail(
   const exits: readonly Float64Array[] = Array.from({ length: channels }, (_, c): Float64Array => signs(count, count / 2 + c));
   return {
     frames,
-    add: (samples, first, last, output, gain): void => {
+    add: (samples, from, to, output, gain): void => {
+      // Silence at either end of the source sounds nowhere in its tail.
+      let first: number = from * channels;
+      while (first < (to + 1) * channels && samples[first] === 0) ++first;
+      first = Math.floor(first / channels);
+      if (first > to) return;
+      let last: number = (to + 1) * channels - 1;
+      while (samples[last] === 0) --last;
+      last = Math.floor(last / channels);
       const end: number = Math.min(last + frames, output.length / channels - 1);
       if (end - first < lengths[0]!) return;
       const separate = branches.length > 1 ? split!.open(channels) : null;
+      const fed: number = separate ? last + split!.ring : last;
       // A line outside the delivered interval is silent and needs no
       // storage. All active branches advance through the same delays.
       const banks = branches.map(() => Array.from(lengths, (length) =>
@@ -161,7 +170,7 @@ export function prepareLateTail(
           output[at] = output[at]! + sum * gain;
         }
         mix(state, invSqrt);
-        if (input || frame <= last) {
+        if (frame <= fed) {
           source.fill(0);
           for (let c: number = 0; c < channels; ++c) {
             const sample: number = input ? input[c]! : samples[frame * channels + c]!;
@@ -169,7 +178,7 @@ export function prepareLateTail(
             for (let i: number = 0; i < count; ++i)
               source[i] = source[i]! + signed[i]! * sample;
           }
-        } else if (frame === last + 1) source.fill(0);
+        } else if (frame === fed + 1) source.fill(0);
         for (let i: number = 0; i < count; ++i) {
           const line = lines[i];
           if (!line) continue;
@@ -186,17 +195,24 @@ export function prepareLateTail(
             previous[i] = (lower - higher) / 2;
             line[place] = (lower + higher) / 2 + shifted;
           }
-          if (branch === branches.length - 1) {
-            const nextPlace = place + 1;
-            places[i] = nextPlace === line.length ? 0 : nextPlace;
-          }
         }
       }
+      // Each band falls by 60 dB in its own time, and is then left out like the
+      // whole tail after the longest.
+      const ends: readonly number[] = times.map((seconds): number =>
+        branches.length > 1 ? last + Math.ceil(seconds * sampleRate) + lengths[0]! : end);
       for (let frame = first; frame <= end; ++frame) {
         // Feeding zeros after the last source frame includes the
         // crossover's own decay in the delivered interval.
-        const input = separate?.(samples, frame <= last ? frame * channels : null);
-        for (let b = 0; b < branches.length; ++b) advance(frame, b, input?.[b]);
+        const input = frame <= fed
+          ? separate?.(samples, frame <= last ? frame * channels : null)
+          : undefined;
+        for (let b = 0; b < branches.length; ++b)
+          if (frame <= ends[b]!) advance(frame, b, input?.[b]);
+        for (let i: number = 0; i < count; ++i) {
+          const next: number = places[i]! + 1;
+          places[i] = next === lengths[i] ? 0 : next;
+        }
       }
     },
   };

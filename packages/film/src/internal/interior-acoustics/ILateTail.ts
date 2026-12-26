@@ -4,10 +4,10 @@ export interface ILateTail {
   readonly frames: number;
 
   /**
-   * Add the tail of the interleaved source frames `first` to `last` to
+   * Add the tail of the interleaved source frames `from` to `to` to
    * `output`, as far as it reaches. A gain of 1 keeps the source's energy.
    */
   add(
-    samples: Float32Array<ArrayBufferLike>, first: number, last: number, output: Float32Array<ArrayBufferLike>, gain: number,
+    samples: Float32Array<ArrayBufferLike>, from: number, to: number, output: Float32Array<ArrayBufferLike>, gain: number,
   ): void;
 }

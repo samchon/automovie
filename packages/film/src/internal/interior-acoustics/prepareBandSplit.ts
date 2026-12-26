@@ -22,6 +22,8 @@ export function prepareBandSplit(
   sampleRate: number,
 ): {
   readonly times: readonly number[];
+  /** Frames after which nothing of the split's own decay is left to hear. */
+  readonly ring: number;
   open(channels: number): (pcm: Float32Array, offset: number | null) => readonly Float64Array[];
 } {
   const times: number[] = [];
@@ -30,6 +32,7 @@ export function prepareBandSplit(
     const known = times.indexOf(time);
     return known >= 0 ? known : times.push(time) - 1;
   }
+  let lowest = Infinity;
   let time = bands[0]!.reverberationTimeSeconds;
   for (let i = 1; i < bands.length; ++i) {
     const next = bands[i]!;
@@ -37,12 +40,18 @@ export function prepareBandSplit(
     const hz = Math.sqrt(bands[i - 1]!.hz) * Math.sqrt(next.hz);
     if (hz >= sampleRate / 2) break;
     const prior = times.length;
+    lowest = Math.min(lowest, hz);
     cuts.push({ prior, group: group(time), filter: crossover(hz / sampleRate) });
     time = next.reverberationTimeSeconds;
   }
   const last = group(time);
   return {
     times,
+    // The slowest pole pair of the lowest crossover loses 200 dB in this time.
+    ring: Math.ceil(
+      (10 * Math.LN10 * sampleRate) /
+        (2 * Math.PI * lowest * AutoMovieGeometryMath.cos(3 * Math.PI / 8)),
+    ),
     open(channels) {
       const outputs = times.map(() => new Float64Array(channels));
       const steps = Array.from({ length: channels }, () =>
