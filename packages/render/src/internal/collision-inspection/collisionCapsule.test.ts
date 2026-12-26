@@ -15,7 +15,7 @@ test("encloses a segment in a capsule centred on it and turned from up onto its 
   const collider: IAutoMoviePreparePhysicalGeometry.ICollider = part.geometry.collider;
   assert.equal(part.geometry.basis, "enclosing");
   assert.equal(collider.body, "pole");
-  assert.equal(collider.bone, "root");
+  assert.equal(collider.link, "root");
   assert.deepEqual(collider.pose.position, { x: 0, y: 0, z: 1 });
   // Up (0, 1, 0) onto +z is a quarter turn about +x.
   const rotation: THREE.Quaternion = new THREE.Quaternion(collider.pose.rotation.x, collider.pose.rotation.y, collider.pose.rotation.z, collider.pose.rotation.w);

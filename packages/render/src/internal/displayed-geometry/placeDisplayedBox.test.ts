@@ -15,7 +15,7 @@ describe("placeDisplayedBox", (): void => {
       new THREE.Matrix4().makeScale(2, -1, 0.5).setPosition(10, 0, 0),
     );
     assert.equal(collider?.body, "crate");
-    assert.equal(collider?.bone, "root");
+    assert.equal(collider?.link, "root");
     assert.deepEqual(collider?.pose.position, new THREE.Vector3(10, 0, 0));
     assert.equal(collider?.shape.kind, "box");
     assert.deepEqual(
