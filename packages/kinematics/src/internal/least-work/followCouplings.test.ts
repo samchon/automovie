@@ -1,4 +1,5 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedPieces,
@@ -13,6 +14,7 @@ import { AutoMovieKinematicsBaseLaying } from "../../services/AutoMovieKinematic
 import { drawRig } from "../test/drawRig";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { stageBases } from "../test/stageBases";
+import { followRange } from "./followRange";
 
 interface IChain {
   readonly reads: number;
@@ -23,6 +25,45 @@ interface IStart {
   readonly of: string;
   readonly value: number;
 }
+
+test("a one-way tie takes its follower along forward and leaves it there on the way back", (): void => {
+  const { carryTies, engageTies } = AutoMovieGeometryRigRoomOperations;
+  const rig: IAutoMovieRig = {
+    ...drawRig([-1, 0, 1]),
+    couplings: [{
+      type: "table", id: "catch", leader: { of: "j1" }, follower: { of: "j2" }, repeats: true, at: "engaged", oneWay: { toward: "greater" },
+      rows: [{ leader: 0, follower: 0 }, { leader: 360, follower: 720 }],
+    }],
+  };
+  /** Lay the leader through some angles, one each second, and read both hinges at a second. */
+  function play(angles: readonly number[]) {
+    const { staging, schedule }: ReturnType<typeof stageBases> = stageBases([rig], [[]], [{
+      from: 0, to: angles.length - 1, keys: angles.map((value, second) => [second, [{ of: "j1", value }]] as const),
+    }], angles.length - 1);
+    const body: IAutoMovieResolvedBody = staging.bodies[0]!;
+    const engaged: IAutoMovieResolvedRig = engageTies(body.rig, carryTies(body.rig, null, [0, 0]));
+    const laid: ReturnType<typeof AutoMovieKinematicsBaseLaying.lay> = AutoMovieKinematicsBaseLaying.lay({
+      staging: { ...staging, bodies: [{ ...body, rig: engaged }] }, schedule, carried: [],
+    });
+    assert.ok(laid.success);
+    return { rig: body.rig, pieces: laid.value[0]! };
+  }
+  const read = ({ coordinates, still }: Pick<IAutoMovieResolvedPieces, "coordinates" | "still">, coordinate: number, second: number): number =>
+    coordinates[coordinate] ? evaluateStagedCurve(coordinates[coordinate], second)[0]! : still[coordinate]!;
+  const close = (value: number, wanted: number, name: string): void => assert.ok(nclose(value, wanted, 1e-6), `${name}: ${value} for ${wanted}`);
+
+  const { rig: declared, pieces } = play([0, 15, 5, 15]);
+  for (const second of [0.25, 0.5, 0.75, 1]) close(read(pieces, 1, second), 2 * read(pieces, 0, second), `forward at ${second}`);
+  for (const second of [1.5, 2]) close(read(pieces, 1, second), 30, `back at ${second}`);
+  const back: IAutoMovieResolvedPieces = play([0, -10, -10]).pieces;
+  for (const second of [0.5, 1, 2]) close(read(back, 1, second), 0, `only back at ${second}`);
+
+  // Caught at 30 with the leader at 5, it goes along again from there on, by twice the way of the leader.
+  const caught: IAutoMovieResolvedRig = engageTies(declared, carryTies(declared, null, [5, 30]));
+  const pushed = followRange(caught, caught.couplings[0]!, (one: number): boolean => one === 0, pieces, { start: 2, end: 3 }, (): number => 0.001, 0.001);
+  assert.ok(pushed);
+  for (const second of [2, 2.5, 3]) close(evaluateStagedCurve(pushed[1], second)[0]!, 20 + 2 * read(pieces, 0, second), `forward again at ${second}`);
+});
 
 test("a chain of coupled hinges needs a standing leader only when no base leads it", (): void => {
   function read(count: number, moving: boolean, reverse: boolean = false): IChain {

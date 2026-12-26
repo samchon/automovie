@@ -13,6 +13,8 @@ import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { layRates } from "../joint-keeping/layRates";
 import { statedBy } from "../joint-keeping/statedBy";
 import { takeOver } from "../joint-keeping/takeOver";
+import { coordinateTolerance } from "../least-work/coordinateTolerance";
+import { followRange } from "../least-work/followRange";
 import { cutPieces } from "../piece-joining/cutPieces";
 import { followPieces } from "../piece-joining/followPieces";
 import { rampAt } from "../root-carrying/rampAt";
@@ -200,6 +202,32 @@ export function resumeStated(
     );
     if (!ran.success) return ran;
     entry = ran.value;
+  }
+
+  // A one-way catch counts from what the legs before have left, so its bound pushes from here on.
+  const isKnown = (coordinate: number): boolean => timesOf(coordinate).some(({ end }) => second < end);
+  for (const coupling of second < life.end ? rig.couplings : []) {
+    const pushed: ReturnType<typeof followRange> = followRange(
+      rig,
+      coupling,
+      isKnown,
+      entry,
+      { start: second, end: life.end },
+      (coordinate) => coordinateTolerance(rig, coordinate, staging.staging.tolerance),
+      staging.staging.tolerance.time,
+    );
+    if (!pushed) continue;
+    const [follower, curve] = pushed;
+    const before: IAutoMovieStagedCurve | null = entry.coordinates[follower]!;
+    const whole: IAutoMovieStagedCurve = overwriteCurve({
+      kind: "scalar",
+      before,
+      curve,
+      values: Float64Array.of(entry.still[follower]!),
+      time: { start: second, end: life.end },
+      life,
+    });
+    entry = { ...entry, coordinates: entry.coordinates.map((one, index) => (index === follower ? whole : one)) };
   }
   return { success: true, value: entry };
 }

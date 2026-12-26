@@ -12,6 +12,7 @@ import { coordinateTolerance } from "./coordinateTolerance";
 import { couplingCoordinates } from "./couplingCoordinates";
 import { foldCurve } from "./foldCurve";
 import { followLed } from "./followLed";
+import { followRange } from "./followRange";
 import { followRing } from "./followRing";
 import { followSum } from "./followSum";
 import { followTable } from "./followTable";
@@ -24,7 +25,8 @@ import { tableLine } from "./tableLine";
  * of a rig.
  *
  * A table, a rod and the swing of a ball give their follower, a sum with one value its only
- * open coordinate where that counts by its own value, and a ring in a plane its two open ones. What was laid so leads others in
+ * open coordinate where that counts by its own value, and a ring in a plane its two open ones. A bound of a sum
+ * takes its only open coordinate along where it bears on it from the begin on. What was laid so leads others in
  * turn. Nothing is chosen: a coupling that leaves more open is met later by the correction, and
  * so is one whose answer differs from a stated start or that has none.
  *
@@ -162,6 +164,31 @@ export function followCouplings(
     listLedCoordinates({ couplings: [coupling] }).map((one) => ({ ...one, index })),
   );
   let waiting: number = 0;
+  // Sums with a range that were not asked yet with all others laid.
+  const ranges: Set<number> = new Set(
+    couplings.flatMap((one, index) => (one.type === "sum" && one.least !== one.most ? [index] : [])),
+  );
+  const pushNext = (): boolean => {
+    for (const index of ranges) {
+      const pushed: ReturnType<typeof followRange> = followRange(
+        rig,
+        couplings[index]!,
+        (one: number): boolean => known.has(one),
+        joints,
+        life,
+        near,
+        tolerance.time,
+      );
+      if (pushed === undefined) continue;
+      ranges.delete(index);
+      if (pushed === null) continue;
+      const [follower, curve] = pushed;
+      joints.coordinates[follower] = curve;
+      learn(follower);
+      return true;
+    }
+    return false;
+  };
 
   while (left.size > 0) {
     // The first coupling in the order of the rig that can be followed goes first.
@@ -191,6 +218,8 @@ export function followCouplings(
       // What was learned may lead one that stands before this one.
       --next;
     }
+    // A bound pushes only what nothing gives a value.
+    if (pushNext()) continue;
     // Where nothing leads any more, a leader that nothing moves stands where it is.
     let standing: number | undefined;
     for (; waiting < led.length && standing === undefined; ++waiting) {
