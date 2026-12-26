@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedCoordinateUse,
   IAutoMovieResolvedPart,
@@ -12,6 +9,7 @@ import type {
 
 import type { IStated } from "../joint-keeping/IStated";
 import { comfortOf } from "../joint-keeping/comfortOf";
+import { carriedReaches } from "../rig-asking/carriedReaches";
 
 /**
  * Weigh the freedoms of a part by one rule for every rig.
@@ -143,25 +141,7 @@ function meanComfort(rig: IAutoMovieResolvedRig): number {
 
 /** Greatest sum of joint distances from the root to a site, metres. */
 function reachOf(rig: IAutoMovieResolvedRig): number {
-  const distances: number[] = [];
-  rig.links.forEach((link, number): void => {
-    distances[number] =
-      link.parent === -1
-        ? 0
-        : distances[link.parent]! + AutoMovieGeometryVector3.length(rig.rig.joints![link.joint]!.frame.position);
-  });
-  const reach: number = rig.sites.reduce(
-    (most, { link }, number) => {
-      const site = rig.rig.sites![number]!.on;
-      return link === -1 || site.type !== "link"
-        ? most
-        : Math.max(
-            most,
-            distances[link]! + AutoMovieGeometryVector3.length(site.frame.position),
-          );
-    },
-    Math.max(...distances),
-  );
+  const reach: number = carriedReaches(rig)[0]!;
   // A body without any extent turns and shifts alike.
   return reach > 0 ? reach : 1;
 }

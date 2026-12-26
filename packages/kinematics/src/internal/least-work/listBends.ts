@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedSpan,
@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { carriedReaches } from "../rig-asking/carriedReaches";
 import { coordinateTolerance } from "./coordinateTolerance";
 import { straysAcross } from "./straysAcross";
 
@@ -19,6 +20,9 @@ type IBend = IAutoMovieResolvedSpan.IBend;
  * stands outside of its times, so it can also bend at its first and its last knot. A bend that one
  * cubic over all of the time could follow is left out, and so is the change of a root from one frame
  * to another, because its curves are not comparable there.
+ *
+ * A turn is followed when both the angle and what the turning link carries stay within the tolerance. A
+ * hand on a long arm is off by its tolerance long before the angle of the shoulder is.
  *
  * @param roots Number of the root of each body.
  * @param unknowns Numbers of the roots and coordinates.
@@ -39,14 +43,24 @@ export function listBends(
     };
     if (time.start >= time.end) continue;
     const root: number = roots[body]!;
+    const { rig } = staging.bodies[body]!;
+    let reaches: Float64Array | undefined;
+    /** Degrees by which a link may turn otherwise, so that nothing that it carries is farther off than a place may be. */
+    const turnOf = (link: number): number => {
+      const reach: number = (reaches ??= carriedReaches(rig))[link]!;
+      return Math.min(tolerance.angle, reach > 0 ? AutoMovieGeometryMath.degrees(tolerance.distance / reach) : Infinity);
+    };
     if (unknowns.has(root)) {
       add(place, tolerance.distance, time);
       // A component of a quaternion changes by half of the turn, in radians.
-      add(attitude, (tolerance.angle * Math.PI) / 360, time);
+      if (attitude !== null) add(attitude, (turnOf(0) * Math.PI) / 360, time);
     }
     for (const [number, curve] of coordinates.entries())
-      if (curve !== null && unknowns.has(root + 1 + number))
-        add(curve, coordinateTolerance(staging.bodies[body]!.rig, number, tolerance), time);
+      if (curve !== null && unknowns.has(root + 1 + number)) {
+        const { link, unit } = rig.coordinates[number]!;
+        const own: number = coordinateTolerance(rig, number, tolerance);
+        add(curve, link >= 0 && unit === "deg" ? Math.min(own, turnOf(link)) : own, time);
+      }
   }
   return Array.from(found.values()).sort((a: IBend, b: IBend): number => a.second - b.second);
 
