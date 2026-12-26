@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { declare } from "../runtime/declare";
+import { subjects } from "../subjects";
 import { manifest } from "./manifest";
 import { studies } from "./studies";
 
@@ -35,9 +36,12 @@ describe("Motion studies", (): void => {
   });
 
   test("loads each registered recipe independently and preserves its declarations across a worker boundary", async (): Promise<void> => {
+    const catalogue = subjects(undefined);
+    assert.deepEqual(Object.keys(catalogue), manifest.map(({ id }) => id));
     const factories = new Set<unknown>();
     for (const study of studies) {
       const { id, seed } = study;
+      assert.equal(typeof catalogue[id]?.create, "function", id);
       const { recipe } = await study.load();
       assert.ok(!factories.has(recipe), id);
       factories.add(recipe);
