@@ -5,10 +5,9 @@ import type { IPublishRenderAttemptPaths } from "./IPublishRenderAttemptPaths";
 
 /**
  * Installs the approved film, its control channels when the attempt drew them,
- * and then its report. The former film and former `controls/` wait in staging
- * until all are in place; when any step fails they return and whatever was
- * installed is removed, so the published film, channels and report always
- * belong to the same attempt.
+ * and then its report. Until that last rename, undo each completed move
+ * independently. List any original that cannot return in `retained` so the
+ * caller can clean up the candidates without removing those originals.
  *
  * An attempt without control channels leaves a former `controls/` folder where
  * it is; its record's film digest then differs from the new report's
@@ -16,6 +15,7 @@ import type { IPublishRenderAttemptPaths } from "./IPublishRenderAttemptPaths";
  */
 export async function publishRenderAttempt(
   paths: IPublishRenderAttemptPaths,
+  retained: string[] = [],
 ): Promise<void> {
   function keep(from: string, to: string): Promise<boolean> {
     return fs
@@ -28,6 +28,7 @@ export async function publishRenderAttempt(
   }
   const kept: boolean = await keep(paths.video, paths.previous);
   let keptControls: boolean = false;
+  let installedFilm: boolean = false;
   let installedControls: boolean = false;
   try {
     if (paths.controls !== undefined)
@@ -36,28 +37,42 @@ export async function publishRenderAttempt(
         paths.controls.previous,
       );
     await fs.rename(paths.candidate, paths.video);
+    installedFilm = true;
     if (paths.controls !== undefined) {
       await fs.rename(paths.controls.candidate, paths.controls.installed);
       installedControls = true;
     }
     await fs.rename(paths.pendingReport, paths.report);
   } catch (cause) {
-    try {
-      if (kept) await fs.rename(paths.previous, paths.video);
-      else await fs.rm(paths.video, { force: true });
-
-      // Only this attempt's folder is removed; the former one returns.
-      if (paths.controls !== undefined && installedControls)
-        await fs.rm(paths.controls.installed, { recursive: true });
-      if (paths.controls !== undefined && keptControls)
-        await fs.rename(paths.controls.previous, paths.controls.installed);
-    } catch (restoreFailure) {
-      throw new AggregateError(
-        [cause, restoreFailure],
-        "Publishing failed and the previous film could not be restored to " +
-          paths.video,
-      );
+    const failures: unknown[] = [cause];
+    const messages: string[] = [String(cause)];
+    async function undo(from: string, to: string, original: boolean): Promise<void> {
+      try {
+        await fs.rename(from, to);
+      } catch (error) {
+        failures.push(error);
+        if (original) retained.push(from);
+        messages.push(
+          `Could not move ${from} back to ${to}. ${String(error)}` +
+            (original ? ` Recover the original from ${from}.` : ""),
+        );
+      }
     }
+    // Move provisional output out of the public folder even if the original
+    // cannot return. Never remove a destination we did not install.
+    if (installedFilm) await undo(paths.video, paths.candidate, false);
+    if (kept) await undo(paths.previous, paths.video, true);
+    if (paths.controls !== undefined) {
+      const { installed, candidate, previous } = paths.controls;
+      if (installedControls) await undo(installed, candidate, false);
+      if (keptControls) await undo(previous, installed, true);
+    }
+    if (failures.length > 1)
+      throw new AggregateError(
+        failures,
+        messages.join("\n"),
+        { cause },
+      );
     throw cause;
   }
 }

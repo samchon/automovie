@@ -41,6 +41,7 @@ import { findFfmpegLog } from "../ffmpeg/findFfmpegLog";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashBytes } from "../file/hashBytes";
+import { readErrorCode } from "../file/readErrorCode";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
@@ -74,16 +75,14 @@ import { writeRenderReportJson } from "./writeRenderReportJson";
  * field that differs. An audit that cannot finish is a finding too.
  *
  * An attempt that encodes no film keeps the former one, and its report has the
- * frames and scene inspection already drawn. If the film or its report cannot
- * be installed, the former film is put back, so the film and report on disk
- * always come from the same attempt.
+ * frames and scene inspection already drawn. If publication fails, the host
+ * restores the prior delivery or reports where its originals remain.
  *
  * With `passes`, every frame is also drawn in those guide passes and written
  * under `<out>/controls/` with `record.json`, with the forward optical flow
  * to the next frame when `flow` is set, whose `filmSha256` is the
  * report's `source.sha256`; the folder is staged and installed in the same
- * publish step as the film, so a failed attempt keeps the former `controls/`
- * with the former film.
+ * publish step as the film.
  *
  * The delivery names the file, its folder, its encoding and the content checks
  * that it reports. Each delivery has its own folder by default, so its attempts
@@ -256,6 +255,7 @@ export async function renderVideoImplementation(
   const reservation: string = path.join(out, ".render-publish");
   let reservationTicket: string | undefined;
   let staging: string | undefined;
+  const retained: string[] = [];
   let scratch: string | undefined;
   let phase: string = "reserve";
   let priorFindings: readonly (
@@ -341,21 +341,17 @@ export async function renderVideoImplementation(
               ),
             }),
       };
+      let targetReport: string = report;
       try {
         await writeReport();
-        // Keep the earlier published report beside the kept film; write a failed
-        // follow-up attempt beside it instead of overwriting the published report.
-        const keepPublished: boolean = await hasPublishedOutput(video, report);
-        const targetReport: string = keepPublished ? failedReport : report;
+        // The prior film may still be in recovery, even on a later retry.
+        if (await hasReport(report)) targetReport = failedReport;
         await fs.rename(pendingReport, targetReport);
         return { report: targetReport };
       } catch (reportFailure) {
         throw new AggregateError(
           [cause, reportFailure],
-          "Render failed and could not publish " +
-            report +
-            ": " +
-            failure.message,
+          `Render failed and could not publish ${targetReport}. ${String(reportFailure)}\n${failure.message}`,
           { cause },
         );
       }
@@ -858,7 +854,7 @@ export async function renderVideoImplementation(
                 previous: path.join(staging, "previous-controls"),
               },
             }),
-      });
+      }, retained);
       return {
         success: true,
         ...(drawWarnings === undefined && findings.length === 0
@@ -924,10 +920,21 @@ export async function renderVideoImplementation(
       };
     }
   }
+  // A failed restore turns the private directory into a recovery location.
+  // Only the disposable candidates can then be removed.
+  const discard: string[] = staging === undefined
+    ? []
+    : retained.length === 0
+      ? [staging]
+      : [
+          path.join(staging, file),
+          path.join(staging, PRODUCTION_FILES.report),
+          path.join(staging, PRODUCTION_FILES.controls),
+        ];
   const cleaned: (IAutoMovieVideoEncodingError | null)[] = await Promise.all([
     clean("session.close", (): Promise<void> | undefined => session?.close()),
-    clean("staging.remove", (): Promise<void> | undefined =>
-      staging === undefined ? undefined : fs.rm(staging, { recursive: true }),
+    ...discard.map((target: string) =>
+      clean("staging.remove", () => fs.rm(target, { recursive: true, force: true })),
     ),
     clean("scratch.remove", (): Promise<void> | undefined =>
       scratch === undefined ? undefined : fs.rm(scratch, { recursive: true }),
@@ -1055,18 +1062,12 @@ async function writeControlRecord(
   );
 }
 
-/** True when a previously published film and its report already exist on disk. */
-async function hasPublishedOutput(
-  video: string,
-  report: string,
-): Promise<boolean> {
+/** Keep a previous report while the corresponding film is being recovered. */
+async function hasReport(report: string): Promise<boolean> {
   try {
-    const [videoStat, reportStat] = await Promise.all([
-      fs.stat(video),
-      fs.stat(report),
-    ]);
-    return videoStat.isFile() && reportStat.isFile();
-  } catch {
+    return (await fs.stat(report)).isFile();
+  } catch (error) {
+    if (readErrorCode(error) !== "ENOENT") throw error;
     return false;
   }
 }
