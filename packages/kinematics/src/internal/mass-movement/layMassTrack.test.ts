@@ -84,6 +84,71 @@ test("a mass that sets off for its first step and gets lower presses inside its 
   assert.deepEqual(beyond, []);
 });
 
+/** One sole from 0.125 m behind the origin to 0.2 m ahead of it. */
+const SOLE: Movement.IContact = {
+  moves: null,
+  at: {
+    relation: 0, normal: { x: 0, y: 1, z: 0 }, friction: 1, most: null, share: null, force: null, habit: null, pull: null,
+    corners: [-0.125, 0.2].flatMap((z) => [-0.05, 0.05].map((x) => ({ x, y: 0, z }))),
+  },
+};
+
+/** A mass of 60 kg that moves in the plane ahead: its height, its place ahead and the place ahead at which its load presses, if anything bears it. */
+function lead(
+  [height, ahead]: readonly [height: number, ahead: number],
+  [up, on]: readonly [up: number, on: number],
+  phases: readonly Pick<Movement.IPhase, "interval" | "contacts" | "reaches">[],
+  wish: readonly [second: number, ahead: number] | null,
+): (second: number) => readonly [height: number, ahead: number, press: number | null] {
+  const { value } = Movement.move({
+    gravity: { x: 0, y: -9.81, z: 0 }, tolerance: 1e-3, holds: [],
+    groups: [{
+      bodies: Int32Array.of(0), end: null, start: { centre: { x: 0, y: height, z: ahead }, velocity: { x: 0, y: up, z: on } },
+      phases: phases.map((one, phase) => ({ phase, mass: 60, applied: [], inner: null, ...one })),
+      wishes: wish ? [{ second: wish[0], statement: 0, rank: 1000, weight: 1, along: [{ direction: { x: 0, y: 0, z: 1 }, place: wish[1] }] }] : [],
+    }],
+  });
+  return (second) => {
+    const { centre, load } = value.groups[0]!.masses.find(({ interval }) => second <= interval.end)!;
+    const [, y, z] = evaluateStagedCurve(centre, second);
+    const force = load && evaluateStagedCurve(load.force, second);
+    return [y!, z!, force && z! - (y! * force[2]!) / force[1]!];
+  };
+}
+
+test("a mass that goes aside on its way is never higher than its legs reach", (): void => {
+  const [span, hip]: readonly [number, number] = [0.875, 0.125];
+  const at = lead([1, -0.25], [0, 0], [{
+    interval: { start: 2, end: 6 }, contacts: [SOLE],
+    reaches: [{ span, fixed: true, middle: { kind: "place", width: 3, times: Float64Array.of(2, 6), coefficients: Float64Array.of(0, 0, 0, 0, hip, 0, 0, 0, -0.25, 0, 0, 0) } }],
+  }], null);
+  for (let index: number = 0; index <= 80; ++index) {
+    const [y, z] = at(2 + index / 20);
+    const most: number = hip + Math.sqrt(span * span - (z + 0.25) * (z + 0.25));
+    assert.ok(y <= most + 1e-3, `${y} m for ${most} at ${2 + index / 20} s`);
+  }
+});
+
+test.each([
+  // It comes down again after 0.3 s, 0.06 m on, and its speed takes it no farther than its sole.
+  ["lands beside its way", [1, -0.05], [9.81 * 0.15, 0.2], 0.3, 0.0375],
+  // Its sole can give it no speed ahead from there, so what is wanted counts.
+  ["begins behind its sole", [1, -0.375], [0, 0], 0, 0],
+] as const)("a mass that %s comes to where it is wanted over its sole", (_, place, rate, landed, wanted): void => {
+  const until: number = landed + 1;
+  const at = lead(place, rate, [
+    ...(landed ? [{ interval: { start: 0, end: landed }, contacts: [] }] : []),
+    { interval: { start: landed, end: until + 1 }, contacts: [SOLE] },
+  ], [until, wanted]);
+  assert.ok(Math.abs(at(until)[1] - wanted) <= 1e-3, `${at(until)[1]} m for ${wanted}`);
+  // One that lands over its sole keeps its load there on all of its way.
+  if (landed)
+    for (let index: number = 1; index < 100; ++index) {
+      const press: number = at(landed + index / 50)[2]!;
+      assert.ok(press > -0.127 && press < 0.202, `the load at ${landed + index / 50} s: ${press}`);
+    }
+});
+
 test("an untargeted release integrates only the departing trajectory", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
   const up = { x: 0, y: 1, z: 0 };

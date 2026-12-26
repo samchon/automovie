@@ -9,6 +9,7 @@ import type { IMassCourse } from "./IMassCourse";
 import type { IMassLaid } from "./IMassLaid";
 import type { IMassLean } from "./IMassLean";
 import type { IMassLed } from "./IMassLed";
+import type { IMassPoint } from "./IMassPoint";
 import type { IMassTrack } from "./IMassTrack";
 import type { IMassWorld } from "./IMassWorld";
 import { followMassLeads } from "./followMassLeads";
@@ -19,6 +20,11 @@ import { listCurveKnots } from "./listCurveKnots";
 import { prepareMassCarry } from "./prepareMassCarry";
 import { readMassLeads } from "./readMassLeads";
 import { sortSeconds } from "./sortSeconds";
+
+const NONE: Vector = { x: 0, y: 0, z: 0 };
+
+/** A level way that nothing reads. */
+const STILL: IMassPoint = { place: NONE, rate: NONE };
 
 /**
  * Lay the whole way of a common mass: first its level way, and then the height over it.
@@ -34,9 +40,10 @@ export function layMassCourse(
 ): IMassLaid {
   const { stretches, base } = course;
   const leads: readonly (readonly IMassLed[])[] = stretches.map((one) => (base ? [] : readMassLeads(one, world.frame)));
+  const alone: IMassTrack | null = isAlone() ? layTrack({ seconds: [], read: () => STILL }, []) : null;
   const leans: readonly (IMassLean | null)[] = base
     ? leanBase(course, base, world, burdens)
-    : leanMass(course, world, burdens, rises() ? layBoth(stretches.map(() => null))[1] : null).map((lean, index) => {
+    : leanMass(course, world, burdens, rises() ? alone ?? layTrack(layTrack(null, stretches.map(() => null)), []) : null).map((lean, index) => {
         const own: readonly IMassLed[] = leads[index]!;
         return lean && own.length > 0
           ? {
@@ -46,7 +53,8 @@ export function layMassCourse(
             }
           : lean;
       });
-  const [level, height]: readonly [IMassTrack, IMassTrack] = layBoth(leans);
+  const level: IMassTrack = layTrack(null, leans);
+  const height: IMassTrack = alone ?? layTrack(level, leans);
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
   const seconds: readonly number[] = [
@@ -90,27 +98,15 @@ export function layMassCourse(
     );
   }
 
-  function layBoth(leans: readonly (IMassLean | null)[]): readonly [IMassTrack, IMassTrack] {
-    const first: IMassTrack = layMassTrack(
-      course,
-      world,
-      prepareMassCarry(course, world, null, leans, leaders, leads),
-      null,
-      leans,
-      burdens,
-      leads,
-    );
-    return [
-      first,
-      layMassTrack(
-        course,
-        world,
-        prepareMassCarry(course, world, first, leans, leaders, leads),
-        first,
-        leans,
-        burdens,
-        leads,
-      ),
-    ];
+  /** Whether nothing asks for a height by where the mass is on its level way. Then one laying of it serves the lean and the movement. */
+  function isAlone(): boolean {
+    return !base && leads.every((own) => own.length === 0) &&
+      stretches.every(({ law, source: { reaches } }) => (law === "borne" || law === "free") && !reaches?.length) &&
+      course.wants.every(({ along }) => along.every(({ direction: { x, y, z } }) => y === 0 || (x === 0 && z === 0)));
+  }
+
+  /** Lay the level way over its leans, or the height over a level way. */
+  function layTrack(level: IMassTrack | null, leans: readonly (IMassLean | null)[]): IMassTrack {
+    return layMassTrack(course, world, prepareMassCarry(course, world, level, leans, leaders, leads), level, leans, burdens, leads);
   }
 }
