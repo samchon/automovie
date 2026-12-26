@@ -18,6 +18,7 @@ import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieR
 import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IRebindableApplyPose } from "../skeletal-pose/IRebindableApplyPose";
 import { bindStagedBody } from "../skeletal-pose/bindStagedBody";
 import { prepareRebindableApplyPose } from "../skeletal-pose/prepareRebindableApplyPose";
@@ -270,12 +271,17 @@ export function prepareSceneModel(
         dispose(): void {
           if (instanceDisposed) return;
           instanceDisposed = true;
-          for (const leaves of [...ownedLeaves]) leaves.dispose();
           liveInstances.delete(instance);
-          group.removeFromParent();
-          for (const layout of ownedMorphLayouts) layout.dispose();
-          for (const geo of ownedContactGeometries) geo.dispose();
-          for (const resource of owned) resource.dispose();
+          // One resource that refuses keeps none of the others.
+          restoreRenderModeState([
+            (): void => void group.removeFromParent(),
+            ...[
+              ...ownedLeaves,
+              ...ownedMorphLayouts,
+              ...ownedContactGeometries,
+              ...owned,
+            ].map((resource): (() => void) => (): void => resource.dispose()),
+          ]);
         },
       };
       liveInstances.add(instance);
@@ -287,14 +293,17 @@ export function prepareSceneModel(
         throw new Error(
           `cannot dispose prepared model "${model.id}" while ${liveInstances.size} instance(s) remain live`,
         );
-      for (const inst of [...liveInstances]) inst.dispose();
       disposed = true;
       for (const tpl of template.parts) {
         if (tpl.geometry === null || tpl.joints === undefined) continue;
         delete tpl.joints.skinSnapshot;
         for (const region of tpl.regions) delete region.joints.skinSnapshot;
       }
-      for (const resource of shared) resource.dispose();
+      restoreRenderModeState(
+        [...liveInstances, ...shared].map(
+          (resource): (() => void) => (): void => resource.dispose(),
+        ),
+      );
     },
   };
 }

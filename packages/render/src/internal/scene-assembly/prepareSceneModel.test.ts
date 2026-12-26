@@ -182,6 +182,51 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     assert.throws(() => template.instantiate(), /disposed/);
   });
 
+  test("releases every resource of an instance and of its template although some refuse", (): void => {
+    const template = prepareSceneModel(createMorphRegionTubeModel());
+    const instances = [template.instantiate(), template.instantiate()];
+    const failures: Error[] = [];
+    const released: string[] = [];
+    function refuse(name: string): never {
+      const failure: Error = new Error(name);
+      failures.push(failure);
+      throw failure;
+    }
+    const parts: PosedSkinnedMesh[] = instances.map(
+      ({ model }): PosedSkinnedMesh => model.parts.get("tube") as PosedSkinnedMesh,
+    );
+    parts.forEach(({ skeleton }, k: number): void => {
+      const dispose: () => void = skeleton.dispose.bind(skeleton);
+      skeleton.dispose = (): void => {
+        dispose();
+        released.push(`skeleton ${k}`);
+        refuse(`skeleton ${k}`);
+      };
+    });
+    const pieces: PosedSkinnedMesh[] = [parts[0]!, ...parts[0]!.children.filter(isMorphRegionMesh)];
+    pieces.forEach(({ geometry }, k: number): void =>
+      geometry.addEventListener("dispose", (): void => {
+        released.push(`geometry ${k}`);
+        if (k === 0) refuse("geometry 0");
+      }));
+    (parts[0]!.material as Material).addEventListener("dispose", (): void => void released.push("material"));
+
+    assert.throws((): void => template.dispose(true), (error: unknown): boolean => {
+      assert.ok(error instanceof AggregateError);
+      assert.equal(error.errors.length, failures.length);
+      failures.forEach((failure: Error, k: number): void => assert.equal(error.errors[k], failure));
+      return true;
+    });
+    assert.deepEqual([...released].sort(), [
+      ...pieces.map((_: PosedSkinnedMesh, k: number): string => `geometry ${k}`),
+      "material", "skeleton 0", "skeleton 1",
+    ]);
+    assert.deepEqual([template.disposed, template.liveInstanceCount, ...instances.map(({ disposed }): boolean => disposed)], [true, 0, true, true]);
+    // A second request releases nothing again.
+    template.dispose(true);
+    assert.equal(released.length, pieces.length + 3);
+  });
+
   test("draws a model placed once as one placed many times", (): void => {
     const model: IAutoMovieModel = createMorphRegionTubeModel();
     const template = prepareSceneModel(model);
