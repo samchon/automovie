@@ -55,7 +55,7 @@ export namespace AutoMovieMotionRun {
     /** The foot that goes first. The right one when absent. */
     readonly first?: AutoMovieBodySide;
 
-    /** Seconds until the first foot leaves. */
+    /** Seconds in which the hips go ahead before the first foot leaves. 0.6 when absent. */
     readonly leans?: number;
 
     /** Legs by which the swinging foot is up as it passes the other one. */
@@ -72,7 +72,7 @@ export namespace AutoMovieMotionRun {
      */
     readonly trunk?: AutoMovieMotionWalk.ITrunk | null;
 
-    /** Whether the heels come down too. They do when absent, and stay up in a sprint. */
+    /** Whether the heels come down at a landing too. They do when absent, and stay up in a sprint. The feet from which the run starts bear on their heels until the lean either way. */
     readonly heels?: boolean;
   }
 

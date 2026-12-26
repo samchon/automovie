@@ -15,11 +15,11 @@ const STEPS: readonly [AutoMovieMotionRun.IStep, ...AutoMovieMotionRun.IStep[]] 
 ];
 
 describe("Running and running to a stop", (): void => {
-  test("a sprint stands on the pads of one foot at a time and on neither in the air", (): void => {
+  test("a sprint starts from whole feet and then stands on the pads of one foot at a time and on neither in the air", (): void => {
     const { beats, sites, delay } = readSupports(AutoMovieMotionRun.run({ ...START, id: "runs", steps: STEPS, first: "left", heels: false }), "a");
     assert.deepEqual(beats, ["begin", "leans", "leaves1", "air1", "land1", "mid1", "leaves2", "air2", "land2", "end"]);
     const [left, right] = [["leftToePads"], ["rightToePads"]];
-    assert.deepEqual(beats.map(sites), [[...left, ...right], right, [], [], left, left, [], [], right, right]);
+    assert.deepEqual(beats.map(sites), [FEET, right, [], [], left, left, [], [], right, right]);
     const [stand, air] = [sum({ value: 0.22, factor: 0.5 }), sum({ value: 0.12, factor: 0.5 })];
     assert.deepEqual(beats.slice(1, -1).map(delay), [0.35, 0.22, air, air, stand, stand, air, air]);
   });

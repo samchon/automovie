@@ -46,8 +46,14 @@ export namespace runHelpers {
     readonly halt: Pick<AutoMovieMotionPassage.ICourse, "beats" | "contacts" | "balanced">;
   }
 
+  /**
+   * Seconds until the first foot leaves where a run states none. The hips go a tenth of a leg ahead
+   * and stop there, and in less time the two feet do not bear them from rest to rest.
+   */
+  export const LEANS: number = 0.6;
+
   /** The beats and the contacts of a run. */
-  export function parts({ body: person, stood, steps, by, first = "right", leans = 0.35, lifts = 0.32, swings = SIDES, trunk = null, heels = true }: AutoMovieMotionRun.IRun & AutoMovieMotionWalk.IStood): IParts {
+  export function parts({ body: person, stood, steps, by, first = "right", leans = LEANS, lifts = 0.32, swings = SIDES, trunk = null, heels = true }: AutoMovieMotionRun.IRun & AutoMovieMotionWalk.IStood): IParts {
     const limbs = limbsOf(person);
     const spreads = spreadsOf(person);
     const anyChest: boolean = (trunk?.chest ?? 0) !== 0 || steps.some((step) => (step.trunk?.chest ?? 0) !== 0);
@@ -135,7 +141,8 @@ export namespace runHelpers {
     };
     const on = (index: number, side: AutoMovieBodySide, from: string, to: string | null, middle: string | null): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
       const { x, z, turn } = placeOf(index);
-      return FOOT_PARTS.filter((part) => heels || part !== "Heel").map((part) =>
+      // Who stands bears on whole feet, also before a sprint, since the pads alone are ahead of the mass.
+      return FOOT_PARTS.filter((part) => heels || index === 0 || part !== "Heel").map((part) =>
         foothold({ body: person, stood, part: `${side}${part}`, goes: { ...limbs.ways(by, { x, z }), turn }, about: "body", span: { from, to: part === "Heel" ? middle : to, sets: null } }));
     };
     const each: readonly number[] = steps.map((_, index) => index + 1);

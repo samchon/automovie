@@ -110,7 +110,7 @@ const START: number = 0.3;
 const GAP: number = 0.92;
 
 /** Seconds at which both reach for each other, in the ninth step of the first one, until the hands meet, and for which they stay together. */
-const REACHES: number = 2.85;
+const REACHES: number = 3.1;
 const ARRIVES: number = 0.55;
 const DWELL: number = 0.15;
 

@@ -32,7 +32,7 @@ export namespace runWay {
   }
 
   /** Seconds from the begin to the last landing, which tell how long a case has to be. */
-  export function lasts({ steps, leans = 0.35 }: Pick<IRun, "steps" | "leans">): number {
+  export function lasts({ steps, leans = runHelpers.LEANS }: Pick<IRun, "steps" | "leans">): number {
     return steps.reduce((sum, { stands, flies }) => sum + stands + flies, leans);
   }
 
