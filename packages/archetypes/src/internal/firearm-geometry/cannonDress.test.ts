@@ -26,7 +26,11 @@ describe("guns and engines in high detail", (): void => {
   test("steps the cheeks of a naval gun's carriage down to its rear", (): void => {
     const points = assertDetailNear(
       (options) => AutoMovieArchetypeCannon.create({ ...FIREARM_SIEGE_INPUTS.cannon.navalGun, ...options }, 1),
-      ["tube", "carriage", "truck-fore-left", "truck-hind-left", "truck-fore-right", "truck-hind-right"], 0.12,
+      ["tube", "carriage", "truck-fore-left", "truck-hind-left", "truck-fore-right", "truck-hind-right"], 0.12, [],
+      // The outer corners of a cheek, which steps up from the rear in four steps.
+      { carriage: ({ x, y, z }) => [-x, x].flatMap((side) => [
+        [-1, -1], [-0.35, -1], [0.1, -0.82], [0.55, -0.64], [1, -0.46], [1, 0.92], [0.9, 1], [-1, 1],
+      ].map(([up, along]) => [side, up! * y, along! * z] as const)) },
     );
     const carriage = points("carriage");
     const front: number = greatest(carriage, ({ z }) => z);

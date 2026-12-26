@@ -83,4 +83,10 @@ export const STRINGED_DRESS = {
 
   /** The wire round the grip of a stick. */
   winding: windings(16, 0.86),
+
+  /** The button that tightens a bow: a recessed grip between two full collars. */
+  screw: turnedForm([[0.8, 0], [1, 0.1], [1, 0.2], [0.82, 0.3], [0.82, 0.75], [1, 0.85], [1, 1]]),
+
+  /** A button that a strap hangs from by its waist. */
+  strapButton: turnedForm([[0.85, 0], [0.55, 0.45], [1, 0.85], [0.9, 1]]),
 } as const satisfies Readonly<Record<string, IDetailForm.Dress>>;

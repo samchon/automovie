@@ -34,11 +34,12 @@ export function drawBridge<D extends string>(rows: readonly Row<D>[]): IDetailFo
       const edges = [scaled(side * inner, half), scaled(side * outer, half)] as const;
       const [left, right] = side === 1 ? edges : [edges[1], edges[0]];
       return Sketch.section<D>(mix(up, from.at, to.at), [
-        { point: [left, near], corner: true }, { point: [right, near], corner: true },
-        { point: [right, far], corner: true }, { point: [left, far], corner: true },
+        { point: [near, left], corner: true }, { point: [far, left], corner: true },
+        { point: [far, right], corner: true }, { point: [near, right], corner: true },
       ]);
     }), {
-      type: "straight", origin: { x: 0, y: 0, z: 0 }, u: { x: 1, y: 0, z: 0 }, v: { x: 0, y: 1, z: 0 },
+      // The sections follow each other along `v x u`, which is Z.
+      type: "straight", origin: { x: 0, y: 0, z: 0 }, u: { x: 0, y: 1, z: 0 }, v: { x: 1, y: 0, z: 0 },
     });
   };
   return Sketch.group<D>(([1, -1] as const).flatMap((side) => [

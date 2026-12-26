@@ -17,6 +17,11 @@ describe("percussion in high detail", (): void => {
     const points = assertDetailNear(
       (options) => AutoMovieArchetypeCymbal.create({ ...REFERENCE, ...options }),
       ["plate", "bell", "felt", "mast", "leg"], 0.004, [{ tilt: [9] }],
+      // The cup is a dome: these are its widths at each height.
+      { bell: ({ x, y, z }) => [[1, -1], [0.97, -0.4], [0.88, 0.16], [0.72, 0.6], [0.5, 0.88], [0.25, 1]]
+        .flatMap(([wide, up]) => [
+          [1, 0], [-1, 0], [0, 1], [0, -1], ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map((turn) => turn.map((a) => a * Math.SQRT1_2)),
+        ].map(([across, along]) => [across! * wide! * x, up! * y, along! * wide! * z] as const)) },
     );
     const { height, thickness } = REFERENCE;
     const rim = points("plate").filter(({ x, z }) => Math.hypot(x, z) > 0.2);

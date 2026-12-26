@@ -23,6 +23,8 @@ const CELLS: readonly IDetailForm.Row[] = [
   [/^scrollEyes$/, STRINGED_DRESS.scrollEyes],
   [/^(nut|saddle)$/, STRINGED_DRESS.strip],
   [/^winding$/, STRINGED_DRESS.winding],
+  [/^screw$/, STRINGED_DRESS.screw],
+  [/^(heel|tail)Button$/, STRINGED_DRESS.strapButton],
   [/^string\dPost$/, STRINGED_DRESS.tunerPost],
   [/^string\dGear$/, STRINGED_DRESS.tunerCase],
 ];
@@ -61,24 +63,7 @@ export function carveInstrument<Id extends string, D extends string>(
         if (id === "pegbox") return [{ part: id, form: Sketch.loft(rows.map(trough)) }];
         if (id === "bridge") return [{ part: id, form: drawBridge<D>(rows) }];
       }
-      if (shape.type !== "tube" || (id !== "heelButton" && id !== "tailButton" && id !== "screw")) return [];
-      const { outer, y } = shape.stations[1]!;
-      const ring = (at: number, radius: number) => {
-        const extent = scaled(radius, outer);
-        const opposite = scaled(-1, extent);
-        return Sketch.section<D>(scaled(at, y), [
-          { point: [extent, 0] }, { point: [0, extent] },
-          { point: [opposite, 0] }, { point: [0, opposite] },
-        ]);
-      };
-      // Leave full-width collars on either side of the bow button's recessed grip.
-      return [{
-        part: id,
-        form: id === "screw"
-          ? Sketch.loft([ring(0, 0.8), ring(0.1, 1), ring(0.2, 1), ring(0.3, 0.82),
-              ring(0.75, 0.82), ring(0.85, 1), ring(1, 1)])
-          : Sketch.loft([ring(0, 0.85), ring(0.45, 0.55), ring(0.85, 1), ring(1, 0.9)]),
-      }];
+      return [];
     }),
   );
 }
