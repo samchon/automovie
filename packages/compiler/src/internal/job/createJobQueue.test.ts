@@ -47,7 +47,7 @@ test("join concurrent work and serialize one forced replacement behind ordinary 
   assert.equal(builds, 2);
 });
 
-test("one array goes from the job to the verifier and the store, and each caller gets a copy of its own part", async (): Promise<void> => {
+test("one array goes from the job to the store, and each verifier and caller gets a copy of its own part", async (): Promise<void> => {
   const enqueue: ReturnType<typeof createJobQueue> = createJobQueue(createDatabase());
   const made: Uint8Array = Uint8Array.of(9, 7, 9).subarray(1, 2);
   const storage: ReturnType<typeof memory> = memory();
@@ -60,10 +60,11 @@ test("one array goes from the job to the verifier and the store, and each caller
   const results: Awaited<ReturnType<typeof enqueue>>[] = await Promise.all([job, job].map((next) => enqueue("", next)));
   results.push(await enqueue("", job));
   const stored: Uint8Array = [...storage.kept.values()][0]!.bytes;
-  assert.ok([...seen, stored].every((bytes) => bytes === made));
-  const given: readonly Uint8Array[] = results.map(({ value }) => value!.bytes);
-  assert.deepEqual(given.map((bytes) => [bytes[0], bytes.buffer.byteLength]), [[7, 1], [7, 1], [7, 1]]);
-  assert.equal(new Set([made, ...given]).size, 4);
+  assert.equal(stored, made);
+  assert.equal(seen.length, 2);
+  const given: readonly Uint8Array[] = [...seen, ...results.map(({ value }) => value!.bytes)];
+  assert.ok(given.every((bytes) => bytes[0] === 7 && bytes.buffer.byteLength === 1));
+  assert.equal(new Set([made, ...given]).size, 6);
 });
 
 test("a verification that throws releases one queued replacement without retrying the failed job", async (): Promise<void> => {

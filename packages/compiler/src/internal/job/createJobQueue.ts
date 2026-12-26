@@ -92,10 +92,10 @@ export function createJobQueue(
       candidate: IJobOffer,
       origin: "stored" | "job" | "shared",
     ): ReturnType<AutoMovieCompiler["runJob"]> {
-      // A verifier can refuse or throw, and another caller is still offered the same bytes.
+      // A verifier can write, refuse or throw, and another caller is still offered the same bytes.
       offered = candidate;
       const { product }: IJobOffer = candidate;
-      const refused: string | null = await request.verify(product.bytes);
+      const refused: string | null = await request.verify(new Uint8Array(product.bytes));
       if (stale()) {
         offered = undefined;
         return failure("stale", `The session closed while verifying the ${origin} result.`);
@@ -111,7 +111,7 @@ export function createJobQueue(
       try {
         const accepted: boolean = await storage.store({
           address,
-          // A store may keep them, because a verifier only reads and every caller gets a copy.
+          // A store may keep them, because every verifier and caller gets a copy.
           bytes: product.bytes,
           expected: candidate.generation,
         });

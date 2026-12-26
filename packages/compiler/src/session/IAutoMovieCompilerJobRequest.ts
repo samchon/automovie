@@ -34,8 +34,7 @@ export interface IAutoMovieCompilerJobRequest {
    * Tell why bytes are no such result, or give null when they are.
    *
    * Stored bytes that are refused are made again. A new result that is refused is an
-   * error, and this text is its reason. The bytes are those that are stored, so it only
-   * reads them.
+   * error, and this text is its reason. The bytes are a copy of its own.
    */
   readonly verify: (
     bytes: Uint8Array,
