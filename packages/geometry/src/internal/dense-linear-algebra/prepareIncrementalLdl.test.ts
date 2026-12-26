@@ -200,7 +200,7 @@ describe("prepareIncrementalLdl", (): void => {
     const factor = prepareIncrementalLdl({ maxDimension: n, maxActive });
     const lLen: number = (maxActive * (maxActive + 1)) / 2;
     const expectedTotalBytes: number =
-      (lLen + maxActive * n + 4 * maxActive + Math.max(maxActive, n)) *
+      (lLen + maxActive * n + 6 * maxActive + Math.max(maxActive, n)) *
       Float64Array.BYTES_PER_ELEMENT;
     // L and D share the exact same single backing ArrayBuffer with disjoint byte spans.
     assert.equal(factor.L.buffer, factor.D.buffer);
