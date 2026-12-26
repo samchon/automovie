@@ -152,7 +152,29 @@ describe("Signs by their names", (): void => {
     };
     const group = AutoMovieMotionSign.give({ ...START, id: "curls", sign: farOnlyFingers, times: timesOf(farOnlyFingers) });
     assert.equal(idsOf(findStatement(group, "way", "group")).some((id) => id === "sways" || id === "fingers"), false);
-    findStatement(group, "way/strokes/way/shape1", "group");
+    // The far pose shapes the hand first, and nothing opens it again before the sign leaves.
+    assert.equal(idsOf(findStatement(group, "way/strokes/way", "group")).some((id) => id.startsWith("shape")), false);
+    assert.deepEqual(findStatement(group, "way/leadShape/arrival", "instant").bounds?.at(-1)?.after, at("../strokes/stroke1"));
+  });
+
+  test("a hand that keeps its shape through three poses is told it once, and one that changes it at each pose", (): void => {
+    const place = { out: 0.2, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } } as const;
+    const give = (fingers?: { readonly Index: readonly [number, number, number] }) => {
+      const sign: AutoMovieMotionSign.ISign = {
+        near: { lead: { fingers: { Index: [10, 20, 30] }, at: place } }, far: { lead: { ...(fingers === undefined ? {} : { fingers }), at: { ...place, out: 0.4 } } },
+        times: { arrives: 0.3, passes: 1, cycle: 0.4, lasts: 0.2, back: 0.3 },
+      };
+      return AutoMovieMotionSign.give({ ...START, id: "sways", sign, times: timesOf(sign) });
+    };
+    const shapes = (group: IAutoMovieStagingGroup): readonly string[] => idsOf(findStatement(group, "way/strokes/way", "group")).filter((id) => id.startsWith("shape"));
+    const [keeps, changes] = [give(), give({ Index: [70, 80, 40] })];
+    assert.deepEqual(shapes(keeps), []);
+    // The three joints of the one finger, from the first pose until the sign leaves.
+    const { statements } = findStatement(keeps, "way/leadShape/way", "group");
+    assert.equal(statements.length, 3);
+    for (const one of statements) assert.ok(one.type === "goal" && one.when.type === "interval");
+    assert.deepEqual(shapes(changes), ["shape0", "shape1", "shape2"]);
+    assert.equal(idsOf(findStatement(changes, "way", "group")).includes("leadShape"), false);
   });
 
   test("the other hand does what the leading one does where both are asked for, and each goes home to where it stood", (): void => {

@@ -277,14 +277,25 @@ function shown(props: IShow): IAutoMovieStagingGroup {
           const motion: readonly StatementDraft[] = roles.length === 0 ? [] : cyclic
             ? periodicHand({ location, body, side, suffix, roles, from: from(index), shows: shows(index), left: left(index), passes, cycle, ends, lasts, near, far: far!, placesOf, homeReturns })
             : (() => {
+              const kept = keptShapes(poses, roles);
+              const varies: readonly Role[] = roles.filter((role) => !kept.some((one) => one.role === role));
               const [first, ...others] = poses.map((pose, order): AutoMovieMotionGesture.IStroke => ({
                 arrives: order === 0 ? shows(index) : oneWay(cycle), lasts: order < poses.length - 1 || lasts === 0 ? 0 : left(index), shakes: [],
                 places: placesOf(pose),
-                shape: roles.flatMap((role) => grip.bends({ body, side: sideOf(role, side) }, poses.slice(0, order + 1).reduce<IFingers>((kept, before) => before[role]?.fingers ?? kept, {}))),
+                shape: varies.flatMap((role) => grip.bends({ body, side: sideOf(role, side) }, poses.slice(0, order + 1).reduce<IFingers>((shape, before) => before[role]?.fingers ?? shape, {}))),
               }));
-              return [AutoMovieMotionGesture.gesture({
-                id: `strokes${suffix}`, location, from: from(index), strokes: [first!, ...others], aims: [], stance: UNSTATED, returns: homeReturns,
-              })];
+              return [
+                AutoMovieMotionGesture.gesture({
+                  id: `strokes${suffix}`, location, from: from(index), strokes: [first!, ...others], aims: [], stance: UNSTATED, returns: homeReturns,
+                }),
+                ...kept.flatMap(({ role, order, fingers }): readonly StatementDraft[] => {
+                  const [bend, ...more] = grip.bends({ body, side: sideOf(role, side) }, fingers);
+                  return bend === undefined ? [] : [AutoMovieMotionPosture.show({
+                    id: `${role}Shape${suffix}`, location, from: order === 0 ? from(index) : at(`strokes${suffix}/left${order - 1}`), bends: [bend, ...more],
+                    arrives: order === 0 ? shows(index) : at(`strokes${suffix}/stroke${order}`), lasts: left(index),
+                  })];
+                }),
+              ];
             })();
           return [
             ...motion,
@@ -394,6 +405,18 @@ function posed({ sign, both, times, face }: AutoMovieMotionSign.IPhrase.ISaid): 
     poses: [near, ...(over === null ? [] : [...rides.flatMap(() => [over, near]), ...(ends === "far" ? [over] : [])])],
     kept: [[], ...rides.flatMap((before) => [before, [...before, keep]]), kept],
   };
+}
+
+/** The hands that keep one shape from a pose before the last one until the sign leaves, and that pose. */
+function keptShapes(poses: readonly Sign.IPose[], roles: readonly Role[]): readonly { readonly role: Role; readonly order: number; readonly fingers: IFingers }[] {
+  return roles.flatMap((role) => {
+    const shapes = poses.flatMap((pose, order) => {
+      const fingers: IFingers | undefined = pose[role]?.fingers;
+      return fingers === undefined ? [] : [{ role, order, fingers }];
+    });
+    const [first] = shapes;
+    return first === undefined || first.order === poses.length - 1 || shapes.some(({ fingers }) => fingers !== first.fingers) ? [] : [first];
+  });
 }
 
 type Role = "lead" | "other";
