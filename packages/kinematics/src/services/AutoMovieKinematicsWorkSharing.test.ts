@@ -218,6 +218,33 @@ describe("Work that is the same", (): void => {
     assert.deepEqual(share(bound).map((one) => (one.type === "own" ? null : [one.span, one.pace])), [null, null, [0, 1]]);
   });
 
+  test("only a span with a later one of its form is shown through the symmetries of its rig", (): void => {
+    const names: readonly Name[] = [{ of: "left-thigh", axis: "x" }, { of: "left-shank", axis: "bend" }, { of: "right-shank", axis: "bend" }];
+    const props: IProps = lay([TWO_LEGGED_RIG], [{ from: 0, to: 60, keys: [[0, names.map((name) => ({ ...name, value: 0 }))]] }], []);
+    const [thigh, left, right] = names.map((name) => numberOf(props, name)) as [number, number, number];
+    const [body] = props.staging.bodies;
+    const { symmetries } = body!.rig;
+    let count: number = 0;
+    const staging: IProps["staging"] = {
+      ...props.staging,
+      bodies: [{ ...body!, rig: Object.defineProperty({ ...body!.rig }, "symmetries", { enumerable: true, get: () => {
+        ++count;
+        return symmetries;
+      } }) }],
+    };
+    const ask = (...spans: readonly IAutoMovieResolvedSpan[]): readonly string[] => {
+      count = 0;
+      return typesOf(share({ ...props, staging, spans }));
+    };
+    assert.deepEqual(ask(around(10, 1, [left])), ["own"]);
+    assert.equal(count, 0);
+    // One opens a joint and the other one two, so neither can be an image of the other.
+    assert.deepEqual(ask(around(10, 1, [left]), around(40, 1, [thigh, left])), ["own", "own"]);
+    assert.equal(count, 0);
+    assert.deepEqual(ask(around(10, 1, [left]), around(40, 1, [right])), ["own", "copy"]);
+    assert.ok(count > 0);
+  });
+
   test("one link that is longer by a millimetre is another problem, and one that is not read is none", (): void => {
     const longer = (joint: string): IAutoMovieRig => ({
       ...TWO_LEGGED_RIG,

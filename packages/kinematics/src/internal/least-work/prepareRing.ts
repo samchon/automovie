@@ -17,20 +17,19 @@ import { statementFaults } from "./statementFaults";
 import { wholeBody } from "./wholeBody";
 
 /**
- * Find where two frames of one rig do not stay joined as its ring says.
+ * Prepare to find where two frames of one rig do not stay joined as its ring says.
  *
  * The ring is asked as a goal over the whole time between both of its frames, so it is read
  * as every other statement is. A rig has no clock, so a value that needs one
  * leaves it untested.
+ *
+ * @returns Finds it in one movement after another of the same statements.
  */
-export function ringFaults(
-  props: AutoMovieKinematicsBaseChecking.IProps,
+export function prepareRing(
+  { staging, reads }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "reads">,
   body: number,
   { a, b, hold }: IAutoMovieResolvedRig.ILoop,
-  interval: IAutoMovieMotionInterval,
-  kept: KeptPart,
-): IFaults {
-  const { staging, reads } = props;
+): (props: AutoMovieKinematicsBaseChecking.IProps, interval: IAutoMovieMotionInterval, kept: KeptPart) => IFaults {
   const directions: { -readonly [Name in keyof IDirections]: IDirections[Name] } = {};
   for (const name of Reading.DIRECTION_NAMES) {
     const stated: IAutoMovieDirection | undefined = hold[name];
@@ -38,7 +37,7 @@ export function ringFaults(
       ? { type: "held", value: 0 }
       : plainDirection(stated);
     if (plain === null)
-      return { faults: [], missing: `The ring keeps ${name} at a value that needs a second, and a rig has none.` };
+      return () => ({ faults: [], missing: `The ring keeps ${name} at a value that needs a second, and a rig has none.` });
     directions[name] = plain;
   }
   const frame = (
@@ -94,13 +93,11 @@ export function ringFaults(
     masses: new Int32Array(0),
     carried: new Int32Array(0),
   };
-  return statementFaults(
-    {
-      ...props,
-      staging: { ...staging, statements: [...staging.statements, asked] },
-      reads: { ...reads, statements: [...reads.statements, read] },
-    },
-    staging.statements.length,
+  const statements: readonly IAutoMovieResolvedStatement[] = [...staging.statements, asked];
+  const whole: IAutoMovieResolvedReads = { ...reads, statements: [...reads.statements, read] };
+  return (props, interval, kept) => statementFaults(
+    { ...props, staging: { ...props.staging, statements }, reads: whole },
+    statements.length - 1,
     null,
     interval,
     kept,

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
@@ -120,6 +121,7 @@ describe("What joins an open set", (): void => {
               rates: [],
             } as unknown as AutoMovieKinematicsBaseChecking.IProps,
             roots,
+            AutoMovieKinematicsHolderReading.read(timed),
           );
           assert.ok(found.success);
           isPlaced = found.value.some((one) => one.unknown === roots[1]! && one.holder !== undefined);

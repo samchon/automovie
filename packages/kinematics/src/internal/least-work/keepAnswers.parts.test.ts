@@ -105,6 +105,64 @@ describe("What a look behind another one tests", (): void => {
   });
 });
 
+/**
+ * Two arms held together at their tips for ten seconds, with a push on the second one from 3 s on. There
+ * the hinge of the first one begins to turn at once, or its root to move.
+ */
+function pushed(type: "impulse" | "force", moves: "hinge" | "root", loose?: readonly number[]): Checking.IProps {
+  const end: number = 10;
+  const { staging, schedule, reads } = timeStaging({
+    ...TRIAL_SETTING, id: "arms", end: atMoment("end"),
+    bodies: ["first", "second"].map((id) => placeBody(id, createReachRig(id, ["y", "y"], 0.5, 0))),
+    statements: [
+      momentAt("start", 0), momentAt("push", 3), momentAt("end", end),
+      meetAt("joins", spanOf(atMoment("start"), atMoment("end")), onBody("first", "tip"), onBody("second", "tip")),
+      {
+        type: "influence", id: "pushes", when: { type: "moment", at: atMoment("push") },
+        law: { type: "impulse", at: onBody("second", "tip"), in: TRIAL_WORLD, impulse: { x: 1, y: 0, z: 0 } },
+      },
+    ],
+  });
+  const interval: IAutoMovieMotionInterval = { start: 0, end };
+  const bent = (kind: "scalar" | "place", width: IAutoMovieStagedCurve["width"]): IAutoMovieStagedCurve => ({
+    kind, width, times: Float64Array.of(0, 3, end),
+    coefficients: Float64Array.from([0, 5].flatMap((rate) => Array.from({ length: width }, (_, axis) => [0, axis === 0 ? rate : 0, 0, 0]).flat())),
+  });
+  return {
+    staging: {
+      ...staging,
+      statements: staging.statements.map((one) => one.statement.type === "influence" && type === "force"
+        ? { ...one, statement: { ...one.statement, law: { type, at: onBody("second", "tip"), in: TRIAL_WORLD, force: { x: 1, y: 0, z: 0 } } } }
+        : one),
+    },
+    schedule, reads, interval, masses: [], clearances: [], wanted: [], last: null,
+    pieces: [0, 1].map((body): IAutoMovieResolvedPieces => ({
+      body, interval, holder: -1, still: new Float64Array(2),
+      place: body === 0 && moves === "root" ? bent("place", 3) : standCurve("place", [0, 0, 0], interval),
+      attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      coordinates: [body === 0 && moves === "hinge" ? bent("scalar", 1) : null, null],
+    })),
+    ...(loose === undefined ? {} : { loose: [{ phase: 0, bodies: Int32Array.from(loose), relations: new Int32Array() }] }),
+  };
+}
+
+test("a jump of speed is judged again when what may cause it changes on a body that hangs together with it", (): void => {
+  const told = (props: Checking.IProps): number => acceptStaged(Checking.check(props)).violations.length;
+  const [blow, press] = (["impulse", "force"] as const).map((type) => pushed(type, "hinge"));
+  assert.ok(told(press!) > told(blow!), "only a blow lets the hinge change its speed at once");
+  recheck(blow!, press!);
+  recheck(press!, blow!);
+});
+
+test("a jump of a root is judged again when a simulation moves it no more", (): void => {
+  const told = (props: Checking.IProps): number => acceptStaged(Checking.check(props)).violations.length;
+  const [free, other, led] = [[0], [1], undefined].map((loose) => pushed("force", "root", loose));
+  assert.ok(told(led!) > told(free!), "a simulation may change the speed of what it moves");
+  recheck(free!, led!);
+  recheck(led!, free!);
+  recheck(free!, other!);
+});
+
 /** What a look found behind another one, and what of it was not taken over. */
 interface IRechecked {
   readonly checked: Checking.IChecked;

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { channelOf } from "../joint-keeping/channelOf";
 import type { IFault } from "./IFault";
 import type { IRigRequirement } from "./IRigRequirement";
 import { certainExcess } from "./certainExcess";
@@ -41,15 +42,13 @@ export function limitRequirements(
     ...schedule.seconds.filter((second) => second < Infinity),
   ]);
   return rig.coordinates.flatMap((
-    { least, most, unit, of, link, by },
+    { least, most, unit, by },
     number,
   ): IRigRequirement[] => {
     const tolerance: number = coordinateTolerance(rig, number, staging.staging.tolerance);
     const past: number = coordinateAllowance(rig, number, staging.staging.tolerance);
     const freedom: IAutoMovieRigFreedom | null = coordinateFreedom(rig, number);
-    const speed: number | undefined = freedom?.speed ?? (link < 0 ? rig.rig.channels?.find((
-      one,
-    ) => one.id === of)?.speed : undefined);
+    const speed: number | undefined = freedom?.speed ?? channelOf(rig, number)?.speed;
     const list: IRigRequirement[] = [];
     const add = (
       field: string,

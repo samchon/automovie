@@ -17,6 +17,7 @@ import { nameRequirements } from "./nameRequirements";
 import { prepareCheck } from "./prepareCheck";
 import type { prepareHeldReads } from "./prepareHeldReads";
 import { prepareJoints } from "./prepareJoints";
+import { prepareWantedPlaces } from "./prepareWantedPlaces";
 import { statementRequirements } from "./statementRequirements";
 import { tellFaults } from "./tellFaults";
 
@@ -71,6 +72,7 @@ export function findRequirements(
     };
   };
   const nameOf: ReturnType<typeof nameRequirements> = nameRequirements();
+  const wantedOf: ReturnType<typeof prepareWantedPlaces> = prepareWantedPlaces(props);
   return [
     ...rigs.flatMap((own: readonly IPreparedCheck.IRig[], body: number): readonly IFindings[] => {
       let sorted: readonly IAutoMovieResolvedPieces[] | undefined;
@@ -88,7 +90,7 @@ export function findRequirements(
         answer(name, requirement, (interval, kept) => requirement.test(look, interval, kept)));
     }),
     ...statements.flatMap((prepared: IPreparedCheck.IStatement | null, number: number): readonly IFindings[] =>
-      prepared === null ? [] : statementRequirements(props, number, prepared, held, draft).map(
+      prepared === null ? [] : statementRequirements(props, number, prepared, held, draft, wantedOf).map(
         (one: IRequirement): IFindings => answer(nameOf(one), one, one.test),
       )),
   ];

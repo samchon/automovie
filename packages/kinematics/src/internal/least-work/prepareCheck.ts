@@ -1,11 +1,14 @@
 import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import { prepareTieGround } from "../stated-ties/prepareTieGround";
 import type { IPreparedCheck } from "./IPreparedCheck";
 import type { IRigRequirement } from "./IRigRequirement";
+import { askPlainMeasure } from "./askPlainMeasure";
 import { ballRequirements } from "./ballRequirements";
 import { couplingRequirements } from "./couplingRequirements";
+import { joinBodies } from "./joinBodies";
 import { jumpRequirements } from "./jumpRequirements";
 import { limitRequirements } from "./limitRequirements";
 import { nameRequirements } from "./nameRequirements";
@@ -26,21 +29,28 @@ export function prepareCheck(
     end: schedule.seconds[1]!,
   };
   const nameOf: ReturnType<typeof nameRequirements> = nameRequirements();
+  const joined: ReturnType<typeof joinBodies> = joinBodies(staging);
   let graph: IPreparedCheck.IGraph | undefined;
+  let held: ReturnType<IPreparedCheck["holders"]> | undefined;
+  const holders: IPreparedCheck["holders"] = () => {
+    held ??= AutoMovieKinematicsHolderReading.read({ staging, schedule });
+    return held;
+  };
   return {
     staging,
     schedule,
     reads,
+    holders,
     graph: () => {
-      graph ??= prepareGraph({ staging, schedule, reads });
+      graph ??= prepareGraph({ staging, schedule, reads }, holders);
       return graph;
     },
     rigs: staging.bodies.map((_, body: number): readonly IPreparedCheck.IRig[] =>
       [
         ...limitRequirements({ staging, schedule }, body, time),
         ...ballRequirements({ staging }, body, time),
-        ...couplingRequirements({ staging }, body, time),
-        ...jumpRequirements({ staging, schedule }, body, time),
+        ...couplingRequirements({ staging, reads }, body, time),
+        ...jumpRequirements({ staging, schedule }, body, time, joined[body]!),
       ].map((requirement: IRigRequirement): IPreparedCheck.IRig => ({ name: nameOf(requirement), requirement }))),
     statements: staging.statements.map((one: IAutoMovieResolvedStatement, number: number): IPreparedCheck.IStatement | null => {
       const interval: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
@@ -53,6 +63,7 @@ export function prepareCheck(
         kept: statementMoments(one, reads.statements[number]!).map((moment: number): IAutoMovieMotionInterval =>
           ({ start: schedule.seconds[moment]!, end: schedule.seconds[moment]! })),
         ground: prepareTieGround(staging, number),
+        plain: askPlainMeasure(staging.statements, number),
       };
     }),
   };

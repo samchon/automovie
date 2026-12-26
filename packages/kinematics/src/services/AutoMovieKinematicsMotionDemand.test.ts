@@ -22,6 +22,7 @@ import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { readStaged } from "../internal/test/readStaged";
+import { weighLinks } from "../internal/tree-sweep/weighLinks";
 import { AutoMovieKinematicsMotionDemand } from "./AutoMovieKinematicsMotionDemand";
 import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
@@ -35,6 +36,11 @@ function trace(declared: IAutoMovieStaging, outputs: readonly AutoMovieKinematic
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(declared));
   const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
   return { ...acceptStaged(AutoMovieKinematicsMotionDemand.trace({ staging, reads, outputs })), staging };
+}
+
+/** The coordinates that may stand at rest, with the masses that the rig states. */
+function rest(rig: IAutoMovieResolvedRig, within: number): ReadonlySet<number> {
+  return restedCoordinates(rig, weighLinks(rig).masses, within);
 }
 
 /** The coordinates of one body that are needed, by the names of their joints. */
@@ -163,7 +169,7 @@ describe("What one link needs", (): void => {
       const output = { body, links: Int32Array.of(0), channels: null, from: 0, to: 1 };
       const weighed = trace({ ...declared, statements }, [output]);
       const { rig } = weighed.staging.bodies[body]!;
-      const rested: ReadonlySet<number> = restedCoordinates(rig, weighed.staging.staging.tolerance.distance / 10);
+      const rested: ReadonlySet<number> = rest(rig, weighed.staging.staging.tolerance.distance / 10);
       const heavy: readonly string[] = [...new Set(rig.coordinates.filter((_, index) => !rested.has(index)).map(({ of }) => of))].sort();
       assert.ok(heavy.length > 3);
       assert.deepEqual(joints(weighed, body), heavy);
@@ -210,7 +216,7 @@ describe("Joints that a mass may read at rest", (): void => {
     for (const { rig: plain, link } of WAYS) {
       const rig: IAutoMovieResolvedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: furnish(plain, link) }));
       for (const within of [1e-6, 5e-5, 5e-4, 0.05]) {
-        const rested: ReadonlySet<number> = restedCoordinates(rig, within);
+        const rested: ReadonlySet<number> = rest(rig, within);
         for (let turn: number = 0; turn < 50; ++turn) {
           const value = ({ least, most }: IAutoMovieResolvedCoordinate): number => {
             const [low, high] = [Math.max(least, -180), Math.min(most, 180)];
@@ -221,10 +227,10 @@ describe("Joints that a mass may read at rest", (): void => {
           assert.ok(AutoMovieGeometryVector3.distance(centreOf(rig, values), centreOf(rig, still)) <= within + 1e-12);
         }
       }
-      assert.equal(restedCoordinates(rig, 1e-9).size, 0);
-      assert.ok(restedCoordinates(rig, 5e-4).size > 0);
+      assert.equal(rest(rig, 1e-9).size, 0);
+      assert.ok(rest(rig, 5e-4).size > 0);
       // Without a mass and a solid nothing tells how far the centre goes.
-      assert.equal(restedCoordinates({ ...rig, rig: { ...rig.rig, links: rig.rig.links.map((one) => ({ ...one, mass: null, solids: [] })) } }, 1).size, 0);
+      assert.equal(rest({ ...rig, rig: { ...rig.rig, links: rig.rig.links.map((one) => ({ ...one, mass: null, solids: [] })) } }, 1).size, 0);
     }
   });
 });

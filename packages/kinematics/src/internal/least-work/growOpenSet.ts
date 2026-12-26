@@ -5,8 +5,8 @@ import { unknownNumbers } from "../solve-order/unknownNumbers";
 import type { IOpenSet } from "./IOpenSet";
 import { couplingCoordinates } from "./couplingCoordinates";
 import { meetsTime } from "./meetsTime";
+import { prepareWantedPlaces } from "./prepareWantedPlaces";
 import { statementInterval } from "./statementInterval";
-import { wantedPlace } from "./wantedPlace";
 
 /**
  * Add to an open set every statement and coupling that reads something in it, with all
@@ -64,9 +64,10 @@ export function growOpenSet(
     unknownQueue.push(number);
   };
 
+  let wantedOf: ReturnType<typeof prepareWantedPlaces> | undefined;
   /** An addition on frames asks nothing before somebody asks a place for one of them. */
   const asks = ({ number, frames }: growOpenSet.IStatement): boolean =>
-    frames === null || frames.some((target: number): boolean => wantedPlace(props, number, target) !== null);
+    frames === null || frames.some((target: number): boolean => (wantedOf ??= prepareWantedPlaces(props))(number, target) !== null);
 
   let uCursor: number = 0;
   let sCursor: number = 0;

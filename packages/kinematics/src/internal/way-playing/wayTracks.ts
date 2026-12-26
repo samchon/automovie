@@ -15,6 +15,7 @@ import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKine
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import { placeStarts } from "../frame-moving/placeStarts";
+import { channelOf } from "../joint-keeping/channelOf";
 import { freedomOf } from "../joint-keeping/freedomOf";
 import type { ILegRead } from "../leg-solving/ILegRead";
 import type { IPasses } from "../leg-solving/IPasses";
@@ -396,11 +397,7 @@ function limitsOf(
   rig: IAutoMovieResolvedRig,
   coordinate: number,
 ): { readonly speed?: number; readonly acceleration?: number } {
-  const { of } = rig.coordinates[coordinate]!;
-  return freedomOf(rig, coordinate) ??
-    { speed: rig.rig.channels?.find((
-    { id },
-  ) => id === of)?.speed };
+  return freedomOf(rig, coordinate) ?? { speed: channelOf(rig, coordinate)?.speed };
 }
 
 /** A coordinate as an author names it: by its joint, with the axis where there are several. */

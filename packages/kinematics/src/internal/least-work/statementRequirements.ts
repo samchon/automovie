@@ -25,13 +25,13 @@ import { keyFaults } from "./keyFaults";
 import { lockFaults } from "./lockFaults";
 import { measureFaults } from "./measureFaults";
 import type { prepareHeldReads } from "./prepareHeldReads";
+import type { prepareWantedPlaces } from "./prepareWantedPlaces";
 import { rateFaults } from "./rateFaults";
 import { statementBounds } from "./statementBounds";
 import { statementFaults } from "./statementFaults";
 import { touchFaults } from "./touchFaults";
 import { turnCountFaults } from "./turnCountFaults";
 import { velocityFaults } from "./velocityFaults";
-import { wantedPlace } from "./wantedPlace";
 
 /**
  * Say how one statement is tested over time. One that asks nothing of the movement, or that
@@ -44,13 +44,15 @@ import { wantedPlace } from "./wantedPlace";
  * @param prepared When the statement holds and what it reads, whatever moves.
  * @param holding Adds the holders of the bodies that it reads.
  * @param draft Writes the movement as a finished motion, once for all statements.
+ * @param wantedOf Tells where a path or an addition wants its frame.
  */
 export function statementRequirements(
   props: AutoMovieKinematicsBaseChecking.IProps,
   number: number,
-  { interval: whole, bodies, kept, ground }: IPreparedCheck.IStatement,
+  { interval: whole, bodies, kept, ground, plain }: IPreparedCheck.IStatement,
   holding: ReturnType<typeof prepareHeldReads>,
   draft: () => IAutoMovieStagedMotion,
+  wantedOf: ReturnType<typeof prepareWantedPlaces>,
 ): readonly IRequirement[] {
   const { staging, schedule, reads, masses } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
@@ -115,11 +117,7 @@ export function statementRequirements(
     case "path": {
       const { course, pace } = statement;
       if (course.type !== "rate") {
-        const wanted: AutoMovieKinematicsBaseChecking.IWanted | null = wantedPlace(
-          props,
-          number,
-          0,
-        );
+        const wanted: AutoMovieKinematicsBaseChecking.IWanted | null = wantedOf(number, 0);
         if (wanted === null)
           open("The place to which the way leads its frame is not given.", { target: 0 });
         else add((asked, stands) => statementFaults(props, number, wanted, asked, stands), whole, kept, { target: 0 });
@@ -146,11 +144,7 @@ export function statementRequirements(
       // What it adds to a coordinate is part of the base already, so only a moved frame is asked for.
       for (const [target, { type }] of statement.on.entries()) {
         if (type !== "frame") continue;
-        const wanted: AutoMovieKinematicsBaseChecking.IWanted | null = wantedPlace(
-          props,
-          number,
-          target,
-        );
+        const wanted: AutoMovieKinematicsBaseChecking.IWanted | null = wantedOf(number, target);
         if (wanted === null)
           open("The place that this addition gives its frame is not given.", { target });
         else add((asked, stands) => statementFaults(props, number, wanted, asked, stands), whole, kept, { target });
@@ -268,8 +262,8 @@ export function statementRequirements(
       add((asked) => measureFaults(props, number, asked, draft));
     // No pose is solved for a force, a slip or a balance, and clearances come with the request. The report reads them all.
     else if (inner.type !== "distance" && inner.type !== "angle") return;
-    else if (measure.type === "rate")
-      add((asked, stands) => rateFaults(props, number, inner, asked, stands));
+    else if (plain !== null)
+      add((asked, stands) => rateFaults(props, number, plain, asked, stands));
     else add((asked, stands) => statementFaults(props, number, null, asked, stands));
   }
 }

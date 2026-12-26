@@ -25,6 +25,7 @@ import type { IBearingGroup } from "./IBearingGroup";
 import type { IFinding } from "./IFinding";
 import type { IFindings } from "./IFindings";
 import type { IMovementPart } from "./IMovementPart";
+import type { IPreparedCheck } from "./IPreparedCheck";
 import type { IRequirement } from "./IRequirement";
 import type { ISampled } from "./ISampled";
 import type { KeptPart } from "./KeptPart";
@@ -104,7 +105,7 @@ export function readSupports(
           answers.push({ violations: [], untested: [] });
     return { success: true, value: answers };
   }
-  const held: ReturnType<typeof AutoMovieKinematicsHolderReading.read> =
+  const held: ReturnType<IPreparedCheck["holders"]> = props.prepared?.holders() ??
     AutoMovieKinematicsHolderReading.read({ staging, schedule: props.schedule });
   if (!held.success) return held;
   const byPhase: IHeld[][] = schedule.phases.map((): IHeld[] => []);

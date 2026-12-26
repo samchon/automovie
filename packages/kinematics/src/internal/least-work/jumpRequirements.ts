@@ -22,11 +22,14 @@ import { looseCoordinates } from "./looseCoordinates";
  * it. The error of a rate that has none of its own is that of its value for each second, as
  * everywhere in this check. What stands fixed is not asked, and neither is what a simulation moves:
  * a cord that comes taut or a joint that meets its stop changes its speed at once by its own law.
+ *
+ * @param struck The bodies that hang together with this one, by `joinBodies`.
  */
 export function jumpRequirements(
   { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
   body: number,
   interval: IAutoMovieMotionInterval,
+  struck: readonly number[],
 ): IRigRequirement[] {
   const { id, rig, fixed } = staging.bodies[body]!;
   if (fixed) return [];
@@ -40,7 +43,7 @@ export function jumpRequirements(
   const ask = (
     part: string, reads: Omit<IAutoMovieResolvedPart.IUnknown, "body">, near: number, unit: AutoMovieStagingUnit, read: Parameters<typeof jumpFaults>[1]["read"],
   ): IRigRequirement => ({
-    of: limitOf(id, part, "jump", 0, unit), statement: -1, bodies: [body], reads: [{ body, ...reads }], interval, anchors: [],
+    of: limitOf(id, part, "jump", 0, unit), statement: -1, bodies: [body], reads: [{ body, ...reads }], interval, anchors: [], struck,
     test: ({ props, pieces }, asked, kept): IFaults =>
       jumpFaults(pieces(), { read, held: reads.root, tolerance: near, unit, near: tolerance.time }, asked, (
         second: number,

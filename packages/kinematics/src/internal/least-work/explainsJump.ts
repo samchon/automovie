@@ -5,8 +5,8 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { namedBodies } from "../staged-motion/namedBodies";
-import { movingBodies } from "./movingBodies";
 import { pushedBodies } from "./pushedBodies";
+import { relationEnds } from "./relationEnds";
 import { statementInterval } from "./statementInterval";
 
 /**
@@ -22,40 +22,25 @@ export function explainsJump(
   second: number,
 ): boolean {
   const { bodies, statements } = staging;
-  const here: readonly { readonly one: IAutoMovieResolvedStatement; readonly time: IAutoMovieMotionInterval }[] = statements.flatMap(
-    (one) => {
-      const time: IAutoMovieMotionInterval | null = statementInterval(
-        one,
-        schedule,
-      );
-      return time !== null && time.start <= second && second <= time.end
-        ? [{ one, time }]
-        : [];
-    },
-  );
-  const joined: readonly (readonly number[])[] = here
-    .filter(({ one }): boolean => one.statement.type === "relation")
-    .map(({ one }): readonly number[] => endsOf(one).filter((
-      other: number,
-    ): boolean => !bodies[other]!.fixed));
+  const joined: (readonly number[])[] = [];
+  const struck: Set<number> = new Set();
+  for (const one of statements) {
+    const time: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
+    if (time === null || second < time.start || time.end < second) continue;
+    if (one.statement.type === "relation")
+      joined.push(relationEnds(one).filter((other) => !bodies[other]!.fixed));
+    if (time.start === second || time.end === second)
+      for (const other of struckBodies(one, time.start === second)) struck.add(other);
+  }
+  if (struck.size === 0) return false;
   // A set is read on while it grows, so all that hangs together is reached.
   const whole: Set<number> = new Set([body]);
-  for (const reached of whole)
+  for (const reached of whole) {
+    if (struck.has(reached)) return true;
     for (const ends of joined)
-    if (
-    ends.includes(reached)
-  )
-    for (
-    const other of
-    ends
-  )
-    whole.add(other);
-  return here.some(({ one, time }): boolean => {
-    if (time.start !== second && time.end !== second) return false;
-    return struckBodies(one, time.start === second).some(
-      (struck: number): boolean => whole.has(struck),
-    );
-  });
+      if (ends.includes(reached)) for (const other of ends) whole.add(other);
+  }
+  return false;
 }
 
 /** The bodies whose speed an edge of a statement can change at once. */
@@ -65,7 +50,7 @@ function struckBodies(
 ): readonly number[] {
   switch (one.statement.type) {
     case "relation":
-      return endsOf(one);
+      return relationEnds(one);
     case "influence":
       return begins && one.statement.law.type === "impulse"
         ? pushedBodies(one)
@@ -88,8 +73,4 @@ function struckBodies(
     case "path":
       return [];
   }
-}
-
-function endsOf({ frames }: IAutoMovieResolvedStatement): readonly number[] {
-  return frames.slice(0, 2).flatMap(movingBodies);
 }

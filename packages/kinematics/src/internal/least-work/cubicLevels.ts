@@ -17,6 +17,7 @@ export function cubicLevels(
   level: number,
   offset: number = 0,
 ): number[] {
+  if (staysBeside(coefficients, seconds, level, offset)) return [];
   const { cubicTurns, cubicValue } = AutoMovieGeometryCubicPieceOperations;
   const gap = (second: number): number =>
     cubicValue(coefficients, offset, second) - level;
@@ -49,4 +50,29 @@ export function cubicLevels(
     found.push(from + (to - from) * (left / (left - right)));
   }
   return found;
+}
+
+/**
+ * Whether a value lies beside all four control points of the cubic, so that it comes to it nowhere.
+ *
+ * The cubic stays between its control points. A few units of rounding of its terms count as touching.
+ */
+function staysBeside(
+  coefficients: Float64Array,
+  seconds: number,
+  level: number,
+  offset: number,
+): boolean {
+  const begin: number = coefficients[offset]!;
+  const first: number = coefficients[offset + 1]! * seconds;
+  const second: number = coefficients[offset + 2]! * seconds * seconds;
+  const third: number = coefficients[offset + 3]! * seconds * seconds * seconds;
+  const near: number = 16 * Number.EPSILON * (Math.abs(begin) + Math.abs(first) + Math.abs(second) + Math.abs(third) + Math.abs(level));
+  const [one, two, end]: readonly [number, number, number] = [
+    begin + first / 3,
+    begin + (2 * first + second) / 3,
+    begin + first + second + third,
+  ];
+  return level < Math.min(begin, one, two, end) - near ||
+    level > Math.max(begin, one, two, end) + near;
 }

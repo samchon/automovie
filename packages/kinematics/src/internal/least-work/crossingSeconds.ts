@@ -3,6 +3,7 @@ import type {
   IAutoMovieRigFreedom,
 } from "@automovie/interface";
 
+import { channelOf } from "../joint-keeping/channelOf";
 import type { IOpenSet } from "./IOpenSet";
 import { coordinateFreedom } from "./coordinateFreedom";
 
@@ -25,7 +26,7 @@ export function crossingSeconds(
 ): number {
   let longest: number = 0;
   for (const [body, { rig }] of bodies.entries())
-    for (const [number, { least, most, of, link }] of rig.coordinates.entries()) {
+    for (const [number, { least, most }] of rig.coordinates.entries()) {
       const range: number = most - least;
       if (range === Infinity || !unknowns.has(roots[body]! + 1 + number))
         continue;
@@ -34,9 +35,7 @@ export function crossingSeconds(
         number,
       );
       const speed: number | undefined = freedom?.speed ??
-        (link < 0 ? rig.rig.channels?.find((
-        { id },
-      ): boolean => id === of)?.speed : undefined);
+        channelOf(rig, number)?.speed;
       if (speed !== undefined)
         longest = Math.max(longest, (1.5 * range) / speed);
       if (freedom?.acceleration !== undefined)

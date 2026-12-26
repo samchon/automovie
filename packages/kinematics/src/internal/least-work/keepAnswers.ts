@@ -14,7 +14,7 @@ import { compareLooks } from "./compareLooks";
 import { curveChanges } from "./curveChanges";
 import { cutAnswer } from "./cutAnswer";
 import { findChanges } from "./findChanges";
-import { wantedPlace } from "./wantedPlace";
+import { prepareWantedPlaces } from "./prepareWantedPlaces";
 
 /**
  * Prepare to give the answers of the last look that still stand.
@@ -53,6 +53,7 @@ export function keepAnswers(
     );
   let flown: boolean | undefined;
   let simulated: boolean | undefined;
+  let wantedOf: readonly ReturnType<typeof prepareWantedPlaces>[] | undefined;
   let byBody: IAutoMovieMotionInterval[][] | undefined;
   const byName: Map<string, ReadonlyMap<string, IFindings>> = new Map();
   const answerOf = (list: "requirements" | "supports", name: string): IFindings | undefined => {
@@ -81,10 +82,8 @@ export function keepAnswers(
   };
   /** The seconds in which a wanted place moves otherwise, or `null` where only one of both looks has it. */
   const wantedChanges = (number: number, target: number): readonly IAutoMovieMotionInterval[] | null => {
-    const [was, is]: readonly (IWanted | null)[] = [
-      wantedPlace({ staging, wanted: last.wanted }, number, target),
-      wantedPlace(props, number, target),
-    ];
+    wantedOf ??= [prepareWantedPlaces({ staging, wanted: last.wanted }), prepareWantedPlaces(props)];
+    const [was, is]: readonly (IWanted | null)[] = wantedOf.map((placeOf) => placeOf(number, target));
     if (!was || !is) return was === is ? [] : null;
     return [
       ...curveChanges(was.place, is.place, props.interval),
@@ -94,10 +93,13 @@ export function keepAnswers(
   /** Whether a statement, or everything that is loose for a balance, is what it was. */
   const saysSame = (
     list: "requirements" | "supports",
-    { statement, interval, anchors, flights: flies }: IRead,
+    { statement, interval, anchors, flights: flies, struck, reads }: IRead,
     { interval: asked, anchors: held }: NonNullable<IFindings["asked"]>,
   ): boolean => {
     if (flies === true && !(flown ??= sameContent(flights(last.masses), flights(masses)))) return false;
+    // What a simulation moves may change its speed at once.
+    if (struck !== undefined && last.loose !== props.loose && reads.some(({ root, body }): boolean =>
+      root && !sameContent(loosePhases(last.loose, body), loosePhases(props.loose, body)))) return false;
     if (list === "supports") {
       simulated ??= sameContent(last.loose ?? [], props.loose ?? []);
       return simulated;
@@ -109,14 +111,15 @@ export function keepAnswers(
     );
   };
   return (list, name, read) => {
-    const { statement, reads, interval, anchors, target } = read;
+    const { statement, reads, interval, anchors, target, struck = [] } = read;
     const known: IFindings | undefined = answerOf(list, name);
     if (known?.asked === undefined || !saysSame(list, read, known.asked) || !reads.every(({ body }): boolean => likeness.body(body)))
       return NOTHING;
     const moved: ReturnType<typeof changesOfReads> = changesOfReads(changes, reads);
     const strays = (time: IAutoMovieMotionInterval): boolean =>
       moved.some(({ intervals }): boolean => intervals.some((one): boolean => touches(one, time)));
-    const until: number = likeness.until(reads);
+    // A blow on what hangs together with a body changes nothing that is read of its curves.
+    const until: number = likeness.until([...reads.map(({ body }): number => body), ...struck]);
     if (anchors.some((one): boolean => one.end > until || strays(one))) return NOTHING;
     const wished: readonly IAutoMovieMotionInterval[] | null = target === undefined ? [] : wantedChanges(statement, target);
     if (wished === null) return NOTHING;
@@ -152,6 +155,11 @@ export function keepAnswers(
   };
 }
 
+/** The phases in which a simulation moves a body. */
+function loosePhases(loose: AutoMovieKinematicsBaseChecking.IProps["loose"], body: number): readonly number[] {
+  return (loose ?? []).flatMap(({ bodies, phase }) => bodies.includes(body) ? [phase] : []);
+}
+
 const NOTHING: IStanding = { whole: null, contacts: null, part: () => null };
 
 function touches(one: IAutoMovieMotionInterval, time: IAutoMovieMotionInterval): boolean {
@@ -167,7 +175,7 @@ type IAnswers = AutoMovieKinematicsBaseChecking.IAnswers;
 type IWanted = AutoMovieKinematicsBaseChecking.IWanted;
 
 /** What a requirement reads of what is handed to a look. */
-type IRead = Pick<IRequirement, "statement" | "reads" | "interval" | "anchors" | "target" | "flights">;
+type IRead = Pick<IRequirement, "statement" | "reads" | "interval" | "anchors" | "target" | "flights" | "struck">;
 
 /** What stands of an answer. */
 interface IStanding {

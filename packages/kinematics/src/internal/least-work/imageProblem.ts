@@ -10,7 +10,7 @@ import type {
 import type { IBodyImage } from "./IBodyImage";
 import type { IProblemImage } from "./IProblemImage";
 import type { ISpanProblem } from "./ISpanProblem";
-import { imageBody } from "./imageBody";
+import type { imageBody } from "./imageBody";
 import { sideOf } from "./sideOf";
 
 /**
@@ -22,11 +22,13 @@ import { sideOf } from "./sideOf";
  * A turn of a rig onto itself leaves space and all other bodies as they are.
  *
  * @param symmetry Number of the symmetry, or -1 for the problem as it is.
+ * @param imageOf Shows a body through a symmetry of its rig.
  */
 export function imageProblem(
   { bodies, staging }: IAutoMovieResolvedStaging,
   problem: ISpanProblem,
   symmetry: number,
+  imageOf: typeof imageBody,
 ): IProblemImage | null {
   const moves = ({ free, open }: ISpanProblem.IBody): boolean => free ||
     open.length > 0;
@@ -62,7 +64,7 @@ export function imageProblem(
       one.links.length > 1)
     )
       return null;
-    const image: IBodyImage | null = imageBody(rig, own, hand, side);
+    const image: IBodyImage | null = imageOf(rig, own, hand, side);
     if (image === null) return null;
     images.set(one.body, image);
   }

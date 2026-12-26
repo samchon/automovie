@@ -19,7 +19,7 @@ import { cubicFaults } from "./cubicFaults";
 import { latchFaults } from "./latchFaults";
 import { ledFaults } from "./ledFaults";
 import { limitOf } from "./limitOf";
-import { ringFaults } from "./ringFaults";
+import { prepareRing } from "./prepareRing";
 import { sumCubics } from "./sumCubics";
 import { sumTolerance } from "./sumTolerance";
 import { tableFaults } from "./tableFaults";
@@ -39,7 +39,7 @@ import { testJoints } from "./testJoints";
  * @param props The rigs have plain couplings alone, as `engageTies` gives them.
  */
 export function couplingRequirements(
-  { staging }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging">,
+  { staging, reads }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "reads">,
   body: number,
   interval: IAutoMovieMotionInterval,
 ): IRigRequirement[] {
@@ -124,10 +124,11 @@ export function couplingRequirements(
         latchFaults(stretch, { least: coupling.least, most: coupling.most, tolerance, scale: tolerance > 0 ? tolerance : 1, unit: rig.coordinates[coupling.by]!.unit }),
       [coupling.locked, coupling.by])];
     }
+    const ringFaults: ReturnType<typeof prepareRing> = prepareRing({ staging, reads }, body, coupling);
     return [{
       ...add("hold", 0, (): IFault[] => [], []),
       of: limitOf(id, name, "hold", 0, "m"),
-      test: ({ props }, asked, kept): IFaults => ringFaults(props, body, coupling, asked, kept),
+      test: ({ props }, asked, kept): IFaults => ringFaults(props, asked, kept),
     }];
   });
 }

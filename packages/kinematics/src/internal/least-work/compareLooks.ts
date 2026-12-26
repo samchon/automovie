@@ -46,8 +46,8 @@ export function compareLooks(
   const common: number = firstChange(last.schedule, schedule);
   const bodies: Map<number, boolean> = new Map();
   return {
-    until: (reads) => changed.reduce((least: number, { bodies: touched, from }): number =>
-      (from < least && reads.some(({ body }): boolean => touched.includes(body)) ? from : least), common),
+    until: (asked) => changed.reduce((least: number, { bodies: touched, from }): number =>
+      (from < least && asked.some((body: number): boolean => touched.includes(body)) ? from : least), common),
     cuts,
     says: (number) => same[number]! && next![number]!.statements.every((other: number): boolean => same[other]!),
     times: (number) => {

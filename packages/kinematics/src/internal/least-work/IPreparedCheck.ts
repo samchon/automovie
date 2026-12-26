@@ -1,6 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { ITieGround } from "../stated-ties/ITieGround";
 import type { IPlacedUnknown } from "./IPlacedUnknown";
 import type { IRigRequirement } from "./IRigRequirement";
@@ -13,6 +14,9 @@ export interface IPreparedCheck extends Pick<AutoMovieKinematicsBaseChecking.IPr
 
   /** When each statement is asked, or `null` for one that does not happen. */
   readonly statements: readonly (IPreparedCheck.IStatement | null)[];
+
+  /** Gives what holds each body in each phase, or why it is not known. It is read when somebody asks first. */
+  readonly holders: () => IAutoMovieStagingResult<readonly AutoMovieKinematicsHolderReading.IHeld[]>;
 
   /** Gives what connects the unknowns of the staging. It is made when the first miss asks for it. */
   readonly graph: () => IPreparedCheck.IGraph;
@@ -64,5 +68,8 @@ export namespace IPreparedCheck {
 
     /** What its coupling reads. `null` for every other statement. */
     readonly ground: ITieGround | null;
+
+    /** The statements with this one asked for its measure alone, where it wants how fast that changes. `null` for every other one. */
+    readonly plain: readonly IAutoMovieResolvedStatement[] | null;
   }
 }

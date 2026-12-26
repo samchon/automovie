@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
+import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import { holdOf } from "../contact-resting/holdOf";
 import type { IPlacedUnknown } from "./IPlacedUnknown";
 import { statementInterval } from "./statementInterval";
@@ -24,10 +24,12 @@ import { statementInterval } from "./statementInterval";
  * its stated root only where the correction says so.
  *
  * @param roots Number of the root of each body.
+ * @param held What holds each body in each phase.
  */
 export function placedUnknowns(
   { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
   roots: Int32Array,
+  held: IAutoMovieStagingResult<readonly AutoMovieKinematicsHolderReading.IHeld[]>,
 ): IAutoMovieStagingResult<readonly IPlacedUnknown[]> {
   const always: IAutoMovieMotionInterval = { start: -Infinity, end: Infinity };
   const placed: IPlacedUnknown[] = [];
@@ -100,7 +102,6 @@ export function placedUnknowns(
     }
   }
 
-  const held = AutoMovieKinematicsHolderReading.read({ staging, schedule });
   if (!held.success) return held;
   for (const { body, phase, holder } of held.value) {
     if (holder < 0 || !holdsWholePlace(staging, holder)) continue;

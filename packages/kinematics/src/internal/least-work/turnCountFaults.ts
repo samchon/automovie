@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryMotionSampling, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedFrame,
@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import { seenSeconds } from "../motion-measuring/seenSeconds";
 import type { IFaults } from "./IFaults";
 import type { IMovementPart } from "./IMovementPart";
 import type { IPlaceState } from "./IPlaceState";
@@ -17,12 +16,15 @@ import { searchFaults } from "./searchFaults";
 import { sizeRow } from "./sizeRow";
 import { weighRows } from "./weighRows";
 
+/** Degrees per second at the begin, the middle and the end of a span. */
+type Speeds = readonly [number, number, number];
+
 /**
  * Find whether a frame has turned as often on its way to a wish as the wish says.
  *
  * Two attitudes do not tell it, so the turning speed along the stated axis is summed up from
- * the second at which nothing held the body any more, by trapezoids between the steps of the
- * pictures. Half a turn lies between two counts, which is far more than such a sum errs.
+ * the second at which nothing held the body any more, to within the tolerance of an angle. Every
+ * part of the movement between two knots is one smooth piece, so a steady turn needs few readings.
  *
  * What remains beside the whole turns is at most half a turn to either side. A part turn of
  * exactly half belongs to both counts.
@@ -53,22 +55,42 @@ export function turnCountFaults(
       ? seen
       : AutoMovieGeometryVector3.dot(axis, seen.velocity.angular);
   };
-  const turnDuring = (part: IMovementPart): number | string => {
-    if (part.still) return 0;
-    const seconds: readonly number[] = seenSeconds(part, []);
-    let turned: number = 0;
-    let before: number = 0;
-    for (const [index, at] of seconds.entries()) {
-      const speed: number | string = speedAt(
-        at,
-        at < part.end ? "right" : "left",
-      );
-      if (typeof speed === "string") return speed;
-      if (index > 0)
-        turned += ((before + speed) / 2) * (at - seconds[index - 1]!);
-      before = speed;
-    }
-    return turned;
+  /** Halve a span until both halves say the same as the whole, at most down to a picture. */
+  const turnOver = (
+    from: number,
+    to: number,
+    [first, middle, last]: Speeds,
+  ): number | string => {
+    const half: number = (from + to) / 2;
+    const left: number | string = speedAt((from + half) / 2, "right");
+    if (typeof left === "string") return left;
+    const right: number | string = speedAt((half + to) / 2, "right");
+    if (typeof right === "string") return right;
+    const early: Speeds = [first, left, middle];
+    const late: Speeds = [middle, right, last];
+    const halves: number = simpson(half - from, early) + simpson(to - half, late);
+    // Halving divides the error of the rule by 16, so the halves err by a fifteenth of the difference.
+    const error: number =
+      Math.abs(halves - simpson(to - from, [first, middle, last])) / 15;
+    if (
+      to - from <= AutoMovieGeometryMotionSampling.FRAME_STEP ||
+      error <= (angle * (to - from)) / (second - since)
+    )
+      return halves;
+    const begun: number | string = turnOver(from, half, early);
+    if (typeof begun === "string") return begun;
+    const ended: number | string = turnOver(half, to, late);
+    return typeof ended === "string" ? ended : begun + ended;
+  };
+  const turnDuring = ({ start, end, still }: IMovementPart): number | string => {
+    if (still) return 0;
+    const first: number | string = speedAt(start, "right");
+    if (typeof first === "string") return first;
+    const middle: number | string = speedAt((start + end) / 2, "right");
+    if (typeof middle === "string") return middle;
+    const last: number | string = speedAt(end, "left");
+    if (typeof last === "string") return last;
+    return turnOver(start, end, [first, middle, last]);
   };
 
   return searchFaults({
@@ -95,4 +117,9 @@ export function turnCountFaults(
       ]);
     },
   });
+}
+
+/** Turn during a span by Simpson's rule, exact up to a cubic. */
+function simpson(length: number, [first, middle, last]: Speeds): number {
+  return (length * (first + 4 * middle + last)) / 6;
 }

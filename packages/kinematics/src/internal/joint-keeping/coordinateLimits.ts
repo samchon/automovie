@@ -4,6 +4,7 @@ import type {
   IAutoMovieStagingOpponentLimit,
 } from "@automovie/interface";
 
+import { channelOf } from "./channelOf";
 import { freedomOf } from "./freedomOf";
 
 /**
@@ -21,7 +22,7 @@ export function coordinateLimits(
     ? of
     : `${of}.${axis}`;
   const freedom: { readonly speed?: number; readonly acceleration?: number } | undefined =
-    freedomOf(rig, coordinate) ?? rig.rig.channels?.find(({ id }) => id === of);
+    freedomOf(rig, coordinate) ?? channelOf(rig, coordinate);
   const limitOf = (
     field: "speed" | "acceleration",
     units: readonly [turn: AutoMovieStagingUnit, slide: AutoMovieStagingUnit],

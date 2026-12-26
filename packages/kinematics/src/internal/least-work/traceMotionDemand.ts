@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedCoordinate,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedStatement,
+  IAutoMovieRigMass,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinematicsMotionDemand";
@@ -116,6 +117,8 @@ export function traceMotionDemand(
     { length: count },
     (): IMomentSpan[] => [],
   );
+  const weights: (readonly IAutoMovieRigMass[] | undefined)[] = [];
+  const heavy: (IUnknown | undefined)[] = [];
   const counted: Set<number> = new Set();
   const used: Set<number> = new Set();
   const met: Set<number> = new Set();
@@ -337,16 +340,25 @@ export function traceMotionDemand(
   function weighs(body: number): boolean {
     const { fixed, rig } = bodies[body]!;
     return rig.mass !== null ||
-      (!fixed &&
-      weighLinks(rig).masses.some((
-      { mass },
-    ) => mass > 0));
+      (!fixed && weightsOf(body).some(({ mass }) => mass > 0));
+  }
+
+  /** The mass of each link, weighed once however many bodies hang together with this one. */
+  function weightsOf(body: number): readonly IAutoMovieRigMass[] {
+    weights[body] ??= weighLinks(bodies[body]!.rig).masses;
+    return weights[body];
   }
 
   function heavyOf(body: number): IUnknown {
+    heavy[body] ??= listHeavy(body);
+    return heavy[body];
+  }
+
+  function listHeavy(body: number): IUnknown {
     const { rig } = bodies[body]!;
     const rested: ReadonlySet<number> = restedCoordinates(
       rig,
+      weightsOf(body),
       RESTED * staging.staging.tolerance.distance,
     );
     return {

@@ -36,6 +36,12 @@ export interface IRequirement {
   /** Whether it reads when nothing bears the bodies. */
   readonly flights?: boolean;
 
+  /**
+   * All bodies from which a blow can reach those that it asks about, when it reads what may change a
+   * speed at once. Absent, it reads nothing of the kind.
+   */
+  readonly struck?: readonly number[];
+
   /** Test it over a part of that time, but for what stands from the last look. */
   readonly test: (interval: IAutoMovieMotionInterval, kept: KeptPart) => IFaults;
 }
