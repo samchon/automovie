@@ -102,6 +102,46 @@ describe("frameViewerSubject", (): void => {
     }
   });
 
+  test("fits a flat plank by the side that a roll, a pole or an extreme picture asks for", (): void => {
+    // Half sides 4 m and 1 m. A picture as wide as `aspect` heights needs max(|y|, |x| / aspect) / slope.
+    const upright: IAutoMovieRenderViewerSubjectBounds = {
+      min: { x: -4, y: -1, z: 0 },
+      max: { x: 4, y: 1, z: 0 },
+    };
+    const lying: IAutoMovieRenderViewerSubjectBounds = {
+      min: { x: -4, y: 0, z: -1 },
+      max: { x: 4, y: 0, z: 1 },
+    };
+    const rolled = (viewpoint: IAutoMovieRenderViewerViewpoint, rollDeg: number): IAutoMovieRenderViewerViewpoint =>
+      ({ ...viewpoint, rollDeg });
+    const cases: readonly (readonly [
+      name: string, bounds: IAutoMovieRenderViewerSubjectBounds, viewpoint: IAutoMovieRenderViewerViewpoint,
+      aspect: number, height: number, up: readonly [number, number, number],
+    ])[] = [
+      ["level", upright, view(0, 0), 1, 4, [0, 1, 0]],
+      ["level and wide", upright, view(0, 0), 100, 1, [0, 1, 0]],
+      ["level and narrow", upright, view(0, 0), 0.01, 400, [0, 1, 0]],
+      // Counter-clockwise as seen from behind the camera, whose left is -X.
+      ["rolled and wide", upright, rolled(view(0, 0), 90), 100, 4, [-1, 0, 0]],
+      ["rolled and narrow", upright, rolled(view(0, 0), 90), 0.01, 100, [-1, 0, 0]],
+      ["upside down", upright, rolled(view(0, 0), 180), 100, 1, [0, -1, 0]],
+      ["from the top", lying, view(0, 90), 100, 1, [0, 0, -1]],
+      ["from the top, turned", lying, view(90, 90), 100, 4, [-1, 0, 0]],
+      ["from the bottom", lying, view(0, -90), 100, 1, [0, 0, 1]],
+      ["from the top, rolled", lying, rolled(view(0, 90), 90), 100, 4, [-1, 0, 0]],
+    ];
+    for (const [name, bounds, viewpoint, aspect, height, up] of cases) {
+      const pose: IAutoMovieRenderViewerSubjectPose =
+        frameViewerSubject(bounds, viewpoint, { fovDeg: 60, aspect }, 0);
+      const distance: number = Math.hypot(...eyeOffset(pose));
+      assert.ok(Math.abs(distance * slope / height - 1) <= 1e-9, `${name}: ${distance}`);
+      assert.ok(pose.up);
+      close(pose.up.x, up[0], `${name} up x`);
+      close(pose.up.y, up[1], `${name} up y`);
+      close(pose.up.z, up[2], `${name} up z`);
+    }
+  });
+
   test("shows a line seen end on in its own length", (): void => {
     const line: IAutoMovieRenderViewerSubjectBounds = {
       min: { x: 0, y: 0, z: -1 },
