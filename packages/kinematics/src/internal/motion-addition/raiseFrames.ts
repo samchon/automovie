@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
@@ -86,7 +87,7 @@ export function raiseFrames(
               : near(second, "right")
             : null,
         ];
-        const passes: boolean = before !== null && after !== null && isAlike(before.pose, after.pose);
+        const passes: boolean = before !== null && after !== null && isAlike(before, after);
         const solve = (
           entry: INear | null,
           side: AutoMovieCompilerSide,
@@ -314,14 +315,35 @@ function isRested(
 }
 
 /** Whether a movement passes a second without a bend. */
-function isAlike(before: IAutoMovieResolvedPose, after: IAutoMovieResolvedPose): boolean {
+function isAlike(before: INear, after: INear): boolean {
+  if (before.pose.bodies.length !== after.pose.bodies.length || before.wanted.length !== after.wanted.length)
+    return false;
+  for (const [index, one] of before.pose.bodies.entries()) {
+    const other: IAutoMovieResolvedPose.IBody = after.pose.bodies[index]!;
+    if (one.body !== other.body || one.values.length !== other.values.length) return false;
+  }
+  for (const [index, one] of before.wanted.entries()) {
+    const other: AutoMovieKinematicsStatementMeasuring.IMoved = after.wanted[index]!;
+    if (one.statement !== other.statement || one.target !== other.target ||
+      one.shift !== other.shift || one.turn !== other.turn ||
+      (one.velocity === null) !== (other.velocity === null)) return false;
+    const a: IAutoMovieQuaternion = one.at.rotation;
+    const b: IAutoMovieQuaternion = other.at.rotation;
+    if (Math.abs(a.x - b.x) > ALIKE || Math.abs(a.y - b.y) > ALIKE ||
+      Math.abs(a.z - b.z) > ALIKE || Math.abs(a.w - b.w) > ALIKE ||
+      AutoMovieGeometryVector3.distance(one.at.position, other.at.position) > ALIKE) return false;
+    if (one.velocity && other.velocity && (
+      AutoMovieGeometryVector3.distance(one.velocity.linear, other.velocity.linear) > ALIKE ||
+      AutoMovieGeometryVector3.distance(one.velocity.angular, other.velocity.angular) > ALIKE
+    )) return false;
+  }
   const numbersOf = ({ bodies }: IAutoMovieResolvedPose): readonly number[] =>
     bodies.flatMap(({ root: { position, rotation }, values, velocity, rates }) => [
       position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w,
       ...values, ...rates!, ...[velocity!.linear, velocity!.angular].flatMap(({ x, y, z }) => [x, y, z]),
     ]);
-  const other: readonly number[] = numbersOf(after);
-  return numbersOf(before).every((one, index) => Math.abs(one - other[index]!) <= ALIKE);
+  const other: readonly number[] = numbersOf(after.pose);
+  return numbersOf(before.pose).every((one: number, index: number): boolean => Math.abs(one - other[index]!) <= ALIKE);
 }
 
 /** Tell what is wrong with one addition or one body. Nothing of it stops the others. */

@@ -1,9 +1,13 @@
-import type { IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieResolvedPart, IAutoMovieResolvedStatement, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import type { IMovement } from "../leg-solving/IMovement";
+import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
 import { layBase } from "../root-carrying/layBase";
+import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -17,9 +21,55 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import type { IPosedTarget } from "./IPosedTarget";
 import { poseTarget } from "./poseTarget";
 
 const OPEN = { type: "open" } as const;
+
+test("a late hold keeps its own solved posture until release, across an unrelated knot", (): void => {
+  // Rotation around X leaves the tip on x=0. No position constraint chooses the angle.
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, id: "hinge", end: atMoment("end"),
+    bodies: [placeBody("arm", createReachRig("arm", ["x"], 1, 0),
+      { values: [{ of: "h0", axis: "turn", value: 30 }] }, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("take", 1), momentAt("release", 2), momentAt("end", 3),
+      {
+        type: "relation", id: "stay", during: spanOf(atMoment("take"), atMoment("release")),
+        a: TRIAL_WORLD, b: onBody("arm", "tip"), meet: "frames",
+        hold: { x: { type: "held", value: 0 }, y: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+      },
+    ],
+  });
+  const base: Pick<IMovement, "pieces" | "added"> = acceptStaged(layBase(timed));
+  const relation: number = timed.staging.statements.findIndex(({ statement }: IAutoMovieResolvedStatement): boolean => statement.id === "stay");
+  const open: IAutoMovieResolvedPart.IUnknown[] = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+  let calls: number = 0;
+  function read(second: number, solved: readonly ISolvedKnot[]): IPosedTarget {
+    const answer: IPosedTarget | null = acceptStaged(poseTarget({
+      ...timed,
+      passes: { ...timed.passes, solvePose: (unit: string, request: AutoMovieKinematicsPoseSolve.IProps): ReturnType<typeof timed.passes.solvePose> => {
+        ++calls;
+        return timed.passes.solvePose(unit, request);
+      } },
+    }, base, { second, statements: [relation], open, roots: [] }, [], solved, []));
+    assert.ok(answer);
+    return answer;
+  }
+  const opening: IPosedTarget = read(1, []);
+  near(opening.knot.pose.bodies[0]!.values[0]!, 30, TRIAL_SETTING.tolerance.angle, "entry posture");
+  function earlier(second: number, angle: number, held: boolean): ISolvedKnot {
+    return {
+      ...opening.knot, second, asked: held ? opening.knot.asked : [],
+      pose: { bodies: [{ ...opening.knot.pose.bodies[0]!, values: Float64Array.of(angle) }] },
+    };
+  }
+  const prior: ISolvedKnot[] = [earlier(1.25, -40, true), earlier(1.5, 10, false)];
+  near(read(2, prior).knot.pose.bodies[0]!.values[0]!, -40, TRIAL_SETTING.tolerance.angle, "held posture");
+  near(read(1.75, [earlier(0.5, 25, true)]).near.bodies[0]!.values[0]!, 0,
+    TRIAL_SETTING.tolerance.angle, "disjoint posture");
+  assert.equal(calls, 3, "one pose solve per target");
+});
 
 test("a held chain keeps its stated opening and a posture at the opposite end", (): void => {
   for (const axis of ["x", "y"] as const) {
@@ -27,17 +77,19 @@ test("a held chain keeps its stated opening and a posture at the opposite end", 
       x: OPEN, y: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN,
       [axis]: { type: "held", value: 0 },
     };
-    const aim = (name: string, value: number) => goalOnValue({
-      id: name + "Aim", at: atMoment(name), body: "arm", of: "h0", axis: "turn", value, spread: 0,
-    });
+    function aim(name: string, value: number): IAutoMovieStagingStatement {
+      return goalOnValue({
+        id: name + "Aim", at: atMoment(name), body: "arm", of: "h0", axis: "turn", value, spread: 0,
+      });
+    }
     const inspect = (
       second: number,
       extra: readonly IAutoMovieStagingStatement[] = [],
       until: string = "late",
       rest: number = 0,
       opening: number = 30,
-    ) => {
-      const timed = timeStaging({
+    ): number => {
+      const timed: ITimed = timeStaging({
         ...TRIAL_SETTING, id: "transfer", end: atMoment("end"),
         bodies: [placeBody("arm", createReachRig("arm", [axis, axis], 1, rest),
           { values: [{ of: "h0", axis: "turn", value: opening }] }, true)],
@@ -53,8 +105,8 @@ test("a held chain keeps its stated opening and a posture at the opposite end", 
       const first = acceptStaged(playMovement(timed, {
         ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
       }));
-      const relation = timed.staging.statements.findIndex(({ statement }) => statement.id === "stay");
-      const open = [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }];
+      const relation: number = timed.staging.statements.findIndex(({ statement }: IAutoMovieResolvedStatement): boolean => statement.id === "stay");
+      const open: IAutoMovieResolvedPart.IUnknown[] = [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }];
       let calls: number = 0;
       const target = acceptStaged(poseTarget(
         {
@@ -80,7 +132,7 @@ test("a held chain keeps its stated opening and a posture at the opposite end", 
     near(inspect(0.5, [aim("late", -20)]), -20, TRIAL_SETTING.tolerance.angle, "hold's closing posture");
     near(inspect(0.5, [aim("begin", -45)]), -45, TRIAL_SETTING.tolerance.angle, "hold's opening posture");
     near(inspect(0.5, [aim("middle", 18), aim("late", -20)]), 18, TRIAL_SETTING.tolerance.angle, "current wish");
-    const base = baseOf("pose", "arm", spanOf(atMoment("begin")), [
+    const base: IAutoMovieStagingStatement = baseOf("pose", "arm", spanOf(atMoment("begin")), [
       { at: atMoment("begin"), values: [{ of: "h0", axis: "turn", value: 15 }] },
     ]);
     near(inspect(0.5, [base, aim("late", -20)]), 15, TRIAL_SETTING.tolerance.angle, "ongoing base");

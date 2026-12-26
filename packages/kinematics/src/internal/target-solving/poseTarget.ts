@@ -66,7 +66,7 @@ export function poseTarget(
   const written: IStated = statedUntil(timed, second);
   const wishes: readonly IAutoMovieResolvedStatement[] = wishesAt(staging, schedule.seconds, second);
   const preferred: ReadonlyMap<number, ReadonlyMap<number, number>> = heldPosture(
-    timed, target, written, wishes,
+    timed, target, written, wishes, solved,
   );
   const known: IStated = (body, freedom) => written(body, freedom) ||
     (freedom !== "root" && preferred.get(body)?.has(freedom) === true);
@@ -271,7 +271,7 @@ export function poseTarget(
 type ICounted = Pick<IPosedTarget, "knot" | "near" | "stated">;
 
 /**
- * Prefer the declared opening of a held chain. Within a hold, a coordinate
+ * Continue a held chain from its last solved posture. Within a hold, a coordinate
  * wish at either end gives a starting value when the ends agree. Neither adds a constraint.
  */
 function heldPosture(
@@ -279,6 +279,7 @@ function heldPosture(
   { second, open, statements }: ITarget,
   written: IStated,
   here: readonly IAutoMovieResolvedStatement[],
+  solved: readonly ISolvedKnot[],
 ): ReadonlyMap<number, ReadonlyMap<number, number>> {
   const result: Map<number, Map<number, number>> = new Map();
   const ends: Map<number, readonly IAutoMovieResolvedStatement[]> = new Map();
@@ -288,6 +289,8 @@ function heldPosture(
       if (written(body, coordinate) || wishedValue(here, seconds, second, body, coordinate) !== null) continue;
       let hint: number | null = null;
       let conflict: boolean = false;
+      let prior: ISolvedKnot | undefined;
+      let entering: boolean = false;
       // A lower clearance bound at entry leaves an already clear posture
       // alone. Starting instead at rest can put the link across the obstacle.
       if (initial && seconds[from] === second && initial.values[coordinate] !== rig.coordinates[coordinate]!.rest &&
@@ -310,6 +313,15 @@ function heldPosture(
           conflict = false;
           break;
         }
+        // Only an actual solve of this chain in this hold can carry its posture forward.
+        // An unrelated knot can contain the same body at its unsolved rest.
+        if (start === second) entering = true;
+        for (const knot of solved) {
+          if (knot.second < start || knot.second >= second || (prior && knot.second <= prior.second)) continue;
+          if (knot.asked.some((part: IAutoMovieResolvedPart): boolean => part.statements.includes(index) && part.unknowns.some(
+            (one: IAutoMovieResolvedPart.IUnknown): boolean => one.body === body && one.coordinates.includes(coordinate),
+          ))) prior = knot;
+        }
         for (const at of [start, end]) {
           if (at === second) continue;
           let wishes: readonly IAutoMovieResolvedStatement[] | undefined = ends.get(at);
@@ -323,7 +335,14 @@ function heldPosture(
           hint = value;
         }
       }
-      if (conflict || hint === null) continue;
+      if (conflict) continue;
+      if (hint === null && prior)
+        hint = prior.pose.bodies.find((one: IAutoMovieResolvedPose.IBody): boolean => one.body === body)?.values[coordinate] ?? null;
+      if (hint === null && entering && initial && initial.values[coordinate] !== rig.coordinates[coordinate]!.rest &&
+        !solved.some((knot: ISolvedKnot): boolean => knot.second < second && knot.asked.some((part: IAutoMovieResolvedPart): boolean =>
+          part.unknowns.some((one: IAutoMovieResolvedPart.IUnknown): boolean => one.body === body && one.coordinates.includes(coordinate)))))
+        hint = initial.values[coordinate]!;
+      if (hint === null) continue;
       const held: Map<number, number> = result.get(body) ?? new Map<number, number>();
       held.set(coordinate, hint);
       result.set(body, held);
