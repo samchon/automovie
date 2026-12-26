@@ -1,4 +1,4 @@
-import type { IAutoMovieRig } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieStagingApproach } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -7,6 +7,7 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBarLink } from "../test/trial/createBarLink";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
@@ -67,4 +68,32 @@ const rootedAt = (part: "sole" | "seat"): readonly number[] => {
 test("a contact that no joint can meet asks for a pose with the root, and one below a joint leaves it to the mass", (): void => {
   assert.deepEqual(rootedAt("seat"), [1, 2]);
   assert.deepEqual(rootedAt("sole"), []);
+});
+
+test.each<readonly [string, IAutoMovieFrameReference]>([
+  ["a stated place", onBody("ground", "floor")],
+  ["the place below it", { type: "projected", from: onBody("pad"), onto: ["ground"] }],
+])("a thing without joints that is led to %s asks for a pose with its root, and one that only comes to lie there does not", (_name, place): void => {
+  const rootsAt = (approach: { readonly approach?: IAutoMovieStagingApproach }, hold: IAutoMovieDirections = { x: { type: "bounded", least: -0.027, most: 0.027 } }): readonly (readonly [number, readonly number[]])[] => {
+    const timed: ITimed = timeStaging({
+      ...TRIAL_SETTING, id: "landing", end: atMoment("end"),
+      bodies: [
+        placeGround(),
+        placeBody("pad", createBlockRig({
+          id: "pad", half: { x: 0.06, y: 0.5, z: 0.1 }, mass: 1,
+          sites: [{ id: "bottom", frame: { position: { x: 0, y: -0.5, z: 0 }, rotation: turnBy("z", 180) }, patch: { x: 0.06, z: 0.1 } }],
+        }), { place: { position: { x: 0.4, y: 1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("lands", 1), momentAt("end", 1.5),
+        meetAt("rests", spanOf(atMoment("lands")), place, onBody("pad", "bottom"), {
+          hold, begin: { over: 0, ...approach },
+        }),
+      ],
+    });
+    return timed.steps.flatMap((_, step) => findTargets(timed, step).map(({ second, roots }) => [second, roots] as const));
+  };
+  assert.deepEqual(rootsAt({ approach: { from: atMoment("begin") } })[0], [1, [1]]);
+  assert.deepEqual(rootsAt({ approach: { from: atMoment("begin") } }, {})[0], [1, [1]]);
+  assert.deepEqual(rootsAt({}), []);
 });

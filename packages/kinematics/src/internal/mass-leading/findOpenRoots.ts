@@ -3,12 +3,15 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
+import { placesRootAlone } from "../contact-resting/placesRootAlone";
 import { holderLink } from "../frame-owners/holderLink";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRootSection } from "../root-carrying/IRootSection";
 import { rootSections } from "../root-carrying/rootSections";
+import { statementInterval } from "../schedule-setting/statementInterval";
 import { holdsRootWhole } from "../solve-order/holdsRootWhole";
+import { approachOf } from "../target-solving/approachOf";
 import { isWeighed } from "./isWeighed";
 
 /**
@@ -18,8 +21,9 @@ import { isWeighed } from "./isWeighed";
  * rests on what bears it as long as something does, so only one that nothing touches is left
  * to its weight. A body that weighs nothing has no such movement and stays where it was.
  *
- * A stationary root anchor can hold only part of a section in the same axes. That part,
- * a rolling lead and the movement of a loose body all take precedence over the mass.
+ * A stationary root anchor can hold only part of a section in the same axes. That part, a rolling
+ * lead, the movement of a loose body and the stated approach of a thing without joints all take
+ * precedence over the mass.
  *
  * What bears the body may change within such a time.
  *
@@ -43,6 +47,7 @@ export function findOpenRoots(
         { part, from, to },
       ) =>
         part.loose === null ? [{ body: part.body, interval: { start: schedule.seconds[from]!, end: schedule.seconds[to]! } }] : [])),
+      ...(isJointed ? [] : approachesOf(timed, body, interval.start)),
     ].filter((one) => one.body === body);
     for (const { start, end } of driven.reduce(without, free)) {
       const before: number = found.findIndex(
@@ -93,6 +98,20 @@ function unanchored(
   if (from === interval.start) return [interval];
   if (from < interval.end) free.push({ start: from, end: interval.end });
   return free;
+}
+
+/**
+ * The times in which a thing without joints is led to a contact that states its approach.
+ *
+ * @param since Second at which an approach sets off that does not state its begin.
+ */
+function approachesOf(timed: ITimed, body: number, since: number): readonly IMovement.ILed[] {
+  const { staging, schedule: { seconds } } = timed;
+  return staging.statements.flatMap((resolved, number): readonly IMovement.ILed[] => {
+    if (!placesRootAlone(timed, body, number)) return [];
+    const { from } = approachOf(resolved)!;
+    return [{ body, interval: { start: from === null ? since : seconds[from]!, end: statementInterval(staging, seconds, number).start } }];
+  });
 }
 
 /** What is left of some times without another one. */
