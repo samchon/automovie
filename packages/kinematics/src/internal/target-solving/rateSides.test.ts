@@ -9,6 +9,7 @@ import { describe, test } from "vitest";
 
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
+import { readPose } from "../frame-moving/readPose";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -80,7 +81,7 @@ describe("The rates on both sides of a second", (): void => {
   test("a release to an overlapping rigid holder keeps the solved velocity on the entering side", (): void => {
     const box = createBlockRig({ id: "box", half: { x: 0.1, y: 0.2, z: 0.3 }, mass: 1, sites: [] });
     for (const axis of ["x", "y"] as const)
-      for (const rate of [30, -10])
+      for (const [rate, based] of [[30, false], [-10, false], [25, true]] as const)
         withTimed({
           ...TRIAL_SETTING,
           id: "carry",
@@ -92,6 +93,9 @@ describe("The rates on both sides of a second", (): void => {
           ],
           statements: [
             momentAt("begin", 0), momentAt("close", 0.4), momentAt("half", HALF), momentAt("end", 1),
+            ...(based ? [baseOf("ride", "load", spanOf(atMoment("begin")), [], {
+              root: { in: onBody("arm", "tip"), keys: [{ at: atMoment("begin"), place: TRIAL_ORIGIN }] },
+            })] : []),
             {
               type: "relation", id: "rests", meet: "frames", during: spanOf(atMoment("begin"), atMoment("half")),
               a: onBody("bed"), b: onBody("load"),
@@ -113,7 +117,10 @@ describe("The rates on both sides of a second", (): void => {
             {
               ...at(1, -1, 0, 1, 0),
               still: Float64Array.of(0),
-              coordinates: [lineCurve("scalar", 0, 1, [-HALF * rate], [HALF * rate])],
+              coordinates: [based ? {
+                kind: "scalar", width: 1, times: Float64Array.of(0, HALF, 1),
+                coefficients: Float64Array.of(0, 0, 0, 0, 0, rate, 0, 0),
+              } : lineCurve("scalar", 0, 1, [-HALF * rate], [HALF * rate])],
             },
             ...timed.holders.filter(({ body }) => body === 2).map(({ holder, phase }) => {
               const { start, end } = timed.schedule.phases[phase]!.interval;
@@ -125,9 +132,17 @@ describe("The rates on both sides of a second", (): void => {
             { body: 2, root: true, coordinates: new Int32Array(0) },
           ];
           const asked = { unit: "carry/half", pieces, open, solved: [] };
-          const common = valueOf(solveSecond(timed, { ...asked, second: HALF, stated: () => true }));
+          const common: ISolvedKnot = based ? {
+            second: HALF, asked: [], parts: [],
+            pose: valueOf(readPose({
+              passes: timed.passes, staging: timed.staging, pieces,
+              bodies: timed.staging.bodies.keys(), second: HALF, side: "right",
+            })),
+          } : valueOf(solveSecond(timed, { ...asked, second: HALF, stated: () => true }));
           const sided = valueOf(rateSides(timed, asked, common));
-          for (const pose of [common.pose, sided.before ?? sided.pose, sided.pose]) {
+          if (based)
+            near(sided.pose.bodies[2]!.velocity!.angular[axis], rate, 1e-9, "the base follows the departing carrier");
+          for (const pose of based ? [sided.before ?? sided.pose] : [common.pose, sided.before ?? sided.pose, sided.pose]) {
             const speed = pose.bodies.find((one) => one.body === 2)!.velocity!;
             near(speed.angular[axis], 0, 1e-9, "the supported load stays upright");
             near(speed.linear[axis === "x" ? "y" : "x"], 0, 1e-9, "the supported load stays in place");

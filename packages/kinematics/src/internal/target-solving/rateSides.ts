@@ -97,7 +97,7 @@ export function rateSides(
       if (holder < 0 || !left!.includes(holder) ||
         findPieces(props.pieces, body, second, "left")?.holder === holder ||
         !holdsRootWhole(staging, staging.statements[holder]!, body)) return false;
-      if (active.some((index) => {
+      if (basesAt(staging, seconds, second).some((index) => {
         const { statement, bodies } = staging.statements[index]!;
         return statement.type === "base" && statement.root !== undefined && bodies[0] === body;
       })) return false;
