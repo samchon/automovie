@@ -80,6 +80,21 @@ describe("The room of a coordinate", (): void => {
     }
   });
 
+  test("over four samples on one circle one diagonal holds everywhere, whatever the rounding is", (): void => {
+    // The middle is 40 on the diagonal of the second and third sample, and 10 on the other one.
+    for (const [away, wide] of [[0, 60], [0.1, 0.7], [-33.3, 70.1]] as const) {
+      const rig: IAutoMovieResolvedRig = ball(
+        [[away, away], [away + wide, away], [away, away + wide], [away + wide, away + wide]],
+        (x, y) => ({ least: -60, most: (x === y ? 10 : 40) }),
+      );
+      for (let column: number = 0; column <= 20; ++column)
+        for (let row: number = 0; row <= 20; ++row) {
+          const [u, v] = [column / 20, row / 20];
+          near(roomOf(rig, 2, [away + wide * u, away + wide * v, 0]).most, 40 - 30 * Math.abs(1 - u - v));
+        }
+    }
+  });
+
   test("beyond the samples it is that of the nearest place between them, and it goes on without a jump", (): void => {
     const rig: IAutoMovieResolvedRig = ball([[0, 0], [50, 0], [0, 50]], (x, y) => ({ least: -10 - x, most: 20 + y }));
     near(roomOf(rig, 2, [30, -80, 0]).least, -40);

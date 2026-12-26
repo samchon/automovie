@@ -70,7 +70,16 @@ export function twistRoom(
         const first: number = 1 - second - third;
         const spread: number =
           first * sqA + second * sqB + third * (scx * scx + scy * scy);
-        if (!found || spread < bestSpread) {
+        // Samples on one circle have several such triangulations. Which one holds may not depend on
+        // rounding or on the swing, so each sample counts as raised by less than any difference, the
+        // first one the most. That leaves the triangle with the least part of the first that differs.
+        const tie: number = TIE * (sqA + sqB + scx * scx + scy * scy);
+        const lead: number = !found || spread < bestSpread - tie
+          ? -1
+          : spread > bestSpread + tie
+            ? 1
+            : firstDifference([[a, first], [b, second], [c, third]], [[s0, p0], [s1, p1], [s2, p2]]);
+        if (lead < 0) {
           found = true;
           bestSpread = spread;
           s0 = a;
@@ -172,6 +181,26 @@ export function twistRoom(
     },
   };
 }
+
+type Corners = readonly (readonly [sample: number, part: number])[];
+
+/** How much more of the first sample with another part one triangle takes than the other. Both list theirs rising. */
+function firstDifference(one: Corners, other: Corners): number {
+  let i: number = 0;
+  let j: number = 0;
+  while (i < one.length || j < other.length) {
+    const [mine, part] = one[i] ?? [Infinity, 0];
+    const [theirs, share] = other[j] ?? [Infinity, 0];
+    const difference: number = (mine <= theirs ? part : 0) - (theirs <= mine ? share : 0);
+    if (Math.abs(difference) > TIE) return difference;
+    if (mine <= theirs) ++i;
+    if (theirs <= mine) ++j;
+  }
+  return 0;
+}
+
+/** Part of the squares, and of a whole, below which a difference is rounding. */
+const TIE: number = 1e-12;
 
 /** Degrees beyond which a swing is read as this one, so that its square stays a number. */
 const FAR: number = 1e100;
