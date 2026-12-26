@@ -21,6 +21,7 @@ import { frameBodies } from "./frameBodies";
 import { hangingMoments } from "./hangingMoments";
 import { keptUnknowns } from "./keptUnknowns";
 import { listTimes } from "./listTimes";
+import { prepareOrder } from "./prepareOrder";
 import { readSet } from "./readSet";
 
 /**
@@ -69,6 +70,8 @@ export function findBodyReadings(
     (one): boolean => one.has(from),
   );
 
+  const order: ReturnType<typeof prepareOrder> = prepareOrder(staging, reads);
+  const known: Map<string, ISetReadings> = new Map<string, ISetReadings>();
   const readings: IBodyReading[] = [];
   const movedFor: Map<number, readonly number[]> = new Map<number, readonly number[]>();
   addStarts();
@@ -150,16 +153,21 @@ export function findBodyReadings(
     });
   }
 
+  /** Read each set of statements once, however often it holds. */
+  function readOnce(active: Int32Array): ISetReadings {
+    const key: string = active.join();
+    const now: ISetReadings = known.get(key) ??
+      readSet(staging, reads, order, open, active);
+    known.set(key, now);
+    return now;
+  }
+
   /** Join what is read in one set after another to one reading. */
   function addSets(sets: readonly IActiveSet[]): void {
-    const known: Map<string, ISetReadings> = new Map<string, ISetReadings>();
     const seen: Set<number> = new Set<number>();
     let running: Map<string, IBodyReading> = new Map<string, IBodyReading>();
     for (const set of sets) {
-      const key: string = set.statements.join();
-      const now: ISetReadings = known.get(key) ??
-        readSet(staging, reads, open, set.statements);
-      known.set(key, now);
+      const now: ISetReadings = readOnce(set.statements);
       const next: Map<string, IBodyReading> = new Map<string, IBodyReading>();
       now.reads.forEach((others, reader: number): void => {
         for (const body of others) {
@@ -241,10 +249,7 @@ export function findBodyReadings(
     contact: number,
   ): IContactWait {
     const second: number = seconds[moment]!;
-    const { labels, movers }: ISetReadings = readSet(
-      staging,
-      reads,
-      open,
+    const { labels, movers }: ISetReadings = readOnce(
       Int32Array.from(
         Array.from(intervals.keys()).filter((one: number): boolean => {
           const interval: IAutoMovieMotionInterval | null = intervals[one]!;

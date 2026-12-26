@@ -20,6 +20,7 @@ import type { ILegRead } from "../leg-solving/ILegRead";
 import type { IPasses } from "../leg-solving/IPasses";
 import { reachOfRig } from "../pose-solve/reachOfRig";
 import { clockWay } from "../schedule-setting/clockWay";
+import { bindOrder } from "../solve-order/bindOrder";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { unitOf } from "../staging-opening/unitOf";
 import { openOwnMoment } from "../target-solving/openOwnMoment";
@@ -179,6 +180,8 @@ function prepareStops(
     reads.statements[number]!.values.every(({ moment }) => seconds[moment] === 0),
   );
   const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
+  // The same statements hold at every place behind the begin.
+  const orderSolve: IPasses["orderSolve"] = bindOrder();
   return (at, side, near) => {
     const opened = openOwnMoment({
       staging,
@@ -187,7 +190,7 @@ function prepareStops(
       second: at,
       active: known,
     });
-    const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = passes.orderSolve(
+    const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = orderSolve(
       {
         staging: opened.staging,
         reads,

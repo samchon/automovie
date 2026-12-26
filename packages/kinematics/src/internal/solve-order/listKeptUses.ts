@@ -10,6 +10,7 @@ import { decidingStatements } from "./decidingStatements";
 import { holdsWhatItHas } from "./holdsWhatItHas";
 import { keptUnknowns } from "./keptUnknowns";
 import { listTimes } from "./listTimes";
+import { prepareOrder } from "./prepareOrder";
 
 /**
  * List every value that a statement keeps from a moment, with the statements that decide it.
@@ -28,6 +29,7 @@ export function listKeptUses(
     staging,
     schedule,
   );
+  const order: ReturnType<typeof prepareOrder> = prepareOrder(staging, reads);
   return reads.statements.flatMap(
     ({ values }, statement: number): readonly IKeptUse[] => {
       const own: IAutoMovieMotionInterval | null = intervals[statement]!;
@@ -51,6 +53,7 @@ export function listKeptUses(
               staging,
               roots,
               reads,
+              order,
               active,
               keptUnknowns(staging, roots, reads, statement, value),
             ),

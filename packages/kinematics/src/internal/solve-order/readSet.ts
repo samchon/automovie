@@ -9,7 +9,7 @@ import type {
 import type { IAdditionSides } from "./IAdditionSides";
 import type { ISetReadings } from "./ISetReadings";
 import { additionSides } from "./additionSides";
-import { orderSolve } from "./orderSolve";
+import type { prepareOrder } from "./prepareOrder";
 
 /**
  * Tell which bodies need each other while some statements hold together.
@@ -18,12 +18,14 @@ import { orderSolve } from "./orderSolve";
  * An addition lies over what the others decide, so it couples nothing. The bodies that it moves need
  * those that it reads.
  *
+ * @param order Orders the statements of this staging.
  * @param open Everything that may move.
  * @param active Numbers of the statements that hold.
  */
 export function readSet(
   staging: IAutoMovieResolvedStaging,
   reads: IAutoMovieResolvedReads,
+  order: ReturnType<typeof prepareOrder>,
   open: readonly IAutoMovieResolvedPart.IUnknown[],
   active: Int32Array,
 ): ISetReadings {
@@ -31,17 +33,13 @@ export function readSet(
     (): Set<number> => new Set<number>(),
   );
   const movers: Map<number, readonly number[]> = new Map<number, readonly number[]>();
-  const { parts, carried, given, masses }: IAutoMovieResolvedOrder = orderSolve(
-    {
-      staging,
-      reads,
-      open,
-      rows: new Int32Array(),
-      active: active.filter(
-        (one: number): boolean => staging.statements[one]!.statement.type !== "addition",
-      ),
-    },
-  );
+  const { parts, carried, given, masses }: IAutoMovieResolvedOrder = order({
+    open,
+    rows: new Int32Array(),
+    active: active.filter(
+      (one: number): boolean => staging.statements[one]!.statement.type !== "addition",
+    ),
+  });
   const solved: readonly (readonly number[])[] = parts.map(
     ({ unknowns }): readonly number[] =>
       unknowns.map(({ body }): number => body),
