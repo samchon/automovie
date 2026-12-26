@@ -219,7 +219,6 @@ function spanOf(seconds: readonly number[]): ISpanWork {
       statements: Int32Array.of(3),
       worst: interval.start,
       seconds: Float64Array.from(seconds),
-      price: 1,
       unknowns: [{ body: 1, root: false, coordinates: Int32Array.of(0) }],
     },
     between: [],

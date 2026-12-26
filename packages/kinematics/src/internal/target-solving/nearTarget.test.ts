@@ -177,7 +177,7 @@ test.each([-1, 1])("a solved approach is reusable only from the same side of a s
       span: {
         interval: { start: 0, end: 1 }, violated: { start: 1, end: 1 },
         violations: new Int32Array(), statements: Int32Array.of(statement), worst: 1,
-        seconds: Float64Array.of(0, 1), price: 1, unknowns: open,
+        seconds: Float64Array.of(0, 1), unknowns: open,
       },
       between: [], knots: [from(angle)], corrections: [], swings: [], findings: [], halved: [], under: [],
     }, [target]));

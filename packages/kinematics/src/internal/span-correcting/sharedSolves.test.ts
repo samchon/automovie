@@ -15,7 +15,7 @@ const knotAt = (second: number): ISolvedKnot => ({ second, pose: { bodies: [] },
 const workOf = (body: number, knots: readonly ISolvedKnot[]): ISpanWork => {
   const span: IAutoMovieResolvedSpan = {
     interval: { start: 0.25, end: 0.75 }, violated: { start: 0.5, end: 0.5 }, violations: new Int32Array(0), statements: new Int32Array(0),
-    worst: 0.5, seconds: Float64Array.of(0.5), price: 1, unknowns: [{ body, root: true, coordinates: new Int32Array(0) }],
+    worst: 0.5, seconds: Float64Array.of(0.5), unknowns: [{ body, root: true, coordinates: new Int32Array(0) }],
   };
   return { span, between: [], knots, corrections: [], swings: [], findings: [], halved: [], under: null };
 };

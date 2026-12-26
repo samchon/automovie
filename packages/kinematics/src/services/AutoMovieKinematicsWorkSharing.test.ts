@@ -64,7 +64,7 @@ function find(rigs: readonly IAutoMovieRig[], bases: readonly IPlainBase[], wish
 function around(second: number, half: number, coordinates: readonly number[], body: number = 0): IAutoMovieResolvedSpan {
   return {
     interval: { start: second - half, end: second + half }, violated: { start: second, end: second }, violations: new Int32Array(), statements: new Int32Array(),
-    worst: second, seconds: Float64Array.of(second), price: 1, unknowns: [{ body, root: false, coordinates: Int32Array.from(coordinates) }],
+    worst: second, seconds: Float64Array.of(second), unknowns: [{ body, root: false, coordinates: Int32Array.from(coordinates) }],
   };
 }
 
@@ -129,7 +129,7 @@ function follows(props: IProps, number: number, copy: ICopy, links: readonly (re
 describe("Work that is the same", (): void => {
   const span: IAutoMovieResolvedSpan = {
     interval: { start: 1, end: 5 }, violated: { start: 2, end: 4 }, violations: Int32Array.of(0), statements: new Int32Array(),
-    unknowns: [{ body: 1, root: false, coordinates: Int32Array.of(1) }], seconds: Float64Array.of(3), worst: 3, price: 1,
+    unknowns: [{ body: 1, root: false, coordinates: Int32Array.of(1) }], seconds: Float64Array.of(3), worst: 3,
   };
   const missed = (field: string): IAutoMovieResolvedViolation => ({
     of: { type: "limit", body: "machine", part: "boom", field, limit: { value: 45, unit: "deg" } }, statement: -1, bodies: Int32Array.of(1),

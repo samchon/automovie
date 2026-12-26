@@ -17,7 +17,6 @@ import { correctionTime } from "./correctionTime";
 import { growOpenSet } from "./growOpenSet";
 import { meetsTime } from "./meetsTime";
 import { placedUnknowns } from "./placedUnknowns";
-import { priceSpan } from "./priceSpan";
 import { statementInterval } from "./statementInterval";
 import { targetSeconds } from "./targetSeconds";
 
@@ -80,8 +79,6 @@ export function chooseSpans(
     const wrong: readonly IFinding[] = own.map(
       (index: number): IFinding => findings[index]!,
     );
-    const price = priceSpan(props, unknowns, open, wrong, interval);
-    if (!price.success) return price;
     const statements: Int32Array = Int32Array.from(open.statements).sort(
       rising,
     );
@@ -241,7 +238,6 @@ export function chooseSpans(
       seconds: Float64Array.from(targets.length === 0 ? [worst] : new Set(targets)).sort(
         rising,
       ),
-      price: price.value,
       unknowns,
     });
   }

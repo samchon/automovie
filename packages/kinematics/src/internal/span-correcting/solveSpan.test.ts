@@ -102,7 +102,6 @@ function makeCachedWork(seconds: readonly number[], getterCounter: { reads: numb
     statements: new Int32Array(0),
     worst: 1,
     seconds: Float64Array.from(seconds),
-    price: 1,
     unknowns: [{ body: 0, root: true, coordinates: new Int32Array(0) }],
   };
   const knots: ISolvedKnot[] = seconds.map((t) => {
@@ -243,7 +242,7 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     const span: IAutoMovieResolvedSpan = {
       interval: { start: 0, end: 1 }, violated: { start: 1, end: 1 },
       violations: new Int32Array(0), statements: Int32Array.from(statements),
-      worst: 1, seconds: Float64Array.of(0, 1), price: 1, unknowns: open,
+      worst: 1, seconds: Float64Array.of(0, 1), unknowns: open,
     };
     const pieces = initial.pieces.map((one) => one.body === 0
       ? { ...one, still: clear.knot.pose.bodies[0]!.values }
@@ -331,7 +330,7 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
       const interval = { start: 0, end: 2 };
       const span: IAutoMovieResolvedSpan = {
         interval, violated: interval, violations: new Int32Array(0),
-        statements: Int32Array.of(plane), worst: 1, seconds: Float64Array.of(0, 2), price: 1,
+        statements: Int32Array.of(plane), worst: 1, seconds: Float64Array.of(0, 2),
         unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
       };
       const knots: ISolvedKnot[] = [0, 1, 2].map((second) => ({
@@ -412,7 +411,7 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     const original = change === "inside" ? [0, 4] : change === "gap" ? [0, 2, 3, 4] : switches ? [0, 2, 4] : [0, 2];
     const span: IAutoMovieResolvedSpan = {
       interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.from(contacts),
-      worst: 1, seconds: Float64Array.from(original), price: 1,
+      worst: 1, seconds: Float64Array.from(original),
       unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1, 2) }],
     };
     // Each pose has the same three link directions, in a different order.
@@ -496,7 +495,7 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
       const work: ISpanWork = {
         span: {
           interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.of(pin),
-          worst: 1, seconds: Float64Array.of(1), price: 1, unknowns,
+          worst: 1, seconds: Float64Array.of(1), unknowns,
         },
         between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
       };
@@ -553,7 +552,7 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     const work: ISpanWork = {
       span: {
         interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.from(statements),
-        worst: 1, seconds: Float64Array.of(1), price: 1, unknowns,
+        worst: 1, seconds: Float64Array.of(1), unknowns,
       },
       between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
     };
@@ -646,7 +645,7 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     const work: ISpanWork = {
       span: {
         interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.from(statements),
-        worst: 1, seconds: Float64Array.of(1), price: 1, unknowns,
+        worst: 1, seconds: Float64Array.of(1), unknowns,
       },
       between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
     };
@@ -704,7 +703,7 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
       const work: ISpanWork = {
         span: {
           interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.from(statements),
-          worst: 1, seconds: Float64Array.of(1), price: 1, unknowns,
+          worst: 1, seconds: Float64Array.of(1), unknowns,
         },
         between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
       };
@@ -775,7 +774,7 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     const work: ISpanWork = {
       span: {
         interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.of(statement),
-        worst: 1, seconds: Float64Array.of(1), price: 1, unknowns,
+        worst: 1, seconds: Float64Array.of(1), unknowns,
       },
       between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
     };
@@ -868,7 +867,7 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
       span: {
         interval: { start: 0, end: 2 }, violated: { start: 2, end: 2 },
         violations: new Int32Array(0), statements: Int32Array.of(mark),
-        worst: 2, seconds: Float64Array.of(2), price: 1, unknowns: open,
+        worst: 2, seconds: Float64Array.of(2), unknowns: open,
       },
       between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
     };
@@ -927,7 +926,7 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
       span: {
         interval: { start: 0, end: 2 }, violated: { start: 2, end: 2 },
         violations: new Int32Array(0), statements: Int32Array.of(relation),
-        worst: 2, seconds: Float64Array.of(2), price: 1, unknowns: open,
+        worst: 2, seconds: Float64Array.of(2), unknowns: open,
       },
       between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
     };
@@ -1012,7 +1011,7 @@ test("one unchanged solve order serves all the knots of its interval", (): void 
       interval, violated: interval, violations: new Int32Array(0),
       statements: Int32Array.from(timed.staging.statements.flatMap(({ statement }, index) =>
         statement.type === "goal" ? [index] : [])),
-      worst: 1, seconds, price: 1,
+      worst: 1, seconds,
       unknowns: [0, 1].map((body) => ({
         body, root: false, coordinates: Int32Array.from(timed.staging.bodies[body]!.rig.coordinates.keys()),
       })),

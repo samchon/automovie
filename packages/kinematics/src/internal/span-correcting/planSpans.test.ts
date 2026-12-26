@@ -113,7 +113,6 @@ function spanAt(start: number, end: number, ...violations: readonly number[]): I
     statements: Int32Array.of(0),
     worst: start,
     seconds: Float64Array.of(start, end),
-    price: 1,
     unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
   };
 }

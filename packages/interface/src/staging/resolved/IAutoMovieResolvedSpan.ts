@@ -32,9 +32,6 @@ export interface IAutoMovieResolvedSpan {
    */
   readonly seconds: Float64Array;
 
-  /** Operations of one solve, a whole number that depends on sizes alone. */
-  readonly price: number;
-
   /**
    * The roots and coordinates that may leave the base. They follow from what is declared
    * and from no solve, so a small edit of a target leaves them as they are.

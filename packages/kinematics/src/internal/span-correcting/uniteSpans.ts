@@ -63,7 +63,6 @@ function unite(
     // The one that was found first stays, because nothing here tells which misses more.
     worst: a.worst,
     seconds: Float64Array.from(new Set([...a.seconds, ...b.seconds])).sort(),
-    price: Math.max(a.price, b.price),
     unknowns: bodies.map((body): IAutoMovieResolvedPart.IUnknown => {
       const both: readonly IAutoMovieResolvedPart.IUnknown[] = [...a.unknowns, ...b.unknowns].filter(
         (unknown) => unknown.body === body,

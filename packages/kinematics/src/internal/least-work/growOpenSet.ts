@@ -12,7 +12,7 @@ import { wantedPlace } from "./wantedPlace";
  * Add to an open set every statement and coupling that reads something in it, with all
  * that they let move, until nothing joins.
  *
- * Only the names and the joints decide it. No miss, no price and no solve is read, so a
+ * Only the names and the joints decide it. No miss and no solve is read, so a
  * target that moves a little opens what it opened before. A statement for which a
  * coordinate is only the place of its target does not join, since it follows afterwards. Nor does
  * an addition on a frame before anybody asks a place for that frame.

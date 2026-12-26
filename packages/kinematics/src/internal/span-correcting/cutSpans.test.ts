@@ -65,7 +65,7 @@ function select(
     step(ids.flatMap((_: string, body: number): number[] => current.includes(body) ? [] : [body]), 1),
   ];
   const span: IAutoMovieResolvedSpan = {
-    interval: during, violated: during, worst: 0.5, seconds: Float64Array.of(0.5, 1, 1.5), price: 1,
+    interval: during, violated: during, worst: 0.5, seconds: Float64Array.of(0.5, 1, 1.5),
     statements: Int32Array.from(timed.staging.statements.flatMap(
       (one: IAutoMovieResolvedStatement, index: number): number[] => one.statement.type === "relation" ? [index] : [],
     )),
