@@ -18,6 +18,6 @@ Keep results bit-identical across session history and object key order, conserve
 
 ## Honest findings and public verification
 
-Report faults as findings on the authored node or byte offset they come from, hand on the best available value beside them, and never mask an error as zero or silent repair. Refuse damaged, incompatible, stale or non-plain inputs cleanly, and for each `null` or empty result show why there is nothing to give.
+Report faults as findings on the authored node or byte offset they come from, hand on the best available value beside them, and never mask an error as zero or silent repair. Refuse damaged, incompatible or stale inputs cleanly, and for each `null` or empty result show why there is nothing to give.
 
 Verify the contract through the public SDK with deterministic work-count guards rather than wall-clock timers. Name the tests and what they vary: edit versus fresh-session equivalence, lazy registration and cache reuse, isolation across edits or eviction, unrelated rigs and declarations where the function compiles declarations, and round-trip byte parity, offset views, truncation, bit corruption and budget pre-rejection where it handles archives or codecs.

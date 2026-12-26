@@ -6,7 +6,7 @@ Name the published mathematical or photogrammetric method and the [work](../../.
 
 ## Findings and refusal
 
-Refuse a broken or non-finite input, and a result that the arithmetic cannot represent, by a finding or a typed failure, never by a plausible number. Never record a default, an assumption or a fit as a measurement. Name beside the result what was left out, assumed or left undecided. For each result without a value, show why there is nothing to give.
+Refuse a broken input, and a result that the arithmetic cannot represent, by a finding or a typed failure, never by a plausible number. Never record a default, an assumption or a fit as a measurement. Name beside the result what was left out, assumed or left undecided. For each result without a value, show why there is nothing to give.
 
 ## No hidden state or subject
 
