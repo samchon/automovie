@@ -15,23 +15,33 @@ import { createHumanParameterExample } from "../test/people/createHumanParameter
 import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { installHumanAppearance } from "./installHumanAppearance";
 
-test("appearance revisions retain only the selected additions and preserve the finished drawing", (): void => {
-  const skin: ReturnType<typeof bindHumanTube>["skin"] = bindHumanTube(false).skin;
-  const context: IAutoMovieCompilerQueryContext = {
-    digest: AutoMovieGeometryPlainContentOperations.digestPlainContent,
-    size: (): never => assert.fail(), member: (): never => assert.fail(),
-    index: (): never => assert.fail(), service: (): never => assert.fail(),
-  };
-  const shared: Map<string, unknown> = new Map<string, unknown>();
-  const executions: string[] = [];
-  const registry: IAutoMovieCompilerRegistry = {
+type ISkin = ReturnType<typeof bindHumanTube>["skin"];
+type IDraw = ReturnType<typeof installHumanAppearance>;
+
+const context: IAutoMovieCompilerQueryContext = {
+  digest: AutoMovieGeometryPlainContentOperations.digestPlainContent,
+  size: (): never => assert.fail(), member: (): never => assert.fail(),
+  index: (): never => assert.fail(), service: (): never => assert.fail(),
+};
+
+const HAIR: IAutoMovieHumanScalpHair = {
+  style: "crop", length: 10, density: 10, curl: "I", hairline: "round", color: "brown",
+};
+
+/** A registry that keeps every answer and hands out copies. `answer` stands for the work of the queries it names. */
+function keep(
+  executions: string[], answer: Readonly<Record<string, () => unknown>> = {},
+  shared: Map<string, unknown> = new Map<string, unknown>(),
+): IAutoMovieCompilerRegistry {
+  return {
     register<K, V, Kind extends string, Fallback = null>(
       definition: IAutoMovieCompilerRegistry.IDefinition<K, V, Kind, Fallback>,
     ): typeof definition.execute {
       return (current: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<K>): ReturnType<typeof definition.execute> => {
         const address: string = definition.name + current.digest(key.input);
         if (!shared.has(address)) {
-          const result: ReturnType<typeof definition.execute> = definition.execute(current, key);
+          const result: ReturnType<typeof definition.execute> = answer[definition.name]
+            ? { success: true, value: answer[definition.name]!() as V } : definition.execute(current, key);
           if (definition.name === "human.appearance" && result.success) {
             assert.ok(result.value && typeof result.value === "object" && !("model" in result.value));
             assert.ok("parts" in result.value && Array.isArray(result.value.parts));
@@ -44,14 +54,27 @@ test("appearance revisions retain only the selected additions and preserve the f
       };
     },
   };
-  const preparation: IAutoMovieModelProducts.ISkinPreparation = {
+}
+
+/** The bound skin as its own query hands it out: another copy of the model at every reading. */
+function hand(skin: ISkin): Parameters<typeof installHumanAppearance>[1] {
+  return (): ReturnType<Parameters<typeof installHumanAppearance>[1]> =>
+    ({ success: true, value: { ...skin, model: structuredClone(skin.model) } });
+}
+
+function prepare(skin: ISkin): IAutoMovieModelProducts.ISkinPreparation {
+  return {
     identity: skin.revision, construction: { accuracy: 0.0001, detail: "coordinates" },
     skeleton: { bones: [], centerlines: [], helpers: [] }, parameters: createHumanParameterExample(),
   };
-  const hair: IAutoMovieHumanScalpHair = {
-    style: "crop", length: 10, density: 10, curl: "I", hairline: "round", color: "brown",
-  };
-  const author: Parameters<typeof dressHumanSkin>[1] = { appearance: { hair, attachments: [{ factory: "cut", region: "scalp", revision: "one" }] } } as const;
+}
+
+test("appearance revisions retain only the selected additions and preserve the finished drawing", (): void => {
+  const skin: ISkin = bindHumanTube(false).skin;
+  const executions: string[] = [];
+  const registry: IAutoMovieCompilerRegistry = keep(executions);
+  const preparation: IAutoMovieModelProducts.ISkinPreparation = prepare(skin);
+  const author: Parameters<typeof dressHumanSkin>[1] = { appearance: { hair: HAIR, attachments: [{ factory: "cut", region: "scalp", revision: "one" }] } } as const;
   let built: number = 0;
   const ids: string[] = [];
   for (const revision of ["one", undefined, "two", "one"]) {
@@ -61,8 +84,8 @@ test("appearance revisions retain only the selected additions and preserve the f
         return { part: anatomical({ ...source, length: 13 }) };
       },
     } } : undefined };
-    const draw: ReturnType<typeof installHumanAppearance> = installHumanAppearance(registry, (): ReturnType<Parameters<typeof installHumanAppearance>[1]> => ({ success: true, value: skin }), factories);
-    const result: ReturnType<typeof draw> = draw(context, { input: {
+    const draw: IDraw = installHumanAppearance(registry, hand(skin), factories);
+    const result: ReturnType<IDraw> = draw(context, { input: {
       preparation, author, size: 256, installed: [revision ? ["scalp", revision] : null],
     } });
     assert.ok(result.success);
@@ -76,9 +99,58 @@ test("appearance revisions retain only the selected additions and preserve the f
     assert.ok(body.geometry.type === "mesh");
     body.geometry.mesh.positions[0]! += 1;
   }
-  assert.deepEqual(executions, ["human.appearanceSurface", "human.appearance", "human.appearance", "human.appearance"]);
+  // An unpainted body is the bound one, and nothing lies under a selected cut.
+  assert.deepEqual(executions, ["human.appearance", "human.appearance", "human.appearance"]);
   // Two direct references and one selected construction, shared on its next use.
   assert.equal(built, 3);
   assert.equal(ids[0], ids[3]);
   assert.equal(new Set(ids).size, 3);
+});
+
+test("the paint is kept without a second body and is drawn as it was painted", (): void => {
+  const skin: ISkin = bindHumanTube(false).skin;
+  const shared: Map<string, unknown> = new Map<string, unknown>();
+  const draw: IDraw = installHumanAppearance(keep([], {}, shared), hand(skin));
+  const author: Parameters<typeof dressHumanSkin>[1] = {
+    pigmentation: { melanin: 0.1, eumelaninShare: 0.7, haemoglobin: 0.02, iris: "green" },
+    appearance: { skin: { oiliness: 0.3, wrinkles: 0.2 } },
+  };
+  const preparation: IAutoMovieModelProducts.ISkinPreparation = prepare(skin);
+  const result: ReturnType<IDraw> = draw(context, { input: { preparation, author, size: 256 } });
+  assert.ok(result.success);
+  const { model }: ReturnType<typeof dressHumanSkin> = dressHumanSkin(skin, { ...author, head: preparation.parameters.head }, 256);
+  assert.deepEqual(result.value.model, { ...model, id: result.value.model.id });
+  const [, kept] = [...shared].find(([name]) => name.startsWith("human.skinPaint"))! as [string, {
+    readonly value: { readonly parts: typeof model.parts; readonly layout: Readonly<Record<string, unknown>> };
+  }];
+  assert.deepEqual(Object.keys(kept.value.layout).sort(), ["indices", "normals", "sources", "uvs"]);
+  assert.ok(kept.value.parts.every(({ id }) => id !== "body"));
+});
+
+test("another cut or dye keeps the painted skin, and another pigment paints it again", (): void => {
+  const skin: ISkin = bindHumanTube(false).skin;
+  const executions: string[] = [];
+  // The paint has its own cases. Here only the number of its executions matters.
+  const registry: IAutoMovieCompilerRegistry = keep(executions, {
+    "human.skinPaint": () => ({ parts: [], materials: skin.model.materials, colors: skin.bodyMesh.colors, findings: [{ path: "skin", reason: "painted" }] }),
+  });
+  const draw: IDraw = installHumanAppearance(registry, hand(skin));
+  const preparation: IAutoMovieModelProducts.ISkinPreparation = prepare(skin);
+  // A shaved scalp asks for the paint as any other cut does and grows nothing.
+  const shaved: IAutoMovieHumanScalpHair = { ...HAIR, length: 0 };
+  const run = (hair: IAutoMovieHumanScalpHair | undefined, melanin: number): string[] => {
+    const already: number = executions.length;
+    const result: ReturnType<IDraw> = draw(context, { input: {
+      preparation, size: 256,
+      author: { pigmentation: { melanin, eumelaninShare: 0.7, haemoglobin: 0.02, iris: "green" }, appearance: { ...(hair && { hair }) } },
+    } });
+    assert.ok(result.success);
+    assert.equal(result.warnings?.[0]?.reason, "skin: painted");
+    return executions.slice(already);
+  };
+  assert.deepEqual(run(shaved, 0.1), ["human.skinPaint", "human.appearance"]);
+  assert.deepEqual(run({ ...shaved, color: "black" }, 0.1), ["human.appearance"]);
+  assert.deepEqual(run({ ...shaved, style: "bob" }, 0.1), ["human.appearance"]);
+  assert.deepEqual(run(undefined, 0.1), ["human.appearance"]);
+  assert.deepEqual(run(shaved, 0.2), ["human.skinPaint", "human.appearance"]);
 });

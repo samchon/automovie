@@ -20,7 +20,7 @@ import { carryHumanSkinCorrectives } from "./carryHumanSkinCorrectives";
  */
 export function splitHumanSkinMesh(
   mesh: IAutoMovieMesh,
-  unwrap: Pick<IHumanSkinUnwrap, "sources" | "indices" | "uvs">,
+  unwrap: Pick<IHumanSkinUnwrap, "sources"> & Pick<IAutoMovieMesh, "indices" | "uvs">,
   colors: IAutoMovieMesh["colors"],
 ): IAutoMovieMesh {
   const { sources }: typeof unwrap = unwrap;
