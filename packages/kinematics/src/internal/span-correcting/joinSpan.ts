@@ -39,7 +39,10 @@ import { keepFreeKeys } from "./keepFreeKeys";
  */
 export function joinSpan(
   timed: ITimed,
-  { interval, violated, unknowns }: Pick<IAutoMovieResolvedSpan, "interval" | "violated" | "unknowns">,
+  { interval, violated, unknowns, between }: Pick<IAutoMovieResolvedSpan, "interval" | "violated" | "unknowns"> & {
+    /** A lifted frame has to stay clear between the solved seconds, even at a base key. */
+    readonly between?: "clear";
+  },
   below: readonly IAutoMovieResolvedPieces[],
   solved: readonly ISolvedKnot[],
   movement?: IMovement,
@@ -91,7 +94,7 @@ export function joinSpan(
       ends,
     });
     findings.push(...findingsOf(one));
-    const parts: readonly IAutoMovieResolvedPieces[] = unknown.root
+    const parts: readonly IAutoMovieResolvedPieces[] = unknown.root || between === "clear"
       ? one.value
       : one.value.map((part) => keepFreeKeys(timed, part));
     out.push(...parts);
