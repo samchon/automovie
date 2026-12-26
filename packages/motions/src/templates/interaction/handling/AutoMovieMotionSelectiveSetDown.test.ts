@@ -8,6 +8,7 @@ import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
+import { placeJawedReacher } from "../../../internal/test/staging/placeJawedReacher";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { turnedBy } from "../../../internal/statement/turnedBy";
@@ -65,38 +66,51 @@ describe("One holder that keeps one thing and puts another one down", (): void =
     for (const second of [4.9, 5.5]) assertNear(distanceOf(played.frame("put", null, second).position, { x: 0, y: 0.63, z: 0.6 }), 0, `it lies at ${second}, ${detail}`);
   });
 
-  test("stage covers stated stances, closing members, and finite stows holds", (): void => {
-    const closeFinger = (finger: string, target: string) => ({
-      on: { bodies: [target] }, depth: 0, opens: [{ coordinate: { body: finger, of: "bend" }, value: -50 }] as const,
-      members: [{ solid: { body: finger, part: "far" }, by: [{ body: finger, of: "bend" }] as const, later: 0, spread: 0.5 }] as const,
-      parts: null,
-    });
+  test("a jaw of the holder closes on each thing, and what keeps the first one lets it go in the end", (): void => {
     const stance = { ...UNSTATED, bearings: [{ type: "stays" as const, end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] };
-    const member = placeReacher({ id: "member", length: 0.3, at: { x: 2.5, y: 0, z: 0 } });
-    const fingerKept = placeReacher({ id: "fingerKept", length: 0.4, at: { x: 0.75, y: 0.04, z: 0.6 }, facing: -90, values: { lift: 40, bend: -50 } });
-    const fingerPut = placeReacher({ id: "fingerPut", length: 0.4, at: { x: -0.75, y: 0.04, z: 0.6 }, facing: 90, values: { lift: 40, bend: -50 } });
-    const keptClear = { type: "offset" as const, from: onPart("kept", "bottom"), by: { position: { x: 0, y: 0.04, z: 0 }, rotation: turnedBy("y", 0) } };
+    const closesOn = (id: string) => ({
+      on: { bodies: [id] as const }, depth: 0, opens: [{ coordinate: { body: "arm", of: "jaw" }, value: 0.1 }] as const, parts: null,
+      members: [{ solid: { body: "arm", part: "jaw" }, by: [{ body: "arm", of: "jaw" }] as const, later: 0, spread: 0.001 }] as const,
+    });
+    // The jaw reaches 0.08 m below the tip there, so the things are 0.1 m high. It opens to the side of X, so they stand
+    // one behind the other: the open jaw passes beside both of them.
+    const block = (id: string, z: number) => placeBox({ id, half: { x: 0.03, y: 0.05, z: 0.03 }, mass: 0.1, at: { x: 0, y: 0.65, z } });
+    const lies = (x: number, z: number) => ({ type: "offset" as const, from: onPart("table", "top"), by: { position: { x, y: 0, z: z - 0.6 }, rotation: turnedBy("y", 0) } });
+    const takesAt = (id: string, z: number, carried: IAutoMovieVector3) => ({
+      ...takes(id, 0, carried), support: { a: lies(0, z), b: onPart(id, "bottom"), clear: 0.04 }, closes: closesOn(id), stance,
+    });
+    // The face of the thing towards the palm, 0.04 m before it.
+    const side = { type: "offset" as const, from: onPart("kept", "middle"), by: { position: { x: 0, y: 0, z: 0.07 }, rotation: turnedBy("y", 0) } };
     const { played, detail } = playSort({
       seconds: 5.5, gravity: 0,
-      bodies: [placeReacher({ id: "arm", length: 0.45, at: { x: 0, y: 0, z: 0 } }), placeReacher({ id: "palm", length: 0.45, at: { x: 0, y: 0, z: 1.2 }, facing: 180 }), table, cube("kept", 0.15), cube("put", -0.15), member, fingerKept, fingerPut],
+      bodies: [
+        placeJawedReacher({ id: "arm", length: 0.45, at: { x: 0, y: 0, z: 0 }, values: { lift: 60 } }), placeJawedReacher({ id: "palm", length: 0.45, at: { x: 0, y: 0, z: 1.2 }, facing: 180 }),
+        table, block("kept", 0.7), block("put", 0.5),
+      ],
       statements: [
-        AutoMovieMotionContact.rest({ id: "waits", from: STAGE_START, a: onTable(-0.15), b: onPart("put", "bottom"), lasts: { type: "instant", id: "sorts/stowed" }, stance: UNSTATED }),
+        AutoMovieMotionContact.rest({ id: "waits", from: STAGE_START, a: lies(0, 0.5), b: onPart("put", "bottom"), lasts: { type: "instant", id: "sorts/stowed" }, stance: UNSTATED }),
         AutoMovieMotionSelectiveSetDown.stage({
           id: "sorts", from: STAGE_START,
-          takes: { ...takes("kept", 0.15, { x: 0.1, y: 0.85, z: 0.6 }), closes: closeFinger("fingerKept", "kept"), stance },
-          selects: { ...takes("put", -0.15, { x: -0.1, y: 0.85, z: 0.6 }), closes: closeFinger("fingerPut", "put"), stance },
+          takes: takesAt("kept", 0.7, { x: 0, y: 0.85, z: 0.6 }),
+          selects: takesAt("put", 0.5, { x: -0.2, y: 0.85, z: 0.5 }),
           stowed: 0.8,
           stows: {
-            to: { a: onPart("palm", "tip"), b: keptClear, hold: OPEN }, overlap: 0.1, holds: 2.5,
-            closes: { bends: [{ coordinate: { body: "member", of: "bend" }, value: -45 }], arrives: 0.15 },
+            to: { a: onPart("palm", "tip"), b: side, hold: OPEN }, overlap: 0.1, holds: 2.5,
+            closes: { bends: [{ coordinate: { body: "palm", of: "jaw" }, value: 0.05 }], arrives: 0.15 },
             stance,
           },
-          sets: { place: { a: onTable(0), b: onPart("put", "bottom"), clear: 0.04 }, arrives: 0.8, releases: 0.1, opens: null, returns: null, stays: null, stance },
+          sets: { place: { a: lies(-0.2, 0.5), b: onPart("put", "bottom"), clear: 0.04 }, arrives: 0.8, releases: 0.1, opens: null, returns: null, stays: null, stance },
         }),
       ],
     });
     assertNear(played.second("sorts/end"), 5, "end");
-    assertNear(distanceOf(played.frame("put", null, 5.2).position, { x: 0, y: 0.63, z: 0.6 }), 0, `put set down with stances and closes, ${detail}`);
-    assertNear(distanceOf(played.frame("palm", "tip", 4.5).position, played.frame("kept", "bottom", 4.5).position), 0.04, `kept held during finite holds, ${detail}`);
+    assertNear(distanceOf(played.frame("put", null, 5.2).position, { x: -0.2, y: 0.65, z: 0.5 }), 0, `it lies on its mark, ${detail}`);
+    for (const second of [2.6, 4.5]) assertNear(distanceOf(played.frame("palm", "tip", second).position, played.frame("kept", "middle", second).position), 0.07, `the first one is kept at ${second}, ${detail}`);
+    assertNear(played.value("palm", "jaw", 4.5), 0.05, "the jaw of the palm is closed");
+    // Half a thing is 0.03 m, and 0.043 m across its corners.
+    for (const [id, second] of [["first", 1.6], ["second", 4]] as const) {
+      const value: number = played.value("arm", "jaw", second);
+      assert.ok(value >= 0.029 && value <= 0.044, `the jaw stands ${value} m from the middle of the ${id} one`);
+    }
   });
 });
