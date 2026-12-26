@@ -104,7 +104,7 @@ export function layTrack(
     const seconds: number = second - begins[k]!;
     if (
       rate === null ||
-      length <= track.tolerance ** 2 ||
+      length <= track.tolerance * track.tolerance ||
       along * seconds < MOST_SPEED * length
     )
       continue;
@@ -167,7 +167,8 @@ export function layTrack(
           busy || shares[k]! < 1 ? met[k]!.rates.map((rate) => -rate) : null;
         continue;
       }
-      if (asked[k] && time.share === null)
+      // Only a second term actually used by the track calls for a new share.
+      if (asked[k] && time.share === null && (round === 0 || extra[k] !== null))
         shares[k] = shareForWay(
           step,
           sizes[k]!,
@@ -253,11 +254,11 @@ export function layTrack(
         ...sizes[k]!.map(Math.abs),
         ...(asked[k] ?? []).map((value) => Math.abs(value) * (targets[k]!.second - begins[k]!)),
       );
-      if (rate) extra[k] = size;
       if (
         size.every((value) => Math.abs(value) <= (rate ? ROUNDING * most : 0))
       )
         return;
+      if (rate) extra[k] = size;
       for (const part of parts)
         terms.push({ ...part, sizes: size.map((value) => value * part.sizes[0]!) });
     });
@@ -288,7 +289,7 @@ export function layTrack(
     });
     // Before it begins it stands, and a pose that has it there asks for nothing.
     const early = missing.find(
-      (one) => one.second <= from && dot(one.value, one.value) > track.tolerance ** 2,
+      (one) => one.second <= from && dot(one.value, one.value) > track.tolerance * track.tolerance,
     );
     if (early !== undefined)
       findings.push(tellApproach({
