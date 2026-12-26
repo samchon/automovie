@@ -14,6 +14,6 @@ Places, shapes, shakes, times and aims are the author's; a `lasts` of 0 only sta
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionGesture.test.ts` plays strokes with places, shapes, shakes, aims, returns, joint-only strokes, and a stated `stance` with bearings through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionGesture.test.ts` plays strokes with places, shapes, shakes, aims, returns, joint-only strokes, and a stated `stance` with bearings through the SDK.
 
 - satisfied: true

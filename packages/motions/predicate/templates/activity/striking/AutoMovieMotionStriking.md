@@ -14,7 +14,7 @@ Every end, target, time and speed is the author's; `delivered` only assembles th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts` plays bare blows (`grips: []`, `goes: null`) and a held implement (`grips`, finite `holds`) with a `goes` body course through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionStriking.test.ts` plays bare blows (`grips: []`, `goes: null`) and a held implement (`grips`, finite `holds`) with a `goes` body course through the SDK.
 
 - satisfied: true
 
@@ -34,7 +34,7 @@ Places, times, sways and stance are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts` plays `guard` with finite `lasts` and `lasts: null`, `sways`, `looks`, and a stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionStriking.test.ts` plays `guard` with finite `lasts` and `lasts: null`, `sways`, `looks`, and a stated `stance` through the SDK.
 
 - satisfied: true
 
@@ -54,7 +54,7 @@ The times, the answers and the returns are the author's, and the act changes nei
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts` plays `defend` with `goes: null`, a `goes` course, and a stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionStriking.test.ts` plays `defend` with `goes: null`, a `goes` course, and a stated `stance` through the SDK.
 
 - satisfied: true
 

@@ -14,6 +14,6 @@ Holds, pattern, times and stance are inputs, and the flights follow from them in
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionJuggling.test.ts` plays `stance: UNSTATED` and stated stance, finite `lasts` and `lasts: null`, non-empty `after` and `after: []`, and ends of two bodies through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionJuggling.test.ts` plays `stance: UNSTATED` and stated stance, finite `lasts` and `lasts: null`, non-empty `after` and `after: []`, and ends of two bodies through the SDK.
 
 - satisfied: true
