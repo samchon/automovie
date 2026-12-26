@@ -17,7 +17,8 @@ import type { IStop } from "../joint-keeping/IStop";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassState } from "../mass-leading/IMassState";
-import { massAt } from "../mass-leading/massAt";
+import { joinMasses } from "../mass-leading/joinMasses";
+import { sweepMasses } from "../mass-leading/sweepMasses";
 import { arrivesAt } from "../target-solving/arrivesAt";
 import type { IImpactBody } from "./IImpactBody";
 import type { IPushed } from "./IPushed";
@@ -250,39 +251,21 @@ export function impactsAt(
       if (outgoing.size === 0) return { success: true, value: null };
       changed.set(body, outgoing);
     }
-    const before: IAutoMovieStagingResult<IMassState> = massAt(
-      passes,
-      staging,
-      { bodies: [pose] },
-      [body],
-    );
-    if (!before.success) return before;
-    const behind: IAutoMovieStagingResult<IMassState> = massAt(
-      passes,
-      staging,
-      {
-        bodies: [
-          {
-            ...pose,
-            velocity: { linear: after.linear, angular: after.angular },
-            rates,
-          },
-        ],
-      },
-      [body],
-    );
-    if (!behind.success) return behind;
-    const { mass, centre } = before.value;
+    // The impact leaves the pose as it is, so one sweep serves the speeds on both of its sides.
+    const swept: ReturnType<typeof sweepMasses> = sweepMasses(passes, staging, [pose]);
+    if (!swept.success) return swept;
+    const before: IMassState = joinMasses(swept.value, [pose]);
+    const behind: IMassState = joinMasses(swept.value, [
+      { velocity: { linear: after.linear, angular: after.angular }, rates },
+    ]);
+    const { mass, centre } = before;
     const impulse: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
-      AutoMovieGeometryVector3.subtract(
-        behind.value.velocity,
-        before.value.velocity,
-      ),
+      AutoMovieGeometryVector3.subtract(behind.velocity, before.velocity),
       mass,
     );
     const moment: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
-      behind.value.turning,
-      before.value.turning,
+      behind.turning,
+      before.turning,
     );
     if (
       AutoMovieGeometryVector3.length(impulse) <= mass * Number.EPSILON &&

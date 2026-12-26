@@ -57,9 +57,13 @@ interface IJointReading {
   readonly rebound: number;
   readonly moves: "a" | "none";
   readonly rate: number;
-  readonly measured: readonly number[];
+
+  /** Mass sweeps of the moving body. */
+  readonly sweeps: number;
   readonly resolves: number;
-  readonly reads: number;
+
+  /** Momentum along Y that it gains, newton seconds. */
+  readonly gained: number | undefined;
   readonly hits: readonly (number | undefined)[][];
   readonly gains: readonly number[];
   readonly findings: readonly string[];
@@ -187,26 +191,25 @@ describe("An impact between two bodies that are led", (): void => {
         const driver: number = request.bodies.findIndex(({ body }: AutoMoviePhysicsImpact.IProps["bodies"][number]): boolean => body === Number(reverse));
         const rate: number = physical.value.bodies[driver]!.rates[0]!;
         // Calibrate the number of response reads against one real solve of
-        // the same request. The new rate must reach the outgoing mass reading.
+        // the same request.
         const once: number = inspected;
         assert.ok(once > 0);
         inspected = 0;
-        const measured: number[] = [];
+        let sweeps: number = 0;
         const result: ReturnType<typeof impactsAt> = impactsAt({
           ...timed, passes: {
             ...timed.passes,
             sweepTree: (input: Parameters<IPasses["sweepTree"]>[0]): ReturnType<IPasses["sweepTree"]> => {
-              if (input.pose.body === Number(reverse) && input.want.mass)
-                measured.push(input.pose.rates![0]!);
+              if (input.pose.body === Number(reverse) && input.want.mass) ++sweeps;
               return timed.passes.sweepTree(input);
             },
           },
         }, pieces, strikes);
         return {
-          reverse, rebound, moves, rate, measured,
+          reverse, rebound, moves, rate, sweeps,
           outgoing: result.value.changed.get(Number(reverse))?.get(0),
           resolves: inspected / once,
-          reads: measured.filter((speed: number): boolean => Math.abs(speed - rate) <= EXACT).length,
+          gained: result.value.gains.find(({ body }: IStop): boolean => body === Number(reverse))?.impulse.y,
           hits: result.value.met.map(({ speed, impulse }: IMet): (number | undefined)[] => [speed, impulse?.y]),
           gains: result.value.gains.map(({ body }: IStop): number => body), findings: findingsOf(result).map(({ kind }: IPasses.IFinding): string => kind),
         };
@@ -215,15 +218,16 @@ describe("An impact between two bodies that are led", (): void => {
     const all: readonly IJointReading[] = [false, true].flatMap((reverse: boolean): IJointReading[] => [
       observe(reverse, 0, "a"), observe(reverse, 1, "a"), observe(reverse, 1, "none"),
     ]);
-    for (const { rate, reads, resolves, rebound, moves, hits, outgoing, findings } of all) {
+    for (const { rate, sweeps, gained, resolves,rebound, moves, hits, outgoing, findings } of all) {
       assert.equal(resolves, 1, JSON.stringify(all));
       assert.equal(hits.length, 1, JSON.stringify(all));
       assert.ok(rate !== null && Math.abs(rate - (moves === "none" ? 1 : -rebound)) <= EXACT, JSON.stringify(all));
       assert.deepEqual(findings, []);
       if (moves === "a") {
-        assert.ok(reads > 0, JSON.stringify(all));
+        assert.equal(sweeps, 1, `one pose has one mass ${JSON.stringify(all)}`);
         assert.ok(outgoing !== undefined);
         near(outgoing, -rebound, EXACT, "the moving joint carries the outgoing speed");
+        near(gained!, -2 * (1 + rebound), EXACT, "the head loses what the wall receives");
         near(hits[0]![1]!, 2 * (1 + rebound), EXACT, "the wall receives the lost momentum");
       } else {
         assert.equal(outgoing, undefined);
