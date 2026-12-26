@@ -13,6 +13,7 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
 import { momentAt } from "../test/trial/momentAt";
+import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
@@ -26,6 +27,49 @@ const SWINGS: number = 47;
 
 /** Share of a link by which the root sinks in a squared second, and by which it slows down in a cubed one. */
 const [SINKS, SLOWS] = [2.6, 1.7] as const;
+
+// The movement below swings a standing limb through its straight pose in the middle and has it straight at both borders.
+// Only the middle is solved, so the borders alone tell that nothing bends there.
+for (const [name, length] of [["a leg", 0.4375], ["a boom", 3]] as const)
+  test(`${name} that stands at its full length has one rate in the middle of its hold`, (): void => {
+    const open = { type: "open" } as const;
+    // Within half of this time the rates of the swing would turn each joint by far more than its tolerance.
+    const until: number = 1;
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "stands", end: atMoment("end"),
+      bodies: [placeBody("limb", createReachRig("limb", ["x", "x"], length, 0), {}, true)],
+      statements: [momentAt("begin", 0), momentAt("end", until), {
+        type: "relation", id: "plant", meet: "frames", during: spanOf(atMoment("begin")),
+        a: offsetFrom({ type: "world" }, { x: 0, y: 0, z: 2 * length }), b: onBody("limb", "tip"),
+        hold: { turnX: open, turnY: open, turnZ: open },
+      }],
+    });
+    const base = acceptStaged(layBase(timed));
+    const middle: number = until / 2;
+    const coefficients: Float64Array = new Float64Array(8);
+    Cubic.writeCubicPiece(coefficients, 0, middle, 0, 0, 0, SWINGS);
+    Cubic.writeCubicPiece(coefficients, 4, middle, 0, SWINGS, 0, 0);
+    const below: IMovement = acceptStaged(playMovement(timed, {
+      ...base, led: [], corrections: [], masses: [],
+      stated: base.stated.map((one) => ({
+        ...one, coordinates: [0, 1].map(() => ({ kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, middle, until), coefficients })),
+      })),
+    }));
+    const interval = { start: 0, end: until };
+    const work = acceptStaged(solveSpan(timed, below, {
+      span: {
+        interval, violated: { start: middle, end: middle }, violations: new Int32Array(0), worst: 1, seconds: Float64Array.of(middle),
+        statements: Int32Array.of(timed.staging.statements.findIndex((one) => one.statement.id === "plant")),
+        unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+      },
+      between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+    }, []));
+    const { pieces } = acceptStaged(playMovement(timed, { ...below, corrections: work.corrections }));
+    for (const side of ["left", "right"] as const) {
+      const rates: Float64Array = acceptStaged(readPose({ ...timed, pieces, bodies: [0], second: middle, side })).bodies[0]!.rates!;
+      for (const rate of rates) assert.ok(Math.abs(rate) <= 1e-3, `${side}: ${[...rates]}`);
+    }
+  });
 
 // A leg that starts to sink over its foot from its full length, the boom of a crane, both on their way up to it, and
 // both at rest there while the movement below still has the rate of a swing.

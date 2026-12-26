@@ -149,8 +149,10 @@ export function rateOfPose(
         const softness: Float64Array | null = yieldRates(freedoms, [kept.map(({ row, change }) => ({
           change, sharpness: row === null ? 0 : sharpnessOf(bodies, row.unit, row.tolerance),
         }))], null, balance, bends, free);
-        const yields: readonly number[] = kept.flatMap(({ row, change }, index) =>
-          (row !== null && (softness?.[index] || isFlat(change, sharpnessOf(bodies, row.unit, row.tolerance), free)) ? [row.statement] : []));
+        const gives: readonly boolean[] = kept.map(({ row, change }, index) =>
+          row !== null && (softness?.[index] || isFlat(change, sharpnessOf(bodies, row.unit, row.tolerance), free)) !== false);
+        const firm: number = gives.filter((one, index) => !one && balance.repeats[index] === 0).length;
+        const yields: readonly number[] = firm >= countOf(free) ? [] : kept.flatMap(({ row }, index) => (gives[index] ? [row!.statement] : []));
         if (softness === null) return [rates, true, yields];
         const wide: readonly Float64Array[] = softenRows(changes, softness);
         const width: number = wide[0]!.length;
@@ -188,12 +190,17 @@ export function rateOfPose(
       const found: Float64Array | null = yieldRates(
         freedoms, holding, known === null ? null : Float64Array.from(places, (place) => known[place]!), null, bends, free,
       );
-      if (found === null)
+      if (found === null) {
+        const every: readonly IRateRow[] = wanted.flat();
+        const gives = (place: number): boolean => every[place]!.statement >= 0 &&
+          (known !== null && known[place] !== 0 || isFlat(every[place]!.change, every[place]!.sharpness, free));
         return [
           centre.map((rate: number, unknown: number): number => rate + program.step[unknown]!), program.stopped === "settled",
-          wanted.flat().flatMap(({ statement, change, sharpness }, place) =>
-            (statement >= 0 && (known?.[place] || isFlat(change, sharpness, free)) ? [statement] : [])),
+          places.filter((place) => !gives(place)).length >= countOf(free)
+            ? []
+            : every.flatMap(({ statement }, place) => (gives(place) ? [statement] : [])),
         ];
+      }
       const next: Float64Array = known?.slice() ?? new Float64Array(first);
       places.forEach((place: number, index: number): void => {
         next[place] = found[index]!;
@@ -223,6 +230,11 @@ function isFlat(change: Float64Array, sharpness: number, free: Uint8Array): bool
   return change.every((slope, unknown) => free[unknown] === 0 || slope * slope < sharpness);
 }
 
+/** How many unknowns nothing presses. */
+function countOf(free: Uint8Array): number {
+  return free.reduce((sum: number, one: number): number => sum + one, 0);
+}
+
 /** Rate below which nothing moves, radians or metres per second. */
 const STILL: number = 1e-9;
 
@@ -237,6 +249,9 @@ interface IRatedPose {
   /** Whether the rate solve finished every rank. */
   readonly settled: boolean;
 
-  /** Statements with a row that gave way because no slope of the pose moves its value. */
+  /**
+   * Statements with a row that gave way because no slope of the pose moves its value. None where the other rows
+   * leave no freedom that could take another rate for them.
+   */
   readonly yields: readonly number[];
 }
