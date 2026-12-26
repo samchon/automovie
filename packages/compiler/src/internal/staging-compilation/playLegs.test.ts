@@ -36,12 +36,12 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { compileStaging } from "./compileStaging";
-import { plannedHorizon } from "./plannedHorizon";
+import { compileStagingMotion } from "./compileStagingMotion";
 import { playLeg } from "./playLeg";
 import { playLegs } from "./playLegs";
 import { preparePlannedHorizon } from "./preparePlannedHorizon";
 import { registerPasses } from "./registerPasses";
+import { reportPlayed } from "./reportPlayed";
 
 type Played = ReturnType<typeof playInLegs>;
 
@@ -125,37 +125,39 @@ describe("A loose run across a cancellation", (): void => {
       };
       const calls: string[] = [];
       const result = read(db, (context) => {
-        const passes = register(context);
-        return compileStaging({
-          staging, continues: null,
+        const services = register(context);
+        const passes: AutoMovieKinematicsStepPlaying.IPasses = {
+          ...services,
+          simulateLoose: (unit, props) => {
+            const played = services.simulateLoose(unit, props);
+            assert.ok(played.success);
+            const { start, end } = props.interval;
+            const reason = `Played ${start} to ${end}`;
+            calls.push(reason);
+            const error = AutoMovieKinematicsFindingPlacing.write({
+              kind: "undecided", segments: [], value: 1, expected: "One answer", reason, fix: "Resolve it.",
+            });
+            return {
+              success: false, value: played.value, errors: [error, { ...error, value: 2 }],
+              warnings: [{ ...error, kind: "missing", severity: "warning" }],
+            };
+          },
+        };
+        const compiled = compileStagingMotion({
+          passes, staging, continues: null,
           rig: () => ({
             success: false, value: null,
             errors: [AutoMovieKinematicsFindingPlacing.write({
               kind: "reference", segments: [], value: "absent", reason: "Missing rig", expected: "A rig", fix: "Supply it.",
             })],
           }),
-          passes: {
-            ...passes,
-            simulateLoose: (unit, props) => {
-              const played = passes.simulateLoose(unit, props);
-              assert.ok(played.success);
-              const { start, end } = props.interval;
-              const reason = `Played ${start} to ${end}`;
-              calls.push(reason);
-              const error = AutoMovieKinematicsFindingPlacing.write({
-                kind: "undecided", segments: [], value: 1, expected: "One answer", reason, fix: "Resolve it.",
-              });
-              return {
-                success: false, value: played.value, errors: [error, { ...error, value: 2 }],
-                warnings: [{ ...error, kind: "missing", severity: "warning" }],
-              };
-            },
-          },
         });
+        assert.ok(!compiled.success && compiled.value !== null);
+        const { report, findings } = reportPlayed(passes, compiled.value);
+        return { motion: compiled.value.motion, report, findings: [...AutoMovieKinematicsFindingPlacing.read(compiled), ...findings] };
       });
-      assert.ok(!result.success && result.value !== null);
+      const { motion, report, findings } = result;
       assert.deepEqual(calls, ["Played 0 to 1", "Played 0 to 0.5", "Played 0.5 to 1"]);
-      const findings = AutoMovieKinematicsFindingPlacing.read(result);
       assert.deepEqual(
         findings.filter(({ kind }) => kind === "reference").map(({ segments, reason }) => [segments, reason]),
         [
@@ -171,7 +173,6 @@ describe("A loose run across a cancellation", (): void => {
           ...["undecided", "missing"].flatMap((kind) => calls.slice(1).map((reason) => [kind, ["bodies", 1], reason, 1])),
         ],
       );
-      const { motion, report } = result.value.compilation;
       assert.equal(report.motion, motion.digest);
       assert.deepEqual(motion.interval, { start: 0, end: 1 });
     } finally {
@@ -318,7 +319,7 @@ describe("A staging that is played from one decision to the next", (): void => {
         const baseStaging = opened.value.staging;
 
         // Wrap static collections with counting getters to prove `preparePlannedHorizon` reads them ONCE
-        // across repeated per-step `read()` calls while matching `plannedHorizon` identically.
+        // across repeated per-step `read()` calls while a plan that is made anew answers the same.
         let choiceReads: number = 0;
         let cycleReads: number = 0;
         let durationReads: number = 0;
@@ -349,7 +350,7 @@ describe("A staging that is played from one decision to the next", (): void => {
 
         for (let step: number = 0; step < 10; ++step) {
           const got = plan.read({ timed, cut: null });
-          const expected = plannedHorizon({ staging: baseStaging, timed, cut: null, leg, horizon: 10 });
+          const expected = preparePlannedHorizon({ staging: baseStaging, leg, horizon: 10 }).read({ timed, cut: null });
           assert.deepEqual(got, expected);
           assert.equal(got.hasDynamic, false);
         }

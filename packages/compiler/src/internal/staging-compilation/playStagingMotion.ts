@@ -1,6 +1,5 @@
 import type {
   IAutoMovieResolvedDecision,
-  IAutoMovieStagingDemand,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import {
@@ -14,7 +13,7 @@ import type { IPlayedLegs } from "./IPlayedLegs";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import { playLeg } from "./playLeg";
 import { playLegs } from "./playLegs";
-import { resolveDemand } from "./resolveDemand";
+import type { resolveDemand } from "./resolveDemand";
 
 /**
  * Play a staging from one decision to the next and write its motion, deferring
@@ -22,8 +21,7 @@ import { resolveDemand } from "./resolveDemand";
  *
  * A demand for selected outputs is traced once for each leg and goes with its reading, so whoever
  * solves or folds the movement knows what is read of it.
- * When `demand` supplies `horizon`, leg execution and motion output are capped
- * upfront.
+ * Leg execution and motion output are capped at its `horizon` upfront.
  */
 export function playStagingMotion(
   services: AutoMovieKinematicsStepPlaying.IPasses,
@@ -33,12 +31,11 @@ export function playStagingMotion(
     AutoMovieKinematicsStepPlaying.ILegRead,
     AutoMovieKinematicsStepPlaying.ILegRead | null
   >,
-  demand?: IAutoMovieStagingDemand,
+  resolved: Pick<resolveDemand.IResolved, "horizon" | "trace">,
 ): IAutoMovieStagingResult<
   IPlayedStaging,
   AutoMovieKinematicsStepPlaying.ILegRead | null
 > {
-  const resolved = resolveDemand(demand);
   const findings: AutoMovieKinematicsStepPlaying.IFinding[] = [];
   const passes: AutoMovieKinematicsStepPlaying.IPasses = {
     ...services,

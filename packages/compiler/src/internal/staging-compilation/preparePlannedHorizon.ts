@@ -8,9 +8,10 @@ import {
 } from "@automovie/kinematics";
 
 /**
- * Prepare leg-invariant horizon data once per leg so repeated per-step
- * `plannedHorizon` queries do not re-name moments or rescan choices, cycles,
- * static event statements, and stayed lock history on every step.
+ * Prepare what tells the earliest second of a leg at which the plan alone decides something,
+ * so that no step names the moments again or looks through the choices, cycles, events and locks.
+ *
+ * Its reader also tells whether something in the leg is known only from a drafted motion.
  */
 export function preparePlannedHorizon(props: {
   readonly staging: IAutoMovieResolvedStaging;

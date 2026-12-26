@@ -23,7 +23,6 @@ import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { placeStand } from "../test/trial/placeStand";
-import { compileStaging } from "./compileStaging";
 import { compileStagingMotion } from "./compileStagingMotion";
 import { registerPasses } from "./registerPasses";
 import { reportPlayed } from "./reportPlayed";
@@ -168,17 +167,20 @@ describe("A staging of which no movement comes out", (): void => {
 function compile(broken: Partial<AutoMovieKinematicsStepPlaying.IPasses>): { readonly compilation: IAutoMovieStagingCompilation; readonly reasons: readonly string[] } {
   const db = createDatabase();
   const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
-  const found = read(db, (context) =>
-    compileStaging({
-      passes: { ...register(context), ...broken },
-      staging: STAGING,
-      continues: null,
-      rig: () => { throw new Error("Every body states its rig in place."); },
-    }));
-  db.close();
-  assert.ok(!found.success);
-  assert.ok(found.value !== null);
-  return { compilation: found.value.compilation, reasons: found.errors.map(({ reason }) => reason) };
+  try {
+    return read(db, (context) => {
+      const passes: AutoMovieKinematicsStepPlaying.IPasses = { ...register(context), ...broken };
+      const played = compileStagingMotion({
+        passes, staging: STAGING, continues: null,
+        rig: () => { throw new Error("Every body states its rig in place."); },
+      });
+      assert.ok(!played.success && played.value !== null);
+      const { report, findings } = reportPlayed(passes, played.value);
+      return { compilation: { motion: played.value.motion, report }, reasons: [...played.errors, ...findings].map(({ reason }) => reason) };
+    });
+  } finally {
+    db.close();
+  }
 }
 
 /** Where the root of a body is at a second. */

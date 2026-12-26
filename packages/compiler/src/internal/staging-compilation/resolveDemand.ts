@@ -9,22 +9,10 @@ import { AutoMovieKinematicsMotionDemand } from "@automovie/kinematics";
 
 /**
  * Normalize a data-only `IAutoMovieStagingDemand` into horizon, tolerance
- * relaxation, report toggle and traced kinematics motion demand.
+ * relaxation and traced kinematics motion demand.
  */
-export function resolveDemand(demand?: IAutoMovieStagingDemand): {
-  readonly horizon: number;
-  readonly report: boolean;
-  readonly applyToStaging: (staging: IAutoMovieStaging) => IAutoMovieStaging;
-  readonly trace: (
-    staging: IAutoMovieResolvedStaging,
-    reads: IAutoMovieResolvedReads,
-  ) => AutoMovieKinematicsMotionDemand.IDemand | null;
-} {
-  const horizon: number =
-    demand?.horizon !== undefined && Number.isFinite(demand.horizon)
-      ? Math.max(0, demand.horizon)
-      : Infinity;
-  const report: boolean = demand?.report ?? true;
+export function resolveDemand(demand?: IAutoMovieStagingDemand): resolveDemand.IResolved {
+  const horizon: number = Math.max(0, demand?.horizon ?? Infinity);
 
   function applyToStaging(staging: IAutoMovieStaging): IAutoMovieStaging {
     const requested: Partial<IAutoMovieTolerance> | undefined = demand?.tolerance;
@@ -86,12 +74,28 @@ export function resolveDemand(demand?: IAutoMovieStagingDemand): {
     return AutoMovieKinematicsMotionDemand.trace({ staging, reads, outputs }).value;
   }
 
-  return { horizon, report, applyToStaging, trace };
+  return { horizon, applyToStaging, trace };
+}
+
+/** The result of {@link resolveDemand}. */
+export declare namespace resolveDemand {
+  /** What a consumer reads of a staging, ready for whoever plays it. */
+  export interface IResolved {
+    /** The second up to which it is read. */
+    readonly horizon: number;
+
+    /** Take the coarser tolerances over into the staging. */
+    readonly applyToStaging: (staging: IAutoMovieStaging) => IAutoMovieStaging;
+
+    /** Trace the outputs through one reading. `null`, everything is asked. */
+    readonly trace: (
+      staging: IAutoMovieResolvedStaging,
+      reads: IAutoMovieResolvedReads,
+    ) => AutoMovieKinematicsMotionDemand.IDemand | null;
+  }
 }
 
 /** Take the coarser of declared and consumer tolerances without narrowing below declared. */
-function relax(declared: number, requested: number | undefined): number {
-  if (requested === undefined || !(requested > 0) || !Number.isFinite(requested))
-    return declared;
+function relax(declared: number, requested: number = declared): number {
   return Math.max(declared, requested);
 }

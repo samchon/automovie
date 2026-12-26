@@ -80,7 +80,7 @@ export function compileStagingMotion(props: {
   const played: ReturnType<typeof playStagingMotion> = playStagingMotion(
     passes,
     readLeg,
-    demand,
+    resolvedDemand,
   );
   if (played.success) {
     const { staging } = played.value.timed ?? { staging: whole };
