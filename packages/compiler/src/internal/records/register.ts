@@ -91,14 +91,10 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
 } {
   const { store }: IRequest = request;
   if (query.identity) request.units.add(placeOf(query, frame.view, asked));
-  const known: IRecord | undefined = findRecord(store, query, frame, asked);
-  if (known?.version !== asked.version) {
-    const other: IRecord | undefined = findBeside(request, frame, query, asked);
-    if (other?.answer) {
-      refreshInputCharge(store, other);
-      return { record: other, answer: reuse(store, other, other.answer, frame) };
-    }
-  }
+  const present: IRecord | undefined = findRecord(store, query, frame, asked);
+  const known: IRecord | undefined = present?.version === asked.version
+    ? present
+    : findBeside(request, frame, query, asked) ?? present;
   if (!known || isLeft(request, frame, known, asked)) {
     const { record, input } = begin(query, frame, asked);
     record.address = placeOf(query, frame.view, asked);
@@ -136,27 +132,23 @@ function isLeft(
     moveBeside(store, placeOf(known.query, frame.view, asked), known);
 }
 
-/** A further version of a unit that an earlier request has asked for. It read nothing, so it is right here. */
+/** A further version of a unit that an earlier request has asked for. */
 function findBeside(
-  request: IRequest,
+  { store }: IRequest,
   frame: IFrame,
   query: IQuery,
   asked: IAsked,
 ): IRecord | undefined {
-  const { store }: IRequest = request;
   if (!query.identity || store.beside.size === 0) return undefined;
-  const other: IRecord | undefined = store.records.get(
+  return store.records.get(
     besideOf(placeOf(query, frame.view, asked), asked.version),
   );
-  if (other) other.used = request.number;
-  return other;
 }
 
 /**
  * Serve a call whose place this request uses for another input or for other
- * declarations. The record has no address and lives as long as an edge names it. So
- * a computation that reads both versions finds both again after an edit elsewhere.
- * One that read nothing has no edge, and `keepBeside` gives it an address.
+ * declarations. The record has no address in the request, and `keepBeside` gives it one
+ * beside its unit. Where another one stands there, it lives as long as an edge names it.
  */
 function findAside(
   request: IRequest,

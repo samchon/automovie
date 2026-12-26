@@ -5,7 +5,8 @@ import { besideOf } from "./besideOf";
 /**
  * Hold a record as a further version of its unit, so that the address of the unit is free for another one.
  *
- * Only an answer that read nothing is held, because it is right for every state of the declarations.
+ * One that read declarations is tested when it is found again. It was made in one view of them, so it is held
+ * for the unit of that view alone.
  *
  * @param unit The address of the unit.
  * @returns Whether it is held now.
@@ -15,8 +16,8 @@ export function moveBeside(
   unit: string,
   record: IRecord,
 ): boolean {
-  if (!record.query.identity || record.edges.length > 0 || !record.answer)
-    return false;
+  if (!record.query.identity || !record.answer) return false;
+  if (record.edges.length > 0 && record.address !== null && record.address !== unit) return false;
   const address: string = besideOf(unit, record.version);
   if (store.records.has(address)) return false;
   if (record.address !== null) store.records.delete(record.address);

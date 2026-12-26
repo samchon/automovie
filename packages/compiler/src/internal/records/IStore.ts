@@ -25,7 +25,7 @@ export interface IStore {
   /** The records by their address. */
   readonly records: Map<string, IRecord>;
 
-  /** The further versions of an address that the last request for it used. All of them read nothing. */
+  /** The further versions of an address that the last two requests for it used. */
   readonly beside: Map<string, Set<IRecord>>;
 
   /** Plain answers indexed until their last charged owner is released. */

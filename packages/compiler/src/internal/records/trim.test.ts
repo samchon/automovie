@@ -433,6 +433,44 @@ test("a thousand versions of one identity take the room of two, and the last cha
   db.close();
 });
 
+test("a version that read a declaration is found again too, unless that declaration is another one", (): void => {
+  const db: IDatabase = createDatabase();
+  const runs: string[] = [];
+  const play = db.register<{ readonly id: string; readonly v: number }, Float64Array, never>({
+    name: "play", identity: (input) => input.id,
+    execute(context, { input: { v } }) {
+      runs.push(`play ${v}`);
+      return { success: true, value: Float64Array.of(v * nameLength(context, "rig")) };
+    },
+  });
+  const whole = db.register<string, number, never>({
+    name: "whole", identity: (input) => input,
+    execute(context, { input }) {
+      runs.push("whole");
+      return { success: true, value: play(context, { input: { id: input, v: nameLength(context, input) } }).value![0]! };
+    },
+  });
+  const ask = (declared: readonly Parameters<typeof sequence>[]): number => {
+    assert.ok(db.submit("", { update: declared.map((one) => sequence(...one)) }).success);
+    return read(db, (context) => whole(context, { input: "x" }).value!);
+  };
+  assert.ok(db.submit("", [sequence("x", "a"), sequence("rig", "r")]).success);
+  assert.equal(ask([]), 1);
+  assert.equal(ask([["x", "bb"]]), 2);
+  assert.deepEqual(runs.splice(0), ["whole", "play 1", "whole", "play 2"]);
+  assert.equal(ask([["x", "a"]]), 1);
+  assert.equal(ask([["x", "bb"]]), 2);
+  assert.deepEqual(runs.splice(0), ["whole", "whole"]);
+  // The rig that the other version read is another one now.
+  assert.equal(ask([["x", "a"], ["rig", "rrr"]]), 3);
+  assert.deepEqual(runs.splice(0), ["whole", "play 1"]);
+  const { size } = db.store.records;
+  for (const name of ["ccc", "dddd", "eeeee"]) assert.equal(ask([["x", name]]), 3 * name.length);
+  assert.equal(db.store.records.size, size);
+  auditStore(db.store);
+  db.close();
+});
+
 /** Rebuild owner reference counts and total bytes across every reachable record and verify store invariants. */
 function auditStore(store: IStore): void {
   const seen: Set<IRecord> = new Set();
