@@ -90,6 +90,22 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.equal(refine(bent, () => 1).solves, 2 + 3 * (1 + 2 + 4));
   });
 
+  test("a miss that spreads over all of a time takes every bend in it at once, and a narrow one the nearest", (): void => {
+    const plain: ISpanWork = spanOf([0, 1]);
+    const chosen = (count: number, acceleration: number, ...misses: readonly IAutoMovieResolvedViolation[]): readonly number[] => {
+      const bends = Array.from({ length: count }, (_, index) => ({ second: (index + 1) / (count + 1), rate: 0, acceleration }));
+      return halveSpan({ ...plain, span: { ...plain.span, bends } }, misses, IDS, { distance: 0.001, angle: 1 }).work.between;
+    };
+    const every: readonly number[] = Array.from({ length: 10 }, (_, index) => (index + 1) / 11);
+    const wide = missOf(0, 1, 0.02);
+    const narrow: IAutoMovieResolvedViolation = { ...missOf(0.35, 0.4, 0.02), worst: 4 / 11 };
+    assert.deepEqual(chosen(10, 1e5, wide), every);
+    assert.deepEqual(chosen(10, 1e5, narrow), [4 / 11]);
+    assert.deepEqual([chosen(10, 1e5, narrow, wide), chosen(10, 1e5, wide, narrow)], [every, every]);
+    // The jump strays by 100/62 of the tolerance over the whole, and by a quarter of that over a half. One second leaves nothing.
+    assert.deepEqual(chosen(9, 100, wide), [0.5]);
+  });
+
   test("a miss that spreads over all of a time is divided at once into as many pieces as its size asks for", (): void => {
     const allowed = { distance: 0.001, angle: 1 };
     // Both leave nothing to tell. 1000 tolerances ask for 1000^(1/4) = 5.6 pieces, and halves come to 8.
