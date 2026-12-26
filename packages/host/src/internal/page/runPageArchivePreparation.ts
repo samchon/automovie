@@ -7,6 +7,7 @@ import * as path from "node:path";
 
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import type { IPageArchivePreparationProps } from "./IPageArchivePreparationProps";
+import { PAGE_ARCHIVE_REPORT } from "./PAGE_ARCHIVE_REPORT";
 import { abortedPageArchivePreparation } from "./abortedPageArchivePreparation";
 import { bundlePageArchivePreparation } from "./bundlePageArchivePreparation";
 import { trimCacheFolder } from "./trimCacheFolder";
@@ -36,29 +37,13 @@ export async function runPageArchivePreparation(
   let text: string;
   const resolvedRoot: string = path.resolve(props.root);
   const entryFile: string = path.resolve(resolvedRoot, props.entry);
-  if (props.bundle !== undefined) {
-    try {
-      text = await props.bundle(props.esbuild, resolvedRoot, entryFile, REPORT);
-      if (props.signal?.aborted) return abortedPageArchivePreparation();
-    } catch (error) {
-      return { success: false, type: "build", message: messageOf(error) };
-    }
-  } else {
-    const cacheKey: string = `${resolvedRoot}\0${entryFile}`;
-    const cached: string | undefined = props.bundleCache?.get(cacheKey);
-    if (cached !== undefined) {
-      text = cached;
-    } else {
-      try {
-        text =
-          await bundlePageArchivePreparation(props.esbuild, resolvedRoot, entryFile, REPORT);
-        if (props.signal?.aborted) return abortedPageArchivePreparation();
-        props.bundleCache?.set(cacheKey, text);
-      } catch (error) {
-        return { success: false, type: "build", message: messageOf(error) };
-      }
-    }
+  try {
+    text = props.script ??
+      await bundlePageArchivePreparation(props.esbuild, resolvedRoot, entryFile, PAGE_ARCHIVE_REPORT);
+  } catch (error) {
+    return { success: false, type: "build", message: messageOf(error) };
   }
+  if (props.signal?.aborted) return abortedPageArchivePreparation();
   try {
     await writeFile(bundle, text);
     if (props.signal?.aborted) return abortedPageArchivePreparation();
@@ -188,9 +173,9 @@ async function run(
 function readReport(stdout: string): string | undefined {
   return stdout
     .split("\n")
-    .filter((line: string): boolean => line.startsWith(`${REPORT} `))
+    .filter((line: string): boolean => line.startsWith(`${PAGE_ARCHIVE_REPORT} `))
     .at(-1)
-    ?.slice(REPORT.length + 1);
+    ?.slice(PAGE_ARCHIVE_REPORT.length + 1);
 }
 
 /** The error the child reported before it exited; null when it died without one. */
@@ -255,9 +240,6 @@ function report(stdout: string): IPageArchiveOutcome {
     };
   return { success: true, identity, bytes };
 }
-
-/** The sentinel prefixing the child's single machine-read stdout line. */
-const REPORT: string = "automovie.archive.prepare";
 
 /** Bytes of kept stage results. */
 const STAGE_BYTES: number = 1024 ** 3;

@@ -16,23 +16,8 @@ export interface IPageArchivePreparationProps extends IPageArchiveRequest {
   /** The most wall-clock time the child may take. */
   timeoutMs: number;
 
-  /**
-   * Optional host-owned compiled bundle cache keyed by resolved root and entry
-   * path, reusing one esbuild bundle across multiple cold preparations within a
-   * single CLI server lifetime.
-   */
-  bundleCache?: Map<string, string>;
-
-  /**
-   * Optional host-owned bundle producer (for example backed by an SDK-scoped
-   * bounded cache inside the plugin) replacing direct `bundlePageArchivePreparation`.
-   */
-  bundle?: (
-    esbuild: typeof Esbuild,
-    root: string,
-    entry: string,
-    report: string,
-  ) => Promise<string>;
+  /** The entry's bundle, when the host has it already. Without it the entry is bundled now. */
+  script?: string;
 
   /**
    * Each stderr chunk of the child, forwarded live. Defaults to the CLI

@@ -47,6 +47,16 @@ describe("createBundleStore", (): void => {
     assert.deepEqual(begun, ["a", "c", "d", "f"]);
   });
 
+  test("requests that ask during a build wait for that build", async (): Promise<void> => {
+    const { store, begun, build, held } = bench();
+    const slow = held("one build");
+    const first: Promise<string> = store.open("one", false)("skin", slow.run);
+    const second: Promise<string> = store.open("one", false)("skin", build("another"));
+    slow.end();
+    assert.deepEqual(await Promise.all([first, second]), ["one build", "one build"]);
+    assert.deepEqual(begun, ["one build"]);
+  });
+
   test("a build that runs during a replacement answers its own request alone", async (): Promise<void> => {
     const { store, begun, build, held } = bench();
     const old = held("old");

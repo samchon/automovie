@@ -12,6 +12,9 @@ export namespace AutoMovieHostPage {
    * Locate a producer's archives for the current SDK snapshot without
    * preparing one.
    *
+   * These are the archives that pages store themselves. One that the host
+   * prepares is addressed by the program that its entry bundles.
+   *
    * @param name The producer: lower-case words and digits joined by hyphens.
    * @throws When the name or a hash is malformed.
    */

@@ -2,10 +2,10 @@ import type { IAutoMovieCompilerJobRequest } from "@automovie/compiler";
 import type * as Esbuild from "esbuild";
 import { randomUUID } from "node:crypto";
 import { open, rm, type FileHandle } from "node:fs/promises";
-import * as path from "node:path";
 
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
+import { RESOLVED_ARCHIVE_ENTRY } from "./RESOLVED_ARCHIVE_ENTRY";
 import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
 import { loadProductionEsbuild } from "./loadProductionEsbuild";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
@@ -20,16 +20,11 @@ export async function runResolvedArchive(
   stderr?: (chunk: string) => void,
   options?: {
     readonly stages?: string;
-    readonly bundle?: (
-      esbuild: typeof Esbuild,
-      root: string,
-      entry: string,
-      report: string,
-    ) => Promise<string>;
+    readonly script?: string;
   },
 ): ReturnType<IAutoMovieCompilerJobRequest["run"]> {
   const output: string = readProductionLayout(root).cache(randomUUID());
-  let esbuild: ReturnType<typeof loadProductionEsbuild>;
+  let esbuild: typeof Esbuild;
   try {
     esbuild = loadProductionEsbuild(root);
   } catch (error) {
@@ -38,14 +33,14 @@ export async function runResolvedArchive(
   try {
     const report: IPageArchiveOutcome = await runPageArchivePreparation({
       root,
-      entry: path.join(__dirname, "prepareArchive"),
+      entry: RESOLVED_ARCHIVE_ENTRY,
       spec: { producer, preparation },
       output,
       esbuild,
       timeoutMs,
       signal,
       ...(options?.stages === undefined ? {} : { stages: options.stages }),
-      ...(options?.bundle === undefined ? {} : { bundle: options.bundle }),
+      ...(options?.script === undefined ? {} : { script: options.script }),
       ...(stderr === undefined ? {} : { stderr }),
     });
     if (!report.success)

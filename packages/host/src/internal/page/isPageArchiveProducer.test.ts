@@ -11,9 +11,9 @@ test("takes any well-formed name", () => {
     assert.equal(isPageArchiveProducer(name), false, name);
 });
 
-test("addresses an archive by its producer, identity and SDK", () => {
-  const find = (producer: string, hash: string, sdk: string): string =>
-    resolvePageArchive(__dirname, producer, hash, sdk).file;
+test("addresses an archive by its producer, identity and program", () => {
+  const find = (producer: string, hash: string, program: string): string =>
+    resolvePageArchive(__dirname, producer, hash, program).file;
   const files: string[] = [
     find("cloth-bake", "a", "b"),
     find("horse-skin", "a", "b"),

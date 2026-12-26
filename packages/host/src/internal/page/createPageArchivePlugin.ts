@@ -3,7 +3,6 @@ import {
   type IAutoMovieCompilerStorage,
 } from "@automovie/compiler";
 import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
-import type * as Esbuild from "esbuild";
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import {
@@ -29,22 +28,22 @@ import type { IPageArchiveHolds } from "./IPageArchiveHolds";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import type { IPageArchivePlugin } from "./IPageArchivePlugin";
 import type { IPageArchivePluginOptions } from "./IPageArchivePluginOptions";
+import type { IPageArchiveProgram } from "./IPageArchiveProgram";
 import type { IPageArchiveRequest } from "./IPageArchiveRequest";
-import type { IPageArchiveRunner } from "./IPageArchiveRunner";
 import type { IPageArchiveServer } from "./IPageArchiveServer";
 import type { IPageArchiveStoreFailure } from "./IPageArchiveStoreFailure";
 import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
+import { RESOLVED_ARCHIVE_ENTRY } from "./RESOLVED_ARCHIVE_ENTRY";
 import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
-import { bundlePageArchivePreparation } from "./bundlePageArchivePreparation";
 import { createBundleStore } from "./createBundleStore";
 import { createCompilerStorage } from "./createCompilerStorage";
 import { createPageArchiveHolds } from "./createPageArchiveHolds";
 import { describePageArchiveFailure } from "./describePageArchiveFailure";
 import { isPageArchiveProducer } from "./isPageArchiveProducer";
-import { loadProductionEsbuild } from "./loadProductionEsbuild";
 import { pageArchiveFailureStatus } from "./pageArchiveFailureStatus";
 import { publishPageArchive } from "./publishPageArchive";
 import { readPageArchiveLimit } from "./readPageArchiveLimit";
+import { readPageArchiveProgram } from "./readPageArchiveProgram";
 import { resolvePageArchive } from "./resolvePageArchive";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
 import { runResolvedArchive } from "./runResolvedArchive";
@@ -64,6 +63,9 @@ import { verifyPageArchive } from "./verifyPageArchive";
  * findings answer a name of which it writes no archive. Neither path retries a
  * refusal through the other.
  *
+ * An archive that the host prepares is addressed by its input and by the program
+ * that the entry bundles, so only an edit of that program prepares it again.
+ *
  * An archive that this server serves or stores stays in use until it closes.
  * After each stored archive the store is trimmed to `automovie.archives`.
  */
@@ -82,10 +84,9 @@ export function createPageArchivePlugin(
   const sdkIdentity = options?.sdkIdentity ??
     createProductionSdkReader(resolvedRoot, "process");
   const modulePath: string | undefined = options?.modulePath;
-  const bundleCache: Map<string, string> | undefined =
-    options?.bundleCache ??
-    (options?.reuseBundles === true ? new Map<string, string>() : undefined);
-  const resolvedBundles: IBundleStore = createBundleStore();
+  const bundles: IBundleStore = createBundleStore();
+  // A lookup names no entry, so the entry comes from the request that prepared the input.
+  const entries: Map<string, string> = new Map();
   const stagesDirectory: string =
     readProductionLayout(resolvedRoot).cache("archive-stages");
   const shutdown: AbortController = new AbortController();
@@ -94,25 +95,26 @@ export function createPageArchivePlugin(
   const onPrepare: ((request: IPageArchiveRequest) => void) | undefined =
     options?.onPrepare;
   const timeoutMs: number = options?.prepareTimeoutMs ?? PREPARE_TIMEOUT_MS;
-  const prepareRunner: IPageArchiveRunner =
-    options?.prepare ??
-    (async (request) => {
-      const resolved = await resolvePrepareEsbuild(resolvedRoot, request.entry);
-      if (!resolved.success) return resolved;
-      return runPageArchivePreparation({
-        root: resolved.buildRoot,
-        entry: request.entry,
-        spec: request.spec,
-        output: request.output,
-        onStage: request.onStage,
-        stages: stagesDirectory,
-        esbuild: resolved.esbuild,
-        timeoutMs,
-        signal,
-        ...(bundleCache === undefined ? {} : { bundleCache }),
-        ...(stderr === undefined ? {} : { stderr }),
-      });
+  const prepareRunner = async (
+    request: IPageArchiveRequest,
+    { bundle }: IPageArchiveProgram,
+  ): Promise<IPageArchiveOutcome> => {
+    if (options?.prepare !== undefined) return options.prepare(request);
+    if (!bundle.success) return bundle;
+    return runPageArchivePreparation({
+      root: bundle.root,
+      entry: request.entry,
+      spec: request.spec,
+      output: request.output,
+      onStage: request.onStage,
+      stages: stagesDirectory,
+      esbuild: bundle.esbuild,
+      script: bundle.script,
+      timeoutMs,
+      signal,
+      ...(stderr === undefined ? {} : { stderr }),
     });
+  };
   // One preparation per server at a time: a cold spike needs the machine's
   // memory, and parallel spikes would multiply the peak. Identical keys in
   // flight share one run, except a corrupt-recovery replacement never coalesces
@@ -144,6 +146,12 @@ export function createPageArchivePlugin(
         console.error("The archive cache was not trimmed:", messageOf(error));
       });
     return trimming;
+  }
+
+  /** Bundle an entry as its sources stand now, or anew for a replacement. */
+  async function programOf(entry: string, replace: boolean): Promise<IPageArchiveProgram> {
+    const sdk: string = await sdkIdentity();
+    return readPageArchiveProgram(resolvedRoot, entry, sdk, bundles.open(sdk, replace));
   }
 
   function configure(server: IPageArchiveServer): void {
@@ -202,8 +210,7 @@ export function createPageArchivePlugin(
     await Promise.all(active.values());
     await trimming;
     await holds.release();
-    if (options?.bundleCache === undefined) bundleCache?.clear();
-    resolvedBundles.close();
+    bundles.close();
   }
 
   async function serve(
@@ -224,11 +231,12 @@ export function createPageArchivePlugin(
       res.end();
       return;
     }
+    const source: string | undefined = entries.get(`${producer}/${match[1]}`);
     const { folder, file } = resolvePageArchive(
       resolvedRoot,
       producer,
       match[1]!,
-      await sdkIdentity(),
+      source === undefined ? await sdkIdentity() : (await programOf(source, false)).identity,
     );
     if (req.method === "GET" || req.method === "PUT") await holds.hold(file);
     if (req.method === "GET") {
@@ -368,14 +376,14 @@ export function createPageArchivePlugin(
       )
         return refuse(res, 400, "Expected a resolved preparation with its identity.");
       const session: AutoMovieCompiler = compiler ??= new AutoMovieCompiler();
-      const currentSdk: string = await sdkIdentity();
       const replace: boolean = record.replace === true;
-      const bundled: ReturnType<IBundleStore["open"]> = resolvedBundles.open(currentSdk, replace);
+      const { identity: program, bundle }: IPageArchiveProgram =
+        await programOf(RESOLVED_ARCHIVE_ENTRY, replace);
       const result: Awaited<ReturnType<AutoMovieCompiler["runJob"]>> =
         await session.runJob({
           name: producer,
           identity: input,
-          sdkIdentity: currentSdk,
+          sdkIdentity: program,
           maximumBytes: PAGE_ARCHIVE_BYTES,
           replace,
           storage,
@@ -391,9 +399,7 @@ export function createPageArchivePlugin(
               stderr,
               {
                 stages: stagesDirectory,
-                bundle: (esbuild, buildRoot, entryFile, report) =>
-                  bundled(`${buildRoot}\0${entryFile}`, () =>
-                    bundlePageArchivePreparation(esbuild, buildRoot, entryFile, report)),
+                ...(bundle.success ? { script: bundle.script } : {}),
               },
             ),
         });
@@ -436,12 +442,14 @@ export function createPageArchivePlugin(
       return refuse(res, 400, "the preparation entry escapes the production");
     const replace: boolean = record.replace === true;
     const hash: string = identity.slice("sha256:".length);
+    const program: IPageArchiveProgram = await programOf(entryFile, replace);
     const { folder, file } = resolvePageArchive(
       resolvedRoot,
       producer,
       hash,
-      await sdkIdentity(),
+      program.identity,
     );
+    entries.set(`${producer}/${hash}`, entryFile);
     await holds.hold(file);
     // The archive may already be stored, by a previous page or process.
     if (!replace) {
@@ -476,6 +484,7 @@ export function createPageArchivePlugin(
           folder,
           file,
           entryFile,
+          program,
           identity,
           record.spec,
           replace,
@@ -541,6 +550,7 @@ export function createPageArchivePlugin(
     folder: string,
     file: string,
     entryFile: string,
+    program: IPageArchiveProgram,
     identity: string,
     spec: unknown,
     replace: boolean,
@@ -548,7 +558,7 @@ export function createPageArchivePlugin(
   ): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> {
     const ran: Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> = queue.then(
       (): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> =>
-        execute(producer, folder, file, entryFile, identity, spec, replace, progress),
+        execute(producer, folder, file, entryFile, program, identity, spec, replace, progress),
     );
     queue = ran.then((): void => undefined).catch((): void => undefined);
     return ran;
@@ -563,6 +573,7 @@ export function createPageArchivePlugin(
     folder: string,
     file: string,
     entryFile: string,
+    program: IPageArchiveProgram,
     identity: string,
     spec: unknown,
     replace: boolean,
@@ -579,8 +590,6 @@ export function createPageArchivePlugin(
         acceptablePageArchiveSize(existing.size)
       )
         return { success: true, identity, bytes: existing.size };
-    } else if (bundleCache !== undefined) {
-      evictBundleEntriesForFile(bundleCache, entryFile);
     }
     const { invocation, listeners }: IPreparationProgress = progress;
     const staged: string = path.join(folder, invocation);
@@ -613,6 +622,7 @@ export function createPageArchivePlugin(
       signal.throwIfAborted();
       const outcome: IPageArchiveOutcome = await prepareRunner(
         request,
+        program,
       ).catch(
         (error: unknown): IPageArchiveOutcome => ({
           success: false,
@@ -708,76 +718,6 @@ function failureOf(
 /** The display text of any thrown value. */
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-/**
- * Remove cached bundles whose normalized key targets `entryFile` so a
- * `replace: true` recovery rebuild never reuses a stale compiled bundle.
- */
-function evictBundleEntriesForFile(
-  bundleCache: Map<string, string>,
-  entryFile: string,
-): void {
-  const suffix: string = `\0${path.resolve(entryFile)}`;
-  for (const key of bundleCache.keys()) {
-    if (key.endsWith(suffix)) bundleCache.delete(key);
-  }
-}
-
-/**
- * Resolve `esbuild` and the matching package build root for `entryFile`
- * without ever walking above `resolvedRoot`.
- *
- * When a subject inside a monorepo package (such as `packages/human`) is
- * served from the monorepo root, the owning package declares `vite` or
- * `esbuild` while the monorepo root may declare neither. Checking package
- * directories from `path.dirname(entryFile)` up to `resolvedRoot` resolves
- * the owning package's `esbuild` and sets it as `absWorkingDir` while keeping
- * resolution strictly confined to `resolvedRoot`.
- */
-async function resolvePrepareEsbuild(
-  resolvedRoot: string,
-  entryFile: string,
-): Promise<
-  | {
-      readonly success: true;
-      readonly esbuild: typeof Esbuild;
-      readonly buildRoot: string;
-    }
-  | {
-      readonly success: false;
-      readonly type: "build";
-      readonly message: string;
-    }
-> {
-  const candidates: string[] = [];
-  let dir: string = path.dirname(path.resolve(resolvedRoot, entryFile));
-  while (isProductionCheckPathWithin(resolvedRoot, dir)) {
-    const pkgInfo = await stat(path.join(dir, "package.json")).catch(
-      (): null => null,
-    );
-    if (pkgInfo !== null && pkgInfo.isFile()) candidates.push(dir);
-    if (dir === resolvedRoot) break;
-    const parent: string = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  if (!candidates.includes(resolvedRoot)) candidates.push(resolvedRoot);
-
-  let firstError: unknown;
-  for (const candidateRoot of candidates) {
-    try {
-      const esbuild: typeof Esbuild = loadProductionEsbuild(candidateRoot);
-      return { success: true, esbuild, buildRoot: candidateRoot };
-    } catch (error) {
-      firstError ??= error;
-    }
-  }
-  return {
-    success: false,
-    type: "build",
-    message: messageOf(firstError),
-  };
 }
 
 /**

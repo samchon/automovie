@@ -22,7 +22,8 @@ export interface IPageArchivePluginOptions {
 
   /**
    * Optional observer called once each time a preparation run actually begins
-   * (after disk short-circuit checks), before esbuild or child execution.
+   * (after disk short-circuit checks), before the child runs or the failure of
+   * its bundle is answered.
    */
   onPrepare?: (request: IPageArchiveRequest) => void;
 
@@ -32,19 +33,6 @@ export interface IPageArchivePluginOptions {
    * sibling `./` paths) to resolve when invoked from a monorepo root.
    */
   modulePath?: string;
-
-  /**
-   * Retain compiled preparation bundles in memory for this plugin's lifetime
-   * so multiple cold archives in one capture or render invocation bundle once.
-   */
-  reuseBundles?: boolean;
-
-  /**
-   * Explicit host-owned compiled bundle cache keyed by resolved build root and
-   * entry path. Takes precedence over `reuseBundles` so the host can clear
-   * retained bundles on server close.
-   */
-  bundleCache?: Map<string, string>;
 
   /**
    * Optional callback receiving live stderr chunks from the default
