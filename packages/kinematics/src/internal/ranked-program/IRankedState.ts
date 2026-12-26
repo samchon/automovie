@@ -56,9 +56,6 @@ export interface IRankedState {
   /** Reusable sparse mirror value scratch buffer for Householder settling. */
   readonly mirrorVals: Float64Array;
 
-  /** Largest row count of any rank that may become soft, bounding active LDL capacity. */
-  readonly maxSoftRankRows: number;
-
   /** Least value of each scaled row, without the part that is settled. */
   readonly least: Float64Array;
 
@@ -92,8 +89,8 @@ export interface IRankedState {
   /** Multiplier of each of them. */
   multipliers: number[];
 
-  /** Factors of the products of these rows with each other. */
-  factor: AutoMovieGeometryDenseLinearAlgebraOperations.IIncrementalLdlFactor;
+  /** Factors of the products of these rows with each other, over the unknowns that are not settled. */
+  readonly factor: AutoMovieGeometryDenseLinearAlgebraOperations.IIncrementalLdlFactor;
 
   /** The unknowns in the reflected coordinates. */
   readonly vector: Float64Array;

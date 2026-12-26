@@ -1,5 +1,3 @@
-import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
-
 import type { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
 import type { IRankedState } from "./IRankedState";
 import type { IStructuredRank } from "./IStructuredRank";
@@ -179,7 +177,8 @@ function solveComponents(
   let rank0Apart: boolean = true;
 
   for (let rank: number = 0; rank < rankCount; ++rank) {
-    const snapshots: ICompSnapshot[] = activeComps.map(({ state }) => ({
+    // A component without a row in this rank stays as it is.
+    const snapshots: (ICompSnapshot | null)[] = activeComps.map(({ state }) => state.ends[rank] === state.ends[rank + 1] ? null : ({
       vector: state.vector.slice(),
       active: state.active.slice(),
       multipliers: state.multipliers.slice(),
@@ -260,7 +259,8 @@ function solveComponents(
     if (hitRounds) {
       for (let c: number = 0; c < activeComps.length; ++c) {
         const { state } = activeComps[c]!;
-        const snap: ICompSnapshot = snapshots[c]!;
+        const snap: ICompSnapshot | null = snapshots[c]!;
+        if (snap === null) continue;
         state.vector.set(snap.vector);
         state.active = snap.active;
         state.multipliers = snap.multipliers;
@@ -540,18 +540,15 @@ function finalizeComponentPressures(
   open: number,
   completedRanks: number,
 ): void {
-  const { rows, rowFirst, rowLast, active, settled, size, vector, ends } = state;
+  const { rows, rowFirst, rowLast, active, settled, size, vector, ends, factor } = state;
   const loads: Float64Array = new Float64Array(active.length);
   if (settled < size && active.length > 0) {
-    const factor: AutoMovieGeometryDenseLinearAlgebraOperations.IIncrementalLdlFactor =
-      AutoMovieGeometryDenseLinearAlgebraOperations.prepareIncrementalLdl({
-        maxDimension: size - settled,
-        maxActive: active.length,
-      });
+    // No rank is served any more, so its factor is free for the rows without their softness.
+    factor.reset(size - settled);
     const free: number[] = [];
     for (let position: number = 0; position < active.length; ++position) {
       const row: number = active[position]!;
-      factor.addRow(rows[row]!.subarray(settled));
+      factor.addRow(rows[row]!.subarray(settled), 0, rowFirst[row]! - settled, rowLast[row]! - settled);
       if (factor.singularIndex < 0) free.push(position);
       else factor.removeRow(factor.singularIndex);
     }

@@ -13,6 +13,8 @@ export function enterRow(
   state.factor.addRow(
     entries.subarray(state.settled),
     state.soft[row] ? softness : 0,
+    state.rowFirst[row]! - state.settled,
+    state.rowLast[row]! - state.settled,
   );
   state.active.push(row);
   state.multipliers.push(multiplier);

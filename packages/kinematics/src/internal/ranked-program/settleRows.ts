@@ -1,5 +1,3 @@
-import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
-
 import type { IRankedState } from "./IRankedState";
 import { RANKED_LIMITS } from "./RANKED_LIMITS";
 import { enterRow } from "./enterRow";
@@ -265,18 +263,7 @@ export function settleRows(state: IRankedState): void {
   state.active = [];
   state.multipliers = [];
   if (state.settled === size) return;
-  if (state.settled === before) {
-    state.factor.reset();
-  } else {
-    const remaining: number = size - state.settled;
-    const maxActive: number =
-      Math.min(rows.length, remaining + state.maxSoftRankRows) + 1;
-    state.factor =
-      AutoMovieGeometryDenseLinearAlgebraOperations.prepareIncrementalLdl({
-        maxDimension: remaining,
-        maxActive,
-      });
-  }
+  state.factor.reset(size - state.settled);
   for (let position: number = 0; position < kept.length; ++position) {
     const row: number = kept[position]!;
     enterRow(state, row, multipliers[position]!);

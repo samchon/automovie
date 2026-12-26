@@ -267,7 +267,6 @@ export function loadStructuredRanks(
     boundsScratch: new Float64Array(count + 1),
     mirrorCols: new Int32Array(size),
     mirrorVals: new Float64Array(size),
-    maxSoftRankRows,
     least,
     most,
     given,
