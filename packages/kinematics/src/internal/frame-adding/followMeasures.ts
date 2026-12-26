@@ -36,26 +36,36 @@ export function followMeasures(
   timed: ITimed,
   stated: readonly IAutoMovieResolvedPieces[],
   numbers: readonly number[],
-  { led, masses, before }: Pick<IMovement, "led" | "masses"> & { readonly before: readonly AutoMovieKinematicsMotionAddition.IFollowed[] },
+  { led, masses, before, factors: known = [] }: Pick<IMovement, "led" | "masses"> & {
+    readonly before: readonly AutoMovieKinematicsMotionAddition.IFollowed[];
+    /** How far factors may be wrong, as an earlier movement at the same seconds has told. */
+    readonly factors?: readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[] | undefined;
+  },
 ): IFollows {
   const { passes, staging, schedule, tracks } = timed;
   const findings: IPasses.IFinding[] = [];
   const follows: AutoMovieKinematicsMotionAddition.IFollowed[] = [];
   let surfaced: ITimed["staging"] | undefined;
   let written: IAutoMovieStagedMotion | null | undefined;
-  let tolerances: readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[] | undefined;
+  // A law that trails or swings on hangs on the movement below it. Every other one makes the same way over each.
+  let tolerances: readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[] | undefined =
+    known.length > 0 && !numbers.some((number) => {
+      const { statement } = staging.statements[number]!;
+      return statement.type === "addition" && statement.follows !== undefined &&
+        (statement.law.type === "lag" || (statement.law.type === "decay" && statement.law.start === "motion"));
+    }) ? known : undefined;
   for (const number of numbers) {
     const { statement, address, from, to } = staging.statements[number]!;
     if (statement.type !== "addition" || statement.follows === undefined)
       continue;
     const { factors, measure } = statement.follows;
-    const known: AutoMovieKinematicsMotionAddition.IFollowed | undefined = readsForce(
+    const kept: AutoMovieKinematicsMotionAddition.IFollowed | undefined = readsForce(
       measure,
     )
       ? before.find(({ addition }) => addition === number)
       : undefined;
-    if (known !== undefined) {
-      follows.push(known);
+    if (kept !== undefined) {
+      follows.push(kept);
       continue;
     }
     if (
@@ -99,7 +109,7 @@ export function followMeasures(
     if (traced.value !== null)
       follows.push({ addition: number, values: traced.value.values });
   }
-  return { follows, findings };
+  return { follows, factors: tolerances ?? known, findings };
 
   /** The movement below with a place for each root. */
   function write(): IAutoMovieStagedMotion | null {
@@ -126,6 +136,10 @@ export function followMeasures(
 /** The measures over time, and what is wrong with them. */
 interface IFollows {
   readonly follows: readonly AutoMovieKinematicsMotionAddition.IFollowed[];
+
+  /** How far their factors may be wrong. Empty when none was measured. */
+  readonly factors: readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[];
+
   readonly findings: readonly IPasses.IFinding[];
 }
 

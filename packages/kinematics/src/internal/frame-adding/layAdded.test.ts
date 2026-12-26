@@ -109,11 +109,28 @@ describe("The layer of the additions", (): void => {
     // It is read again when any way is another one, and else it stays.
     assert.equal(layAdded(timed, state(40, 20).map((one, body) => ({ ...one, place: stated[body]!.place, coordinates: stated[body]!.coordinates })), layer), layer);
     assert.notEqual(layAdded(timed, state(80, 20), layer), layer);
+    // The mast sways with its own turn, and no statement joins the flag to it.
+    const alone = time([{ ...addOver("sways", "mast", "low", whole, WAVE), follows: { measure: { type: "coordinate", coordinate: lowOf("mast") }, factors } }]);
+    const mast = layAdded(alone, stated, null);
+    assert.equal(layAdded(alone, [stated[0]!, state(40, -30)[1]!], mast), mast);
+    assert.notEqual(layAdded(alone, [{ ...stated[0]!, place: standCurve("place", [7, 0, 0], LIFE) }, stated[1]!], mast), mast);
 
     // Nothing states how strong the mast is, so the flag sways by its whole size and that is told.
     const unknown = layAdded(time([following({ type: "effort", coordinate: lowOf("mast") })]), stated, null);
     assert.deepEqual([unknown.follows, unknown.parts.length], [[], 1]);
     assert.ok(unknown.findings.some(({ kind, segments }) => kind === "missing" && segments[1] === NEXT));
+  });
+
+  test("a new way of one body writes nothing again for another one", (): void => {
+    const timed = time([addOver("sways", "mast", "low", whole, WAVE), addOver("waves", "flag", "low", whole, WAVE)]);
+    const stated = state(40, 20);
+    const first = layAdded(timed, stated, null);
+    const moved = [state(80, 20)[0]!, stated[1]!];
+    const next = layAdded(timed, moved, first);
+    assert.equal(next.pieces[1], first.pieces[1]);
+    assert.equal(next.parts[1], first.parts[1]);
+    // What is written again is what a layer without one before it writes.
+    assert.deepEqual(next.pieces, layAdded(timed, moved, null).pieces);
   });
 
   test("other seconds need another layer", (): void => {

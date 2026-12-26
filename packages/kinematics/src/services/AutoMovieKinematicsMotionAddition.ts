@@ -151,7 +151,9 @@ export namespace AutoMovieKinematicsMotionAddition {
    * periods that lie in the interval.
    */
   export function add(props: IProps): IAutoMovieStagingResult<IAdded, IAdded> {
-    return addLaws(props);
+    const added = addLaws(props);
+    const { pieces, frames, parts } = added.value;
+    return { ...added, value: { pieces, frames, parts } };
   }
 
   /**
