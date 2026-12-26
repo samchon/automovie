@@ -5,6 +5,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawActs } from "../../../internal/test/staging/drawActs";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
@@ -16,6 +17,34 @@ useStageCompiler();
 const ground = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 6 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
 
 describe("Legged gaits through the SDK", (): void => {
+  test.each([false, true])("successive plants advance in the starting trunk frame (turned %s)", (turned): void => {
+    const walker = placeWalker({ id: "carrier", legs: 4, height: 0.52, speed: 0.08 });
+    const start = walker.start!;
+    const { played, errors } = drawActs({
+      bodies: [ground, turned ? {
+        ...walker,
+        start: {
+          ...start,
+          place: { ...start.place, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } },
+          velocity: { linear: { x: 0.08, y: 0, z: 0 } },
+        },
+      } : walker],
+      statements: [AutoMovieMotionLegs.go({
+        id: "crossing", from: STAGE_START, body: "carrier", trunk: onPart("carrier"),
+        feet: { foot0: 0, foot1: 0.25, foot2: 0.5, foot3: 0.75 },
+        passes: 2, stride: { z: 0.16 }, period: 2, duty: 0.75, lift: 0.02, sinks: 0.03, near: 0.015,
+      })],
+    });
+    // Foot zero bears from 0.5 to 2 s, then from 2.5 to 4 s.
+    const first = played.frame("carrier", "foot0", 1.25).position;
+    const next = played.frame("carrier", "foot0", 3.25).position;
+    assertNear(next.x - first.x, turned ? 0.16 : 0, "stride along world X");
+    assertNear(next.z - first.z, turned ? 0 : 0.16, "stride along world Z");
+    for (const [at, planted] of [[0.5, first], [2.5, next]] as const)
+      assertNear(distanceOf(played.frame("carrier", "foot0", at).position, planted), 0, "no slide after landing");
+    assert.deepEqual(errors, []);
+  });
+
   test.each([0.55, 0.75])("go covers duty=%d, sinks, near, lift, step order, and continuity", (duty): void => {
     const height: number = 0.52;
     const stride: number = 0.16;
