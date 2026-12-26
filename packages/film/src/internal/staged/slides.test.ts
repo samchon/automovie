@@ -1,7 +1,7 @@
 import type { AutoMovieSoundNode, IAutoMovieRigMaterial, IAutoMovieStagedMotion, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
+import { AutoMovieKinematicsMotionPlaying, AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { scrapeSound } from "../sound-planning/scrapeSound";
 import { pairMotion } from "../test/staged/pairMotion";
@@ -37,6 +37,23 @@ test("what slides is heard with its speed, as long as it slides in the shot", ()
   assert.ok(slide && slide.unread === null && !others.length);
   assert.deepEqual([slide.second, slide.power, slide.speeds.length, slide.speeds.at(-1)!.at], [1, -1, 25, 1]);
   for (const { value } of slide.speeds) assert.ok(Math.abs(value - 2) < 1e-9);
+});
+
+test("only the bodies that slide on each other are read", (): void => {
+  const motion: IAutoMovieStagedMotion = pass(2, { scraping: -1 });
+  const [, wall] = motion.bodies;
+  const beside: IAutoMovieStagedMotion = { ...motion, bodies: [...motion.bodies, { ...wall!, id: "beside" }],
+    orders: motion.orders.map((order) => ({ ...order, bodies: Int32Array.of(0, 1, 2) })) };
+  const prepare = vi.spyOn(AutoMovieKinematicsMotionPlaying, "prepare");
+  try {
+    const alone: ReturnType<typeof heard> = heard(motion);
+    prepare.mockClear();
+    const [slide] = heard(beside);
+    assert.deepEqual(slide, alone[0]);
+    assert.deepEqual(prepare.mock.calls.at(-1)![0].bodies, Int32Array.of(0, 1));
+  } finally {
+    prepare.mockRestore();
+  }
 });
 
 test("what rests, and matter that does not say how it scrapes, is silent", (): void => {
