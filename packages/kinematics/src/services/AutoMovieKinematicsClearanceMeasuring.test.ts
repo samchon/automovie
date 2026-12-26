@@ -313,6 +313,9 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
     const pair = { a: { body: 1, link: 0 }, b: { body: 0, link: 0 } };
     assert.equal(at(0, [{ ...pair, gap: 0.15 }]).pairs[0]!.pair.gap, 0.15);
     assert.equal(at(0, [{ ...pair, gap: 0.05 }]).pairs[0]!.pair.gap, 0.1);
+    // Two wishes that name it from its two sides bind it once.
+    const turned = { a: pair.b, b: pair.a };
+    assert.deepEqual(at(0, [{ ...pair, gap: 0.12 }, { ...turned, gap: 0.15 }]).pairs, at(0, [{ ...pair, gap: 0.15 }]).pairs);
   });
 
   test("the gaps over a time are cut where a statement changes them", (): void => {
