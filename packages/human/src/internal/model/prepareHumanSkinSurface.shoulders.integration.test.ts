@@ -12,6 +12,7 @@ import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanC
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { assertHumanSkinClosed } from "../test/skin-rig/assertHumanSkinClosed";
+import { assertHumanSkinUnturned } from "../test/skin-rig/assertHumanSkinUnturned";
 import { readHumanShoulderWidth } from "../test/skin-rig/readHumanShoulderWidth";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 
@@ -51,6 +52,8 @@ describe.each([
     }, 120_000);
 
   test.each(SIDES)("the skin with the %s shoulders has no open edge", (side): void => assertHumanSkinClosed(meshes[side]!));
+
+  test.each(SIDES)("no face of the skin with the %s shoulders lies turned over", (side): void => assertHumanSkinUnturned(meshes[side]!));
 
   test("the narrower and wider asked shoulder widths separate by the 40 mm span", (): void => {
     // How the breadth of the bones follows the width is an estimate, so two widths are compared.

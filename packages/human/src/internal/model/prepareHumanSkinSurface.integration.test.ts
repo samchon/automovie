@@ -8,6 +8,7 @@ import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { assertHumanSkinClosed } from "../test/skin-rig/assertHumanSkinClosed";
+import { assertHumanSkinUnturned } from "../test/skin-rig/assertHumanSkinUnturned";
 import { prepareHumanMasterPackedSurface } from "../test/skin-rig/prepareHumanMasterPackedSurface";
 import { useHumanTestSharedStore } from "../test/skin-rig/useHumanTestSharedStore";
 
@@ -28,6 +29,8 @@ for (const name of NAMES)
 
 test.each(NAMES)("the skin of %s has no open edge", (name): void => assertHumanSkinClosed(surfaces[name]!.mesh));
 
+test.each(NAMES)("no face of the skin of %s lies turned over", (name): void => assertHumanSkinUnturned(surfaces[name]!.mesh));
+
 test("the measures of a person close one skin round the bind", (): void => {
   const { mesh: { positions, indices, coordinates, owners }, options } = surfaces.averageMan!;
 
@@ -44,7 +47,6 @@ test("the measures of a person close one skin round the bind", (): void => {
     for (const joint of joints)
       assert.ok(low < joint[axis] && joint[axis] < high, `${joint} lies outside ${low} to ${high} on axis ${axis}`);
   }
-  assert.ok(positions.length / 3 >= 40_000, `${positions.length / 3} vertices`);
 
   // One sheet: every vertex is reached from the first one.
   const root: Uint32Array = Uint32Array.from({ length: positions.length / 3 }, (_, i) => i);

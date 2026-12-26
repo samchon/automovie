@@ -8,6 +8,7 @@ import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { perturbHumanSurvey } from "../test/people/perturbHumanSurvey";
 import { assertHumanSkinClosed } from "../test/skin-rig/assertHumanSkinClosed";
+import { assertHumanSkinUnturned } from "../test/skin-rig/assertHumanSkinUnturned";
 import { readHumanSkinMeasures } from "../test/skin-rig/readHumanSkinMeasures";
 import { windHumanOralCavity } from "../test/skin-rig/windHumanOralCavity";
 import { windHumanSurface } from "../test/skin-rig/windHumanSurface";
@@ -31,6 +32,8 @@ describe.each([
   }, 120_000);
 
   test("has no open edge", (): void => assertHumanSkinClosed(mesh));
+
+  test("has no face that lies turned over", (): void => assertHumanSkinUnturned(mesh));
 
   test("has the measures that were asked for and holds every joint", (): void => {
     const { positions, indices, coordinates, owners } = mesh;
