@@ -93,7 +93,8 @@ export namespace AutoMovieKinematicsLoadReading {
    * Prepare a relation-load reader for repeated timestamp queries on one motion.
    *
    * Builds the measurement context, bearing preparation, and collision-free occurrence index
-   * once so each `read(second, side)` call only runs timestamp-dependent load evaluation.
+   * once. For stationary motion with constant support on each phase, the reader selects
+   * the corresponding prepared loads. Other movements retain instantaneous evaluation.
    */
   export function prepare(props: IPrepareProps): IReader {
     return prepareRelationLoads(props);

@@ -14,7 +14,9 @@ Evaluates single-instant relation loads through the prepared `prepareRelationLoa
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-The prepared occurrence index retains a failed lookup with the address of the statement. The public regression in `AutoMovieKinematicsLoadReading.test.ts` checks that an unresolved holding relation gives `unknown` on the left of its end and `null` on the right. The phase access counter covers reuse of the contact topology. It does not count the support solves performed by `prepareBearingMeasure.ts` for each sample.
+The prepared occurrence index retains a failed lookup with the address of the statement. The public regression in `AutoMovieKinematicsLoadReading.test.ts` checks that an unresolved holding relation gives `unknown` on the left of its end and `null` on the right. The stationary regression compares returned vectors with one-shot readings on both sides of the phase boundaries, checks distinct ownership and counts mass access through preparation and playback. It also checks that an impact retains instantaneous evaluation.
+
+In a paired run against `115df9a97d`, 51 repetitions of nine reads on the same 480 kg stationary rig required one support solve instead of 306. Both versions prepared the contact topology once, read 4708.8 N while active and returned `null` while inactive. Motion with changing support still requires separate work to avoid solves during playback.
 
 - satisfied: false
 
@@ -40,7 +42,7 @@ Builds the measurement context, occurrence index, and `prepareBearingMeasure` on
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-`prepareRelationLoads.ts` builds the context and occurrence map once per motion, including missing addresses. Phase contacts are still constructed on the first request for a group and phase in `prepareBearingMeasure.ts`. The existing phase access test does not establish which repeated support calculations are necessary.
+`prepareRelationLoads.ts` builds the context and occurrence map once per motion, including missing addresses. `standingLoads.ts` checks that every curve is exactly constant and all placement, existence and relation changes agree with phase boundaries. A plain begin or end is allowed there. An influence, prescribed load, impulse, speed condition, changing curve or other event leaves the reader on the dynamic path. The adjacent-second test checks an acceleration change despite a displacement smaller than the distance tolerance. Phase contacts for changing motion are still constructed on first use.
 
 - satisfied: false
 

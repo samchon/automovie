@@ -9,6 +9,7 @@ import { createContext } from "./createContext";
 import { nameStatement } from "./nameStatement";
 import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { prepareLoads } from "./prepareLoads";
+import { standingLoads } from "./standingLoads";
 
 /**
  * Prepare a reusable relation-load reader for one compiled motion.
@@ -19,6 +20,7 @@ import { prepareLoads } from "./prepareLoads";
  */
 export function prepareRelationLoads(
   props: AutoMovieKinematicsLoadReading.IPrepareProps,
+  demand: "reader" | "instant" = "reader",
 ): AutoMovieKinematicsLoadReading.IReader {
   const { staging, motion } = props;
   const context = createContext(props, null);
@@ -53,7 +55,7 @@ export function prepareRelationLoads(
         : { type: "loaded", ...load };
     });
   };
-  return { read };
+  return demand === "reader" ? (standingLoads(context, read) ?? { read }) : { read };
 }
 
 /** Length-prefixed encoding of `address.path` and `address.passes`, collision-free for any strings. */

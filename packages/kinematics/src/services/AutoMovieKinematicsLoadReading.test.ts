@@ -292,4 +292,52 @@ describe("Load of the relations of a motion at one second", (): void => {
     }
     assert.equal(phaseReads, 1, "prepare the active phase once and skip the inactive phase");
   });
+
+  test("stationary phase loads reuse the prepared weight and keep each side and returned vector independent", (): void => {
+    const given = stand(FOUR_LEGGED_RIG);
+    let reads: number = 0;
+    const staging = {
+      ...given.staging,
+      bodies: given.staging.bodies.map((body) => ({
+        ...body,
+        rig: {
+          ...body.rig,
+          rig: {
+            ...body.rig.rig,
+            links: body.rig.rig.links.map((link) => ({
+              ...link,
+              get mass() {
+                ++reads;
+                return link.mass;
+              },
+            })),
+          },
+        },
+      })),
+    };
+    const reader = AutoMovieKinematicsLoadReading.prepare({ ...given, staging });
+    const prepared: number = reads;
+    assert.ok(prepared > 0);
+    for (const second of [0.9, 0.1, 0.5, 0.5, 0.25, 0.75, 1.1, 1.5, 1.9, 0, 1, 2])
+      for (const side of ["left", "right"] as const)
+        assert.deepEqual(reader.read(second, side),
+          AutoMovieKinematicsLoadReading.read({ ...given, second, side }));
+    const [a] = reader.read(0.5, "right");
+    const [b] = reader.read(0.5, "right");
+    assert.ok(a?.type === "loaded" && b?.type === "loaded");
+    assert.notEqual(a.force, b.force);
+    assert.notEqual(a.point, b.point);
+    assert.notEqual(a.moment, b.moment);
+    assert.equal(reads, prepared);
+    const impact = {
+      ...given.motion,
+      events: given.motion.events.map((event, index) => index === 0
+        ? { ...event, kind: "impact" as const } : event),
+    };
+    const dynamic = AutoMovieKinematicsLoadReading.prepare({ ...given, staging, motion: impact });
+    const before: number = reads;
+    assert.deepEqual(dynamic.read(0.5, "right"),
+      AutoMovieKinematicsLoadReading.read({ ...given, motion: impact, second: 0.5, side: "right" }));
+    assert.ok(reads > before);
+  });
 });
