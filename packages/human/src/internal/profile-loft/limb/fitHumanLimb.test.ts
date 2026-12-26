@@ -63,10 +63,32 @@ describe("the skin of a trunk", (): void => {
     near(tapeHumanSkin(at(round!, 1.5)), 700, 0.01);
   });
 
+  test("has corners over the chest that wane up to the side neck points, whatever the form has there", (): void => {
+    const over = (square: number): IHumanLimbSkin => fit({
+      girths: [900, 672, 907, 800, 700], swellings: { muscle: 0 }, sections: { 2: [280, 239] }, breast: undefined,
+    }, { ...FORM, stations: [...FORM.stations, station(2.5, { square }), station(3, { level: "sideNeck" })] }).skin;
+    const [round, box]: IHumanLimbSkin[] = [-0.1, 0.2].map(over);
+    for (let direction: number = 0; direction < 360; direction += 15) near(round!.radius(2.5, direction), box!.radius(2.5, direction), 0.1);
+    // How far the corner stands out of the ellipse with the same breadth and depth.
+    const [chest, middle]: number[] = [2, 2.5].map((place) => {
+      const [across, ahead]: number[] = [0, 90].map((way) => round!.radius(place, way));
+      return round!.radius(place, 45) * Math.hypot(1 / across!, 1 / ahead!) / Math.SQRT2;
+    });
+    assert.ok(chest! > middle! && middle! > 1, `${chest} and ${middle}`);
+  });
+
   test("keeps the girth and tells of a breadth that it cannot have", (): void => {
     const { skin, told } = fit({ sections: { 1: [300, 250] } });
     near(tapeHumanSkin(at(skin, 1)), 672, 0.01);
     assert.deepEqual(told.map(([measure, place, asked]) => [measure, place, asked]), [["waistBreadth", 1, 300], ["waistDepth", 1, 250]]);
+  });
+
+  test("has every other measure beside one that no skin reaches", (): void => {
+    // A tape of 672 goes round no section that is broader than 336.
+    const { skin, told } = fit({ sections: { 1: [400, undefined] } });
+    assert.ok(told.length > 0 && told.every(([, place]) => place === 1), JSON.stringify(told));
+    near(tapeHumanSkin(at(skin, 0)), 900, 0.01);
+    near(tapeHumanSkin(at(skin, 2)), 840, 0.01);
   });
 
   test("has its back where the median sets it, beside the tape and a breadth, and keeps the share of its front", (): void => {
@@ -155,10 +177,9 @@ describe("the skin of a trunk", (): void => {
   });
 
   test.each([
-    // The present breast and one a millimetre higher.
+    // The present breast and one a millimetre higher, whatever sections they are laid on.
     ["the tape alone", {}, 2],
-    // The present one over ribs with their own girth as well.
-    ["the breadth and the depth over them as well", { chest: [265, 235] }, 3],
+    ["the breadth and the depth over them as well", { chest: [265, 235] }, 2],
     ["no breast", { breast: undefined }, 0],
   ] as const)("raises the breasts for whole sections and not for each direction of a tape, with %s", (_, more, sections): void => {
     let [rounds, raised]: [number, number] = [0, 0];

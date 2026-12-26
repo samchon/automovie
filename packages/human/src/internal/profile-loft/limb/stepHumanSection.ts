@@ -30,32 +30,39 @@ interface ISection {
  * @param behind Half depth behind the bones where the median sets it, and how much farther back the median takes it now, in
  *   millimetres. The front alone then gives the rest of the depth.
  * @param radii The skin of the section with its swellings, at `0..359` degrees.
- * @param size The breadth and the depth that were asked for, in millimetres.
+ * @param size The breadth and the depth that were asked for, in millimetres, at least one of them.
  * @param error How much longer than the tape round the skin the one that was asked for is.
  * @param last A section that has stood at the limit of its corners and wants to pass it gives up its size.
  */
 export function stepHumanSection(
   { radius, ratio, square, held }: ISection, behind: readonly [half: number, more: number] | null,
-  radii: ArrayLike<number>, size: readonly [number, number], error: number, last: boolean,
+  radii: ArrayLike<number>, size: readonly [number | undefined, number | undefined], error: number, last: boolean,
 ): ISection {
-  const [breadth, depth]: [number, number] = [spanHumanSkin(radii, 0), spanHumanSkin(radii, 90) + (behind?.[1] ?? 0)];
+  const [breadth, depth]: [number, number] = [spanHumanSkin(radii, 0), spanHumanSkin(radii, 90)];
   const [across, ahead]: [number, number] = [2 * radius / (1 + ratio), 2 * radius * ratio / (1 + ratio)];
+  const [half, moved]: readonly [number, number] = behind ?? [ahead, 0];
+  // A round section takes a quarter turn of tape for each millimetre of its breadth and of its depth.
+  const rest: number = 2 * error / Math.PI;
+  const lay = ([wide, deep]: readonly [number, number]): Omit<ISection, "square" | "held"> => {
+    const next: readonly [number, number] = [
+      Math.max(LOSS * across, across + (wide - breadth) / 2),
+      Math.max(LOSS * ahead, ahead + (deep - depth - moved) / (behind === null ? 2 : 1)),
+    ];
+    return { radius: (next[0] + next[1]) / 2, ratio: next[1] / next[0] };
+  };
+  // Beside one of the two the tape sizes the other.
+  if (size[0] === undefined) return { ...lay([breadth + rest - (size[1]! - depth), size[1]!]), square, held };
+  if (size[1] === undefined) return { ...lay([size[0], depth + rest - (size[0] - breadth)]), square, held };
   const [now, trial] = [square, square + TRIAL].map(roundHumanSection) as [ReturnType<typeof roundHumanSection>, ReturnType<typeof roundHumanSection>];
   const more: number = tapeHumanSkin(Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ cos, sin, square: wave }, i) => {
-    const [x, y]: [number, number] = [cos / across, sin / (sin < 0 ? behind?.[0] ?? ahead : ahead)];
+    const [x, y]: [number, number] = [cos / across, sin / (sin < 0 ? half : ahead)];
     return radii[i]! + trial(x, y, wave) - now(x, y, wave);
   }));
-  const wanted: number = square + (error - Math.PI * (size[0] + size[1] - breadth - depth + (behind?.[1] ?? 0)) / 2) * TRIAL / (more - tapeHumanSkin(radii));
+  const wanted: number = square + (rest - (size[0] + size[1] - breadth - depth)) * Math.PI / 2 * TRIAL / (more - tapeHumanSkin(radii));
   const near: number = Math.min(SQUARE[1], Math.max(SQUARE[0], wanted));
-  const yields: boolean = held || (last && square === near && near !== wanted);
-  // A section that the tape sizes keeps its breadth, and the depth follows it in proportion.
-  const goal: readonly [number, number] = yields ? [breadth, breadth * size[1] / size[0]] : size;
-  const next: readonly [number, number] = [
-    Math.max(LOSS * across, across + (goal[0] - breadth) / 2),
-    Math.max(LOSS * ahead, ahead + (goal[1] - depth) / (behind === null ? 2 : 1)),
-  ];
-  return {
-    radius: yields ? radius + error / (2 * Math.PI) : (next[0] + next[1]) / 2,
-    ratio: next[1] / next[0], square: yields ? square : near, held: yields,
-  };
+  if (!held && !(last && square === near && near !== wanted)) return { ...lay([size[0], size[1]]), square: near, held };
+  // The tape sizes the section, and the two keep the proportion that was asked for.
+  const share: number = size[1] / size[0];
+  const wider: number = (rest + depth - share * breadth) / (1 + share);
+  return { ...lay([breadth + wider, depth + rest - wider]), square, held: true };
 }

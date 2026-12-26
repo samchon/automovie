@@ -46,6 +46,9 @@ function projectBust(ribs: Float64Array, mound: IHumanMound | undefined): Float6
  * The person's own measures set both at the named sections. A station that kept those of the
  * form would put its girth into the breadth where its neighbours have it in the corners, and
  * the side would swell and fall between them.
+ *
+ * Over the chest nothing measures the squareness before the side neck points, so it runs on up to theirs. A chest whose
+ * corners ended at the next station would stand out of the back as a shelf.
  */
 function interpolateIntermediateSections(stations: IHumanLimbForm.IStation[]): void {
   const anchors: number[] = [];
@@ -65,7 +68,15 @@ function interpolateIntermediateSections(stations: IHumanLimbForm.IStation[]): v
       stations[j] = { ...station, ratio: (1 - t) * from.ratio + t * to.ratio, square: (1 - t) * from.square + t * to.square };
     }
   }
+  const [chest, neck]: number[] = [stations.findIndex(({ section }) => section === "chest"), stations.findIndex(({ level }) => level === "sideNeck")];
+  if (chest! < 0) return;
+  const [low, high]: (IHumanLimbForm.IStation | undefined)[] = [stations[chest!], stations[neck!]];
+  for (let j: number = chest! + 1; j < neck!; ++j) {
+    const t: number = (stations[j]!.place - low!.place) / (high!.place - low!.place);
+    stations[j] = { ...stations[j]!, square: (1 - t) * low!.square + t * high!.square };
+  }
 }
+
 /**
  * Skin of a person's limb with the tapes that were asked for.
  *
@@ -104,7 +115,7 @@ export function fitHumanLimb(
     breast && form.breast
       ? { ...form.breast, height, direction: aimHumanBreast(skin, form.breast.place, breast.width, height) }
       : undefined;
-  let best: { readonly state: IState; readonly misses: readonly IMiss[]; readonly worst: number } | undefined;
+  let best: { readonly state: IState; readonly misses: readonly IMiss[]; readonly far: number } | undefined;
   for (let round: number = 0; round < ROUNDS; ++round) {
     const { radii, stations, height, held }: IState = state;
     const bare: IHumanLimbSkin = shapeHumanLimb({ ...form, stations, reach: open }, radii, swellings);
@@ -112,7 +123,7 @@ export function fitHumanLimb(
     const next = { radii: [...radii], stations: [...stations], height, held: [...held] };
     // Sides that the median sets keep their millimetres while the radius under them changes.
     const sides: { front?: number; behind?: number; more: number }[] = stations.map(() => ({ more: 0 }));
-    const step = (i: number, skin: Float64Array, size: readonly [number, number], error: number): void => {
+    const step = (i: number, skin: Float64Array, size: Parameters<typeof stepHumanSection>[3], error: number): void => {
       const { ratio, square, front }: IHumanLimbForm.IStation = stations[i]!;
       const { behind, more } = sides[i]!;
       const nearer = stepHumanSection(
@@ -155,14 +166,11 @@ export function fitHumanLimb(
         next.radii[i] = radii[i]! + error / (2 * Math.PI);
         return;
       }
-      const [breadth, depth]: [number, number] = [spanHumanSkin(sampled, 0), spanHumanSkin(sampled, 90)];
-      // Round one tape the other of the two gives way by about the share that the known one takes.
-      const size: readonly [number, number] = [own[0] ?? breadth * depth / own[1]!, own[1] ?? breadth * depth / own[0]!];
       const both: boolean = own[0] !== undefined && own[1] !== undefined;
-      [breadth, depth].forEach((span, k) => {
-        if (own[k] !== undefined) misses.push(weigh(calipers?.[k] ?? `${section}${SPANS[k]}`, place, size[k]!, span, CALLIPER, both && held[i]));
+      [0, 90].forEach((way, k) => {
+        if (own[k] !== undefined) misses.push(weigh(calipers?.[k] ?? `${section}${SPANS[k]}`, place, own[k]!, spanHumanSkin(sampled, way), CALLIPER, both && held[i]));
       });
-      step(i, sampled, size, error);
+      step(i, sampled, [own[0], own[1]], error);
     });
     const mound: IHumanMound | undefined = moundAt(bare, height);
     let uneven: number = 0;
@@ -208,9 +216,11 @@ export function fitHumanLimb(
       };
     });
     interpolateIntermediateSections(next.stations);
-    const worst: number = Math.max(uneven, ...misses.map(({ off, yields }) => (yields ? 0 : off)));
-    if (!best || worst < best.worst) best = { state, misses, worst };
-    if (worst <= 0.1) break;
+    const offs: number[] = [uneven, ...misses.map(({ off, yields }) => (yields ? 0 : off))];
+    // One measure that no skin reaches is the greatest miss of every round, and only the sum tells how near the others came.
+    const far: number = offs.reduce((sum, off) => sum + off, 0);
+    if (!best || far < best.far) best = { state, misses, far };
+    if (Math.max(...offs) <= 0.1) break;
     state = next;
   }
   for (const { measure, place, asked, drawn, off } of best!.misses) if (off > 1) miss?.(measure, place, asked, drawn);
