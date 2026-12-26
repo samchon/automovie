@@ -13,7 +13,6 @@ import { sumAdded } from "../frame-adding/sumAdded";
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
-import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { rateAlong } from "../joint-keeping/rateAlong";
 import { statedUntil } from "../joint-keeping/statedUntil";
 import type { IMovement } from "../leg-solving/IMovement";
@@ -44,6 +43,9 @@ import { speedAsked } from "./speedAsked";
  * sets off later when nobody states its begin. Where the begin is stated it keeps it: the
  * others take over what they can, and what is then still too fast lowers the speed of the
  * whole target by one share, so everything that is held stays held.
+ *
+ * A frame that moves on does not wait for what meets it. So where a hold or a goal lasts on such a
+ * frame the target has the rate of the frame, and an approach that is too short for it tells its miss.
  *
  * The speed is asked of the sum of the ways and the additions. The bound of a way so moves by the
  * rate of what is added to it.
@@ -156,25 +158,6 @@ export function fitRates(
     answer =
       { ...answer, pose: mixRates(still.value.pose, answer.pose, summed) };
   }
-  // An unstated tracking smoothness rate must never violate the incoming approach's
-  // acceleration envelope and push an author's arrival moment. Scale rates smoothly toward 0
-  // whenever an incoming non-standing approach can meet its target from rest within its limit.
-  if (!hasStatedSpeed) {
-    const scale: number = unstatedRateScale(
-      timed,
-      plans,
-      index,
-      arrivals,
-      lessAdded(added, answer.pose, second),
-    );
-    if (scale < 1) {
-      answer = {
-        ...answer,
-        pose: scalePoseRates(answer.pose, scale),
-      };
-    }
-  }
-
   const samePose: boolean = answer.pose.bodies.every((body) => {
     const before: IAutoMovieResolvedPose.IBody | undefined = knot.pose.bodies.find(
       (one) => one.body === body.body,
@@ -288,80 +271,6 @@ function boundOf(arrivals: readonly IArrival[]): IRateBound {
     );
     if (one === undefined || one.most === null) return null;
     return one.way[0]! > 0 ? [-Infinity, one.most] : [-one.most, Infinity];
-  };
-}
-
-/**
- * Largest uniform scale in `[0, 1]` on unstated tracking rates so every incoming non-standing
- * Hermite approach `(0, 0) -> (way, v)` over `T` stays within its coordinate's acceleration limit
- * whenever rest-to-rest (`v = 0`) is itself within that limit.
- */
-function unstatedRateScale(
-  { staging }: ITimed,
-  plans: readonly IApproachPlan[],
-  index: number,
-  arrivals: readonly IArrival[],
-  pose: IAutoMovieResolvedPose,
-): number {
-  let scale: number = 1;
-  for (const one of arrivals) {
-    if (one.freedom === "root") continue;
-    const plan: IApproachPlan | undefined = plans.find(
-      (other) =>
-        other.body === one.body &&
-        other.freedom === one.freedom &&
-        other.meets.some((meet) => meet.target === index),
-    );
-    if (plan === undefined || plan.stands) continue;
-    const duration: number = one.seconds;
-    if (!(duration > 0)) continue;
-    const { id, rig } = staging.bodies[one.body]!;
-    const { acceleration } = coordinateLimits(id, rig, one.freedom);
-    if (acceleration === null) continue;
-    const aMax: number = acceleration.limit.value;
-    const way: number = Math.abs(one.way[0]!);
-    const budget: number = aMax * duration * duration;
-    // Only clamp when rest-to-rest itself is within the acceleration limit (6 * way <= aMax * T^2).
-    if (6 * way >= budget) continue;
-    const v: number = rateAlong(pose, one);
-    if (v === 0) continue;
-    // Exact Hermite cubic endpoint acceleration bounds: | -6*way + 4*v*T | <= aMax*T^2.
-    const low: number = (6 * way - budget) / (4 * duration);
-    const high: number = (6 * way + budget) / (4 * duration);
-    if (v < low) scale = Math.min(scale, Math.max(0, low / v));
-    else if (v > high) scale = Math.min(scale, Math.max(0, high / v));
-  }
-  return scale;
-}
-
-/** Scale all coordinate and root rates of a pose uniformly by `factor`. */
-function scalePoseRates(
-  pose: IAutoMovieResolvedPose,
-  factor: number,
-): IAutoMovieResolvedPose {
-  return {
-    bodies: pose.bodies.map((body) => ({
-      ...body,
-      rates:
-        body.rates === null
-          ? null
-          : Float64Array.from(body.rates, (rate) => rate * factor),
-      velocity:
-        body.velocity === null
-          ? null
-          : {
-              linear: {
-                x: body.velocity.linear.x * factor,
-                y: body.velocity.linear.y * factor,
-                z: body.velocity.linear.z * factor,
-              },
-              angular: {
-                x: body.velocity.angular.x * factor,
-                y: body.velocity.angular.y * factor,
-                z: body.velocity.angular.z * factor,
-              },
-            },
-    })),
   };
 }
 

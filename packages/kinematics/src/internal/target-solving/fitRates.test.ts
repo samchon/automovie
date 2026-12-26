@@ -1,5 +1,6 @@
 import type {
   IAutoMovieResolvedPieces,
+  IAutoMovieRig,
   IAutoMovieStagingGoal,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -14,10 +15,12 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
+import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import { EASED_PRODUCT } from "./EASED_PRODUCT";
 import type { IApproachPlan } from "./IApproachPlan";
@@ -122,6 +125,44 @@ describe("Fitting joint rates at a target without bending its pose", (): void =>
         );
       },
     );
+  });
+
+  // The cart goes 0.1 m in 0.2 s and then on at 2 m/s. An even cubic ends that with (4 * 2 * 0.2 - 6 * 0.1) / 0.2² = 25 m/s².
+  test.each([100, 20])("what stays on a frame that moves on has its rate, with a limit of %s m/s²", (acceleration): void => {
+    const rail = (id: string): IAutoMovieRig => ({
+      type: "rig", id,
+      materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [{ id: "rail", mass: null, solids: [] }, { id: "cart", mass: null, solids: [] }],
+      joints: [{
+        id: "slide", parent: "rail", child: "cart", frame: TRIAL_ORIGIN,
+        motion: { type: "axes", axes: [{ id: "along", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: -3, most: 3 }, rest: 0, acceleration }] },
+      }],
+      sites: [{ id: "tip", material: "steel", surface: { type: "point" }, on: { type: "link", id: "cart", frame: TRIAL_ORIGIN } }],
+    });
+    withTimed({
+      ...TRIAL_SETTING, id: "stays-on", end: atMoment("end"),
+      bodies: ["goes", "stays"].map((id) => placeBody(id, rail(id), {}, true)),
+      statements: [
+        momentAt("begin", 0), momentAt("meet", 0.2), momentAt("end", 1),
+        meetAt("holds", spanOf(atMoment("meet"), atMoment("end")), onBody("goes", "tip"), onBody("stays", "tip")),
+      ],
+    }, (timed) => {
+      const pieces: readonly IAutoMovieResolvedPieces[] = [[-0.3, 1.7], [0, 0]].map(([from, to], body) => ({
+        body, interval: LIFE, holder: -1, place: standCurve("place", [0, 0, 0], LIFE), attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+        coordinates: [lineCurve("scalar", 0, 1, [from!], [to!])], still: Float64Array.of(0),
+      }));
+      const pose = { bodies: [0, 1].map((body) => ({ body, root: TRIAL_ORIGIN, values: Float64Array.of(0.1), velocity: null, rates: null })) };
+      const own = [{ body: 1, root: false, coordinates: Int32Array.of(0) }];
+      const target: IPosedTarget = {
+        second: 0.2, statements: [3], open: own, roots: [], laid: own, near: pose, starts: () => "rest", knot: { second: 0.2, pose, asked: [], parts: [] },
+      };
+      const plan: IApproachPlan = {
+        body: 1, freedom: 0, start: 0, until: 1, stands: false, paced: null,
+        meets: [{ target: 0, statement: 3, time: { begin: 0, peak: 0.5, share: null, stop: null }, isBeginStated: false, beside: [] }],
+      };
+      const fitted = valueOf(fitRates(timed, { pieces, added: layAdded(timed, pieces, null) }, [target], [plan], 0));
+      near(fitted.target.knot.pose.bodies.find(({ body }) => body === 1)!.rates![0]!, 2, 1e-6, "the rate of the frame");
+    });
   });
 
   test("shortens an unstated begin against the solved pose when a pose shift narrows the way past EASED_PRODUCT", (): void => {
