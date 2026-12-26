@@ -135,7 +135,19 @@ describe("contents of a vessel", (): void => {
     const { min, max }: THREE.Box3 = boxOf(mesh);
     // It falls 0.5 m in 0.32 s, and so it comes 0.32 m far, give or take its radius of 6 mm.
     assert.ok(Math.abs(min.y - 1.5) < 0.006 && Math.abs(max.x - Math.sqrt(1 / 9.80665)) < 0.006);
+    const drawn: THREE.BufferGeometry = mesh.geometry;
+    // The same flow in the same axes is the same tube, wherever the vessel goes.
+    mesh.position.x = 3;
+    stream.write(1e-4);
+    assert.equal(mesh.geometry, drawn);
+    mesh.rotation.z = 0;
+    stream.write(1e-4);
+    assert.notEqual(mesh.geometry, drawn);
     stream.write(0);
     assert.equal(mesh.geometry.attributes.position!.count, 0);
+    const dry: THREE.BufferGeometry = mesh.geometry;
+    mesh.rotation.z = 1;
+    stream.write(0);
+    assert.equal(mesh.geometry, dry);
   });
 });
