@@ -1,16 +1,31 @@
 import type {
+  IAutoMovieCompiledModel,
   IAutoMovieCompilerQueryContext,
+  IAutoMovieMesh,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDrawing,
+  IAutoMovieModelDrawingTruncate,
+  IAutoMovieModelElement,
+  IAutoMovieModelPart,
+  IAutoMovieModelPoint,
+  IAutoMovieModelReader,
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IModelForm } from "../model-form/IModelForm";
+import { convexForm } from "../model-form/convexForm";
 import { modelForms } from "../model-form/modelForms";
 import { assembleTestModel } from "../test/model/assembleTestModel";
 import { digestTestContent } from "../test/model/digestTestContent";
+import { cross, dot, subtract } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
+import type { IModelPiece } from "./IModelPiece";
+import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
+import { applyModelDrawings } from "./applyModelDrawings";
 import { assembleModel } from "./assembleModel";
 import { bindModel } from "./bindModel";
 import { modelReader } from "./modelReader";
@@ -27,7 +42,7 @@ const panel: IModelInput = {
 };
 const bevel: IAutoMovieModelDrawing.IBevel = { type: "bevel", width: 2, height: 3, depth: 0.2, inset: 0.02 };
 
-function compile(input: IModelInput) {
+function compile(input: IModelInput): ReturnType<typeof modelResult<IModelRecord>> {
   return modelResult("model.assembly", (issues) => assembleModel(input, (shape, physical) =>
     issues.take(modelForms({ shape, physical })), digestTestContent, issues));
 }
@@ -156,18 +171,42 @@ test("weighted surfaces keep their original skin and bind frames", () => {
   assert.deepEqual(result.value, assembleTestModel(input));
 });
 
-test("truncating convex cells preserves each original frame, axial support and swept solid", () => {
+/** Each triangle faces away from the interior and every directed edge has exactly one twin. */
+function checkClosedCut({ positions, normals, indices }: IAutoMovieMesh, inside: IAutoMovieVector3): void {
+  assert.ok(normals && indices && indices.length > 0);
+  const edges: Set<string> = new Set();
+  function vertex(values: ArrayLike<number>, i: number): IAutoMovieVector3 {
+    return { x: values[3 * i]!, y: values[3 * i + 1]!, z: values[3 * i + 2]! };
+  }
+  for (let i: number = 0; i < indices.length; i += 3) {
+    const a: IAutoMovieVector3 = vertex(positions, indices[i]!);
+    const b: IAutoMovieVector3 = vertex(positions, indices[i + 1]!);
+    const c: IAutoMovieVector3 = vertex(positions, indices[i + 2]!);
+    const area: IAutoMovieVector3 = cross(subtract(b, a), subtract(c, a));
+    assert.ok(dot(area, subtract(a, inside)) > 0);
+    const corners: string[] = [a, b, c].map(({ x, y, z }): string => `${x},${y},${z}`);
+    for (let j: number = 0; j < 3; ++j) {
+      assert.ok(dot(area, vertex(normals, indices[i + j]!)) > 0);
+      const edge: string = `${corners[j]}|${corners[(j + 1) % 3]}`;
+      assert.ok(!edges.has(edge));
+      edges.add(edge);
+    }
+  }
+  for (const edge of edges) assert.ok(edges.has(edge.split("|").reverse().join("|")));
+}
+
+test("truncating convex cells preserves each original frame, axial support and swept solid", (): void => {
   const input: IModelInput = {
     ...panel, connections: [], sites: [],
     parts: [{ id: "leaf", shape: {
-      type: "loft", outer: [-2, 0, 1].map((y) => [
+      type: "loft", outer: [-2, 0, 1].map((y: number): IAutoMovieModelPoint[] => [
         { x: -1, y, z: -1 }, { x: 1, y, z: -1 }, { x: 1, y, z: 1 }, { x: -1, y, z: 1 },
       ]),
     } }],
   };
-  const original = assembleTestModel(input);
-  const form = { type: "truncate", share: 0.25 } as const;
-  const detailed = assembleTestModel({ ...input, drawings: [{ part: "leaf", form }] });
+  const original: IModelRecord = assembleTestModel(input);
+  const form: IAutoMovieModelDrawingTruncate = { type: "truncate", share: 0.25 };
+  const detailed: IModelRecord = assembleTestModel({ ...input, drawings: [{ part: "leaf", form }] });
   assert.deepEqual(assembleTestModel({ ...input, drawings: [{ part: "leaf", form }] }), detailed);
   assert.notEqual(detailed.key, original.key);
   assert.deepEqual(detailed.solids, original.solids);
@@ -175,7 +214,8 @@ test("truncating convex cells preserves each original frame, axial support and s
   assert.deepEqual(detailed.features, original.features);
   assert.deepEqual(detailed.model.cells, original.model.cells);
   assert.equal(detailed.model.parts.length, 2);
-  const readers = [original, detailed].map((record) => modelReader(record, { tables: ["solids"], sites: [] }));
+  const readers: IAutoMovieModelReader[] = [original, detailed].map((record: IModelRecord): IAutoMovieModelReader =>
+    modelReader(record, { tables: ["solids"], sites: [] }));
   for (const angle of [90, 45, 0, 90]) {
     const [low, high] = readers.map((reader) => reader.read({ type: "solids", state: { hinge: [angle] } }));
     assert.ok(low?.success && high?.success);
@@ -184,25 +224,26 @@ test("truncating convex cells preserves each original frame, axial support and s
   for (const [i, part] of detailed.model.parts.entries()) {
     assert.deepEqual(part.transform, original.model.parts[i]!.transform);
     assert.ok(part.geometry.type === "mesh");
+    checkClosedCut(part.geometry.mesh, { x: 0, y: i === 0 ? -1 : 0.5, z: 0 });
     const { positions } = part.geometry.mesh;
     for (const axis of [0, 2]) {
-      const values = Array.from(positions).filter((_, j) => j % 3 === axis);
+      const values: number[] = Array.from(positions).filter((_: number, j: number): boolean => j % 3 === axis);
       assert.equal(Math.min(...values), -1);
       assert.equal(Math.max(...values), 1);
     }
-    const ys = Array.from(positions).filter((_, j) => j % 3 === 1);
+    const ys: number[] = Array.from(positions).filter((_: number, j: number): boolean => j % 3 === 1);
     assert.equal(Math.min(...ys), i === 0 ? -2 : 0);
     assert.equal(Math.max(...ys), i === 0 ? 0 : 1);
-    const top = Math.max(...ys);
+    const top: number = Math.max(...ys);
     let diagonal: number = -Infinity;
-    for (let j = 0; j < positions.length; j += 3)
+    for (let j: number = 0; j < positions.length; j += 3)
       diagonal = Math.max(diagonal, positions[j]! + positions[j + 1]! + positions[j + 2]!);
     // The nearest cut point to the old positive corner lies on its shortest edge.
     assert.equal(diagonal, 2 + top - (i === 0 ? 0.5 : 0.25));
   }
-  const single = assembleTestModel({ ...input, drawings: [{ part: { path: ["leaf"], feature: 1 }, form }] });
+  const single: IModelRecord = assembleTestModel({ ...input, drawings: [{ part: { path: ["leaf"], feature: 1 }, form }] });
   assert.deepEqual(single.model.parts, [original.model.parts[0], detailed.model.parts[1]]);
-  const overlap = compile({ ...input, drawings: [
+  const overlap: ReturnType<typeof compile> = compile({ ...input, drawings: [
     { part: { path: ["leaf"], feature: 1 }, form },
     { part: "leaf", form },
   ] });
@@ -211,8 +252,8 @@ test("truncating convex cells preserves each original frame, axial support and s
   assert.deepEqual(overlap.value.model.parts, single.model.parts);
 });
 
-test("truncating a non-cell or removing the whole edge retains the source with a finding", () => {
-  const result = compile({ ...panel, drawings: [
+test("truncating a non-cell or removing the whole edge retains the source with a finding", (): void => {
+  const result: ReturnType<typeof compile> = compile({ ...panel, drawings: [
     { part: "leaf", form: { type: "truncate", share: 0.1 } },
   ] });
   assert.ok(!result.success && result.value);
@@ -225,20 +266,64 @@ test("truncating a non-cell or removing the whole edge retains the source with a
     ] },
   }] };
   for (const share of [0, 0.5]) {
-    const rejected = compile({ ...input, drawings: [{ part: "leaf", form: { type: "truncate", share } }] });
+    const rejected: ReturnType<typeof compile> = compile({ ...input, drawings: [{ part: "leaf", form: { type: "truncate", share } }] });
     assert.ok(!rejected.success && rejected.value);
     assert.deepEqual(rejected.errors.map(({ kind }) => kind), ["range"]);
     assert.deepEqual(rejected.value, assembleTestModel(input));
   }
   // Three vertices alone set a positive support. Only the origin can be cut.
-  const resultWithCut = assembleTestModel({
+  const resultWithCut: IModelRecord = assembleTestModel({
     ...input, drawings: [{ part: "leaf", form: { type: "truncate", share: 0.25 } }],
   });
   const { geometry } = resultWithCut.model.parts[0]!;
   assert.ok(geometry.type === "mesh");
-  const points = new Set<string>();
+  checkClosedCut(geometry.mesh, { x: 0.25, y: 0.5, z: 0.75 });
+  const points: Set<string> = new Set();
   const { positions } = geometry.mesh;
-  for (let i = 0; i < positions.length; i += 3)
+  for (let i: number = 0; i < positions.length; i += 3)
     points.add(`${positions[i]},${positions[i + 1]},${positions[i + 2]}`);
   assert.deepEqual(points, new Set(["1,0,0", "0,2,0", "0,0,3", "0.25,0,0", "0,0.5,0", "0,0,0.75"]));
+});
+
+test("truncating overlapping selections checks both ends and the cut before reading a hull", (): void => {
+  const points: IAutoMovieVector3[] = [
+    { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 },
+  ];
+  const element: IAutoMovieModelElement = { id: "pair", shape: { type: "convex", points } };
+  const form: IModelForm = convexForm(points);
+  const cell: IAutoMovieCompiledModel.ICell = form.cell!;
+  const reads: string[] = [];
+  const group: IModelPiece[] = ["first", "last"].map((id: string): IModelPiece => ({
+    element, frame: form.frame,
+    part: { id, name: null, geometry: form.geometry, transform: form.frame, material: null, attachedBone: null },
+    form: { ...form, cell: { ...cell, get hull(): IAutoMoviePhysicalHullFaces.IHull {
+      reads.push(id);
+      return cell.hull;
+    } } },
+  }));
+  const features: Map<string | number, IModelPiece> = new Map(group.entries());
+  const parts: IAutoMovieModelPart[] = group.map((piece: IModelPiece): IAutoMovieModelPart => piece.part);
+  const cut: IAutoMovieModelDrawing.IForm = { type: "truncate", share: 0.25 };
+  const drawings: IAutoMovieModelDrawing[] = [
+    { part: { path: ["pair"], feature: 1 }, form: cut },
+    { part: "pair", form: cut },
+    { part: "pair", form: { type: "truncate", share: 0 } },
+    { part: { path: ["pair"], feature: 0 }, form: cut },
+    { part: "pair", form: { type: "truncate", share: 0.5 } },
+  ];
+  const issues: ModelIssues = new ModelIssues();
+  applyModelDrawings(drawings, parts, {
+    next: new Map([["pair", { value: { group, features }, next: new Map() }]]),
+  }, (drawing: object): readonly (string | number)[] =>
+    ["drawings", drawings.findIndex((candidate: IAutoMovieModelDrawing): boolean => candidate === drawing)], issues);
+  assert.deepEqual(reads, ["last", "first"]);
+  assert.deepEqual(issues.errors.map(({ kind, segments }) => [kind, ...segments]), [
+    ["duplicate", "drawings", 1, "part"],
+    ["duplicate", "drawings", 2, "part"],
+    ["range", "drawings", 2, "form", "share"],
+    ["duplicate", "drawings", 4, "part"],
+    ["range", "drawings", 4, "form", "share"],
+  ]);
+  assert.notDeepEqual(parts[0]!.geometry, form.geometry);
+  assert.deepEqual(parts[0]!.geometry, parts[1]!.geometry);
 });

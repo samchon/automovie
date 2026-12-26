@@ -3,9 +3,10 @@ import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVecto
 import type { IAutoMovieSweep } from "../../geometry/sweep/IAutoMovieSweep";
 import type { IAutoMovieMeshGeometry } from "../IAutoMovieMeshGeometry";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
+import type { IAutoMovieModelDrawingTruncate } from "./IAutoMovieModelDrawingTruncate";
 
 /**
- * Replace the visible surface of one rigid piece in its own local frame.
+ * Replace the visible surface of each selected rigid piece in its local frame.
  *
  * The placement, material, joint, contact sites, mass and collision shapes
  * come from the original part. An unavailable or ambiguous target, a deforming
@@ -18,7 +19,7 @@ export interface IAutoMovieModelDrawing {
   /** Without a selector a repeated part uses this drawing on every copy. */
   readonly copy?: "first" | "last";
 
-  /** Metres in the selected piece's axes. Construction rims close in their section planes. */
+  /** Dimensions in metres along each piece's axes. Construction rims close in their section planes. */
   readonly form: IAutoMovieModelDrawing.IForm;
 }
 
@@ -29,24 +30,8 @@ export namespace IAutoMovieModelDrawing {
     | ISweep
     | IRevolve
     | IBevel
-    | ITruncate
+    | IAutoMovieModelDrawingTruncate
     | IAutoMovieMeshGeometry;
-
-  /**
-   * Trim the corners of each selected convex cell in its own frame.
-   * Keep a vertex that alone sets an axial extreme. Without a feature, apply
-   * this cut to every cell of the part. An invalid cut keeps the source drawing.
-   */
-  export interface ITruncate {
-    readonly type: "truncate";
-    /**
-     * Fraction of each edge cut back from each end.
-     *
-     * @exclusiveMinimum 0
-     * @exclusiveMaximum 0.5
-     */
-    readonly share: number;
-  }
 
   /** Use the construction view with optional sampling overrides. */
   export interface IView extends Omit<IAutoMovieConstructionView, "order" | "samples"> {

@@ -8,8 +8,6 @@ import { buildConvexHull } from "../mesh-building/buildConvexHull";
 
 /** Cut the corners of a convex polyhedron without moving its six axial support planes. */
 export function truncateHull(hull: IAutoMoviePhysicalHullFaces.IHull, share: number): IAutoMovieMesh {
-  if (share <= 0 || share >= 0.5)
-    throw new RangeError("The fraction removed at each end must be positive and less than half an edge.");
   const retained: Set<IAutoMovieVector3> = new Set();
   for (const axis of ["x", "y", "z"] as const)
     for (const sign of [-1, 1]) {
@@ -33,7 +31,7 @@ export function truncateHull(hull: IAutoMoviePhysicalHullFaces.IHull, share: num
   // The two incident faces traverse an edge in opposite directions. Each
   // therefore contributes just the point adjacent to its own starting vertex.
   for (const { loop } of hull.faces)
-    for (let i = 0; i < loop.length; ++i) {
+    for (let i: number = 0; i < loop.length; ++i) {
       const a: IAutoMovieVector3 = loop[i]!;
       // A cut point on an uncut end would split a straight edge and could
       // produce a collinear triangle when the adjacent face is triangulated.

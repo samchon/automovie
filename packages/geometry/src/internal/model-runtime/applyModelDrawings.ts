@@ -17,6 +17,9 @@ interface ISource {
 
 /**
  * Replace entries in the publication array after measuring the original pieces.
+ *
+ * Check the target, then the cut fraction, in declaration order. A conflicting
+ * selection is one fault even if several of its cells were already drawn.
  * The source pieces and their form digests remain intact for assemblyKey.
  */
 export function applyModelDrawings(
@@ -29,49 +32,61 @@ export function applyModelDrawings(
   const indices: Map<IAutoMovieModelPart, number> = new Map(parts.map((part, index) => [part, index]));
   const meshes: Map<IAutoMovieModelDrawing.IForm, IAutoMovieMesh> = new Map();
   for (const drawing of drawings) {
-    const at = path(drawing);
+    const at: readonly (string | number)[] = path(drawing);
     const { part, form } = drawing;
     const names: readonly string[] = typeof part === "string" ? [part] : part.path;
-    const feature = typeof part === "string" ? undefined : part.feature;
+    const feature: string | number | undefined = typeof part === "string" ? undefined : part.feature;
     const source: ISource | undefined = pathValue(sources, names);
     let targets: readonly IModelPiece[] | undefined = source?.group;
     if (feature !== undefined && (feature !== 0 || targets?.length !== 1)) {
       const selected: IModelPiece | undefined = source?.features.get(feature);
       targets = selected ? [selected] : undefined;
     }
-    const label: string = JSON.stringify(part);
     const ambiguous: boolean = form.type !== "truncate" && (targets?.length ?? 0) > 1;
-    if (!targets?.length || ambiguous) {
+    const before: number = issues.errors.length;
+    if (!targets?.length || ambiguous)
       issues.tell("model.drawing", ambiguous ? "unsupported" : "reference", [...at, "part"],
-        ambiguous ? "Select one rigid feature of this part." : "No such part or feature to draw.", label,
+        ambiguous ? "Select one rigid feature of this part." : "No such part or feature to draw.", JSON.stringify(part),
         issues.blocked.get(names[0]!));
-      continue;
+    else {
+      let duplicate: boolean = false;
+      let deforming: boolean = false;
+      let missingCell: boolean = false;
+      for (const target of targets) {
+        duplicate ||= parts[indices.get(target.part)!] !== target.part;
+        const { geometry } = target.part;
+        if (geometry.type === "mesh" && (geometry.mesh.skin || geometry.mesh.targets?.length || geometry.mesh.contact))
+          deforming = true;
+        else if (form.type === "truncate" && !target.form.cell) missingCell = true;
+      }
+      if (duplicate)
+        issues.tell("model.drawing", "duplicate", [...at, "part"], "Choose one drawing per piece.", JSON.stringify(part));
+      if (deforming)
+        issues.tell("model.drawing", "unsupported", [...at, "part"],
+          "A rigid drawing cannot replace a deforming mesh.", JSON.stringify(part));
+      if (missingCell)
+        issues.tell("model.drawing", "unsupported", [...at, "part"],
+          "Select a rigid convex cell to truncate.", JSON.stringify(part));
     }
-    // A single statement replaces all of its pieces together. A cut depends
-    // on each original hull, so it cannot reuse a mesh keyed by the form alone.
+    if (form.type === "truncate" && (form.share <= 0 || form.share >= 0.5))
+      issues.tell("model.drawing", "range", [...at, "form", "share"],
+        "The fraction removed at each end must be positive and less than half an edge.", form.share);
+    if (!targets || issues.errors.length !== before) continue;
+
+    // A cut depends on the original hull. Only other forms can share the
+    // same mesh across pieces. Publish all replacements together.
     const replacements: IAutoMovieModelPart[] = [];
     for (const { part, form: original } of targets) {
-      if (parts[indices.get(part)!] !== part) {
-        issues.tell("model.drawing", "duplicate", [...at, "part"], "Choose one drawing per piece.", label);
-        break;
-      }
-      const { geometry } = part;
-      if (geometry.type === "mesh" && (geometry.mesh.skin || geometry.mesh.targets?.length || geometry.mesh.contact)) {
-        issues.tell("model.drawing", "unsupported", [...at, "part"], "A rigid drawing cannot replace a deforming mesh.", label);
-        break;
-      }
-      if (form.type === "truncate" && !original.cell) {
-        issues.tell("model.drawing", "unsupported", [...at, "part"], "Select a rigid convex cell to truncate.", label);
-        break;
-      }
-      const mesh = meshes.get(form) ?? issues.attempt("model.drawing", [...at, "form"], () =>
-        modelDrawingMesh(form, original.cell?.hull));
+      const known: IAutoMovieMesh | undefined = form.type === "truncate" ? undefined : meshes.get(form);
+      const mesh: IAutoMovieMesh | undefined = known ??
+        issues.attempt("model.drawing", [...at, "form"], (): IAutoMovieMesh =>
+          modelDrawingMesh(form, form.type === "truncate" ? original.cell!.hull : undefined));
       if (!mesh) break;
-      if (form.type !== "truncate") meshes.set(form, mesh);
+      if (!known && form.type !== "truncate") meshes.set(form, mesh);
       replacements.push({ ...part, geometry: { type: "mesh", mesh } });
     }
     if (replacements.length === targets.length)
-      for (let i = 0; i < targets.length; ++i)
+      for (let i: number = 0; i < targets.length; ++i)
         parts[indices.get(targets[i]!.part)!] = replacements[i]!;
   }
 }

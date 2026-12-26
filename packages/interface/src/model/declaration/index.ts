@@ -25,6 +25,7 @@ export type * from "./IAutoMovieModelDeclaration";
 export type * from "./IAutoMovieModelDistance";
 export type * from "./IAutoMovieModelDraw";
 export type * from "./IAutoMovieModelDrawing";
+export type * from "./IAutoMovieModelDrawingTruncate";
 export type * from "./IAutoMovieModelElement";
 export type * from "./IAutoMovieModelEllipticArc";
 export type * from "./IAutoMovieModelEquation";
