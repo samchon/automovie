@@ -19,6 +19,7 @@ import { humanParameterError } from "../parameter-resolution/humanParameterError
 import { noteHumanMassOfFat } from "../parameter-resolution/noteHumanMassOfFat";
 import { resolveHumanDesign } from "../parameter-resolution/resolveHumanDesign";
 import { humanEarFactory } from "../profile-loft/face/humanEarFactory";
+import { humanSectionFactory } from "../profile-loft/limb/humanSectionFactory";
 import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
 import type { IHumanRigPlacement } from "./IHumanRigPlacement";
 import { completeHumanMeasures } from "./completeHumanMeasures";
@@ -150,6 +151,8 @@ export function installHumanParameters(
       // A shared answer depends on the presence and revision of the named
       // builders. Installing a builder nobody selected changes no read.
       const ears = design?.parts?.ears;
+      const sections = design?.parts?.sections?.map(({ factory }) =>
+        humanSectionFactory(factory, factories)?.revision ?? null);
       const installed = ears && (["left", "right"] as const).flatMap((side) => {
         const selection = ears[side];
         if (!selection) return [];
@@ -159,6 +162,7 @@ export function installHumanParameters(
       const result = admittedParameters(context, { input: {
         ...(design && { design, fixed: Boolean(member.child("bones") || member.child("observations")?.child(0)) }),
         ...(installed?.length && { installed }),
+        ...(sections?.length && { sections }),
         body: parameters.child("body")!.value,
         anatomy: anatomy.value,
         head: parameters.child("head")?.value,
@@ -198,6 +202,7 @@ interface IBody {
 }
 
 interface IAdmitInput {
+  readonly sections?: readonly (string | null)[];
   readonly installed?: readonly (readonly [string, boolean] | null)[];
   readonly design?: IAutoMovieHumanParameters["design"];
   readonly fixed?: boolean;

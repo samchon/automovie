@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanPair } from "../anatomy";
+import type { AutoMovieBodySide } from "../../skeleton";
 import type { IAutoMovieHumanEarPlate } from "./IAutoMovieHumanEarPlate";
 
 /**
@@ -10,9 +11,34 @@ import type { IAutoMovieHumanEarPlate } from "./IAutoMovieHumanEarPlate";
  */
 export interface IAutoMovieHumanParts {
   readonly ears?: Readonly<Partial<IAutoMovieHumanPair<IAutoMovieHumanParts.IEar>>>;
+  /** Independent regions. Omit a paired side to select both. */
+  readonly sections?: readonly IAutoMovieHumanParts.ISection[];
 }
 
 export namespace IAutoMovieHumanParts {
+  /** A region of one continuous section drawing. */
+  export type Region =
+    | "neck" | "chest" | "trunk" | "pelvis"
+    | "upperArm" | "lowerArm" | "upperLeg" | "lowerLeg"
+    | "palm" | "thumb" | "index" | "middle" | "ring" | "pinky"
+    | "foot" | "bigtoe" | "indextoe" | "middletoe" | "ringtoe" | "littletoe";
+
+  /**
+   * An independent drawing for the named section stations, with the surrounding
+   * joins and measured girths retained. Assign each region and side once.
+   * The first valid assignment stands if two rows overlap.
+   */
+  export interface ISection {
+    readonly region: Region;
+    /** Omit for neck, chest, trunk and pelvis. */
+    readonly side?: AutoMovieBodySide;
+    /** Name of a section builder. "anatomical" revision "1" keeps the measured form. */
+    readonly factory: string;
+    readonly revision: string;
+    /** Positive dimensionless profile samples in station order for a supplied builder. */
+    readonly profile?: readonly number[];
+  }
+
   /**
    * The auricle and its hollow share the tragion and one outline.
    *

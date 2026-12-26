@@ -2,6 +2,7 @@ import type {
   AutoMovieBodySide,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanEar,
   IAutoMovieHumanParts,
 } from "@automovie/interface";
@@ -19,9 +20,46 @@ import type { IHumanEar } from "../internal/profile-loft/face/IHumanEar";
 export interface IAutoMovieHumanPartFactories {
   /** Additional ear builders by name. The built-in names remain reserved. */
   readonly ears?: Readonly<Record<string, IAutoMovieHumanPartFactories.IEar>>;
+  /** Builders for sections of a continuous trunk, limb or digit drawing. */
+  readonly sections?: Readonly<Record<string, IAutoMovieHumanPartFactories.ISections>>;
 }
 
 export namespace IAutoMovieHumanPartFactories {
+  /** An ellipse around a bone before fitting girths and applying relief. */
+  export interface IStation {
+    /** Bone index plus distance along that bone in bone lengths. Keep this address. */
+    readonly place: number;
+    /** Depth divided by breadth. */
+    readonly ratio: number;
+    /** Relative diagonal lift of the ellipse, greater than minus one. */
+    readonly square: number;
+    /** Centre coordinates in mean radii from the bone. */
+    readonly side: number;
+    readonly front: number;
+  }
+
+  export interface ISectionInput {
+    readonly selection: IAutoMovieHumanParts.ISection;
+    /** Absent for a central region. */
+    readonly side?: AutoMovieBodySide;
+    /** Resolved body dimensions. Lengths and joint coordinates are in millimetres. */
+    readonly measurements: IAutoMovieHumanBodyMeasures;
+    /** Native joint names and positions in the left, up, forward frame. */
+    readonly joints: Readonly<Record<string, AutoMovieVector3Tuple>>;
+    readonly accuracyMm: number;
+    /** Ordered in the local frame of a left limb. The assembler reflects the right once. */
+    readonly stations: readonly IStation[];
+  }
+
+  /** A pure section builder. Return the same station addresses in order. */
+  export interface ISections {
+    readonly revision: string;
+    readonly prepare: (input: ISectionInput) => {
+      readonly stations: readonly IStation[];
+      readonly notes?: readonly IAutoMovieConstructionDiagnostic[];
+    };
+  }
+
   /** Curves in the ear plate shared by the outer shell and its cut in the head. */
   export type IEarProfile = IHumanEar;
 

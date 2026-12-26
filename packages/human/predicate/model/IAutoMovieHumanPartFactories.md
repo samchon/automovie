@@ -1,3 +1,29 @@
+# src/model/IAutoMovieHumanPartFactories.ts#IAutoMovieHumanPartFactories.ISections.prepare
+
+## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
+
+`prepareHumanSections` passes the selected region, side, named joints and body measures of the current person. The same tape names own the same stations on each person. The assembler retains girths, station addresses and the midline through any replacement.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+`shapeHumanLimb` interpolates local ellipse dimensions with natural cubic splines. Centre offsets are shares of the station radius. The radial multiplier at a diagonal is one plus the requested lift, so it must remain positive. A station address includes its bone index and fractional position on that bone. The assembler preserves the measured contour when the builder changes the address list or violates these conditions.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
+
+The session selects the builder and revision. The fitter receives ordinary section values and appends diagnostics when the section contract fails. The implementation still has to establish that independent, valid station edits leave positive intermediate widths and report every incompatible joint.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
+
+`section builders compose independent drawings once` exercises twenty named regions, individually and together on smallWoman and largeMan. `registered sections enforce revisions` covers missing implementations, duplicate sides and detached lookup. Public surface construction, binding, posing and clothed inspection across those replacements remain unverified.
+
+- satisfied: false
+
 # src/model/IAutoMovieHumanPartFactories.ts#IAutoMovieHumanPartFactories.IEarInput.skull
 
 ## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person

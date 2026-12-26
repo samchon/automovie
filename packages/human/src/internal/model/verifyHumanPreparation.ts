@@ -1,7 +1,7 @@
 import type { IAutoMovieModelProducts } from "@automovie/interface";
 
 import type { IAutoMovieHumanPartFactories } from "../../model";
-import { checkHumanEarFactorySelections } from "../profile-loft/face/checkHumanEarFactorySelections";
+import { checkHumanPartFactorySelections } from "../profile-loft/checkHumanPartFactorySelections";
 import { humanBindFindings } from "./humanBindFindings";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 
@@ -12,6 +12,6 @@ export function verifyHumanPreparation(
   factories?: IAutoMovieHumanPartFactories,
 ): boolean {
   return preparation.identity === humanSkinIdentity({ digest }, preparation) &&
-    checkHumanEarFactorySelections(preparation.parameters.design?.parts?.ears, factories).length === 0 &&
+    checkHumanPartFactorySelections(preparation.parameters.design?.parts, factories).length === 0 &&
     humanBindFindings(preparation).length === 0;
 }
