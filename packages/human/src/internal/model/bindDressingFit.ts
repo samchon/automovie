@@ -286,14 +286,26 @@ export function bindDressingFit(
       }
       return snapshot;
     }
+    const poses: Float64Array[] = [];
     function replay(prior: IChecked): IAutoMovieGarmentStretchFit.IReport {
+      // A contact request adds measurements to the same rounded drawing.
+      // It does not change the checked pose or its coverage.
+      let source = prior.report;
+      if (touching && solver && !source.contacts) {
+        const contacts: IAutoMovieGarmentStretchFit.IContact[] = [];
+        const failure = measureContacts(solver, contacts);
+        if (failure) return failure;
+        source = { ...source, contacts };
+      }
       const checked = check(prior.boxes, prior);
-      const report = structuredClone(prior.report);
+      const { contacts, ...plain } = source;
+      const report = structuredClone(touching && contacts ? source : plain);
       if (findings.length) return { ...report, success: false, findings };
       if (checked) prior.cleared = checked;
+      prior.report = source;
       return report;
     }
-    if (repeated && posed && (!touching || posed.report.contacts)) {
+    if (repeated && posed) {
       for (const [i, draw] of posed.draw.entries()) buffers[i]!.set(draw);
       return replay(posed);
     }
@@ -302,7 +314,7 @@ export function bindDressingFit(
     const unchanged = !covered &&
       translation &&
       delta.every((value) => value === 0);
-    if (unchanged && neutralReport && (!touching || neutralReport.report.contacts)) {
+    if (unchanged && neutralReport) {
       for (const [i, chart] of charts.entries()) buffers[i]!.set(chart);
       return replay(neutralReport);
     }
@@ -317,7 +329,6 @@ export function bindDressingFit(
     }
     const body: IAutoMovieSoftBounds = bounds(skin);
     const boxes: IAutoMovieSoftBounds[] = [];
-    const poses: Float64Array[] = [];
     function welded(i: number): Float64Array | null {
       if (poses[i]) return poses[i];
       const { masses, particles } = limits[i]!.flat;
@@ -417,10 +428,10 @@ export function bindDressingFit(
       }
       boxes.push(box);
     }
-    const contacts: IAutoMovieGarmentStretchFit.IContact[] | undefined = solver && touching
-      ? []
-      : undefined;
-    if (solver && contacts) {
+    function measureContacts(
+      solver: IAutoMovieGarmentSolver,
+      contacts: IAutoMovieGarmentStretchFit.IContact[],
+    ): IAutoMovieGarmentStretchFit.IReport | undefined {
       const beneath: {
         inner: string | null; thickness: number; measure: ReturnType<IAutoMovieGarmentSolver["prepareGap"]>;
       }[] = [
@@ -453,6 +464,14 @@ export function bindDressingFit(
         if (i + 1 < limits.length)
           beneath.push({ inner: outer, thickness, measure: solver.prepareGap({ inner: surface, solid: false }) });
       }
+      return undefined;
+    }
+    const contacts: IAutoMovieGarmentStretchFit.IContact[] | undefined = solver && touching
+      ? []
+      : undefined;
+    if (solver && contacts) {
+      const failure = measureContacts(solver, contacts);
+      if (failure) return failure;
     }
     const cleared = check(boxes);
     const covering = measureCoverage

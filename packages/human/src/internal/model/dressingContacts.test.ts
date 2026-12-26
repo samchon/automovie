@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieDressing,
   IAutoMovieGarmentCut,
+  IAutoMovieGarmentSolver,
   IAutoMovieGarmentStretchFit,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
@@ -109,3 +110,66 @@ test("without a solver nothing is measured", (): void => {
   assert.ok(fit.success);
   assert.equal("contacts" in fit.value.update(skin.positions, [new Float32Array(9)], true), false);
 });
+
+for (const shift of [0, 2]) {
+  test(`contact demand preserves the checked layers at translation ${shift}`, (): void => {
+    const pair = layers.slice(0, 2);
+    const placed = placeDressingLayers(skin, pair, [cut, cut], {});
+    assert.ok(placed.success);
+    // A held panel needs a clearance check even when its bounds are disjoint.
+    const held = placed.value.map((layer) => ({
+      ...layer, cut: { ...layer.cut, holds: [{ opening: "rim" }] },
+    }));
+    let checks: number = 0;
+    const prepared: boolean[] = [];
+    const measured: boolean[] = [];
+    const solver: IAutoMovieGarmentSolver = {
+      ...AutoMoviePhysicsGarment,
+      prepareClearance(props) {
+        ++checks;
+        return AutoMoviePhysicsGarment.prepareClearance(props);
+      },
+      prepareGap(props) {
+        prepared.push(props.solid);
+        const gap = AutoMoviePhysicsGarment.prepareGap(props);
+        return (cloth) => {
+          measured.push(props.solid);
+          return gap(cloth);
+        };
+      },
+    };
+    const fit = bindDressingFit(skin, pair, held, undefined, undefined, undefined, solver);
+    assert.ok(fit.success);
+    const pose: number[] = Array.from(skin.positions, (v, i) => i % 3 === 0 ? v + shift : v);
+    const buffers = pair.map(() => new Float32Array(9));
+    const plain = fit.value.update(pose, buffers);
+    assert.ok(plain.success, JSON.stringify(plain));
+    assert.deepEqual([checks, prepared, measured], [2, [], []]);
+    const draw = buffers.map((buffer) => buffer.slice());
+    const contact = fit.value.update([...pose], buffers, true);
+    const fresh = bindDressingFit(skin, pair, held, undefined, undefined, undefined, AutoMoviePhysicsGarment);
+    assert.ok(fresh.success);
+    assert.deepEqual(contact, fresh.value.update(pose, pair.map(() => new Float32Array(9)), true));
+    assert.deepEqual(contact.contacts?.map(({ inner, outer }) => [inner, outer]), [
+      [null, "shirt"], [null, "jacket"], ["shirt", "jacket"],
+    ]);
+    const original = structuredClone(contact);
+    (contact.contacts![0]!.at as { x: number }).x = 100;
+    buffers[0]!.fill(100);
+    const failed = fit.value.update(pose, buffers.slice(1), true);
+    assert.deepEqual(failed, { success: false, findings: ["2 garments need a buffer each, and 1 were given."], regions: [] });
+    const unrequested = fit.value.update(pose, buffers);
+    assert.deepEqual(buffers, draw);
+    assert.deepEqual(fit.value.update(pose, buffers, true), original);
+    assert.deepEqual({ checks, prepared, measured, unrequested }, {
+      checks: 2, prepared: [true, false], measured: [true, true, false], unrequested: plain,
+    });
+    const moved = pose.map((v, i) => i % 3 === 0 ? v + 1 : v);
+    const after = fit.value.update(moved, buffers, true);
+    assert.deepEqual(after, fresh.value.update(moved, pair.map(() => new Float32Array(9)), true));
+    assert.notDeepEqual(buffers, draw);
+    assert.deepEqual([checks, prepared, measured], [
+      4, [true, false, true, false], [true, true, false, true, true, false],
+    ]);
+  });
+}
