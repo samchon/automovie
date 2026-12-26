@@ -5,11 +5,11 @@ import type { IAutoMoviePhysicalShapeHull } from "./IAutoMoviePhysicalShapeHull"
 import type { IAutoMoviePhysicalShapeSphere } from "./IAutoMoviePhysicalShapeSphere";
 
 /**
- * A finite solid collider placed in its segment's bone frame.
+ * A finite solid collider placed in the frame of the link that carries it.
  *
  * A kind discriminator chooses sphere, local-Y capsule, oriented box or convex
  * hull dimensions. The hull is the convex hull of its supplied shape-local
- * points. Every shape has an identity unique within its segment. Dimensions are
+ * points. Every shape has an identity unique within its link. Dimensions are
  * metres.
  */
 export type IAutoMoviePhysicalShape =
@@ -22,13 +22,13 @@ export type IAutoMoviePhysicalShape =
 export namespace IAutoMoviePhysicalShape {
   /** Identity, material and placement every shape carries. */
   export interface IBase {
-    /** Unique within its segment. */
+    /** Unique within its link. */
     id: string;
 
     /** Name of what it is made of, which a contact reports. */
     material: string;
 
-    /** Bone-local placement. */
+    /** Placement in the frame of the link. */
     transform: IAutoMovieRigidTransform;
   }
 }

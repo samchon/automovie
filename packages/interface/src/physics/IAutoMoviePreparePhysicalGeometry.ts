@@ -11,11 +11,11 @@ export namespace IAutoMoviePreparePhysicalGeometry {
   export interface ICollider {
     /** Scene body id. */
     body: string;
-    /** Physical segment id. */
-    bone: string;
-    /** Profile-local collider. */
+    /** Id of the link of that body which carries the shape. */
+    link: string;
+    /** The solid, in the axes of the link. */
     shape: IAutoMoviePhysicalShape;
-    /** Current world bone placement. */
+    /** Current world placement of the link. */
     pose: IAutoMovieRigidTransform;
   }
 

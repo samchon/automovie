@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The path's receipts name a body part: `src/internal/physical-geometry/readPhysicalGeometryContactReceipt.ts:41-57` writes `bone` into the contact and its id. Repair: rename it in the interface contract to the link or frame that carries the shape.
+It reads placed shapes. Its receipts name the body, the link that carries the shape and the shape (`src/internal/physical-geometry/readPhysicalGeometryContactReceipt.ts:41-56`), and no body part or kind of object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 

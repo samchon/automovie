@@ -22,12 +22,12 @@ const SPHERE: IAutoMoviePhysicalShapeSphere = {
 };
 const A: Omit<IAutoMoviePreparePhysicalGeometry.ICollider, "pose"> = {
   body: "crane",
-  bone: "hook",
+  link: "hook",
   shape: SPHERE,
 };
 const B: Omit<IAutoMoviePreparePhysicalGeometry.ICollider, "pose"> = {
   body: "crate",
-  bone: "lid",
+  link: "lid",
   shape: { ...SPHERE, id: "knob", material: "wood" },
 };
 
@@ -86,8 +86,8 @@ describe("readPhysicalGeometryContactReceipt", () => {
       source: "geometric",
       start: 2.5,
       end: 2.5,
-      a: { body: "crane", bone: "hook", shape: "ball", material: "rubber" },
-      b: { body: "crate", bone: "lid", shape: "knob", material: "wood" },
+      a: { body: "crane", link: "hook", shape: "ball", material: "rubber" },
+      b: { body: "crate", link: "lid", shape: "knob", material: "wood" },
       point: { x: 0.875, y: 0.5, z: 0.5 },
       normal: { x: 1, y: 0, z: 0 },
       impulse: null,

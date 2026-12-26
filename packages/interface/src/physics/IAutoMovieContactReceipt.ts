@@ -19,9 +19,9 @@ export interface IAutoMovieContactReceipt {
   start: number;
   /** Film second of final contact in this episode. */
   end: number;
-  /** Actor, bone and shape of the first collider. */
+  /** Body, link and shape of the first collider. */
   a: IAutoMovieContactReceipt.IA;
-  /** Actor, bone and shape of the second collider. */
+  /** Body, link and shape of the second collider. */
   b: IAutoMovieContactReceipt["a"];
   /** World contact point, metres. */
   point: IAutoMovieVector3;
@@ -51,10 +51,10 @@ export namespace IAutoMovieContactReceipt {
     /** Physical body identity in the producing scene. */
     body: string;
 
-    /** Collider's segment bone identity. */
-    bone: string;
+    /** Identity of the link of that body which carries the collider. */
+    link: string;
 
-    /** Collider identity within that segment. */
+    /** Collider identity within that link. */
     shape: string;
 
     /** Physical material identity in that body's profile. */
