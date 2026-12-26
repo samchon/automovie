@@ -38,11 +38,12 @@ export function Showcase(): ReactElement {
     (study.id.includes(query) || study.title.toLowerCase().includes(search.trim().toLowerCase())),
   );
   function select(id: string): void {
+    if (id === selection.id) return;
     history.pushState(null, "", id ? "?scene=" + encodeURIComponent(id) : location.pathname);
     setSelection(address());
   }
   return (
-    <main className={"am-app " + styles.showcase}>
+    <main className={styles.showcase}>
       <header className={styles.heading}>
         <h1>Motion studies</h1>
         <p>Choose a scene to inspect the movement, step through a contact and read the compiler’s findings.</p>
@@ -70,7 +71,7 @@ export function Showcase(): ReactElement {
                 onClick={() => select(study.id)}
               >
                 <small>{study.group}</small>
-                {study.title}
+                <span data-scene-title="">{study.title}</span>
               </button>
             ))}
             {!visible.length && <p>No matching scenes. Try another category or search.</p>}

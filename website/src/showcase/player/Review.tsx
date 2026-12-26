@@ -10,6 +10,7 @@ interface IProps {
   readonly inspection: IInspection;
   readonly session: ISession;
   readonly playback?: IAutoMoviePlayback;
+  readonly rate?: number;
 }
 
 function vector({ x, y, z }: IAutoMovieVector3): string {
@@ -21,12 +22,16 @@ function seek(playback: IAutoMoviePlayback, seconds: number): void {
   playback.currentTime = seconds;
 }
 
-function Contacts({ inspection, session, playback }: IProps): ReactElement {
-  const [second, setSecond] = useState(playback?.currentTime ?? 0);
+function Contacts({ inspection, session, playback, rate }: IProps): ReactElement {
+  const [second, setSecond] = useState(0);
   const [snapshot, setSnapshot] = useState<ILoads>();
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
-  useEffect(() => playback?.presented(({ mediaTime }) => setSecond(mediaTime)), [playback]);
+  useEffect(() => {
+    if (!playback) return;
+    setSecond(playback.currentTime);
+    return playback.presented(({ mediaTime }) => setSecond(mediaTime));
+  }, [playback]);
   async function measure(): Promise<void> {
     playback?.pause();
     setPending(true);
@@ -44,7 +49,7 @@ function Contacts({ inspection, session, playback }: IProps): ReactElement {
   return (
     <section>
       <h3>Declared contacts</h3>
-      {playback && <p>Frame {Math.round(second * playback.frameRate)} · {second.toFixed(3)} s</p>}
+      {rate !== undefined && <p>Frame {Math.round(second * rate)} · {second.toFixed(3)} s</p>}
       {playback && (
         <ul>
           {Array.from(inspection.active(), (index) => {
@@ -114,7 +119,7 @@ function Findings({ findings, playback }: {
   );
 }
 
-export function Review({ id, inspection, session, playback }: IProps & { id: string }): ReactElement {
+export function Review({ id, inspection, session, playback, rate }: IProps & { id: string }): ReactElement {
   const { events, checks, findings, notes, audit } = inspection;
   return (
     <div className={styles.review}>
@@ -124,14 +129,14 @@ export function Review({ id, inspection, session, playback }: IProps & { id: str
         {!!inspection.props.length && <p>Props · {inspection.props.join(", ")}</p>}
         <ul>{checks.map((text) => <li key={text}>{text}</li>)}</ul>
         <div className={styles.beats}>
-          {events.map(({ id, seconds, label }) => (
-            <button key={id} type="button" disabled={!playback} onClick={() => playback && seek(playback, seconds)}>
+          {events.map(({ id, seconds, label }, occurrence) => (
+            <button key={id + ":" + occurrence} type="button" disabled={!playback} onClick={() => playback && seek(playback, seconds)}>
               {label} · {seconds.toFixed(3)} s
             </button>
           ))}
         </div>
       </section>
-      <Contacts inspection={inspection} session={session} playback={playback} />
+      <Contacts inspection={inspection} session={session} playback={playback} rate={rate} />
       <section className={styles.audit}>
         <h3>Staging audit · {audit.state}</h3>
         <p>Polygon preview. Clearance between all pairs has not been certified.</p>
