@@ -355,7 +355,7 @@ function sliding(l: ICarLayout): ICarGroup {
   const inner = kerb > 0 ? "min" : "max";
   const width: Bind<number> = l.d.sideDoorWidth;
   const height: Bind<number> = l.d.sideDoorHeight;
-  const { gap } = l.build.door;
+  const { gap, pocket } = l.build.door;
   const { panel, seal, release, arm } = l.build.sliding;
   const { lap } = seal;
   const side = scaled(kerb, half);
@@ -382,14 +382,16 @@ function sliding(l: ICarLayout): ICarGroup {
   const foot = difference(groove.foot, l.floor);
   const head = difference(groove.head, l.floor);
   const rear = difference(width, lap);
-  // The handle stands on the leaf near its front edge, on a mount at each end of its rod.
-  const { mount, depth, standoff } = l.build.cargoHandle;
-  const reach: number = 0.5 * l.build.handle.length;
-  const grip = (z: number, x: Bind<number>) => shiftCarAnchor(at.cab, {
-    x,
-    y: difference(difference(l.belt, l.build.handle.drop), l.floor),
-    z: z - l.build.handle.aft,
-  });
+  const high = difference(height, gap);
+  // The handle's pocket near the leaf's front edge: a place at half lengths ahead of its
+  // middle and at a share of its height over it.
+  const { handle } = l.build;
+  const grip = (ahead: -1 | 1, share: number, x: Bind<number> = 0) =>
+    shiftCarAnchor(at.cab, {
+      x,
+      y: difference(l.belt, sum(l.floor, handle.drop - share * pocket.height)),
+      z: 0.5 * ahead * handle.length - handle.aft,
+    });
   const { parts, connections } = declareBoxes<CarDimension>([
       strip("front", 0, height, 0, lap),
       strip("top", difference(height, lap), lap, lap, rear),
@@ -425,9 +427,13 @@ function sliding(l: ICarLayout): ICarGroup {
         ...l.looks.metal,
       },
       {
+        // The inner sheet, which closes the handle's pocket.
         id: "door-sliding",
-        size: [panel, difference(height, gap), difference(width, 2 * gap)],
-        on: shiftCarAnchor(at.cab, { x: side, z: -gap }),
+        size: [panel - pocket.depth, high, difference(width, 2 * gap)],
+        on: shiftCarAnchor(at.cab, {
+          x: scaled(kerb, difference(half, pocket.depth)),
+          z: -gap,
+        }),
         by: { x: outer, y: "min", z: "max" },
         ...l.looks.door,
       },
@@ -442,29 +448,37 @@ function sliding(l: ICarLayout): ICarGroup {
         by: { x: outer, z: "max" },
         ...l.looks.metal,
       },
-      ...([["fore", 1], ["aft", -1]] as const).map(([end, sign]) => ({
-        id: `door-handle-sliding-${end}`,
-        size: [depth, mount, mount] as const,
-        on: grip(sign * (reach + 0.5 * mount), side),
-        by: { x: inner } as const,
-        ...l.looks.metal,
-      })),
     ]);
-  const rod = scaled(kerb, sum(half, standoff));
+  const cover = declareCarPanel({
+    id: "door-skin-sliding",
+    sign: kerb,
+    inside: difference(half, pocket.depth),
+    thickness: pocket.depth,
+    outer: [
+      shiftCarAnchor(at.cab, { z: -gap }),
+      shiftCarAnchor(at.cab, { y: high, z: -gap }),
+      shiftCarAnchor(at.cab, { y: high, z: difference(gap, width) }),
+      shiftCarAnchor(at.cab, { z: difference(gap, width) }),
+    ],
+    holes: [[grip(-1, -0.5), grip(1, -0.5), grip(1, 0.5), grip(-1, 0.5)]],
+    ...l.looks.door,
+  });
+  const rod = scaled(kerb, difference(half, l.build.door.rod));
   return {
     parts: [
       ...parts,
+      cover.part,
       ...declareBars<CarDimension>([
         {
           id: "door-handle-sliding",
           radius: l.build.door.rod,
-          from: grip(reach, rod),
-          to: grip(-reach, rod),
+          from: grip(1, 0, rod),
+          to: grip(-1, 0, rod),
           ...l.looks.metal,
         },
       ]),
     ],
-    connections,
+    connections: [...connections, cover.connection],
     joints: [
       {
         id: "slidingDoor",
@@ -488,10 +502,7 @@ function sliding(l: ICarLayout): ICarGroup {
           part: "door-sliding",
           facing: { out: UP, along: { x: kerb, y: 0, z: 0 } },
         },
-        carries: [
-          "door-sliding", "sliding-arm",
-          "door-handle-sliding", "door-handle-sliding-fore", "door-handle-sliding-aft",
-        ],
+        carries: ["door-sliding", "door-skin-sliding", "door-handle-sliding", "sliding-arm"],
         rides: "slidingDoor",
         travel: out,
       },

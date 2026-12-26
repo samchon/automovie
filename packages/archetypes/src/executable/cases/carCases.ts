@@ -63,12 +63,8 @@ function slidingDoor(
           equals: 0.025,
         },
         {
-          name: "the handle's mounts stand on the leaf",
-          read: {
-            type: "gap",
-            from: ["door-handle-sliding-fore", "door-handle-sliding-aft"],
-            to: ["door-sliding"],
-          },
+          name: "the handle runs from end to end of its pocket",
+          read: { type: "gap", from: ["door-handle-sliding"], to: ["door-skin-sliding"] },
           equals: 0,
         },
       ],
@@ -106,7 +102,7 @@ export const carCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  // The leaf is 30 mm thick and comes out by 35 mm before it runs back along the wall.
+  // The leaf is 55 mm thick and comes out by 60 mm before it runs back along the wall.
   ...slidingDoor("off-its-seal", { slidingDoor: AutoMovieArchetypeCar.BUILD.sliding.release }),
   ...slidingDoor("open", travelEndState("slidingDoor")),
   "car-pickup-ranger-4x2": {
@@ -124,6 +120,11 @@ export const carCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the rear backrest clears the cab's back at full recline",
         read: { type: "gap", from: ["backrest-rear"], to: ["cab-back"] },
         least: 1e-9,
+      },
+      {
+        name: "three adults of 0.43 m sit side by side on the rear bench",
+        read: { type: "extent", parts: ["cushion-rear"], along: "x" },
+        least: 3 * 0.43,
       },
     ],
   },

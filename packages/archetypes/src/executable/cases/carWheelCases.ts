@@ -47,7 +47,7 @@ const REAR_DOORS = [
 const REAR: Readonly<Record<AutoMovieArchetypeCar.Kind, readonly string[]>> = {
   sedan: [...REAR_DOORS, "boot", "boot-back", "boot-lid", "boot-left", "boot-right"],
   hatchback: [...REAR_DOORS, "boot", "boot-roof", "boot-lid", "boot-left", "boot-right"],
-  van: ["bulkhead", "cargo-floor", "side-driver", "side-kerb-rear", "door-sliding", "sliding-rail"],
+  van: ["bulkhead", "cargo-floor", "side-driver", "side-kerb-rear", "door-sliding", "door-skin-sliding", "sliding-rail"],
   pickup: [...REAR_DOORS, "bed-floor", "bed-left", "bed-right", "cab-back"],
 };
 

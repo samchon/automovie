@@ -137,7 +137,7 @@ export interface ICarBuild {
 
   /** A van's sliding leaf, flush with the body's side, and what guides it. */
   sliding: {
-    /** The leaf's thickness, less than the wall's by the seal's. */
+    /** The leaf's thickness, less than the wall's by the seal's and more than the depth of its handle's pocket. */
     panel: number;
 
     /** The seal behind the leaf's edges: its thickness and how far it laps over the opening. */
@@ -153,7 +153,7 @@ export interface ICarBuild {
     arm: { depth: number; height: number; length: number };
   };
 
-  /** The handles on a van's sliding and rear doors: their mounts' width and depth, and the rod off the leaf. */
+  /** The handles on a van's rear doors: their mounts' width and depth, and the rod off the leaf. */
   cargoHandle: { mount: number; depth: number; standoff: number };
 
   /** How far a van's rear doors and a pickup's tailgate open, degrees. */

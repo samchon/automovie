@@ -237,23 +237,23 @@ describe("a car", (): void => {
       const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["extent", "gap"], sites: [] }));
       const way: number = siteOf(car, "slidingDoor").travel!;
       const read = (part: string, axis: "x" | "z", at = 0) => archetypeExtent(reader, axis, [part], { slidingDoor: [at] });
-      const gap = (from: string, to: string[]) => (at: number): number =>
-        requireArchetypeFixture(reader.read({ type: "gap", state: { slidingDoor: [at] }, from: [from], to })).metres;
+      const gap = (from: string[], to: string[]) => (at: number): number =>
+        requireArchetypeFixture(reader.read({ type: "gap", state: { slidingDoor: [at] }, from, to })).metres;
       const least = (measure: (at: number) => number): number => Math.min(
-        ...[0, 0.001, 0.002, 0.003, 0.0034, 0.0035, 0.004, 0.01, 0.25 * way, 0.5 * way, way].map(measure));
+        ...[0, 0.001, 0.002, 0.003, 0.0032, 0.0034, 0.0035, 0.01, 0.25 * way, 0.5 * way, way].map(measure));
       return {
-        body: least(gap("door-sliding", ["side-kerb-rear", "sliding-header", "bulkhead"])),
-        arm: least(gap("sliding-arm", ["side-kerb-rear"])),
+        body: least(gap(["door-sliding", "door-skin-sliding"], ["side-kerb-rear", "sliding-header", "bulkhead"])),
+        arm: least(gap(["sliding-arm"], ["side-kerb-rear"])),
         // Driven from the left, its kerb side is the right, at -X.
         reached: least((at) => read("sliding-arm", "x", at).high - read("side-kerb-rear", "x").low),
-        proud: read("side-kerb-rear", "x").low - read("door-sliding", "x").low,
+        proud: read("side-kerb-rear", "x").low - read("door-skin-sliding", "x").low,
         // The opening lies behind the bulkhead.
         left: read("door-sliding", "z", way).high - read("bulkhead", "z").low + siteOf(car, "slidingAperture").width!,
       };
     };
-    // Over the first 4 mm of its way back it comes out by its own 30 mm and the shut line's 5 mm. At 30 mm it
-    // has gone 3.43 mm back, so 1.57 mm are left of the shut line behind it. The arm, 30 mm high, runs in the
-    // middle of a groove of 50 mm and reaches 38 mm in, 35 mm less with the leaf out.
+    // Over the first 3.5 mm of its way back it comes out by its own 55 mm and the shut line's 5 mm. At 55 mm it
+    // has gone 3.21 mm back, so 1.79 mm are left of the shut line behind it. The arm, 30 mm high, runs in the
+    // middle of a groove of 50 mm and reaches 63 mm in, 60 mm less with the leaf out.
     const stock = slide(sliding);
     near(stock.proud, 0, "flush with the wall");
     assert.ok(stock.body >= 0.0015, `the leaf is ${stock.body} off the body`);

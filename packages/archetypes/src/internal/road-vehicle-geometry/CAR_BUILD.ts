@@ -20,7 +20,7 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
     bumper: 0.12,
     floor: 0.12,
     pane: 0.005,
-    wall: 0.04,
+    wall: 0.065,
     rear: 0.04,
     partition: 0.04,
     bed: 0.06,
@@ -62,13 +62,14 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
   },
   handle: { drop: 0.08, aft: 0.14, length: 0.12 },
   sliding: {
-    panel: 0.03,
+    // A door's pocket and a sheet of 10 mm that closes it.
+    panel: 0.055,
     seal: { thickness: 0.01, lap: 0.02 },
     // Less than the shut line behind the leaf, whose rear edge is still in its opening.
-    release: 0.004,
+    release: 0.0035,
     groove: 0.05,
     // It still reaches 3 mm into the groove once the leaf has come out by its thickness and a gap.
-    arm: { depth: 0.038, height: 0.03, length: 0.06 },
+    arm: { depth: 0.063, height: 0.03, length: 0.06 },
   },
   // Behind the rod 25 mm, as in a door's pocket.
   cargoHandle: { mount: 0.02, depth: 0.045, standoff: 0.035 },
