@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { measureTrack } from "../../internal/signal/measureTrack";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { drawActs } from "../../internal/test/staging/drawActs";
@@ -59,6 +60,21 @@ describe("Coordinates that follow a signal", (): void => {
       const bend: number = played.value("arm", "bend", frame / 20);
       assert.ok(bend >= -90 - ANGLE && bend <= -50 + ANGLE, `no shape is passed: ${bend}`);
     }
+  });
+
+  test("table crossings follow reversals, exact rows and holds without repeated keys", (): void => {
+    const keys = measureTrack(
+      [
+        { second: 0, number: -1 }, { second: 4, number: 3 },
+        { second: 6, number: 1 }, { second: 7, number: 1 },
+        { second: 8, number: 0.5 }, { second: 11, number: 2 },
+      ],
+      [{ number: 0, value: 5 }, { number: 1, value: 15 }, { number: 2, value: 12 }],
+    );
+    assert.deepEqual(keys.map(({ second, value }) => [second, value]), [
+      [0, 5], [1, 5], [2, 15], [3, 12], [4, 12],
+      [5, 12], [6, 15], [7, 15], [8, 10], [9, 15], [11, 12],
+    ]);
   });
 
   test("numbers move each coordinate through its own table", (): void => {

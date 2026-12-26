@@ -166,13 +166,26 @@ export namespace walkHelpers {
     const over: string = settles === undefined ? landed : "settled";
     /** A place of the way from where a frame was at the begin. */
     const wayFrom = (frame: IAutoMovieFrameReference, { x, y, z }: Omit<Required<AutoMovieMotionWalk.IPlace>, "turn">): IAutoMovieFrameReference => shifted(frame, limbs.ways(by, { x, y, z }));
-    /** Where a foot stands after so many steps, and the step that brought it there, 0 for the begin. */
-    const stood = (side: AutoMovieBodySide, after: number): readonly [place: Required<AutoMovieMotionWalk.IPlace>, step: number] => {
-      for (let index = after; index > 0; --index) {
-        const { side: own, x = 0, y = 0, z = 0, turn = 0 } = steps[index - 1]!;
-        if (own === side) return [{ x, y, z, turn }, index];
+    // Index the landings once. A run of steps on one side must leave the other
+    // foot where it stood, however often beats and contacts ask for it.
+    const landings = (side: AutoMovieBodySide) => {
+      const previous = new Int32Array(steps.length + 1);
+      const next = new Int32Array(steps.length + 1);
+      for (let i = 0; i < steps.length; ++i) {
+        const last: number = previous[i]!;
+        if (steps[i]!.side === side) {
+          previous[i + 1] = i + 1;
+          next[last] = i + 1;
+        } else previous[i + 1] = last;
       }
-      return [{ x: 0, y: 0, z: 0, turn: 0 }, 0];
+      return { previous, next };
+    };
+    const feet = { left: landings("left"), right: landings("right") };
+    /** Where a foot stands after so many steps, or its original place. */
+    const stood = (side: AutoMovieBodySide, after: number): Required<AutoMovieMotionWalk.IPlace> => {
+      const index: number = feet[side].previous[after]!;
+      const { x = 0, y = 0, z = 0, turn = 0 } = steps[index - 1] ?? {};
+      return { x, y, z, turn };
     };
     const between = (a: Required<AutoMovieMotionWalk.IPlace>, b: Required<AutoMovieMotionWalk.IPlace>, share: number): Required<AutoMovieMotionWalk.IPlace> => {
       const mixed = (from: number, to: number): number => from + (to - from) * share;
@@ -198,7 +211,7 @@ export namespace walkHelpers {
     }]);
     /** Where the person stands the chest is over the hips again, if it has turned. */
     const straight = (place: Required<AutoMovieMotionWalk.IPlace>): readonly IAutoMovieMotionPlacing[] => (!anyChest ? [] : chest(place, 0, true));
-    const middle = (after: number): Required<AutoMovieMotionWalk.IPlace> => between(stood("left", after)[0], stood("right", after)[0], 0.5);
+    const middle = (after: number): Required<AutoMovieMotionWalk.IPlace> => between(stood("left", after), stood("right", after), 0.5);
     const hanging: readonly IAutoMovieMotionBend[] = arms === null ? [] : SIDES.flatMap((side) => armBends({ body: person, side }, HANGING));
     const hands = (landed: AutoMovieBodySide, last: boolean): readonly IAutoMovieMotionPlacing[] => (arms === null || last ? [] : SIDES.map((side) => {
       const { swings, out } = arms;
@@ -223,7 +236,7 @@ export namespace walkHelpers {
     };
     const beats = steps.flatMap(({ side, seconds: own = seconds, waits = 0, lifts: up = lifts, trunk: ownTrunk }, before): readonly IBeat[] => {
       const [index, last] = [before + 1, before + 1 === steps.length];
-      const [leaves, to] = [stood(side, before)[0], stood(side, index)[0]];
+      const [leaves, to] = [stood(side, before), stood(side, index)];
       const [left, comes] = [middle(before), middle(index)];
       const swings: number = ((1 - shared) * own) / 2;
       const [half, higher] = lowers === undefined ? [undefined, undefined] : [lowers / 2, lowers + bobs];
@@ -240,10 +253,10 @@ export namespace walkHelpers {
       ];
     });
     /** The step with which a foot leaves again, 0 where it stays. */
-    const next = (side: AutoMovieBodySide, after: number): number => steps.findIndex(({ side: own }, index) => index >= after && own === side) + 1;
+    const next = (side: AutoMovieBodySide, after: number): number => feet[side].next[after]!;
     /** What bears of a foot between a step that brought it there, 0 for the begin, and its leaving. */
     const stands = (side: AutoMovieBodySide, after: number, leaves: string | null): readonly IContact[] => {
-      const [{ turn, ...place }, step] = [stood(side, after)[0], steps[after - 1]];
+      const [{ turn, ...place }, step] = [stood(side, after), steps[after - 1]];
       const goes = { ...limbs.ways(by, place), turn, ...(step === undefined ? {} : { toes: outOf(side) * toes, slope: step.slope ?? 0 }) };
       const lands: string = after === 0 ? "begin" : `land${after}`;
       const follows: AutoMovieBodySide | undefined = steps[after]?.side;
