@@ -46,7 +46,8 @@ export function branchClearance(
         return false;
       },
       surface(): Separation.IMeshGapSurface {
-        return gap ??= Separation.prepareMeshGapSurface(mesh, id);
+        gap ??= Separation.prepareMeshGapSurface(mesh, id);
+        return gap;
       },
     };
   });
