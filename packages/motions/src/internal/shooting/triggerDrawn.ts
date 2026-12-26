@@ -6,10 +6,15 @@ import { facing } from "../statement/facing";
 import { onPart } from "../statement/onPart";
 import { tilted } from "../whole-body/tilted";
 
-/** The pad of an index finger comes to the trigger of a held weapon, draws it until the shot breaks and lets it go forward. */
+/**
+ * The pad of an index finger comes to the trigger of a held weapon, draws it until the shot breaks and lets it go forward.
+ *
+ * The finger goes to the link that the joint `trigger` moves. Its frame is that of the trigger's face, whether or not the
+ * weapon states a surface there.
+ */
 export function triggerDrawn({ thing, travel, body, side, meets = 0.1, releases = 0.15 }: triggerDrawn.ITrigger): AutoMovieMotionShooting.IShoot.ITrigger {
   return {
-    by: { a: onPart(thing, "trigger#contact"), b: facing(onPart(body, `${side}IndexPad`)), hold: tilted(45) },
+    by: { a: onPart(thing, "trigger"), b: facing(onPart(body, `${side}IndexPad`)), hold: tilted(45) },
     meets, coordinate: { body: thing, of: "trigger" }, pulled: travel, released: 0, releases, pace: { type: "eased" },
   };
 }
