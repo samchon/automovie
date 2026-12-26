@@ -20,6 +20,8 @@ import type {
 import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IHumanPlacedRig } from "../skin-rig/IHumanPlacedRig";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
+import { matchHumanShapes } from "../skin-rig/matchHumanShapes";
+import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import { weighHumanExpression } from "../skin-rig/weighHumanExpression";
 import { HUMAN_LID_KEYS } from "./HUMAN_LID_KEYS";
 import type { HumanLidMotion } from "./HumanLidMotion";
@@ -35,6 +37,7 @@ import { listHumanLidGroups } from "./listHumanLidGroups";
 import { listHumanLidKeyRows } from "./listHumanLidKeyRows";
 import { listHumanLidMotions } from "./listHumanLidMotions";
 import { listHumanLidShares } from "./listHumanLidShares";
+import { matchHumanLidSides } from "./matchHumanLidSides";
 import { nameHumanLidGroup } from "./nameHumanLidGroup";
 
 /**
@@ -85,6 +88,7 @@ export function prepareHumanLidTargets(
   const leastShift: number = leastHumanShift(accuracy);
   let directTargets: number = 0;
   let drivenTargets: number = 0;
+  let reflectedTargets: number = 0;
   let surfaceProjects: number = 0;
   let surfaceExtends: number = 0;
   const vertexCount: number = positions.length / 3;
@@ -135,9 +139,19 @@ export function prepareHumanLidTargets(
     shares.push(pair);
   }
 
+  // What the first eye gave at each pose, for the second one to take where it is its reflection.
+  const solved: ILidPose[][] = [];
+  const told: ReadonlyMap<string, IAutoMovieMeshMorphTarget>[] = [];
   for (let eye: number = 0; eye < rig.sides.length; ++eye) {
     const side: IHumanLidRig.ISide = rig.sides[eye]!;
     const pair: Float64Array = shares[eye]!;
+    const poses: ILidPose[] = [];
+    solved.push(poses);
+    let twin: readonly ILidPose[] | undefined =
+      eye > 0 && input.partners !== undefined &&
+        matchHumanLidSides(rig.sides[0]!, side, [shares[0]!, pair], input.partners, leastShift)
+        ? solved[0]
+        : undefined;
     const [cx, cy, cz] = side.centre;
     const [eyeLink, upperLink, lowerLink]: number[] = [side.eye, side.upper, side.lower].map(linkOf);
     const suffix: string = HUMAN_JOINT_TABLE.get(side.eye)?.side === "left" ? "Left" : "Right";
@@ -263,6 +277,27 @@ export function prepareHumanLidTargets(
     const kept: Map<string, { upper: number; lower: number }> = new Map();
     const read: ReturnType<typeof RigPose.prepareShapeWeights>[] = [];
     const expressions: Map<string, IAutoMovieMeshMorphTarget> = new Map();
+    told.push(expressions);
+    /** Where a pose takes the globe's centre and its three half axes with each joint, as the right side has it. */
+    function marksOf(...rigs: readonly IHumanPlacedRig[]): number[] {
+      const out: number = Math.sign(cz);
+      return rigs.flatMap(({ bones }): number[] => [upperLink!, lowerLink!, eyeLink!].flatMap((link: number): number[] => {
+        const place: ILidMotion["place"] = prepareMotion(motionOf(restBones[link]!, bones[link]!)).place;
+        return [[0, 0, 0], [side.equator, 0, 0], [0, side.equator, 0], [0, 0, out * side.equator]].flatMap(
+          ([x, y, z]): number[] => {
+            const at: IAutoMovieVector3 = place({ x: cx + x!, y: cy + y!, z: cz + z! });
+            return [at.x, at.y, out * at.z];
+          },
+        );
+      }));
+    }
+    /** Keep a shape of this eye, and let the poses after it subtract it. */
+    function keep(target: IAutoMovieMeshMorphTarget): void {
+      targets.push(target);
+      driven.push(target);
+      if (onSubStage !== undefined) ++drivenTargets;
+      read.push(RigPose.prepareShapeWeights([target], poser));
+    }
     function accumulate(
       active: Map<number, IHumanLidShift>,
       target: IAutoMovieMeshMorphTarget,
@@ -298,6 +333,25 @@ export function prepareHumanLidTargets(
       wanted: IHumanPlacedRig = placed,
       tolerance: number = 0,
     ): boolean {
+      const marks: number[] = marksOf(placed, wanted);
+      const known: ILidPose | undefined = twin?.[poses.length];
+      if (known !== undefined && marks.every((at: number, i: number): boolean => Math.abs(at - known.marks[i]!) <= leastShift)) {
+        const across: ReturnType<typeof reflectHumanShape> =
+          known.target === undefined ? undefined : reflectHumanShape(known.target, input.partners!);
+        if (known.target === undefined || across !== undefined) {
+          const pierced: number[] = known.pierced.map((v: number): number => input.partners![v]!);
+          for (const v of pierced) surface!.pierced.add(v);
+          const target: IAutoMovieMeshMorphTarget | undefined =
+            across === undefined ? undefined : { name, ...across, weight: { factors } };
+          poses.push({ marks, target, pierced });
+          if (target === undefined) return false;
+          if (onSubStage !== undefined) ++reflectedTargets;
+          keep(target);
+          return true;
+        }
+      }
+      twin = undefined;
+      const piercedBefore: number = surface?.pierced.size ?? 0;
       const inverse: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
         restBones[eyeLink!]!.worldRotation,
         AutoMovieGeometryQuaternion.inverse(placed.bones[eyeLink!]!.worldRotation),
@@ -509,7 +563,9 @@ export function prepareHumanLidTargets(
       }
       for (let ei: number = 0; ei < extraSampleVerts.length; ++ei)
         samples.delete(extraSampleVerts[ei]!);
+      const pierced: readonly number[] = [...(surface?.pierced ?? [])].slice(piercedBefore);
       if (moved.length === 0 || greatest <= tolerance) {
+        poses.push({ marks, target: undefined, pierced });
         for (const v of moved) shift.fill(0, 3 * v, 3 * v + 3);
         for (let i: number = 0; i < priorCount; ++i) {
           const v: number = priorTouched[i]!;
@@ -576,10 +632,8 @@ export function prepareHumanLidTargets(
         shift[vOff + 1] = 0;
         shift[vOff + 2] = 0;
       }
-      targets.push(target);
-      driven.push(target);
-      if (onSubStage !== undefined) ++drivenTargets;
-      read.push(RigPose.prepareShapeWeights([target], poser));
+      poses.push({ marks, target, pierced });
+      keep(target);
       return true;
     }
 
@@ -621,6 +675,16 @@ export function prepareHumanLidTargets(
         shift[vOff + 2] = 0;
       }
     }
+
+    // The poses start from these shapes, so they have to be reflections as well.
+    if (twin !== undefined && !listHumanLidShares().every(([channel]): boolean => {
+      const own: IAutoMovieMeshMorphTarget | undefined = expressions.get(`${channel}${suffix}`);
+      const other: IAutoMovieMeshMorphTarget | undefined =
+        told[0]!.get(`${channel}${suffix === "Left" ? "Right" : "Left"}`);
+      return own === undefined || other === undefined
+        ? own === other
+        : matchHumanShapes(other, own, input.partners!, leastShift);
+    })) twin = undefined;
 
     const motions: readonly HumanLidMotion[] = listHumanLidMotions(side.eye, [
       ...rig.expressionJoints,
@@ -752,6 +816,7 @@ export function prepareHumanLidTargets(
         lidSides: rig.sides.length,
         directTargets,
         drivenTargets,
+        reflectedTargets,
         surfaceProjects,
         surfaceExtends,
       },
@@ -800,6 +865,18 @@ function motionOf(
   return AutoMovieGeometryRigidTransform.prepareCompose(AutoMovieGeometryRigidTransform.bone(posed))(
     AutoMovieGeometryRigidTransform.inverse(AutoMovieGeometryRigidTransform.bone(rest)),
   );
+}
+
+/** What one pose of an eye gave. */
+interface ILidPose {
+  /** Where the pose takes the globe with each joint, as the right side has it, metres. */
+  marks: readonly number[];
+
+  /** Its shape, or nothing where the lids lacked none. */
+  target: IAutoMovieMeshMorphTarget | undefined;
+
+  /** Vertices of the lids' edges that this pose was the first to leave inside the globe. */
+  pierced: readonly number[];
 }
 
 /** How the lids' joints carry one vertex. */

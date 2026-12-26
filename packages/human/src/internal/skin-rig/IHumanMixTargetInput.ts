@@ -26,5 +26,12 @@ export interface IHumanMixTargetInput {
   /** One for each vertex that keeps its place, as the edges of the lips do. */
   held: Uint8Array;
 
+  /**
+   * The vertex across the median plane from each one (`pairHumanSides`). With them a mixture is
+   * reflected from the one of the other side, where each expression alone moves the skin as the
+   * reflection of its partner. Without them every mixture is solved.
+   */
+  partners?: Int32Array;
+
   shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>;
 }

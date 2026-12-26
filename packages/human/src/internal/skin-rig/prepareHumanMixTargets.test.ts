@@ -199,6 +199,57 @@ describe("prepareHumanMixTargets", (): void => {
     assert.ok(Math.min(...gaps(...targets, ...correctives)) > 0);
   });
 
+  test("reflects the mixture that the other side's expressions made", (): void => {
+    // The sheet with the median plane along its middle row, and presses that lean to one side of it.
+    const positions: number[] = SHEET.positions.map((value: number, i: number): number => i % 3 === 2 ? value - 0.005 : value);
+    const partners: Int32Array = Int32Array.from({ length: COUNT }, (_: unknown, v: number): number =>
+      31 * (10 - Math.floor(v / 31)) + v % 31);
+    const lean = (name: string, side: 1 | -1, depth: number): IAutoMovieMeshMorphTarget[] =>
+      ([["Right", 40], ["Left", -40]] as const).map(([end, slope]): IAutoMovieMeshMorphTarget => {
+        const press: ReturnType<Sheet["press"]> = SHEET.press(side, depth);
+        return { name: `${name}${end}`, ...press, positions: press.positions.map((shift: number, i: number): number =>
+          shift * (1 + slope * positions[3 * press.indices[Math.floor(i / 3)]! + 2]!)) };
+      });
+    const targets: IAutoMovieMeshMorphTarget[] = [...lean("browDown", 1, 0.7), ...lean("noseSneer", -1, 0.6)];
+    const rig = prepareHumanSkinPoser({
+      rig: {
+        type: "rig", id: "head", links: [{ id: "head", mass: null, solids: [] }],
+        channels: targets.map(({ name }) => ({ id: name, unit: "share", range: { least: 0, most: 1 }, rest: 0 })),
+      },
+      root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
+    const solve = (across?: Int32Array): { readonly correctives: IAutoMovieMeshMorphTarget[]; readonly posed: number } => {
+      let posed: number = 0;
+      const correctives: IAutoMovieMeshMorphTarget[] = prepareHumanMixTargets({
+        accuracy: HUMAN_SKIN_ACCURACY,
+        mesh: {
+          positions, normals: SHEET.normals, indices: SHEET.indices, uvs: null, targets,
+          skin: {
+            joints: ["head"], method: "linear", boneIndices: new Array<number>(4 * COUNT).fill(0),
+            weights: Array.from({ length: 4 * COUNT }, (_: unknown, i: number): number => i % 4 === 0 ? 1 : 0),
+          },
+        },
+        rig: { ...rig, place: (values) => {
+          ++posed;
+          return rig.place(values);
+        } },
+        channels: [], vertices: SHEET.indices, seen: new Uint8Array(COUNT).fill(1), held: new Uint8Array(COUNT),
+        ...(across === undefined ? {} : { partners: across }),
+        shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ ...SHEET, positions }),
+      });
+      return { correctives, posed };
+    };
+    const alone: ReturnType<typeof solve> = solve();
+    const paired: ReturnType<typeof solve> = solve(partners);
+    assert.ok(alone.correctives.length > 1 && paired.posed < alone.posed, `${paired.posed} of ${alone.posed} poses`);
+    assert.deepEqual(paired.correctives.map(drivers), alone.correctives.map(drivers));
+    // The faces of the sheet are cut one way, so the two sides open by a little more or less.
+    for (const corrective of paired.correctives.filter((mixture): boolean => drivers(mixture).length === 2)) {
+      const pressed: IAutoMovieMeshMorphTarget[] = targets.filter(({ name }): boolean => drivers(corrective).includes(name));
+      assert.ok(Math.min(...gaps(...pressed, corrective)) > 0, drivers(corrective).join());
+    }
+  });
+
   test("asks nothing of two ways of one jaw", (): void => {
     assert.deepEqual(correct({ jawForward: [1, 0.7], jawLeft: [-1, 0.6] }).correctives, []);
   });

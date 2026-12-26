@@ -10,6 +10,10 @@ import { HUMAN_LIP_CLOSURE } from "./HUMAN_LIP_CLOSURE";
 import type { IHumanMouthTargetInput } from "./IHumanMouthTargetInput";
 import { layHumanTurnCurves } from "./layHumanTurnCurves";
 import { leastHumanShift } from "./leastHumanShift";
+import { matchHumanShapes } from "./matchHumanShapes";
+import { nameHumanAcross } from "./nameHumanAcross";
+import { nameHumanMixture } from "./nameHumanMixture";
+import { reflectHumanShape } from "./reflectHumanShape";
 import { weighHumanExpression } from "./weighHumanExpression";
 
 /**
@@ -44,7 +48,7 @@ import { weighHumanExpression } from "./weighHumanExpression";
 export function prepareHumanMouthTargets(
   input: IHumanMouthTargetInput,
 ): IAutoMovieMeshMorphTarget[] {
-  const { seal, positions, shape, jaw }: IHumanMouthTargetInput = input;
+  const { seal, positions, partners, shape, jaw }: IHumanMouthTargetInput = input;
   const leastShift: number = leastHumanShift(input.accuracy);
   const rimTolerance: number = (0.75 * HUMAN_MOUTH_CLOSED) / 1000;
   const posed: Float64Array = Float64Array.from(positions);
@@ -102,7 +106,7 @@ export function prepareHumanMouthTargets(
     moved: Set<number>,
     pose: Parameters<IHumanMouthTargetInput["shape"]>[2],
     shaded: readonly (readonly [target: IAutoMovieMeshMorphTarget, weight: number])[],
-  ): Pick<IAutoMovieMeshMorphTarget, "indices" | "positions" | "normals"> {
+  ): IStored {
     const list: number[] = [...moved].sort(
       (a: number, b: number): number => a - b,
     );
@@ -153,6 +157,40 @@ export function prepareHumanMouthTargets(
     });
   }
 
+  /** Store the gathered shifts over the skin that stands posed. */
+  function storeOver(
+    moved: Set<number>,
+    shaded: readonly (readonly [target: IAutoMovieMeshMorphTarget, weight: number])[],
+  ): IStored {
+    for (const v of moved)
+      for (let axis: number = 0; axis < 3; ++axis) posed[3 * v + axis]! += shift[3 * v + axis]!;
+    const stored: IStored = store(
+      moved,
+      {
+        at: (v, out): void => copy(posed, v, out),
+        back: (_, normal, out): void => copy(normal, 0, out),
+      },
+      shaded,
+    );
+    for (const v of moved)
+      for (let axis: number = 0; axis < 3; ++axis) posed[3 * v + axis] = positions[3 * v + axis]!;
+    return stored;
+  }
+
+  const across: ReadonlyMap<string, string> =
+    partners === undefined ? new Map() : nameAcross(input.face, seal, partners, leastShift, rimTolerance);
+  const solved: Map<string, IStored | undefined> = new Map();
+  /** Reflect what the same work gave for the expressions of the other side, or do it. */
+  function once(work: string, names: readonly string[], solve: () => IStored | undefined): IStored | undefined {
+    const key = (list: readonly string[]): string => `${work} ${nameHumanMixture(list)}`;
+    const others: string = key(names.map((name: string): string => across.get(name) ?? ""));
+    const known: IStored | undefined = solved.get(others);
+    const reflected: IStored | undefined = known && reflectHumanShape(known, partners!);
+    const stored: IStored | undefined = reflected || (solved.has(others) && !known) ? reflected : solve();
+    solved.set(key(names), stored);
+    return stored;
+  }
+
   const face: IAutoMovieMeshMorphTarget[] = [];
   const oral: IAutoMovieMeshMorphTarget[] = [];
   for (const target of input.face) {
@@ -160,16 +198,18 @@ export function prepareHumanMouthTargets(
       face.push(target);
       continue;
     }
-    let own: IAutoMovieMeshMorphTarget = target;
-    add(target);
-    if (seal.crossing(posed) > leastShift) {
+    const parted: IStored | undefined = once("part", [target.name], (): IStored | undefined => {
       const moved: Set<number> = new Set();
-      seal.part(posed, parting);
+      add(target);
+      const crosses: boolean = seal.crossing(posed) > leastShift;
+      if (crosses) seal.part(posed, parting);
+      reset(target);
+      if (!crosses) return undefined;
       carry(target, 1, moved);
       gather(moved);
-      own = { ...target, ...store(moved, undefined, []) };
-    }
-    reset(target);
+      return store(moved, undefined, []);
+    });
+    const own: IAutoMovieMeshMorphTarget = parted ? { ...target, ...parted } : target;
     face.push(own);
     oral.push(own);
   }
@@ -200,52 +240,28 @@ export function prepareHumanMouthTargets(
       ];
       // `mouthClose` seals the lips wholly in the dedicated pass below.
       if (pair[0].name === CLOSE || pair[1].name === CLOSE) continue;
-      add(pair[0], rims[i]);
-      add(pair[1], rims[k]);
-      const crosses: boolean = seal.crossing(posed) > HUMAN_LIP_CLOSURE.cross;
-      reset(pair[0], rims[i]);
-      reset(pair[1], rims[k]);
-      if (crosses) {
+      const names: string[] = pair.map(({ name }): string => name);
+      const parted: IStored | undefined = once("cross", names, (): IStored | undefined => {
+        add(pair[0], rims[i]);
+        add(pair[1], rims[k]);
+        const crosses: boolean = seal.crossing(posed) > HUMAN_LIP_CLOSURE.cross;
+        reset(pair[0], rims[i]);
+        reset(pair[1], rims[k]);
+        if (!crosses) return undefined;
         add(pair[0]);
         add(pair[1]);
         const moved: Set<number> = new Set();
         seal.part(posed, parting);
         gather(moved);
         // The shaded surface is the whole mixture.
-        for (const v of moved)
-          for (let axis: number = 0; axis < 3; ++axis)
-            posed[3 * v +
-            axis]! += shift[3 * v +
-            axis]!;
-        const stored: ReturnType<typeof store> = store(
-          moved,
-          {
-            at: (v, out): void => copy(posed, v, out),
-            back: (_, normal, out): void => copy(normal, 0, out),
-          },
-          [
-            [pair[0], 1],
-            [pair[1], 1],
-          ],
-        );
-        for (const v of moved)
-          for (let axis: number = 0; axis < 3; ++axis)
-            posed[3 * v +
-            axis] = positions[3 * v +
-            axis]!;
-        correctives.push({
-          name: `${pair[0].name}_${pair[1].name}`,
-          ...stored,
-          weight: {
-            factors: [
-              weighHumanExpression(pair[0].name),
-              weighHumanExpression(pair[1].name),
-            ],
-          },
-        });
+        const stored: IStored = storeOver(moved, [[pair[0], 1], [pair[1], 1]]);
         reset(pair[0]);
         reset(pair[1]);
-      }
+        return stored;
+      });
+      if (parted) correctives.push({
+        name: names.join("_"), ...parted, weight: { factors: names.map(weighHumanExpression) },
+      });
     }
 
   // Keep the lips sealed when `mouthClose` is combined with any lip-moving expression.
@@ -258,32 +274,21 @@ export function prepareHumanMouthTargets(
   ][] = [];
   for (const target of oral) {
     if (target.name === CLOSE) continue;
-    if (sealed) add(sealed);
-    add(target);
-    if (seal.separation(posed) > baseSeparation + rimTolerance) {
-      seal.close(posed, parting);
-      const moved: Set<number> = new Set();
-      gather(moved);
-      for (const v of moved)
-        for (let axis: number = 0; axis < 3; ++axis)
-          posed[3 * v + axis]! += shift[3 * v + axis]!;
-      const shaded: (readonly [IAutoMovieMeshMorphTarget, number])[] = sealed
-        ? [
-            [target, 1],
-            [sealed, 1],
-          ]
-        : [[target, 1]];
-      const stored: ReturnType<typeof store> = store(
-        moved,
-        {
-          at: (v, out): void => copy(posed, v, out),
-          back: (_, normal, out): void => copy(normal, 0, out),
-        },
-        shaded,
-      );
-      for (const v of moved)
-        for (let axis: number = 0; axis < 3; ++axis)
-          posed[3 * v + axis] = positions[3 * v + axis]!;
+    const stored: IStored | undefined = once("close", [target.name], (): IStored | undefined => {
+      if (sealed) add(sealed);
+      add(target);
+      let made: IStored | undefined;
+      if (seal.separation(posed) > baseSeparation + rimTolerance) {
+        seal.close(posed, parting);
+        const moved: Set<number> = new Set();
+        gather(moved);
+        made = storeOver(moved, sealed ? [[target, 1], [sealed, 1]] : [[target, 1]]);
+      }
+      reset(target);
+      if (sealed) reset(sealed);
+      return made;
+    });
+    if (stored) {
       const pairCorrective: IAutoMovieMeshMorphTarget = {
         name: `${target.name}_${CLOSE}`,
         ...stored,
@@ -297,8 +302,6 @@ export function prepareHumanMouthTargets(
       correctives.push(pairCorrective);
       sealedPairs.push([target, pairCorrective]);
     }
-    reset(target);
-    if (sealed) reset(sealed);
   }
 
   if (jaw) {
@@ -396,9 +399,15 @@ export function prepareHumanMouthTargets(
     const curves: IAutoMovieDrivenCurve[] = layHumanTurnCurves(halves);
     for (const [expression, pairCorrective] of sealedPairs) {
       const mixed: readonly IWeighed[] = [[expression, 1], [pairCorrective, 1]];
-      if (separationOf([...held(full), ...mixed]) <= probeFloor + rimTolerance) continue;
+      let turned: boolean | undefined;
+      /** Whether the jaw turns this lip off the seam. */
+      const opens = (): boolean => {
+        turned ??= separationOf([...held(full), ...mixed]) > probeFloor + rimTolerance;
+        return turned;
+      };
       halves.forEach((flexion: number, n: number): void => {
-        const { stored } = settle(flexion, [...held(flexion), ...mixed]);
+        const stored: IStored | undefined = once(`jaw ${n}`, [expression.name], (): IStored | undefined =>
+          opens() ? settle(flexion, [...held(flexion), ...mixed]).stored : undefined);
         if (stored)
           correctives.push({
             name: `${expression.name}_${CLOSE}_jaw_${n + 1}`,
@@ -423,6 +432,48 @@ const CLOSE: string = "mouthClose";
 const JAW: IAutoMovieShapeWeight.IFactor["coordinate"] = { of: "jaw", axis: "flexion" };
 
 type IWeighed = readonly [target: IAutoMovieMeshMorphTarget, weight: number];
+
+/** The rows of a stored shape. */
+type IStored = Pick<IAutoMovieMeshMorphTarget, "indices" | "positions" | "normals">;
+
+/**
+ * The name that each expression has on the other side: its partner's, or its own when it is its own
+ * reflection. An expression is left out where lips or shifts of the sides differ.
+ *
+ * The lips decide what is solved here, so along their edges the shifts agree to a hundredth of the
+ * gap that closed lips may keep.
+ */
+function nameAcross(
+  face: readonly IAutoMovieMeshMorphTarget[],
+  { vertices, edges }: IHumanMouthTargetInput["seal"],
+  partners: Int32Array,
+  least: number,
+  gap: number,
+): Map<string, string> {
+  const names: Map<string, string> = new Map();
+  for (const list of [vertices, edges]) {
+    const known: ReadonlySet<number> = new Set(list);
+    if (!list.every((v: number): boolean => known.has(partners[v]!))) return names;
+  }
+  const rim: ReadonlySet<number> = new Set(edges);
+  const byName: ReadonlyMap<string, IAutoMovieMeshMorphTarget> = new Map(
+    face.map((target): [string, IAutoMovieMeshMorphTarget] => [target.name, target]),
+  );
+  const atEdges = ({ indices, positions }: IAutoMovieMeshMorphTarget): Pick<IStored, "indices" | "positions"> => {
+    const rows: number[] = [...indices!.keys()].filter((row: number): boolean => rim.has(indices![row]!));
+    return {
+      indices: rows.map((row: number): number => indices![row]!),
+      positions: rows.flatMap((row: number): number[] => [0, 1, 2].map((axis: number): number => positions[3 * row + axis]!)),
+    };
+  };
+  for (const target of face) {
+    const name: string = nameHumanAcross(target.name);
+    const other: IAutoMovieMeshMorphTarget | undefined = byName.get(name);
+    if (other && matchHumanShapes(target, other, partners, least) &&
+      matchHumanShapes(atEdges(target), atEdges(other), partners, gap / 200)) names.set(target.name, name);
+  }
+  return names;
+}
 
 function moves(
   target: IAutoMovieMeshMorphTarget,

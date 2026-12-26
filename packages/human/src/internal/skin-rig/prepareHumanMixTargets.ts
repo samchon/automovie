@@ -14,8 +14,11 @@ import type { IHumanMixTargetInput } from "./IHumanMixTargetInput";
 import type { IHumanPlacedRig } from "./IHumanPlacedRig";
 import type { IHumanSkinOpening } from "./IHumanSkinOpening";
 import { leastHumanShift } from "./leastHumanShift";
+import { nameHumanAcross } from "./nameHumanAcross";
+import { nameHumanMixture } from "./nameHumanMixture";
 import { prepareHumanSkinOpening } from "./prepareHumanSkinOpening";
 import { prepareHumanSkinTurnBack } from "./prepareHumanSkinTurnBack";
+import { reflectHumanShape } from "./reflectHumanShape";
 import { weighHumanExpression } from "./weighHumanExpression";
 
 /**
@@ -193,6 +196,8 @@ export function prepareHumanMixTargets(
   function correct(pairs: readonly (readonly [IUnit, IUnit])[]): void {
     if (pairs.length === 0) return;
     const added: IAutoMovieMeshMorphTarget[] = [];
+    const across: ReadonlyMap<IUnit, IUnit> = reflections([...new Set(pairs.flat())]);
+    const solved: Map<string, IStored | undefined> = new Map();
     // Each factor drives a target of its own here, so an expression tells which factors it raises.
     const driven: IAutoMovieMeshMorphTarget[] = targets.filter((
       { weight }: IAutoMovieMeshMorphTarget,
@@ -228,6 +233,27 @@ export function prepareHumanMixTargets(
     };
     for (const [a, b] of pairs) {
       if (a.names[0]!.startsWith(JAW) && b.names[0]!.startsWith(JAW)) continue;
+      const names: string[] = [...a.names, ...b.names];
+      const [other, another]: (IUnit | undefined)[] = [across.get(a), across.get(b)];
+      const key: string | undefined = other && another && nameHumanMixture([...other.names, ...another.names]);
+      const known: IStored | undefined = key === undefined ? undefined : solved.get(key);
+      const reflected: IStored | undefined = known && reflectHumanShape(known, input.partners!);
+      const stored: IStored | undefined =
+        reflected || (key !== undefined && solved.has(key) && !known) ? reflected : solve(a, b, names);
+      solved.set(nameHumanMixture(names), stored);
+      // The lips' contact may already have a target of its own for the same pair.
+      if (stored) added.push({
+        name: `${names.join("_")}_opening`, ...stored, weight: { factors: names.map(weighHumanExpression) },
+      });
+    }
+    if (added.length === 0) return;
+    correctives.push(...added);
+    targets.push(...added);
+    // Only a later pose needs the additional targets in its evaluator.
+    read = undefined;
+
+    /** The shape that opens what a pair folds, or nothing where it folds too little or stays folded. */
+    function solve(a: IUnit, b: IUnit, names: readonly string[]): IStored | undefined {
       const parts: IHumanSkinOpening.IPair = [a.skin, b.skin];
       const startWord: number = Math.max(0, a.minFace, b.minFace) >> 5;
       const endWord: number = (Math.min(a.maxFace, b.maxFace) >> 5) + 1;
@@ -235,12 +261,11 @@ export function prepareHumanMixTargets(
         !opening.turnsTogether(parts, a.faceBits, b.faceBits, startWord, endWord, LOOK * leastTurned) &&
         !raiseTogether(a, b)
       )
-        continue;
+        return undefined;
       const both: Int32Array = common(a, b);
-      const names: string[] = [...a.names, ...b.names];
       const { skin, placed: { bones }, morphs }: IPose = pose(names);
       const before = opening.inspectTurned(skin, parts, both);
-      if (before.area < leastTurned) continue;
+      if (before.area < leastTurned) return undefined;
       const shifts: Map<number, AutoMovieVector3Tuple> = opening.open(
         skin,
         parts,
@@ -268,7 +293,7 @@ export function prepareHumanMixTargets(
           moved.length === 0 ||
           opening.turned(openedScratch, parts, both) > before.area / 2
         )
-          continue;
+          return undefined;
         const back: ReturnType<typeof turnBack> = turnBack(bones, opening.surround(moved));
         const turned: number[] = [0, 0, 0];
         for (const v of moved) {
@@ -300,11 +325,7 @@ export function prepareHumanMixTargets(
               normals[3 * row + axis]! -= weight * target.normals[3 * from + axis]!;
           }
         });
-        added.push({
-          // The lips' contact may already have a target of its own for the same pair.
-          name: `${names.join("_")}_opening`, indices, positions, normals,
-          weight: { factors: names.map(weighHumanExpression) },
-        });
+        return { indices, positions, normals };
       } finally {
         for (const v of moved) {
           const o: number = 3 * v;
@@ -317,13 +338,30 @@ export function prepareHumanMixTargets(
         }
       }
     }
-    if (added.length === 0) return;
-    correctives.push(...added);
-    targets.push(...added);
-    // Only a later pose needs the additional targets in its evaluator.
-    read = undefined;
+  }
+
+  /** The unit of the same expressions on the other side, where the skin under both is reflected. */
+  function reflections(units: readonly IUnit[]): Map<IUnit, IUnit> {
+    const { partners }: IHumanMixTargetInput = input;
+    const pairs: Map<IUnit, IUnit> = new Map();
+    if (partners === undefined) return pairs;
+    const byNames: ReadonlyMap<string, IUnit> = new Map(units.map((unit): [string, IUnit] => [nameHumanMixture(unit.names), unit]));
+    for (const unit of units) {
+      const other: IUnit | undefined = byNames.get(nameHumanMixture(unit.names.map(nameHumanAcross)));
+      if (other === undefined) continue;
+      if (pairs.get(other) === unit || face.every((v: number): boolean => {
+        const [from, to]: [number, number] = [3 * v, 3 * partners[v]!];
+        return to >= 0 && Math.abs(unit.skin[from]! - other.skin[to]!) <= leastShift &&
+          Math.abs(unit.skin[from + 1]! - other.skin[to + 1]!) <= leastShift &&
+          Math.abs(unit.skin[from + 2]! + other.skin[to + 2]!) <= leastShift;
+      })) pairs.set(unit, other);
+    }
+    return pairs;
   }
 }
+
+/** The rows of a stored shape. */
+type IStored = Pick<IAutoMovieMeshMorphTarget, "indices" | "positions" | "normals">;
 
 const EMPTY_INT32: Int32Array = new Int32Array(0);
 

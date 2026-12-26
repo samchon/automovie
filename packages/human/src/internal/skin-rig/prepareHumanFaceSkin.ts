@@ -39,6 +39,9 @@ import type { IHumanSkinStageObserver } from "./IHumanSkinStageObserver";
 import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
 import { deriveHumanJawSlides } from "./deriveHumanJawSlides";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
+import { leastHumanShift } from "./leastHumanShift";
+import { matchHumanShapes } from "./matchHumanShapes";
+import { pairHumanSides } from "./pairHumanSides";
 import { prepareHumanJawPose } from "./prepareHumanJawPose";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
@@ -50,6 +53,7 @@ import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
 import type { prepareHumanTargetShape } from "./prepareHumanTargetShape";
 import { readHumanGain } from "./readHumanGain";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
+import { reflectHumanShape } from "./reflectHumanShape";
 import { stateHumanSkinRig } from "./stateHumanSkinRig";
 
 /**
@@ -308,6 +312,16 @@ export function prepareHumanFaceSkin(
     if (gain !== 1)
       carried[i] = { ...target, positions: Array.from(target.positions, (shift: number): number => gain * shift) };
   });
+  // The weights of two sides that are reflections differ by the last steps of their solve. The motions
+  // of these sides are made reflections to the last digit, so that what follows is solved for one.
+  const partners: Int32Array = pairHumanSides(positions, indices);
+  carried.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
+    const right: IAutoMovieMeshMorphTarget | undefined = target.name.endsWith("Left")
+      ? carried.find(({ name }): boolean => name === target.name.replace(/Left$/u, "Right"))
+      : undefined;
+    if (right !== undefined && matchHumanShapes(right, target, partners, leastHumanShift(accuracy)))
+      carried[i] = { ...target, ...reflectHumanShape(right, partners) };
+  });
   const moving: ReadonlySet<string> = new Set([
     ...carried.map(({ name }): string => name),
     ...listHumanLidShares().flatMap(([name]): string[] => [`${name}Left`, `${name}Right`]),
@@ -356,6 +370,7 @@ export function prepareHumanFaceSkin(
           rig: lids,
           skin: skinPoser,
           positions,
+          partners,
           palette,
           boneIndices,
           weights,
@@ -474,6 +489,7 @@ export function prepareHumanFaceSkin(
         accuracy,
         seal,
         positions,
+        partners,
         face,
         shape,
         ...(opening === undefined || full === undefined ? {} : {
@@ -540,6 +556,7 @@ export function prepareHumanFaceSkin(
         held: Uint8Array.from(rimSides, (side: number): number =>
           side === 0 ? 0 : 1,
         ),
+        partners,
         shape,
       });
   targets.push(...mixed);

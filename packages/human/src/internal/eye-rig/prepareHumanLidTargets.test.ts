@@ -9,8 +9,10 @@ import { test } from "vitest";
 
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanBone } from "../skin-rig/IHumanBone";
+import type { IHumanChannelMotion } from "../skin-rig/IHumanChannelMotion";
 import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
 import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
+import { pairHumanSides } from "../skin-rig/pairHumanSides";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { stateHumanSkinRig } from "../skin-rig/stateHumanSkinRig";
 import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
@@ -84,7 +86,8 @@ test("a face at rest wakes none of its driven shapes, while active lid poses wak
         const b: number = a + 1;
         const c: number = a + cols;
         const d: number = c + 1;
-        indices.push(a, b, d, a, d, c);
+        // The faces of one eye are the reflections of the other's.
+        indices.push(...(bone === "leftEye" ? [a, b, d, a, d, c] : [a, b, c, b, d, c]));
       }
     }
     return {
@@ -247,4 +250,36 @@ test("a face at rest wakes none of its driven shapes, while active lid poses wak
     [],
     "expected unilateral eyeBlinkRight to leave left driven lid targets at rest",
   );
+
+  // The second eye takes the reflected shapes of the first one, and they are those that it would
+  // solve itself. An eye that turns less far takes them only until its first pose of its own.
+  const gaze: readonly IHumanChannelMotion[] = humanGazeJoints();
+  for (const [turns, all] of [
+    [gaze, true],
+    [gaze.map((row: IHumanChannelMotion): IHumanChannelMotion =>
+      row.joint === "rightEye" && row.twist !== 0 ? { ...row, twist: 0.8 * row.twist } : row), false],
+  ] as const) {
+    let reflected: number = 0;
+    const [alone, paired] = [undefined, pairHumanSides(positions, indices)].map(
+      (partners: Int32Array | undefined): IAutoMovieMeshMorphTarget[] =>
+        prepareHumanLidTargets({
+          accuracy: HUMAN_SKIN_ACCURACY, rig: lidRig, skin, positions, palette, boneIndices, weights,
+          carried: [], gaze: turns, shape,
+          ...(partners === undefined ? {} : { partners }),
+          onSubStage: ({ counts }): void => {
+            reflected = counts!.reflectedTargets!;
+          },
+        }),
+    ) as [IAutoMovieMeshMorphTarget[], IAutoMovieMeshMorphTarget[]];
+    const second: number = paired.filter(({ name }): boolean => /^right/u.test(name)).length;
+    assert.ok(reflected > 0 && (all ? reflected >= second : reflected < second), `${reflected} of ${second}`);
+    assert.deepEqual(paired.map(({ name, weight, indices: rows }) => [name, weight, rows]),
+      alone.map(({ name, weight, indices: rows }) => [name, weight, rows]));
+    const farthest = (of: (target: IAutoMovieMeshMorphTarget) => ArrayLike<number>): number =>
+      paired.reduce((most: number, target, i: number): number =>
+        Array.from(of(target)).reduce((far: number, value: number, k: number): number =>
+          Math.max(far, Math.abs(value - of(alone[i]!)[k]!)), most), 0);
+    assert.ok(farthest(({ positions: shifts }) => shifts) < 1e-9);
+    assert.ok(farthest(({ normals: turned }) => turned!) < 1e-6);
+  }
 });
