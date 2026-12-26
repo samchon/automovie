@@ -8,14 +8,12 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import { locateFindings } from "../finding-placing/locateFindings";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { ADDITION_SHARE } from "../motion-addition/ADDITION_SHARE";
 import { addLaws } from "../motion-addition/addLaws";
 import { readsForce } from "../target-solving/readsForce";
 import type { IAddedLayer } from "./IAddedLayer";
 import { findFollowed } from "./findFollowed";
 import { followMeasures } from "./followMeasures";
-
-/** Share of the staging tolerance used to discretize added laws so cubic wave fits stay tight. */
-const ADDITION_SHARE: number = 0.1;
 
 /**
  * Lay every addition, and every draw of a manner, over the stated movement.

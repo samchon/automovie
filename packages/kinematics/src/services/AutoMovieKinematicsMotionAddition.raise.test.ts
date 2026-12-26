@@ -120,6 +120,10 @@ describe("Additions on frames over a finished movement", (): void => {
     const pulse = raise(stated, [], keys, looks, (second) => (second > 1 && second < 3 ? LIFT : 0));
     assert.deepEqual(secondsOf(pulse), [0, 1, 2, 3, END]);
     isNear(shiftOf(stated, pulse, 2, "tip"), LIFT, 1e-3);
+    // An addition may miss a tenth of the tolerance, whichever way its poses are found.
+    const { distance } = stated.staging.staging.tolerance;
+    for (const [share, times] of [[0.05, [0, 1, 3, END]], [0.3, [0, 1, 2, 3, END]]] as const)
+      assert.deepEqual(secondsOf(raise(stated, [], keys, looks, (second) => (second > 1 && second < 3 ? share * distance : 0))), times);
   });
 
   test("a held link stays and what carries on behind it follows the addition", (): void => {

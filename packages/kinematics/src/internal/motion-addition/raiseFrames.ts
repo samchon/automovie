@@ -30,6 +30,7 @@ import { frameBodies } from "../solve-order/frameBodies";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { takeStaged } from "../staged-answers/takeStaged";
+import { ADDITION_SHARE } from "./ADDITION_SHARE";
 import { raisingSeconds } from "./raisingSeconds";
 
 /**
@@ -132,7 +133,7 @@ export function raiseFrames(
         return meetsPose(
           questionOf(props, one, { second, side: "right", near: pose, wanted, held, passes: true }),
           { bodies },
-          SERVED,
+          ADDITION_SHARE,
         );
       };
 
@@ -414,9 +415,6 @@ function round(value: number): number {
 
 /** How often one pose is improved. It begins at the movement below, which lies near. */
 const ROUNDS: number = 20;
-
-/** Share of a tolerance within which joined poses serve a second. What lies beside that second can miss a little more. */
-const SERVED: number = 0.5;
 
 /** Metres, degrees and their speeds by which both sides of a second may differ without a bend that anybody sees. */
 const ALIKE: number = 1e-6;
