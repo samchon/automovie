@@ -120,9 +120,14 @@ export function followLoose(
       const pieceKnots: readonly number[] = listPieceKnots(one, start, end);
       const minStep: number = Math.max(one.time, (end - start) / 4096);
       const tol: number = one.distance;
-      const stepSpan = (a: number, b: number, fromState: ILooseState): ILooseState => {
+      // A refused step hands its halves down, since each is the whole step of the next look at it.
+      const stepSpan = (
+        a: number,
+        b: number,
+        fromState: ILooseState,
+        single: ILooseFrame = lagFrame(one, span, lag, pairs, fromState, a, b),
+      ): ILooseState => {
         const dt: number = b - a;
-        const single: ILooseFrame = lagFrame(one, span, lag, pairs, fromState, a, b);
         const mid: number = a + dt * 0.5;
         const firstHalf: ILooseFrame = lagFrame(one, span, lag, pairs, fromState, a, mid);
         const secondHalf: ILooseFrame = lagFrame(one, span, lag, pairs, firstHalf.state, mid, b);
@@ -164,8 +169,8 @@ export function followLoose(
           frames.push(firstHalf, secondHalf);
           return secondHalf.state;
         }
-        const afterFirst: ILooseState = stepSpan(a, mid, fromState);
-        return stepSpan(mid, b, afterFirst);
+        const afterFirst: ILooseState = stepSpan(a, mid, fromState, firstHalf);
+        return stepSpan(mid, b, afterFirst, afterFirst === firstHalf.state ? secondHalf : undefined);
       };
       for (let i: number = 0; i + 1 < pieceKnots.length; ++i)
         state = stepSpan(pieceKnots[i]!, pieceKnots[i + 1]!, state);
