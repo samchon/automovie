@@ -28,6 +28,7 @@ import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
+import { finishRender } from "./finishRender";
 
 /** Stream a bounded review clip to its own file and release the draw host. */
 export async function runRenderDraft(
@@ -72,40 +73,19 @@ export async function runRenderDraft(
         : { supersample: options.supersample }),
     }, slot);
   let stage: string | undefined;
-  const retired: IAutoMovieVideoEncodingError[] = [];
-  let outcome: IAutoMovieResult<
-    AutoMovieHostRender.IDraftOutput,
-    IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
-    null
-  >;
-  try {
-    outcome = await draft(sampling);
-  } catch (primary: unknown) {
-    await dispose();
-    if (retired.length !== 0)
-      throw new AggregateError(
-        [primary, ...retired.map(({ value }) => value)],
-        "Draft rendering and resource retirement failed",
-        { cause: primary },
-      );
-    throw primary;
-  }
-  await dispose();
-  if (retired.length === 0) return outcome;
-  return outcome.success
-    ? {
-        ...outcome,
-        warnings: [
-          ...(outcome.warnings ?? []),
-          ...retired.map(
-            (finding): IAutoMovieVideoEncodingError => ({
-              ...finding,
-              severity: "warning",
-            }),
-          ),
-        ],
-      }
-    : { ...outcome, errors: [...outcome.errors, ...retired] };
+  return finishRender(() => draft(sampling), [
+    {
+      path: "$input.stage",
+      release: async (): Promise<void> => {
+        if (stage !== undefined)
+          await fs.rm(stage, { recursive: true, force: true });
+      },
+    },
+    {
+      path: "$input.sessionHost.close",
+      release: (): Promise<void> => closeCaptureHost(sessionHost),
+    },
+  ]);
 
   async function draft(
     interval: IAutoMovieCaptureSamplingEven,
@@ -210,36 +190,6 @@ export async function runRenderDraft(
         backend: session.backend,
       },
     };
-  }
-  async function retire(
-    path: string,
-    release: () => Promise<void>,
-  ): Promise<void> {
-    try {
-      await release();
-    } catch (cause: unknown) {
-      retired.push({
-        domain: "video-encoding",
-        kind: "cleanup",
-        severity: "error",
-        path,
-        value: cause,
-        expected: "Release the draft's temporary resource.",
-        reason: cause instanceof Error ? cause.message : String(cause),
-        fix: "Clear the reported temporary resource before retrying.",
-      });
-    }
-  }
-  async function dispose(): Promise<void> {
-    if (stage !== undefined) {
-      const target: string = stage;
-      await retire("$input.stage", (): Promise<void> =>
-        fs.rm(target, { recursive: true, force: true }),
-      );
-    }
-    await retire("$input.sessionHost.close", (): Promise<void> =>
-      closeCaptureHost(sessionHost),
-    );
   }
 }
 
