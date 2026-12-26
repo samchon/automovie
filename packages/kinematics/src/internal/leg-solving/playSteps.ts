@@ -31,6 +31,7 @@ import { findLoaded } from "../loose-running/findLoaded";
 import { legsOfRuns } from "../loose-running/legsOfRuns";
 import { loadRuns } from "../loose-running/loadRuns";
 import { playRuns } from "../loose-running/playRuns";
+import { hearMasses } from "../mass-leading/hearMasses";
 import { measureOutside } from "../outside-influence/measureOutside";
 import { standBase } from "../piece-joining/standBase";
 import { layBase } from "../root-carrying/layBase";
@@ -60,6 +61,7 @@ import { collectHeld } from "./collectHeld";
 import { compareScores } from "./compareScores";
 import { firstWay } from "./firstWay";
 import { holdFindings } from "./holdFindings";
+import { moveRound } from "./moveRound";
 import { neededSteps } from "./neededSteps";
 import { orderRequests } from "./orderRequests";
 import { playMovement } from "./playMovement";
@@ -85,7 +87,8 @@ import { valueOrBefore } from "./valueOrBefore";
  * Within a step the first way of each root that its mass will carry says where the touches
  * rest, and from then on they are held there. The poses at the targets come next. What leaves a
  * contact or comes to one is lifted between them, and what comes too near something is led around it. Then come the masses over the touches, and last the
- * joints that follow both.
+ * joints that follow both. Where a mass goes beside the pose that gives its root a place, the poses are found once more
+ * with the mass where it is, because no joint lies between a root and its place.
  *
  * Before a step sets off, the bodies that a change begins in it get their state from those that end.
  * Then the second of each contact to which it goes is found from the finished movement of its target.
@@ -96,7 +99,8 @@ import { valueOrBefore } from "./valueOrBefore";
  *
  * Behind the bodies of a step run the loose things that wait for them. Where these push a body by more
  * than its balance may miss and its step did not know of it, this step and all behind it are played once more
- * with these loads. The better one of both movements stays, and what its bodies did not count is told.
+ * with these loads. A step whose bodies go on ways of their own and stand under these loads reads none of
+ * them, so it stays. The better one of both movements stays, and what its bodies did not count is told.
  *
  * A step that asks for other times ends the work at once. The later steps would stand on seconds
  * that no longer hold. The ways between its poses ask first, before its masses, and what its
@@ -324,60 +328,80 @@ export function playSteps(
         movement = madeOr(step, playMovement(rested, movement), movement);
       timed = rested;
 
-      const led: ReturnType<typeof leadTargets> = leadTargets(
-        timed,
-        movement,
-        step,
-        knots,
-      );
-      const { targets, plans } = led;
-      ({ timed } = led);
-      tellUnplaced(timed, step, targets);
-      const bounds: readonly IAskedDuration[] = madeOr(
-        step,
-        boundApproaches(timed, led.movement, targets, plans),
-        [],
-      );
-      // Time flights immediately once target poses exist, before liftOverEdges/leadAround, so retiming never wastes edge passes.
-      const flights: ReturnType<typeof timeFlights> = solve === null
-        ? { success: true, value: [] }
-        : timeFlights(timed, led.movement.pieces, step);
-      findingsOf(flights).forEach((finding) => timed.passes.tell(finding));
-      const settled: IRetiming = madeOr(
-        step,
-        settleSeconds(
-          timed,
-          state,
+      const stood: ITimed = timed;
+      const toldBefore: number = told.length;
+      /** Lead the step through its targets and move its masses over that way. */
+      const lead = (part: string, heard?: Parameters<typeof leadTargets>[4]): ILedStep | IRetimed => {
+        told.length = toldBefore;
+        const led: ReturnType<typeof leadTargets> = leadTargets(
+          stood,
+          movement,
           step,
-          led.movement.pieces,
-          [...bounds, ...flights.value],
-          solve,
-        ),
-        { next: null, rounds: [] },
-      );
-      if (settled.next !== null) return again(settled.next);
-      const lifts: ReturnType<typeof liftOverEdges> = liftOverEdges(
-        timed,
-        led.movement,
+          knots,
+          heard,
+        );
+        const { targets, plans } = led;
+        ({ timed } = led);
+        tellUnplaced(timed, step, targets);
+        const bounds: readonly IAskedDuration[] = madeOr(
+          step,
+          boundApproaches(timed, led.movement, targets, plans),
+          [],
+        );
+        // Time flights immediately once target poses exist, before liftOverEdges/leadAround, so retiming never wastes edge passes.
+        const flights: ReturnType<typeof timeFlights> = solve === null
+          ? { success: true, value: [] }
+          : timeFlights(timed, led.movement.pieces, step);
+        findingsOf(flights).forEach((finding) => timed.passes.tell(finding));
+        const settled: IRetiming = madeOr(
+          step,
+          settleSeconds(
+            timed,
+            state,
+            step,
+            led.movement.pieces,
+            [...bounds, ...flights.value],
+            solve,
+          ),
+          { next: null, rounds: [] },
+        );
+        if (settled.next !== null) return again(settled.next);
+        const lifts: ReturnType<typeof liftOverEdges> = liftOverEdges(
+          timed,
+          led.movement,
+          step,
+        );
+        findingsOf(lifts).forEach((finding) => timed.passes.tell(finding));
+        const lifted: IMovement =
+          lifts.value.length === 0
+            ? led.movement
+            : madeOr(
+                step,
+                playMovement(timed, {
+                  ...led.movement,
+                  corrections: [...led.movement.corrections, ...lifts.value],
+                }),
+                led.movement,
+              );
+        const { movement: around, distances }: ILedAround = madeOr<ILedAround>(
+          step,
+          leadAround(timed, lifted, step, [], looked?.look.staging === timed.staging ? looked.look.distances : null),
+          { movement: lifted, distances: null },
+        );
+        return { type: "led", led, settled, lifted, around, distances, moved: moveRound(timed, lifted, around, step, targets, part) };
+      };
+      let way: ILedStep | IRetimed = lead("/0");
+      if (way.type === "again") return way;
+      // Its masses are moved now, so a pose whose root they miss is asked once more under them.
+      const heard: Parameters<typeof leadTargets>[4] = madeOr(
         step,
+        hearMasses(timed, way.moved.movement, way.moved.held, way.led.targets),
+        new Map(),
       );
-      findingsOf(lifts).forEach((finding) => timed.passes.tell(finding));
-      const lifted: IMovement =
-        lifts.value.length === 0
-          ? led.movement
-          : madeOr(
-              step,
-              playMovement(timed, {
-                ...led.movement,
-                corrections: [...led.movement.corrections, ...lifts.value],
-              }),
-              led.movement,
-            );
-      const { movement: around, distances: near }: ILedAround = madeOr<ILedAround>(
-        step,
-        leadAround(timed, lifted, step, [], looked?.look.staging === timed.staging ? looked.look.distances : null),
-        { movement: lifted, distances: null },
-      );
+      if (heard.size > 0) way = lead("/heard", heard);
+      if (way.type === "again") return way;
+      const { led, settled, lifted, around, distances: near, moved } = way;
+      const { targets } = led;
       // Without its corrections a step plays the ways through its targets.
       const corrected: IStepEnd | IRetimed = madeOr<IStepEnd | IRetimed>(
         step,
@@ -390,6 +414,7 @@ export function playSteps(
           (violations, when) => stretchTimes(timed, state, step, violations, solve, when),
           looked,
           near,
+          moved,
         ),
         {
           type: "settled",
@@ -455,7 +480,8 @@ export function playSteps(
     const loaded: ReturnType<typeof findLoaded> = findLoaded(
       timed,
       known,
-      movement.outside,
+      movement,
+      checked,
     );
     movement.added.findings.forEach((finding) => timed.passes.tell(finding));
     movement.slips.forEach((finding) => timed.passes.tell(finding));
@@ -525,6 +551,23 @@ interface IProgress {
   readonly held: readonly IAutoMovieStagingHeld[];
   readonly rounds: readonly IAutoMovieStagingReportRound[];
   readonly assumed: readonly AutoMovieKinematicsStagingReporting.IAssumed[];
+}
+
+/** One step as it is led through its targets, with its masses moved over that way. */
+interface ILedStep {
+  readonly type: "led";
+  readonly led: ReturnType<typeof leadTargets>;
+
+  /** What the time of the ways has asked for. */
+  readonly settled: IRetiming;
+
+  /** The movement through the targets, lifted over the edges of its contacts. */
+  readonly lifted: IMovement;
+
+  /** The same one, led around what comes too near. */
+  readonly around: IMovement;
+  readonly distances: ILedAround["distances"];
+  readonly moved: ReturnType<typeof moveRound>;
 }
 
 /** All steps as they were played once. */

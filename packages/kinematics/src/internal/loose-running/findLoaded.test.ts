@@ -2,7 +2,10 @@ import type { IAutoMovieRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { standCurve } from "../curve-writing/standCurve";
+import { limitOf } from "../least-work/limitOf";
+import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { EMPTY_OUTSIDE } from "../outside-influence/EMPTY_OUTSIDE";
 import type { IOutside } from "../outside-influence/IOutside";
@@ -10,9 +13,12 @@ import { forcesDuring } from "../outside-influence/forcesDuring";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { keepRoot } from "../test/trial/keepRoot";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { findLoaded } from "./findLoaded";
 
@@ -33,11 +39,17 @@ const pulls = (newtons: number): IOutside => ({
   loads: [{ of: "run", forces: [{ statement: -1, body: 1, force: standCurve("place", [newtons, 0, 0], { start: 1, end: 2 }), moment: null }] }],
 });
 
+/** What stands of a movement whose bodies nobody misses. */
+const STANDS: AutoMovieKinematicsBaseChecking.IChecked = {
+  violations: [], untested: [], spans: [], answers: { requirements: [], supports: [], clearances: [] },
+};
+
 describe("Loads that a step has not counted", (): void => {
   const known: readonly IOutside[] = [EMPTY_OUTSIDE, EMPTY_OUTSIDE];
+  const pulled = (newtons: number): Parameters<typeof findLoaded>[2] => ({ outside: pulls(newtons), masses: [] });
 
   test("a body that is pulled answers, with the time of the pull", (): void => {
-    const found = findLoaded(timed, known, pulls(MASS * G))!;
+    const found = findLoaded(timed, known, pulled(MASS * G), STANDS)!;
     // The first step settled the other body, so it stands.
     assert.deepEqual([found.step, found.bodies, found.interval], [1, [1], { start: 1, end: 2 }]);
     // A pull as great as the weight tips the body by its whole reach.
@@ -46,9 +58,51 @@ describe("Loads that a step has not counted", (): void => {
 
   test("the same loads, and a pull below the tolerance, ask for nothing", (): void => {
     const known = [EMPTY_OUTSIDE, pulls(5)];
-    assert.equal(findLoaded(timed, known, pulls(5)), null);
-    assert.equal(findLoaded(timed, known, pulls(5.001)), null);
-    assert.equal(findLoaded(timed, [undefined, undefined], pulls(5)), null);
+    assert.equal(findLoaded(timed, known, { outside: known[1]!, masses: [] }, STANDS), null);
+    assert.equal(findLoaded(timed, known, pulled(5), STANDS), null);
+    assert.equal(findLoaded(timed, known, pulled(5.001), STANDS), null);
+    assert.equal(findLoaded(timed, [undefined, undefined], pulled(5), STANDS), null);
+  });
+
+  /** Two bodies on ways of their own, or the first one free, and a relation between them or none. */
+  const lay = (isFree: boolean, isHeld: boolean): ITimed => ({
+    ...timeStaging({
+      ...TRIAL_SETTING, id: "laid", end: atMoment("end"), bodies: [placeBody("one", BLOCK), placeBody("other", BLOCK)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 4),
+        ...(isFree ? [] : [{ ...keepRoot("one"), id: "oneStays" }]),
+        isHeld
+          ? { type: "relation", id: "holds", meet: "frames", during: spanOf(atMoment("begin"), atMoment("end")), a: onBody("one"), b: onBody("other"), hold: {} }
+          : { ...keepRoot("other"), id: "otherStays" },
+      ],
+    }),
+    steps: timed.steps,
+  });
+
+  test("a body on a way of its own answers only where its mass was moved or where it tips over", (): void => {
+    const own: ITimed = lay(false, false);
+    const pull = pulled(MASS * G);
+    assert.equal(findLoaded(own, known, pull, STANDS), null);
+    const tips = (body: number): AutoMovieKinematicsBaseChecking.IChecked => ({
+      ...STANDS,
+      violations: [{
+        of: limitOf("other", "base", "support", 0, "m"), statement: -1, bodies: Int32Array.of(body),
+        interval: { start: 1, end: 2 }, worst: 1.5, remains: { value: -0.1, unit: "m" },
+      }],
+    });
+    assert.equal(findLoaded(own, known, pull, tips(1))!.step, 1);
+    // Nothing pushes the body that tips over then.
+    assert.equal(findLoaded(own, known, pull, tips(0)), null);
+    const massOver = (start: number, end: number): IMovement.IMass => ({
+      phase: 0, interval: { start, end }, bodies: Int32Array.of(1), mass: MASS, centre: standCurve("place", [0, 0, 0], { start, end }), load: null, leads: false,
+    });
+    assert.equal(findLoaded(own, known, { ...pull, masses: [massOver(0, 4)] }, STANDS)!.step, 1);
+    assert.equal(findLoaded(own, known, { ...pull, masses: [massOver(5, 6)] }, STANDS), null);
+  });
+
+  test("what pulls a held body reaches the step whose mass holds it", (): void => {
+    const found = findLoaded(lay(true, true), known, pulled(MASS * G), STANDS)!;
+    assert.deepEqual([found.step, found.bodies], [0, [1]]);
   });
 });
 

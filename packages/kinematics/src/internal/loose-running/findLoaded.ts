@@ -9,7 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { joinBodies } from "../least-work/joinBodies";
+import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { askLed } from "../mass-leading/askLed";
+import { findTipped } from "../mass-leading/findTipped";
 import { massOfRig } from "../mass-leading/massOfRig";
 import { reachOf } from "../mass-leading/reachOf";
 import type { IOutside } from "../outside-influence/IOutside";
@@ -17,34 +22,46 @@ import { SIZE_WITHOUT_REACH } from "../outside-influence/SIZE_WITHOUT_REACH";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 
 /**
- * Tell which bodies loose things push otherwise than their steps have counted.
+ * Tell which steps would come out otherwise with what loose things push, and by which bodies.
+ *
+ * Only two things of a step read a force: the way of a mass, and whether contacts bear a body. So a step
+ * that has moved no mass and whose bodies stand under the true forces too comes out as it is. What pushes
+ * a body reaches all that hang together with it.
  *
  * A force counts where it moves the balance of its body by more than the tolerance of a place: beside
  * the weight it tips a body by its share of the height. The measuring of an influence has the same bound.
  * The weight is that under standard gravity, whatever gravity the staging has.
  *
- * A body that no step of the leg moves is no answer, because nothing would come out otherwise.
- *
  * @param known What each step so far was settled with, by its number.
- * @param now What acts on the movement as it is.
+ * @param movement The movement as it is, with what acts on it.
+ * @param checked What the last look has found, which counts what acts now.
  */
 export function findLoaded(
   timed: ITimed,
   known: readonly (IOutside | undefined)[],
-  now: IOutside,
+  { outside: now, masses }: Pick<IMovement, "outside" | "masses">,
+  checked: AutoMovieKinematicsBaseChecking.IChecked,
 ): ILoaded | null {
   const { passes, staging, schedule: { seconds }, steps } = timed;
   const { distance } = staging.staging.tolerance;
+  let joined: ReturnType<typeof joinBodies> | null = null;
   let found: ILoaded | null = null;
   for (const [step, outside] of known.entries()) {
     if (outside === undefined || outside.loads === now.loads) continue;
-    for (const { body, from, to } of steps[step]!.stretches) {
+    const stretches: readonly ILasting[] = steps[step]!.stretches.map(({ body, from, to }) => ({
+      body, start: seconds[from]!, end: seconds[to]!,
+    }));
+    if (stretches.length === 0 || !readsForces(step, stretches)) continue;
+    joined ??= joinBodies(staging);
+    const hanging: readonly number[] = [...new Set(stretches.flatMap(({ body }) => joined![body]!))]
+      .filter((body) => !stretches.some((one) => one.body === body));
+    const whole: IAutoMovieMotionInterval = {
+      start: Math.min(...stretches.map(({ start }) => start)),
+      end: Math.max(...stretches.map(({ end }) => end)),
+    };
+    for (const { body, ...time } of [...stretches, ...hanging.map((body): ILasting => ({ body, ...whole }))]) {
       const { fixed, rig } = staging.bodies[body]!;
       if (fixed) continue;
-      const time: IAutoMovieMotionInterval = {
-        start: seconds[from]!,
-        end: seconds[to]!,
-      };
       const own = ({ loads }: IOutside): readonly IForce[] =>
         loads.flatMap(({ forces }) => forces).filter(
           (one) => one.body === body && overlapInTime(spanOf(one.force), time),
@@ -99,6 +116,18 @@ export function findLoaded(
     }
   }
   return found;
+
+  /** Whether a step has moved a mass, or would, because a body of it tips over under what acts now. */
+  function readsForces(step: number, stretches: readonly ILasting[]): boolean {
+    return masses.some(({ bodies, interval }) => stretches.some((one) => bodies.includes(one.body) && overlapInTime(interval, one))) ||
+      askLed(timed, step).length > 0 ||
+      findTipped(timed, step, checked, []).violations.length > 0;
+  }
+}
+
+/** A body over some seconds. */
+interface ILasting extends IAutoMovieMotionInterval {
+  readonly body: number;
 }
 
 type IForce = IOutside.IForce;
@@ -106,12 +135,12 @@ type IForce = IOutside.IForce;
 /** The forces that act at a second. The seconds of its calls never go back. */
 type IActing = (second: number) => readonly IForce[];
 
-/** Bodies that were settled with other loads than those that they get. */
+/** Steps that were settled with other loads than those that their bodies get. */
 interface ILoaded {
-  /** Number of the first step that settled one of them. All steps before it stand. */
+  /** Number of the first of them. All steps before it stand. */
   readonly step: number;
 
-  /** Numbers of the bodies. */
+  /** Numbers of the bodies that are pushed. */
   readonly bodies: readonly number[];
 
   /** Where their loads differ. */
