@@ -89,7 +89,7 @@ describe("Things that are brought before a face and worked there", (): void => {
         holds: [{ end: onPart("other", "tip"), target: worldAt(holds), stance: UNSTATED }],
         carries: { end: onPart("arm", "tip"), target: worldAt(lit), arrives: 0.7, stance: UNSTATED },
         shakes: {
-          on: [{ type: "frame", frame: onPart("arm", "tip"), in: { type: "world" }, move: { x: 1, y: 0, z: 0 } }], ramp: 0, lasts: 0.4,
+          on: [{ type: "frame", frame: onPart("arm", "tip"), in: { type: "world" }, move: { x: 1, y: 0, z: 0 } }], ramp: 0.1, lasts: 0.4,
           law: { type: "wave", period: 0.2, sines: [{ amplitude: 0.02, phase: 0 }] },
         },
         returns: [{ end: onPart("arm", "tip"), target: worldAt(back), arrives: 0.6, stance: UNSTATED }],
