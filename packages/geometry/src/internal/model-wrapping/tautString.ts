@@ -31,11 +31,15 @@ export function tautString(
     let count: number = Math.min(bars, COARSE);;
     count = Math.min(bars, 2 * count)
   ) {
-    found = settle(evenPoints(found.points, closed, count));
+    const points: IAutoMovieVector3[] = evenPoints(found.points, closed, count);
+    // A coarse string only starts the next one. So many bars lie off a full turn by this much anyway,
+    // which is what n equal bars round a circle of that length do, and nearer it need not come to rest.
+    const off: number = (Math.PI * runLength(points, closed)) / (4 * count * count);
+    found = settle(points, count === bars ? tolerance : Math.max(tolerance, off));
     if (count === bars) return found;
   }
 
-  function settle(points: IAutoMovieVector3[]): ITautString {
+  function settle(points: IAutoMovieVector3[], still: number): ITautString {
     const total: number = points.length;
     const links: number = closed ? total : total - 1;
     const touches: (IAutoMovieVector3 | null)[] = new Array<IAutoMovieVector3 | null>(links).fill(
@@ -47,13 +51,13 @@ export function tautString(
     const momentum: number = (1 - rate) / (1 + rate);
     /** What a round leaves of an error. */
     const share: number = Math.max(0.5, 1 - rate);
-    const size: number = Math.max(tolerance, runLength(points, closed));
+    const size: number = Math.max(still, runLength(points, closed));
     // Four times the rounds without a part, since a bar that meets or leaves one starts anew.
     const rounds: number = 4 *
-      Math.ceil(1 + logBinary64(tolerance / size) / logBinary64(share));
+      Math.ceil(1 + logBinary64(still / size) / logBinary64(share));
     let drift: number = Infinity;
     let previous: readonly IAutoMovieVector3[] = points;
-    for (let round: number = 0; round < rounds && drift > tolerance; ++round) {
+    for (let round: number = 0; round < rounds && drift > still; ++round) {
       const before: readonly IAutoMovieVector3[] = [...points];
       const ahead: IAutoMovieVector3[] = before.map((p, i) =>
         addScaled(p, subtract(p, previous[i]!), momentum));
@@ -74,15 +78,15 @@ export function tautString(
       drift = moved / (1 - share);
     }
     let depth: number = Infinity;
-    for (let round: number = 0; round < rounds && depth > tolerance; ++round) {
+    for (let round: number = 0; round < rounds && depth > still; ++round) {
       depth = 0;
       for (let i: number = 0; i < links; ++i) depth = Math.max(depth, push(i));
     }
     return {
       points,
       touches,
-      depth: depth > tolerance ? depth : 0,
-      drift: drift > tolerance ? drift : 0,
+      depth: depth > still ? depth : 0,
+      drift: drift > still ? drift : 0,
     };
 
     function pull(i: number, ahead: readonly IAutoMovieVector3[]): void {
