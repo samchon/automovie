@@ -15,6 +15,7 @@ import { addDrawBinding } from "../skeletal-pose/addDrawBinding";
 import { createModel } from "../test/engine/createModel";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
+import { CARTOON_STAGES } from "./CARTOON_STAGES";
 import { disposeCartoonStage } from "./disposeCartoonStage";
 
 /**
@@ -199,6 +200,56 @@ describe("drawCartoonScene", (): void => {
     assert.equal(released, true);
   });
 
+  test("keeps two inks on one body and refreshes the cutout on every draw", (): void => {
+    const set = harness();
+    const source = createModel(null).materials[0]!;
+    const red: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build({
+      ...source, alphaMode: "mask", alphaCutoff: 0.2,
+      ink: { depth: false, color: { r: 1, g: 0, b: 0, a: null, hex: null }, widthScale: 0.5 },
+    });
+    const blue: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build({
+      ...source, ink: { crease: false, color: { r: 0, g: 0, b: 1, a: null, hex: null } },
+    });
+    const clear: THREE.Material = new THREE.MeshBasicMaterial({ transparent: true });
+    set.body.material = [red, blue.clone(), clear];
+    AutoMovieRenderStyle.bind(set.scene, STYLE);
+    for (const cut of [0.2, 0.8, 0.2]) {
+      red.alphaTest = cut;
+      drawBeautyScene(set.gl, set.scene, set.camera);
+      const copies = set.draws.at(-1)!.worn.get(set.body) as unknown as THREE.ShaderMaterial[];
+      assert.equal(copies[2]!.visible, false);
+      for (const index of [0, 1]) {
+        const material: THREE.ShaderMaterial = copies[index]!;
+        const group = { materialIndex: index } as unknown as THREE.Group;
+        material.onBeforeRender(set.gl, set.scene, set.camera, set.body.geometry, set.body, group);
+        assert.equal(material.uniforms.uBody!.value, index + 1);
+      }
+      assert.equal(copies[0]!.uniforms.alphaTest!.value, cut);
+      const ink: THREE.DataTexture = CARTOON_STAGES.get(set.gl)!.ink!;
+      assert.ok(ink.image.data instanceof Float32Array);
+      assert.deepEqual(Array.from(ink.image.data.slice(0, 16)), [
+        1, 1, 0, 1, 1, 0, 0, 0.5,
+        1, 1, 1, 0, 0, 0, 1, 1,
+      ]);
+    }
+    let released: number = 0;
+    CARTOON_STAGES.get(set.gl)!.ink!.addEventListener("dispose", (): void => { ++released; });
+    set.body.material = red;
+    AutoMovieRenderStyle.bind(set.scene, { ...STYLE, line: null });
+    drawBeautyScene(set.gl, set.scene, set.camera);
+    assert.equal(released, 1);
+    assert.equal(CARTOON_STAGES.has(set.gl), false);
+  });
+
+  test("reports unusable ink independently and falls back to the scene for those fields", (): void => {
+    const material: THREE.Material = AutoMovieRenderMaterial.build({
+      ...createModel(null).materials[0]!,
+      ink: { color: { r: -1, g: 0, b: 0, a: null, hex: null }, widthScale: 0, silhouette: false },
+    });
+    assert.deepEqual(readDrawFaults(material).map(({ about }) => about), ["ink.color", "ink.widthScale"]);
+    assert.deepEqual(material.userData.automovieCartoonInk, { silhouette: false });
+  });
+
   test("puts the scene and the renderer back when either draw fails", (): void => {
     for (const failing of [1, 2]) {
       const set = harness();
@@ -207,6 +258,23 @@ describe("drawCartoonScene", (): void => {
       let count: number = 0;
       set.renderer.render = (): void => { if (++count === failing) throw failure; };
       assert.throws((): void => drawBeautyScene(set.gl, set.scene, set.camera), failure);
+      set.untouched();
+      disposeCartoonStage(set.gl);
+    }
+    // A later picture can also fail at any of the four filtering passes.
+    for (const failing of [1, 2, 3, 4, 5, 6]) {
+      const set = harness();
+      AutoMovieRenderStyle.bind(set.scene, STYLE);
+      const failure: Error = new Error("lost context");
+      set.gl.sortObjects = true;
+      (set.body.material as THREE.Material).userData.automovieCartoonInk = { depth: false };
+      drawBeautyScene(set.gl, set.scene, set.camera);
+      assert.equal(CARTOON_STAGES.has(set.gl), true);
+      let count: number = 0;
+      set.renderer.render = (): void => { if (++count === failing) throw failure; };
+      assert.throws((): void => drawBeautyScene(set.gl, set.scene, set.camera), failure);
+      assert.equal(CARTOON_STAGES.has(set.gl), false);
+      assert.equal(set.gl.sortObjects, true);
       set.untouched();
       disposeCartoonStage(set.gl);
     }

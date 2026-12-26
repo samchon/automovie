@@ -6,6 +6,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/inspection/IAutoMovieRenderMaterialOverlayShading";
 import { readCartoonBands } from "../cartoon-drawing/readCartoonBands";
+import { readCartoonInk } from "../cartoon-drawing/readCartoonInk";
 import { applySubsurfaceShading } from "../subsurface-scattering/applySubsurfaceShading";
 import { applyAnisotropyFrameShading } from "../surface-shaders/applyAnisotropyFrameShading";
 import { applyDetailNormalShading } from "../surface-shaders/applyDetailNormalShading";
@@ -62,6 +63,13 @@ export const MATERIAL_INPUTS: {
       // Plain data follows a material clone, including copies for morph pieces.
       const paint = readCartoonBands(target, bands);
       if (paint !== undefined) target.userData.automovieCartoonBands = paint;
+    },
+  },
+  ink: {
+    write: (target, ink) => {
+      const accepted: IAutoMovieMaterial["ink"] = readCartoonInk(target, ink);
+      if (Object.keys(accepted).length !== 0)
+        target.userData.automovieCartoonInk = accepted;
     },
   },
   // The two fields below say how the opacity is drawn, and its row reads them.

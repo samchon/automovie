@@ -3,6 +3,7 @@ import * as THREE from "three";
 
 import type { ICartoonUnit } from "./ICartoonUnit";
 import { collectCartoonUnits } from "./collectCartoonUnits";
+import { disposeCartoonStage } from "./disposeCartoonStage";
 import { drawCartoonLines } from "./drawCartoonLines";
 import { prepareCartoonLook } from "./prepareCartoonLook";
 import { prepareCartoonNormals } from "./prepareCartoonNormals";
@@ -17,6 +18,20 @@ import { readCartoonLine } from "./readCartoonLine";
  * flat colour has neither.
  */
 export function drawCartoonScene(
+  renderer: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+  style: IAutoMovieRenderStyleCartoon,
+): void {
+  try {
+    draw(renderer, scene, camera, style);
+  } catch (error) {
+    disposeCartoonStage(renderer);
+    throw error;
+  }
+}
+
+function draw(
   renderer: THREE.WebGLRenderer,
   scene: THREE.Scene,
   camera: THREE.Camera,
@@ -59,4 +74,5 @@ export function drawCartoonScene(
   }
   if (style.line !== null)
     drawCartoonLines(renderer, scene, camera, units, style.line, line);
+  else disposeCartoonStage(renderer);
 }

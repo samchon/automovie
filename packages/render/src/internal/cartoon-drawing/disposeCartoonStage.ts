@@ -9,6 +9,8 @@ export function disposeCartoonStage(renderer: THREE.WebGLRenderer): void {
   if (stage === undefined) return;
   CARTOON_STAGES.delete(renderer);
   stage.bodies.dispose();
+  stage.ink?.dispose();
+  stage.hidden.dispose();
   for (const target of stage.marks) target.dispose();
   for (const material of stage.materials) material.dispose();
   stage.quad.geometry.dispose();

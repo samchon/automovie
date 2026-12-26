@@ -2,6 +2,7 @@ import type {
   IAutoMovieMaterial,
   IAutoMovieMaterialOverlay,
   IAutoMovieRenderStyleBands,
+  IAutoMovieRenderStyleInk,
 } from "@automovie/interface";
 
 import type { ExportFieldRules } from "../admission/ExportFieldRules";
@@ -29,6 +30,13 @@ export const MATERIAL_FIELDS: ExportFieldRules<IAutoMovieMaterial> = {
       Object.values(bands).every((value): boolean => value === undefined),
   },
   emissive: null,
+  ink: {
+    feature: "material",
+    reason: "glTF holds the physical material without its cartoon outlines.",
+    path: ["ink"],
+    neutral: (ink: IAutoMovieRenderStyleInk): boolean =>
+      Object.values(ink).every((value): boolean => value === undefined),
+  },
   opacity: null,
   baseColorTexture: null,
   metallicRoughnessTexture: null,

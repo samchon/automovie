@@ -7,6 +7,7 @@ import { CARTOON_TONES } from "../../cartoon-drawing/CARTOON_TONES";
 import { disposeCartoonStage } from "../../cartoon-drawing/disposeCartoonStage";
 import { drawBeautyScene } from "../../film-compositing/drawBeautyScene";
 import { checkCartoonBands } from "./checkCartoonBands";
+import { checkCartoonInkCoverage } from "./checkCartoonInkCoverage";
 
 /**
  * Draw one lit ball in each form of a cartoon and compare its tones with the
@@ -143,7 +144,7 @@ export function checkCartoonCoverage(): string[] {
       one.dispose();
     renderer.dispose();
   }
-  return errors;
+  return [...errors, ...checkCartoonInkCoverage()];
 }
 
 const SIZE: number = 256;

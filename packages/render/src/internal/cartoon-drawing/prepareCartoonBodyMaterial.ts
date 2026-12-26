@@ -28,6 +28,7 @@ export function prepareCartoonBodyMaterial(
   mass: boolean,
   numbers: ReadonlyMap<THREE.Object3D, number>,
   line: THREE.Vector4,
+  ink: boolean,
 ): THREE.ShaderMaterial {
   let materials: Map<string, THREE.ShaderMaterial> | undefined =
     CARTOON_BODY_MATERIALS.get(source);
@@ -62,7 +63,18 @@ export function prepareCartoonBodyMaterial(
     own.userData.cartoonUniforms;
   own.onBeforeRender = (...draw): void => {
     fill.call(own, ...draw);
-    own.uniforms.uBody!.value = numbers.get(draw[4]) ?? 0;
+    const first: number = numbers.get(draw[4]) ?? 0;
+    // Three passes the geometry group here, or null on a single material.
+    const group = draw[5] as THREE.Group & { materialIndex?: number };
+    own.uniforms.uBody!.value = ink
+      ? first + Math.sign(first) * (group?.materialIndex ?? 0)
+      : first;
+    // Changes between two positive cutoffs do not advance Material.version.
+    own.uniforms.automovieCartoonCut!.value = source.alphaTest;
+    if (own.uniforms.alphaTest !== undefined) {
+      own.uniforms.alphaTest.value = source.alphaTest;
+      own.uniforms.opacity!.value = source.opacity;
+    }
     own.uniforms.automovieCartoonLine!.value = line;
     own.uniformsNeedUpdate = true;
   };

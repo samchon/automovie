@@ -28,6 +28,9 @@ describe("collectCartoonUnits", (): void => {
   test("counts a morph region as its part, and tells bodies, masses and flat ones apart", (): void => {
     const part: PosedSkinnedMesh = cube();
     const region: PosedSkinnedMesh = attachMorphRegionMesh(part, part.geometry, []);
+    const second: THREE.Material = new THREE.MeshBasicMaterial();
+    second.userData.automovieCartoonInk = { crease: false };
+    region.material = [new THREE.MeshBasicMaterial(), second];
     const crown: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
     const lamp: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
     const hidden: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
@@ -45,6 +48,9 @@ describe("collectCartoonUnits", (): void => {
     assert.ok(mass!.pieces.length === 1 && mass!.pieces[0] === crown);
     assert.ok(flat!.pieces.length === 1 && flat!.pieces[0] === lamp);
     assert.equal(body!.form.smoothing, 0.01);
+    assert.equal(body!.slots, 3);
+    assert.equal(body!.hasInk, true);
+    assert.equal(plain!.hasInk, false);
     // An averaged body, whose creases draw no line, is told from a plain one.
     assert.ok(body!.id > 0 && body!.id % 1 !== 0 && body!.id % 1 !== flat!.id % 1);
     assert.ok(Number.isInteger(plain!.id));
