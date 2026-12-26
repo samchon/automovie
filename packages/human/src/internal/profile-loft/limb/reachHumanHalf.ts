@@ -15,7 +15,7 @@ const LOOK: number = 2;
  * @param bone Point of the thigh's bone.
  * @param clear Way from the middle of the body to the plane at which the thigh ends.
  * @param turn Direction in degrees from the inner side to the front.
- * @returns The way out, and how far along it the trunk's skin and the plane lie.
+ * @returns The way out, and how far along it the trunk's skin and the plane lie. Away from the plane that is `Infinity`.
  */
 export function reachHumanHalf(
   trunk: IHumanLimbTube, bone: AutoMovieVector3Tuple, clear: number, turn: number,
@@ -24,5 +24,5 @@ export function reachHumanHalf(
   const inward: number = AutoMovieGeometryMath.cos(angle);
   const out: AutoMovieVector3Tuple = [-inward, 0, AutoMovieGeometryMath.sin(angle)];
   const far: number = LOOK * trunk.girdle;
-  return { out, skin: gapToHumanSkin(trunk, bone, out, far) ?? far, wall: inward > 0 ? Math.min(far, (bone[0] - clear) / inward) : far };
+  return { out, skin: gapToHumanSkin(trunk, bone, out, far) ?? far, wall: inward > 0 ? (bone[0] - clear) / inward : Infinity };
 }

@@ -6,7 +6,7 @@ import type {
   AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanFingerGirths, IAutoMovieHumanPair,
 } from "@automovie/interface";
 
-import { HUMAN_SHOULDER_DATUM_FORWARD } from "../../arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD";
+import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
 import type { IHumanSkinForms } from "../IHumanSkinForms";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { matchHumanSides } from "../matchHumanSides";
@@ -37,6 +37,7 @@ import { sinkHumanLimb } from "./sinkHumanLimb";
 import { sketchHumanFoot } from "./sketchHumanFoot";
 import { sketchHumanHand } from "./sketchHumanHand";
 import { tapeHumanShoulders } from "./tapeHumanShoulders";
+import { turnHumanMedian } from "./turnHumanMedian";
 
 type ISketch = AutoMovieGeometryLoftAssembly.ISketch;
 
@@ -77,6 +78,9 @@ const NECK: number = 0.0302;
 /** The dive of an end keeps this share of its way to the bone. The trunk's end lies wholly inside the head, where it may close farther. */
 const KEPT: { readonly limb: number; readonly trunk: number } = { limb: 0.25, trunk: 0.1 };
 
+/** The floor of the trunk reaches this share of a thigh's mean radius into each thigh, as wide as `HUMAN_SKIN_ASSEMBLY` joins the two. */
+const FLOOR: number = 0.1836;
+
 /** The front axis of the trunk and of every limb starts straight ahead. */
 const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
 
@@ -101,7 +105,7 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
  */
 export function sketchHumanBody(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures,
-    HumanLimbTape | "acrossBackShoulderWidth" | "biacromialBreadth" | "cervicaleHeight" | "elbowBreadth" | "stature">
+    HumanLimbTape | "acrossBackShoulderWidth" | "biacromialBreadth" | "cervicaleForward" | "cervicaleHeight" | "elbowBreadth" | "stature">
     & Partial<Pick<IAutoMovieHumanBodyMeasures, "calfHeight" | "inseam" | "midpatellaHeight" | "axillaHeight" | "acromialHeight" | "bideltoidBreadth" | "waistHeight" | "backNeckToWaist" | "glutealFurrowHeight" | "wristSkinBreadth" | "wristDepth" | "thumbBreadth" | "heelBreadth">>,
   { form: trunkForm, tube: trunk }: IHumanTrunk, head: ISketch, notes: IAutoMovieConstructionDiagnostic[] = [], fingers: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths> = { left: {}, right: {} },
   forms?: Omit<IHumanSkinForms, "head" | "ear">,
@@ -135,13 +139,21 @@ export function sketchHumanBody(
     const [tape, , free]: IHumanLimbForm["stations"] = form.stations;
     const [seat, bone]: AutoMovieVector3Tuple[] = [root, tape!.place].map((place) => V.add(legJoints[0]!, V.scale(V.sub(legJoints[1]!, legJoints[0]!), place)));
     const fold: IHumanFold = shapeHumanFold(trunk, seat!, clearHumanThigh(body.thighCircumference), seat![1] - bone![1], body.thighCircumference);
-    // The thigh's own section has the size of the fold, into which it passes there.
-    const stations: IHumanLimbForm.IStation[] = [{
-      ...tape!, ratio: tape!.ratio * (fold.front - fold.back) / fold.outside, outside: fold.outside - bone![0], median: { front: fold.front - bone![2] },
-    }, ...form.stations.slice(1)];
+    /** The thigh's own section with the sides that the hip and the fold give it. Inside it goes as far past the plane as they lie flat on it. */
+    const lay = (
+      place: number, [left, , ahead]: AutoMovieVector3Tuple, { outside, front, back, flat }: IHumanFold["seat"], median?: IHumanLimbForm.IStation["median"],
+    ): IHumanLimbForm.IStation => {
+      const ratio: number = tape!.ratio * (front - back) / outside;
+      const past: number = Math.max(0, 2 * body.thighCircumference / (Math.PI * (1 + ratio)) - (outside - fold.clear));
+      return { ...tape!, place, ratio, beside: left - fold.clear + flat * past, outside: outside - left, median: { ...median, front: front - ahead } };
+    };
+    // It has the size of the fold, into which it passes there, and that of the hip tells it how the skin runs on.
+    const stations: IHumanLimbForm.IStation[] = [
+      lay(root, seat!, fold.seat, { behind: fold.seat.back - seat![2] }), lay(tape!.place, bone!, fold), ...form.stations.slice(1),
+    ];
     const thigh: IHumanLimbTube = prepareHumanLimbTube({ ...form, stations, reach: { ...reach, root, from: root + reach.from - reach.root } },
       legJoints, AHEAD, body, noteHumanGirths(legNotes[side]!, "leg"), undefined, true);
-    return { tube: layHumanThigh(thigh, trunk, fold, [root, tape!.place, free!.place]), tapes: [root, ...stations.map(({ place }) => place)] };
+    return { tube: layHumanThigh(thigh, trunk, fold, [root, tape!.place, free!.place]), tapes: stations.map(({ place }) => place) };
   });
   const bodyScale: number = Math.min(1.15, Math.max(0.65, body.stature / BODY_SCALE_REF));
   const detail: number = DETAIL * bodyScale;
@@ -159,7 +171,7 @@ export function sketchHumanBody(
   if (across !== undefined) {
     const { rows } = drawTrunk(trunk, detail, step, SHOULDERS.trunk);
     const drawn: number = arms.reduce((sum, arm) => sum + tapeHumanShoulders(rows, drawLimb(arm, ROUND, detail, step, [arm.reach.from, SHOULDERS.arm]).rows,
-      [body.biacromialBreadth / 2, HUMAN_SHOULDER_DATUM_FORWARD * body.stature], body.cervicaleHeight) / arms.length, 0);
+      [body.biacromialBreadth / 2, humanAcromionForward(body)], body.cervicaleHeight) / arms.length, 0);
     if (Math.abs(drawn - across) > BACK_TAPE)
       noteHumanGirths(notes, "trunk")("acrossBackShoulderWidth", trunkForm.stations.find(({ level }) => level === "suprasternale")!.place, across, drawn);
   }
@@ -196,10 +208,15 @@ export function sketchHumanBody(
     const { sole, parts } = sketchHumanFoot(own, body, ankle, told, drawing);
     return { told, parts, leg: { ...drawLeg(leg, tapes, ankle, sole, detail, step), half: leg.girdle } };
   });
-  // A straight line between two sketches would cut off the tapes of the waist and the chest, and the angles in which the throat
-  // meets the breastbone and the nape the back.
-  const held: number[] = trunkForm.stations.flatMap(({ place, corner, section }) => (corner || section ? [place] : [])).sort((a, b) => a - b);
-  const torso: ISketch = drawTrunk(trunk, detail, step, undefined, held);
+  // A straight line between two sketches would cut off the tapes of the waist, the chest and the breasts, and the angles in which
+  // the throat meets the breastbone and the nape the back.
+  const held: number[] = [
+    ...trunkForm.stations.flatMap(({ place, corner, section }) => (corner || section ? [place] : [])), ...(trunkForm.breast ? [trunkForm.breast.place] : []),
+  ].sort((a, b) => a - b);
+  // The end of the trunk lies in both thighs. An end narrower than the gap between them would hang there as a blade along their sides.
+  const floor: number = clearHumanThigh(body.thighCircumference) + FLOOR * legs[0]!.tube.girdle;
+  const drawn: ISketch = drawTrunk(trunk, detail, step, undefined, held, floor);
+  const torso: ISketch = { ...drawn, turns: turnHumanMedian(trunkForm.stations, drawn.places!, HALF) };
   const limbs = sides.map((_, side) => {
     const a = upper.length === 1 ? 0 : side;
     const b = lower.length === 1 ? 0 : side;
@@ -255,14 +272,17 @@ function backArc(trunk: ISketch, waist: number, neck: number): number {
 /**
  * @param range Places between which the trunk is drawn. Without it the whole trunk is.
  * @param held Places from the hip upwards at which the whole trunk has a sketch of its own.
+ * @param floor Way from the middle at which the sides of the lower end stop to dive.
  */
-function drawTrunk(trunk: IHumanLimbTube, detail: number, step: number, range?: readonly [number, number], held: readonly number[] = []): ISketch {
+function drawTrunk(
+  trunk: IHumanLimbTube, detail: number, step: number, range?: readonly [number, number], held: readonly number[] = [], floor: number = 0,
+): ISketch {
   const turns: number[] = Array.from({ length: HALF }, (_, i) => -90 + 180 * i / (HALF - 1));
   const { from, to, root } = trunk.reach;
   const places: readonly number[] = range ? placeHumanSketches(trunk, turns, step, range) : placeAcross(trunk, turns, step, [from, to], [root, ...held]);
   const rows: AutoMovieVector3Tuple[][] = places.map((place) => {
     const left: AutoMovieVector3Tuple[] = turns.map((turn, i) => {
-      const [x, y, z]: AutoMovieVector3Tuple = buryHumanEnd(trunk, place, turn, KEPT.trunk);
+      const [x, y, z]: AutoMovieVector3Tuple = buryHumanEnd(trunk, place, turn, KEPT.trunk, place < root ? floor : 0);
       return [i === 0 || i === HALF - 1 ? 0 : x, y, z];
     });
     return [...left, ...left.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [-x, y, z])];
@@ -328,12 +348,17 @@ function drawLeg(
   return { detail, rows, places, start: dome(rows[0]!, rows[1]!), end };
 }
 
-/** Point of a tube's own skin. At an end that lies in another body it dives without inverting past its bone. */
-function buryHumanEnd(tube: IHumanLimbTube, place: number, turn: number, kept: number = KEPT.limb): AutoMovieVector3Tuple {
+/**
+ * Point of a tube's own skin. At an end that lies in another body it dives without inverting past its bone.
+ *
+ * @param aside Way from the middle of the body, to the left, that the dive leaves.
+ */
+function buryHumanEnd(tube: IHumanLimbTube, place: number, turn: number, kept: number = KEPT.limb, aside: number = 0): AutoMovieVector3Tuple {
   const bare: AutoMovieVector3Tuple = tube.at(place, turn);
   const { out } = tube.bearing(bare, place);
   const radial: number = V.dot(V.sub(bare, tube.frame(place).origin), out);
-  const sink: number = Math.min(sinkHumanLimb(tube, place, turn), (1 - kept) * Math.max(0, radial));
+  const room: number = aside > 0 && out[0] > 0 ? Math.max(0, bare[0] - aside) / out[0] : Infinity;
+  const sink: number = Math.min(sinkHumanLimb(tube, place, turn), (1 - kept) * Math.max(0, radial), room);
   return V.add(bare, V.scale(out, -sink));
 }
 

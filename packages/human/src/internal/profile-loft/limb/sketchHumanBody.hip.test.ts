@@ -1,4 +1,5 @@
-import type { IAutoMovieHumanParameters } from "@automovie/interface";
+import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -53,6 +54,15 @@ describe.each(PEOPLE)("the hip of %s", (_, params): void => {
     const edges: string[] = hip.turns.flatMap(({ line, level, change }) =>
       (Math.abs(change) > (Math.abs(level - hip.seat) > SPAN ? EDGE : seat) ? [`${change.toFixed(3)} at ${level.toFixed(0)}, ${line} degrees`] : []));
     assert.deepEqual(edges, [], tellHumanTestHip(body, hip));
+  });
+
+  test("ends inside both thighs and not as a blade in the gap between them", (): void => {
+    const [{ sketches: { trunk, leg } }] = drawOnce();
+    const depth: (point: AutoMovieVector3Tuple) => number = AutoMovieGeometryLoftAssembly.prepareDistance(leg!);
+    const widest: AutoMovieVector3Tuple = trunk!.rows[0]!.reduce((best, point) => (point[0] > best[0] ? point : best));
+    // The two pass into each other over this share of the thigh's radius, and the skin of the thigh bends a little beside its flat side.
+    const blend: number = 0.1836 * leg!.half!;
+    assert.ok(depth(widest) < -0.8 * blend, `${depth(widest).toFixed(1)} at ${widest.map((one) => one.toFixed(1)).join(" ")} for a join of ${blend.toFixed(1)}`);
   });
 
   test("has its girth, breadth and depth at the seat", (): void => {
