@@ -65,13 +65,17 @@ describe("values", () => {
   });
 
   test("blends four-quarter shoulders toward the ellipse inside a cap", () => {
-    // At x = 1/2 of a 4 mm cap the weight is 1/2.
-    const out = values(
-      source({ kind: "shoulder", owner: line(0.4), departures: null }, [{ pole: 0, near: 4, span: 4 }]),
-      2,
-    );
-    assert.ok(out.success);
-    if (out.success) close(out.value.shoulders, Array(4).fill(E + 0.5 * (0.4 - E)));
+    const input = source({ kind: "shoulder", owner: line(0.4), departures: null }, [{ pole: 0, near: 4, span: 4 }]);
+    // The weight falls by 6x^5 - 15x^4 + 10x^3 over the 4 mm: 1/2 at x = 1/2 and 53/512 at x = 3/4.
+    for (const [station, weight] of [[2, 1 / 2], [3, 53 / 512], [4, 0]] as const) {
+      const out = values(input, station);
+      assert.ok(out.success);
+      close(out.value.shoulders, Array(4).fill(0.4 + weight * (E - 0.4)));
+    }
+    // The pole has the ellipse itself.
+    const pole = values(input, 0);
+    assert.ok(pole.success);
+    assert.deepEqual([...pole.value.shoulders], [E, E, E, E]);
   });
 
   test("reads a chain's touch offsets and leaves its shoulders unblended", () => {

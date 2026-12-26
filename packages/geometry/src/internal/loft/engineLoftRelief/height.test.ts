@@ -41,8 +41,9 @@ describe("height", () => {
       assert.deepEqual(height(relief, s, t), [0, 0, 0]);
   });
 
-  test("reads through the station shift when one is declared", () => {
-    const shifted: IAutoMovieLoftRelief = { ...relief, shift: new Array<number>(49).fill(0) };
-    close(height(shifted, 17.5, 0.375), height(relief, 17.5, 0.375));
+  test("reads the height at the station that a declared shift leads to", () => {
+    // An even shift of 2.5 mm leads from 17.5 mm to the bump's peak, where B = 2/3 and B' = 0 along the stations.
+    const shifted: IAutoMovieLoftRelief = { ...relief, shift: new Array<number>(49).fill(2.5) };
+    close(height(shifted, 17.5, 0.375), [9 * (2 / 3) * (23 / 48), 0, 9 * (2 / 3) * (5 / 8) * 4]);
   });
 });

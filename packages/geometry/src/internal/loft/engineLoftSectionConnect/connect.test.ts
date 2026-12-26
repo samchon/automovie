@@ -68,7 +68,10 @@ describe("connect", () => {
   });
 
   test("passes on a bridge refusal", () => {
-    const out = connect(native(2, 0), lower, native(1e-310, 1), upper);
-    assert.equal(out.success, false);
+    // 1 / 1e-310 rounds to an infinity.
+    assert.match(
+      readMissingGeometryRefusal(connect(native(2, 0), lower, native(1e-310, 1), upper)),
+      /not finitely representable/,
+    );
   });
 });

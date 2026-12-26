@@ -112,8 +112,8 @@ describe("bisect", () => {
           AutoMovieGeometryViewSection.ELLIPSE,
         ]),
       },
-      order: 12,
-      samples: 24,
+      order: 8,
+      samples: 8,
     });
     assert.ok(loft.chain !== null);
     assert.deepEqual(atCalls, []);

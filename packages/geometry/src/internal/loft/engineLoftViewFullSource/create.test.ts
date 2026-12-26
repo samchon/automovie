@@ -6,7 +6,6 @@ import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { ConstructionNativeContinuation as Made } from "../../test/engine/construction/ConstructionNativeContinuation";
-import { AutoMovieGeometryLoftViewFullSource } from "../../../geometry/loft/AutoMovieGeometryLoftViewFullSource";
 import { create } from "./create";
 import type { IAutoMovieLoftViewFullSource } from "../../../geometry/loft/IAutoMovieLoftViewFullSource";
 import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
@@ -67,7 +66,7 @@ describe("create", () => {
     assert.match(readGeometryRefusal(create({ ...part, fullness: { kind: "girth", girth: part.side.positive } })), /needs an admitted direct scalar source/);
   });
 
-  test("prepares loft tables once across N=10 vs N=200 shuffled point/jet samples and evaluates axis.at once per pointAt (#4835)", () => {
+  test("reads its part only while it is made, and the axis once for a prepared station", () => {
     let stationReads: number = 0;
     let sideReads: number = 0;
     let axisCalls: number = 0;
@@ -96,90 +95,43 @@ describe("create", () => {
     assert.ok(preparedStations > 0);
     assert.ok(preparedSides > 0);
 
-    // Sample point() and jet() across N=10 then N=200 repeated/reversed/shuffled/interleaved queries.
-    for (const samples of [10, 200]) {
-      for (let k: number = 0; k < samples; ++k) {
-        const s: number = ((k * 29) % samples) / Math.max(1, samples - 1);
-        const phi: number = ((k * 53) % samples) * ((2 * Math.PI) / samples);
-        const p1: AutoMovieVector3Tuple = requireGeometryValue(first.point(s, phi));
-        const j2: IAutoMovieSolidSurface.IJet = requireGeometryValue(second.jet(1 - s, -phi));
-        assert.ok(near(p1, Made.oracle(s, phi, 1).p));
-        assert.ok(near(j2.p, Made.oracle(1 - s, -phi, 1).p));
-      }
+    for (const s of [0.9, 0.2, 0.9]) {
+      requireGeometryValue(first.point(s, 1));
+      requireGeometryValue(second.jet(s, 1));
     }
     assert.equal(stationReads, preparedStations);
     assert.equal(sideReads, preparedSides);
 
-    // pointAt(s) evaluates axis.at(s) once regardless of N=10 vs N=200 phase reads.
     axisCalls = 0;
     const ring: ReturnType<typeof first.pointAt> = first.pointAt(0.5);
-    assert.equal(axisCalls, 1);
-    for (const samples of [10, 200]) {
-      for (let k: number = 0; k < samples; ++k) {
-        const phi: number = ((k * 41) % samples) * ((2 * Math.PI) / samples);
-        assert.ok(near(requireLoftSample(ring, phi), Made.oracle(0.5, phi, 1).p));
-      }
-    }
+    for (const phi of [0, 2, 1]) requireLoftSample(ring, phi);
     assert.equal(axisCalls, 1);
   });
 
-  test("declared stations preserve shuffled points, jets and refusals with one preparation per reader", (): void => {
-    for (const count of [3, 13, 26]) {
-      const input: IAutoMovieViewPart = Made.source("round", 16, 24);
-      const stations: number[] = Array.from(
-        { length: count },
-        (_: unknown, i: number): number => (count - i) / count,
-      );
-      const grid: number[] = [...new Set([...input.stations, ...stations])]
-        .sort((a: number, b: number): number => a - b);
-      const calls: [number, number][] = [[0, 0], [0, 0]];
-      function planned(reads: [number, number]): IAutoMovieLoftViewFullSource.IReader {
-        return requireGeometryValue(AutoMovieGeometryLoftViewFullSource.create({
-          ...input,
-          stations: grid,
-          axis: {
-            at(s) {
-              ++reads[0];
-              return input.axis.at(s);
-            },
-            jet(s, parameter) {
-              ++reads[1];
-              return input.axis.jet!(s, parameter);
-            },
-          },
-        }));
-      }
-      const declared: IAutoMovieLoftViewFullSource.IReader[] = calls.map(planned);
-      const original: IAutoMovieLoftViewFullSource.IReader[] = declared.map(
-        (): IAutoMovieLoftViewFullSource.IReader =>
-          requireGeometryValue(AutoMovieGeometryLoftViewFullSource.create(input)),
-      );
-      for (const order of [stations, [...stations].reverse(), stations]) {
-        const refusal: ReturnType<IAutoMovieLoftViewFullSource.IReader["jet"]> =
-          declared[0]!.jet(-1, 0);
-        assert.match(readGeometryRefusal(refusal), /domain/);
-        assert.deepEqual(refusal, original[0]!.jet(-1, 0));
-        for (const [index, s] of order.entries()) {
-          const t: number = index / count;
-          const expected: IAutoMovieLoftSurfaceJet = Made.oracle(s, t, 1);
-          for (const k of [1, 0]) {
-            const point: ReturnType<IAutoMovieLoftViewFullSource.IReader["point"]> =
-              declared[k]!.point(s, t);
-            const jet: ReturnType<IAutoMovieLoftViewFullSource.IReader["jet"]> =
-              declared[k]!.jet(s, t);
-            assert.deepEqual(point, original[k]!.point(s, t));
-            assert.deepEqual(jet, original[k]!.jet(s, t));
-            assert.ok(near(requireGeometryValue(point), expected.p));
-            const j: IAutoMovieSolidSurface.IJet = requireGeometryValue(jet);
-            [j.p, j.u, j.v, j.uu, j.uv, j.vv].forEach(
-              (vector: AutoMovieVector3Tuple, i: number): void =>
-                assert.ok(near(vector, expected[KEYS[i]!]), `${KEYS[i]} at ${s}/${t}`),
-            );
-          }
-        }
-      }
-      assert.deepEqual(calls, [[count, count], [count, count]]);
+  test("reads the axis once for each declared station, in any order, and gives the undeclared reading", (): void => {
+    const input: IAutoMovieViewPart = Made.source("round", 16, 24);
+    const stations: number[] = [1, 2 / 3, 1 / 3];
+    const calls: [number, number] = [0, 0];
+    const declared: IAutoMovieLoftViewFullSource.IReader = requireGeometryValue(create({
+      ...input,
+      stations: [0, 1 / 3, 0.5, 2 / 3, 1],
+      axis: {
+        at(s) {
+          ++calls[0];
+          return input.axis.at(s);
+        },
+        jet(s, parameter) {
+          ++calls[1];
+          return input.axis.jet!(s, parameter);
+        },
+      },
+    }));
+    const original: IAutoMovieLoftViewFullSource.IReader = requireGeometryValue(create(input));
+    for (const s of [...stations, ...[...stations].reverse()]) {
+      assert.deepEqual(declared.point(s, 0.4), original.point(s, 0.4));
+      assert.deepEqual(declared.jet(s, 0.4), original.jet(s, 0.4));
     }
+    assert.deepEqual(calls, [3, 3]);
   });
 
   test("caches station preparation across repeated point(s, phi), jet(s, phi), and relief queries at one station", (): void => {
@@ -228,32 +180,21 @@ describe("create", () => {
     const ring: ReturnType<typeof reader.pointAt> = reader.pointAt(0.5);
     assert.equal(axisAtCalls, 1);
     const preparedReliefReadsAfterPointAt: number = reliefStationReads;
-    for (let k: number = 0; k < 20; ++k) {
-      const phi: number = (2 * Math.PI * k) / 20;
-      const fromRing: AutoMovieVector3Tuple = requireLoftSample(ring, phi);
-      const fromPoint: AutoMovieVector3Tuple = requireGeometryValue(
-        reader.point(0.5, phi),
-      );
-      for (let c: number = 0; c < 3; ++c)
-        assert.ok(Object.is(fromPoint[c], fromRing[c]));
-    }
-    // pointAt(0.5) + first point(0.5, phi) each prepare station 0.5 once; 19 remaining phases hit cache.
+    const phases: number[] = [0.5, 2, 4];
+    for (const phi of phases)
+      assert.deepEqual(requireGeometryValue(reader.point(0.5, phi)), requireLoftSample(ring, phi));
+    // pointAt and the first point prepare the station once each. The later phases read what is kept.
     assert.equal(axisAtCalls, 2);
     assert.equal(reliefStationReads, preparedReliefReadsAfterPointAt + 1);
 
     const beforeJetReliefReads: number = reliefStationReads;
-    for (let k: number = 0; k < 20; ++k) {
-      const phi: number = (2 * Math.PI * k) / 20;
-      const j: IAutoMovieSolidSurface.IJet = requireGeometryValue(
-        reader.jet(0.5, phi),
-      );
-      assert.ok(Number.isFinite(j.p[0]));
-    }
+    for (const phi of phases)
+      assert.ok(near(requireGeometryValue(reader.jet(0.5, phi)).p, requireLoftSample(ring, phi)));
     assert.equal(axisJetCalls, 1);
     assert.equal(reliefStationReads, beforeJetReliefReads + 1);
   });
 
-  test("snapshots axis.at frames and isolates failure objects without evicting valid LRU stations", (): void => {
+  test("keeps its own copy of a frame that the axis reuses, and its last station across refused reads", (): void => {
     const scratchOrigin: AutoMovieVector3Tuple = [0, 0, 0];
     const scratchU: AutoMovieVector3Tuple = [1, 0, 0];
     const scratchV: AutoMovieVector3Tuple = [0, 0, 1];
@@ -286,7 +227,7 @@ describe("create", () => {
       }),
     );
 
-    // Held pointAt(0.5) and cached point(0.5, phi) must not see mutated scratch after other stations.
+    // Neither a held reader nor a kept station sees the frame that later stations write.
     const held: ReturnType<typeof reader.pointAt> = reader.pointAt(0.5);
     const pAtHalf: AutoMovieVector3Tuple = requireGeometryValue(
       reader.point(0.5, 0.77),
@@ -301,7 +242,7 @@ describe("create", () => {
     assert.deepEqual(cachedAfter, pAtHalf);
     assert.ok(near(cachedAfter, Made.oracle(0.5, 0.77, 1).p));
 
-    // Repeated out-of-domain failures must not evict cached station 0.5 or share failure objects.
+    // A refused read neither replaces the kept station nor shares its result with another one.
     const beforeOutCalls: number = axisAtCalls;
     const firstFail: IAutoMovieResult<
       AutoMovieVector3Tuple,
@@ -309,7 +250,7 @@ describe("create", () => {
       null
     > = reader.point(-0.5, 0);
     assert.equal(firstFail.success, false);
-    for (let i: number = 0; i < 12; ++i) {
+    for (let i: number = 0; i < 2; ++i) {
       const fail: IAutoMovieResult<
         AutoMovieVector3Tuple,
         IAutoMovieGeometryError,

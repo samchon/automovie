@@ -61,9 +61,9 @@ test("a refused direction leaves the caller's original point intact", (): void =
 
   const accepted: ReturnType<typeof point> = point(target, [good], 20, 0.5);
   assert.ok(accepted.success);
-  assert.ok(target[0] > original[0]);
-  assert.equal(target[1], original[1]);
-  assert.equal(target[2], original[2]);
+  // Equal controls of 1 give a height of 1, for the weights add up to one.
+  assert.ok(Math.abs(target[0] - 4) < 1e-14);
+  assert.deepEqual(target.slice(1), [4, 5]);
 });
 
 test("prepareReliefPointStation skips inactive stations and matches point bit-identically", (): void => {
