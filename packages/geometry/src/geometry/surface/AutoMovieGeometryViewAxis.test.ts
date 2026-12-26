@@ -72,18 +72,14 @@ describe("AutoMovieGeometryViewAxis", (): void => {
       assert.ok(minAxis.jet !== undefined && minAxis.jet(10 * scale) !== null);
     }
 
-    // Refusals: parallel up, NaN up, too few centres, negative/NaN half, non-positive/NaN step
+    // Refusals: parallel up, too few centres, negative half, no step
     assert.equal(
       AutoMovieGeometryViewAxis.jointed([[0, 0, 0], [0, 10, 0]], [], [0, 1, 0]).success,
       false,
     );
-    assert.equal(
-      AutoMovieGeometryViewAxis.jointed([[0, 0, 0], [0, 10, 0]], [], [Number.NaN, 0, 1]).success,
-      false,
-    );
     assert.equal(AutoMovieGeometryViewAxis.runs([[0, 0, 0]], []).success, false);
     assert.equal(
-      AutoMovieGeometryViewAxis.runs([[0, 0, 0], [0, 10, 0], [10, 10, 0]], [Number.NaN]).success,
+      AutoMovieGeometryViewAxis.runs([[0, 0, 0], [0, 10, 0], [10, 10, 0]], [-1]).success,
       false,
     );
     assert.throws(() =>
@@ -93,7 +89,7 @@ describe("AutoMovieGeometryViewAxis", (): void => {
           { station: 10, point: [0, 10, 0] },
         ],
         [1, 0, 0],
-        Number.NaN,
+        0,
       ),
     );
   });

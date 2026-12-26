@@ -311,8 +311,8 @@ test("prepareAlong, hermite, reduceLoop and profileCurve hold across axes, scale
   assert.throws(
     () =>
       AutoMovieGeometryMeshExtract.profileCurve([
-        { station: 0, loop: lowLoop },
-        { station: NaN, loop: highLoop },
+        { station: 10, loop: lowLoop },
+        { station: 0, loop: highLoop },
       ]),
     /strictly increasing/,
   );

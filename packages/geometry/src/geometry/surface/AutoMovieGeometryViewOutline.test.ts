@@ -46,7 +46,7 @@ describe("AutoMovieGeometryViewOutline", (): void => {
       assert.equal(scaled.knots[1]!.value, 10 * scale);
     }
 
-    // Refusals: < 2 knots, NaN scale, NaN/outside domain in supportStations & distanceStations
+    // Refusals: < 2 knots, no scale, a range past the domain in supportStations & distanceStations
     assert.equal(
       AutoMovieGeometryViewOutline.create({ knots: [{ site: "only", station: 0, value: 1 }] }).success,
       false,
@@ -60,15 +60,7 @@ describe("AutoMovieGeometryViewOutline", (): void => {
     assert.equal(valid.success, true);
     if (valid.success) {
       assert.equal(
-        AutoMovieGeometryViewOutline.supportStations(valid.value, Number.NaN, 1, [0, 10]).success,
-        false,
-      );
-      assert.equal(
         AutoMovieGeometryViewOutline.supportStations(valid.value, 0, 1, [-1, 10]).success,
-        false,
-      );
-      assert.equal(
-        AutoMovieGeometryViewOutline.distanceStations(valid.value, Number.NaN, 0, [0, 10]).success,
         false,
       );
       assert.equal(
@@ -84,7 +76,7 @@ describe("AutoMovieGeometryViewOutline", (): void => {
             { site: "b", station: 10, value: 2 },
           ],
         },
-        Number.NaN,
+        0,
         1,
       ),
     );

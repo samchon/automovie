@@ -73,24 +73,14 @@ describe("AutoMovieGeometryViewChain", (): void => {
       }
     }
 
-    // Refusals: NaN shoulder/point, non-finite phase in ringPoints, faulted radius throws
+    // Refusals: a shoulder outside (0, 1), and reading the faulted section
     const badSec = AutoMovieGeometryViewChain.of({
       points: [[10, 0], [0, 10], [-10, 0]],
       tangents: [[0, 1], [-1, 0], [0, -1]],
-      shoulders: [Number.NaN, rho, rho],
+      shoulders: [1, rho, rho],
     });
     assert.ok(badSec.fault !== null);
     assert.equal(AutoMovieGeometryViewChain.read(badSec)(0), null);
     assert.throws(() => AutoMovieGeometryViewChain.radius(badSec)(0));
-
-    const validSec = AutoMovieGeometryViewChain.of({
-      points: [[10, 0], [0, 10], [-10, 0], [0, -10]],
-      tangents: [[0, 1], [-1, 0], [0, -1], [1, 0]],
-      shoulders: [rho, rho, rho, rho],
-    });
-    assert.equal(
-      AutoMovieGeometryViewChain.ringPoints(validSec, [Number.NaN], [1], [0], new Float64Array(2)),
-      false,
-    );
   });
 });

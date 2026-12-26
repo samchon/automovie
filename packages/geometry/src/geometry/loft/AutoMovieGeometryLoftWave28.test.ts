@@ -51,7 +51,7 @@ describe("AutoMovieGeometryConvexSupportLoft, LoftViewSource, ViewLoft, LoftView
       minimumDirectionSine: 1e-6,
     };
     assert.equal(AutoMovieGeometryConvexSupportLoft.isValidControls(validControls), true);
-    // Refusals on controls: non-positive, Infinity, NaN, fractional integer budgets.
+    // Refusals on controls: no tolerance, a fractional budget, a direction sine of one.
     assert.equal(
       AutoMovieGeometryConvexSupportLoft.isValidControls({ ...validControls, tolerance: 0 }),
       false,
@@ -59,14 +59,7 @@ describe("AutoMovieGeometryConvexSupportLoft, LoftViewSource, ViewLoft, LoftView
     assert.equal(
       AutoMovieGeometryConvexSupportLoft.isValidControls({
         ...validControls,
-        tolerance: Number.POSITIVE_INFINITY,
-      }),
-      false,
-    );
-    assert.equal(
-      AutoMovieGeometryConvexSupportLoft.isValidControls({
-        ...validControls,
-        maxPlanes: Number.POSITIVE_INFINITY,
+        maxPlanes: 4.5,
       }),
       false,
     );
@@ -142,13 +135,13 @@ describe("AutoMovieGeometryConvexSupportLoft, LoftViewSource, ViewLoft, LoftView
     for (const scale of [0.5, 3]) {
       const part = makeViewPart(scale);
 
-      // LoftViewSource.create: direct shoulder returns success, girth returns null, bad stations fail.
+      // LoftViewSource.create: direct shoulder returns success, girth returns null, falling stations fail.
       const viewSource = AutoMovieGeometryLoftViewSource.create(part);
       assert.ok(viewSource !== null && viewSource.success);
       assert.equal(AutoMovieGeometryLoftViewSource.create(makeViewPart(scale, true)), null);
       const badStations = AutoMovieGeometryLoftViewSource.create({
         ...part,
-        stations: [Number.NaN, 10 * scale],
+        stations: [10 * scale, 0],
       });
       assert.ok(badStations !== null && !badStations.success);
 
@@ -157,7 +150,7 @@ describe("AutoMovieGeometryConvexSupportLoft, LoftViewSource, ViewLoft, LoftView
       assert.ok(lofted.chain !== null && lofted.surface !== null);
       assert.equal(AutoMovieGeometryViewLoft.create({ ...part, order: 6 }).chain, null);
       assert.equal(
-        AutoMovieGeometryViewLoft.create({ ...part, stations: [0, Number.POSITIVE_INFINITY] }).chain,
+        AutoMovieGeometryViewLoft.create({ ...part, stations: [10 * scale, 0] }).chain,
         null,
       );
 

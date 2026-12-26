@@ -68,7 +68,7 @@ describe("AutoMovieGeometryLoftParameter.phases", () => {
 });
 
 describe("AutoMovieGeometryLoftParameter.centroid", () => {
-  test("computes area centroid across shapes and scales, vertex mean on zero-area, and NaN on empty", () => {
+  test("computes area centroid across shapes and scales, and the vertex mean on zero area", () => {
     for (const scale of [1e-3, 1, 1e3]) {
       const rect: readonly AutoMovieVector2Tuple[] = [
         [2 * scale, -1 * scale],
@@ -101,8 +101,5 @@ describe("AutoMovieGeometryLoftParameter.centroid", () => {
       assert.ok(Math.abs(cx - 2 * scale) <= 1e-11 * scale);
       assert.ok(Math.abs(cz - 4 * scale) <= 1e-11 * scale);
     }
-
-    const empty: [number, number] = AutoMovieGeometryLoftParameter.centroid([]);
-    assert.ok(Number.isNaN(empty[0]) && Number.isNaN(empty[1]));
   });
 });

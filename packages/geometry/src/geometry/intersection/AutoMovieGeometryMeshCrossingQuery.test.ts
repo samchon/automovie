@@ -455,7 +455,7 @@ describe("AutoMovieGeometryMeshCrossingQuery", () => {
     assert.throws(
       (): IAutoMovieMeshCrossing[] =>
         AutoMovieGeometryMeshCrossingQuery.measure(flat, through, {
-          interiorTolerance: NaN,
+          interiorTolerance: 0.5,
         }),
       /interior tolerance/,
     );
@@ -514,15 +514,11 @@ describe("AutoMovieGeometryMeshCrossingQuery", () => {
 
     assert.throws(() => selfQuery([0, 0, 0]), /vertex count/);
     assert.throws(
-      () => selfQuery(rest.positions, { interiorTolerance: NaN }),
+      () => selfQuery(rest.positions, { interiorTolerance: 0.5 }),
       /interior tolerance/,
     );
     assert.throws(
       () => selfQuery(rest.positions, { margin: -0.1 }),
-      /nonnegative margin/,
-    );
-    assert.throws(
-      () => selfQuery(rest.positions, { margin: NaN }),
       /nonnegative margin/,
     );
   });

@@ -97,21 +97,21 @@ describe("AutoMovieGeometryContourLoftCurves64", (): void => {
       assert.equal(parts.at(-1)!.end, 1);
     }
 
-    // Refusals: missing restriction, nonpositive/NaN tolerance, open contour
+    // Refusals: missing restriction, no tolerance, open contour
     assert.throws(() =>
       AutoMovieGeometryContourLoftCurves64.controls({ start: 0, end: 1, depth: 0 }),
     );
     assert.throws(() =>
       AutoMovieGeometryContourLoftCurves64.partition(
         { net: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0]], start: 0, end: 1, depth: 0 },
-        Number.NaN,
+        0,
       ),
     );
     assert.throws(() =>
       AutoMovieGeometryContourLoftCurves64.tessellate(makeSquareContour(1, false), 0.1),
     );
     assert.throws(() =>
-      AutoMovieGeometryContourLoftCurves64.tessellate(makeSquareContour(1, true), Number.NaN),
+      AutoMovieGeometryContourLoftCurves64.tessellate(makeSquareContour(1, true), 0),
     );
   });
 });

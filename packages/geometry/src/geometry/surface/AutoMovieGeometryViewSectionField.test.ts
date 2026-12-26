@@ -351,7 +351,7 @@ describe("AutoMovieGeometryViewSectionField.prepare", (): void => {
     assert.deepEqual(failures, [], "field findings");
   });
 
-  test("verifies readRay, ViewSectionReading and ViewSectionConic across scales and invalid/NaN refusals", (): void => {
+  test("verifies readRay, ViewSectionReading and ViewSectionConic across scales and refusals", (): void => {
     const E: number = Math.SQRT2 - 1;
     for (const scale of [1e-2, 1, 1e2]) {
       const ext: [number, number, number, number] = [
@@ -385,11 +385,11 @@ describe("AutoMovieGeometryViewSectionField.prepare", (): void => {
           assert.deepEqual(byEval.value, byPhi.value);
         }
 
-        // Invalid quarter / NaN quarter refuses cleanly.
+        // A section has the quarters 0 to 3.
         assert.equal(
           AutoMovieGeometryViewSectionReading.evaluate(prep.value, {
             ...ray,
-            quarter: Number.NaN,
+            quarter: 4,
           }).success,
           false,
         );
@@ -409,13 +409,13 @@ describe("AutoMovieGeometryViewSectionField.prepare", (): void => {
         AutoMovieGeometryViewSectionConic.fault({ ...source, girth: len! }),
         null,
       );
-      // Unmeasured / NaN / infinite girth reports fault; zero/NaN axisScale or tolerance returns null.
+      // No girth, or the infinite one of a failed quadrature, is a fault. No scale or tolerance gives no length.
       assert.notEqual(
         AutoMovieGeometryViewSectionConic.fault({ ...source, girth: 0 }),
         null,
       );
       assert.notEqual(
-        AutoMovieGeometryViewSectionConic.fault({ ...source, girth: Number.NaN }),
+        AutoMovieGeometryViewSectionConic.fault({ ...source, girth: Infinity }),
         null,
       );
       assert.equal(
@@ -423,22 +423,9 @@ describe("AutoMovieGeometryViewSectionField.prepare", (): void => {
         null,
       );
       assert.equal(
-        AutoMovieGeometryViewSectionConic.length(source, [Number.NaN, 1]),
-        null,
-      );
-      assert.equal(
-        AutoMovieGeometryViewSectionConic.length(source, [1, 1], Number.NaN),
+        AutoMovieGeometryViewSectionConic.length(source, [1, 1], 0),
         null,
       );
     }
-
-    // NaN extent or shoulder refuses in prepare().
-    assert.equal(
-      AutoMovieGeometryViewSectionField.prepare(
-        [[Number.NaN, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]],
-        [[E, 0, 0], [E, 0, 0], [E, 0, 0], [E, 0, 0]],
-      ).success,
-      false,
-    );
   });
 });

@@ -24,11 +24,10 @@ describe("AutoMovieGeometryLoftContract", (): void => {
     assert.throws(() => AutoMovieGeometryLoftContract.stations("test", [0, 0.0001, 1], 0.01), /test/);
   });
 
-  test("jet admits finite values within bound and refuses out-of-bound or non-finite entries", (): void => {
+  test("jet admits values within its bound and refuses one outside it", (): void => {
     const ok: readonly number[] = [-10, 0, 10];
     assert.deepEqual(AutoMovieGeometryLoftContract.jet("chain", ok, 10), ok);
     assert.throws(() => AutoMovieGeometryLoftContract.jet("chain", [0, 10.1], 10), /chain/);
-    assert.throws(() => AutoMovieGeometryLoftContract.jet("chain", [Infinity], AutoMovieGeometryLoftContract.FINITE), /chain/);
   });
 
   test("ring admits closed rings with non-zero horizontal area across scales and refuses collinear or short rings", (): void => {

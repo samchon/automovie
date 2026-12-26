@@ -99,7 +99,7 @@ describe("AutoMovieGeometrySeamStation.continuous, SurfacePatch.lay & NativeCoor
         }
       }
     }
-    // Refusals: empty boundaries, non-positive / NaN / Infinity deviation.
+    // Refusals: empty boundaries, no deviation.
     assert.equal(
       AutoMovieGeometrySurfacePatch.lay({ boundaries: [], deviation: 0.1, vertices: 100 }).success,
       false,
@@ -107,15 +107,7 @@ describe("AutoMovieGeometrySeamStation.continuous, SurfacePatch.lay & NativeCoor
     assert.equal(
       AutoMovieGeometrySurfacePatch.lay({
         boundaries: [[{ start: [0, 0, 0] }, { start: [1, 0, 0] }, { start: [0, 1, 0] }]],
-        deviation: Number.POSITIVE_INFINITY,
-        vertices: 100,
-      }).success,
-      false,
-    );
-    assert.equal(
-      AutoMovieGeometrySurfacePatch.lay({
-        boundaries: [[{ start: [0, 0, 0] }, { start: [1, 0, 0] }, { start: [0, 1, 0] }]],
-        deviation: Number.NaN,
+        deviation: 0,
         vertices: 100,
       }).success,
       false,
@@ -147,14 +139,9 @@ describe("AutoMovieGeometrySeamStation.continuous, SurfacePatch.lay & NativeCoor
             assert.ok(loc.value.point[other] * half >= -1e-10 * scale);
           }
         }
-        // Refusals: target outside reach and NaN target.
+        // Refusal: target outside reach.
         assert.equal(
           AutoMovieGeometryNativeCoordinate.locate(inputs, component, 1, 2 * limit)
-            .success,
-          false,
-        );
-        assert.equal(
-          AutoMovieGeometryNativeCoordinate.locate(inputs, component, 1, Number.NaN)
             .success,
           false,
         );

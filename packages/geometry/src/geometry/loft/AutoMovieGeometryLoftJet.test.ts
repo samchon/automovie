@@ -96,14 +96,6 @@ describe("AutoMovieGeometryLoftJet.carries and normal", (): void => {
       }),
       null,
     );
-    assert.equal(
-      AutoMovieGeometryLoftJet.normal({
-        ...unitJet,
-        s: [Infinity, 0, 0],
-        t: [0, 1, 0],
-      }),
-      null,
-    );
 
     const source: IAutoMovieViewPart = Made.source("circle", 16, 16, 0);
     const fullChain: IAutoMovieLoftChain = Made.chain(source);

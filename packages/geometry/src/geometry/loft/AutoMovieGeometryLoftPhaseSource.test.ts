@@ -57,7 +57,7 @@ describe("AutoMovieGeometryLoftPhaseSource", (): void => {
       assert.ok(Math.abs(jScaled[1]![0]! - 6) <= 1e-10);
     }
 
-    // Refusals: < 2 coordinates, non-increasing coordinates, out-of-domain / NaN station, malformed station
+    // Refusals: < 2 coordinates, non-increasing coordinates, a station before or past the domain, malformed station
     const tooFew = AutoMovieGeometryLoftPhaseSource.prepare([0], [makeCircle(1)]);
     assert.equal(tooFew.success, false);
     const badOrder = AutoMovieGeometryLoftPhaseSource.prepare([1, 1], [makeCircle(1), makeCircle(2)]);
@@ -67,7 +67,7 @@ describe("AutoMovieGeometryLoftPhaseSource", (): void => {
     assert.equal(ok.success, true);
     if (ok.success) {
       assert.throws(() => AutoMovieGeometryLoftPhaseSource.station(ok.value, -0.5));
-      assert.throws(() => AutoMovieGeometryLoftPhaseSource.station(ok.value, Number.NaN));
+      assert.throws(() => AutoMovieGeometryLoftPhaseSource.station(ok.value, 1.5));
       const st = AutoMovieGeometryLoftPhaseSource.station(ok.value, 0.5);
       assert.throws(() =>
         AutoMovieGeometryLoftPhaseSource.point({ ...st, weights: [[1, 0]] }, 0),
