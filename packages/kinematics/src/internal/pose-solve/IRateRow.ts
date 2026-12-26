@@ -16,6 +16,12 @@ export interface IRateRow {
   /** Weight among the rows of its rank. */
   readonly weight: number;
 
+  /**
+   * How far the way of its value leaves the line of `change`, in changes for a squared radian of
+   * turn. 0 for a value that is its line.
+   */
+  readonly sharpness: number;
+
   /** What stands behind both bounds, or `null` where nothing has a name. */
   readonly behind: readonly [least: IAutoMovieStagingOpponent | null, most: IAutoMovieStagingOpponent | null];
 

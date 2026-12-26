@@ -11,6 +11,8 @@ import { prepareBalance } from "./prepareBalance";
 import { rankRates } from "./rankRates";
 import { ratePose } from "./ratePose";
 import { rateRows } from "./rateRows";
+import { sharpnessOf } from "./sharpnessOf";
+import { softenRows } from "./softenRows";
 import { speedRows } from "./speedRows";
 import { yieldRates } from "./yieldRates";
 
@@ -32,6 +34,7 @@ export function rateOfPose(
   rests: boolean,
 ): IRatedPose {
   const { props, bodies, bodyIndex, freedoms, findings } = problem;
+  const count: number = freedoms.length;
   const { bends } = state.ease;
   const nearByBody: Map<number, IAutoMovieResolvedPose.IBody> = new Map(
     props.near.bodies.map((one) => [one.body, one]),
@@ -139,21 +142,54 @@ export function rateOfPose(
         Math.abs(along(change, pull) - right[index]!) > STILL &&
         change.some((value, unknown): boolean => value !== 0 && free[unknown] === 1),
       )) {
-        const yielding: Float64Array | null = yieldRates(problem, kept, balance, right, bends, free);
-        return [
-          yielding === null ? rates : eased.map((rate: number, unknown: number): number => rate + yielding[unknown]!),
-          true,
-        ];
+        const softness: Float64Array | null = yieldRates(freedoms, [kept.map(({ row, change }) => ({
+          change, sharpness: row === null ? 0 : sharpnessOf(bodies, row.unit, row.tolerance),
+        }))], null, balance, bends, free);
+        if (softness === null) return [rates, true];
+        const wide: readonly Float64Array[] = softenRows(changes, softness);
+        const width: number = wide[0]!.length;
+        const yielding = prepareBalance(
+          wide,
+          Float64Array.from({ length: width }, (_, place: number): number => bends[place] ?? 1),
+          Uint8Array.from({ length: width }, (_, place: number): number => free[place] ?? 1),
+        );
+        const given: Float64Array = yielding.pull(yielding.load(right));
+        return [eased.map((rate: number, unknown: number): number => rate + given[unknown]!), true];
       }
     }
-    const program = takeStaged(rankRates(asked, bends, centre), findings);
-    if (program === null) return [centre, false];
-    return [
-      program.step.map(
-        (change: number, unknown: number): number => change + centre[unknown]!,
-      ),
-      program.stopped === "settled",
-    ];
+    // Which rows hold the rates is known only behind the program, so what gives way is asked there.
+    let softness: Float64Array | null = null;
+    for (;;) {
+      const program = takeStaged(rankRates(asked, bends, centre, softness), findings);
+      if (program === null) return [centre, false];
+      const { active } = program;
+      const free: Uint8Array = new Uint8Array(count).fill(1);
+      for (const row of active[0]!) if (row < count) free[row] = 0;
+      const places: number[] = [];
+      let first: number = 0;
+      const holding = asked.map((rows, rank): readonly IRateRow[] => {
+        // Of rows that say the same, the one that says it with the most leverage counts.
+        const lengths: readonly number[] = rows.map(({ change }): number =>
+          change.reduce((sum: number, share: number, unknown: number): number => sum + (free[unknown]! * share * share) / bends[unknown]!, 0));
+        const own: readonly number[] = [...active[rank]!]
+          .filter((row) => rank > 0 || row >= count)
+          .sort((a, b) => lengths[b]! - lengths[a]!);
+        places.push(...own.map((row) => first + row));
+        first += rows.length;
+        return own.map((row) => rows[row]!);
+      });
+      const known: Float64Array | null = softness;
+      const found: Float64Array | null = yieldRates(
+        freedoms, holding, known === null ? null : Float64Array.from(places, (place) => known[place]!), null, bends, free,
+      );
+      if (found === null)
+        return [centre.map((rate: number, unknown: number): number => rate + program.step[unknown]!), program.stopped === "settled"];
+      const next: Float64Array = known?.slice() ?? new Float64Array(first);
+      places.forEach((place: number, index: number): void => {
+        next[place] = found[index]!;
+      });
+      softness = next;
+    }
   };
 
   const [rates, settled] = find(base);

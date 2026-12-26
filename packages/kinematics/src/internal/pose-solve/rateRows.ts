@@ -12,6 +12,7 @@ import type { IPoseState } from "./IPoseState";
 import type { IRateRow } from "./IRateRow";
 import type { ISpeedRow } from "./ISpeedRow";
 import { rowError } from "./rowError";
+import { sharpnessOf } from "./sharpnessOf";
 
 /** Room of a limit of several unknowns below which it is reached. */
 const REACHED: number = 1e-6;
@@ -104,7 +105,7 @@ export function rateRows(
       const side: number = pressed[unknown]!;
       const [below, above] = [box.limits[unknown]!, box.limits[count + unknown]!];
       return {
-        change: unit(unknown), weight: 1, speed: null, behind: [side > 0 ? above : below, side < 0 ? below : above],
+        change: unit(unknown), weight: 1, sharpness: 0, speed: null, behind: [side > 0 ? above : below, side < 0 ? below : above],
         least: side !== 0 || atLeast[unknown] === 1 ? 0 : -Infinity, most: side !== 0 || atMost[unknown] === 1 ? 0 : Infinity,
       };
     }),
@@ -117,7 +118,7 @@ export function rateRows(
       const change: Float64Array = new Float64Array(count);
       for (const [unknown, share] of terms)
         change[unknown] = change[unknown]! + share;
-      return { change, least: passes ? 0 : -Infinity, most: 0, weight: 1, speed: null, behind: [null, limit] };
+      return { change, least: passes ? 0 : -Infinity, most: 0, weight: 1, sharpness: 0, speed: null, behind: [null, limit] };
     }),
   ]];
   for (const [index, { phase, rank }] of ranks.entries()) {
@@ -136,6 +137,7 @@ export function rateRows(
         const own: Omit<IRateRow, "least" | "most"> = {
           change,
           weight,
+          sharpness: sharpnessOf(bodies, row.unit, row.tolerance),
           speed: null,
           behind: [name, name],
         };
@@ -161,6 +163,12 @@ export function rateRows(
             least: (least - drift) / speed.tolerance,
             most: (most - drift) / speed.tolerance,
             weight: 1,
+            sharpness: sharpnessOf(
+              bodies,
+              speed.unit,
+              staging.staging.tolerance[speed.unit === "deg/s" ? "angle" : "distance"],
+              speed.tolerance,
+            ),
             speed,
             behind: [name, name],
           };
@@ -170,7 +178,7 @@ export function rateRows(
   }
   if (rates !== null)
     asked.push(freedoms.map(({ scale }, unknown: number): IRateRow => ({
-      change: unit(unknown), least: rates.least[unknown]! / scale, most: rates.most[unknown]! / scale, weight: 1, speed: null, behind: [null, null],
+      change: unit(unknown), least: rates.least[unknown]! / scale, most: rates.most[unknown]! / scale, weight: 1, sharpness: 0, speed: null, behind: [null, null],
     })));
   return asked;
 }

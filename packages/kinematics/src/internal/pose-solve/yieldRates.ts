@@ -1,65 +1,76 @@
 import type { IPoseProblem } from "./IPoseProblem";
-import type { IPoseRow } from "./IPoseRow";
+import type { IRateRow } from "./IRateRow";
 import { prepareBalance } from "./prepareBalance";
+import { softenRows } from "./softenRows";
 
 /**
- * Find rates that keep some rows, where a row without leverage gives way.
+ * Tell how much each row gives way that has no leverage on the rates.
  *
  * No turn of the knee holds the foot of a leg that is stretched out. Its rates alone would still
  * keep the foot, at any speed that this takes, and the curve through such a rate leaves every
  * range. A rate leads the way of a value only while its line and the way agree. So each row is
- * asked for the turn that moves its value by one tolerance and keeps all others. Where the way
- * bends off by more than a tolerance on this turn, the row is damped, by nothing at the border
- * and wholly where no turn is left.
+ * asked for the turn that moves its value by one tolerance and keeps all others of its rank and
+ * of the stronger ones. Where the way bends off by more than a tolerance on this turn, the row is
+ * damped, by nothing at the border and wholly where no turn is left.
  *
  * A row that repeated a damped one stands alone then, so the rows are asked again until each has
  * its leverage. The stronger of two rows on one joint keeps it that way.
  *
- * @param balance The balance of these rows.
- * @param right Change per second that each row lacks, in tolerances.
- * @returns What the rates of all unknowns add, or `null` where every row has its leverage.
+ * @param ranks Rows that hold the rates, the strongest rank first. Those of a rank are met together,
+ *   and of rows that say the same the first one counts.
+ * @param softness What is known of the softness already, by row over all ranks, or `null`.
+ * @param balance The balance of all these rows while none is soft, or `null`.
+ * @returns The softness of every row for {@link softenRows}, or `null` where no row gives way
+ *   by more than before.
  * @reference [Nakamura and Hanafusa 1986](https://doi.org/10.1115/1.3143764): the inverse is damped near singular postures only.
  */
 export function yieldRates(
-  { freedoms, bodies }: Pick<IPoseProblem, "bodies" | "freedoms">,
-  rows: readonly { readonly row: IPoseRow | null; readonly change: Float64Array }[],
-  balance: ReturnType<typeof prepareBalance>,
-  right: Float64Array,
+  freedoms: IPoseProblem["freedoms"],
+  ranks: readonly (readonly Pick<IRateRow, "change" | "sharpness">[])[],
+  softness: Float64Array | null,
+  balance: ReturnType<typeof prepareBalance> | null,
   weights: Float64Array,
   free: Uint8Array,
 ): Float64Array | null {
-  const count: number = freedoms.length;
-  const reach: number = bodies.reduce((most: number, one): number => Math.max(most, one.reach), 0);
-  const damping: Float64Array = new Float64Array(rows.length);
-  /** What a damped row lacks counts as one more unknown that this row alone has. */
-  const widen = (of: ArrayLike<number>, more: (place: number) => number): Float64Array =>
-    Float64Array.from({ length: count + rows.length }, (_, place: number): number => (place < count ? of[place]! : more(place - count)));
-  let now: ReturnType<typeof prepareBalance> = balance;
-  for (;;) {
-    let weak: boolean = false;
-    for (const [index, { row }] of rows.entries()) {
-      if (row === null || damping[index] !== 0 || now.repeats[index] === 1) continue;
-      const loads: Float64Array = now.load(Float64Array.from(rows, (_, other: number): number => (other === index ? 1 : 0)));
-      const step: Float64Array = now.pull(loads);
-      const turn: number = freedoms.reduce((most: number, { kind }, unknown: number): number =>
-        (kind === "turn" || kind === "spin" ? Math.max(most, Math.abs(step[unknown]!)) : most), 0);
-      // The way of a point leaves its line by half its arm for a squared radian, an angle by half a radian.
-      const arm: number = row.unit === "deg" ? DEGREE : reach;
-      const excess: number = (turn * turn * arm) / (2 * row.tolerance) - 1;
-      if (excess <= 0) continue;
-      damping[index] = excess / loads[index]!;
-      weak = true;
-    }
-    if (!weak) break;
-    now = prepareBalance(
-      rows.map(({ change }, index: number): Float64Array =>
-        widen(change, (other) => (other === index ? Math.sqrt(damping[index]!) : 0)),
-      ),
-      widen(weights, () => 1),
-      Uint8Array.from(widen(free, () => 1)),
+  const changes: readonly Float64Array[] = ranks.flatMap((rows) => rows.map(({ change }) => change));
+  const soft: Float64Array = softness?.slice() ?? new Float64Array(changes.length);
+  let isSoft: boolean = softness !== null;
+  let more: boolean = false;
+  /** The balance of the first rows, as soft as they are by now. */
+  const balanceOf = (count: number): ReturnType<typeof prepareBalance> => {
+    if (!isSoft && count === changes.length && balance !== null) return balance;
+    const wide: readonly Float64Array[] = softenRows(changes.slice(0, count), soft.subarray(0, count));
+    const width: number = wide[0]!.length;
+    return prepareBalance(
+      wide,
+      Float64Array.from({ length: width }, (_, place: number): number => weights[place] ?? 1),
+      Uint8Array.from({ length: width }, (_, place: number): number => free[place] ?? 1),
     );
-  }
-  return now === balance ? null : now.pull(now.load(right)).slice(0, count);
-}
+  };
 
-const DEGREE: number = 180 / Math.PI;
+  let first: number = 0;
+  for (const rows of ranks) {
+    const last: number = first + rows.length;
+    for (let weak: boolean = rows.some(({ sharpness }) => sharpness > 0); weak;) {
+      weak = false;
+      const now: ReturnType<typeof prepareBalance> = balanceOf(last);
+      for (const [index, { sharpness }] of rows.entries()) {
+        const place: number = first + index;
+        if (sharpness === 0 || soft[place] !== 0 || now.repeats[place] === 1) continue;
+        const loads: Float64Array = now.load(Float64Array.from({ length: last }, (_, other: number): number => (other === place ? 1 : 0)));
+        const step: Float64Array = now.pull(loads);
+        const turn: number = freedoms.reduce((most: number, { kind }, unknown: number): number =>
+          (kind === "turn" || kind === "spin" ? Math.max(most, Math.abs(step[unknown]!)) : most), 0);
+        const excess: number = turn * turn * sharpness - 1;
+        if (excess <= 0) continue;
+        soft[place] = Math.sqrt(excess / loads[place]!);
+        weak = true;
+      }
+      if (!weak) continue;
+      isSoft = true;
+      more = true;
+    }
+    first = last;
+  }
+  return more ? soft : null;
+}
