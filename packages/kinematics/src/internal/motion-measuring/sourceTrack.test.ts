@@ -106,6 +106,18 @@ describe("The measures of two frames", (): void => {
     }
   });
 
+  test("no second is read twice from the same side, however often a span is halved", (): void => {
+    for (const order of [0, 1, 2] as const) {
+      const asked: string[] = [];
+      const { cuts, read } = wheel(1, 0.4);
+      const track: ITrack = { cuts, read: (second, side) => { asked.push(`${second}/${side}`); return read(second, side); } };
+      const source = sourceTrack(track, { type: "distance", ...between, along: X }, order, "m", null, 1e-3);
+      halveMeasure(source, { start: 0, end: 1 }, { least: null, most: boundNumber(0.3), tolerance: 0 }, 1e-3, 1e-3);
+      assert.ok(asked.length > 0);
+      assert.equal(asked.length, new Set(asked).size);
+    }
+  });
+
   test("a point on a turning wheel has the speed radius times turn", (): void => {
     const track: ITrack = wheel(3, 0.4);
     const speed = sourceTrack(track, { type: "speed", ...between, turning: false, want: { x: 0, y: 0, z: 0 } }, 0, "m/s", null, 1e-3).read(0.7, "right");
