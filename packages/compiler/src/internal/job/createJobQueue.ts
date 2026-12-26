@@ -5,6 +5,7 @@ import type {
 } from "../../session";
 import { finding } from "../diagnostics";
 import type { IDatabase } from "../records/IDatabase";
+import type { IJobOffer } from "./IJobOffer";
 import type { IPendingJob } from "./IPendingJob";
 import { jobAddress } from "./jobAddress";
 
@@ -47,15 +48,7 @@ export function createJobQueue(
     function stale(): boolean {
       return signal.aborted || !database.snapshot(entry);
     }
-    async function verify(input: Uint8Array): Promise<Uint8Array<ArrayBuffer> | string> {
-      if (input.length > maximumBytes)
-        return `The result holds ${input.length} bytes, and at most ${maximumBytes} are accepted.`;
-      // Neither the producer nor the verifier owns the snapshot we publish.
-      const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(input);
-      return (await request.verify(bytes.slice())) ?? bytes;
-    }
-    let generation: string | null = null;
-    let offered: IAutoMovieCompilerJobRequest.IResult | undefined;
+    let offered: IJobOffer | undefined;
     async function produce(): ReturnType<AutoMovieCompiler["runJob"]> {
       if (stale()) return failure("stale", "The session closed.");
       let stored: IAutoMovieCompilerStorage.IStored | null;
@@ -66,15 +59,12 @@ export function createJobQueue(
       }
       if (stale())
         return failure("stale", "The session closed during the read of the store.");
-      if (!replace && stored && stored.size === stored.bytes.length) {
-        const cached: Uint8Array<ArrayBuffer> | string = await verify(stored.bytes);
-        if (stale())
-          return failure("stale", "The session closed while verifying the stored result.");
-        if (typeof cached !== "string") {
-          generation = stored.generation;
-          return { success: true, value: { identity, bytes: cached } };
-        }
-      }
+      if (!replace && stored && stored.size === stored.bytes.length && stored.size <= maximumBytes)
+        return decide({
+          product: { identity, bytes: new Uint8Array(stored.bytes) },
+          source: "stored",
+          generation: stored.generation,
+        }, "stored");
       return build(stored?.generation ?? null);
     }
     async function build(expected: string | null): ReturnType<AutoMovieCompiler["runJob"]> {
@@ -90,22 +80,47 @@ export function createJobQueue(
         return failure("run", `${result.stage}: ${result.message}`);
       if (result.identity !== identity)
         return failure("result", `The job reported the identity ${result.identity}.`);
-      const bytes: Uint8Array<ArrayBuffer> | string = await verify(result.bytes);
-      if (stale())
-        return failure("stale", "The session closed while verifying the job result.");
-      if (typeof bytes === "string") return failure("result", bytes);
+      if (result.bytes.length > maximumBytes)
+        return failure("result", `The result holds ${result.bytes.length} bytes, and at most ${maximumBytes} are accepted.`);
+      return decide({
+        product: { identity, bytes: new Uint8Array(result.bytes) },
+        source: "fresh",
+        generation: expected,
+      }, "job");
+    }
+    async function decide(
+      candidate: IJobOffer,
+      origin: "stored" | "job" | "shared",
+    ): ReturnType<AutoMovieCompiler["runJob"]> {
+      // A verifier can refuse or throw without consuming another caller's bytes.
+      offered = candidate;
+      const { product }: IJobOffer = candidate;
+      const refused: string | null = await request.verify(product.bytes.slice());
+      if (stale()) {
+        offered = undefined;
+        return failure("stale", `The session closed while verifying the ${origin} result.`);
+      }
+      if (refused !== null) {
+        if (candidate.source !== "stored") return failure("result", refused);
+        offered = undefined;
+        return build(candidate.generation);
+      }
+      if (candidate.source !== "fresh") return { success: true, value: product };
+      // A failed conditional write ends this offer for every waiting caller.
+      offered = undefined;
       try {
         const accepted: boolean = await storage.store({
           address,
-          bytes: bytes.slice(),
-          expected,
+          bytes: product.bytes.slice(),
+          expected: candidate.generation,
         });
         if (!accepted || stale())
           return failure("stale", "The session closed or another process stored a result.");
       } catch (error) {
         return failure(stale() ? "stale" : "storage", String(error));
       }
-      return { success: true, value: { identity, bytes } };
+      offered = { ...candidate, source: "published" };
+      return { success: true, value: product };
     }
 
     if (stale()) return failure("stale", "The session is closed.");
@@ -121,27 +136,22 @@ export function createJobQueue(
     if (share && share.verify === request.verify)
       return structuredClone(await share.work);
     async function join(previous: IPendingJob): ReturnType<AutoMovieCompiler["runJob"]> {
-      const shared: Awaited<typeof previous.work> = await previous.work;
-      const product: IAutoMovieCompilerJobRequest.IResult | undefined = shared.value ?? previous.offered;
-      if (!product) return shared;
-      if (stale()) return failure("stale", "The session closed before verifying the shared result.");
-      const refused: string | null = await request.verify(product.bytes.slice());
-      if (stale()) return failure("stale", "The session closed while verifying the shared result.");
-      if (refused === null) {
-        generation = previous.generation;
-        return { success: true, value: product };
+      try {
+        await previous.work;
+      } catch (error) {
+        if (!previous.offered) throw error;
       }
-      if (previous.generation !== null) return build(previous.generation);
-      offered = product;
-      return failure("result", refused);
+      const candidate: IJobOffer | undefined = previous.offered;
+      if (!candidate) return previous.work;
+      if (stale()) return failure("stale", "The session closed before verifying the shared result.");
+      return decide(candidate, "shared");
     }
     const work: ReturnType<AutoMovieCompiler["runJob"]> = share
       ? join(share)
       : (prior?.work.catch(() => undefined) ?? Promise.resolve()).then(produce);
     queue.set(address, {
       work, limit: maximumBytes, replace: share?.replace ?? !!replace, verify: request.verify,
-      get generation(): string | null { return generation; },
-      get offered(): IAutoMovieCompilerJobRequest.IResult | undefined { return offered; },
+      get offered(): IJobOffer | undefined { return offered; },
     });
     try {
       return structuredClone(await work);

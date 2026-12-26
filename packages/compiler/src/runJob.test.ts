@@ -4,6 +4,140 @@ import { test } from "vitest";
 import { AutoMovieCompiler, type IAutoMovieCompilerJobRequest } from "./index";
 import { createStorage } from "./internal/test/createStorage";
 
+test.each(["ABCD", "BADC", "AC"])("shared fresh bytes keep each decision in order %s", async (order: string): Promise<void> => {
+  using compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const storage: ReturnType<typeof createStorage> = createStorage();
+  const source: Uint8Array = Uint8Array.of(8, 12, 19);
+  const checks: string[] = [];
+  let runs: number = 0;
+  function request(id: string): IAutoMovieCompilerJobRequest {
+    return {
+      name: "sample", identity: "source", sdkIdentity: "build", maximumBytes: 1, storage,
+      async run(): Promise<IAutoMovieCompilerJobRequest.IResult> {
+        ++runs;
+        return { identity: "source", bytes: source.subarray(1, 2) };
+      },
+      async verify(bytes: Uint8Array): Promise<string | null> {
+        checks.push(id);
+        assert.deepEqual([...bytes], [12]);
+        bytes.fill(23);
+        return id === "A" || id === "C" ? `${id} refusal` : null;
+      },
+    };
+  }
+  const results = await Promise.all([...order].map((id: string) => compiler.runJob(request(id))));
+  assert.deepEqual(checks, [...order]);
+  assert.equal(runs, 1);
+  for (const [i, result] of results.entries()) {
+    const id: string = order[i]!;
+    if (id === "A" || id === "C") {
+      assert.ok(!result.success);
+      assert.equal(result.value, null);
+      assert.deepEqual(result.errors.map(({ kind, reason }) => [kind, reason]), [["result", `${id} refusal`]]);
+    } else {
+      assert.ok(result.success);
+      assert.deepEqual([...result.value.bytes], [12]);
+      result.value.bytes.fill(41);
+    }
+  }
+  assert.deepEqual([...source], [8, 12, 19]);
+  assert.deepEqual(storage.calls, order === "AC" ? ["read"] : ["read", "store"]);
+  assert.deepEqual([...storage.objects.values()].map(({ bytes }) => [...bytes]), order === "AC" ? [] : [[12]]);
+});
+
+test("a peer can accept a refused rebuild against the observed generation", async (): Promise<void> => {
+  using compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const storage: ReturnType<typeof createStorage> = createStorage();
+  const address: string = AutoMovieCompiler.jobAddress("sample", "source", "build");
+  storage.objects.set(address, { generation: "old", bytes: Uint8Array.of(4), size: 1 });
+  const checks: number[] = [];
+  let runs: number = 0;
+  const job: IAutoMovieCompilerJobRequest = {
+    name: "sample", identity: "source", sdkIdentity: "build", maximumBytes: 1, storage,
+    run: async () => ({ identity: "source", bytes: Uint8Array.of(11 + ++runs) }),
+    verify(bytes: Uint8Array): string {
+      checks.push(bytes[0]!);
+      return `Cannot use ${bytes[0]}.`;
+    },
+  };
+  const peer: IAutoMovieCompilerJobRequest = {
+    ...job,
+    verify(bytes: Uint8Array): null {
+      checks.push(bytes[0]!);
+      bytes.fill(9);
+      return null;
+    },
+  };
+  const [first, second, third] = await Promise.all([
+    compiler.runJob(job), compiler.runJob(peer), compiler.runJob(peer),
+  ]);
+  assert.ok(!first.success);
+  assert.deepEqual(first.errors.map(({ kind, reason }) => [kind, reason]), [["result", "Cannot use 12."]]);
+  assert.deepEqual(checks, [4, 12, 12]);
+  assert.ok(second.success && third.success);
+  second.value.bytes.fill(8);
+  assert.deepEqual([...third.value.bytes], [12]);
+  assert.deepEqual([...storage.objects.get(address)!.bytes], [12]);
+  assert.deepEqual(storage.calls, ["read", "store"]);
+  assert.equal(runs, 1);
+});
+
+test.each(["stale", "storage"])("delayed job publication reports a %s failure once", async (kind: string): Promise<void> => {
+  using compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const checks: number[] = [];
+  let writes: number = 0;
+  const job: IAutoMovieCompilerJobRequest = {
+    name: "item", identity: "input", sdkIdentity: "build", maximumBytes: 1,
+    storage: {
+      read: async () => null,
+      async store({ bytes, expected }): Promise<boolean> {
+        ++writes;
+        assert.equal(expected, null);
+        assert.deepEqual([...bytes], [2]);
+        if (kind === "storage") throw new Error("Write failed.");
+        return false;
+      },
+    },
+    run: async () => ({ identity: "input", bytes: Uint8Array.of(2) }),
+    verify: () => "Not usable here.",
+  };
+  const [first, second, third] = await Promise.all([
+    compiler.runJob(job),
+    compiler.runJob({ ...job, verify: (bytes) => { checks.push(bytes[0]!); return null; } }),
+    compiler.runJob({ ...job, verify: () => null }),
+  ]);
+  assert.ok(!first.success && !second.success && !third.success);
+  assert.deepEqual([first, second, third].map((r) => [r.value, r.errors[0]!.kind]), [
+    [null, "result"], [null, kind], [null, kind],
+  ]);
+  assert.deepEqual(checks, [2]);
+  assert.equal(writes, 1);
+});
+
+test("a thrown shared verifier leaves its independent peer a private snapshot", async (): Promise<void> => {
+  using compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const storage: ReturnType<typeof createStorage> = createStorage();
+  const problem: Error = new Error("Decoder failed.");
+  let runs: number = 0;
+  const job: IAutoMovieCompilerJobRequest = {
+    name: "item", identity: "input", sdkIdentity: "build", maximumBytes: 1, storage,
+    run: async () => ({ identity: "input", bytes: Uint8Array.of(++runs) }),
+    verify(bytes: Uint8Array): never {
+      bytes.fill(0);
+      throw problem;
+    },
+  };
+  const [first, peer] = await Promise.allSettled([
+    compiler.runJob(job),
+    compiler.runJob({ ...job, verify: (bytes: Uint8Array) => bytes[0] === 1 ? null : "Modified." }),
+  ]);
+  assert.ok(first.status === "rejected" && first.reason === problem);
+  assert.ok(peer.status === "fulfilled" && peer.value.success);
+  assert.deepEqual([...peer.value.value.bytes], [1]);
+  assert.equal(runs, 1);
+  assert.deepEqual(storage.calls, ["read", "store"]);
+});
+
 test("shared jobs honor each verifier and keep caller and store bytes private", async (): Promise<void> => {
   using compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const storage: ReturnType<typeof createStorage> = createStorage();
