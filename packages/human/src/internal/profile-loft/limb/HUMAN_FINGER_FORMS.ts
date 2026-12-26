@@ -15,13 +15,12 @@ const finger = (name: string, roll: number, girth: number, along: number): IHuma
  * Thumb and fingers of the left hand from their metacarpals outwards. The fingers
  * share one skin.
  *
- * The girths are those of the middle joints of women against the middle finger. The
- * little finger was not measured there and comes from the glove sizes. The end of
- * the skin is the end bone with its soft tip against the bone before it. ESTIMATE:
- * the turns, and the shares of the thumb, were read on one woman.
+ * The girths are those of both joints of women and men against the middle finger. The
+ * thumb has 0.338 of the hand's girth round its joint in the same survey, 63.0 and 72.3 mm.
+ * The end of the skin is the end bone with its soft tip against the bone before it.
+ * ESTIMATE: the turns, and the other shares of the thumb, were read on one woman.
  *
- * @reference [Archives of Hand and Microsurgery, ahm.24.0007](https://synapse.koreamed.org/upload/synapsexml/1149ahm/pdf/ahm-24-0007.pdf): girths of three fingers of women
- * @reference [LA-UR-17-29530](https://www.osti.gov/servlets/purl/1402566): girth of the little finger against the middle one
+ * @reference [T. M. Greiner, Hand anthropometry of U.S. Army personnel, 1991](https://archive.org/details/DTIC_ADA244533): girths of the joints of 1,304 women and 1,003 men
  * @reference [Proportions of Hand Segments](https://scielo.conicyt.cl/pdf/ijmorphol/v28n3/art15.pdf): lengths of the bones of the fingers and of their soft tips
  */
 export const HUMAN_FINGER_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
@@ -36,9 +35,9 @@ export const HUMAN_FINGER_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
         { place: 0, girth: { handCircumference: 0.683 }, ratio: 1.006, square: 0, side: -0.365, front: -0.651 },
         { place: 0.5, girth: { handCircumference: 0.566 }, ratio: 1.016, square: 0, side: -0.008, front: -0.267 },
         { place: 1, girth: { handCircumference: 0.408 }, ratio: 1.013, square: 0, side: 0.094, front: -0.249 },
-        { place: 1.5, girth: { handCircumference: 0.306 }, ratio: 0.909, square: 0, side: 0.011, front: -0.118 },
-        { place: 2, girth: { handCircumference: 0.318 }, ratio: 0.849, square: 0, side: 0.037, front: -0.539, calipers: ["thumbBreadth"] },
-        { place: 2.45, girth: { handCircumference: 0.273 }, ratio: 0.787, square: 0, side: 0.124, front: -0.472 },
+        { place: 1.5, girth: { handCircumference: 0.325 }, ratio: 0.909, square: 0, side: 0.011, front: -0.118 },
+        { place: 2, girth: { handCircumference: 0.338 }, ratio: 0.849, square: 0, side: 0.037, front: -0.539, calipers: ["thumbBreadth"] },
+        { place: 2.45, girth: { handCircumference: 0.29 }, ratio: 0.787, square: 0, side: 0.124, front: -0.472 },
       ],
       swellings: {
         knuckleBack: { place: 0.944, direction: 90, height: 0.301, above: 0.258, below: 0.337, width: 89.8 },
@@ -49,8 +48,8 @@ export const HUMAN_FINGER_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
       reach: { from: -0.4, root: -0.1, to: 3, depth: 0.2, band: { from: -0.1, to: 0.45 }, round: [{ from: -0.1, to: -0.4, power: 2 }, { from: 2.38, to: 3, power: 2.3 }] },
     },
   },
-  index: finger("Index", 14.7, 0.982, 0.878),
+  index: finger("Index", 14.7, 0.993, 0.878),
   middle: finger("Middle", 3.2, 1, 0.811),
   ring: finger("Ring", 4.5, 0.93, 0.828),
-  pinky: finger("Little", -10, 0.855, 1.087),
+  pinky: finger("Little", -10, 0.835, 1.087),
 };
