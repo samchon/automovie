@@ -10,6 +10,7 @@ import { gatherParts } from "./gatherParts";
 import { holdValue } from "./holdValue";
 import { isStill } from "./isStill";
 import { joinCurves } from "./joinCurves";
+import { standsStill } from "./standsStill";
 
 /**
  * Join what each coordinate of a body does over all its entries to one curve, or to one value
@@ -28,6 +29,10 @@ export function joinCoordinates(
     index,
   ) => {
     if (!entries.length) return null;
+    if (standsStill(entries, index)) {
+      still[index] = entries[0]!.still[index]!;
+      return null;
+    }
     const curve: IAutoMovieStagedCurve = joinCurves(gatherParts(
       entries,
       (entry) => entry.coordinates[index] ?? holdValue("scalar", [entry.still[index]!], entry.interval),

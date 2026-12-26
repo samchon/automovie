@@ -1,11 +1,7 @@
-import type {
-  IAutoMovieMotionInterval,
-  IAutoMovieStagedBody,
-  IAutoMovieStagedOrder,
-} from "@automovie/interface";
+import type { IAutoMovieStagedOrder } from "@automovie/interface";
 
 import { ABSENT } from "./ABSENT";
-import { listHolders } from "./listHolders";
+import type { listHolders } from "./listHolders";
 
 /**
  * Order the bodies in every part of the time so that each stands behind what holds it.
@@ -13,14 +9,13 @@ import { listHolders } from "./listHolders";
  * The bodies are visited by their number, and each lets its holder go first. A body has
  * one holder at a time, so one visit of each is enough.
  *
- * @param bodies The bodies, none of which holds itself over others.
+ * @param holdings Which body holds each one in each part. None holds itself over others.
  */
 export function writeOrders(
-  interval: IAutoMovieMotionInterval,
-  bodies: readonly Pick<IAutoMovieStagedBody, "exists" | "placements">[],
+  holdings: ReturnType<typeof listHolders>,
 ): readonly IAutoMovieStagedOrder[] {
   const orders: IAutoMovieStagedOrder[] = [];
-  for (const { part, holders } of listHolders(interval, bodies)) {
+  for (const { part, holders } of holdings) {
     const order: Int32Array = orderHolders(holders);
     const before: IAutoMovieStagedOrder | undefined = orders[orders.length - 1];
     if (

@@ -339,7 +339,7 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
       },
     ];
     const reports: unknown[] = [];
-    const opened = openRings({ start: 0, end: 2 }, bodies, (f) => reports.push(f));
+    const { bodies: opened } = openRings({ start: 0, end: 2 }, bodies, (f) => reports.push(f));
     assert.equal(reports.length, 1);
     assert.equal(opened[1]!.placements.length, 2);
     assert.equal(opened[1]!.placements[0]!.type, "held");

@@ -18,17 +18,18 @@ export function openRings(
   interval: IAutoMovieMotionInterval,
   bodies: readonly IAutoMovieStagedBody[],
   report: ReportFinding,
-): readonly IAutoMovieStagedBody[] {
+): IOpened {
   let open: readonly IAutoMovieStagedBody[] = bodies;
   for (;;) {
     let found: { readonly part: IAutoMovieMotionInterval; readonly ring: readonly number[] } | undefined;
-    for (const { part, holders } of listHolders(interval, open)) {
+    const holdings: IOpened["holdings"] = listHolders(interval, open);
+    for (const { part, holders } of holdings) {
       const ring: readonly number[] | null = findRing(holders);
       if (!ring) continue;
       found = { part, ring };
       break;
     }
-    if (!found) return open;
+    if (!found) return { bodies: open, holdings };
     const { part, ring } = found;
     const last: number = ring[ring.length - 1]!;
     report({
@@ -60,6 +61,14 @@ export function openRings(
       }),
     }));
   }
+}
+
+/** Bodies none of which holds itself over others. */
+interface IOpened {
+  readonly bodies: readonly IAutoMovieStagedBody[];
+
+  /** Which body holds each of them in each part of the time. */
+  readonly holdings: ReturnType<typeof listHolders>;
 }
 
 /** The bodies of the first ring, each held by the next one and the last by the first. */

@@ -85,7 +85,7 @@ export function writeCurves(
     const own = props.starts?.find(({ body }) => body === number);
     return own === undefined ? {} : { start: { root: own.root, values: own.values } };
   };
-  const bodies: readonly IAutoMovieStagedBody[] = openRings(
+  const { bodies, holdings }: ReturnType<typeof openRings> = openRings(
     interval,
     staging.bodies.map((body, number) => ({
       id: body.id,
@@ -120,7 +120,7 @@ export function writeCurves(
       interval,
       curves: list.curves,
       bodies,
-      orders: writeOrders(interval, bodies),
+      orders: writeOrders(holdings),
       relations,
       events: [],
       instants: instants.instants,
