@@ -37,8 +37,15 @@ export function collectProbeSurfaces(
       return posed;
     };
     const local: THREE.Box3 = new THREE.Box3().setFromArray(read());
-    const place = (world: THREE.Matrix4): void =>
-      push(local, world, (): Float64Array => placeTriangles(mesh, read(), world));
+    const place = (world: THREE.Matrix4): void => {
+      // A room holds every probe in it, and stands still while they are measured.
+      let placed: Float64Array | undefined;
+      push(
+        local,
+        world,
+        (): Float64Array => (placed ??= placeTriangles(mesh, read(), world)),
+      );
+    };
     if (!isInstancedMesh(mesh)) return place(mesh.matrixWorld);
     for (let instance: number = 0; instance < mesh.count; ++instance) {
       const world: THREE.Matrix4 = new THREE.Matrix4();

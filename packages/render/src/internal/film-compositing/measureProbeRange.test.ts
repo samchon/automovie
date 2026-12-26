@@ -40,6 +40,11 @@ test("a probe's range follows the scene at every size", (): void => {
   }
 });
 
+test("the triangles of a surface are placed once for all probes", (): void => {
+  const [room_] = collectProbeSurfaces(room(1), new THREE.Layers());
+  assert.equal(room_!.triangles(), room_!.triangles());
+});
+
 test("a surface through the probe and an empty layer leave a usable range", (): void => {
   const scene: THREE.Scene = room(1);
   const at = measureProbeRange(

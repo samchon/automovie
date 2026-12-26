@@ -30,7 +30,15 @@ export function measureProbeRange(
     const outside: number = box.distanceToPoint(position);
     if (outside >= nearest) continue;
     if (outside > 0) nearest = outside;
-    else nearest = Math.min(nearest, measureTriangles(triangles(), position));
+    else
+      nearest = Math.min(
+        nearest,
+        measureTriangles(
+          triangles(),
+          position,
+          (far / LARGEST_RANGE) * Math.sqrt(3),
+        ),
+      );
   }
   // An empty scene draws nothing at any range.
   if (far === 0) far = 1;
@@ -43,10 +51,14 @@ export function measureProbeRange(
   };
 }
 
-/** Distance from a point to the nearest of some triangles. */
+/**
+ * Distance from a point to the nearest of some triangles, or to the first one that
+ * is no farther than `enough`.
+ */
 function measureTriangles(
   corners: Float64Array | null,
   position: THREE.Vector3,
+  enough: number,
 ): number {
   if (corners === null) return 0;
   const triangle: THREE.Triangle = new THREE.Triangle();
@@ -58,6 +70,7 @@ function measureTriangles(
     triangle.c.fromArray(corners, at + 6);
     triangle.closestPointToPoint(position, closest);
     nearest = Math.min(nearest, closest.distanceToSquared(position));
+    if (nearest <= enough * enough) break;
   }
   return Math.sqrt(nearest);
 }
