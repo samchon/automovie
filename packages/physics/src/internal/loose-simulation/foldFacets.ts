@@ -19,7 +19,13 @@ const { cross, dot, sub } = AutoMovieGeometrySolidVector;
 /** Share of a side by which the ends of one that two triangles have in common may differ. It is rounding. */
 const SAME: number = 1 / 1_073_741_824;
 
-/** Cosine beyond which two triangles lie in one bend, 60 degrees. A guess: a sharper one is a fold, over which no curvature goes on. */
+/**
+ * Cosine beyond which two triangles lie in one bend, 60 degrees. A sharper one is a fold, over which no curvature goes on.
+ *
+ * The curvature takes the angle `θ` between two triangles for the jump `2 tan(θ / 2)` of the slope across their side. At
+ * 60 degrees the two differ by a tenth, 1.047 against 1.155, and more beyond. The limit has no unit, so no rescaling changes
+ * it, and it acts only on triangles at a free side.
+ */
 const BENT: number = 1 / 2;
 
 /**

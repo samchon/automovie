@@ -33,7 +33,7 @@ const APART: number = 1 / 10;
  * the tolerance. Only what has no extent at all, such as a sheet without an area, has nothing that could move by itself.
  * It keeps its rest shape and goes with the root of its body.
  *
- * @param meshes Points and cells of parts that were cut before. One that does not fit its rig is left out.
+ * @param meshes Points and cells of parts that were cut before. One that does not fit its rig is left out and told.
  */
 export function listMatters(
   report: IFindingReport,
@@ -78,8 +78,18 @@ export function listMatters(
         report.tell("range", [body, part], "points of a cord that lie apart", `Neighbouring points of loose part "${dense.id}" of body ${body} lie in one place. They are set apart by up to ${APART * tolerance.distance} metres along it.`, "Leave out points that lie in one place.");
       const declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = { ...dense, rest };
       const whole: ILooseMesh = createMesh(declared);
-      const mesh: ILooseMesh = meshes.find((one) => one.body === body && one.loose === part && fits(one.mesh, whole))?.mesh ??
-        whole;
+      const cut: readonly ILooseMesh[] = meshes.flatMap((one) => (one.body === body && one.loose === part
+        ? [one.mesh]
+        : []));
+      const mesh: ILooseMesh = cut.find((one) => fits(one, whole)) ?? whole;
+      if (cut.length > 0 && mesh === whole)
+        report.tell(
+          "conflict",
+          [body, part],
+          "a mesh that comes from the points and cells of its rig",
+          `Loose part "${dense.id}" of body ${body} was cut before, and its mesh is not one of what its rig declares now. It goes on whole.`,
+          "Go on with the rig that was cut, or begin the part without a memory.",
+        );
       const matter: ILooseMatter = {
         index,
         part: { body, link: null, loose: part },

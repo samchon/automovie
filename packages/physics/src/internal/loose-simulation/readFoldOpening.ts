@@ -1,4 +1,10 @@
-/** Radians beyond which an opening is read across the closed state, 270 degrees. A guess: closed is then nearer than a right angle. */
+/**
+ * Radians beyond which an opening is read across the closed state, 270 degrees.
+ *
+ * An angle lies within half a turn to either side. From a flat rest no opening is wider than half a turn, and a closed fold
+ * that rounding puts on its other side seems to be opened by a whole one. The limit lies in the middle of these two, a right
+ * angle from both. It is an angle, so no rescaling of length, mass or time changes it.
+ */
 const ACROSS: number = 1.5 * Math.PI;
 
 /**

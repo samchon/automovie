@@ -38,10 +38,16 @@ import { tellTwists } from "./tellTwists";
 import { tieMatters } from "./tieMatters";
 import { weighMatter } from "./weighMatter";
 
-/** Seconds that are computed for a request without a length. */
+/** Seconds that are computed for a request without a length, one picture of a screen that shows 60 of them. The finding names it. */
 const FRAME_LENGTH: number = 1 / 60;
 
-/** Metres and degrees that count as met when the request admits none. A guess, which the finding names. */
+/**
+ * Metres and degrees that count as met when the request admits none.
+ *
+ * They are a choice for things of the size of a hand to a room, which the finding names: a millimetre, and the angle by which
+ * a point 0.57 metres from the axis moves by as much. Both stay as they are when a scene is rescaled, so a scene of another
+ * size states its own.
+ */
 const [NEAR, CLOSE]: readonly [number, number] = [0.001, 0.1];
 
 /**
