@@ -198,16 +198,19 @@ export function declareDrinkware(
   // Turn the heel of a tumbler into its wall, or dish the foot under a stem.
   const heel = stemmed ? bearing : difference(bearing, scaled(0.75, wall));
   const top = stemmed ? scaled(0.5, dim("stemDiameter")) : bearing;
-  const shoulder = stemmed
-    ? difference(bearing, scaled(0.2, difference(bearing, top)))
-    : difference(bearing, scaled(0.2, wall));
+  // Sample a parabola halfway up. Equal knot spacing keeps the cubic
+  // between the bearing and the wall, or between the bearing and the stem.
+  const shoulder = difference(
+    bearing,
+    scaled(0.25, difference(bearing, stemmed ? top : heel)),
+  );
   return Detail.apply(model, {
     detail: params.detail,
     drawings: [{
       part: stemmed ? "foot" : "bottom",
       form: Sketch.loft([
         roundSection(scaled(-0.5, wall), heel),
-        roundSection(scaled(-0.2, wall), shoulder),
+        roundSection(0, shoulder),
         roundSection(scaled(0.5, wall), top),
       ]),
     }],

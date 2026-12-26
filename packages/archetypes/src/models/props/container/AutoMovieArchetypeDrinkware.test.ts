@@ -261,6 +261,8 @@ test("reports cross-kind, missing, and geometrically impossible drinkware inputs
 
 for (const params of [
   { kind: "mug", mass: 0.31, diameter: 0.09 },
+  { kind: "glass", mass: 0.22, diameter: 0.075 },
+  { kind: "wineBottle", mass: 0.45, diameter: 0.076 },
   { kind: "wineGlass", mass: 0.19, baseDiameter: 0.07 },
   { kind: "wineGlass", mass: 0.19, wall: 0.004, baseDiameter: 0.0016, stemDiameter: 0.001 },
   { kind: "waterBottle", mass: 0.024, diameter: 0.068 },
@@ -280,15 +282,19 @@ for (const params of [
     let base = 0;
     let upper = 0;
     let shoulder = 0;
+    let middle = 0;
     for (let i = 0; i < p.length; i += 3) {
       const y = p[i + 1]! + foot.transform!.translation.y;
       if (Math.abs(y) <= 1e-12) base = Math.max(base, p[i]!);
+      if (Math.abs(y - model.dimensions.wall! / 2) <= 1e-12)
+        middle = Math.max(middle, p[i]!);
       if (y > 1e-12 && y < model.dimensions.wall! - 1e-12)
         shoulder = Math.max(shoulder, p[i]!);
       if (Math.abs(y - model.dimensions.wall!) <= 1e-12) upper = Math.max(upper, p[i]!);
     }
     assert.ok(stemmed ? base > upper : upper > base);
     assert.ok(shoulder > Math.min(base, upper) && shoulder < Math.max(base, upper));
+    near(middle, stemmed ? (3 * base + upper) / 4 : (base + 3 * upper) / 4);
     if (stemmed) near(2 * upper, model.dimensions.stemDiameter!);
     // The fill output clips a full room at draw time. Inspect the opening on the empty vessel.
     if (!("fill" in params)) {
