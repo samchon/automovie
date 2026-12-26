@@ -2,6 +2,7 @@ import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { piecedForm } from "../detail-forms/piecedForm";
+import { roundedBox } from "../detail-forms/roundedBox";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { workedEdge } from "../detail-forms/workedEdge";
 
@@ -57,6 +58,6 @@ export const LOAD_DRESSES = {
     [/^upright-/, workedEdge("z", [
       [0, 0.14], [0.03, 0.06], [0.07, 0.02], [0.14, 0], [0.86, 0], [0.93, 0.02], [0.97, 0.06], [1, 0.14],
     ])],
-    [/^foot-/, A.tubeZ],[/^(hook|safety)-/, A.sheetY], [/^tie$/, A.tubeX],
+    [/^foot-/, A.tubeZ], [/^hook-/, A.sheetY], [/^safety-/, roundedBox(0.15)], [/^tie$/, A.tubeX],
   ],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

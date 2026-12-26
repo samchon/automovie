@@ -149,7 +149,7 @@ export const SPORT_DRESSES = {
     [/^tip$/, turnedForm([[1, 0], [1, 0.52], [0.93, 0.7], [0.76, 0.85], [0.5, 0.95], [0.2, 1], [0, 1]])],
   ],
   cueTable: [
-    [/^\w+PocketBag$/, easedRing], [/^\w+BagFloor$/, bar],
+    [/^\w+PocketBag$/, easedRing], [/^\w+BagFloor$/, turnedForm([[0.97, 0], [1, 0.25], [1, 0.75], [0.97, 1]])],
     [/^rail-left/, slabForm("z", CUSHION, RUN)], [/^rail-right/, slabForm("z", OPPOSITE, RUN)],
     [/^rail-foot$/, slabForm("x", across(CUSHION), RUN)], [/^rail-head$/, slabForm("x", across(OPPOSITE), RUN)],
   ],
@@ -226,7 +226,7 @@ export const SPORT_DRESSES = {
   squashCourt: [[/^tin$/, slabForm("x", [[-1, -1], [0.9, -1], [1, 0.94], [1, 1], [-1, 1]], RUN)]],
   // Foiled fins: thickest inside, thin all round. Their roots stay sunk in the board.
   surfboard: [[/^fin/, workedEdge("z", [
-    [0, 2.4], [0.15, 1.4], [0.35, 0.5], [0.5, 0], [0.65, 0.5], [0.85, 1.4], [1, 2.4],
+    [0, 0.6], [0.15, 0.35], [0.35, 0.12], [0.5, 0], [0.65, 0.12], [0.85, 0.35], [1, 0.6],
   ])]],
   throwingCircle: [[/^rim$/, easedRing], [/^stopFoot$/, A.sheetY]],
   transitionRack: [[/^bar$/, A.beadedBar]],

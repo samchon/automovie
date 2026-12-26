@@ -21,7 +21,9 @@ describe("high detail of bars, bells, benches and racks", (): void => {
       ["shaft", ...sided("sleeve", "discs")], 0.012,
     );
     // Below the knurl's radius the shaft is smooth: at the rings, beside the middle and nowhere else.
-    const smooth = drawn("shaft").filter(({ y, z }) => Math.hypot(y, z) < 0.0136).map(({ x }) => Math.abs(x));
+    // The points on the axis at its ends are no surface of it.
+    const smooth = drawn("shaft").filter(({ y, z }) => Math.hypot(y, z) > 0.013 && Math.hypot(y, z) < 0.0136)
+      .map(({ x }) => Math.abs(x));
     const rings = smooth.filter((x) => x > 0.3);
     assert.ok(Math.abs((Math.min(...rings) + Math.max(...rings)) - 0.91) < 0.002);
     assert.ok(Math.abs(Math.min(...smooth) - 0.06) < 0.002);
@@ -58,7 +60,7 @@ describe("high detail of bars, bells, benches and racks", (): void => {
     const pad = drawn("back-pad");
     const low = Math.min(...pad.map(({ y }) => y));
     assert.ok(most(pad.filter(({ y }) => y - low < 0.005), "x") < most(pad, "x") - 0.01);
-    assertDetailNear((options) => Bench.create({ ...GYM_INPUTS.bench, ...options }), ["pad"], 0.019);
+    assertDetailNear((options) => Bench.create({ ...GYM_INPUTS.bench, ...options }, 1), ["pad"], 0.019);
   });
 
   test("a rack keeps its holes between rolled edges at the least and the greatest number of pins", (): void => {
@@ -66,7 +68,7 @@ describe("high detail of bars, bells, benches and racks", (): void => {
       const drawn = assertDetailNear(
         (options) => Rack.create({
           ...GYM_INPUTS.rack, pins, safety: { height: 0.6, reach: 0.4, thickness: 0.03 }, ...options,
-        }),
+        }, 1),
         ["tie", ...sided("upright", "hook", "foot-front", "foot-rear", "safety")], 0.012,
       );
       const post = drawn("upright-left");

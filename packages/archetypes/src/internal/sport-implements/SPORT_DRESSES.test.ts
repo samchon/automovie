@@ -59,7 +59,7 @@ const ONE_OF_EACH: readonly (readonly [
   ["kendo breastplate", (options) => KendoDo.create({ ...SPORT_INPUTS.do, ...options }), "plate", 0.002],
   ["kendo gauntlet", (options) => KendoKote.create({ ...SPORT_INPUTS.kote, ...options }), "cuff", 0.002],
   ["kendo mask", (options) => KendoMen.create({ ...SPORT_INPUTS.men, ...options }), "middleBar", 0.001],
-  ["kendo apron", (options) => KendoTare.create({ ...SPORT_INPUTS.tare, ...options }), "beltLeft", 0.001],
+  ["kendo apron", (options) => KendoTare.create({ ...SPORT_INPUTS.tare, ...options }), "belt", 0.001],
   ["lacrosse stick", (options) => LacrosseCrosse.create({ ...SPORT_INPUTS.lacrosse, ...options }, 3), "shaft", 0.004],
   ["landing mat", (options) => LandingMat.create({ ...SPORT_INPUTS.landingMat, kind: "highJump", ...options }, 2), "bed", 0.001],
   ["pogo stick", (options) => PogoStick.create({ ...PogoStick.REFERENCE, ...options }), "barrel", 0.001],
