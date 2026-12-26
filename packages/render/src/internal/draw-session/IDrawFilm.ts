@@ -21,6 +21,9 @@ export interface IDrawFilm<
   /** What the picture is drawn with. */
   readonly props: AutoMovieRenderDrawFilm.IProps<TRenderer>;
 
+  /** Place the entries checked together for this draw, including held layers. */
+  readonly place?: AutoMovieRenderDraw.IPreparedPicture["place"];
+
   /** The layers a film picture composites, or null for one placement. */
   readonly layers: IAutoMoviePlaybackLayer[] | null;
 

@@ -72,8 +72,8 @@ vec2 illustrationStripes( vec2 p, vec2 width, float density ) {
   vec2 centre = fract( p ) - 0.5 + 0.5 * density;
   vec2 area = stripeIntegral( centre + 0.5 * width, density ) - stripeIntegral( centre - 0.5 * width, density );
   vec2 value = vec2(
-    width.x == 0.0 ? step( fract( centre.x ), density ) : area.x / width.x,
-    width.y == 0.0 ? step( fract( centre.y ), density ) : area.y / width.y
+    width.x == 0.0 ? 1.0 - step( density, fract( centre.x ) ) : area.x / width.x,
+    width.y == 0.0 ? 1.0 - step( density, fract( centre.y ) ) : area.y / width.y
   );
   return mix( saturate( value ), vec2( density ), smoothstep( vec2( 0.25 ), vec2( 0.5 ), width ) );
 }

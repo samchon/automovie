@@ -1,7 +1,8 @@
 import type { IAutoMovieRenderStyleCartoon } from "@automovie/interface";
 import * as THREE from "three";
 
-import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { DIRECT_FAULTS } from "../draw-faults/DIRECT_FAULTS";
+import { startSurfaceDrawing } from "../draw-faults/startSurfaceDrawing";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { ICartoonUnit } from "./ICartoonUnit";
 import { collectCartoonUnits } from "./collectCartoonUnits";
@@ -25,8 +26,6 @@ export function drawCartoonScene(
   camera: THREE.Camera,
   style: IAutoMovieRenderStyleCartoon,
 ): void {
-  if (camera.userData.automovieDrawFaults !== undefined)
-    clearDrawFaults(camera, "cartoon-tile-limited");
   try {
     draw(renderer, scene, camera, style);
   } catch (error) {
@@ -40,6 +39,7 @@ function draw(
   camera: THREE.Camera,
   style: IAutoMovieRenderStyleCartoon,
 ): void {
+  const report: ReturnType<typeof startSurfaceDrawing> = startSurfaceDrawing(scene);
   const units: ICartoonUnit[] = collectCartoonUnits(scene, camera);
   const line: THREE.Vector4 = readCartoonLine(
     camera,
@@ -52,6 +52,7 @@ function draw(
       const form: ICartoonUnit["form"]["form"] = unit.form.form;
       const smoothed: boolean = prepareCartoonNormals(unit);
       for (const mesh of unit.pieces) {
+        if (DIRECT_FAULTS.has(mesh)) DIRECT_FAULTS.delete(mesh);
         if (form === "omit") {
           const mask: number = mesh.layers.mask;
           restore.push((): void => {
@@ -61,10 +62,8 @@ function draw(
           continue;
         }
         const { material }: THREE.Mesh = mesh;
-        if (mesh.userData.automovieDrawFaults !== undefined)
-          clearDrawFaults(mesh, "cartoon-hatch-uv");
         const look = (source: THREE.Material): THREE.Material =>
-          prepareCartoonLook(mesh, source, form, smoothed, style, line);
+          prepareCartoonLook(mesh, source, form, smoothed, style, line, report);
         restore.push((): void => {
           mesh.material = material;
         });
@@ -78,6 +77,6 @@ function draw(
     for (const step of restore.reverse()) step();
   }
   if (style.line !== null)
-    drawCartoonLines(renderer, scene, camera, units, style.line, line);
+    drawCartoonLines(renderer, scene, camera, units, style.line, line, report);
   else disposeCartoonStage(renderer);
 }

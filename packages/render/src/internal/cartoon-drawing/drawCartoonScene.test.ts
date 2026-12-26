@@ -6,14 +6,29 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { AutoMovieRenderDraw } from "../../index";
 import { AutoMovieRenderSceneResource } from "../../scene/assembly/AutoMovieRenderSceneResource";
+import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { AutoMovieRenderMaterial } from "../../scene/material/AutoMovieRenderMaterial";
 import { AutoMovieRenderStyle } from "../../scene/material/AutoMovieRenderStyle";
+import { listDrawFaults } from "../draw-faults/listDrawFaults";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
+import { prepareInspectionCameraViewResolver } from "../camera-inspection/prepareInspectionCameraViewResolver";
+import type { ILoaded } from "../draw-session/ILoaded";
+import { createDrawInspection } from "../draw-session/createDrawInspection";
+import { createDrawPlacement } from "../draw-session/createDrawPlacement";
+import { drawCallParts } from "../draw-session/drawCallParts";
+import { restoreDrawPlacement } from "../draw-session/restoreDrawPlacement";
+import { createDrawBeauty } from "../film-compositing/createDrawBeauty";
+import { disposeDrawBeauty } from "../film-compositing/disposeDrawBeauty";
 import { drawBeautyScene } from "../film-compositing/drawBeautyScene";
+import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { addDrawBinding } from "../skeletal-pose/addDrawBinding";
+import { bindStrands } from "../strand-coverage/bindStrands";
 import { createModel } from "../test/engine/createModel";
+import { createTestProduction } from "../test/engine/createTestProduction";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import { CARTOON_STAGES } from "./CARTOON_STAGES";
@@ -344,6 +359,473 @@ describe("drawCartoonScene", (): void => {
       assert.deepEqual(calls, [...resources.keys()].map(String).concat("reset", "device"));
       assert.equal(CARTOON_STAGES.has(set.gl), false);
       set.untouched();
+    }
+  });
+
+  function readback(gl: THREE.WebGLRenderer) {
+    const device = { maxTextureSize: 500 };
+    Object.assign(gl, {
+      capabilities: device, xr: { isPresenting: false }, localClippingEnabled: false,
+      setClearAlpha: () => {}, setSize: () => {}, getPixelRatio: () => 1,
+      getScissorTest: () => false, getSize: (out: THREE.Vector2) => out.set(500, 500),
+      getContext: () => ({ readPixels: () => {} }),
+    });
+    return device;
+  }
+
+  test("isolates drawing reports across nested views, concurrent scenes and cancellation", () => {
+    const left = harness();
+    const right = harness();
+    const strands = bindStrands(left.body);
+    left.body.name = "warp";
+    const paint = AutoMovieRenderMaterial.build({
+      ...createModel(null).materials[0]!,
+      illustration: { hatch: { spacing: 1, angleDeg: 0, coverage: 0.5 } },
+    });
+    right.crown.name = "shade";
+    right.crown.material = paint;
+    right.crown.geometry.deleteAttribute("uv");
+    AutoMovieRenderStyle.bind(right.scene, { ...STYLE, line: null });
+    const drawLeft = () => AutoMovieRenderStyle.draw(left.gl, left.scene, left.camera);
+    drawLeft();
+    assert.deepEqual(readDrawFaults(left.body).map(({ code }) => code), ["strand-offsets"]);
+    const outer = AutoMovieRenderDraw.beginDrawing(left.scene);
+    const other = AutoMovieRenderDraw.beginDrawing(right.scene);
+    const inner = AutoMovieRenderDraw.beginDrawing(left.scene);
+    try {
+      const report = (request: AutoMovieRenderDraw.IDrawing) =>
+        request.report(undefined, "pair", { filmTime: 0 })?.findings
+          .map(({ code, paths }) => [code, ...paths]);
+      assert.deepEqual(readDrawFaults(left.body), []);
+      drawLeft();
+      AutoMovieRenderStyle.draw(right.gl, right.scene, right.camera);
+      assert.equal(report(outer), undefined);
+      assert.deepEqual(report(inner), [["strand-offsets", "warp"]]);
+      assert.deepEqual(report(other), [["cartoon-hatch-uv", "shade"]]);
+      inner.dispose();
+      left.body.name = "weft";
+      drawLeft();
+      drawLeft();
+      assert.deepEqual(report(outer), [["strand-offsets", "weft"]]);
+      const surviving = AutoMovieRenderDraw.beginDrawing(left.scene);
+      try {
+        outer.dispose();
+        drawLeft();
+        assert.deepEqual(report(surviving), [["strand-offsets", "weft"]]);
+      } finally {
+        surviving.dispose();
+      }
+      drawLeft();
+      assert.deepEqual(readDrawFaults(left.body).map(({ code }) => code), ["strand-offsets"]);
+    } finally {
+      inner.dispose();
+      outer.dispose();
+      other.dispose();
+      strands.dispose();
+      paint.dispose();
+    }
+  });
+
+  test("keeps standalone mesh faults with the drawing that produced them across transfers and copies", () => {
+    const first = harness();
+    const second = harness();
+    const paint = AutoMovieRenderMaterial.build({
+      ...createModel(null).materials[0]!,
+      illustration: { hatch: { spacing: 1, angleDeg: 0, coverage: 0.5 } },
+    });
+    const mesh = first.body;
+    mesh.geometry.deleteAttribute("uv");
+    mesh.material = paint;
+    setDrawFault(mesh, { code: "texture-missing", about: "base", message: "Absent." });
+    const read = (object: THREE.Mesh) => readDrawFaults(object).map(({ code }) => code);
+    const draw = (set: ReturnType<typeof harness>) =>
+      AutoMovieRenderStyle.draw(set.gl, set.scene, set.camera);
+    try {
+      for (const set of [first, second]) AutoMovieRenderStyle.bind(set.scene, { ...STYLE, line: null });
+      draw(first);
+      const original = read(mesh);
+      const copy = read(mesh.clone());
+      second.scene.add(mesh);
+      const observation = AutoMovieRenderDraw.beginDrawing(second.scene);
+      try {
+        const placed = listDrawFaults(second.scene).findings.map(({ code }) => code);
+        draw(second);
+        const events = observation.report(undefined, "second", { filmTime: 0 })!.findings.map(({ code }) => code);
+        const persistent = ["texture-missing"];
+        assert.deepEqual([original, copy, placed, events, read(mesh)], [
+          [...persistent, "cartoon-hatch-uv"], persistent, persistent, ["cartoon-hatch-uv"], persistent,
+        ]);
+      } finally {
+        observation.dispose();
+      }
+    } finally {
+      paint.dispose();
+    }
+  });
+
+  test("retires a standalone strand fault on another scene after unbinding", () => {
+    const first = harness();
+    const second = harness();
+    const mesh = first.body;
+    const strands = bindStrands(mesh);
+    const recorded = () => readDrawFaults(mesh).map(({ code }) => code);
+    AutoMovieRenderStyle.draw(first.gl, first.scene, first.camera);
+    const before = recorded();
+    second.scene.add(mesh);
+    strands.dispose();
+    AutoMovieRenderStyle.draw(second.gl, second.scene, second.camera);
+    assert.deepEqual([before, recorded()], [["strand-offsets"], []]);
+  });
+
+  test("retiring an earlier standalone draw leaves a newer owner's fault intact", () => {
+    const first = harness();
+    const second = harness();
+    const mesh = first.body;
+    const strands = bindStrands(mesh);
+    try {
+      mesh.name = "west";
+      AutoMovieRenderStyle.draw(first.gl, first.scene, first.camera);
+      second.scene.add(mesh);
+      mesh.name = "east";
+      AutoMovieRenderStyle.draw(second.gl, second.scene, second.camera);
+      const before = readDrawFaults(mesh);
+      assert.match(before[0]!.message, /east/u);
+      AutoMovieRenderDraw.beginDrawing(first.scene).dispose();
+      assert.deepEqual(readDrawFaults(mesh), before);
+      AutoMovieRenderDraw.beginDrawing(second.scene).dispose();
+      assert.deepEqual(readDrawFaults(mesh), []);
+    } finally {
+      strands.dispose();
+    }
+  });
+
+  test.each([false, true])("retires a standalone crop warning on camera reuse in another scene, styled %s", (styled) => {
+    const first = harness();
+    const second = harness();
+    const camera = first.camera;
+    camera.setViewOffset(2000, 2000, 501, 137, 500, 500);
+    AutoMovieRenderStyle.bind(first.scene, STYLE);
+    AutoMovieRenderStyle.bind(second.scene, styled ? STYLE : null);
+    Object.assign(first.gl, { capabilities: { maxTextureSize: 500 } });
+    Object.assign(second.gl, { capabilities: { maxTextureSize: 2000 } });
+    const read = (lens: THREE.Camera) => readDrawFaults(lens).map(({ code }) => code);
+    try {
+      AutoMovieRenderStyle.draw(first.gl, first.scene, camera);
+      const limited = read(camera);
+      const copied = read(camera.clone());
+      AutoMovieRenderStyle.draw(second.gl, second.scene, camera);
+      const unrestricted = read(camera);
+      drawBeautyScene(first.gl, first.scene, camera);
+      const again = read(camera);
+      drawBeautyScene(second.gl, second.scene, camera);
+      const warning = ["cartoon-tile-limited"];
+      assert.deepEqual([limited, copied, unrestricted, again, read(camera)], [warning, [], [], warning, []]);
+    } finally {
+      disposeCartoonStage(first.gl);
+      disposeCartoonStage(second.gl);
+    }
+  });
+
+  test("keeps prepared clocks private across edits, missing entries and changed layer records", async () => {
+    const seeks: (number | string)[][] = [];
+    const scene = new THREE.Scene();
+    const edited = (start: number) => createTestProduction([
+      { shot: "north", start, duration: 1, dissolve: 0.5 },
+      { shot: "south", duration: 1 },
+    ]);
+    const instance = {
+      scene, production: edited(1),
+      seek: async (seconds: number) => { seeks.push([seconds]); },
+      seekShot: async (shot: string, local: number, seconds: number) => {
+        seeks.push([shot, local, seconds]);
+      },
+    };
+    const picture = AutoMovieRenderDraw.preparePicture("edit", instance, 1.125);
+    const play = picture.plan.placed!;
+    Object.assign(play, { live: true, time: 50 });
+    await picture.place(play, 1.125);
+    await picture.place(play, 1.25);
+    instance.production = edited(0);
+    await picture.place(play, 1.125);
+    await picture.place({ entry: 0, shot: "missing" }, 1.125);
+    assert.deepEqual(readDrawFaults(scene).map(({ code, about }) => [code, about]),
+      [["shot-unplaced", "missing"]]);
+    const plain = AutoMovieRenderDraw.preparePicture("plain", { seek: instance.seek }, -0);
+    assert.equal(plain.plan.placed, null);
+    await plain.place(null, -0);
+    assert.deepEqual(seeks, [
+      ["north", 2.125, 1.125], ["north", 2.25, 1.25], ["north", 1.125, 1.125],
+      [1.125], [-0],
+    ]);
+  });
+
+  test("plans each drawn instant once and keeps both cameras and the extra shutter clock", async () => {
+    const { gl, scene, camera, draws } = harness();
+    readback(gl);
+    const calls: (string | number)[][] = [];
+    const counts: number[] = [];
+    let plans = 0;
+    function edit(start: number) {
+      return new Proxy(createTestProduction([
+        { shot: "courtyard", duration: 1, dissolve: 0.5, start },
+        { shot: "crossing", duration: 1 },
+      ]), {
+        get(target, key) {
+          if (key === "plan") ++plans;
+          return Reflect.get(target, key);
+        },
+      });
+    }
+    const placement = createDrawPlacement("cut", {
+      scene, camera, durationSeconds: 2, fps: 24, width: 500, height: 500,
+      production: edit(0),
+      seek: async (at) => {
+        calls.push(["seek", at]);
+        camera.position.x = 2;
+        camera.updateMatrixWorld();
+      },
+      seekShot: async (shot, local, at) => {
+        calls.push(["seekShot", shot, local, at]);
+        camera.position.x = -2;
+        camera.updateMatrixWorld();
+      },
+      beforeDraw: (_renderer, at) => { calls.push(["prepare", at]); },
+      dispose: () => {},
+    }, gl, true);
+    const loaded: ILoaded = {
+      name: "cut", scene: placement.scene, placement, renderer: gl,
+      rasterSize: new THREE.Vector2(), inspection: createDrawInspection(),
+      beauty: createDrawBeauty(gl), queue: Promise.resolve(undefined), packedBuffers: [],
+      resolveView: prepareInspectionCameraViewResolver(),
+      resolvePreparedView: prepareInspectionCameraViewResolver(),
+      port: {
+        sample: async ({ seconds, seek }) => {
+          await seek(seconds + 0.125);
+          await seek(seconds);
+          return undefined;
+        },
+        draw: (props) => {
+          calls.push(["draw", props.camera.position.x]);
+          AutoMovieRenderStyle.draw(gl, scene, props.camera);
+        },
+        plate: () => { throw new Error("Unexpected plate"); },
+        hold: (slot) => { calls.push(["hold", slot]); },
+        composite: (layers) => { calls.push(["mix", ...layers.map(({ weight }) => weight)]); },
+      },
+    };
+    try {
+      for (const start of [0, 1]) {
+        if (start) placement.scene.production = edit(start);
+        for (const seconds of [1.125, 1.25]) {
+          calls.length = 0;
+          const prior = plans;
+          const { metadata } = await drawCallParts(loaded, {
+            seconds, view: "film", request: parseInspectionRequest(() => undefined),
+            frame: [], width: 500, height: 500, supersample: 1, scale: 1,
+            inspectionDiagnostics: "delivery",
+          });
+          const tied = seconds === 1.25;
+          const sample = seconds + 0.125;
+          assert.deepEqual(calls, [
+            tied ? ["seekShot", "courtyard", start + sample, sample] : ["seek", sample],
+            ["prepare", sample],
+            tied ? ["seekShot", "courtyard", start + seconds, seconds] : ["seek", seconds],
+            ["prepare", seconds], ["draw", tied ? -2 : 2], ["hold", tied ? 0 : 1],
+            tied ? ["seek", seconds] : ["seekShot", "courtyard", start + seconds, seconds],
+            ["prepare", seconds], ["draw", tied ? 2 : -2], ["hold", tied ? 1 : 0],
+            tied ? ["mix", 0.5, 0.5] : ["mix", 0.75, 0.25],
+          ]);
+          const cameras = metadata.filmCameras!;
+          assert.equal(cameras.shown.entry, tied ? 1 : 0);
+          assert.deepEqual(cameras.layers.map(({ entry, shot, time }) => [entry, shot, time]),
+            [[0, "courtyard", start + seconds], [1, "crossing", seconds - 1]]);
+          assert.notDeepEqual(cameras.layers[0]!.projection, cameras.layers[1]!.projection);
+          counts.push(plans - prior);
+        }
+      }
+      assert.equal(placement.seeks, 12);
+      assert.equal(draws.length, 8);
+      // One picture plan at the frame, one at its distinct shutter sample.
+      assert.deepEqual(counts, [2, 2, 2, 2]);
+    } finally {
+      restoreDrawPlacement(placement);
+      disposeDrawBeauty(loaded.beauty);
+    }
+  });
+
+  test("preserves each recorded surface when the edit, drawing and strand binding share one mesh", async () => {
+    const { gl, scene, camera, body } = harness();
+    readback(gl);
+    const paint = AutoMovieRenderMaterial.build({
+      ...createModel(null).materials[0]!,
+      illustration: { hatch: { spacing: 1, angleDeg: 0, coverage: 0.5 } },
+    });
+    body.material = [paint, paint];
+    const uv = body.geometry.getAttribute("uv");
+    const edit = createTestProduction([
+      { shot: "first", duration: 1, dissolve: 0.5 },
+      { shot: "last", duration: 1 },
+    ]);
+    // Read the full film independently of the clock projection used by drawing.
+    function sample(seconds: number) {
+      const reading = edit.read(seconds);
+      assert.ok(reading.success);
+      const { live, shown, picture } = reading.value;
+      assert.ok(picture.type === "blend" || picture.type === "play");
+      const layers = picture.type === "blend" ? [picture.outgoing, picture.incoming] : [picture];
+      return {
+        live: layers.find(({ entryId }) => entryId === live)!.view.shotId,
+        shown: layers.find(({ entryId }) => entryId === shown)!.view.shotId,
+        layers: layers.map(({ view }) => [view.shotId, view.shotSecond]),
+      };
+    }
+    assert.deepEqual([0.5, 1.125, 1.25].map(sample), [
+      { live: "first", shown: "first", layers: [["first", 0.5]] },
+      { live: "last", shown: "first", layers: [["first", 1.125], ["last", 0.125]] },
+      { live: "last", shown: "last", layers: [["first", 1.25], ["last", 0.25]] },
+    ]);
+    async function show(shot: string): Promise<void> {
+      if (shot === "first") {
+        body.name = "frame";
+        body.geometry.setAttribute("uv", uv);
+      } else {
+        assert.equal(shot, "last");
+        body.name = "plank";
+        body.geometry.deleteAttribute("uv");
+      }
+    }
+    AutoMovieRenderStyle.bind(scene, { ...STYLE, line: null });
+    setDrawFault(scene, { code: "texture-missing", about: "sky", message: "No sky." });
+    const placement = createDrawPlacement("dissolve", {
+      scene, camera, durationSeconds: 2, fps: 24, width: 500, height: 500,
+      production: edit, seek: (at) => show(sample(at).live), seekShot: show,
+      inspectPlaced: (sample) => ({
+        scope: "panel", time: sample.time, ...AutoMovieRenderInspection.observePlacedScene(sample),
+      }),
+      dispose: () => {},
+    }, gl);
+    const names: string[] = [];
+    let interrupt = false;
+    const loaded: ILoaded = {
+      name: "dissolve", scene: placement.scene, placement, renderer: gl,
+      rasterSize: new THREE.Vector2(), inspection: createDrawInspection(),
+      beauty: createDrawBeauty(gl), queue: Promise.resolve(undefined), packedBuffers: [],
+      resolveView: prepareInspectionCameraViewResolver(),
+      resolvePreparedView: prepareInspectionCameraViewResolver(),
+      port: {
+        draw: (props) => {
+          names.push(body.name);
+          AutoMovieRenderStyle.draw(gl, scene, props.camera);
+          if (interrupt) throw new Error("interrupted draw");
+        },
+        plate: () => { throw new Error("Unexpected plate"); },
+        sample: async ({ seek, seconds }) => { await seek(seconds); return undefined; },
+        hold: () => {}, composite: () => {},
+      },
+    };
+    async function at(seconds: number, silent: boolean = false) {
+      const { metadata } = await drawCallParts(loaded, {
+        seconds, view: "film", request: parseInspectionRequest(() => undefined),
+        frame: [], width: 500, height: 500, supersample: 1, scale: 1,
+        ...(silent && { omitInspectionDiagnostics: true as const }),
+      });
+      return metadata.diagnostics?.findings.map(({ code, paths }) => [code, ...paths]);
+    }
+    try {
+      const held = await at(1.125);
+      const shown = await at(1.25);
+      const silent = await at(1.125, true);
+      interrupt = true;
+      await assert.rejects(() => at(1.125), /interrupted draw/u);
+      interrupt = false;
+      const clean = await at(0.5);
+      assert.deepEqual(names, ["plank", "frame", "frame", "plank", "plank", "frame", "plank", "frame"]);
+      AutoMovieRenderStyle.bind(scene, null);
+      const binding = bindStrands(body);
+      const strand = await at(0.5).finally(binding.dispose);
+      const released = await at(0.5);
+      assert.deepEqual(names.slice(8), ["frame", "frame"]);
+      const lasting = ["texture-missing", "scene"];
+      const hatch = ["cartoon-hatch-uv", "plank"];
+      assert.deepEqual([held, shown, silent, clean, strand, released], [
+        [lasting, hatch], [lasting, hatch], undefined, [lasting],
+        [lasting, ["strand-offsets", "frame"]], [lasting],
+      ]);
+    } finally {
+      restoreDrawPlacement(placement);
+      disposeDrawBeauty(loaded.beauty);
+      paint.dispose();
+    }
+  });
+
+  test.each([false, true])("reports hatch and crop faults on their own draw with attached camera %s", async (attached) => {
+    const { gl, scene, camera, body, draws } = harness();
+    if (attached) scene.add(camera);
+    camera.setViewOffset(2000, 2000, 501, 137, 500, 500);
+    body.name = "board";
+    const paint = AutoMovieRenderMaterial.build({
+      ...createModel(null).materials[0]!,
+      illustration: { hatch: { spacing: 1, angleDeg: 0, coverage: 0.5 } },
+    });
+    body.material = [paint, paint];
+    const uv = body.geometry.getAttribute("uv");
+    const device = readback(gl);
+    let observations = 0;
+    const placement = createDrawPlacement("board", {
+      scene, camera, durationSeconds: 1, fps: 4, width: 500, height: 500,
+      seek: async () => {}, dispose: () => {},
+      inspectPlaced: (sample) => {
+        ++observations;
+        return { scope: "sheet", time: sample.time, ...AutoMovieRenderInspection.observePlacedScene(sample) };
+      },
+    }, gl, true);
+    const unexpected = (): never => { throw new Error("Unexpected extra draw"); };
+    const loaded: ILoaded = {
+      name: "board", scene: placement.scene, placement, renderer: gl,
+      rasterSize: new THREE.Vector2(), inspection: createDrawInspection(),
+      beauty: createDrawBeauty(gl), queue: Promise.resolve(undefined), packedBuffers: [],
+      resolveView: prepareInspectionCameraViewResolver(),
+      resolvePreparedView: prepareInspectionCameraViewResolver(),
+      port: {
+        draw: (props) => AutoMovieRenderStyle.draw(gl, scene, props.camera),
+        plate: unexpected, sample: unexpected, hold: unexpected, composite: unexpected,
+      },
+    };
+    try {
+      const packets = [];
+      for (const frame of [0, 1, 2, 3]) {
+        if (frame === 1) body.geometry.setAttribute("uv", uv);
+        else body.geometry.deleteAttribute("uv");
+        AutoMovieRenderStyle.bind(scene, frame === 3 ? null : STYLE);
+        device.maxTextureSize = frame % 2 ? 2000 : 500;
+        const { metadata } = await drawCallParts(loaded, {
+          seconds: frame / 4, view: "film", request: parseInspectionRequest(() => undefined),
+          frame: [], width: 500, height: 500, supersample: 1, scale: 1,
+        });
+        packets.push(metadata.diagnostics!);
+      }
+      assert.equal(observations, 4);
+      assert.equal(draws.length, 7);
+      assert.deepEqual(packets.map(({ time }) => time.outputFrame), [0, 1, 2, 3]);
+      const problems = ["cartoon-hatch-uv", "cartoon-tile-limited"];
+      assert.deepEqual(packets.map(({ findings }) => findings.map(({ code }) => code)),
+        [problems, [], problems, []]);
+      for (const { findings, coverage } of packets) {
+        assert.deepEqual(coverage.filter(({ check }) => check === "drawing").map(({ key }) => key),
+          findings.map(({ key }) => key));
+        for (const finding of findings) {
+          assert.equal(finding.blocks, false);
+          if (finding.code === "cartoon-hatch-uv") assert.deepEqual(finding.paths, ["board"]);
+          else {
+            assert.deepEqual(finding.paths, ["camera"]);
+            assert.equal(finding.category, "warning");
+          }
+        }
+      }
+    } finally {
+      restoreDrawPlacement(placement);
+      disposeDrawBeauty(loaded.beauty);
+      paint.dispose();
     }
   });
 

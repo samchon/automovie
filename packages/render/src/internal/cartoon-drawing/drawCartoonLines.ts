@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { startSurfaceDrawing } from "../draw-faults/startSurfaceDrawing";
 import { isDrawn } from "../three-kinds/isDrawn";
 import { CARTOON_LINE_RULES } from "./CARTOON_LINE_RULES";
 import type { ICartoonStage } from "./ICartoonStage";
@@ -22,6 +23,7 @@ import { prepareCartoonStage } from "./prepareCartoonStage";
  *
  * @param style The outline.
  * @param line Its width in this view, as `readCartoonLine` gives it.
+ * @param report Name the camera of a limited crop in this draw.
  */
 export function drawCartoonLines(
   renderer: THREE.WebGLRenderer,
@@ -30,6 +32,7 @@ export function drawCartoonLines(
   units: readonly ICartoonUnit[],
   style: IAutoMovieRenderStyleLine,
   line: THREE.Vector4,
+  report: ReturnType<typeof startSurfaceDrawing>,
 ): void {
   const target: THREE.WebGLRenderTarget | null = renderer.getRenderTarget();
   const face: number = renderer.getActiveCubeFace();
@@ -98,7 +101,9 @@ export function drawCartoonLines(
     renderer.shadowMap.autoUpdate = false;
     renderer.autoClear = true;
     renderer.setClearColor(0x000000, 0);
-    const tile = planCartoonTile(camera, view, widest, renderer.capabilities?.maxTextureSize ?? Infinity);
+    const tile = planCartoonTile(
+      camera, view, widest, renderer.capabilities?.maxTextureSize ?? Infinity, report,
+    );
     const area: THREE.Vector4 = tile?.viewport ?? view;
     if (tile !== null) size.set(area.z, area.w);
     for (const picture of [stage.bodies, ...stage.marks]) {

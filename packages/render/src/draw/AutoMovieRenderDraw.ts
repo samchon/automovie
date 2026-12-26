@@ -19,9 +19,10 @@ import type {
   IAutoMovieStagedLoad,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
-import type { Object3D, OrthographicCamera, PerspectiveCamera } from "three";
+import type { Object3D, OrthographicCamera, PerspectiveCamera, Scene } from "three";
 
 import { appendInspectionMarkFindings } from "../internal/diagnostic-overlays/appendInspectionMarkFindings";
+import { openDrawing } from "../internal/draw-faults/openDrawing";
 import type { IPlanDrawCallPlan } from "../internal/draw-session/IPlanDrawCallPlan";
 import type { IPlanDrawPictureResult } from "../internal/draw-session/IPlanDrawPictureResult";
 import { admitDrawControlPasses } from "../internal/draw-session/admitDrawControlPasses";
@@ -37,6 +38,7 @@ import { planDrawCall } from "../internal/draw-session/planDrawCall";
 import { planDrawLayers } from "../internal/draw-session/planDrawLayers";
 import { planDrawPicture } from "../internal/draw-session/planDrawPicture";
 import { prepareDrawInspectionMarks } from "../internal/draw-session/prepareDrawInspectionMarks";
+import { prepareDrawPicture } from "../internal/draw-session/prepareDrawPicture";
 import { preparePlacedScene as preparePlacedSceneInternal } from "../internal/draw-session/preparePlacedScene";
 import { readMixedSources } from "../internal/draw-session/readMixedSources";
 import { samplePlayedTrails as samplePlayedTrailsInternal } from "../internal/draw-session/samplePlayedTrails";
@@ -97,6 +99,27 @@ export namespace AutoMovieRenderDraw {
     findings: readonly IAutoMovieRenderDrawScene.MarkFinding[],
   ): IAutoMovieInspectionDiagnostics | undefined {
     return appendInspectionMarkFindings(packet, scope, time, findings);
+  }
+
+  /** Drawing findings shared by the layers, passes and views of one output. */
+  export interface IDrawing {
+    /** Append the actual draw's findings to its placed observations. */
+    report(
+      packet: IAutoMovieInspectionDiagnostics | undefined,
+      scope: string,
+      time: IAutoMovieInspectionDiagnostics.ITime,
+    ): IAutoMovieInspectionDiagnostics | undefined;
+
+    /** Release the scene even when a seek or draw failed or was cancelled. */
+    dispose(): void;
+  }
+
+  /**
+   * Open a scene's drawing observation before placing or painting any layers.
+   * Report once after drawing them all and dispose before the next picture.
+   */
+  export function beginDrawing(scene: Scene): IDrawing {
+    return openDrawing(scene);
   }
   /**
    * Bind a subject's marks to the request before sampling.
@@ -206,6 +229,32 @@ export namespace AutoMovieRenderDraw {
     seconds: number,
   ): IPlanDrawPictureResult {
     return planDrawPicture(name, scene, seconds);
+  }
+
+  /** A picture and its entries' clocks for one draw of a subject. */
+  export interface IPreparedPicture {
+    readonly plan: IPlanDrawPictureResult;
+
+    /**
+     * Place the requested play. A shutter sample at another second, a changed
+     * production or an entry outside the picture checks its own clock.
+     */
+    place(
+      layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
+      seconds: number,
+    ): Promise<void>;
+  }
+
+  /**
+   * Plan one output instant for all its layers, cameras and passes. Release
+   * the returned picture with that draw. A refused plan throws before a seek.
+   */
+  export function preparePicture(
+    name: string,
+    scene: Parameters<typeof placeDrawLayer>[1],
+    seconds: number,
+  ): IPreparedPicture {
+    return prepareDrawPicture(name, scene, seconds);
   }
 
   /** One drawn transition layer with its display slot and blend weight. */

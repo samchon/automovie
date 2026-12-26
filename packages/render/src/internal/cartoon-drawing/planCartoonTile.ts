@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { setDrawFault } from "../draw-faults/setDrawFault";
+import type { startSurfaceDrawing } from "../draw-faults/startSurfaceDrawing";
 import { CARTOON_LINE_RULES as RULES } from "./CARTOON_LINE_RULES";
 
 /**
@@ -11,6 +11,7 @@ import { CARTOON_LINE_RULES as RULES } from "./CARTOON_LINE_RULES";
  * @param viewport Device pixels, from the lower left.
  * @param widest Widest line before thinning with depth, in device pixels.
  * @param limit Maximum texture side on this device, in pixels.
+ * @param report Report a reduced border on the drawing camera.
  * @returns The larger body and mark viewport, or null for a whole gate.
  */
 export function planCartoonTile(
@@ -18,6 +19,7 @@ export function planCartoonTile(
   viewport: THREE.Vector4,
   widest: number,
   limit: number,
+  report: ReturnType<typeof startSurfaceDrawing>,
 ): ITile | null {
   const { view } = camera;
   if (!view?.enabled) return null;
@@ -33,7 +35,7 @@ export function planCartoonTile(
     (view.fullHeight - view.offsetY - view.height) * dy, view.offsetY * dy, height,
   );
   if (limited)
-    setDrawFault(camera, {
+    report(camera, {
       code: "cartoon-tile-limited",
       category: "warning",
       message: `Outline samples beyond the ${limit}-pixel texture limit are clamped at the crop boundary.`,

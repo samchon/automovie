@@ -30,8 +30,8 @@ export async function placeInspectorTransition<
   props: IPlaceInspectorTransitionProps<TRenderer>,
 ): Promise<void> {
   const { instance, seconds, compositor, sample }: typeof props = props;
-  const plan: ReturnType<typeof AutoMovieRenderDraw.planPicture> =
-    AutoMovieRenderDraw.planPicture(props.name, instance, seconds);
+  const { plan, place }: AutoMovieRenderDraw.IPreparedPicture =
+    AutoMovieRenderDraw.preparePicture(props.name, instance, seconds);
   const composition: AutoMovieRenderDraw.ILayerComposition | null =
     compositor === null
       ? null
@@ -70,14 +70,8 @@ export async function placeInspectorTransition<
     // Every held layer is painted under the pass alone.
     if (before.length !== 0) props.lift();
     for (const drawing of before) {
-      if (sample !== undefined) await sample(drawing.layer);
-      else
-        await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
-          props.name,
-          instance,
-          drawing.layer,
-          seconds,
-        );
+      if (sample !== undefined) await sample(drawing.layer, place);
+      else await place(drawing.layer, seconds);
 
       // A mount disposed during the placement paints and holds nothing; the
       // subject's render-target work runs after the placement, as the draw
@@ -97,14 +91,8 @@ export async function placeInspectorTransition<
     sample !== undefined &&
     (mixed.length !== pictures.length || composition!.shown !== null)
   )
-    await sample(plan.placed);
-  else
-    await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
-      props.name,
-      instance,
-      plan.shown,
-      seconds,
-    );
+    await sample(plan.placed, place);
+  else await place(plan.shown, seconds);
 }
 
 /** One picture of a placement. */
@@ -155,5 +143,6 @@ interface IPlaceInspectorTransitionProps<TRenderer> {
    */
   sample?: (
     layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
+    place: AutoMovieRenderDraw.IPreparedPicture["place"],
   ) => Promise<void>;
 }

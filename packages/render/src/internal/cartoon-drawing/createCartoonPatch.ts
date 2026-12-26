@@ -52,6 +52,7 @@ export function createCartoonPatch(
 ): IAutoMovieRenderMaterialShaderPatch {
   const count: number = cells.automovieCartoonStops?.value.length ?? 0;
   const highlight: boolean = cells.automovieCartoonSpecular !== undefined;
+  const shines: boolean = (form === "surface" || form === "flat") && !noHighlight;
   const rim: boolean = cells.automovieCartoonRim !== undefined;
   const paint: ReturnType<typeof cartoonIllustrationGlsl> | undefined =
     illustration === undefined ? undefined : cartoonIllustrationGlsl(illustration.uniforms, hatch);
@@ -60,13 +61,12 @@ export function createCartoonPatch(
     illustration?.uniforms.automovieMatcap !== undefined
       ? `vec3 cartoonNormal = normalize( ${normal} );`
       : [
-          cartoonLightGlsl(normal, highlight || rim),
+          cartoonLightGlsl(normal, shines || rim),
           COLORS,
           count === 0 ? SHADES[form](steps) : cartoonBandsGlsl(count, form === "mass"),
           form !== "mass" ? "" : FIBRES,
           form !== "surface" || noRim ? "" : rim ? RIM : BACKLIGHT,
-          (form !== "surface" && form !== "flat") || noHighlight
-            ? "" : highlight ? SPECULAR : HIGHLIGHT,
+          shines ? highlightGlsl(highlight) : "",
         ].join("\n");
   return {
     key: "automovie-cartoon",
@@ -180,35 +180,35 @@ const COLORS: string = `
   vec3 cartoonDark = cartoonLit * automovieCartoonShadow * mix( vec3( 1.0 ), diffuseColor.rgb / cartoonMost, ${glsl(TONES.bounce)} );
   outgoingLight = totalEmissiveRadiance;`;
 
-/** A smooth surface shows its key as one sharp spot. */
-const HIGHLIGHT: string = `
-  #ifdef STANDARD
-  {
-    float cartoonGloss = 1.0 - smoothstep( ${glsl(TONES.gloss[0])}, ${glsl(TONES.gloss[1])}, roughnessFactor );
-    // A lobe of roughness r falls to half near the angle r squared.
-    float cartoonSpot = cos( max( ${glsl(TONES.spot)}, 1.2 * roughnessFactor * roughnessFactor ) );
-    float cartoonHalf = dot( normalize( normal ), normalize( cartoonKey + normalize( vViewPosition ) ) );
-    outgoingLight = mix( outgoingLight, cartoonLevel * RECIPROCAL_PI, ${glsl(TONES.shine)} * cartoonGloss * cartoonStep( cartoonSpot, cartoonHalf, ${glsl(SOFT.spot)} ) );
-  }
-  #endif`;
-
 /**
  * Blinn's half vector is undefined for opposed directions. Use no highlight
  * there, behind the surface, in cast shadow or without a key. Evaluate the
  * derivatives outside the visibility test so neighbouring fragments contribute.
+ * A material without a declared threshold takes its width and strength from
+ * roughness. Both lobes use the same projection, visibility and pixel filter.
  *
  * @reference [Blinn 1977](https://www.microsoft.com/en-us/research/wp-content/uploads/1977/01/p192-blinn.pdf) normal and half-vector dot product.
  */
-const SPECULAR: string = `
+function highlightGlsl(declared: boolean): string {
+  const angle: string = declared ? "automovieCartoonSpecular" : "cartoonSpot";
+  const gloss: string = declared ? "" : ` * ${glsl(TONES.shine)} * cartoonGloss`;
+  return `
+  ${declared ? "" : `#ifdef STANDARD
+  float cartoonGloss = 1.0 - smoothstep( ${glsl(TONES.gloss[0])}, ${glsl(TONES.gloss[1])}, roughnessFactor );
+  // A lobe of roughness r falls to half near the angle r squared.
+  float cartoonSpot = cos( max( ${glsl(TONES.spot)}, 1.2 * roughnessFactor * roughnessFactor ) );`}
   vec3 cartoonBisector = cartoonKey + cartoonView;
   float cartoonLength = length( cartoonBisector );
   float cartoonHalf = cartoonLength > 0.0 ? dot( cartoonNormal, cartoonBisector ) / cartoonLength : 0.0;
-  float cartoonSpot = cartoonStep( automovieCartoonSpecular, cartoonHalf, automovieCartoonSoftness.y );
+  ${declared ? "float " : ""}cartoonSpot = cartoonStep( ${angle}, cartoonHalf, automovieCartoonSoftness.y );
   float cartoonFront = max( fwidth( cartoonFacing ), 0.0 );
   if ( cartoonBest > 0.0 && cartoonFacing > 0.0 && cartoonLength > 0.0 ) {
     float facing = cartoonFront > 0.0 ? smoothstep( 0.0, cartoonFront, cartoonFacing ) : 1.0;
-    outgoingLight = mix( outgoingLight, cartoonLevel * RECIPROCAL_PI, facing * cartoonOpen * cartoonSpot );
-  }`;
+    outgoingLight = mix( outgoingLight, cartoonLevel * RECIPROCAL_PI, facing * cartoonOpen * cartoonSpot${gloss} );
+  }
+  ${declared ? "" : "#endif"}
+  `;
+}
 
 /** @reference [MToon](https://github.com/pixiv/three-vrm/blob/dev/packages/three-vrm-materials-mtoon/src/shaders/mtoon.frag) power of one minus the view cosine. */
 const RIM: string = `

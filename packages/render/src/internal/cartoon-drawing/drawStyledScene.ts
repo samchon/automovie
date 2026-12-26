@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 
+import { DIRECT_FAULTS } from "../draw-faults/DIRECT_FAULTS";
 import { drawBeautyScene } from "../film-compositing/drawBeautyScene";
 import { drawWithStrands } from "../strand-coverage/drawWithStrands";
 import { SCENE_CARTOONS } from "./SCENE_CARTOONS";
@@ -14,6 +15,7 @@ export function drawStyledScene(
   if (SCENE_CARTOONS.has(scene) && scene.overrideMaterial === null)
     drawBeautyScene(renderer, scene, camera);
   else {
+    DIRECT_FAULTS.delete(camera);
     disposeCartoonStage(renderer);
     drawWithStrands(scene, (): void => renderer.render(scene, camera));
   }

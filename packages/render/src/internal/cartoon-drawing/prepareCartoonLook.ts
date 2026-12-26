@@ -7,7 +7,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import type { IAutoMovieRenderCartoonForm } from "../../scene/mesh/IAutoMovieRenderCartoonForm";
-import { setDrawFault } from "../draw-faults/setDrawFault";
+import type { startSurfaceDrawing } from "../draw-faults/startSurfaceDrawing";
 import { MATERIAL_SHADER_PATCHES } from "../material-textures/MATERIAL_SHADER_PATCHES";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
@@ -37,6 +37,7 @@ import { createCartoonPatch } from "./createCartoonPatch";
  * @param smoothed Whether its geometry carries averaged normals.
  * @param style The scene's style.
  * @param line The width of its line in this view, as `readCartoonLine` gives it.
+ * @param report Report a missing input at the actual mesh's current path.
  */
 export function prepareCartoonLook(
   mesh: THREE.Mesh,
@@ -45,6 +46,7 @@ export function prepareCartoonLook(
   smoothed: boolean,
   style: IAutoMovieRenderStyleCartoon,
   line: THREE.Vector4,
+  report: ReturnType<typeof startSurfaceDrawing>,
 ): THREE.Material {
   if (!isLit(source)) return source;
   let looks: Map<string, ICartoonLook> | undefined = CARTOON_LOOKS.get(source);
@@ -68,7 +70,7 @@ export function prepareCartoonLook(
   const strokes: boolean = illustration?.uniforms.automovieHatchAxis !== undefined;
   const hatch: boolean = strokes && mesh.geometry.hasAttribute("uv");
   if (strokes && !hatch)
-    setDrawFault(mesh, {
+    report(mesh, {
       code: "cartoon-hatch-uv",
       message: "The hatch is omitted. Supply UV0 on the mesh to anchor the strokes.",
     });

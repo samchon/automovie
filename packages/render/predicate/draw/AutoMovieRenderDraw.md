@@ -1,3 +1,133 @@
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.beginDrawing
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+`openDrawing` takes only the scene. It associates an empty collection with this output regardless of the scene's objects, materials and cameras.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+`openDrawing` pushes a map onto the scene's stack in amortized constant time. `releaseSurfaceDrawing` expires the preceding standalone observation in constant time. Neither operation scans the scene or applies an optical calculation or size limit.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+The scene owns a non-enumerable slot for open observations. The caller receives the handle that removes its observation. `submitDrawCall` and the inspector release it on success, failure and cancellation.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+`isolates drawing reports across nested views, concurrent scenes and cancellation` in `src/internal/cartoon-drawing/drawCartoonScene.test.ts` opens two observations on one scene and another on a separate scene. It distinguishes missing strand offsets from missing hatch coordinates and checks standalone fault removal.
+
+- satisfied: true
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.IDrawing.report
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+`recordDrawFault` distinguishes a drawing event by its code, optional subject key and current scene paths. Those paths label the report. They select no drawing behavior.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Each observation keeps one record per distinct event. `drawFaultRows` and `appendInspectionMarkFindings` copy the incoming and added rows in linear time. There is no second scene traversal or sampling limit.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+The returned diagnostics retain any placed scope, time, findings and coverage. If the observation received no events, it returns the original packet, including an absent packet. No GPU resource is involved.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+`isolates drawing reports across nested views, concurrent scenes and cancellation` in `src/internal/cartoon-drawing/drawCartoonScene.test.ts` calls `report` through the public handle. It checks an empty outer report, independent strand and hatch reports, a renamed mesh and duplicate views.
+
+- satisfied: true
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.IDrawing.dispose
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+`openDrawing` identifies each active observation by its own collection of findings. Its position and identity in the scene stack determine what to release.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+It removes the current observation in constant time. Disposing an earlier observation while another is open takes at most linear work in nesting depth. There is no drawing method or numerical limit.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Removing the last active entry deletes the scene's symbol slot. A second disposal is harmless. The inspector and `submitDrawCall` release their handles even on failure.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+`isolates drawing reports across nested views, concurrent scenes and cancellation` in `src/internal/cartoon-drawing/drawCartoonScene.test.ts` releases the newest handle first and then the oldest first. It verifies that the surviving handle still records the renamed object, the other scene stays independent and standalone drawing resumes.
+
+- satisfied: true
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.preparePicture
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+`prepareDrawPicture` obtains the production's admitted picture at the requested second. The entry index identifies an occurrence even if several entries name the same shot. No character or object data enters the choice.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+After one production plan, copying the layer clocks costs linear work and space in the number of layers. A single play needs one record. The code reads weights and source clocks from the production without applying a timing model, fitted constant or work limit.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+The result owns its clock records for this output. A new reader or a different second invokes the checked placement path. `readProductionPicture` preserves the reason and underlying errors of a refused plan. The film clock alone suffices for an uncut scene.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+`keeps prepared clocks private across edits, missing entries and changed layer records` in `src/internal/cartoon-drawing/drawCartoonScene.test.ts` uses the public export on an edited two-shot dissolve and a plain scene. It changes the public record and the source trim and checks the retained clock and the replacement clock separately.
+
+- satisfied: true
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.IPreparedPicture.place
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The place function compares the reader, second, entry and shot. `placePlannedLayer` uses the live clock or the specified local shot clock. An absent layer uses the film second directly.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+A matching clock takes one indexed lookup and one seek. A different shutter time or reader uses `placeDrawLayer` to check the requested occurrence against the current edit. There is no optical method, numerical approximation or cutoff.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+The drawing owns the checked copies. A changed public layer's time or live flag cannot change the stored clock. When an entry is missing, `nameUnplacedShot` records the fault and the subject seeks the film clock.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+`keeps prepared clocks private across edits, missing entries and changed layer records` in `src/internal/cartoon-drawing/drawCartoonScene.test.ts` checks the public place function on a two-shot transition with different trims, an unplaceable requested shot and an uncut subject at negative zero. It observes the exact sequence of seeks and the missing shot's finding.
+
+- satisfied: true
+
 # src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.admitControlPasses
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge

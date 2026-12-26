@@ -173,6 +173,81 @@ describe("placeInspectorTransition", (): void => {
     );
   });
 
+  test("uses one picture plan for every held and shown clock, across ties and reverse seeks", async () => {
+    const cut = film("crossDissolve");
+    let plans = 0;
+    cut.subject.production = new Proxy(cut.subject.production!, {
+      get(target, key) {
+        if (key === "plan") ++plans;
+        return Reflect.get(target, key);
+      },
+    });
+    const counts: number[] = [];
+    const shown = [];
+    const held: [string, number][] = [];
+    const hero = cut.subject.scene.getObjectByName("hero")!;
+    for (const seconds of [1.25, 1.5, 5, 1.25]) {
+      const start = plans;
+      const steps: string[] = [];
+      const pictures = ["beauty", "mask", "clay"].map((shade) => ({
+        transition: recorded(steps),
+        request: readInspectorAddress(`at=${seconds}&shade=${shade}`).inspection,
+        paint: () => { held.push([shade, hero.position.x]); },
+      }));
+      await placeInspectorTransition(pictures, {
+        name: "studio", instance: cut.subject, compositor: compositor(steps),
+        seconds, lift: () => {},
+      });
+      const layer = pictures[0]!.transition.shown;
+      shown.push([layer?.shot, layer?.time, hero.position.x, ...steps]);
+      counts.push(plans - start);
+    }
+    assert.deepEqual(shown, [
+      ["shot:a", 2.25, -1, "hold 1", "hold 1"],
+      ["shot:b", 0.5, 1, "hold 0", "hold 0"],
+      [undefined, undefined, 1],
+      ["shot:a", 2.25, -1, "hold 1", "hold 1"],
+    ]);
+    assert.deepEqual(held, [
+      ["beauty", 1], ["clay", 1], ["beauty", -1], ["clay", -1],
+      ["beauty", 1], ["clay", 1],
+    ]);
+    assert.deepEqual(cut.calls.map(({ name, shot, numbers }) => [name, shot, ...numbers]), [
+      ["seek", null, 1.25], ["beforeDraw", null, 1.25], ["seekShot", "shot:a", 2.25, 1.25],
+      ["seekShot", "shot:a", 2.5, 1.5], ["beforeDraw", null, 1.5], ["seek", null, 1.5],
+      ["seek", null, 5],
+      ["seek", null, 1.25], ["beforeDraw", null, 1.25], ["seekShot", "shot:a", 2.25, 1.25],
+    ]);
+    assert.deepEqual(counts, [1, 1, 1, 1]);
+  });
+
+  test("rechecks the selected clock when a held picture replaces the edit", async () => {
+    const cut = film("crossDissolve");
+    const replacement = createCutRecording(null);
+    const counts = [0, 0];
+    for (const [index, { subject }] of [cut, replacement].entries())
+      subject.production = new Proxy(subject.production!, {
+        get(target, key) {
+          if (key === "plan") counts[index]!++;
+          return Reflect.get(target, key);
+        },
+      });
+    const steps: string[] = [];
+    await placeInspectorTransition([{
+      transition: recorded(steps),
+      request: readInspectorAddress("at=1.25").inspection,
+      paint: () => { cut.subject.production = replacement.subject.production!; },
+    }], {
+      name: "studio", instance: cut.subject, compositor: compositor(steps),
+      seconds: 1.25, lift: () => {},
+    });
+    // The old outgoing shot is live on the replacement clock.
+    assert.deepEqual(cut.calls.map(({ name, numbers }) => [name, ...numbers]),
+      [["seek", 1.25], ["beforeDraw", 1.25], ["seek", 1.25]]);
+    assert.deepEqual(steps, ["hold 1"]);
+    assert.deepEqual(counts, [1, 1]);
+  });
+
   test("samples each layer of weight in place of its placement", async (): Promise<void> => {
     const steps: string[] = [];
     for (const [kind, seconds] of [

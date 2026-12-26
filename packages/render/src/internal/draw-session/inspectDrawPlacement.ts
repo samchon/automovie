@@ -5,6 +5,7 @@ import type {
   IAutoMoviePlaybackLayer,
 } from "@automovie/interface";
 
+import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IAutoMovieRenderInspectionHandle";
 import type { IDrawPlacement } from "./IDrawPlacement";
@@ -34,7 +35,8 @@ export async function inspectDrawPlacement(
   onTrails?: (trails: readonly IAutoMovieInspectionTrail[]) => void,
   preparedPlacement?: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
   onMarkFindings?: IAutoMovieRenderDrawScene.MarkReporter,
-  gap: boolean = false,
+  gap?: boolean,
+  place?: AutoMovieRenderDraw.IPreparedPicture["place"],
 ): Promise<IAutoMovieRenderInspectionHandle> {
   const previous: IAutoMovieRenderInspectionHandle | null = placement.applied;
   placement.applied = null;
@@ -57,6 +59,7 @@ export async function inspectDrawPlacement(
             onPlaced,
             onTrails,
             onMarkFindings,
+            place,
           ),
   });
   placement.applied = handle;

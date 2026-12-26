@@ -23,7 +23,7 @@ export async function prepareDrawFilm<
   if (film.filler)
     return (camera: THREE.Camera): void => drawFilmPicture(film, camera, undefined);
   for (const drawing of film.composition?.beforeShown ?? [])
-    await holdDrawFilmLayer(props, drawing);
+    await holdDrawFilmLayer(props, drawing, film.place);
   let sampled: IAutoMovieFilmOptics | undefined;
   if (
     (film.composition === null || film.composition.shown !== null) &&
@@ -33,7 +33,7 @@ export async function prepareDrawFilm<
   ) {
     props.restore();
     props.configureRaster();
-    sampled = await sampleDrawFilmLayer(props, film.placed);
+    sampled = await sampleDrawFilmLayer(props, film.placed, film.place);
   }
   return (camera: THREE.Camera): void =>
     drawFilmPicture(film, camera, sampled);
