@@ -118,7 +118,7 @@ const relayStaging = (speed: number | null): IAutoMovieStaging => {
       const rig: IAutoMovieRig = createReachRig(id, ["y", "y"], 0.3, 30);
       return placeBody(id, id !== "b" || speed === null ? rig : {
         ...rig,
-        joints: rig.joints.map((joint) => joint.motion.type !== "axes" ? joint : {
+        joints: rig.joints!.map((joint) => joint.motion.type !== "axes" ? joint : {
           ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, speed })) },
         }),
       }, {}, true);
