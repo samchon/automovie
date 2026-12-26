@@ -104,6 +104,7 @@ export function settleLoose(
       );
       if (places) {
         state = { ...state, places };
+        rests = true;
         continue;
       }
     }
@@ -150,7 +151,10 @@ export function settleLoose(
 interface ISettled {
   readonly state: ILooseState;
 
-  /** Whether cords and bodies were seen to stay there as long as a rest is watched, while everything that leads stood still. */
+  /**
+   * Whether cords and bodies were seen to stay there as long as a rest is watched, while everything that leads stood still,
+   * or a sheet lies at the least of its potential.
+   */
   readonly rests: boolean;
 }
 

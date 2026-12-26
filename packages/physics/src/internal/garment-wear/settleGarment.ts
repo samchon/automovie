@@ -22,8 +22,8 @@ import { writeGarmentSheet } from "./writeGarmentSheet";
  * What is stitched is drawn together and what is held stays at its level, both only as far as the cloth and
  * what lies below admit.
  *
- * Its mass decides how it falls, and not how it lies at rest. So under a weight it first falls with its true mass, and
- * then finds its rest with the mass by which the solve tells its places, see `weighGarment`.
+ * Its mass decides how it falls, and not how it lies at rest. So where its rest is not found at once it first falls with
+ * its true mass, and then goes on with the mass by which the steps tell its places, see `weighGarment`.
  *
  * @param topology The cloth. Its particles are the points of the sheet.
  * @param start World `XYZ` triples per particle.
@@ -60,10 +60,9 @@ export function settleGarment(
     sheet, extension, GARMENT_STEP, seconds ?? HANGS, readGarmentNear(fabric.thickness),
     Math.sqrt(gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z),
   );
-  const fallen: Float64Array = falls > 0 ? move(sheet.rest, 1, seconds && falls).value : sheet.rest;
-  const answer = move(fallen.length > 0 ? fallen : sheet.rest, times, seconds && seconds - falls);
-  const places: Float64Array = answer.value.length > 0 ? answer.value : start;
-  return { ...answer, value: places };
+  const first = falls > 0 ? move(sheet.rest, 1, seconds && falls) : null;
+  const answer = first?.rests ? first : move(first?.value.length ? first.value : sheet.rest, times, seconds && seconds - falls);
+  return { ...answer, value: answer.value.length > 0 ? answer.value : start };
 
   /** Move it on with so many times its mass and the same weight. */
   function move(rest: Float64Array, times: number, lasts: number | undefined): ReturnType<typeof settleLooseRest> {

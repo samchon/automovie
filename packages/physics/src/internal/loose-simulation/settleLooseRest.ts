@@ -23,10 +23,12 @@ import { turnMarks } from "./turnMarks";
  * Used by rest-only consumers such as garment fitting that read only the final
  * settled particle positions and findings. Preserves post-settle overlap and
  * conflict checks at `interval.start`.
+ *
+ * @returns The places with their findings, and whether they are known to be the rest.
  */
 export function settleLooseRest(
   given: AutoMoviePhysicsLooseSimulation.IProps,
-): IAutoMovieStagingResult<Float64Array, Float64Array> {
+): IAutoMovieStagingResult<Float64Array, Float64Array> & { readonly rests: boolean } {
   const report: IFindingReport = createFindingReport(LOOSE);
   const prepared: ILooseCase = prepareLoose(
     report,
@@ -39,9 +41,9 @@ export function settleLooseRest(
     prepared.props.interval.start,
   );
   if (whole.matters.length === 0)
-    return answerWith<Float64Array>(new Float64Array(0), report.findings);
+    return { ...answerWith<Float64Array>(new Float64Array(0), report.findings), rests: false };
   const budget: { left: number } = { left: whole.props.most };
-  const settled: ILooseState = settleLoose(whole, budget, true).state;
+  const { state: settled, rests }: { readonly state: ILooseState; readonly rests: boolean } = settleLoose(whole, budget, true);
   const start: number = whole.props.interval.start;
   if (isKnownSecond(whole, start)) {
     const span = prepareSpan(whole, start, whole.props.interval.end, settled);
@@ -51,5 +53,5 @@ export function settleLooseRest(
   const places: Float64Array = settled.places
     .subarray(3 * own.first, 3 * (own.first + own.count))
     .slice();
-  return answerWith<Float64Array>(places, report.findings);
+  return { ...answerWith<Float64Array>(places, report.findings), rests };
 }
