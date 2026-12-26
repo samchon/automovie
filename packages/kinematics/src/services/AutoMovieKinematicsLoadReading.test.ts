@@ -71,6 +71,90 @@ describe("Load of the relations of a motion at one second", (): void => {
     assert.deepEqual(over(1e9), { second: null, missing: null });
   });
 
+  test("an unresolved active occurrence names what is missing and stays inactive outside its interval", (): void => {
+    const given = stand(FOUR_LEGGED_RIG);
+    const relation = given.motion.relations[0]!;
+    const statement = { path: ["unresolved"], passes: [3] };
+    const props = {
+      ...given,
+      motion: { ...given.motion, relations: [{ ...relation, statement }] },
+    };
+    const reader = AutoMovieKinematicsLoadReading.prepare(props);
+    const missing: string = "staging relation unresolved#3";
+    const expected = [{ type: "unknown", missing }];
+    assert.deepEqual(reader.read(0.5, "right"), expected);
+    assert.deepEqual(reader.read(1, "left"), expected);
+    assert.deepEqual(reader.read(1, "right"), [null]);
+    assert.deepEqual(AutoMovieKinematicsLoadReading.read({ ...props, second: 0.5, side: "right" }), expected);
+    const interval = { start: 0, end: 1 };
+    const over = (index: number) =>
+      AutoMovieKinematicsLoadReading.over({ ...props, relation: index, interval, most: 1 });
+    assert.deepEqual(over(0), { second: null, missing });
+    assert.deepEqual(over(1), { second: null, missing: "relation 1 in the motion" });
+  });
+
+  test("a crossing between adjacent seconds is visible on either side of a cut without a stalled midpoint", (): void => {
+    const given = stand(FOUR_LEGGED_RIG);
+    const start: number = 0.5;
+    const span: number = Number.EPSILON / 2;
+    const end: number = start + span;
+    const index: number = given.motion.bodies[1]!.placements[0]!.place;
+    const curve = given.motion.curves[index]!;
+    const base: Float64Array = curve.coefficients;
+    const rising: Float64Array = base.slice();
+    // The vertical acceleration of the cubic reaches 1 m/s² at the left limit.
+    rising[7] = 1 / (6 * span);
+    const curves = given.motion.curves.map((one, number) => number !== index ? one : {
+      ...curve,
+      times: Float64Array.of(0, start, end, 1),
+      coefficients: Float64Array.from([...base, ...rising, ...base]),
+    });
+    const props = {
+      ...given,
+      motion: { ...given.motion, curves },
+      staging: {
+        ...given.staging,
+        staging: {
+          ...given.staging.staging,
+          tolerance: { ...given.staging.staging.tolerance, time: span / 2 },
+        },
+      },
+    };
+    const reader = AutoMovieKinematicsLoadReading.prepare(props);
+    const force = (second: number, side: "left" | "right"): number => {
+      const [load] = reader.read(second, side);
+      assert.ok(load?.type === "loaded");
+      return load.force.y;
+    };
+    const most: number = 4900;
+    assert.ok(force(start, "right") < most);
+    assert.ok(force(end, "left") > most);
+    assert.ok(force(end, "right") < most);
+    for (const interval of [{ start, end }, { start: 0, end: 1 }]) {
+      let guards: number = 0;
+      const tolerance = props.staging.staging.tolerance;
+      const result = AutoMovieKinematicsLoadReading.over({
+        ...props,
+        staging: {
+          ...props.staging,
+          staging: {
+            ...props.staging.staging,
+            tolerance: {
+              ...tolerance,
+              get time(): number {
+                // This bracket has no interior binary64 second. Abort a repeated subdivision.
+                assert.ok(++guards <= 12, "the load bracket did not shrink");
+                return tolerance.time;
+              },
+            },
+          },
+        },
+        relation: 0, interval, most,
+      });
+      assert.deepEqual(result, { second: end, missing: null });
+    }
+  });
+
   test("repeated statement occurrences with the same address path and different passes resolve distinctly", (): void => {
     const lightRig: IAutoMovieRig = {
       type: "rig",

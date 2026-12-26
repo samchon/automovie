@@ -108,7 +108,8 @@ export namespace AutoMovieKinematicsLoadReading {
    * together share its load as {@link AutoMovieKinematicsMassSupport} does.
    *
    * @returns One entry for each relation of the motion, in their order. `null` for one that does
-   *   not hold at the second or bears nothing.
+   *   not hold at the second or bears nothing. An unresolved active occurrence gives
+   *   `unknown` with its address.
    */
   export function read(props: IProps): readonly (Load | null)[] {
     return readRelationLoads(props);
@@ -117,9 +118,9 @@ export namespace AutoMovieKinematicsLoadReading {
   /**
    * Find the first second at which the whole force of a relation is greater than a bound.
    *
-   * It is read at least 30 times in a second and at every knot, so a force that passes the
-   * bound between two of them and comes back is not seen. The second itself is exact to the
-   * tolerance of time.
+   * It is read on both sides of each interior motion cut, between cuts and at drawn
+   * frames. A crossing is narrowed to the time tolerance or two adjacent representable
+   * seconds. An excursion between readings can go unseen.
    */
   export function over(props: IOverProps): IOver {
     return findLoadOver(props);

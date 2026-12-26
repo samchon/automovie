@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieStagedRelation } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieStagedRelation,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsLoadReading } from "../../services/AutoMovieKinematicsLoadReading";
 import { frameBodies } from "../solve-order/frameBodies";
@@ -16,25 +19,28 @@ import { seenSeconds } from "./seenSeconds";
 /**
  * Find the first second at which the force of a relation is greater than a bound.
  *
- * It is read at the knots of the bodies, in the middle between two and at every step of the
- * pictures. Between the last second below the bound and the first one above it the interval
- * is halved to the tolerance of time.
+ * Read both sides of interior cuts in time order, the midpoint of each span and all drawn
+ * pictures. Narrow a crossing until the time tolerance or consecutive representable seconds.
  */
 export function findLoadOver(
   props: AutoMovieKinematicsLoadReading.IOverProps,
 ): AutoMovieKinematicsLoadReading.IOver {
   const { staging, motion, relation: number, most } = props;
-  const context: IMeasureContext = createContext(props, null);
-  const relation: IAutoMovieStagedRelation = motion.relations[number]!;
-  const statement: number = staging.statements.findIndex(({ address }) =>
-    sameAddress(address, relation.statement),
-  );
+  const relation: IAutoMovieStagedRelation | undefined = motion.relations[number];
+  if (relation === undefined)
+    return { second: null, missing: `relation ${number} in the motion` };
   const start: number = Math.max(props.interval.start, relation.interval.start);
   const end: number = Math.min(props.interval.end, relation.interval.end);
   if (!(start < end)) return { second: null, missing: null };
+  const statement: number = staging.statements.findIndex(({ address }) =>
+    sameAddress(address, relation.statement),
+  );
+  const resolved = staging.statements[statement];
+  if (resolved?.statement.type !== "relation" || resolved.frames.length < 2)
+    return { second: null, missing: `staging relation ${nameStatement(relation.statement)}` };
 
   // Precompute the non-fixed body sets of both frames once outside the scan & bisection loops.
-  const resolved = staging.statements[statement]!;
+  const context: IMeasureContext = createContext(props, null);
   const [aBodies, bBodies]: readonly [readonly number[], readonly number[]] = [
     frameBodies(resolved.frames[0]!).filter((body) => !staging.bodies[body]!.fixed),
     frameBodies(resolved.frames[1]!).filter((body) => !staging.bodies[body]!.fixed),
@@ -45,8 +51,7 @@ export function findLoadOver(
     [bBodies, aBodies],
     [aBodies, bBodies],
   ];
-  const sizeAt = (second: number): number | string => {
-    const side = second < end ? "right" : "left";
+  const sizeAt = (second: number, side: AutoMovieCompilerSide): number | string => {
     let missing: string | null = null;
     for (const [own, other] of sides) {
       if (own.length === 0) continue;
@@ -76,26 +81,40 @@ export function findLoadOver(
     }
     return missing ?? `force of relation ${nameStatement(resolved.address)}`;
   };
-  let below: number = start;
-  for (const second of seenSeconds(
-    { start, end },
+  const cuts: ReadonlySet<number> = new Set(
     cutBodies(motion, [relation.a, relation.b].flatMap(frameBodies), { start, end }),
-  )) {
-    const size: number | string = sizeAt(second);
+  );
+  let below: number = start;
+  const check = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): AutoMovieKinematicsLoadReading.IOver | null => {
+    const size: number | string = sizeAt(second, side);
     if (typeof size === "string") return { second: null, missing: size };
     if (size <= most) {
       below = second;
-      continue;
+      return null;
     }
     let above: number = second;
     while (above - below > staging.staging.tolerance.time) {
-      const middle: number = (below + above) / 2;
-      const between: number | string = sizeAt(middle);
+      const middle: number = below + (above - below) / 2;
+      if (!(below < middle && middle < above)) break;
+      const between: number | string = sizeAt(middle, "right");
       if (typeof between === "string") return { second: null, missing: between };
       if (between > most) above = middle;
       else below = middle;
     }
     return { second: above, missing: null };
+  };
+  for (const second of seenSeconds({ start, end }, cuts)) {
+    if (second > start && (second === end || cuts.has(second))) {
+      const left = check(second, "left");
+      if (left !== null) return left;
+    }
+    if (second < end) {
+      const right = check(second, "right");
+      if (right !== null) return right;
+    }
   }
   return { second: null, missing: null };
 }
