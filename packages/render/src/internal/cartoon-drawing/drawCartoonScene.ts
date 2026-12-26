@@ -1,6 +1,7 @@
 import type { IAutoMovieRenderStyleCartoon } from "@automovie/interface";
 import * as THREE from "three";
 
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import type { ICartoonUnit } from "./ICartoonUnit";
 import { collectCartoonUnits } from "./collectCartoonUnits";
 import { disposeCartoonStage } from "./disposeCartoonStage";
@@ -58,6 +59,8 @@ function draw(
           continue;
         }
         const { material }: THREE.Mesh = mesh;
+        if (mesh.userData.automovieDrawFaults !== undefined)
+          clearDrawFaults(mesh, "cartoon-hatch-uv");
         const look = (source: THREE.Material): THREE.Material =>
           prepareCartoonLook(mesh, source, form, smoothed, style, line);
         restore.push((): void => {

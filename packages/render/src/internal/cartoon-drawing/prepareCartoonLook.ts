@@ -7,6 +7,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import type { IAutoMovieRenderCartoonForm } from "../../scene/mesh/IAutoMovieRenderCartoonForm";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { MATERIAL_SHADER_PATCHES } from "../material-textures/MATERIAL_SHADER_PATCHES";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
@@ -14,9 +15,11 @@ import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
 import { isMeshPhysicalMaterial } from "../three-kinds/isMeshPhysicalMaterial";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
 import { isMeshToonMaterial } from "../three-kinds/isMeshToonMaterial";
+import { CARTOON_ILLUSTRATIONS } from "./CARTOON_ILLUSTRATIONS";
 import { CARTOON_LOOKS } from "./CARTOON_LOOKS";
 import { CARTOON_TONES } from "./CARTOON_TONES";
 import type { ICartoonCells } from "./ICartoonCells";
+import type { ICartoonIllustration } from "./ICartoonIllustration";
 import type { ICartoonLook } from "./ICartoonLook";
 import { createCartoonPatch } from "./createCartoonPatch";
 
@@ -60,13 +63,22 @@ export function prepareCartoonLook(
   const rim: IAutoMovieRenderStyleBands.IRim | null | undefined =
     form === "surface" ? bands?.rim : undefined;
   // The program depends on which operations it runs, never on their values.
+  const illustration: ICartoonIllustration | undefined =
+    CARTOON_ILLUSTRATIONS.get(source);
+  const strokes: boolean = illustration?.uniforms.automovieHatchAxis !== undefined;
+  const hatch: boolean = strokes && mesh.geometry.hasAttribute("uv");
+  if (strokes && !hatch)
+    setDrawFault(mesh, {
+      code: "cartoon-hatch-uv",
+      message: "The hatch is omitted. Supply UV0 on the mesh to anchor the strokes.",
+    });
   const revision: string = [
     form,
     count === 0 ? style.steps : `stops:${count}`,
     smoothed,
     typeof specular,
     typeof rim === "object" && rim !== null ? "rim" : String(rim),
-  ].join(" ");
+  ].join(" ") + (illustration === undefined ? "" : ` ${illustration.revision} ${hatch}`);
   const key: string = form === "mass" ? `${revision} ${mesh.geometry.id}` : revision;
   const patches: readonly IAutoMovieRenderMaterialShaderPatch[] =
     MATERIAL_SHADER_PATCHES.get(source) ?? NO_PATCHES;
@@ -78,11 +90,20 @@ export function prepareCartoonLook(
   if (look === undefined) {
     look = createLook(looks, key, source, patches, count, specular, rim);
     if (form === "mass") measureMass(mesh.geometry, look.cells);
+    const screen: THREE.Vector4 | undefined =
+      illustration?.uniforms.automovieDotAxis === undefined
+        ? undefined : new THREE.Vector4();
+    if (screen !== undefined) {
+      look.material.onBeforeRender = (...draw): void => {
+        source.onBeforeRender(...draw);
+        printFrame(screen, draw[0], draw[2]);
+      };
+    }
     addRenderShaderPatch(
       look.material,
       createCartoonPatch(
         form, style.steps, smoothed, look.cells, revision,
-        specular === null, rim === null,
+        specular === null, rim === null, illustration, hatch, screen,
       ),
     );
   }
@@ -108,7 +129,7 @@ export function prepareCartoonLook(
   }
   cells.automovieCartoonEdge.value = style.edge ?? CARTOON_TONES.edge;
   cells.automovieCartoonBright.value = style.bright ?? CARTOON_TONES.bright;
-  cells.automovieCartoonDetail.value = style.detail ?? CARTOON_TONES.detail;
+  cells.automovieCartoonDetail.value = illustration?.detail ?? style.detail ?? CARTOON_TONES.detail;
   cells.automovieCartoonLine.value.copy(line);
   cells.automovieCartoonCut.value = readCut(source);
   follow(look.material, source);
@@ -125,6 +146,26 @@ export function prepareCartoonLook(
     look.material.needsUpdate = true;
   }
   return look.material;
+}
+
+/**
+ * Transform a fragment from the viewport's bottom left into full-image
+ * heights from the top left. The camera's window and the raster can differ
+ * in size, for instance when supersampling a crop.
+ */
+function printFrame(
+  frame: THREE.Vector4,
+  renderer: THREE.WebGLRenderer,
+  camera: THREE.Camera & Partial<Pick<THREE.PerspectiveCamera, "view">>,
+): void {
+  const { x, y, z: width, w: height }: THREE.Vector4 = renderer.getCurrentViewport(frame);
+  const { view }: typeof camera = camera;
+  if (view?.enabled) {
+    const dx: number = view.width / width / view.fullHeight;
+    const dy: number = view.height / height / view.fullHeight;
+    frame.set(dx, -dy, view.offsetX / view.fullHeight - x * dx,
+      view.offsetY / view.fullHeight + (y + height) * dy);
+  } else frame.set(1 / height, -1 / height, -x / height, (y + height) / height);
 }
 
 /** One list for every plain source, so that its copy is not made again. */

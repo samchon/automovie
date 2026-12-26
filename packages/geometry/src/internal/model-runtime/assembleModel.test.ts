@@ -1759,6 +1759,34 @@ test("nested images cannot silently replace a project texture", (): void => {
   }] }), /Missing material/);
 });
 
+test("nested MatCap images follow their owner beside a project image", (): void => {
+  const material = { ...compile(panel).model.materials[0]!, illustration: { matcap: "foil" } };
+  const image = { id: "foil", mimeType: "image/png" as const,
+    data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" };
+  const child: IModelInput = {
+    ...panel, materials: [material], images: [image],
+    parts: [{ ...panel.parts[0]!, material: material.id }],
+  };
+  const member: IModelRecord = compile(child);
+  const parent: IModelInput = {
+    ...panel, joints: [], sites: [], connections: [], physics: null,
+    assemblies: { 0: member, 1: member },
+    parts: ["left", "right"].map((id) => ({
+      id, shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel" } },
+    })),
+    materials: [material],
+  };
+  const { model }: IModelRecord = compile(parent);
+  const names: string[] = model.images.map(({ id }) => id);
+  assert.equal(new Set(names).size, 2);
+  assert.ok(!names.includes("foil"));
+  assert.deepEqual(model.materials.map((entry) => entry.illustration?.matcap), ["foil", ...names]);
+  assert.equal(member.model.materials[0]!.illustration?.matcap, "foil");
+  assert.throws(() => compile({
+    ...parent, images: [image], assemblies: { 0: compile({ ...child, images: [] }), 1: member },
+  }), /shadows project texture/);
+});
+
 test("a part's image keeps its own colours unless the part states one", (): void => {
   const image = { id: "leaves", mimeType: "image/png" as const,
     data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" };

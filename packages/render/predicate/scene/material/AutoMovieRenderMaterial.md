@@ -120,11 +120,15 @@ Cited works on its call path: DirectXTex, Humanoit, three.js. The docs of the un
 
 The built material owns its admitted band declaration and any admission faults. Ordinary material clones carry the plain declaration. `prepareCartoonLook` shares a source's uniforms across repeated draws of the same variant, restores the source metadata in `finally` and releases the copy from the source's disposal listener. The band declaration itself owns no texture or GPU allocation.
 
+`prepareCartoonIllustration` binds a MatCap by its image id through the material resolver. The shot owns the texture. `copyRenderMaterial` and `exactPaletteMaterial` carry the prepared colours, axes and borrowed image through template and formation copies. Each screen reads its current viewport and crop at draw time. A missing image leaves lighting in place with a texture fault. A mesh without UV0 omits its hatching with a separate fault.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
 
 `buildRenderMaterial.test.ts` exercises a detail normal map with separate UVs and a procedural patch against CPU samples. `drawCartoonScene.test.ts` calls `AutoMovieRenderMaterial.build` in “keeps material overrides local across sharing, cloning and removal” to compare local and inherited paint, a clone and a rebuilt material. “reports invalid and collapsed stops beside inherited shading and clears faults on rebind” also verifies separate material faults for softness, specular threshold and rim exponent.
+
+`prepareCartoonIllustration.test.ts` builds a sphere, a box without UVs and an instanced material through that public entry. The cases compare omitted and missing images, repeat seeks through copies, vary the sampling scale of a crop and count resource releases. `checkIllustrationCoverage` measures labelled normal directions, tone boundaries, crossed strokes, cutout alpha and screen coverage on a sphere and a plane.
 
 - satisfied: true
 

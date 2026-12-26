@@ -13,6 +13,7 @@ export const MATERIAL_CHANNELS: ChannelFields<IAutoMovieMaterial> = {
   baseColor: CHANNEL_VALUES.color,
   metallic: numberChannel("", CHANNEL_BOUNDS.share),
   roughness: numberChannel("", CHANNEL_BOUNDS.share),
+  illustration: heldChannel("a cartoon surface prepared before playback"),
   bands: heldChannel("a cartoon style bound before playback"),
   ink: heldChannel("a cartoon line style bound before playback"),
   emissive: { ...CHANNEL_VALUES.color, bounds: CHANNEL_BOUNDS.fromZero },

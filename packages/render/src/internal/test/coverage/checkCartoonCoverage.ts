@@ -8,6 +8,7 @@ import { disposeCartoonStage } from "../../cartoon-drawing/disposeCartoonStage";
 import { drawBeautyScene } from "../../film-compositing/drawBeautyScene";
 import { checkCartoonBands } from "./checkCartoonBands";
 import { checkCartoonInkCoverage } from "./checkCartoonInkCoverage";
+import { checkIllustrationCoverage } from "./checkIllustrationCoverage";
 
 /**
  * Draw one lit ball in each form of a cartoon and compare its tones with the
@@ -104,6 +105,7 @@ export function checkCartoonCoverage(): string[] {
   }
 
   try {
+    checkIllustrationCoverage(renderer, errors);
     for (const form of ["surface", "mass"] as const)
       for (const edge of [CARTOON_TONES.edge, 0.4])
         compare(`${form}, edge ${edge}`, draw({ form }, { edge }, false), stepped(edge));

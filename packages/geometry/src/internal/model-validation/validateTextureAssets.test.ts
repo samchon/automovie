@@ -28,6 +28,21 @@ function run(input: object): string[] {
 }
 
 describe("validateTextureAssets", (): void => {
+  test("claims MatCap images as colours beside surfaces with and without UV slots", (): void => {
+    const illustration = { matcap: "disc.png" };
+    const sheet = { id: "sheet", materials: [{ id: "paper", illustration }] };
+    const path: string = "$input.models[0].materials[0]";
+    assert.deepEqual(run({ models: [sheet] }), [path + ".illustration.matcap"]);
+    assert.deepEqual(run({
+      models: [sheet],
+      assets: [{ path: "disc.png", uses: [use("material-texture", "sheet")] }],
+    }), []);
+    assert.deepEqual(run({
+      models: [{ id: "arc", images: [{ id: "disc.png" }],
+        materials: [{ id: "glaze", normalTexture: "disc.png", illustration }] }],
+    }), [path + ".normalTexture", path + ".illustration.matcap"]);
+  });
+
   test("a registered texture with its exact consumer use passes", (): void => {
     assert.deepEqual(
       run({

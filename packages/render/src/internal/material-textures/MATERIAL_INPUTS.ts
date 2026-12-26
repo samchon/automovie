@@ -5,6 +5,7 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/inspection/IAutoMovieRenderMaterialOverlayShading";
+import { prepareCartoonIllustration } from "../cartoon-drawing/prepareCartoonIllustration";
 import { readCartoonBands } from "../cartoon-drawing/readCartoonBands";
 import { readCartoonInk } from "../cartoon-drawing/readCartoonInk";
 import { applySubsurfaceShading } from "../subsurface-scattering/applySubsurfaceShading";
@@ -64,6 +65,10 @@ export const MATERIAL_INPUTS: {
       const paint = readCartoonBands(target, bands);
       if (paint !== undefined) target.userData.automovieCartoonBands = paint;
     },
+  },
+  illustration: {
+    textures: ({ matcap }) => [matcap],
+    write: prepareCartoonIllustration,
   },
   ink: {
     write: (target, ink) => {

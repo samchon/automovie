@@ -2,6 +2,7 @@ import type {
   IAutoMovieMaterial,
   IAutoMovieMaterialOverlay,
   IAutoMovieRenderStyleBands,
+  IAutoMovieRenderStyleIllustration,
   IAutoMovieRenderStyleInk,
 } from "@automovie/interface";
 
@@ -22,6 +23,14 @@ export const MATERIAL_FIELDS: ExportFieldRules<IAutoMovieMaterial> = {
   baseColor: null,
   metallic: null,
   roughness: null,
+  illustration: {
+    feature: "material",
+    reason: "glTF has no illustrated surface operations. The physical material is written.",
+    path: ["illustration"],
+    neutral: (value: IAutoMovieRenderStyleIllustration): boolean => value.detail === undefined && value.matcap === undefined &&
+      value.palette === undefined && value.levels === undefined &&
+      !value.hatch?.coverage && !value.dots?.coverage,
+  },
   bands: {
     feature: "material",
     reason: "glTF holds the physical material without its cartoon shading.",

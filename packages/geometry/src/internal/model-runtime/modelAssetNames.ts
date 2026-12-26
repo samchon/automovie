@@ -1,6 +1,6 @@
 import type { IAutoMovieImage, IAutoMovieMaterial } from "@automovie/interface";
 
-import { materialTextureSlots } from "../model-validation/materialTextureSlots";
+import { materialImageSlots } from "../model-validation/materialImageSlots";
 import type { IModelInput } from "./IModelInput";
 import type { ModelIssues } from "./ModelIssues";
 
@@ -28,12 +28,12 @@ export function modelAssetNames(input: IModelInput, issues: ModelIssues): {
   if (!input.assemblies) return names;
   const local = new Set(imageIds);
   for (const material of input.materials)
-    for (const { reference } of materialTextureSlots(material))
+    for (const { reference } of materialImageSlots(material))
       imageIds.add(reference.asset);
   for (const { model } of new Set(Object.values(input.assemblies))) {
     const owned = new Set(model.images.map((item) => item.id));
     for (const material of model.materials)
-      for (const { reference } of materialTextureSlots(material)) {
+      for (const { reference } of materialImageSlots(material)) {
         if (owned.has(reference.asset)) continue;
         if (local.has(reference.asset))
           issues.tell("model.assembly", "duplicate", ["images"], `Parent image shadows project texture ${reference.asset}`,

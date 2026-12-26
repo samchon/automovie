@@ -1,4 +1,5 @@
 import type { IAutoMovieRenderStyleCartoon } from "@automovie/interface";
+import type * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
@@ -8,7 +9,9 @@ import { CARTOON_NORMAL } from "./CARTOON_NORMAL";
 import { CARTOON_PAINT_GLSL } from "./CARTOON_PAINT_GLSL";
 import { CARTOON_TONES as TONES } from "./CARTOON_TONES";
 import type { ICartoonCells } from "./ICartoonCells";
+import type { ICartoonIllustration } from "./ICartoonIllustration";
 import { cartoonBandsGlsl } from "./cartoonBandsGlsl";
+import { cartoonIllustrationGlsl } from "./cartoonIllustrationGlsl";
 import { cartoonLightGlsl } from "./cartoonLightGlsl";
 import { cartoonTuftGlsl } from "./cartoonTuftGlsl";
 import { writeGlslFloat as glsl } from "./writeGlslFloat";
@@ -31,6 +34,9 @@ import { writeGlslFloat as glsl } from "./writeGlslFloat";
  * @param revision Shader operations and stop count, without any uniform value.
  * @param noHighlight The material explicitly disabled the highlight.
  * @param noRim The material explicitly disabled the rim.
+ * @param illustration The operations prepared for this material alone.
+ * @param hatch Whether the mesh supplies coordinates for the requested hatch.
+ * @param screen The full frame of a printed material, refreshed for each view.
  */
 export function createCartoonPatch(
   form: Exclude<IAutoMovieRenderCartoonForm["form"], "omit">,
@@ -40,24 +46,39 @@ export function createCartoonPatch(
   revision: string,
   noHighlight: boolean,
   noRim: boolean,
+  illustration: ICartoonIllustration | undefined,
+  hatch: boolean,
+  screen: THREE.Vector4 | undefined,
 ): IAutoMovieRenderMaterialShaderPatch {
   const count: number = cells.automovieCartoonStops?.value.length ?? 0;
   const highlight: boolean = cells.automovieCartoonSpecular !== undefined;
   const rim: boolean = cells.automovieCartoonRim !== undefined;
-  const light: string = [
-    cartoonLightGlsl(form === "mass" ? "vCartoonNormal" : "normal", highlight || rim),
-    COLORS,
-    count === 0 ? SHADES[form](steps) : cartoonBandsGlsl(count, form === "mass"),
-    form !== "mass" ? "" : FIBRES,
-    form !== "surface" || noRim ? "" : rim ? RIM : BACKLIGHT,
-    (form !== "surface" && form !== "flat") || noHighlight
-      ? "" : highlight ? SPECULAR : HIGHLIGHT,
-  ].join("\n");
+  const paint: ReturnType<typeof cartoonIllustrationGlsl> | undefined =
+    illustration === undefined ? undefined : cartoonIllustrationGlsl(illustration.uniforms, hatch);
+  const normal: string = form === "mass" ? "vCartoonNormal" : "normal";
+  const light: string =
+    illustration?.uniforms.automovieMatcap !== undefined
+      ? `vec3 cartoonNormal = normalize( ${normal} );`
+      : [
+          cartoonLightGlsl(normal, highlight || rim),
+          COLORS,
+          count === 0 ? SHADES[form](steps) : cartoonBandsGlsl(count, form === "mass"),
+          form !== "mass" ? "" : FIBRES,
+          form !== "surface" || noRim ? "" : rim ? RIM : BACKLIGHT,
+          (form !== "surface" && form !== "flat") || noHighlight
+            ? "" : highlight ? SPECULAR : HIGHLIGHT,
+        ].join("\n");
   return {
     key: "automovie-cartoon",
     revision,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, cells);
+      if (illustration !== undefined) Object.assign(shader.uniforms, illustration.uniforms);
+      if (screen !== undefined) shader.uniforms.automoviePrintFrame = { value: screen };
+      if (hatch)
+        shader.vertexShader = editShader(shader.vertexShader, [
+          { place: "main", before: "varying vec2 vHatchUv;", after: "vHatchUv = uv;" },
+        ]);
       if (form === "mass")
         shader.vertexShader = editShader(shader.vertexShader, [
           { place: "main", before: MASS_UNIFORMS + MASS_VARYINGS, after: MASS_VERTEX },
@@ -75,17 +96,17 @@ export function createCartoonPatch(
           place: "main",
           before: (form === "mass" ? MASS_VARYINGS : "") +
             (count === 0 ? "" : `uniform vec4 automovieCartoonStops[ ${count} ];\n`) +
-            DECLARATIONS + CARTOON_PAINT_GLSL,
+            DECLARATIONS + CARTOON_PAINT_GLSL + (paint?.declarations ?? ""),
         },
         form === "mass" || form === "ink"
           ? {
               place: "map_fragment",
               replace: cartoonTuftGlsl(form) + (form === "mass" ? MASS_COLOR : ""),
             }
-          : { place: "mapSample", replace: PAINT, optional: true },
+          : { place: "mapSample", optional: true, ...(illustration?.detail === 0 ? {} : { replace: PAINT }) },
         {
           place: "opaque_fragment",
-          before: light,
+          before: paint === undefined ? light : light + "\n" + paint.paint,
         },
       ]);
     },
