@@ -7,7 +7,7 @@ import { manifest } from "../../src/showcase/catalog/manifest.ts";
 /** Count a study once, in the first review group that asks for it. */
 export const waves = new Map([[5, 1], [32, 3], [100, 7], [166, 6]]);
 export const runId = process.env.GITHUB_RUN_ID ?? "local";
-export const revision = process.env.GITHUB_SHA ?? "local";
+export const revision = process.env.MOTION_REVISION ?? process.env.GITHUB_SHA ?? "local";
 
 export type State = "passed" | "failed" | "blocked";
 
