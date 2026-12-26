@@ -21,7 +21,6 @@
     ".": "./src/index.ts",
     "./assertion-numbers": "./src/assertions/assertionNumbers.ts",
     "./cases": "./src/vitest/playCases.ts",
-    "./integrations": "./src/vitest/listIntegrations.ts",
     "./locate-sources": "./src/bundle/locateSources.ts",
     "./node-target": "./src/bundle/nodeTarget.ts",
     "./satisfied": "./src/evidence/checkSatisfiedLines.ts",
