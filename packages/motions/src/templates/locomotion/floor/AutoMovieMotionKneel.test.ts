@@ -5,7 +5,9 @@ import { test } from "vitest";
 import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../../internal/test/staging/assertNear";
 import { readSupports } from "../../../internal/test/staging/readSupports";
+import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { kneelWays } from "../../../internal/whole-body/kneelWays";
 import { AutoMovieMotionKneel } from "./AutoMovieMotionKneel";
 
@@ -45,6 +47,18 @@ test("a crouch has a beat for its rest and its rise only where they are asked fo
   assert.deepEqual(rises.beats, ["begin", "still", "lowest", "kept", "stood", "end"]);
   assert.deepEqual(rises.beats.map(rises.sites), [FEET, TOES, TOES, TOES, FEET, FEET]);
   assert.deepEqual(["lowest", "kept", "stood"].map(rises.delay), [0.6, 0.3, 0.7]);
+});
+
+test("a slower step back brings the knee and all that follows it later", (): void => {
+  const ids = ["load", "out", "back", "down", "second", "settled", "end"];
+  const timed = (step: number): readonly number[] =>
+    ids.map(secondsOf(AutoMovieMotionKneel.kneel({ ...WHO, id: "kneels", side: "right", on: "both", seconds: { step, lower: 0.5, settle: 0.3, hold: 0.6 } })));
+  const near = (seconds: readonly number[], expected: readonly number[]): void => {
+    for (const [index, second] of expected.entries()) assertNear(seconds[index]!, second, ids[index]!, 1e-9);
+  };
+  // It stands for 0.3 s and loads for as long. The second knee takes 0.6 s behind the first one.
+  near(timed(0.4), [0.6, 0.8, 1, 1.5, 2.1, 2.4, 3]);
+  near(timed(0.8), [0.6, 1, 1.4, 1.9, 2.5, 2.8, 3.4]);
 });
 
 test("the hands lie on the thighs unless a crouch says that they do not", (): void => {

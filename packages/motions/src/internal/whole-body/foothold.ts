@@ -45,7 +45,7 @@ export namespace foothold {
     readonly turn?: number;
 
     /** Degrees by which the toes are turned to the left besides, about the middle of the own sole. */
-    readonly toes?: number;
+    readonly toes?: sized.IShare;
 
     /** Degrees by which the ground under the foot rises the way the toes look. Level when absent. */
     readonly slope?: number;
@@ -83,7 +83,7 @@ function carried(
     readonly stood: IAutoMovieInstantReference;
     readonly side: AutoMovieBodySide;
     readonly about: "foot" | "body";
-  } & Required<sized.IShift> & Readonly<Record<"turn" | "toes" | "slope", number>>,
+  } & Required<foothold.IGoes>,
 ): IAutoMovieFrameReference {
   const bodyUp: IAutoMovieFrameReference = held(onPart(body), stood);
   const soleUp: IAutoMovieFrameReference = { type: "aligned", place: held(onPart(body, `${side}Sole`), stood), attitude: bodyUp };

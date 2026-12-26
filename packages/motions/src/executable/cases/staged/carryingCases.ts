@@ -221,7 +221,6 @@ function foot(part: string): IAutoMovieMotionJoin {
 /** A tall crate that is moved over the ground by its two bars. */
 function pushed(name: string, { way, behind = false, mass = 29.5 }: { readonly way: 1 | -1; readonly behind?: boolean; readonly mass?: number }): IStagedCase {
   const gait = { step: 0.4, seconds: 0.65, steps: 4, way, begins: "moves/contact", stops: "moves/release" } as const;
-  const far: number = way * (gait.steps - 0.5) * gait.step;
   const place: IAutoMovieVector3 = { x: 0, y: 0, z: behind ? -0.32 : 0.42 };
   return companyCase(`push-pull-${name}`, {
     seconds: 0.9 + gaitOf.lasts(gait) + 0.8, persons: [{ id: "a", moves: true }], things: () => [crate(place, mass)],
@@ -231,7 +230,7 @@ function pushed(name: string, { way, behind = false, mass = 29.5 }: { readonly w
         id: "moves", location: here(), from: BEGIN, handles: [handle("right"), handle("left")], arrives: 0.6, stance: UNSTATED, returns: [], recovers: 0.5,
         work: {
           type: "travels", steps: gaitOf(gait),
-          load: { course: { type: "points", frame: onPart("sled"), in: worldAt(place), attitude: { type: "keyed", keys: [{ at: at("moves/contact"), rotation: LEVEL }] }, points: [{ place: ORIGIN }, { place: { x: 0, y: 0, z: far } }] }, pace: { type: "eased" } },
+          load: { course: { type: "points", frame: onPart("sled"), in: worldAt(place), attitude: { type: "keyed", keys: [{ at: at("moves/contact"), rotation: LEVEL }] }, points: gaitOf.goes(gait) }, pace: { type: "keyed" } },
         },
       }),
     ],

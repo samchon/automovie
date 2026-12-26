@@ -43,8 +43,9 @@ export namespace stepsTo {
   }
   export type IStep = Omit<AutoMovieMotionWalk.IMark, "lift"> & { readonly lift?: sized.ILength };
 
-  /** Seconds from the begin to a landing, the last one when no number is stated. */
-  export function lasts({ steps, seconds }: Pick<IWay, "steps" | "seconds">, count?: number): number {
-    return walkHelpers.marksLast({ marks: steps, seconds, shared: walkHelpers.SHARED }, count);
+  /** Seconds from the begin to the last landing. */
+  export function lasts({ steps, seconds }: Pick<IWay, "steps" | "seconds">): number {
+    const { LOAD, SHARED } = walkHelpers;
+    return steps.reduce((sum, { waits }, index) => sum + (waits ?? (index === 0 ? LOAD : SHARED * seconds)) + (1 - SHARED) * seconds, 0);
   }
 }

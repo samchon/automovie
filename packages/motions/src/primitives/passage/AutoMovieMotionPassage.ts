@@ -89,6 +89,13 @@ export namespace AutoMovieMotionPassage {
     readonly shift: IAutoMovieStagingCycle.IShift | null;
 
     /**
+     * Seconds from the begin of the act to the first pass, in which every end still stands and
+     * the weight goes over those that stay. `beside` holds the ends there. Absent, the first
+     * pass begins with the act.
+     */
+    readonly loads?: number | IAutoMovieNumberSum;
+
+    /**
      * Contacts beside the passes: those that already stand when the first pass begins and
      * those that follow the last one. Without them such an end hangs in the air there.
      */
@@ -97,9 +104,12 @@ export namespace AutoMovieMotionPassage {
     /** The way of what the ends carry. `null`, contacts, mass and further wishes place it. */
     readonly carrier: IAutoMovieMotionCarrier | null;
 
+    /** Where what the ends carry is from `arrives` until the act ends. Absent, `carrier` or a statement of the author says it. */
+    readonly rests?: IAutoMovieMotionPlacing;
+
     /**
-     * When the carrier has gone its way, where it comes to rest before the last end has done its
-     * last pass. The end of the act is named beside the act, such as `walks/end`. Absent, that end.
+     * When what the ends carry has gone its way, where it comes to rest before the last end has
+     * done its last pass. The end of the act is named beside the act, such as `walks/end`. Absent, that end.
      */
     readonly arrives?: IAutoMovieInstantReference;
 
@@ -131,6 +141,24 @@ export namespace AutoMovieMotionPassage {
 
       /** How its limb moves, where that is more than the contacts ask for. `null`, they decide alone. */
       readonly limb: ISteps.ILimb | null;
+
+      /**
+       * Where what the ends carry is in every pass, such as the hips over the foot that stands
+       * while this one swings. It gives way to the contacts, and what it leaves open they and the
+       * weight decide. Absent, nothing is asked at this end.
+       */
+      readonly over?: ISteps.IOver;
+    }
+
+    /** Where what the ends carry is at a share of the pass. */
+    export interface IOver extends IAutoMovieMotionPlacing {
+      /**
+       * The share, counted from the phase of the end. The body needs time to come there.
+       *
+       * @exclusiveMinimum 0
+       * @maximum 1
+       */
+      readonly share: number | IAutoMovieNumberSum;
     }
 
     /** One contact of an end. */
@@ -200,15 +228,15 @@ export namespace AutoMovieMotionPassage {
   export function steps(props: ISteps): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { ends, period, count, shift, beside, carrier, arrives = at("end"), balanced },
+      { ends, period, count, shift, loads, beside, carrier, rests, arrives, balanced },
     ) => ({
       moments: [after("end", edge("way/pass", "end"), 0)],
       way: [
         stated({
-          type: "cycle" as const, id: "pass", from: at("begin"), until: { type: "passes" as const, count }, period, shift: shift ?? undefined,
+          type: "cycle" as const, id: "pass", from: at("begin", loads), until: { type: "passes" as const, count }, period, shift: shift ?? undefined,
           // A pass is a scope of its own, so what the author named lies one further out.
           members: outward(ends).map((
-            { id, phase, symmetries, contacts, limb, hangs }: ISteps.IEnd,
+            { id, phase, symmetries, contacts, limb, hangs, over }: ISteps.IEnd,
           ) => stated({
             phase, symmetries,
             statements: located(location, [
@@ -220,6 +248,7 @@ export namespace AutoMovieMotionPassage {
               ): StatementDraft =>
                 standing(id, index, stand, hangs && index === 0 ? edge(`${id}${contacts.length - 1}`, "end", -1) : null)),
               ...(limb === null ? [] : [swung(id, limb)]),
+              ...(over === undefined ? [] : [settled(`${id}Over`, shareOf("pass", over.share), over)]),
             ]),
           })),
         }),
@@ -227,7 +256,8 @@ export namespace AutoMovieMotionPassage {
           { from, to, a, b, ...join }: IContact,
           index: number,
         ): StatementDraft => joined(`beside${index}`, during(from, to), a, facing(b), join)),
-        ...(carrier === null ? [] : [carried(carrier, at("begin"), arrives)]),
+        ...(carrier === null ? [] : [carried(carrier, at("begin"), arrives ?? at("end"))]),
+        ...(rests === undefined ? [] : [settled("rests", arrives === undefined ? at("end") : during(arrives, at("end")), rests)]),
         ...balancing(balanced, during(at("begin"), at("end"))),
       ],
     }));

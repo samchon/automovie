@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeKerb, AutoMovieArchetypePram, AutoMovieArchetypeShoppingTrolley } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -103,8 +104,8 @@ function shopped(): IStagedCase {
         work: {
           type: "travels", steps: gaitOf(gait),
           load: {
-            pace: { type: "eased" },
-            course: { type: "route", frame: onPart("trolley"), in: held(onPart("trolley"), STAGE_START), pieces: [{ kind: "straight", length: (gait.steps - 0.5) * gait.step }], attitude: { type: "along", axis: AXES.ahead, upright: AXES.up } },
+            pace: { type: "keyed" },
+            course: { type: "points", frame: onPart("trolley"), in: held(onPart("trolley"), STAGE_START), points: gaitOf.goes(gait), attitude: { type: "keyed", keys: [{ at: at(gait.begins), rotation: LEVEL }] } },
           },
         },
       }),

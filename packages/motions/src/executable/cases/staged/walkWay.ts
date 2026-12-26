@@ -3,6 +3,7 @@ import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGr
 import { walkHelpers } from "../../../internal/locomotion/walkHelpers";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { walkSteps } from "../../../internal/test/walkSteps";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 
@@ -11,7 +12,7 @@ export namespace walkWay {
   export type IPlace = AutoMovieMotionWalk.IPlace;
   export type IStep = AutoMovieMotionWalk.IStep;
   export type IBy = AutoMovieMotionWalk.IBy;
-  export type IWay = walkHelpers.IWay;
+  export type IWay = walkSteps.IWay;
   export type IParts = walkHelpers.IParts;
 
   export interface IWalk extends Omit<AutoMovieMotionWalk.IWalk, "body" | "loads" | "shared" | "lifts" | "on" | "arms"> {
@@ -43,5 +44,5 @@ export namespace walkWay {
   }
 
   export const { ROLLS, BACK } = AutoMovieMotionWalk;
-  export const { lasts, ends, then, along, turns } = walkHelpers;
+  export const { lasts, ends, then, along, turns } = walkSteps;
 }
