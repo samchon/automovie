@@ -12,6 +12,7 @@ import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
 import { cutBodies } from "./cutBodies";
 import { measureEffort } from "./measureEffort";
+import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { sampleSeen } from "./sampleSeen";
 import { seenSeconds } from "./seenSeconds";
 import { tieStretches } from "./tieStretches";
@@ -39,6 +40,7 @@ export function sourceEffort(
     ...(context.motion.bodies[body]!.opened ?? []).flatMap(({ second }) =>
       (second > interval.start && second < interval.end ? [second] : [])),
   ];
+  const measure = prepareBearingMeasure(context);
   const { read } = sampleSeen((second, side) => measureEffort(
     context,
     body,
@@ -46,6 +48,7 @@ export function sourceEffort(
     asked,
     second,
     side,
+    measure,
   ));
   let greatest: ReadonlyMap<string, IAutoMovieQuantity> | null = null;
   const readGreatest = (): ReadonlyMap<string, IAutoMovieQuantity> => {

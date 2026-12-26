@@ -34,6 +34,7 @@ import { listGearTies } from "./listGearTies";
 import { missingBody } from "./missingBody";
 import { moveBodies } from "./moveBodies";
 import { nameCoordinate } from "./nameCoordinate";
+import type { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { rangeOf } from "./rangeOf";
 import { reachTied } from "./reachTied";
 import { readRelationForces } from "./readRelationForces";
@@ -66,6 +67,7 @@ export function measureEffort(
   coordinates: readonly number[],
   second: number,
   side: AutoMovieCompilerSide,
+  measure?: ReturnType<typeof prepareBearingMeasure>,
 ): IMeasureRange | IMeasureOpen {
   const { motion, staging } = context;
   const { gravity, tolerance } = staging.staging;
@@ -106,6 +108,7 @@ export function measureEffort(
     second,
     side,
     body,
+    measure,
   );
   if (typeof forces === "string") return open(forces);
 
@@ -240,6 +243,7 @@ export function measureEffort(
     second,
     side,
     body,
+    measure,
   );
   if ("type" in system) return system;
   const pushed: string | null = actingInfluence(

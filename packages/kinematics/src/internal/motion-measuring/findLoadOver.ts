@@ -8,8 +8,8 @@ import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import { createContext } from "./createContext";
 import { cutBodies } from "./cutBodies";
-import { measureBearing } from "./measureBearing";
 import { nameStatement } from "./nameStatement";
+import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { sameAddress } from "./sameAddress";
 import { seenSeconds } from "./seenSeconds";
 
@@ -40,6 +40,7 @@ export function findLoadOver(
     frameBodies(resolved.frames[1]!).filter((body) => !staging.bodies[body]!.fixed),
   ];
   const distance: number = staging.staging.tolerance.distance;
+  const measure = prepareBearingMeasure(context);
   const sides: readonly (readonly [own: readonly number[], other: readonly number[]])[] = [
     [bBodies, aBodies],
     [aBodies, bBodies],
@@ -49,8 +50,7 @@ export function findLoadOver(
     let missing: string | null = null;
     for (const [own, other] of sides) {
       if (own.length === 0) continue;
-      const found: IBearing | IMeasureOpen = measureBearing(
-        context,
+      const found: IBearing | IMeasureOpen = measure.bearing(
         own,
         second,
         side,

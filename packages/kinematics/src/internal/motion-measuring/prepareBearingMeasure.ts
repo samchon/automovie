@@ -44,7 +44,8 @@ export function prepareBearingMeasure(
   const { motion, pieces, schedule, staging } = context;
   const { gravity } = staging.staging;
   const phaseReaders: Map<string, IPhaseContactReader> = new Map();
-  const testFeasible = prepareBoundedFeasibility();
+  const nonSlipPhaseReaders: Map<string, IPhaseContactReader> = new Map();
+  let testFeasible: ReturnType<typeof prepareBoundedFeasibility> | null = null;
   let lastBearing: {
     readonly contacts: readonly AutoMovieKinematicsMassSupport.IContact[];
     readonly resolution: number;
@@ -226,6 +227,7 @@ export function prepareBearingMeasure(
     ) {
       reader = lastBearing.reader;
     } else {
+      testFeasible ??= prepareBoundedFeasibility();
       reader = prepareBearingReader(placed, gravity, resolution, testFeasible);
       lastBearing = { contacts: placed, resolution, reader };
     }
@@ -237,7 +239,28 @@ export function prepareBearingMeasure(
     return found.success ? found.value : openMeasure(found);
   }
 
-  return { bearing, reserve };
+  function contactsAt(
+    phase: number,
+    body: number,
+    second: number,
+  ): ReturnType<IPhaseContactReader["readAt"]> {
+    const key: string = `${phase}:${body}`;
+    let reader: IPhaseContactReader | undefined = nonSlipPhaseReaders.get(key);
+    if (reader === undefined) {
+      reader = preparePhaseContacts({
+        staging,
+        schedule,
+        pieces,
+        bodies: Int32Array.of(body),
+        phase,
+        slips: false,
+      });
+      nonSlipPhaseReaders.set(key, reader);
+    }
+    return reader.readAt(second);
+  }
+
+  return { bearing, reserve, contactsAt };
 }
 
 interface ISampleInput {
@@ -264,4 +287,9 @@ interface IBearingMeasure {
     resolution: number,
     exact: boolean,
   ) => number | IMeasureOpen;
+  readonly contactsAt: (
+    phase: number,
+    body: number,
+    second: number,
+  ) => ReturnType<IPhaseContactReader["readAt"]>;
 }

@@ -24,6 +24,7 @@ import { instantRange } from "./instantRange";
 import { missingBody } from "./missingBody";
 import { moveBodies } from "./moveBodies";
 import { nameStatement } from "./nameStatement";
+import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { readRelationForces } from "./readRelationForces";
 import { sampleSeen } from "./sampleSeen";
 import { weighBody } from "./weighBody";
@@ -47,6 +48,7 @@ export function sourcePower(
   const { motion, staging } = context;
   const resolved: IAutoMovieResolvedBody = staging.bodies[body]!;
   const { gravity, tolerance } = staging.staging;
+  const measure = prepareBearingMeasure(context);
   const open = (missing: string): IMeasureOpen => ({
     type: "open",
     missing,
@@ -80,6 +82,7 @@ export function sourcePower(
       second,
       side,
       body,
+      measure,
     );
     if (typeof forces === "string") return open(forces);
     const influence: string | null = actingInfluence(context, [body], {
