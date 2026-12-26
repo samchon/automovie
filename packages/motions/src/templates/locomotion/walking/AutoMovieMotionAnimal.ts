@@ -4,7 +4,6 @@ import { ANIMAL_ACTS } from "../../../internal/legged/ANIMAL_ACTS";
 import { ANIMAL_GAITS } from "../../../internal/legged/ANIMAL_GAITS";
 import type { IAnimalAct } from "../../../internal/legged/IAnimalAct";
 import type { IAnimalGait } from "../../../internal/legged/IAnimalGait";
-import { mirrorAct } from "../../../internal/legged/mirrorAct";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -65,8 +64,11 @@ export namespace AutoMovieMotionAnimal {
     /** The act, by its name or as a row. */
     readonly what: IActName | IRow;
 
-    /** Whether it goes to the other side, such as a kick with the other foot. It does not when absent. */
-    readonly mirrored?: boolean;
+    /**
+     * Id of a symmetry of the rig through which the act is read, such as the one that makes a kick
+     * of the left foot one of the right. It is read as its row says when absent.
+     */
+    readonly symmetry?: string;
   }
 
   /**
@@ -79,9 +81,9 @@ export namespace AutoMovieMotionAnimal {
    *   moment for each beat under its name.
    */
   export function does(props: IAct): IAutoMovieStagingGroup {
-    const { location, body, size } = props;
-    return act(props, ({ trunk: rides, ground, feet, what, mirrored = false }) => {
-      const { over, beats, stands, rests = [], swings } = mirrored ? mirrorAct(rowOf(what)) : rowOf(what);
+    const { location, body, size, symmetry } = props;
+    const does: IAutoMovieStagingGroup = act(props, ({ trunk: rides, ground, feet, what }) => {
+      const { over, beats, stands, rests = [], swings } = rowOf(what);
       const base: IAutoMovieFrameReference = held(rides, at("begin"));
       const groundAtBegin = held(ground, at("begin"));
       /** The pivot frame between the named sites at the begin, aligned with the trunk. */
@@ -171,6 +173,7 @@ export namespace AutoMovieMotionAnimal {
         ],
       };
     });
+    return symmetry === undefined ? does : { ...does, symmetries: [{ body, symmetry }] };
   }
 
   /** The row of every named act, to go through them all or to begin a row of one's own from. */

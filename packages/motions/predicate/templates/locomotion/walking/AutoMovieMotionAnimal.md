@@ -8,13 +8,13 @@ One group declares the beats of the act with the way of the trunk, the feet that
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`feet` is a required authored input of `IAct` (`AutoMovieMotionAnimal.ts:62,82`); the builder supplies no quadruped foot default and scales the authored/named row directly by `size`.
+`feet` is a required authored input of `IAct` (`AutoMovieMotionAnimal.ts:62`); the builder supplies no quadruped foot default and scales the authored/named row directly by `size`. The other side of an act is a `symmetry` of the rig that the group names and the engine reads.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionAnimal.test.ts` reads the declarations of `lie`, `sit`, `leap`, `rear` and `spin`, the spin also mirrored and with a small first and last turn, and that of joints that swing. It plays an act of two feet that are planted on a moving platform until it is called off, and one whose support is absent.
+`AutoMovieMotionAnimal.test.ts` reads the declarations of `lie`, `sit`, `leap`, `rear` and `spin`, the spin with a small first and last turn, and that of joints that swing. It plays an act and its image through a symmetry of the body, an act of two feet that are planted on a moving platform until it is called off, and one whose support is absent.
 
 - satisfied: true
 

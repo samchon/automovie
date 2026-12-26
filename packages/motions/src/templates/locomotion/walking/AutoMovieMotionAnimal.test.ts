@@ -227,26 +227,47 @@ test("a spin begins and ends at rest, so its first and last turns are the smalle
   for (const turn of [turns[0]!, turns.at(-1)!]) assert.ok(turn > 0 && turn <= between / 2, JSON.stringify(turns));
 });
 
-test("a mirrored spin turns the trunk the other way on the feet of the other side, by the same clock", (): void => {
-  const spin = (mirrored: boolean) => {
-    const group = AutoMovieMotionAnimal.does({
-      id: "spins", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "spin", mirrored,
-    });
-    const { course } = findStatement(group, "way/trunk", "path");
-    assert.ok(course.type === "points" && course.attitude.type === "keyed");
-    const stands = AutoMovieMotionAnimal.FEET.map((foot) => {
-      const ends = findStatement(group, "way/feet/way", "group").statements.flatMap((one) =>
-        one.type === "relation" && JSON.stringify(one.b) === JSON.stringify(facing(onPart("horse", foot))) ? [[one.during.from, one.during.to]] : []);
-      return [foot, ends] as const;
-    });
-    return { moments: group.statements.filter(({ type }) => type === "instant"), turns: course.attitude.keys.map(({ rotation }) => rotation.turns ?? []), stands: Object.fromEntries(stands) };
+test("an act through a symmetry of the body goes to the other side with the other limb", (): void => {
+  const limb = (side: "left" | "right", x: number) => ({
+    link: { id: `${side}Bar`, mass: { mass: 0.2, centre: ORIGIN, moments: { x: 1e-4, y: 1e-4, z: 1e-4 }, products: ORIGIN }, solids: [] },
+    joint: {
+      id: side, parent: "trunk", child: `${side}Bar`, frame: { position: { ...ORIGIN, x }, rotation: LEVEL },
+      motion: { type: "axes" as const, axes: [{ id: "a", motion: "turn" as const, direction: { x: 0, y: 1, z: 0 }, range: { least: -90, most: 90 }, rest: 0 }] },
+    },
+  });
+  const [left, right] = [limb("left", 0.1), limb("right", -0.1)];
+  const twin = {
+    id: "twin", start: { in: { type: "world" as const }, place: { position: ORIGIN, rotation: LEVEL } },
+    rig: {
+      type: "rig" as const, id: "twin",
+      links: [{ id: "trunk", mass: { mass: 1, centre: ORIGIN, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: ORIGIN }, solids: [] }, left.link, right.link],
+      joints: [left.joint, right.joint],
+      symmetries: [{
+        id: "mirror", map: { type: "mirror" as const, point: ORIGIN, normal: { x: 1, y: 0, z: 0 } },
+        parts: [{ from: "leftBar", to: "rightBar" }, { from: "rightBar", to: "leftBar" }, { from: "left", to: "right" }, { from: "right", to: "left" }],
+        values: [{ coordinate: { of: "left" }, factor: -1, offset: 0 }, { coordinate: { of: "right" }, factor: -1, offset: 0 }],
+      }],
+    },
   };
-  const [plain, mirror] = [spin(false), spin(true)];
-  assert.deepEqual(mirror.moments, plain.moments);
-  // The act turns by a quarter to the left, which is a positive turn about +Y.
-  assert.deepEqual([plain, mirror].map(({ turns }) => turns.at(-1)), [[{ axis: "y", degrees: 90 }], [{ axis: "y", degrees: -90 }]]);
-  for (const end of ["Fore", "Hind"]) {
-    assert.deepEqual(mirror.stands[`left${end}`], plain.stands[`right${end}`]);
-    assert.notDeepEqual(plain.stands[`left${end}`], plain.stands[`right${end}`], `both ${end} feet step together`);
+  const end = (symmetry?: string) => {
+    const { played } = drawActs({
+      seconds: 1, gravity: 0, bodies: [twin],
+      statements: [AutoMovieMotionAnimal.does({
+        id: "turns", from: STAGE_START, body: "twin", trunk: onPart("twin"), ground: { type: "world" }, size: 0.5, feet: [],
+        what: { beats: [{ name: "done", arrives: 0.8, trunk: { x: 0.2, z: 0.4, yaw: 30 }, bends: { left: 25 } }] },
+        ...(symmetry === undefined ? {} : { symmetry }),
+      })],
+    });
+    const { position, rotation } = played.frame("twin", null, 0.8);
+    return { position, turned: rotation.y / rotation.w, left: played.value("twin", "left", 0.8), right: played.value("twin", "right", 0.8) };
+  };
+  // A turn by 30 degrees about +Y has the sine and the cosine of 15 degrees in its quaternion.
+  const half = 2 - Math.sqrt(3);
+  for (const [side, answer] of [[1, end()], [-1, end("mirror")]] as const) {
+    assertNear(answer.position.x, side * 0.1, `aside ${side}`);
+    assertNear(answer.position.z, 0.2, `ahead ${side}`);
+    assertNear(answer.turned, side * half, `turn ${side}`);
+    assertNear(answer.left, side === 1 ? 25 : 0, `left ${side}`, 0.6);
+    assertNear(answer.right, side === 1 ? 0 : -25, `right ${side}`, 0.6);
   }
 });
