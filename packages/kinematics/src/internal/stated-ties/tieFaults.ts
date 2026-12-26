@@ -57,6 +57,6 @@ export function tieFaults(
     }),
     time: staging.staging.tolerance.time,
     side: one.from === one.to ? "left" : "right",
-    read: (second, side) => sampleTie(props, number, followed, second, side, tieGround, poseAt(second, side)),
+    read: (second, side) => sampleTie(props, number, followed, second, side, tieGround, poseAt),
   });
 }

@@ -290,6 +290,31 @@ describe("A coupling that a staging states", (): void => {
       assert.deepEqual(fast, refSampled, `bit-exact parity at ${second}s`);
     }
 
+    // A sample reads each member once, for what the tie remembers and for its law.
+    let reads: number = 0;
+    const counted = {
+      ...movement,
+      pieces: movement.pieces.map((piece) => ({
+        ...piece,
+        coordinates: piece.coordinates.map((curve) => curve && {
+          kind: curve.kind, width: curve.width, times: curve.times,
+          get coefficients(): Float64Array {
+            ++reads;
+            return curve.coefficients;
+          },
+        }),
+      })),
+    };
+    const countOf = (read: () => unknown): number => {
+      reads = 0;
+      read();
+      return reads;
+    };
+    const follows = followTie(counted, number, prepared);
+    const once: number = countOf(() => poseStatement(counted, number, 1.5, "right"));
+    assert.ok(once > 0);
+    assert.equal(countOf(() => sampleTie(counted, number, follows, 1.5, "right")), once);
+
     // Missing tie memory when `followed` is null on a stateful tie must return the exact same error reason as `measureStatement`.
     const missingFast = sampleTie(movement, number, null, 1.5, "right", prepared);
     assert.equal(typeof missingFast, "string");

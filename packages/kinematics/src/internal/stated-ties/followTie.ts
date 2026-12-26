@@ -11,6 +11,7 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import { prepareStatementPose } from "../least-work/prepareStatementPose";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import type { IFollowedTie } from "./IFollowedTie";
 import type { ITieGround } from "./ITieGround";
@@ -55,11 +56,11 @@ export function followTie(
   );
 
   const poseAt: ReturnType<typeof prepareStatementPose> = prepareStatementPose(props, number);
-  const valuesAt = (
+  const membersAt = (
     second: number,
     side: AutoMovieCompilerSide,
     around: Float64Array | null,
-  ): Float64Array | string => {
+  ): IMembers | string => {
     const stood = poseAt(second, side);
     if (typeof stood === "string") return stood;
     const { ground, ask, findings } = groundTieAt(prepared, {
@@ -73,20 +74,19 @@ export function followTie(
       reading: { around },
     });
     const readFindings: StagedFinding[] = [];
-    const read = ask !== null
-      ? readMembers(
-          sweepScene(ground, stood.pose, []),
-          ask,
-          number,
-          readFindings,
-        )
-      : null;
-    return (
-      read?.value ??
-      findings[0]?.reason ??
-      readFindings[0]?.reason ??
-      "The members of the tie cannot be read."
-    );
+    const scene: IMeasuringScene | null = ask && sweepScene(ground, stood.pose, []);
+    const read = ask && scene && readMembers(scene, ask, number, readFindings);
+    return read
+      ? { values: read.value, scene: scene!, findings }
+      : findings[0]?.reason ?? readFindings[0]?.reason ?? "The members of the tie cannot be read.";
+  };
+  const valuesAt = (
+    second: number,
+    side: AutoMovieCompilerSide,
+    around: Float64Array | null,
+  ): Float64Array | string => {
+    const read: IMembers | string = membersAt(second, side, around);
+    return typeof read === "string" ? read : read.values;
   };
   const carry = (
     before: Room.ITieState | null,
@@ -157,10 +157,7 @@ export function followTie(
   };
   const fault = history();
 
-  const readTie = (
-    second: number,
-    side: AutoMovieCompilerSide,
-  ): AutoMovieKinematicsStatementMeasuring.ITied | string => {
+  const look: IFollowedTie["look"] = (second, side) => {
     if (fault !== null && (known.length === 0 || fault.second < second))
       return fault.missing;
     let low: number = 0;
@@ -171,10 +168,11 @@ export function followTie(
       else high = mid;
     }
     const last = known[low]!;
-    const values: Float64Array | string = valuesAt(second, side, last.values);
-    if (typeof values === "string") return values;
+    const members: IMembers | string = membersAt(second, side, last.values);
+    if (typeof members === "string") return members;
+    const { scene, findings } = members;
     const isFirst: boolean = second <= start;
-    const now: Room.ITieState = carry(isFirst ? null : last.state, values);
+    const now: Room.ITieState = carry(isFirst ? null : last.state, members.values);
     const state: Room.ITieState = !now.engaged
       ? now
       : !isFirst && last.state.engaged
@@ -182,9 +180,22 @@ export function followTie(
         : finds
           ? OFF
           : { ...now, caught: null };
-    return { statement: number, state, values: last.values };
+    return { tied: { statement: number, state, values: last.values }, scene, findings };
   };
-  return Object.assign(readTie, { ground: prepared, cuts });
+  const readTie = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): AutoMovieKinematicsStatementMeasuring.ITied | string => {
+    const seen: ReturnType<typeof look> = look(second, side);
+    return typeof seen === "string" ? seen : seen.tied;
+  };
+  return Object.assign(readTie, { look, ground: prepared, cuts });
+}
+
+/** What a tie ties on one pose. */
+interface IMembers extends Pick<IFollowedTie.ILook, "scene" | "findings"> {
+  /** One value for each member, with whole turns counted. */
+  readonly values: Float64Array;
 }
 
 /** A tie at one second of a movement. */
