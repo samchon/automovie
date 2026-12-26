@@ -12,14 +12,14 @@ export function indexMeetings(
   meetings: IPairRules["meetings"],
 ): (unit: number) => readonly number[] {
   const rows: Map<number, number[][]> = new Map<number, number[][]>();
-  const append = (from: number[], to: number[]): void => {
+  function append(from: number[], to: number[]): void {
     if (to.length === 0) return;
     for (const index of from) {
       const lists: number[][] | undefined = rows.get(index);
       if (lists === undefined) rows.set(index, [to]);
       else lists.push(to);
     }
-  };
+  }
   for (const { a, b, bodiesA, bodiesB, law } of meetings) {
     if (law.type === "pass") continue;
     const first: number[] = [];
@@ -32,7 +32,7 @@ export function indexMeetings(
     append(first, second);
     append(second, first);
   }
-  return (unit) => {
+  return (unit: number): readonly number[] => {
     const lists: number[][] | undefined = rows.get(unit);
     if (lists === undefined) return [];
     if (lists.length === 1) return lists[0]!;

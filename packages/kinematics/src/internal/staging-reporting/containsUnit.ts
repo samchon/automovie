@@ -8,7 +8,7 @@ export function containsUnit(
   bodies: ReadonlySet<number>,
   { body, link, numbers }: ISolidUnit,
 ): boolean {
-  const own = set.parts.find((part) => part.body === body);
+  const own: IAutoMovieResolvedSet.IPart | undefined = set.parts.find((part) => part.body === body);
   return own
     ? own.links.includes(link) ||
         numbers.every((number) => own.solids.includes(number))

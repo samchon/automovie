@@ -40,7 +40,7 @@ export function prepareReader(
     ({ fixed, rig }, body) =>
       table.moves[body]! || !fixed || rig.coordinates.length > 0,
   );
-  const moving = staging.bodies.flatMap(({ rig }, body) => rig.links.map(() => table.moves[body]!));
+  const moving: boolean[] = staging.bodies.flatMap(({ rig }, body) => rig.links.map(() => table.moves[body]!));
   const instants: Set<number> = new Set();
   for (const { interval: { start, end } } of pieces)
     if (start === end) instants.add(start);

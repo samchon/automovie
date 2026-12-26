@@ -4,10 +4,12 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedPhase,
   IAutoMovieResolvedPieces,
   IAutoMovieRigMaterial,
   IAutoMovieRigSite,
   IAutoMovieStagingResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMoviePhysicsPressing } from "@automovie/physics";
 
@@ -48,14 +50,14 @@ export function sinkContacts(
   const { passes, staging, schedule } = timed;
   const { seconds, phases } = schedule;
   const sunk: Map<string, number> = new Map();
-  const { gravity } = staging.staging;
+  const gravity: IAutoMovieVector3 = staging.staging.gravity;
   const pull: number = AutoMovieGeometryVector3.length(gravity);
   /** What the relations of a phase bear, worked out where a contact asks for it. */
   const weights: Map<number, readonly IBearing[]> = new Map();
   const weightsIn = (phase: number): readonly IBearing[] => {
     const before: readonly IBearing[] | undefined = weights.get(phase);
     if (before !== undefined) return before;
-    const { interval, relations } = phases[phase]!;
+    const { interval, relations }: IAutoMovieResolvedPhase = phases[phase]!;
     const second: number = interval.start + (interval.end - interval.start) / 2;
     const found: readonly IBearing[] = bearingWeights(staging, relations, (relation, bearer) =>
       leanOf(sideOf(staging.bodies, staging.statements[relation]!.frames[bearer]!), second),

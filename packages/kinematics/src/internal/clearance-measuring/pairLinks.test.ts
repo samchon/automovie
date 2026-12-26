@@ -39,7 +39,7 @@ function blocks(
     const rig: IAutoMovieRig = createBlockRig({ id, half, mass: 1, sites: [] });
     return { id, rig, place: [[0, scale], scale * i, 0] };
   });
-  const { staging, schedule, motion } = playStated({
+  const { staging, schedule, motion }: playStated.IPlayed = playStated({
     end: 1, bodies: reversed ? bodies.reverse() : bodies, instants: { split: 0.5 }, statements,
   });
   const pieces: readonly IAutoMovieResolvedPieces[] = viewPieces(staging, motion);
@@ -52,19 +52,24 @@ function law(type: "solid" | "pass", a: string[], b: string[]): IAutoMovieStagin
 }
 
 /** The comparison reader visits all links, without the table's optional list of candidates. */
-function compare(table: IPairTable.IDuring, moves: readonly boolean[], first: Int32Array): {
+interface IComparison {
   readonly all: number;
   readonly checks: number;
   readonly pairs: readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[];
-} {
+}
+
+function compare(table: IPairTable.IDuring, moves: readonly boolean[], first: Int32Array): IComparison {
   let checks: number = 0;
-  const { present, units, lawOf } = table;
-  const read = (input: IPairTable.IDuring): readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] => pairLinks({
-    ...input, lawOf(a: ISolidUnit, b: ISolidUnit): IPairLaw | string | null {
-      ++checks;
-      return table.lawOf(a, b);
-    },
-  }, moves, first);
+  const { present, units, lawOf }: IPairTable.IDuring = table;
+  function read(input: IPairTable.IDuring): readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] {
+    return pairLinks({
+      ...input,
+      lawOf(a: ISolidUnit, b: ISolidUnit): IPairLaw | string | null {
+        ++checks;
+        return table.lawOf(a, b);
+      },
+    }, moves, first);
+  }
   const expected: readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] = read({ present, units, lawOf });
   const all: number = checks;
   checks = 0;
@@ -83,7 +88,7 @@ test("only meetings that can impose a gap need a law lookup among moving links",
     return [[], [simple], [pass], [simple, pass], [group]].map((statements, i) => {
       const movement: AutoMovieKinematicsClearanceMeasuring.IMovement = blocks(n, n === 8 ? 0.01 : 1, n === 16, statements);
       const table: IPairTable = preparePairTable(openContext(movement), movement.prepared.rules);
-      const { all, checks, pairs } = compare(table.during(whole), table.moves, movement.prepared.first);
+      const { all, checks, pairs }: IComparison = compare(table.during(whole), table.moves, movement.prepared.first);
       assert.equal(all, n === 8 ? 28 : 120);
       assert.equal(pairs.length, [0, 1, 0, 0, 4][i]);
       const reader: Pick<AutoMovieKinematicsClearanceMeasuring.IReader, "during" | "seconds"> = AutoMovieKinematicsClearanceMeasuring.read(movement, "stages");
@@ -110,11 +115,11 @@ test("a whole link keeps its least gap unless one solid passes or lacks a law", 
     ];
     if (reversed) bodies.reverse();
     for (const statements of [[deeper], [all, partial], [all, deeper], [deeper, all]]) {
-      const { staging, schedule, motion } = playStated({ bodies, statements, end: 1 });
+      const { staging, schedule, motion }: playStated.IPlayed = playStated({ bodies, statements, end: 1 });
       const pieces: readonly IAutoMovieResolvedPieces[] = viewPieces(staging, motion);
       const prepared: AutoMovieKinematicsClearanceMeasuring.IPrepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
       const table: IPairTable = preparePairTable(openContext({ staging, schedule, pieces }), prepared.rules);
-      const { pairs } = compare(table.during(whole), table.moves, prepared.first);
+      const { pairs }: IComparison = compare(table.during(whole), table.moves, prepared.first);
       const gaps: number[] = statements.length === 1 || statements[1] === partial ? [] : [statements[1] === all ? -0.0005 : -0.004];
       assert.deepEqual(pairs.map(({ pair }) => pair.gap), gaps);
     }
@@ -131,7 +136,7 @@ test("a dense table retains direction, original link order, equal-gap precedence
     },
   };
   const first: Int32Array = Int32Array.of(0, 3, 5);
-  const { checks, pairs } = compare(table, [true, false, false], first);
+  const { checks, pairs }: IComparison = compare(table, [true, false, false], first);
   assert.equal(checks, 4);
   assert.deepEqual(pairs, [
     { pair: { type: "inside", a: 3, b: 0, gap: -0 }, statement: 0, away: true, yields: "a" },
@@ -142,7 +147,7 @@ test("a dense table retains direction, original link order, equal-gap precedence
 
 test("overlapping stage requests share each law decision and keep their own pairs", (): void => {
   const rig: IAutoMovieRig = createBlockRig({ id: "box", half: { x: 1, y: 1, z: 1 }, mass: 1, sites: [] });
-  const { staging, schedule, motion } = playStated({
+  const { staging, schedule, motion }: playStated.IPlayed = playStated({
     end: 1, instants: { split: 0.5 }, clearance: { margin: 0.02 },
     bodies: [{ id: "a", rig }, { id: "b", rig }, { id: "c", rig, place: [[0, 1], 0, 0] }],
     statements: [{ ...law("pass", ["a"], ["c"]), during: spanOf(atMoment("split")) }],
@@ -164,9 +169,11 @@ test("overlapping stage requests share each law decision and keep their own pair
     const second: readonly AutoMovieKinematicsClearanceMeasuring.IStage[] = reader.during(late);
     const first: readonly AutoMovieKinematicsClearanceMeasuring.IStage[] = reader.during({ start: 0, end: 0.5 });
     const afterBoth: number = reads;
-    const row = (a: number): AutoMovieKinematicsClearanceMeasuring.IStagePair => ({
-      pair: { type: "apart", a, b: 2, gap: 0.02 }, statement: -1, away: true, yields: null,
-    });
+    function row(a: number): AutoMovieKinematicsClearanceMeasuring.IStagePair {
+      return {
+        pair: { type: "apart", a, b: 2, gap: 0.02 }, statement: -1, away: true, yields: null,
+      };
+    }
     assert.deepEqual(first, [{ until: 0.5, pairs: [row(0), row(1)] }]);
     assert.deepEqual(second, [{ until: 0.8, pairs: [row(1)] }]);
     Object.assign(first[0]!.pairs[0]!.pair, { gap: 1 });
@@ -187,7 +194,7 @@ test("a passage leaves the shared gap in force on both sides of its declared tim
     const bodies: playStated.IBody[] = [
       { id: "base", rig, fixed: true }, { id: "slider", rig, place: [[-0.5, 1], 0, 0] },
     ];
-    const { staging, schedule, motion } = playStated({
+    const { staging, schedule, motion }: playStated.IPlayed = playStated({
       end: 1, instants: { enter: 0.25, leave: 0.75 }, clearance: { margin: 0.04 },
       bodies: reversed ? bodies.reverse() : bodies,
       statements: [{
@@ -220,7 +227,7 @@ test("an explicit clear meeting before and after a passage keeps its direction a
     const bodies: playStated.IBody[] = [
       { id: "part0", rig, fixed: true }, { id: "part1", rig, place: [[-0.5, 1], 0, 0] },
     ];
-    const { staging, schedule, motion } = playStated({
+    const { staging, schedule, motion }: playStated.IPlayed = playStated({
       end: 1, instants: { enter: 0.25, leave: 0.75 }, clearance: { margin: 0.04 },
       bodies: reversed ? bodies.reverse() : bodies,
       statements: [clear, {

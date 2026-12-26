@@ -15,7 +15,7 @@ export function spansBelow(
   const spans: ISpan[] = [];
   for (let index: number = 0; index < seconds.length; ++index) {
     if (distances[index]! >= limit) continue;
-    const startsBelow = index === 0;
+    const startsBelow: boolean = index === 0;
     const start: number = seconds[Math.max(index - 1, 0)]!;
     let worst: number = index;
     for (; index < seconds.length && distances[index]! < limit; ++index)

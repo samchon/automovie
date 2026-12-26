@@ -30,7 +30,7 @@ export function pairLinks(
   const all: readonly [number, IIndexedLink][] = [...links];
   const result: AutoMovieKinematicsClearanceMeasuring.IStagePair[] = [];
   for (let i: number = 0; i < all.length; ++i) {
-    const [a, { index, parts: ones }] = all[i]!;
+    const [a, { index, parts: ones }]: [number, IIndexedLink] = all[i]!;
     // A whole link needs a law for every combination, including the two first
     // units. Their order also gives the original order of the whole links.
     const row: readonly number[] | undefined = partners?.(index);

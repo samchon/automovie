@@ -56,7 +56,7 @@ export function bearingWeights(
   for (const below of order) {
     const depth: number = below === -1 ? 0 : steps[below]!;
     for (const edge of neighbours[below + 1]!) {
-      const { ends, bearer, relation } = edge;
+      const { ends, bearer, relation }: IBearingEdge = edge;
       const body: number = ends[1 - bearer]!;
       if (body < 0 || (steps[body] !== -1 && steps[body]! <= depth)) continue;
       const lean: number = upward(relation, bearer);
