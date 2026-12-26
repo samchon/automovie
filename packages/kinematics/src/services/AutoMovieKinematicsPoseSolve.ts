@@ -250,6 +250,12 @@ export namespace AutoMovieKinematicsPoseSolve {
      * the statements true.
      */
     readonly eased: boolean;
+
+    /**
+     * Statements whose place the rates let go, because a stretched chain has no slope towards it.
+     * How fast such a chain bends is seen only at another moment. Absent for none.
+     */
+    readonly yields?: Int32Array;
   }
 
   /** What one statement got. */

@@ -186,9 +186,14 @@ export function solveMoment(
   }
   const last: IAutoMovieStagingResult<IAutoMovieResolvedPose> = place();
   if (!last.success) return last;
+  const yields: readonly number[] = parts.flatMap((part) => Array.from(part.yields ?? []));
   return {
     success: true,
-    value: { pose: last.value, asked: order.parts, parts, ...(order.carried.length === 0 ? {} : { carried: order.carried }) },
+    value: {
+      pose: last.value, asked: order.parts, parts,
+      ...(order.carried.length === 0 ? {} : { carried: order.carried }),
+      ...(yields.length === 0 ? {} : { yields: Int32Array.from(yields) }),
+    },
   };
 }
 

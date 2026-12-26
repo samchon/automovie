@@ -31,4 +31,7 @@ export interface ISolvedKnot {
 
   /** Bodies that a relation placed whole there, so that no part of `asked` has them. Absent for none. */
   readonly carried?: IAutoMovieResolvedOrder["carried"];
+
+  /** Statements whose places the rates of `pose` let go. Absent for none. */
+  readonly yields?: Int32Array;
 }

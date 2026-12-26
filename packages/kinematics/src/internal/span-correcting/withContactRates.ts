@@ -9,7 +9,7 @@ import type { ISolvedKnot } from "./ISolvedKnot";
  * agree on whether the answer is proven.
  */
 export function withContactRates(target: ISolvedKnot, rated: ISolvedKnot): ISolvedKnot {
-  const knot: ISolvedKnot = { ...target, pose: rated.pose };
+  const knot: ISolvedKnot = { ...target, pose: rated.pose, ...(rated.yields && { yields: rated.yields }) };
   const isSpeed = ({ outcome }: Solve.IAnswer): boolean =>
     "remains" in outcome && (outcome.remains.unit === "m/s" || outcome.remains.unit === "deg/s");
   if (!rated.parts.some(({ answers }) => answers.some(isSpeed))) return knot;

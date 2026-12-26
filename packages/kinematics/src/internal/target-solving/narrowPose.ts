@@ -212,6 +212,7 @@ export function narrowPose(props: IProps): INarrowed {
     widen: (solved) => ({
       ...solved,
       answers: solved.answers.map((answer) => (answer.statement < 0 ? answer : { ...answer, statement: statements[answer.statement]! })),
+      ...(solved.yields === undefined ? {} : { yields: solved.yields.map((statement) => statements[statement]!) }),
     }),
   };
 
