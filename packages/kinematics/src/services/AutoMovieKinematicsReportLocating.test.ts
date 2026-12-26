@@ -1,8 +1,12 @@
 import type {
+  AutoMovieStagingFindingKind,
   IAutoMovieCompilerLocation,
+  IAutoMovieCompilerRegistry,
   IAutoMovieStaging,
   IAutoMovieStagingInstant,
   IAutoMovieStagingReport,
+  IAutoMovieStagingReportStatement,
+  IAutoMovieStagingResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -27,8 +31,8 @@ describe("The place of a statement in the source", (): void => {
   });
 
   test("coordinate tracks inherit their source only at the declared paths and ordinals", (): void => {
-    const location = { file: "series.ts", line: 21, column: 7 };
-    let reads = 0;
+    const location: IAutoMovieCompilerLocation = { file: "series.ts", line: 21, column: 7 };
+    let reads: number = 0;
     const staging: IAutoMovieStaging = {
       ...staged, statements: [{
         type: "group", id: "move", location,
@@ -41,25 +45,25 @@ describe("The place of a statement in the source", (): void => {
           body: "a", from: "start", end: "done", into: "active", prefix: "axis", ramp: 0,
           source: {
             type: "intervals", change: 0.1, owns: [{ of: "x", value: 0 }],
-            shapes: { low: [{ of: "x", value: 1 }, { of: "y", get value() { ++reads; return 2; } }] },
+            shapes: { low: [{ of: "x", value: 1 }, { of: "y", get value(): number { ++reads; return 2; } }] },
             cues: [{ shape: "low", begin: 0, end: 1 }],
           },
         },
       }],
     };
-    const paths = [
+    const paths: readonly string[][] = [
       ["done"], ["active", "axis0"], ["active", "axis1"],
       ["active", "axis2"], ["active", "axis01"], ["other", "axis0"], ["axis0", "active"],
       ["active", "wrong0"], ["active", "done"], ["active", "axis1", "extra"],
     ];
     const before: IAutoMovieStagingReport = {
-      ...report([]), statements: paths.map((path) => ({
+      ...report([]), statements: paths.map((path: string[]): IAutoMovieStagingReportStatement => ({
         ...report(["move"]).statements[0]!, statement: { path: ["move", ...path], passes: [] },
       })),
     };
-    const result = AutoMovieKinematicsReportLocating.locate({ staging, report: before });
-    assert.deepEqual(refuseStaged(result).map(({ segments }) => segments[2]), [3, 4, 5, 6, 7, 8, 9]);
-    assert.deepEqual(result.value.statements, before.statements.map((row, index) => index < 3 ? { ...row, location } : row));
+    const result: IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport> = AutoMovieKinematicsReportLocating.locate({ staging, report: before });
+    assert.deepEqual(refuseStaged(result).map(({ segments }: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>): string | number | undefined => segments[2]), [3, 4, 5, 6, 7, 8, 9]);
+    assert.deepEqual(result.value.statements, before.statements.map((row: IAutoMovieStagingReportStatement, index: number): IAutoMovieStagingReportStatement => index < 3 ? { ...row, location } : row));
     assert.equal(reads, 0);
   });
 
@@ -84,7 +88,7 @@ describe("The place of a statement in the source", (): void => {
         ...report(["stage"]).statements[0]!, statement: { path: ["stage", ...row], passes: [] },
       })),
     };
-    const result = AutoMovieKinematicsReportLocating.locate({ staging, report: before });
+    const result: IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport> = AutoMovieKinematicsReportLocating.locate({ staging, report: before });
     const errors = refuseStaged(result);
     assert.deepEqual(errors.map(({ segments }) => segments[2]), [2, 3, 4, 5]);
     assert.deepEqual(result.value.statements, before.statements.map((row, index) =>
@@ -106,19 +110,19 @@ describe("The place of a statement in the source", (): void => {
         ],
       }],
     };
-    const paths = [
+    const paths: readonly string[][] = [
       ["touch-7"], ["touch-2", "touch-17"], ["touch-2", "touch--1"],
       ["touch-2", "touch-1e1"], ["touch-7", "touch-0"], ["touch-2", "touch-"],
     ];
     const before: IAutoMovieStagingReport = {
       ...report([]),
-      statements: paths.map((path) => ({
+      statements: paths.map((path: string[]): IAutoMovieStagingReportStatement => ({
         ...report(["assembly"]).statements[0]!,
         statement: { path: ["assembly", ...path], passes: [] },
       })),
     };
-    const result = AutoMovieKinematicsReportLocating.locate({ staging, report: before });
-    assert.deepEqual(refuseStaged(result).map(({ segments }) => segments[2]), [2, 3, 4, 5]);
+    const result: IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport> = AutoMovieKinematicsReportLocating.locate({ staging, report: before });
+    assert.deepEqual(refuseStaged(result).map(({ segments }: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>): string | number | undefined => segments[2]), [2, 3, 4, 5]);
     const [authored, generated, ...others] = result.value.statements;
     assert.deepEqual(authored, { ...before.statements[0], location });
     const { location: _old, ...unlocated } = before.statements[1]!;
