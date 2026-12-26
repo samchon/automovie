@@ -3,7 +3,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import { AutoMovieHumanParameters } from "@automovie/human";
 import type { IAutoMovieDeclaration, IAutoMovieFrameOffset, IAutoMovieHumanInput, IAutoMovieModelDeclaration, IAutoMovieQuaternion, IAutoMovieStagedMotion, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieKinematicsEasedStep, AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
@@ -217,36 +217,6 @@ describe("One reach on bodies of every kind", (): void => {
     assertInRange(played, "horse", 0, 1.5);
   });
 
-  test("the requested clock leaves room for the declared four hinge limits", (): void => {
-    const start = { swing: 0, ...excavatorPose(6, 2, -40) };
-    const end = { swing: 25, ...excavatorPose(7, 1, -60) };
-    const { rig } = placeExcavator({ id: "arm", at: ORIGIN, start: [6, 2, -40] });
-    assert.ok(rig.type === "rig");
-    const step = AutoMovieKinematicsEasedStep.shape({ peak: 0.5, meets: { type: "product", product: 0 } });
-    assert.ok(step.success);
-    const { bends, thirds, greatest, done, share } = step.value;
-    assert.equal(share, 1);
-    assertNear(done, 1, "arrival at rest", 1e-12);
-    const rising = thirds[0] * bends[0];
-    const falling = rising + thirds[1] * (bends[1] - bends[0]);
-    const steepest = Math.max(Math.abs(rising), Math.abs(falling));
-    const limits = (["swing", "boom", "stick", "bucket"] as const).map((of) => {
-      const joint = rig.joints?.find((one) => one.id === of);
-      assert.ok(joint?.motion.type === "axes");
-      const { speed, acceleration } = joint.motion.axes[0]!;
-      assert.ok(speed !== undefined && acceleration !== undefined);
-      const distance = Math.abs(end[of] - start[of]);
-      const bySpeed = greatest * distance / speed;
-      const byAcceleration = Math.sqrt(steepest * distance / acceleration);
-      const shortest = distance <= speed * speed / acceleration
-        ? 2 * Math.sqrt(distance / acceleration)
-        : distance / speed + speed / acceleration;
-      return { of, speed, acceleration, distance, bySpeed, byAcceleration, shortest };
-    });
-    const longest = Math.max(...limits.flatMap(({ bySpeed, byAcceleration }) => [bySpeed, byAcceleration]));
-    assert.ok(longest <= 4, JSON.stringify({ greatest, steepest, limits, longest }));
-  });
-
   test("a reachable four-hinge frame stays reachable across approach clocks and joint bases", (): void => {
     const lock = { type: "held", value: 0 } as const;
     const results = [];
@@ -266,7 +236,8 @@ describe("One reach on bodies of every kind", (): void => {
         { of: "bucket", value: expected.bucket },
       ] as const;
       const body = placeExcavator({ id: name, at: ORIGIN, start: [6, 2, -40] });
-      for (const arrives of [4, 8]) for (const control of ["pitch", "orientation", "base", "unpaced"] as const) {
+      // The bucket needs 4.83 s, so both clocks leave every hinge its time.
+      for (const arrives of [5, 8]) for (const control of ["pitch", "orientation", "base", "unpaced"] as const) {
         const group = AutoMovieMotionReach.bring({
           id: "goes", from: STAGE_START, end: onPart(name, "teeth"), target, arrives,
           hold: { turnX: lock, ...(control === "orientation" ? { turnY: lock, turnZ: lock } : {}) },
@@ -299,7 +270,7 @@ describe("One reach on bodies of every kind", (): void => {
       angles.every(([, error]) => Math.abs(error) <= 0.6)), JSON.stringify(results));
   });
 
-  test("the teeth of an excavator come to a place with a pitch", (): void => {
+  test.each([4, 5])("the teeth of an excavator come to a place with a pitch, asked for at %d s", (arrives): void => {
     const [radius, height, pitch, swing] = [7, 1, -60, 25];
     const aside: number = (swing * Math.PI) / 180;
     const place: IAutoMovieVector3 = { x: radius * Math.sin(aside), y: height, z: radius * Math.cos(aside) };
@@ -310,14 +281,23 @@ describe("One reach on bodies of every kind", (): void => {
       by: { position: place, rotation: { x: about.w * across.x, y: about.y * across.w, z: -about.y * across.x, w: about.w * across.w } },
     };
     const played = playActs({
-      seconds: 5, bodies: [placeExcavator({ id: "machine", at: ORIGIN, start: [6, 2, -40] })],
+      seconds: 6, bodies: [placeExcavator({ id: "machine", at: ORIGIN, start: [6, 2, -40] })],
       statements: [AutoMovieMotionReach.bring({
-        id: "goes", from: STAGE_START, end: onPart("machine", "teeth"), target, hold: { turnX: { type: "held", value: 0 } }, arrives: 4, stance: UNSTATED,
+        id: "goes", from: STAGE_START, end: onPart("machine", "teeth"), target, hold: { turnX: { type: "held", value: 0 } }, arrives, stance: UNSTATED,
       })],
     });
-    assertNear(distanceOf(played.frame("machine", "teeth", 4).position, place), 0, "target", MET);
+    // The bucket has the longest way for its limits, 11.5 degrees per second squared. Its acceleration goes straight up
+    // to the first bend of the eased step, (3.5 - sqrt(4.25)) / 8 of the time, and down to 0 in the middle, where the
+    // step is half done. So the greatest one is 6 / (1 - bend) ways per time squared, and the wanted seconds give way to it.
+    const pose = excavatorPose(radius, height, pitch);
+    const way: number = Math.abs(pose.bucket - excavatorPose(6, 2, -40).bucket);
+    const bend: number = (3.5 - Math.sqrt(4.25)) / 8;
+    const least: number = Math.sqrt((6 * way) / ((1 - bend) * 11.5));
+    const arrival: number = played.second("goes/arrival");
+    assertNear(arrival, Math.max(arrives, least), `arrival, where the bucket needs ${least} s`);
+    assertNear(distanceOf(played.frame("machine", "teeth", arrival).position, place), 0, "target", MET);
     // Four hinges and four conditions leave one pose, so the closed form gives every value.
-    for (const [joint, value] of Object.entries({ swing, ...excavatorPose(radius, height, pitch) })) assertNear(played.value("machine", joint, 4), value, joint, 0.6);
+    for (const [joint, value] of Object.entries({ swing, ...pose })) assertNear(played.value("machine", joint, arrival), value, joint, 0.6);
   });
 
   test("a nearby target preserves a replayed posture with and without a separate approach", (): void => {
