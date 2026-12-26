@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -89,6 +90,8 @@ export function playMovement(
     (one) => one.place !== null,
   );
 
+  let beforeStops: Map<number, ReadonlyMap<number, IAutoMovieStagedCurve>> | undefined =
+    made?.beforeStops === undefined ? undefined : new Map(made.beforeStops);
   const joints: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
     listInputs(movement.stated, added.pieces, inner, moved),
     made?.joints,
@@ -100,9 +103,14 @@ export function playMovement(
         tolerance,
       );
       if (!folded.success) return folded;
+      // Only bodies whose joint inputs changed need a new reference for later corrections.
+      if (beforeStops !== undefined)
+        for (const body of bodies) beforeStops.delete(body);
       const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(
         timed,
-        keepRanges(timed, folded.value),
+        keepRanges(timed, folded.value, (body, curves) => {
+          (beforeStops ??= new Map()).set(body, curves);
+        }),
       );
       return stood.success
         ? endReleases(
@@ -180,6 +188,7 @@ export function playMovement(
       made: {
         of,
         joints: joints.value,
+        ...(beforeStops?.size ? { beforeStops } : {}),
         carried: carried.value,
         rooted: rooted.value,
         kept: kept.value,

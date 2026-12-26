@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSpan,
+  IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseJoining } from "../../services/AutoMovieKinematicsPoseJoining";
@@ -110,9 +111,21 @@ export function joinSpan(
       start: Math.max(interval.start, life.start),
       end: Math.min(interval.end, life.end),
     };
-    if (coordinates.length > 0)
+    if (coordinates.length > 0) {
+      // The solve sees physical stops, but playMovement adds the difference to
+      // the original sum before braking again. Subtract that same sum here.
+      const before: ReadonlyMap<number, IAutoMovieStagedCurve> | undefined =
+        movement?.made?.beforeStops?.get(body);
+      const base: readonly IAutoMovieResolvedPieces[] =
+        before === undefined || !coordinates.some((one) => before.has(one))
+          ? below
+          : below.filter((part) => part.body === body).map((part) => {
+              const curves = [...part.coordinates];
+              for (const [axis, curve] of before) curves[axis] = curve;
+              return { ...part, coordinates: curves };
+            });
       joinPart(
-        below,
+        base,
         body,
         life,
         within,
@@ -121,6 +134,7 @@ export function joinSpan(
         -1,
         coordCorrections,
       );
+    }
     if (root) {
       let rootStart: number = within.start;
       let rootEnd: number = within.end;
