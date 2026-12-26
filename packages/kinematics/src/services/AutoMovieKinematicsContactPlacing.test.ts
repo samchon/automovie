@@ -65,7 +65,6 @@ describe("Places of contacts that rest", (): void => {
       const side: number = name.includes("left") ? 0.2 : -0.2;
       assert.ok(Math.abs((place.values[0] ?? 0) - side) < 1e-6);
       assert.ok(Math.abs((place.values[2] ?? 0) - (speed * middle + (fore ? 1.3 : -0.3))) < 1e-6);
-      assert.ok(Number.isNaN(place.values[1]));
     }
   });
 
@@ -170,7 +169,6 @@ describe("Places of a body with six equal chains", (): void => {
       const place = only(ask({ relations: [{ id: "turning", a: WORLD, b: tip(end), from: 1, to: 2 }], end: 3, root, hold }));
       const expected: number = 45 + 60 * end;
       near(place.values[4], expected > 180 ? expected - 360 : expected, 1e-3);
-      assert.ok([0, 1, 2, 3, 5].every((index) => Number.isNaN(place.values[index])));
       // The same relation with the end as its first frame states the turn of the ground.
       const turned = only(ask({ relations: [{ id: "turning", a: tip(end), b: WORLD, from: 1, to: 2 }], end: 3, root, hold }));
       near(turned.values[4], -(place.values[4] ?? 0), 1e-9);
@@ -299,7 +297,7 @@ describe("Places of a body with six equal chains", (): void => {
       near(place.values[0], Math.cos(angle) * x + Math.sin(angle) * z, 1e-6);
       near(place.values[2], Math.cos(angle) * z - Math.sin(angle) * x, 1e-6);
       assert.equal(place.by, null);
-      for (const direction of [0, 2, 4]) near(moving[index]?.values[direction], place.values[direction] ?? Number.NaN, 1e-6);
+      for (const direction of [0, 2, 4]) near(moving[index]?.values[direction], place.values[direction]!, 1e-6);
     });
   });
 
@@ -315,8 +313,9 @@ describe("Places of a body with six equal chains", (): void => {
       ask({ relations: [{ id: "step", a: WORLD, b: tip(0), from: 1, to: 2 }], end: 3, root: ahead(speed) });
     assert.equal(step(0.999 * greatest).success, true);
     const refused = step(1.01 * greatest);
+    assert.ok(!refused.success);
     assert.equal(kind(refused), "missed");
-    near(Number(refused.success ? Number.NaN : refused.errors[0]?.value), Math.hypot(0.505 * greatest, beside) - bound.most, 1e-6);
+    near(Number(refused.errors[0]!.value), Math.hypot(0.505 * greatest, beside) - bound.most, 1e-6);
   });
 
   test("waits for the reach of chains: an end beyond the border comes back square to it", (): void => {

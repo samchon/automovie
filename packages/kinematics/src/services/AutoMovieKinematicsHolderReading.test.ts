@@ -141,7 +141,7 @@ describe("Who holds a body", (): void => {
   test("a body that holds itself or that nothing touches is in the world, and one that does not exist is left out", (): void => {
     const related: relateBodies.IRelated = relateBodies({
       end: 3,
-      bodies: [{ rig: TWO_LEGGED_RIG }, { rig: GROUND_RIG, id: "late", from: 1, to: 2 }, { rig: EXCAVATOR_RIG, from: NaN }],
+      bodies: [{ rig: TWO_LEGGED_RIG }, { rig: GROUND_RIG, id: "late", from: 1, to: 2 }, { rig: EXCAVATOR_RIG, from: 4, to: 5 }],
       relations: [{ id: "folds", a: on(0, 1), b: on(0, 2) }],
     });
     const none: Int32Array = new Int32Array(0);

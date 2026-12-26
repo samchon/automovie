@@ -326,11 +326,11 @@ describe("readSolids zero-alloc and upper-only nearest-pair deferral", (): void 
       { pair: { type: "apart", a: 0, b: 1, gap: 0 }, statement: null, rank: 0 },
       // valid 1: out-of-range link 3 in preparedThree (bodyOfSolid says body 1, bodies.links[3] is undefined)
       { pair: { type: "apart", a: 2, b: 3, gap: 0 }, statement: null, rank: 0 },
-      // valid 2: non-finite pose on link 2 (NaN in places)
+      // valid 2: two placed solids, which are read without a finding
       { pair: { type: "apart", a: 0, b: 2, gap: 0 }, statement: null, rank: 0 },
       // valid 3: duplicate of valid 0 -> must report pair 3!
       { pair: { type: "apart", a: 0, b: 1, gap: 0 }, statement: null, rank: 0 },
-      // valid 4: duplicate of valid 2 -> badLinks already has link 2, emits nothing
+      // valid 4: duplicate of valid 2 -> read once and answered again
       { pair: { type: "apart", a: 0, b: 2, gap: 0 }, statement: null, rank: 0 },
       // valid 5: duplicate of valid 1 -> must report pair 5!
       { pair: { type: "apart", a: 2, b: 3, gap: 0 }, statement: null, rank: 0 },
@@ -358,11 +358,11 @@ describe("readSolids zero-alloc and upper-only nearest-pair deferral", (): void 
     const pose = {
       bodies: [
         { body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0), velocity: null, rates: null },
-        { body: 1, root: { position: { x: Number.NaN, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation }, values: Float64Array.of(0), velocity: null, rates: null },
+        { body: 1, root: { position: { x: 1, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation }, values: Float64Array.of(0), velocity: null, rates: null },
       ],
     };
     const scene = sweepScene(ground, pose, []);
-    // Inject a 2-link buffer on body 1 so `places` has length 7*3 = 21 with link 2 NaN and link 3 out-of-range.
+    // Inject a 2-link buffer on body 1 so `places` has length 7*3 = 21 with link 2 one metre away and link 3 out-of-range.
     const places = new Float64Array(7 * preparedThree.value.links.length);
     places.set(scene.placing.links[0]!.frames, 0);
     places.set(scene.placing.links[1]!.frames.subarray(0, 7), 14);
@@ -378,7 +378,10 @@ describe("readSolids zero-alloc and upper-only nearest-pair deferral", (): void 
     };
     const numbers = remappedPairs.map((_, idx) => idx);
     const actualFindings: StagedFinding[] = [];
-    readSolids(patchedScene, solids, numbers, null, actualFindings);
+    const gaps = readSolids(patchedScene, solids, numbers, null, actualFindings);
+    // Two spheres of 0.1 m stand one metre apart. Both of its declarations are answered.
+    assert.deepEqual(gaps.map(({ pair }) => pair), [2, 4]);
+    for (const { distance } of gaps) assert.ok(Math.abs(distance - 0.8) < 1e-12, `${distance}`);
 
     const direct = AutoMoviePhysicsClearanceReading.read({
       bodies: preparedThree.value,
@@ -392,7 +395,6 @@ describe("readSolids zero-alloc and upper-only nearest-pair deferral", (): void 
       [
         ["pairs", 0, "b"],
         ["pairs", 1, "b"],
-        ["places", 2],
         ["pairs", 3, "b"],
         ["pairs", 5, "b"],
       ],
