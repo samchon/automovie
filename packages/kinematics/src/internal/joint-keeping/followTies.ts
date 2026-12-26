@@ -21,7 +21,7 @@ export function followTies(
   pieces: readonly IAutoMovieResolvedPieces[],
   until: number,
 ): IFollowedTies {
-  const surfaced: ITimed["staging"] = passes.prepareSurfaces(staging);
+  let surfaced: ITimed["staging"] | undefined;
   const ties: Map<number, IFollowedTie | null> = new Map();
   return {
     staging,
@@ -30,6 +30,7 @@ export function followTies(
     tiedAt: (statement, second, side) => {
       let tie: IFollowedTie | null | undefined = ties.get(statement);
       if (tie === undefined) {
+        surfaced ??= passes.prepareSurfaces(staging);
         tie = followTie({ staging: surfaced, reads, schedule, pieces, tracks }, statement, undefined, until);
         ties.set(statement, tie);
       }

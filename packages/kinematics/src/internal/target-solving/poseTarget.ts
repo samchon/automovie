@@ -26,6 +26,7 @@ import type { ITarget } from "./ITarget";
 import { approachOf } from "./approachOf";
 import { nearTarget } from "./nearTarget";
 import { overTarget } from "./overTarget";
+import { prepareMovement } from "./prepareMovement";
 import { solveSecond } from "./solveSecond";
 import { turnGoals } from "./turnGoals";
 import { wishedValue } from "./wishedValue";
@@ -54,6 +55,7 @@ import { wishesAt } from "./wishesAt";
  *   reads at another second.
  * @param masses What the contacts bear at this second, and where the masses have to be.
  * @param answered Those targets with the ones of the same pass, for how each of them began.
+ * @param prepared What the solves read of `movement`, for all targets that are posed on the same pieces.
  */
 export function poseTarget(
   timed: ITimed,
@@ -63,6 +65,7 @@ export function poseTarget(
   solved: readonly ISolvedKnot[],
   masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[],
   answered: readonly IPosedTarget[] = posed,
+  prepared: ReturnType<typeof prepareMovement> = prepareMovement(timed, { pieces }, target.second),
 ): IAutoMovieStagingResult<IPosedTarget | null> {
   const { staging, schedule } = timed;
   const { second, statements, open } = target;
@@ -124,7 +127,7 @@ export function poseTarget(
     );
     if (!begins.success) return begins;
     const preview: ReturnType<typeof solveSecond> = solveSecond(timed, {
-      unit: `${unit}/adjoining`, second: adjacent.second, pieces, open: free, stated: written,
+      ...prepared, unit: `${unit}/adjoining`, second: adjacent.second, pieces, open: free, stated: written,
       solved, needed: statements, near: begins.value, masses,
     });
     if (!preview.success) return preview;
@@ -173,6 +176,7 @@ export function poseTarget(
       }),
     };
     const found: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
+      ...prepared,
       unit,
       second,
       pieces,
@@ -211,6 +215,7 @@ export function poseTarget(
   });
   if (over !== null) {
     const summed: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
+      ...prepared,
       unit: `${unit}/over`,
       second,
       pieces,

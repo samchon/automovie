@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
+  IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
@@ -35,6 +36,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { holdFindings } from "../leg-solving/holdFindings";
 import { playMovement } from "../leg-solving/playMovement";
 import { cutPieces } from "../piece-joining/cutPieces";
+import { reuseCurves } from "../piece-joining/reuseCurves";
 import { basesAt } from "../root-carrying/basesAt";
 import { rampAt } from "../root-carrying/rampAt";
 import { rootSections } from "../root-carrying/rootSections";
@@ -52,6 +54,9 @@ interface ILaid {
   readonly beyond: readonly AutoMovieKinematicsStagingReporting.IAssumed[];
 }
 
+/** What the ways of the targets change in the inputs of a movement. */
+type IPlayed = Pick<IMovement, "stated" | "led" | "taken" | "corrections">;
+
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
@@ -65,13 +70,17 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  *
  * A way goes to its pose without what is added there, so both together meet it. An addition that
  * trails or measures the movement below is another one when its leader has got a way. Then the ways
- * are laid again to the poses without the new ones. In a row of trailing coordinates each laying
- * settles one more, so there is one for each such addition at most, and none for any other.
+ * are laid again to the poses without the new ones, unless nobody would see the difference. In a row of
+ * trailing coordinates each laying settles one more, so there is one for each such addition at most, and
+ * none for any other.
+ *
+ * A body whose ways come out as they were laid before keeps everything that was made from them.
  *
  * @param start The movement without the ways of these targets, with the additions that were laid
  *   last.
  * @param targets In order of time, with the poses that are played.
  * @param passed The poses on the ways to targets whose approach asks for a straighter one, in order of time.
+ * @param before What was laid last from the same start. Absent, nothing.
  */
 export function layApproaches(
   timed: ITimed,
@@ -83,8 +92,17 @@ export function layApproaches(
     readonly changed: ReadonlyMap<number, readonly number[]>;
     readonly pieces: readonly IAutoMovieResolvedPieces[];
   },
+  before?: IMovement,
 ): IAutoMovieStagingResult<ILaid> {
+  const { staging, schedule: { seconds } } = timed;
   const most: number = start.added.statements.filter(readsBelow).length;
+  const marks: readonly number[] = [seconds[0]!, ...targets.map(({ second }) => second), seconds[1]!];
+  /** The longer of both times from a second to the targets around it. No piece of a way beside it lasts longer. */
+  const lengthAt = (second: number): number => Math.max(
+    second - Math.max(...marks.filter((one) => one < second), -Infinity),
+    Math.min(...marks.filter((one) => one > second), Infinity) - second,
+  );
+  let previous: IMovement | undefined = before;
   let { added } = start;
   let led: readonly IPosedTarget[] = lessAll(added, targets);
   let drawn: readonly IPassedPose[] = lessPassed(added, passed);
@@ -99,14 +117,16 @@ export function layApproaches(
       drawn,
       laying === 0 ? "" : `/${laying}`,
       preview,
+      previous,
     );
     if (!laid.success) return laid;
-    ({ added } = laid.value.movement);
+    previous = laid.value.movement;
+    ({ added } = previous);
     const next: readonly IPosedTarget[] = lessAll(added, targets);
     const between: readonly IPassedPose[] = lessPassed(added, passed);
     const isSame: boolean =
-      next.every(({ knot }, index) => isSamePose(knot.pose, led[index]!.knot.pose)) &&
-      between.every(({ pose }, index) => isSamePose(pose, drawn[index]!.pose));
+      next.every(({ knot, second }, index) => isSamePose(staging, lengthAt(second), knot.pose, led[index]!.knot.pose)) &&
+      between.every(({ pose, second }, index) => isSamePose(staging, lengthAt(second), pose, drawn[index]!.pose));
     if (laying >= most || isSame) {
       held.release();
       return laid;
@@ -156,16 +176,26 @@ function readsBelow({ statement }: IAutoMovieResolvedStatement): boolean {
     law.start === "motion");
 }
 
+/**
+ * Whether the ways to both poses are one within a tenth of the tolerance, which leaves the rest to what lies on them.
+ *
+ * A rate that differs by `r` at the end of a cubic of `h` seconds moves it by at most `4/27 r h`.
+ */
 function isSamePose(
+  { bodies, staging: { tolerance } }: IAutoMovieResolvedStaging,
+  length: number,
   a: IAutoMovieResolvedPose,
   b: IAutoMovieResolvedPose,
 ): boolean {
   return a.bodies.every((one, index) => {
     const other: IAutoMovieResolvedPose.IBody = b.bodies[index]!;
-    return (
-      one.values.every((value, coordinate) => value === other.values[coordinate]) &&
-      (one.rates === null || one.rates.every((rate, coordinate) => rate === other.rates?.[coordinate]))
-    );
+    const { rig } = bodies[one.body]!;
+    return one.values.every((value, coordinate) => {
+      const off: number = Math.abs(value - other.values[coordinate]!);
+      const faster: number = Math.abs((one.rates?.[coordinate] ?? 0) - (other.rates?.[coordinate] ?? 0));
+      return (off === 0 && faster === 0) ||
+        off + (4 / 27) * faster * length <= AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance }) / 10;
+    });
   });
 }
 
@@ -187,6 +217,7 @@ function layOnce(
     readonly changed: ReadonlyMap<number, readonly number[]>;
     readonly pieces: readonly IAutoMovieResolvedPieces[];
   },
+  before?: IMovement,
 ): IAutoMovieStagingResult<ILaid> {
   const { passes, staging, schedule } = timed;
   const { tolerance } = staging.staging;
@@ -196,6 +227,9 @@ function layOnce(
   });
   if (!starts.success) return starts;
   const stated: IAutoMovieResolvedPieces[] = [...start.stated];
+  /** Where the entry of each body stands in `stated`. */
+  const indexes: ReadonlyMap<number, number> = new Map(stated.map(({ body }, index) => [body, index]));
+  const targetAt: ReadonlyMap<number, IPosedTarget> = new Map(targets.map((one) => [one.second, one]));
   const led: IMovement.ILed[] = [...start.led];
   const taken: IMovement.ITaken[] = [...start.taken];
   const beyond: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
@@ -283,8 +317,38 @@ function layOnce(
     timed,
     sections,
   );
+  /** What the last movement was played from. A way that comes out as it was there keeps its curves. */
+  let played: IPlayed = before ?? start;
   let referencePieces: readonly IAutoMovieResolvedPieces[] = start.pieces;
-  let referenceMade: IMadeMovement | undefined = start.made;
+  let referenceMade: IMadeMovement | undefined = (before ?? start).made;
+  /** How many bodies have the same ways now as in an earlier movement. */
+  const sameWays = (earlier: IPlayed): number =>
+    stated.filter((one, index) => reuseCurves(one, earlier.stated[index]) === earlier.stated[index]).length;
+  /** Play the ways as far as they are laid, or only those of some bodies. Every other one stays as it was played last. */
+  const play = (needed: ReadonlySet<number> | null): IAutoMovieStagingResult<IMovement> => {
+    // A way that was played before it was whole has replaced what is known of the whole one, so the
+    // whole movement goes on from whichever of both has more of its bodies as they are now.
+    const isBefore: boolean = needed === null && before !== undefined && sameWays(before) >= sameWays(played);
+    const last: IPlayed = isBefore ? before! : played;
+    const join = <One extends { readonly body: number }>(old: readonly One[], now: readonly One[]): readonly One[] =>
+      needed === null ? now : [...old.filter(({ body }) => !needed.has(body)), ...now.filter(({ body }) => needed.has(body))];
+    const inputs: IPlayed = {
+      stated: stated.map((one, index) =>
+        needed === null || needed.has(one.body) ? reuseCurves(one, last.stated[index]) : last.stated[index]!),
+      led: join(last.led, led),
+      taken: join(last.taken, taken),
+      corrections: join(last.corrections, corrections.map(
+        (one) => last.corrections.find((other) => reuseCurves(one, other) === other) ?? one,
+      )),
+    };
+    const answer: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
+      ...start, ...inputs, made: isBefore ? before!.made : referenceMade,
+    });
+    if (!answer.success) return answer;
+    played = inputs;
+    referenceMade = answer.value.made;
+    return answer;
+  };
   const layGroup = (
     group: readonly IApproachPlan[],
   ): IAutoMovieStagingResult<{ readonly changed: boolean; readonly changedRoot: boolean }> => {
@@ -443,7 +507,7 @@ function layOnce(
       }
     }
 
-    const index: number = stated.findIndex((one) => one.body === body);
+    const index: number = indexes.get(body)!;
     const beforeEntry: IAutoMovieResolvedPieces = stated[index]!;
     const beforeLedLen: number = led.length;
     const beforeTakenLen: number = taken.length;
@@ -563,12 +627,10 @@ function layOnce(
       taken.length !== beforeTakenLen;
     return { success: true, value: { changed, changedRoot } };
   };
-  const earliestDirtyAny: Float64Array = new Float64Array(bodyCount).fill(
-    Infinity,
-  );
-  const earliestDirtyRoot: Float64Array = new Float64Array(bodyCount).fill(
-    Infinity,
-  );
+  /** The ways that were laid so far, in their order. */
+  const changes: { readonly body: number; readonly begin: number; readonly root: boolean }[] = [];
+  /** How many of them the reference of each body has in it. */
+  const known: Int32Array = new Int32Array(bodyCount);
   for (const group of grouped) {
     const first: IApproachPlan = group[0]!;
     const body: number = first.body;
@@ -581,9 +643,7 @@ function layOnce(
         ({ freedom }) =>
           freedom !== "root" && (inheritedHere?.has(freedom) || rollingOf(body, freedom).includes(begin)),
       );
-      const entry: IAutoMovieResolvedPieces = stated.find(
-        (one) => one.body === body,
-      )!;
+      const entry: IAutoMovieResolvedPieces = stated[indexes.get(body)!]!;
       const isPlaced: boolean =
         begin !== resumed &&
         !inheritedHere?.has("root") &&
@@ -597,56 +657,36 @@ function layOnce(
       const needsRef: boolean = (hasRoot && !isPlaced) || readsJoints;
       if (needsRef) {
         const deps: Float64Array = depUntil[body]!;
-        let mustReplay: boolean = false;
-        for (let src: number = 0; src < bodyCount; ++src) {
-          const limit: number = deps[src]!;
-          if (limit === -Infinity) continue;
-          const dirtyAt: number =
-            src === body && !readsJoints && !selfJointAffectsRoot[body]
-              ? earliestDirtyRoot[src]!
-              : earliestDirtyAny[src]!;
-          if (dirtyAt === Infinity) continue;
-          if (limit === Infinity || dirtyAt <= Math.min(begin, limit)) {
-            mustReplay = true;
-            break;
-          }
-        }
+        const isRootAlone: boolean = !readsJoints && !selfJointAffectsRoot[body];
+        const mustReplay: boolean = changes.slice(known[body]!).some((one) => {
+          const limit: number = deps[one.body]!;
+          return (one.root || one.body !== body || !isRootAlone) &&
+            (limit === Infinity || one.begin <= Math.min(begin, limit));
+        });
         if (mustReplay) {
-          const mid: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
-            ...start,
-            stated,
-            led,
-            taken,
-            corrections,
-            made: referenceMade,
-          });
+          // Only this body is read, so nothing but what it hangs on has to be up to date.
+          const needed: ReadonlySet<number> = new Set(
+            Array.from(deps.keys()).filter((src) => deps[src]! > -Infinity),
+          );
+          const mid: IAutoMovieStagingResult<IMovement> = play(needed);
           if (!mid.success) return mid;
-          referencePieces = mid.value.pieces;
-          referenceMade = mid.value.made;
-          earliestDirtyAny.fill(Infinity);
-          earliestDirtyRoot.fill(Infinity);
+          referencePieces = [
+            ...referencePieces.filter((one) => !needed.has(one.body)),
+            ...mid.value.pieces.filter((one) => needed.has(one.body)),
+          ];
+          for (const src of needed) known[src] = changes.length;
         }
       }
     }
     const done = layGroup(group);
     if (!done.success) return done;
-    if (done.value.changed && begin < earliestDirtyAny[body]!)
-      earliestDirtyAny[body] = begin;
-    if (done.value.changedRoot && begin < earliestDirtyRoot[body]!)
-      earliestDirtyRoot[body] = begin;
+    if (done.value.changed) changes.push({ body, begin, root: done.value.changedRoot });
   }
 
-  const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
-    ...start,
-    stated,
-    led,
-    taken,
-    corrections,
-    made: referenceMade,
-  });
-  return played.success
-    ? { success: true, value: { movement: played.value, beyond } }
-    : played;
+  const all: IAutoMovieStagingResult<IMovement> = play(null);
+  return all.success
+    ? { success: true, value: { movement: all.value, beyond } }
+    : all;
 
   /** The state from which a list sets off. */
   function stateAt(
@@ -655,9 +695,7 @@ function layOnce(
     stands: boolean,
     life: IAutoMovieMotionInterval,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody> {
-    const first: IPosedTarget | undefined = targets.find(
-      (one) => one.second === second,
-    );
+    const first: IPosedTarget | undefined = targetAt.get(second);
     const posed: IAutoMovieResolvedPose.IBody | undefined = first?.knot.pose.bodies.find(
       (one) => one.body === body,
     );
@@ -672,16 +710,11 @@ function layOnce(
         second,
         side: second === life.start ? "right" : "left",
       });
-    const entry: IAutoMovieResolvedPieces = stated.find(
-      (one) => one.body === body,
-    )!;
-    const initialEntry: IAutoMovieResolvedPieces | undefined = start.stated.find(
-      (one) => one.body === body,
-    );
+    const entry: IAutoMovieResolvedPieces = stated[indexes.get(body)!]!;
+    const initialEntry: IAutoMovieResolvedPieces = start.stated[indexes.get(body)!]!;
     const isPreviewed: boolean =
       preview !== undefined &&
       (preview.changed.get(second)?.includes(body) ?? false) &&
-      initialEntry !== undefined &&
       entry.place === initialEntry.place &&
       entry.attitude === initialEntry.attitude;
     // The root has curves of its own here only behind a target that has placed it.

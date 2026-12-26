@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { standCurve } from "../curve-writing/standCurve";
 import { readPose } from "../frame-moving/readPose";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
@@ -28,6 +29,7 @@ import { createBarLink } from "../test/trial/createBarLink";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
@@ -371,6 +373,72 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
       near(sample.bodies[0]!.root.position.y, expectedY, 1e-4, `body a at ${second}`);
       near(sample.bodies[1]!.root.position.y, expectedY, 1e-4, `body b at ${second}`);
     }
+  });
+
+  test("a body that asks where it is let go lays none that it does not hang on, and a way laid again as it was keeps its curves", (): void => {
+    const arm = createReachRig("arm", ["x"], 1, 0);
+    const load = createBlockRig({ id: "load", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 0.5, sites: [] });
+    const at = (x: number, z: number) => ({ place: { ...TRIAL_ORIGIN, position: { x, y: 0, z } } });
+    const { timed, first } = prepare({
+      ...TRIAL_SETTING, id: "beside", end: atMoment("t3"),
+      bodies: [
+        placeBody("arm", arm, at(0, 0), true), placeBody("thing", load, at(0, 1)),
+        placeBody("other", arm, at(3, 0), true), placeBody("weight", load, at(3, 1)),
+      ],
+      statements: [
+        momentAt("t0", 0), momentAt("t1", 0.5), momentAt("t2", 0.75), momentAt("t3", 1.5),
+        ...([["arm", "thing", "t1"], ["other", "weight", "t3"]] as const).map(([a, b, until]) => ({
+          type: "relation" as const, id: "holds-" + b, during: spanOf(atMoment("t0"), atMoment(until)), meet: "frames" as const, a: onBody(a, "tip"), b: onBody(b),
+        })),
+        // The arm beside rests between its two ways, so the second one is laid behind the release of the thing.
+        ...([["arm", "t0", "t1"], ["other", "t0", "t1"], ["other", "t2", "t3"]] as const).map(([body, from, to]) => ({
+          ...goalOnValue({ id: `${body}-${to}`, at: atMoment(to), body, of: "h0", axis: "turn", value: 0, spread: 180 }), approach: { from: atMoment(from) },
+        })),
+        { ...goalOnPlace("out", atMoment("t3"), onBody("thing"), { x: 0, y: 1, z: 1.5 }), approach: { from: atMoment("t1") } },
+      ],
+    });
+    const statement = (id: string): number => timed.staging.statements.findIndex((one) => "id" in one.statement && one.statement.id === id);
+    const targetsFor = (last: number): readonly IPosedTarget[] => ([
+      [0.5, ["arm-t1", "other-t1"], [0, 2], -45, -20], [1.5, ["other-t3", "out"], [2, 1], -45, last],
+    ] as const).map(([second, ids, moved, own, other]): IPosedTarget => {
+      const open = moved.map((body) => ({ body, root: body === 1, coordinates: body === 1 ? new Int32Array() : Int32Array.of(0) }));
+      const pose: IAutoMovieResolvedPose = {
+        bodies: [own, null, other, null].map((value, body) => ({
+          body, root: { ...TRIAL_ORIGIN, position: { x: body < 2 ? 0 : 3, y: body === 1 ? 1 : 0, z: body === 1 ? 1.5 : 0 } },
+          values: value === null ? new Float64Array() : Float64Array.of(value), velocity: null, rates: null,
+        })),
+      };
+      return { ...makeTarget(second, ids.map(statement), moved.filter((body) => body === 1), pose), open, laid: open };
+    });
+    const targets = targetsFor(-60);
+    const plans = planApproaches(timed, 0, targets);
+    // A correction that changes nothing is folded each time the joints of its arm are played.
+    const corrected: IMovement = valueOf(playMovement(timed, {
+      ...first, corrections: [{
+        body: 2, interval: { start: 0.1, end: 0.4 }, holder: -1, place: null, attitude: null,
+        coordinates: [standCurve("scalar", [0], { start: 0.1, end: 0.4 })], still: new Float64Array(1),
+      }],
+    }));
+    const layWith = (chosen: readonly IApproachPlan[], through: readonly IPosedTarget[], before?: IMovement) => {
+      let folds: number = 0;
+      const passes: IPasses = {
+        ...timed.passes, foldMotion: (props) => {
+          if (props.corrections.some(({ body }) => body === 2)) ++folds;
+          return timed.passes.foldMotion(props);
+        },
+      };
+      const { movement } = valueOf(layApproaches({ ...timed, passes }, corrected, through, chosen, [], undefined, before));
+      return { folds, movement };
+    };
+    const alone = layWith(plans.filter(({ body }) => body !== 1), targets);
+    const whole = layWith(plans, targets);
+    assert.deepEqual([alone.folds, whole.folds], [1, 1]);
+    const again = layWith(plans, targetsFor(-30), whole.movement);
+    const piecesOf = ({ pieces }: IMovement, body: number) => pieces.filter((one) => one.body === body);
+    for (const body of [0, 1])
+      assert.ok(piecesOf(again.movement, body).every((one, index) => one === piecesOf(whole.movement, body)[index]), `body ${body} is made once`);
+    assert.notEqual(piecesOf(again.movement, 2)[0], piecesOf(whole.movement, 2)[0]);
+    assert.deepEqual(again.movement.pieces, layWith(plans, targetsFor(-30)).movement.pieces);
   });
 
   test("a carried body sets off from where its moved holder lets it go", (): void => {

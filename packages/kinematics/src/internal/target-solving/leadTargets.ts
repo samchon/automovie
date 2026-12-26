@@ -23,6 +23,7 @@ import { fitRates } from "./fitRates";
 import { layApproaches } from "./layApproaches";
 import { planApproaches } from "./planApproaches";
 import { poseTarget } from "./poseTarget";
+import { prepareMovement } from "./prepareMovement";
 import { rankTargets } from "./rankTargets";
 import { straightWays } from "./straightWays";
 import { weighTargets } from "./weighTargets";
@@ -160,6 +161,7 @@ export function leadTargets(
       movedPieces === null
         ? undefined
         : { changed: movedChanged, pieces: movedPieces },
+      movement === start ? undefined : movement,
     );
     if (!laid.success) return laid;
     ({ movement, beyond } = laid.value);
@@ -169,9 +171,12 @@ export function leadTargets(
   for (let pass: number = 0; pass <= Math.max(...ranks); ++pass) {
     const posed: IPosedTarget[] = [...targets];
     const solved: ISolvedKnot[] = targets.map(({ knot }) => knot);
+    const until: number = Math.max(...found.map(({ second }) => second));
+    let shared: ReturnType<typeof prepareMovement> | undefined;
     for (const [index, original] of found.entries()) {
       if (ranks[index] !== pass) continue;
       const target: ITarget = atCatch(original, arrivals.get(original.second));
+      const pieces: readonly IAutoMovieResolvedPieces[] = piecesForTarget(movement, target);
       const one: ReturnType<typeof poseTarget> = tellWork(
         staging.staging.id,
         "pose",
@@ -181,12 +186,14 @@ export function leadTargets(
         () =>
           poseTarget(
             timed,
-            { ...movement, pieces: piecesForTarget(movement, target) },
+            { ...movement, pieces },
             target,
             targets,
             solved,
             weighed.get(target.second) ?? [],
             posed,
+            // A target whose body stands under the preview of its mass has pieces of its own.
+            pieces === movement.pieces ? (shared ??= prepareMovement(timed, movement, until)) : undefined,
           ),
       );
       if (!one.success)
