@@ -4,6 +4,10 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
+import type { IFinishCell } from "../drawing-finish/IFinishCell";
+import { finishMesh } from "../drawing-finish/finishMesh";
+import { measureFinishCell } from "../drawing-finish/measureFinishCell";
+import { readsPartShape } from "../drawing-finish/readsPartShape";
 import { transformMesh } from "../mesh-building/transformMesh";
 import { modelDrawingMesh } from "../model-form/modelDrawingMesh";
 import type { IPathTree } from "../path-tree/IPathTree";
@@ -42,7 +46,15 @@ export function applyModelDrawings(
   const indices: Map<IAutoMovieModelPart, number> = new Map(parts.map(
     (part: IAutoMovieModelPart, index: number): [IAutoMovieModelPart, number] => [part, index],
   ));
-  const meshes: Map<IAutoMovieModelDrawing.IForm, IAutoMovieMesh> = new Map();
+  /** One surface for each form, and for each size of a part that a finish follows. */
+  const meshes: Map<IAutoMovieModelDrawing["form"], Map<string, IAutoMovieMesh>> = new Map();
+  function shared(form: IAutoMovieModelDrawing["form"], cell: string, draw: () => IAutoMovieMesh): IAutoMovieMesh {
+    let drawn: Map<string, IAutoMovieMesh> | undefined = meshes.get(form);
+    if (!drawn) meshes.set(form, (drawn = new Map()));
+    let mesh: IAutoMovieMesh | undefined = drawn.get(cell);
+    if (!mesh) drawn.set(cell, (mesh = draw()));
+    return mesh;
+  }
   for (const drawing of drawings) {
     const at: readonly (string | number)[] = path(drawing);
     const { part, form }: IAutoMovieModelDrawing = drawing;
@@ -91,17 +103,26 @@ export function applyModelDrawings(
     // A cut depends on the original hull. Only other forms can share the
     // same mesh across pieces. Publish all replacements together.
     const replacements: IAutoMovieModelPart[] = [];
-    for (const { part, form: original } of targets) {
+    for (const { element, part, form: original } of targets) {
       if (whole && replacements.length) {
         replacements.push({ ...part, material: undrawn() });
         continue;
       }
-      const known: IAutoMovieMesh | undefined = form.type === "truncate" ? undefined : meshes.get(form);
-      const mesh: IAutoMovieMesh | undefined = known ??
-        issues.attempt("model.drawing", [...at, "form"], (): IAutoMovieMesh =>
-          modelDrawingMesh(form, form.type === "truncate" ? original.cell!.hull : undefined));
+      const mesh: IAutoMovieMesh | undefined = issues.attempt("model.drawing", [...at, "form"], (): IAutoMovieMesh => {
+        if (form.type === "truncate") return modelDrawingMesh(form, original.cell!.hull);
+        if (form.type !== "finish") return shared(form, "", () => modelDrawingMesh(form));
+        const cell: IFinishCell = measureFinishCell(
+          whole ? targets!.map((target) => ({ geometry: target.form.geometry, transform: target.form.frame }))
+            : [{ geometry: original.geometry, transform: null }],
+          targets!.length === source!.group.length ? element.shape : undefined,
+        );
+        const { half, middle, shape } = cell;
+        return shared(form, JSON.stringify([half, middle, readsPartShape(form) ? shape : null]), (): IAutoMovieMesh => {
+          const mesh: IAutoMovieMesh = finishMesh(form, cell);
+          return middle.x || middle.y || middle.z ? transformMesh(mesh, { translation: middle }) : mesh;
+        });
+      });
       if (!mesh) break;
-      if (!known && form.type !== "truncate") meshes.set(form, mesh);
       // The first cell carries the surface of the whole part from the part's frame.
       replacements.push({ ...part, geometry: { type: "mesh", mesh: whole
         ? transformMesh(mesh, invertFrame(original.frame)) : mesh } });

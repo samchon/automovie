@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { MODEL_ARC_FIELD } from "./MODEL_ARC_FIELD";
+import { MODEL_FINISH_FIELD } from "./MODEL_FINISH_FIELD";
 import { MODEL_PART_PATH_FIELD } from "./MODEL_PART_PATH_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import type { ModelField } from "./ModelField";
@@ -107,6 +108,6 @@ export const MODEL_DRAWING_FIELD: ModelField.IRecord<IAutoMovieModelDrawing> = {
   fields: {
     part: { text: "part", fields: MODEL_PART_PATH_FIELD.fields },
     copy: fixed,
-    form: FORM,
+    form: { types: { ...FORM.types, finish: MODEL_FINISH_FIELD } },
   },
 };

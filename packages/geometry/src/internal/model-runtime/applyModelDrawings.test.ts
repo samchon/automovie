@@ -4,6 +4,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDrawing,
+  IAutoMovieModelDrawingFinish,
   IAutoMovieModelDrawingTruncate,
   IAutoMovieModelElement,
   IAutoMovieModelMeshRequest,
@@ -257,6 +258,62 @@ test("a carton corner of two walls is seen as one sheet that turns round it", ()
     // The sharp corner at (0, 0.003) that the two walls leave is gone.
     if (x < 0.005 && y > -0.002) assert.ok(Math.hypot(x - 0.005, y + 0.002) <= 0.005 + 1e-9);
   }
+});
+
+test("one finish follows the size of every part that it draws, whole or by the feature", (): void => {
+  const form: IAutoMovieModelDrawingFinish = {
+    type: "finish", bodies: [{ form: { type: "block", edge: 0.01, cut: true } }],
+  };
+  const input: IModelInput = {
+    ...panel, joints: [], sites: [], connections: [],
+    parts: [
+      { id: "leaf", shape: { type: "box", width: 2, depth: 0.2, height: 3 } },
+      { id: "twin", shape: { type: "box", width: 2, depth: 0.2, height: 3 } },
+      { id: "rail", shape: { type: "box", width: 0.5, depth: 0.1, height: 0.3 } },
+      ...post.parts,
+    ],
+  };
+  const { parts }: IModelRecord["model"] = assembleTestModel({ ...input, drawings: [
+    { part: "leaf", form }, { part: "twin", form }, { part: "rail", form },
+    { part: { path: ["post"], feature: "cap" }, form },
+  ] }).model;
+  const drawn = parts.flatMap(({ id, geometry }) => geometry.type === "mesh" ? [{ id, mesh: geometry.mesh }] : []);
+  const mesh = (id: string): IAutoMovieMesh => drawn.find((part) => part.id === id)!.mesh;
+  const sizes = ({ positions }: IAutoMovieMesh): number[] => [0, 1, 2].map((axis) => {
+    const values: number[] = Array.from(positions).filter((_: number, i: number): boolean => i % 3 === axis);
+    return Math.max(...values) - Math.min(...values);
+  });
+  for (const [id, wanted] of [["leaf", [2, 3, 0.2]], ["rail", [0.5, 0.3, 0.1]]] as const)
+    for (const [axis, size] of sizes(mesh(id)).entries()) assert.ok(Math.abs(size - wanted[axis]!) <= 1e-12);
+  assert.equal(mesh("leaf"), mesh("twin"));
+  // The upper of the two cells of the post is one metre high and stands on the origin.
+  const cap: IAutoMovieMesh = parts.at(-1)!.geometry.type === "mesh" ? drawn.at(-1)!.mesh : assert.fail();
+  const heights: number[] = Array.from(cap.positions).filter((_: number, i: number): boolean => i % 3 === 1);
+  assert.ok(Math.abs(Math.min(...heights)) <= 1e-12 && Math.abs(Math.max(...heights) - 1) <= 1e-12);
+});
+
+test("a finish of a tube is seen as one wall and tells what its part cannot give", (): void => {
+  const input: IModelInput = { ...panel, joints: [], sites: [], connections: [], parts: [{ id: "cup", shape: {
+    type: "tube", arc: { from: 0, to: 90 }, stations: [{ y: 0, outer: 0.1, inner: 0.09 }, { y: 0.1, outer: 0.2, inner: 0.19 }],
+  } }] };
+  const form: IAutoMovieModelDrawingFinish = { type: "finish", bodies: [{ form: {
+    type: "turned", wall: true, arc: { from: 0, to: 90 }, meridian: [[1, 0], [1, 1], [0, 1], [0, 0], [1, 0]],
+  } }] };
+  const { parts }: IModelRecord["model"] = assembleTestModel({ ...input, drawings: [{ part: "cup", form }] }).model;
+  const { geometry }: IAutoMovieModelPart = parts[0]!;
+  assert.ok(parts.length > 1 && geometry.type === "mesh");
+  const { positions }: IAutoMovieMesh = geometry.mesh;
+  for (let i: number = 0; i < positions.length; i += 3) {
+    const [x, y, z] = [positions[i]!, positions[i + 1]!, positions[i + 2]!];
+    assert.ok(x >= -1e-9 && z >= -1e-9);
+    const outside: number = Math.hypot(x, z) - y;
+    assert.ok(Math.abs(outside - 0.1) <= 1e-9 || Math.abs(outside - 0.09) <= 1e-9);
+  }
+  const result: ReturnType<typeof compile> = compile({ ...panel, drawings: [{ part: "leaf", form }] });
+  assert.ok(!result.success && result.value);
+  assert.deepEqual(result.errors.map(({ kind, segments }: Finding): (string | number)[] => [kind, ...segments]),
+    [["range", "drawings", 0, "form"]]);
+  assert.deepEqual(result.value.model.parts, assembleTestModel(panel).model.parts);
 });
 
 test("cells that break away one by one need a feature each and keep their sibling", (): void => {
