@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryPhysics,
   type AutoMovieGeometryPhysicsGjkTypes,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -24,8 +25,10 @@ import { humanToothCrownSections } from "./humanToothCrownSections";
 export function humanBiteClearance(
   teeth: readonly IAutoMovieHumanToothPlacement[],
 ): number {
-  const distance: ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapeGjk> =
+  // The first one only tells whether two solids are apart, the second one how far.
+  const separated: ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapeGjk> =
     AutoMovieGeometryPhysics.preparePhysicalShapeGjk(0);
+  const distance: typeof separated = AutoMovieGeometryPhysics.preparePhysicalShapeGjk();
   function row(jaw: "upper" | "lower"): IBoundedSolid[] {
     return teeth
       .filter(
@@ -33,51 +36,57 @@ export function humanBiteClearance(
       )
       .map(hull);
   }
-  const upper: IBoundedSolid[] = row("upper");
   const lower: IBoundedSolid[] = row("lower");
+  const pairs: readonly IPair[] = row("upper")
+    .flatMap((a) => lower.filter((b) => meetsBeside(a, b)).map((b): IPair => ({ a, b, height: b.maxY - a.minY })))
+    // The pair that lies deepest in each other settles the drop, and the others are only tested.
+    .sort((one, other) => other.height - one.height);
   let drop: number = 0;
-  for (let ai: number = 0; ai < upper.length; ++ai) {
-    const a: IBoundedSolid = upper[ai]!;
-    for (let bi: number = 0; bi < lower.length; ++bi) {
-      const b: IBoundedSolid = lower[bi]!;
-      if (a.side !== b.side) continue;
-      const sep: number = a.solid.radius + b.solid.radius + 1e-12;
-      if (
-        a.maxX + sep < b.minX ||
-        b.maxX + sep < a.minX ||
-        a.maxZ + sep < b.minZ ||
-        b.maxZ + sep < a.minZ ||
-        b.maxY - drop + sep < a.minY
-      )
-        continue;
-      const bPoints: readonly IAutoMovieVector3[] = b.solid.points;
-      const shiftedPoints: IAutoMovieVector3[] = b.shiftedPoints;
-      const shiftedSolid: AutoMovieGeometryPhysicsGjkTypes.ISolid = {
-        points: shiftedPoints,
-        radius: b.solid.radius,
-      };
-      function clear(slide: number): boolean {
-        for (let k: number = 0; k < bPoints.length; ++k) {
-          shiftedPoints[k]!.y = bPoints[k]!.y - slide;
-        }
-        return distance(a.solid, shiftedSolid).lower > 0;
-      }
-      if (clear(drop)) continue;
-      // The Minkowski difference is convex. On the vertical ray from an
-      // occupied point it ends once, no later than separated height ranges.
-      let low: number = drop;
-      let high: number = b.maxY - a.minY +
-        2 * (a.solid.radius +
-        b.solid.radius);
-      while (high - low > a.solid.radius) {
-        const middle: number = (low + high) / 2;
-        if (clear(middle)) high = middle;
-        else low = middle;
-      }
-      drop = high;
+  for (const { a, b, height } of pairs) {
+    if (height - drop + reachOf(a, b) < 0) break;
+    const points: readonly IAutoMovieVector3[] = b.solid.points;
+    const slid: AutoMovieGeometryPhysicsGjkTypes.ISolid = { points: b.shiftedPoints, radius: b.solid.radius };
+    function lay(slide: number): AutoMovieGeometryPhysicsGjkTypes.ISolid {
+      for (let k: number = 0; k < points.length; ++k) b.shiftedPoints[k]!.y = points[k]!.y - slide;
+      return slid;
     }
+    const clear = (slide: number): boolean => separated(a.solid, lay(slide)).lower > 0;
+    if (clear(drop)) continue;
+    // The Minkowski difference is convex, so the vertical ray leaves it once, no later than where
+    // the heights are apart. From there the lower crown may rise until it meets the plane that
+    // separates both. Half a margin is left, so each place stays clear.
+    const margin: number = a.solid.radius;
+    let slide: number = height + 2 * (a.solid.radius + b.solid.radius);
+    while (slide - drop > margin) {
+      const { lower: gap, axis }: AutoMovieGeometryPhysicsGjkTypes.IBound = distance(a.solid, lay(slide));
+      const rise: number = axis && axis.y > 0 ? (gap * V.length(axis)) / axis.y : 0;
+      if (rise > margin) slide = Math.max(drop + margin / 2, slide - rise + margin / 2);
+      else if (clear(slide - margin)) slide -= margin;
+      else break;
+    }
+    drop = slide;
   }
   return drop * 1000;
+}
+
+/** Two crowns of one side, by how far the lower one reaches above the edge of the upper one. */
+interface IPair {
+  readonly a: IBoundedSolid;
+  readonly b: IBoundedSolid;
+  readonly height: number;
+}
+
+/** The distance at which two solids surely stay apart, with the rounding of their bounds. */
+function reachOf(a: IBoundedSolid, b: IBoundedSolid): number {
+  return a.solid.radius + b.solid.radius + 1e-12;
+}
+
+/** Whether two crowns of one side can meet when one of them moves up or down. */
+function meetsBeside(a: IBoundedSolid, b: IBoundedSolid): boolean {
+  const reach: number = reachOf(a, b);
+  return a.side === b.side &&
+    a.maxX + reach >= b.minX && b.maxX + reach >= a.minX &&
+    a.maxZ + reach >= b.minZ && b.maxZ + reach >= a.minZ;
 }
 
 interface IBoundedSolid {
