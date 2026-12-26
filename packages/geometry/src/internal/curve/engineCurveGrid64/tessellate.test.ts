@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieCubicBezierCurve64, IAutoMovieCurveGrid64 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { quarterArcSpan } from "../../test/engine/quarterArcSpan";
 import { sampleSimplex } from "../../test/engine/sampleSimplex";
 import { TURNED_FRAMES } from "../../test/engine/TURNED_FRAMES";
@@ -39,7 +40,7 @@ const area = (positions: ArrayLike<number>, indices: ArrayLike<number>): number 
     const [a, b, c] = [0, 1, 2].map((k: number): number[] => [0, 1, 2].map((a: number): number => positions[3 * indices[t + k]! + a]!));
     const u: number[] = [0, 1, 2].map((k: number): number => b![k]! - a![k]!);
     const v: number[] = [0, 1, 2].map((k: number): number => c![k]! - a![k]!);
-    sum += Math.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!) / 2;
+    sum += AutoMovieGeometryMath.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!) / 2;
   }
   return sum;
 };
@@ -58,7 +59,12 @@ describe("tessellate", () => {
       const [x, y, z] = out.mesh.positions.slice(i, i + 3);
       assert.ok(x! >= 0 && x! <= 0.003 + 1e-18 && y === 0 && z! >= 0 && z! <= 0.001 + 1e-18, `${i}`);
     }
-    assert.ok(out.mesh.normals!.every(Number.isFinite));
+    // Every face of the strip turns to one side of its plane y = 0, and so does every normal.
+    const [a, b, c] = [0, 1, 2].map((k: number) => out.mesh.positions.slice(3 * out.mesh.indices![k]!, 3 * out.mesh.indices![k]! + 3));
+    const side: number = Math.sign((b![2]! - a![2]!) * (c![0]! - a![0]!) - (b![0]! - a![0]!) * (c![2]! - a![2]!));
+    out.mesh.normals!.forEach((value: number, i: number): void =>
+      assert.ok(Math.abs(value - (i % 3 === 1 ? side : 0)) < 1e-15, `normal ${i}: ${value}`),
+    );
     assert.deepEqual([out.parameters.path[0], out.parameters.path.at(-1)], [0, 1]);
     assert.deepEqual([out.parameters.station[0], out.parameters.station.at(-1)], [0, 1]);
     assert.equal(out.construction.units, "m");
@@ -82,8 +88,8 @@ describe("tessellate", () => {
             back([1000 * positions[3 * i]!, 1000 * positions[3 * i + 1]!, 1000 * positions[3 * i + 2]!]);
           for (let t: number = 0; t < indices!.length; t += 3)
             for (const [x, y, z] of sampleSimplex([at(indices![t]!), at(indices![t + 1]!), at(indices![t + 2]!)])) {
-              const miss: number = Math.abs(Math.hypot(x, z) - radius);
-              assert.ok(miss <= (0.1144 * share ** 2 + 2.73e-4 + 1e-12) * radius, `${miss} of ${radius}`);
+              const miss: number = Math.abs(AutoMovieGeometryMath.hypot(x, z) - radius);
+              assert.ok(miss <= (0.1144 * share * share + 2.73e-4 + 1e-12) * radius, `${miss} of ${radius}`);
               assert.ok(y >= -1e-12 * radius && y <= (1 + 1e-12) * radius, `${y} of ${radius}`);
             }
         }
@@ -118,12 +124,13 @@ describe("tessellate", () => {
     refuses(tessellate({ ...input, resolutionMm: 0.001, maxVertices: 8 }), /exceeds vertex budget/);
   });
 
-  test("omits collapsed triangles of large finite geometry without non-finite normals", () => {
+  test("omits triangles whose area overflows and leaves their normals empty", () => {
     const result = tessellate({ ...input, paths: [path(0, 1e200), path(1e200, 1e200)], resolutionMm: 1e200 });
     assert.ok(result.success);
     const large = result.value;
     assert.ok(large.counts.omittedZeroAreaTriangles > 0);
-    assert.ok(large.mesh.normals!.every(Number.isFinite));
+    assert.equal(large.mesh.indices!.length, 0);
+    assert.ok(large.mesh.normals!.every((value: number): boolean => value === 0));
   });
 });
 

@@ -3,6 +3,7 @@ import { AutoMovieGeometryViewAxis } from "../../geometry/surface/AutoMovieGeome
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryLoftJet } from "../../geometry/loft/AutoMovieGeometryLoftJet";
 import { AutoMovieGeometryLoftPoint } from "../../geometry/loft/AutoMovieGeometryLoftPoint";
 
@@ -27,7 +28,7 @@ const retain = AutoMovieGeometrySurfaceFrameOperations.retain;
 function tube(lo: number, hi: number): IAutoMovieLoftChain {
   const count: number = 16;
   const phases: number[] = Array.from({ length: count }, (_: unknown, i: number): number => (2 * Math.PI * i) / count);
-  const coefficients: number[] = [...phases.map(Math.cos), ...phases.map(Math.sin)];
+  const coefficients: number[] = [AutoMovieGeometryMath.cos, AutoMovieGeometryMath.sin].flatMap((read) => phases.map((phase) => read(phase)));
   return {
     name: "endpoint-tube",
     basis: "spline",
@@ -135,22 +136,22 @@ describe("solidChainSurface", () => {
           );
       }
     }
-    // Two distinct stations ([0.5, 0.25, 0.5] hits the 8-slot LRU on the return to 0.5),
-    // prepared once each for point and once each for jet.
+    // Point and jet each prepare the two stations once. The return to 0.5 reads what is kept.
     assert.equal(reliefReads, 4);
-    // Visiting 9 distinct stations evicts the oldest (0.5) so returning to 0.5 re-prepares once.
+    // The surface keeps its layers, its ends, its middle at 0.5 and one other station. The later ones
+    // leave 0.5 in place and replace 0.25, so only 0.25 is prepared again.
     for (let k: number = 1; k <= 8; ++k) {
       const s: number = k / 10;
       requireGeometryValue(surface.point(s, 0));
       requireGeometryValue(surface.jet(s, 0));
     }
-    const beforeEvicted: number = reliefReads;
+    const beforeReturn: number = reliefReads;
     requireGeometryValue(surface.point(0.5, 0));
     requireGeometryValue(surface.jet(0.5, 0));
-    assert.equal(reliefReads, beforeEvicted);
+    assert.equal(reliefReads, beforeReturn);
     requireGeometryValue(surface.point(0.25, 0));
     requireGeometryValue(surface.jet(0.25, 0));
-    assert.equal(reliefReads, beforeEvicted + 2);
+    assert.equal(reliefReads, beforeReturn + 2);
   });
 
   test("interleaves both ends of unequal layer spans without repeating point, first or second jet work", (): void => {

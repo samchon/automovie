@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { inverseJet } from "./inverseJet";
+import { jet } from "./jet";
 
 describe("inverseJet", () => {
   test("is the identity without a map", () => {
@@ -28,8 +29,16 @@ describe("inverseJet", () => {
   });
 
   test("inverts jet by the chain rule", () => {
-    // ds/dx * dx/ds = 1 at s = 1 of [0, 4]: sqrt(3) * (1 / sqrt(3)).
-    const [ds] = inverseJet({ type: "angle", bottom: 0, top: 4 }, 1)!;
-    assert.ok(Math.abs(ds * (1 / Math.sqrt(3)) - 1) < 1e-15);
+    // x(s(x)) = x, so x' s' = 1 and x'' s'^2 + x' s'' = 0.
+    for (const parameter of [
+      { type: "angle", bottom: 0, top: 5 },
+      { type: "root", pole: 0, end: "bottom" },
+      { type: "root", pole: 2, end: "top" },
+    ] as const) {
+      const [ds, dds] = inverseJet(parameter, 1)!;
+      const [dx, ddx] = jet(parameter, 1)!;
+      assert.equal(dx * ds, 1);
+      assert.equal(ddx * ds * ds + dx * dds, 0);
+    }
   });
 });

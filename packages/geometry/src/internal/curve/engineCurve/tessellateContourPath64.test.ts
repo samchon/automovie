@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieTessellateContourPath64 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { tessellateContourPath64 } from "./tessellateContourPath64";
 
 describe("tessellateContourPath64", () => {
@@ -82,10 +83,22 @@ describe("tessellateContourPath64", () => {
         report.omittedTriangles === 0 &&
         Math.abs(report.areaMm2 - area) < 1e-8 &&
         Math.abs(report.objectiveDiscrepancyMm2 - (area - 3e6)) < 1e-8 &&
-        output.mesh.normals?.length === 18 &&
-        output.mesh.normals.every(Number.isFinite),
-      "independent side area and objective difference",
+        pointsOutward(output),
+      "independent side area, objective difference and outward normals",
     );
+    /** Whether each of the six corners has a unit normal, level and away from the middle of the section. */
+    function pointsOutward({ mesh }: IAutoMovieTessellateContourPath64.IResult): boolean {
+      const normals: ArrayLike<number> = mesh.normals!;
+      return (
+        normals.length === 18 &&
+        [0, 1, 2, 3, 4, 5].every((corner: number): boolean => {
+          const [x, y, z] = [0, 1, 2].map((axis: number): number => normals[3 * corner + axis]!);
+          // The corners stand at (0, 0), (w, 0) and (0, w), the middle at (w / 3, w / 3).
+          const [ax, az] = ([[-1, -1], [2, -1], [-1, 2]] as const)[corner % 3]!;
+          return Math.abs(AutoMovieGeometryMath.hypot(x!, y!, z!) - 1) < 1e-14 && Math.abs(y!) < 1e-14 && ax * x! + az * z! > 0;
+        })
+      );
+    }
     const pair = ordinary.pairs[0]!;
     const rotated = tessellate({
       ...ordinary,
@@ -169,8 +182,8 @@ describe("tessellateContourPath64", () => {
         strip.pairs[0]?.triangles === 6 &&
           Math.abs(strip.pairs[0].areaMm2 / areaScale - (2 + Math.SQRT2)) <
             1e-14 &&
-          strip.mesh.normals?.every(Number.isFinite) === true,
-        "finite strip area",
+          pointsOutward(strip),
+        "strip area and outward normals",
       );
     }
 
@@ -183,6 +196,8 @@ describe("tessellateContourPath64", () => {
     ] as const) {
       const omitted = tessellate(contourStrip(width, height));
       const pairReport = omitted.pairs[0]!;
+      const [w, h]: [number, number] = [width / 1000, height / 1000];
+      const corners: number[] = [0, 0, 0, w, 0, 0, 0, 0, w, 0, h, 0, w, h, 0, 0, h, w];
       assert(
         pairReport.triangles === 0 &&
           pairReport.omittedTriangles === 6 &&
@@ -191,7 +206,10 @@ describe("tessellateContourPath64", () => {
           pairReport.diagnostics.includes(
             "Unrepresentable or collapsed generated triangles omitted",
           ) &&
-          omitted.mesh.positions.every(Number.isFinite) &&
+          omitted.mesh.positions.length === 18 &&
+          corners.every((value: number, i: number): boolean =>
+            Math.abs(omitted.mesh.positions[i]! - value) <= 1e-15 * value,
+          ) &&
           omitted.mesh.normals?.length === 18 &&
           omitted.mesh.normals.every((value: number): boolean => value === 0),
         "unrepresentable face omissions",
