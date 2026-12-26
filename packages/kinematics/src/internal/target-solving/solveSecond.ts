@@ -43,6 +43,7 @@ import type { IPoseSolids } from "./IPoseSolids";
 import { approachOf } from "./approachOf";
 import { clearEntry } from "./clearEntry";
 import { followBearers } from "./followBearers";
+import { listHung } from "./listHung";
 import { openOwnMoment } from "./openOwnMoment";
 import { partLeaders } from "./partLeaders";
 import { prepareCarriedMoves } from "./prepareCarriedMoves";
@@ -330,6 +331,10 @@ export function solveSecond(
             parts: neededParts(staging, resolvedOrder, props.needed),
           },
       near: begun,
+      // A solve of the rates alone keeps every place, and a guess has its own. Between the targets the curves go on from them.
+      ...(props.rated !== undefined || props.guess !== undefined ? {} : {
+        hung: listHung(timed, second, begun, props.needed === undefined ? [] : props.solved),
+      }),
       guess: guessPose,
       kept,
       ways: waysAt(timed.ways, second, side),

@@ -19,6 +19,7 @@ import type { IApproachPlan } from "./IApproachPlan";
 import type { IPosedTarget } from "./IPosedTarget";
 import { PLAIN_APPROACH } from "./PLAIN_APPROACH";
 import { approachOf } from "./approachOf";
+import { listRides } from "./listRides";
 import { partLeaders } from "./partLeaders";
 
 /**
@@ -29,7 +30,7 @@ import { partLeaders } from "./partLeaders";
  * there. A statement that lasts keeps what it reads, so the targets behind its begin and
  * behind its end are lists of their own. So are those from the first to the last key of a
  * row, through which its pace leads. The approach of the strongest statement that states one
- * counts.
+ * counts. A root that only rides on what bears it has no way of its own.
  *
  * @param step Number of the step. What earlier ones have finished stays.
  * @param targets In order of time.
@@ -66,6 +67,7 @@ export function planApproaches(
   }
   /** What leads each part of a target. Each freedom asks for it again. */
   const leaders: Map<IPosedTarget, ReturnType<typeof partLeaders>> = new Map();
+  const rides: readonly IRootSection[] = listRides(timed, sections, targets);
   const plans: IApproachPlan[] = [];
   for (const [body, freedom] of freedomsOf(targets)) {
     const life: IAutoMovieMotionInterval = {
@@ -73,8 +75,12 @@ export function planApproaches(
       end: seconds[staging.bodies[body]!.to]!,
     };
     const own: number[] = [];
-    for (let i: number = 0; i < targets.length; ++i)
-      if (isLaid(targets[i]!, body, freedom)) own.push(i);
+    for (let i: number = 0; i < targets.length; ++i) {
+      const { second } = targets[i]!;
+      if (isLaid(targets[i]!, body, freedom) && !(freedom === "root" &&
+        rides.some(({ body: rider, interval: { start, end } }) => rider === body && start < second && second <= end)))
+        own.push(i);
+    }
     const keptSet: Set<number> = new Set();
     const keptBehindSet: Set<number> = new Set();
     const kept: number[] = [];

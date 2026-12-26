@@ -19,9 +19,11 @@ import { settleJoint } from "../pose-solve/settleJoint";
 import { placeCarried } from "../root-carrying/placeCarried";
 import type { IRateBound } from "../schedule-setting/IRateBound";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import type { IHung } from "./IHung";
 import type { IPoseSolids } from "./IPoseSolids";
 import type { IRigWeight } from "./IRigWeight";
 import type { RepeatsAnswer } from "./RepeatsAnswer";
+import { goAlong } from "./goAlong";
 import { indexPairs } from "./indexPairs";
 import { narrowPose } from "./narrowPose";
 import { solidsOf } from "./solidsOf";
@@ -133,7 +135,9 @@ export function solveMoment(
     }
     const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = place();
     if (!before.success) return before;
-    pose = before.value;
+    pose = props.hung === undefined || masses.length > 0
+      ? before.value
+      : goAlong(staging, passes.sweepTree, before.value, part.unknowns, props.hung);
     const again: AutoMovieKinematicsPoseSolve.ISolved | null = masses.length > 0 || props.rates !== undefined || props.repeats === undefined
       ? null
       : props.repeats(part, pose, solids === null ? null : { solids, first: props.solids!.first });
@@ -230,7 +234,9 @@ interface IMomentRequest {
   /** Every body, from which the answer departs as little as it can. */
   readonly near: IAutoMovieResolvedPose;
   readonly guess: IAutoMovieResolvedPose | null;
-  readonly kept: readonly AutoMovieKinematicsPoseSolve.IKept[];
+  /** What hangs on a link that this moment moves, and goes along with it before it is searched. Absent, each starts at `near`. */
+  readonly hung?: readonly IHung[];
+  readonly kept: readonlyAutoMovieKinematicsPoseSolve.IKept[];
   readonly ways: AutoMovieKinematicsPoseSolve.IProps["ways"];
   /** Where each round side is after its way until then. */
   readonly rolled: NonNullable<AutoMovieKinematicsPoseSolve.IProps["rolled"]>;
