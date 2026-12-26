@@ -1,11 +1,11 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+
+import { measureProperty } from "../findings/measureProperty";
 
 /**
  * Compute cantilever bending length `c = (B / (density * gravity))^(1/3)` from
  * flexural rigidity per unit width, areal density, and gravity.
- *
- * Returns `0` when flexural rigidity is non-positive or areal weight is not
- * positive.
  *
  * @param density Areal mass density, kg/m².
  * @param gravity Gravitational acceleration magnitude, m/s².
@@ -19,7 +19,14 @@ export function clothBendingLength(
   density: number,
   gravity: number,
   bending: number,
-): number {
-  if (!(density > 0) || !(gravity > 0) || !(bending > 0)) return 0;
-  return AutoMovieGeometryMath.pow(bending / (density * gravity), 1 / 3);
+): IAutoMovieStagingResult<number> {
+  return measureProperty(
+    "AutoMoviePhysicsClothProperties.bendingLength",
+    [
+      ["density", density, "kg/m²", "positive"],
+      ["gravity", gravity, "m/s²", "positive"],
+      ["bending", bending, "N·m", "nonnegative"],
+    ],
+    () => bending === 0 ? 0 : AutoMovieGeometryMath.pow(bending / (density * gravity), 1 / 3),
+  );
 }

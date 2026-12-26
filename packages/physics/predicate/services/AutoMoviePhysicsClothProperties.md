@@ -20,15 +20,15 @@ A pure function of three numbers.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`clothFlexuralRigidity.ts:20` returns 0, a limp sheet, for refused input with no finding. Repair: return a `range` finding.
+`clothFlexuralRigidity.ts` requires positive areal density and gravity, then admits a nonnegative bending length. A zero length gives zero rigidity. Each invalid measurement gives a `range` error and leaves the rigidity unknown.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsClothProperties.test.ts` rescales the law, but the refused inputs of this export have no finding to verify. Repair: add both. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`AutoMoviePhysicsClothProperties.test.ts` varies density, gravity and bending length, verifies that rigidity scales as mass times length squared over time squared, and checks three ordered errors separately from the limp limit.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsClothProperties.ts#AutoMoviePhysicsClothProperties.bendingLength
 
@@ -52,15 +52,15 @@ A pure function, using the package's deterministic `pow`.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`clothBendingLength.ts:23` returns 0 for refused input with no finding. Repair: return a `range` finding.
+`clothBendingLength.ts` evaluates the inverse law only with positive density and gravity and nonnegative rigidity. It distinguishes zero rigidity, which gives zero length, from invalid measurements, which give null length and `range` findings.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-The refused inputs of this export have no finding to verify. Repair: add both. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`AutoMoviePhysicsClothProperties.test.ts` recovers the cantilever length at two gravitational accelerations and after a unit change. It checks that invalid density, gravity and rigidity each produce their own finding.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsClothProperties.ts#AutoMoviePhysicsClothProperties.prepare
 
@@ -90,6 +90,6 @@ No module state. Each value is resolved by itself.
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsClothProperties.test.ts` covers Peirce's law rescaling, omitted optional defaults, and `"range"` findings for invalid `bulkDensity`, `bendingLength`, and `gravity`, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
+`src/services/AutoMoviePhysicsClothProperties.test.ts` covers Peirce's law rescaling, omitted optional defaults and `range` findings for invalid bulk density, bending length and gravity.
 
 - satisfied: true

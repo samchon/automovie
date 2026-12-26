@@ -1,8 +1,10 @@
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+
+import { measureProperty } from "../findings/measureProperty";
+
 /**
  * Compute flexural rigidity per unit width from areal density, gravity, and
  * cantilever bending length by Peirce's law `B = density * gravity * c^3`.
- *
- * Returns `0` when any input is non-positive.
  *
  * @param density Areal mass density, kg/m².
  * @param gravity Gravitational acceleration magnitude, m/s².
@@ -16,7 +18,14 @@ export function clothFlexuralRigidity(
   density: number,
   gravity: number,
   bendingLength: number,
-): number {
-  if (!(density > 0) || !(gravity > 0) || !(bendingLength > 0)) return 0;
-  return density * gravity * bendingLength * bendingLength * bendingLength;
+): IAutoMovieStagingResult<number> {
+  return measureProperty(
+    "AutoMoviePhysicsClothProperties.flexuralRigidity",
+    [
+      ["density", density, "kg/m²", "positive"],
+      ["gravity", gravity, "m/s²", "positive"],
+      ["bendingLength", bendingLength, "m", "nonnegative"],
+    ],
+    () => bendingLength === 0 ? 0 : density * gravity * bendingLength * bendingLength * bendingLength,
+  );
 }

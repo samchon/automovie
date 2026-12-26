@@ -3,25 +3,46 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsClothProperties } from "../index";
+import { acceptedProperty as accepted } from "../internal/test/acceptedProperty";
 
 describe("General cloth flexural rigidity and thickness properties", (): void => {
+  test("distinguishes zero bending from invalid measurements in both directions", (): void => {
+    const law = AutoMoviePhysicsClothProperties;
+    const weight = { density: 0.3, gravity: 1.62 };
+    assert.equal(accepted(law.flexuralRigidity({ ...weight, bendingLength: 0 })), 0);
+    assert.equal(accepted(law.bendingLength({ ...weight, bending: 0 })), 0);
+    for (const bad of [-1, Number.NaN, Infinity]) {
+      for (const result of [
+        law.flexuralRigidity({ density: 0, gravity: 0, bendingLength: bad }),
+        law.bendingLength({ density: 0, gravity: 0, bending: bad }),
+      ]) {
+        assert.equal(result.success, false);
+        assert.equal(result.value, null);
+        assert.deepEqual(result.errors.map(({ kind }) => kind), ["range", "range", "range"]);
+        assert.match(result.errors[0]!.reason, /^density /);
+        assert.match(result.errors[1]!.reason, /^gravity /);
+        assert.match(result.errors[2]!.reason, /^bending/);
+      }
+    }
+  });
+
   test("satisfies Peirce's law and its inverse across areal densities and gravities", (): void => {
     for (const [density, gravity, c] of [
       [0.12, 9.80665, 0.015],
       [0.45, 9.80665, 0.032],
       [0.3, 1.62, 0.04],
     ] as const) {
-      const bending: number = AutoMoviePhysicsClothProperties.flexuralRigidity({
+      const bending: number = accepted(AutoMoviePhysicsClothProperties.flexuralRigidity({
         density,
         gravity,
         bendingLength: c,
-      });
+      }));
       assert.ok(nclose(bending, density * gravity * c * c * c, 1e-12));
-      const recovered: number = AutoMoviePhysicsClothProperties.bendingLength({
+      const recovered: number = accepted(AutoMoviePhysicsClothProperties.bendingLength({
         density,
         gravity,
         bending,
-      });
+      }));
       assert.ok(nclose(recovered, c, 1e-12));
     }
   });
@@ -135,6 +156,13 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
     const sL: number = 3.5;
     const sM: number = 2.25;
     const sT: number = 1.75;
+    const rigidity = accepted(AutoMoviePhysicsClothProperties.flexuralRigidity({
+      density: 0.28, gravity: 9.80665, bendingLength: 0.025,
+    }));
+    const rescaled = accepted(AutoMoviePhysicsClothProperties.flexuralRigidity({
+      density: 0.28 * sM / (sL * sL), gravity: 9.80665 * sL / (sT * sT), bendingLength: 0.025 * sL,
+    }));
+    assert.ok(nclose(rescaled / rigidity, (sM * sL * sL) / (sT * sT), 1e-12));
     const base = AutoMoviePhysicsClothProperties.prepare({
       density: 0.28,
       bulkDensity: 700,
@@ -155,11 +183,11 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
         1e-12,
       ),
     );
-    const recoveredLength: number = AutoMoviePhysicsClothProperties.bendingLength({
+    const recoveredLength: number = accepted(AutoMoviePhysicsClothProperties.bendingLength({
       density: 0.28 * (sM / (sL * sL)),
       gravity: 9.80665 * (sL / (sT * sT)),
       bending: scaled.value.bending,
-    });
+    }));
     assert.ok(nclose(recoveredLength, 0.025 * sL, 1e-12));
   });
 });

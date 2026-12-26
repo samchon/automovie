@@ -1,28 +1,31 @@
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+
 import type { AutoMoviePhysicsBeamMechanics } from "../../services/AutoMoviePhysicsBeamMechanics";
+import { measureProperty } from "../findings/measureProperty";
 
 /**
  * Viscous torsional damping coefficient `c = 2 ζ √(k J)` for a single-degree-
  * of-freedom rotational spring-inertia mode.
- *
- * Returns `0` when stiffness, inertia, or damping ratio is non-positive or
- * non-finite.
  *
  * @reference Rao, Mechanical Vibrations, 6th ed., Pearson, Ch. 2: critical
  *   viscous damping `c_c = 2 √(k J)` of a single-degree-of-freedom oscillator.
  */
 export function criticalHingeDamping(
   props: AutoMoviePhysicsBeamMechanics.ICriticalDampingProps,
-): number {
+): IAutoMovieStagingResult<number> {
   const { stiffness, inertia, damping } = props;
-  if (
-    !(stiffness > 0) ||
-    !Number.isFinite(stiffness) ||
-    !(inertia > 0) ||
-    !Number.isFinite(inertia) ||
-    !(damping > 0) ||
-    !Number.isFinite(damping)
-  )
-    return 0;
+  return measureProperty(
+    "AutoMoviePhysicsBeamMechanics.criticalDamping",
+    [
+      ["stiffness", stiffness, "N·m/rad", "positive"],
+      ["inertia", inertia, "kg·m²", "positive"],
+      ["damping", damping, "ratio", "nonnegative"],
+    ],
+    () => dampingOf(stiffness, inertia, damping),
+  );
+}
+
+function dampingOf(stiffness: number, inertia: number, damping: number): number {
   // Split √(k J) = √k · √J and multiply largest by smallest first so extreme
   // exponents (e.g. k = J = 1e200 or 1e-200) neither overflow nor underflow.
   const rootStiffness: number = Math.sqrt(stiffness);
