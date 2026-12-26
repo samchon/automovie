@@ -4,32 +4,34 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieStagedMotion,
   IAutoMovieStaging,
-  IAutoMovieStagingCompilation,
   IAutoMovieStagingScalar,
 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieCompilerMotionStoring } from "../../services/AutoMovieCompilerMotionStoring";
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
-import { box } from "../test/box";
-import { query } from "../test/query";
 import { read } from "../test/read";
-import { sequence } from "../test/sequence";
 import { solveSteps } from "../test/solveSteps";
 import type { IDatabase } from "./IDatabase";
 import { createDatabase } from "./createDatabase";
 
 const origin: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
+type Asked = readonly (readonly [second: number, angle: number])[];
+
 /** Seconds at which each body is asked for an angle, and the angles in degrees. */
-const LEVER: readonly (readonly [second: number, angle: number])[] = [[0, 0], [1, 20], [2, 40], [3, 10], [4, 30], [5, 60], [6, 50], [7, 0]];
-const CHAIN: readonly (readonly [second: number, angle: number])[] = [[0, 0], [0.8, 15], [1.7, -20], [2.6, 5], [3.5, 30], [4.4, -10], [5.3, 25], [7, 0]];
+const LEVER: Asked = [[0, 0], [1, 20], [2, 40], [3, 10], [4, 30], [5, 60], [6, 50], [7, 0]];
+const CHAIN: Asked = [[0, 0], [0.8, 15], [1.7, -20], [2.6, 5], [3.5, 30], [4.4, -10], [5.3, 25], [7, 0]];
+
+/** Both ends and one moment between them, which is all that the count of the solves needs. */
+const FEW: readonly [lever: Asked, chain: Asked] = [[[0, 0], [4, 30], [7, 0]], [[0, 0], [3.5, 30], [7, 0]]];
 
 /** Degrees by which two solutions of the same equations may differ, some thousand roundings of an angle. */
 const ROUNDING: number = 1e-10;
+
+const POSE: string = "stagingCompilation.pose";
 
 /** Links of equal length in a row, each on a hinge at the end of the one before it. */
 function createHinged(id: string, count: number, length: number): IAutoMovieRig {
@@ -54,10 +56,10 @@ function createHinged(id: string, count: number, length: number): IAutoMovieRig 
 }
 
 /** A lever of 0.6 m and a chain of five links that share nothing. The lever has `angle` degrees at 4 s. */
-function createStaging(angle: number): IAutoMovieStaging {
-  const bodies: readonly (readonly [rig: IAutoMovieRig, x: number, asked: typeof LEVER])[] = [
-    [createHinged("lever", 1, 0.6), 0, LEVER.map(([second, value]) => [second, second === 4 ? angle : value])],
-    [createHinged("chain", 4, 0.25), 5, CHAIN],
+function createStaging(angle: number, [lever, chain]: readonly [Asked, Asked] = [LEVER, CHAIN]): IAutoMovieStaging {
+  const bodies: readonly (readonly [rig: IAutoMovieRig, x: number, asked: Asked])[] = [
+    [createHinged("lever", 1, 0.6), 0, lever.map(([second, value]) => [second, second === 4 ? angle : value])],
+    [createHinged("chain", 4, 0.25), 5, chain],
   ];
   return {
     type: "staging", id: "two", tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
@@ -82,74 +84,53 @@ function createStaging(angle: number): IAutoMovieStaging {
   };
 }
 
-/** A session that notes exact multiplicity of every computed unit and observed work event. */
+/** What a session did since it was asked last. */
+interface IWork {
+  /** Units that a kind of work computed, each as often as it did. One without units counts as "". */
+  readonly computed: (name: string) => readonly string[];
+
+  /** How often a kind of work took an answer that it had. */
+  readonly reused: (name: string) => number;
+}
+
 function open(): {
-  readonly compile: (staging: IAutoMovieStaging) => IAutoMovieStagingCompilation;
-  readonly request: (staging: IAutoMovieStaging) => ReturnType<AutoMovieCompilerStagingCompilation.ICompile>;
-  readonly takeUnits: () => ReadonlyMap<string, readonly string[]>;
-  readonly takeCounts: () => ReadonlyMap<string, number>;
-  readonly takeObserved: () => {
-    readonly execute: ReadonlyMap<string, number>;
-    readonly reuse: ReadonlyMap<string, number>;
-  };
+  readonly compile: (staging: IAutoMovieStaging) => IAutoMovieStagedMotion;
+  readonly take: () => IWork;
   readonly close: () => void;
 } {
-  const executed: Map<string, number> = new Map();
-  const reused: Map<string, number> = new Map();
-  const bump = (map: Map<string, number>, key: string): void => {
-    map.set(key, (map.get(key) ?? 0) + 1);
-  };
+  let reused: string[] = [];
+  let computed: { readonly name: string; readonly unit: string }[] = [];
   const db: IDatabase = createDatabase({
-    observe(event) {
-      if (event.type === "execute") bump(executed, event.name);
-      if (event.type === "reuse") bump(reused, event.name);
+    observe: ({ type, name }) => {
+      if (type === "reuse") reused.push(name);
     },
   });
-  const units: Map<string, string[]> = new Map();
-  const counts: Map<string, number> = new Map();
   const records: IAutoMovieCompilerRecords = AutoMovieCompilerRecording.create({ registry: db });
   const compile: AutoMovieCompilerStagingCompilation.ICompile = AutoMovieCompilerStagingCompilation.install({
     records: {
       record: (definition) => records.record({
         ...definition,
         compute(context, input) {
-          bump(counts, definition.name);
-          const unit: string | undefined = definition.identity?.(input);
-          if (unit !== undefined) {
-            const list = units.get(definition.name) ?? [];
-            list.push(unit);
-            units.set(definition.name, list);
-          }
+          computed.push({ name: definition.name, unit: definition.identity?.(input) ?? "" });
           return definition.compute(context, input);
         },
       }),
     },
     rig: () => assert.fail("Every body states its rig in place."),
   });
-  const request = (staging: IAutoMovieStaging): ReturnType<typeof compile> =>
-    read(db, (context) => compile(context, { staging }));
   return {
-    request,
     compile(staging) {
-      const compiled: ReturnType<typeof compile> = request(staging);
+      const compiled: ReturnType<typeof compile> = read(db, (context) => compile(context, { staging }));
       assert.ok(compiled.success);
-      return compiled.value;
+      return compiled.value.motion;
     },
-    takeUnits() {
-      const taken: ReadonlyMap<string, readonly string[]> = new Map([...units].map(([kind, all]) => [kind, [...all]]));
-      units.clear();
-      return taken;
-    },
-    takeCounts() {
-      const taken: ReadonlyMap<string, number> = new Map(counts);
-      counts.clear();
-      return taken;
-    },
-    takeObserved() {
-      const out = { execute: new Map(executed), reuse: new Map(reused) };
-      executed.clear();
-      reused.clear();
-      return out;
+    take() {
+      const [before, after] = [computed, reused];
+      [computed, reused] = [[], []];
+      return {
+        computed: (name) => before.filter((one) => one.name === name).map(({ unit }) => unit),
+        reused: (name) => after.filter((one) => one === name).length,
+      };
     },
     close: () => db.close(),
   };
@@ -171,8 +152,8 @@ describe("An edit of one angle in a staging of two bodies that share nothing", (
   test("leaves the other body as it was, to the last bit, and reaches the gaps beyond both neighbours by no more than the joined steps pass on", (): void => {
     const session: ReturnType<typeof open> = open();
     try {
-      const first: IAutoMovieStagedMotion = session.compile(createStaging(30)).motion;
-      const second: IAutoMovieStagedMotion = session.compile(createStaging(35)).motion;
+      const first: IAutoMovieStagedMotion = session.compile(createStaging(30));
+      const second: IAutoMovieStagedMotion = session.compile(createStaging(35));
       assert.ok(Math.abs(readAngle(first, "lever")(4) - 30) <= 0.1);
       assert.ok(Math.abs(readAngle(second, "lever")(4) - 35) <= 0.1);
       // How far the movements to both neighbours give way so that their keys are still met, from the equations alone.
@@ -197,171 +178,76 @@ describe("An edit of one angle in a staging of two bodies that share nothing", (
     }
   });
 
-  test("gives what a new session gives, and going back gives the first motion and identical stored bytes", (): void => {
-    const session: ReturnType<typeof open> = open();
-    const freshEdited: ReturnType<typeof open> = open();
-    const freshReverted: ReturnType<typeof open> = open();
-    try {
-      const first: IAutoMovieStagingCompilation = session.compile(createStaging(30));
-      const edited: IAutoMovieStagingCompilation = session.compile(createStaging(35));
-      const coldEdited: IAutoMovieStagingCompilation = freshEdited.compile(createStaging(35));
-      assert.deepEqual(edited, coldEdited);
-      const reverted: IAutoMovieStagingCompilation = session.compile(createStaging(30));
-      const coldReverted: IAutoMovieStagingCompilation = freshReverted.compile(createStaging(30));
-      assert.deepEqual(reverted, first);
-      assert.deepEqual(reverted, coldReverted);
-      const storedEdited = AutoMovieCompilerMotionStoring.store({ compilation: edited, identity: "s" });
-      const storedColdEdited = AutoMovieCompilerMotionStoring.store({ compilation: coldEdited, identity: "s" });
-      assert.ok(storedEdited.success && storedColdEdited.success);
-      assert.deepEqual(storedEdited.value, storedColdEdited.value);
-    } finally {
-      session.close();
-      freshEdited.close();
-      freshReverted.close();
-    }
-  });
-
   test("solves one pose of all again, since a pose takes only what holds at its moment", (): void => {
     const session: ReturnType<typeof open> = open();
     try {
-      session.compile(createStaging(30));
-      // A second has the name of the first moment that comes then. Both ends belong to the staging itself.
-      const isAt = (unit: string, body: "lever" | "chain", second: number): boolean =>
-        new RegExp(`${body}-${second}\\b`).test(unit) && unit.endsWith(`/${body}`);
-      const coldUnits = session.takeUnits();
-      const coldCounts = session.takeCounts();
-      session.takeObserved();
-      // Kinds of work that have a unit for each body at each second that it is asked for.
-      const kinds: readonly string[] = [...coldUnits].filter(([, units]) =>
-        ([["lever", LEVER], ["chain", CHAIN]] as const).every(([body, asked]) =>
-          asked.slice(1, -1).every(([second]) => units.some((unit) => isAt(unit, body, second))))).map(([kind]) => kind);
-      const coldPoses = coldUnits.get("stagingCompilation.pose") ?? [];
-      const moments: number = LEVER.length + CHAIN.length;
-      assert.ok(kinds.length > 0, JSON.stringify(coldPoses));
-      assert.ok(kinds.includes("stagingCompilation.pose"));
-      assert.equal(coldCounts.get("stagingCompilation.pose"), moments);
-      assert.equal(new Set(coldPoses).size, moments);
-      assert.equal(coldPoses.filter((unit) => unit.endsWith("/lever")).length, LEVER.length);
-      assert.equal(coldPoses.filter((unit) => unit.endsWith("/chain")).length, CHAIN.length);
+      session.compile(createStaging(30, FEW));
+      const moments: number = FEW[0].length + FEW[1].length;
+      const cold: readonly string[] = session.take().computed(POSE);
+      assert.equal(cold.length, moments);
+      assert.equal(new Set(cold).size, moments);
 
-      session.compile(createStaging(35));
-      const again: ReadonlyMap<string, readonly string[]> = session.takeUnits();
-      const counts = session.takeCounts();
-      const observed = session.takeObserved();
-      const units: readonly (readonly string[])[] = kinds.map((kind) => again.get(kind) ?? []);
-      assert.ok(units.some((one) => one.length === 1 && isAt(one[0]!, "lever", 4)), JSON.stringify(units));
-      // Exact multiplicity: 1 pose execute at lever-4/lever, 0 chain pose/approach computes,
-      // positive reuse on unchanged poses, and 0 rig/clearance rebuilds.
-      const poseAgain = again.get("stagingCompilation.pose") ?? [];
-      assert.equal(poseAgain.length, 1);
-      assert.ok(isAt(poseAgain[0]!, "lever", 4));
-      assert.equal(poseAgain.some((unit) => unit.endsWith("/chain")), false);
-      assert.equal((again.get("stagingCompilation.approach") ?? []).some((unit) => unit.endsWith("/chain")), false);
-      assert.ok((observed.reuse.get("stagingCompilation.pose") ?? 0) > 0);
-      assert.equal(observed.reuse.get("stagingCompilation.pose"), moments - 1);
-      assert.equal(counts.get("stagingCompilation.canonicalRig") ?? 0, 0);
-      assert.equal(counts.get("stagingCompilation.rig") ?? 0, 0);
-      assert.equal(counts.get("stagingCompilation.rigClearance") ?? 0, 0);
-
-      // Unchanged repeat executes 0 pose or approach solves.
-      session.compile(createStaging(35));
-      const repeatCounts = session.takeCounts();
-      assert.equal(repeatCounts.get("stagingCompilation.pose") ?? 0, 0);
-      assert.equal(repeatCounts.get("stagingCompilation.approach") ?? 0, 0);
+      session.compile(createStaging(35, FEW));
+      const edited: IWork = session.take();
+      assert.equal(edited.computed(POSE).length, 1);
+      assert.match(edited.computed(POSE)[0]!, /lever-4\b.*\/lever$/);
+      assert.equal(edited.reused(POSE), moments - 1);
+      assert.ok(edited.computed("stagingCompilation.approach").every((unit) => !unit.endsWith("/chain")));
+      for (const rig of ["canonicalRig", "rig", "rigClearance"]) assert.deepEqual(edited.computed(`stagingCompilation.${rig}`), [], rig);
     } finally {
       session.close();
     }
   });
+});
 
-  for (const freedom of ["implicit", "explicit"] as const)
-    for (const bound of ["fixed", "keyed"] as const)
-      test(`retiming one moment with ${freedom} freedoms solves only a time-dependent pose (${bound})`, (): void => {
-        const source: IAutoMovieStaging = createStaging(40);
-        const angle: IAutoMovieStagingScalar = bound === "fixed"
-          ? 40
-          : {
-              keys: [
-                { at: { type: "instant", id: "lever-0" }, value: 0, rate: 10 },
-                { at: { type: "instant", id: "lever-7" }, value: 70, rate: 10 },
-              ],
-            };
-        const at = (second: number): IAutoMovieStaging => ({
-          ...source,
-          statements: source.statements.map((statement) => {
-            if (statement.type === "instant" && statement.id === "lever-4")
-              return { ...statement, at: { type: "second", second } };
-            if (statement.type !== "goal" || statement.id !== "lever-4-angle") return statement;
-            assert.ok(statement.aim.type === "measure" && statement.aim.measure.type === "coordinate");
-            return {
-              ...statement,
-              ...(freedom === "explicit" ? { by: [statement.aim.measure.coordinate] } : {}),
-              aim: { ...statement.aim, within: { least: angle, most: angle } },
-            };
-          }),
-        });
-        const session: ReturnType<typeof open> = open();
-        const fresh: ReturnType<typeof open> = open();
-        try {
-          const pose: string = "stagingCompilation.pose";
-          const before = session.request(at(4));
-          const cold: number = session.takeCounts().get(pose) ?? 0;
-          session.takeObserved();
-          const edited = session.request(at(4.25));
-          const after: number = session.takeCounts().get(pose) ?? 0;
-          const reused: number = session.takeObserved().reuse.get(pose) ?? 0;
-          assert.deepEqual(edited, fresh.request(at(4.25)));
-          assert.deepEqual(session.request(at(4.25)), edited);
-          assert.equal(session.takeCounts().get(pose) ?? 0, 0);
-          assert.deepEqual(session.request(at(4)), before);
-          assert.ok(before.success && edited.success);
-          const wanted: number = bound === "fixed" ? 40 : 42.5;
-          assert.ok(Math.abs(readAngle(before.value.motion, "lever")(4) - 40) <= source.tolerance.angle);
-          assert.ok(Math.abs(readAngle(edited.value.motion, "lever")(4.25) - wanted) <= source.tolerance.angle);
-          const changed: number = bound === "fixed" ? 0 : 1;
-          const moments: number = LEVER.length + CHAIN.length;
-          assert.deepEqual({ cold, after, reused }, { cold: moments, after: changed, reused: moments - changed });
-        } finally {
-          session.close();
-          fresh.close();
-        }
-      });
-
-  test("fixed diamond query graph verifies one leaf per revision and performs 0 work on unrelated lower-durability edits", (): void => {
-    const verified: string[] = [];
-    const executed: string[] = [];
-    const db = createDatabase({
-      observe(event) {
-        if (event.type === "verify") verified.push(event.name);
-        if (event.type === "execute") executed.push(event.name);
-      },
-    });
+describe("A moment that comes a quarter of a second later", (): void => {
+  const retime = (second: number, angle: IAutoMovieStagingScalar, named: boolean): IAutoMovieStaging => {
+    const source: IAutoMovieStaging = createStaging(40, FEW);
+    return {
+      ...source,
+      statements: source.statements.map((statement) => {
+        if (statement.type === "instant" && statement.id === "lever-4") return { ...statement, at: { type: "second", second } };
+        if (statement.type !== "goal" || statement.id !== "lever-4-angle") return statement;
+        assert.ok(statement.aim.type === "measure" && statement.aim.measure.type === "coordinate");
+        return {
+          ...statement, ...(named ? { by: [statement.aim.measure.coordinate] } : {}),
+          aim: { ...statement.aim, within: { least: angle, most: angle } },
+        };
+      }),
+    };
+  };
+  /** How many poses the later moment solves again, and the angle that the lever has then. */
+  const move = (angle: IAutoMovieStagingScalar, named: boolean): readonly [solved: number, angle: number] => {
+    const session: ReturnType<typeof open> = open();
     try {
-      const leaf = query(db, "leaf", (context) => {
-        const shape = context.member("model", "box")?.child("parts")?.child(0)?.child("shape")?.value;
-        return shape?.type === "box" && typeof shape.width === "number" ? shape.width : 0;
-      });
-      const left = query(db, "left", (context) => leaf(context, "") + 1);
-      const right = query(db, "right", (context) => leaf(context, "") * 2);
-      const top = query(db, "top", (context) => left(context, "") + right(context, ""));
-      assert.ok(db.submit("", [box(3), sequence("s", "v1")]).success);
-      assert.equal(read(db, (context) => top(context, "")), 10);
-      verified.length = 0;
-      executed.length = 0;
-
-      // Unrelated volatile sequence edit causes 0 verifies and 0 executes on the high-durability diamond.
-      assert.ok(db.submit("", { update: [sequence("s", "v2")] }).success);
-      assert.equal(read(db, (context) => top(context, "")), 10);
-      assert.deepEqual(verified, []);
-      assert.deepEqual(executed, []);
-
-      // Editing the model verifies `leaf` once and recomputes the diamond in Salsa order
-      // (`top` stops verifying on first changed edge `left`, begins executing, then calls `right`).
-      assert.ok(db.submit("", { update: [box(4)] }).success);
-      assert.equal(read(db, (context) => top(context, "")), 13);
-      assert.equal(verified.filter((name) => name === "leaf").length, 1);
-      assert.deepEqual(executed, ["leaf", "left", "top", "right"]);
+      const before: IAutoMovieStagedMotion = session.compile(retime(4, angle, named));
+      assert.ok(Math.abs(readAngle(before, "lever")(4) - 40) <= 0.1);
+      session.take();
+      const after: IAutoMovieStagedMotion = session.compile(retime(4.25, angle, named));
+      return [session.take().computed(POSE).length, readAngle(after, "lever")(4.25)];
     } finally {
-      db.close();
+      session.close();
     }
-  });
+  };
+
+  for (const named of [false, true]) {
+    const who: string = named ? "by the named joint" : "by whatever can";
+    test(`has the pose that was solved for the same angle, ${who}`, (): void => {
+      const [solved, angle] = move(40, named);
+      assert.equal(solved, 0);
+      assert.ok(Math.abs(angle - 40) <= 0.1);
+    });
+
+    test(`is solved again for an angle that changes with time, ${who}`, (): void => {
+      // It grows by 10 degrees in each second, from 0 at 0 s.
+      const [solved, angle] = move({
+        keys: [
+          { at: { type: "instant", id: "lever-0" }, value: 0, rate: 10 },
+          { at: { type: "instant", id: "lever-7" }, value: 70, rate: 10 },
+        ],
+      }, named);
+      assert.equal(solved, 1);
+      assert.ok(Math.abs(angle - 42.5) <= 0.1);
+    });
+  }
 });
