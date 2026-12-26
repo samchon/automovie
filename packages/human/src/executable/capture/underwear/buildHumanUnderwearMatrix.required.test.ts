@@ -512,7 +512,7 @@ test.each(["position", "index", "draw range"] as const)(
       // Swapping the array does not advance the attribute's version.
       if (fault === "position") position.array = new Float32Array(places.length);
       else if (fault === "index") index.array = new Uint16Array(triangles.length);
-      else geometry.setDrawRange(0, Number.NaN);
+      else geometry.setDrawRange(0, index.count - 3);
       assert.throws(() => f.inspect({}), /underwear\.boxerBriefs/u);
       assert.ok(!f.root.visible);
       position.array = places;
@@ -521,6 +521,12 @@ test.each(["position", "index", "draw range"] as const)(
       await matrix.seek(0);
       f.inspect({});
       assert.ok(f.root.visible);
+      if (fault === "draw range") {
+        geometry.setDrawRange(0, index.count);
+        f.inspect({});
+        assert.ok(f.root.visible);
+        geometry.setDrawRange(0, count);
+      }
       assert.equal(f.state.count, 1);
     } finally {
       f.dispose(matrix);

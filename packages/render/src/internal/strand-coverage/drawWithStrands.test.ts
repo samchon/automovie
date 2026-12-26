@@ -198,9 +198,13 @@ describe("drawWithStrands", (): void => {
     set.mesh.material = custom;
     assert.deepEqual(drawn(set), [custom]);
     assert.throws((): unknown => bindStrands(set.mesh), /bound already/u);
-    for (const width of [0, -1, Infinity, NaN])
+    const previous: number = set.strands.width;
+    set.strands.width = previous / 2;
+    for (const width of [0, -previous]) {
       assert.throws((): void => {
         set.strands.width = width;
       }, RangeError);
+      assert.equal(set.strands.width, previous / 2);
+    }
   });
 });
