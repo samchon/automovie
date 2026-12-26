@@ -1,3 +1,4 @@
+import { takeStaged } from "../staged-answers/takeStaged";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
@@ -7,6 +8,7 @@ import { leaveSaddle } from "./leaveSaddle";
 import { readState } from "./readState";
 import { rowError } from "./rowError";
 import { solveSteps } from "./solveSteps";
+import { stepRanks } from "./stepRanks";
 import { tryDirect } from "./tryDirect";
 
 /** Greatest way of a place in one part as a part of the reach, and greatest turn in radians. */
@@ -124,9 +126,19 @@ export function followBase(
           return { ...next, rounds: rounds + next.rounds };
         }
       }
+      if (rounds >= half) break;
+      let from: IPoseState = here;
+      if (asked === problem) {
+        // A part is short enough for its slopes to tell whether stronger wishes contradict those for joints.
+        // Told only by the pose in which the steps end, a leg has turned about its own length by then.
+        ++rounds;
+        const step = takeStaged(stepRanks(problem, here, 1, null), problem.findings);
+        if (step !== null) asked = keepPosture(problem, { rows: here.rows, misses: step.promised });
+        if (asked !== problem) from = readState(asked, state.pose, spared, true);
+      }
       const left: number = half - rounds;
       if (left <= 0) break;
-      const stepped: ISolvedSteps = solveSteps(asked, here, left, spared, asked !== problem);
+      const stepped: ISolvedSteps = solveSteps(asked, from, left, spared, asked !== problem);
       ({ state } = stepped);
       rounds += stepped.rounds;
       progress = nextProgress;

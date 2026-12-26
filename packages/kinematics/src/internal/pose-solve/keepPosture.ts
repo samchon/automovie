@@ -18,13 +18,13 @@ import { weightOf } from "./weightOf";
  * What stronger ranks miss does not matter. Their order keeps them from losing anything to it, and a
  * contact or a mass that is a hair off would otherwise let the leg turn again.
  *
- * @param state A pose as near to the wishes as the search has come.
+ * @param state The rows of a pose, and what the ranks miss there or promise to miss after a step from it.
  * @returns The problem itself where no rank misses wishes for joints alone, or where these joints have no
  *   other axis.
  * @reference [mink](https://github.com/kevinzakka/mink): the posture task, one cost for every joint.
  * @reference [TSID](https://github.com/stack-of-tasks/tsid): `TaskJointPosture` below the contacts.
  */
-export function keepPosture(problem: IPoseProblem, state: IPoseState): IPoseProblem {
+export function keepPosture(problem: IPoseProblem, state: Pick<IPoseState, "misses" | "rows">): IPoseProblem {
   const { props: { staging }, ground, statements, ranks, bodies, bodyIndex } = problem;
   // A pair of solids can count for a statement that is not asked here.
   const usesOf = (number: number): readonly IAutoMovieResolvedCoordinateUse[] =>

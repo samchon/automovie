@@ -68,6 +68,14 @@ describe("Wishes for joints that contradict a contact", (): void => {
       bend(0.074, 0, 0, 8, -8, missed).forEach((value, joint) => assert.ok(Math.abs(value - low[joint]!) <= 3, `${told}, joint ${joint}: ${value}`));
     });
 
+  test("a leg that its keys hold straight bends toward a foot aside and does not turn about its own length", (): void => {
+    // The hip comes down by 0.14 m and 0.1 m aside, so 0.742 m are left between it and the ankle.
+    const low: Float64Array = bend(0.14, -0.1, 0, 0);
+    const told: string = low.join(" ");
+    assert.ok(Math.abs(Math.abs(low[3]!) - 64.8) <= 1, told);
+    assert.ok(Math.abs(low[2]!) <= 10 && Math.abs(low[6]!) <= 10, told);
+  });
+
   test("a leg folded by its keys stretches for a foot far below and does not turn about its own length", (): void => {
     // The hip stands both bars above the ankle, where the keys fold the knee by a right angle.
     const low: Float64Array = bend(0, 0, 0, 90, -90);
