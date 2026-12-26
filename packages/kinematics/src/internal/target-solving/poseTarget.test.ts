@@ -1,4 +1,4 @@
-import type { IAutoMovieDirections, IAutoMovieResolvedPart, IAutoMovieResolvedStatement, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieResolvedPart, IAutoMovieResolvedStatement, IAutoMovieRig, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -13,6 +13,7 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
+import { createExcavatorRig } from "../test/trial/createExcavatorRig";
 import { createReachRig } from "../test/trial/createReachRig";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
@@ -71,24 +72,52 @@ test("a late hold keeps its own solved posture until release, across an unrelate
   assert.equal(calls, 3, "one pose solve per target");
 });
 
-test("a hold does not carry on an angle that a contact which has ended had decided", (): void => {
-  // "stay" leaves the angle free. "lift" asks for the height sin(40 deg) until the middle, on this arm or on another one.
-  const readings: { lifted: string; together: number; alone: number }[] = ["arm", "other"].map((lifted: string): { lifted: string; together: number; alone: number } => {
+const FREE: IAutoMovieDirections = { x: OPEN, y: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN };
+
+/**
+ * Bodies whose first joint starts at 30 degrees and rests at 0. What `stays` keeps is the same at every angle of
+ * that joint, and only the angle `shared` meets what `lifts` asks.
+ */
+const TURNERS: readonly ITurner[] = [
+  {
+    // The bar of 1 m turns about X, so its tip stays on x = 0 and is sin 40 degrees high at -40.
+    name: "a bar", rig: createReachRig("bar", ["x"], 1, 0), joint: "h0", site: "tip", shared: -40,
+    stays: { ...FREE, x: { type: "held", value: 0 } }, lifts: { ...FREE, y: { type: "held", value: 0.6427876096865393 } },
+  },
+  {
+    // A swing keeps the height of the hook, 1.9 + 6.245 sin 30 - 3.113 sin 70 - 1.91 m. The hook is
+    // 0.12 + 6.245 cos 30 + 3.113 cos 70 = 6.593 m away from the axis, and sin 40 of that aside at 40 degrees.
+    name: "a machine", rig: createExcavatorRig(1), joint: "swing", site: "hook", shared: 40,
+    stays: { ...FREE, y: { type: "held", value: 0.187237 } }, lifts: { ...FREE, x: { type: "held", value: 4.237923 } },
+  },
+];
+
+interface ITurner {
+  readonly name: string;
+  readonly rig: IAutoMovieRig;
+  readonly joint: string;
+  readonly site: string;
+  readonly shared: number;
+  readonly stays: IAutoMovieDirections;
+  readonly lifts: IAutoMovieDirections;
+}
+
+test.each(TURNERS)("a hold does not carry on an angle that a contact which has ended had decided, on $name", (turner: ITurner): void => {
+  const { rig, joint, site } = turner;
+  // The second contact lasts until the middle, on the same body or on another one.
+  const readings: { lifted: string; together: number; alone: number }[] = ["held", "other"].map((lifted: string): { lifted: string; together: number; alone: number } => {
     const timed: ITimed = timeStaging({
       ...TRIAL_SETTING, id: "shared", end: atMoment("end"),
-      bodies: ["arm", "other"].map((id: string): ReturnType<typeof placeBody> => placeBody(id, createReachRig(id, ["x"], 1, 0),
-        { values: [{ of: "h0", axis: "turn", value: 30 }] }, true)),
+      bodies: ["held", "other"].map((id: string): ReturnType<typeof placeBody> => placeBody(id, rig, { values: [{ of: joint, value: 30 }] }, true)),
       statements: [
         momentAt("begin", 0), momentAt("take", 1), momentAt("middle", 1.5), momentAt("release", 2), momentAt("end", 3),
         {
           type: "relation", id: "stay", during: spanOf(atMoment("take"), atMoment("release")),
-          a: TRIAL_WORLD, b: onBody("arm", "tip"), meet: "frames",
-          hold: { x: { type: "held", value: 0 }, y: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+          a: TRIAL_WORLD, b: onBody("held", site), meet: "frames", hold: turner.stays,
         },
         {
           type: "relation", id: "lift", during: spanOf(atMoment("take"), atMoment("middle")),
-          a: TRIAL_WORLD, b: onBody(lifted, "tip"), meet: "frames",
-          hold: { x: OPEN, y: { type: "held", value: 0.6427876096865393 }, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+          a: TRIAL_WORLD, b: onBody(lifted, site), meet: "frames", hold: turner.lifts,
         },
       ],
     });
@@ -107,7 +136,7 @@ test("a hold does not carry on an angle that a contact which has ended had decid
   });
   const detail: string = JSON.stringify(readings);
   const [shared, apart] = readings;
-  near(shared!.together, -40, TRIAL_SETTING.tolerance.angle, detail);
+  near(shared!.together, turner.shared, TRIAL_SETTING.tolerance.angle, detail);
   near(shared!.alone, 0, TRIAL_SETTING.tolerance.angle, detail);
   // A contact of another chain decides nothing here, so the hold keeps its own opening.
   near(apart!.together, 30, TRIAL_SETTING.tolerance.angle, detail);

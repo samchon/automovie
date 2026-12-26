@@ -16,12 +16,15 @@ import { missStaged } from "../internal/test/missStaged";
 import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { stageSixLegged } from "../internal/test/stageSixLegged";
+import { TRIAL_SETTING } from "../internal/test/trial/TRIAL_SETTING";
 import { atMoment } from "../internal/test/trial/atMoment";
+import { createExcavatorRig } from "../internal/test/trial/createExcavatorRig";
 import { facingInto } from "../internal/test/trial/facingInto";
 import { meetAt } from "../internal/test/trial/meetAt";
 import { momentAt } from "../internal/test/trial/momentAt";
 import { offsetFrom } from "../internal/test/trial/offsetFrom";
 import { onBody } from "../internal/test/trial/onBody";
+import { placeBody } from "../internal/test/trial/placeBody";
 import { spanOf } from "../internal/test/trial/spanOf";
 import { withTimed } from "../internal/test/trial/withTimed";
 import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
@@ -56,13 +59,19 @@ describe("Order of kept values", (): void => {
   });
 
   test("a contact that has kept its site since before decides where a later one begins", (): void => {
-    const keeps = (index: number, begin: string): IAutoMovieStagingStatement => {
-      const tip: IAutoMovieFrameReference = onBody("walker", `tip-${index}`);
-      return meetAt(`touch${index}`, spanOf(atMoment(begin), atMoment("end")), facingInto({ type: "held", frame: tip, at: atMoment(begin) }), tip);
+    const keeping = (body: string, sites: readonly [string, string]): readonly IAutoMovieStagingStatement[] => [
+      momentAt("begin", 0), momentAt("later", 0.5), momentAt("end", 1),
+      ...sites.map((name: string, index: number): IAutoMovieStagingStatement => {
+        const begin: string = index === 0 ? "begin" : "later";
+        const site: IAutoMovieFrameReference = onBody(body, name);
+        return meetAt(`touch${index}`, spanOf(atMoment(begin), atMoment("end")), facingInto({ type: "held", frame: site, at: atMoment(begin) }), site);
+      }),
+    ];
+    const machine: IAutoMovieStaging = {
+      ...TRIAL_SETTING, id: "machine", end: atMoment("end"),
+      bodies: [placeBody("crane", createExcavatorRig(1), {}, true)], statements: keeping("crane", ["teeth", "hook"]),
     };
-    withTimed(stageSixLegged([
-      momentAt("begin", 0), momentAt("later", 0.5), momentAt("end", 1), keeps(0, "begin"), keeps(1, "later"),
-    ]), ({ staging, schedule, reads }: ITimed): void => {
+    for (const staged of [stageSixLegged(keeping("walker", ["tip-0", "tip-1"])), machine]) withTimed(staged, ({ staging, schedule, reads }: ITimed): void => {
       const nameOf = (number: number): string | undefined => staging.statements[number]?.address.path.at(-1);
       const steps = acceptStaged(AutoMovieKinematicsValueOrder.order({ staging, schedule, reads }));
       // At its own begin each touch holds what is there. Half a second later the first one still binds the body.
