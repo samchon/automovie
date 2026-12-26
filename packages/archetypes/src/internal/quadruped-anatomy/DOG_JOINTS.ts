@@ -66,7 +66,8 @@ const RESTS = { humerus: 49.01, forePastern: -21.37, hindPastern: -45.38 } as co
  * - The elbow, the carpus, the tarsus, both fetlocks, the head and the jaw are
  *   hinges in that dog. In a horse a ridge and groove and the collateral
  *   ligaments hold elbow and fetlock near one plane (Kaashoek et al. 2019, doi
- *   10.1002/jmor.20978). No range of what is left was found in an open text.
+ *   10.1002/jmor.20978). No range of what is left was found in an open text, but for
+ *   the turn aside of a horse's fore digit, which `EQUID_JOINTS` states.
  * - Neither the upper arm nor a caudal bar twists in that dog. The head turns
  *   aside by its neck.
  *
