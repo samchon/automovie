@@ -30,8 +30,8 @@ import { sumAppliedForces } from "./sumAppliedForces";
 export function writeMassRecords(
   bodies: Int32Array,
   stretches: readonly IMassStretch[],
-  { seconds, read }: IMassLaid,
-  { frame: { leave }, gravity, near, tolerance }: IMassWorld,
+  { seconds, read }: Pick<IMassLaid, "seconds" | "read">,
+  { frame: { leave }, gravity, near, tolerance }: Pick<IMassWorld, "frame" | "gravity" | "near" | "tolerance">,
   burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => IWrench,
 ): readonly IAutoMovieResolvedMass[] {
   return stretches.map(({ begin, end, law, source }): IAutoMovieResolvedMass => {

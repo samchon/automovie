@@ -13,6 +13,7 @@ import type { IMassPoint } from "./IMassPoint";
 import type { IMassTrack } from "./IMassTrack";
 import type { IMassWorld } from "./IMassWorld";
 import { followMassLeads } from "./followMassLeads";
+import { joinSeconds } from "./joinSeconds";
 import { layMassTrack } from "./layMassTrack";
 import { leanBase } from "./leanBase";
 import { leanMass } from "./leanMass";
@@ -57,13 +58,16 @@ export function layMassCourse(
   const height: IMassTrack = alone ?? layTrack(level, leans);
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
-  const seconds: readonly number[] = [
+  const isInside = (second: number): boolean => second > from + world.near && second < to - world.near;
+  const heldBy = (own: "seconds" | "stated"): readonly number[] =>
+    stretches.flatMap(({ begin, end, holders, source: { contacts } }) => (contacts.length ? [] : holders)
+      .flatMap((holder) => leaders[holder]?.[own] ?? []).filter((second) => begin < second && second < end));
+  const stated: readonly number[] = sortSeconds([from, to, ...[
     ...stretches.map(({ end }) => end),
-    ...leans.flatMap((lean) => lean?.seconds ?? []),
-    ...level.seconds,
-    ...height.seconds,
+    ...course.wants.map(({ second }) => second),
     ...(base ? listCurveKnots(base) : []),
-    ...stretches.flatMap(({ begin, end, holders, source: { contacts, applied, inner, rise, leads: led } }) =>
+    ...heldBy("stated"),
+    ...stretches.flatMap(({ begin, end, source: { contacts, applied, inner, rise, leads: led } }) =>
       [
         inner,
         rise,
@@ -72,12 +76,15 @@ export function layMassCourse(
         ...applied.map(({ force }) => force),
       ]
         .flatMap((curve) => (curve ? listCurveKnots(curve) : []))
-        .concat(contacts.length ? [] : holders.flatMap((holder) => leaders[holder]?.seconds ?? []))
         .filter((second) => begin < second && second < end),
     ),
-  ].filter((second) => second > from + world.near && second < to - world.near);
+  ].filter(isInside)], world.near);
+  const found: readonly number[] = [
+    ...leans.flatMap((lean) => lean?.seconds ?? []), ...level.seconds, ...height.seconds, ...heldBy("seconds"),
+  ];
   return {
-    seconds: sortSeconds([from, ...seconds, to], world.near),
+    stated,
+    seconds: joinSeconds(stated, found.filter(isInside), world.near, world.fine),
     read: (second, side) => {
       const [a, b] = [level.read(second, side), height.read(second, side)];
       return { place: V.add(a.place, b.place), rate: V.add(a.rate, b.rate) };

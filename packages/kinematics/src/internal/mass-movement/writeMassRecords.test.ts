@@ -14,7 +14,7 @@ test("a free mass record allocates only the time and centre buffers", (): void =
   const bodies: Int32Array = Int32Array.of(2);
   const world: IMassWorld = {
     frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }),
-    gravity: { x: 0, y: -8, z: 0 }, fall: 8, tolerance: 1e-6, near: 0, close: 1e-6,
+    gravity: { x: 0, y: -8, z: 0 }, fall: 8, tolerance: 1e-6, near: 0, fine: 0, close: 1e-6,
   };
   const seconds: number[] = Array.from({ length: 257 }, (_, i) => i / 256);
   for (const law of ["borne", "free"] as const) {
@@ -65,8 +65,7 @@ test("a short mass record keeps constant velocity without inventing a horizontal
         }),
       },
       {
-        frame: prepareLevelFrame(up), gravity: { x: 0, y: -9.81, z: 0 }, fall: 9.81,
-        tolerance: 1e-6, near: 0, close: 1e-6,
+        frame: prepareLevelFrame(up), gravity: { x: 0, y: -9.81, z: 0 }, tolerance: 1e-6, near: 0,
       },
       () => ({ force: zero, moment: zero }),
     );

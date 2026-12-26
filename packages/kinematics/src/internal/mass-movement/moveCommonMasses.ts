@@ -14,6 +14,7 @@ import type { IMassBurden } from "./IMassBurden";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLaid } from "./IMassLaid";
 import type { IMassWorld } from "./IMassWorld";
+import { joinSeconds } from "./joinSeconds";
 import { layMassCourse } from "./layMassCourse";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { prepareLevelFrame } from "./prepareLevelFrame";
@@ -21,7 +22,6 @@ import { prepareMassBearers } from "./prepareMassBearers";
 import { readMassCourses } from "./readMassCourses";
 import { readVectorCurve } from "./readVectorCurve";
 import { settleMassHolds } from "./settleMassHolds";
-import { sortSeconds } from "./sortSeconds";
 import { tellMass } from "./tellMass";
 import { tellUnknownAxles } from "./tellUnknownAxles";
 import { writeMassRecords } from "./writeMassRecords";
@@ -72,6 +72,9 @@ export function moveCommonMasses(
       Math.max(Math.abs(interval.start), Math.abs(interval.end)),
     )),
   );
+  const near: number = ROUNDING * latest;
+  /** Size of the places, which are read to a digit of it and stand no higher over their supports. */
+  const size: number = Math.max(1, ...groups.flatMap(({ start, end }) => [start, ...(end ? [end] : [])].map(({ centre }) => V.length(centre))));
   const world: IMassWorld = {
     search: prepareBoundedSupportSolver().search,
     frame: prepareLevelFrame(
@@ -80,7 +83,9 @@ export function moveCommonMasses(
     gravity,
     fall,
     tolerance,
-    near: ROUNDING * latest,
+    near,
+    // Two places that err by a digit give an acceleration that errs by 12 digits over the squared time. It moves the load by its share of the fall.
+    fine: fall > 0 ? Math.max(near, size * Math.sqrt((12 * Number.EPSILON) / (tolerance * fall))) : near,
     close: CLOSE * tolerance,
   };
   const courses: readonly (IMassCourse | null)[] = readMassCourses(
@@ -131,15 +136,23 @@ export function moveCommonMasses(
   for (const group of [...order].reverse()) {
     const { stretches } = courses[group]!;
     const own: IMassLaid = laid[group]!;
-    const carried: readonly number[] = stretches.flatMap(({ begin, end }) =>
+    const carried = (named: "seconds" | "stated"): readonly number[] => stretches.flatMap(({ begin, end }) =>
       burdensOf(group, (begin + end) / 2).flatMap((one) =>
-        laid[one]!.seconds.filter((second) => begin < second && second < end),
+        laid[one]![named].filter((second) => begin < second && second < end),
       ),
     );
     written[group] = writeMassRecords(
       groups[group]!.bodies,
       stretches,
-      { ...own, seconds: sortSeconds([...own.seconds, ...carried], world.near) },
+      {
+        read: own.read,
+        seconds: joinSeconds(
+          [...own.stated, ...carried("stated")],
+          [...own.seconds, ...carried("seconds")],
+          world.near,
+          world.fine,
+        ),
+      },
       world,
       (second, side, centre) => press(group, second, side, centre),
     );

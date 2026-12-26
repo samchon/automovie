@@ -23,6 +23,9 @@ export interface IMassWorld {
   /** Seconds below which two are one. */
   readonly near: number;
 
+  /** Seconds below which the rounding of two places hides the acceleration between them. */
+  readonly fine: number;
+
   /** Metres below which two places are one. */
   readonly close: number;
 }

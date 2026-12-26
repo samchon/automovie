@@ -27,6 +27,7 @@ function makeWorld(near: number = 1e-12): IMassWorld {
     fall: 9.81,
     tolerance: 1e-4,
     near,
+    fine: near,
     close: 1e-6,
   };
 }
