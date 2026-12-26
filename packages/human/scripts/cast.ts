@@ -6,6 +6,7 @@ type Person = (typeof HUMAN_CAST)[string];
 interface IPageMember {
   readonly id: string;
   readonly name: string;
+  readonly massKg?: Person["massKg"];
   readonly parameters?: Person["parameters"];
 }
 
@@ -25,8 +26,8 @@ function main(args: readonly string[]): void {
     }
   if (process.exitCode) return;
   process.stdout.write(JSON.stringify(ids.map((id: string): IPageMember => {
-    const { name, parameters }: Person = adults.get(id)!;
-    return list ? { id, name } : { id, name, parameters };
+    const { name, massKg, parameters }: Person = adults.get(id)!;
+    return list ? { id, name } : { id, name, massKg, parameters };
   })));
 }
 
