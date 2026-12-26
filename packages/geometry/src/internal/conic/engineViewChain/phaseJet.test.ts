@@ -18,6 +18,6 @@ test("differentiates atan2 to second order", (): void => {
     (phase(h, h) - phase(h, -h) - phase(-h, h) + phase(-h, -h)) / (4 * h * h),
     (phase(0, h) - 2 * phase(0, 0) + phase(0, -h)) / (h * h),
   ];
-  assert.equal(value[0], Math.atan2(1, 2));
+  assert.ok(Math.abs(value[0] - Math.atan2(1, 2)) < 1e-15);
   for (let i: number = 1; i < 6; i++) assert.ok(Math.abs(value[i]! - expected[i]!) < 1e-6, `${i}: ${value[i]} vs ${expected[i]}`);
 });

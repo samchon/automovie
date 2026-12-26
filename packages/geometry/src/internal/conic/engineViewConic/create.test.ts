@@ -4,7 +4,6 @@ import { test } from "vitest";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { curvatures } from "../engineConicPreparation/curvatures";
 import { create } from "./create";
-import { turned } from "./turned";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 const E: number = Math.SQRT2 - 1;
@@ -17,6 +16,19 @@ function asymmetricCurve(): IAutoMovieViewConic.ICurve {
   const extents: number[] = [3, 2, 4, 1];
   const shoulders: number[] = [0.2, 0.4, 0.6, 0.3];
   return create(extents, shoulders, curvatures(NUMBER, extents, shoulders));
+}
+
+// The angle of the ray and the turn of the tangent since phase zero, added, at parameter t of the
+// rational quadratic (a, 0), (a, b), (0, b) with weights 1, w = r / (1 - r), 1.
+function nativeTurn(a: number, b: number, r: number, t: number): number {
+  const s: number = 1 - t;
+  const w: number = r / (1 - r);
+  const x: number = a * (s * s + 2 * w * s * t);
+  const y: number = b * (2 * w * s * t + t * t);
+  // The quotient rule leaves these over the square of the denominator.
+  const dx: number = -2 * a * (w * t * t + s * t);
+  const dy: number = 2 * b * (w * s * s + s * t);
+  return Math.atan2(y, x) + Math.atan2(-dx, dy);
 }
 
 test("prepares 17 increasing native-turn parameters per quarter", (): void => {
@@ -50,8 +62,25 @@ test("equal quarter turns keep independent cuts and respect changed shoulders", 
   assert.deepEqual(cuts[0], cuts[2]);
   assert.notDeepEqual(cuts[1], cuts[3]);
   for (let q: number = 0; q < 4; ++q)
-    for (let i: number = 1; i < 16; ++i)
-      assert.equal(cuts[q]![i], turned(extents[q]!, extents[(q + 1) % 4]!, shoulders[q]!, i / 16));
+    for (let i: number = 1; i < 16; ++i) {
+      const turn: number = nativeTurn(extents[q]!, extents[(q + 1) % 4]!, shoulders[q]!, cuts[q]![i]!);
+      assert.ok(Math.abs(turn - (i * Math.PI) / 16) < 1e-14, `${q} ${i}: ${turn}`);
+    }
+});
+
+test("mirrors the turn of a quarter whose extents are exchanged", (): void => {
+  const extents: number[] = [3, 2, 3, 2];
+  const shoulders: number[] = [0.3, 0.3, 0.3, 0.3];
+  const curve = create(extents, shoulders, curvatures(NUMBER, extents, shoulders));
+  assert.equal(curve.failure, null);
+  // Exchanged extents with a shoulder of their own are solved for themselves.
+  const apart: number[] = [0.4, 0.3, 0.4, 0.4];
+  const alone = create(extents, apart, curvatures(NUMBER, extents, apart));
+  assert.equal(alone.failure, null);
+  const [mirrored, solved] = [curve.quarters[1]!.parameters, alone.quarters[1]!.parameters];
+  assert.notDeepEqual(mirrored, curve.quarters[0]!.parameters);
+  for (let i: number = 0; i < 17; ++i)
+    assert.ok(Math.abs(mirrored[i]! - solved[i]!) <= 1e-15, `${i}: ${mirrored[i]} vs ${solved[i]}`);
 });
 
 test("reports a refused preparation without quarters", (): void => {

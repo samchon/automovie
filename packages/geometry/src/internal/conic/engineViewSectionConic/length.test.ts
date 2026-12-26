@@ -62,20 +62,24 @@ test("measures conic and G2 pieces together like a dense polyline", (): void => 
   const extents: number[] = [3, 2, 4, 1];
   const local: number[] = [0.2, 0.4, 0.6, 0.3];
   const conics = create(extents, local, curvatures(NUMBER, extents, local));
-  const n: number = 200000;
-  let total: number = 0;
-  let previous: [number, number] | null = null;
-  for (let i: number = 0; i <= n; i++) {
-    const phi: number = (2 * Math.PI * i) / n;
-    const at = point(conics, phi)!;
-    const turn: number = (at.quarter * Math.PI) / 2;
-    const next: [number, number] = [
-      at.point[0] * Math.cos(turn) - at.point[1] * Math.sin(turn),
-      at.point[0] * Math.sin(turn) + at.point[1] * Math.cos(turn),
-    ];
-    if (previous !== null) total += Math.hypot(next[0] - previous[0], next[1] - previous[1]);
-    previous = next;
+  function polyline(n: number): number {
+    let total: number = 0;
+    let previous: [number, number] | null = null;
+    for (let i: number = 0; i <= n; i++) {
+      const phi: number = (2 * Math.PI * i) / n;
+      const at = point(conics, phi)!;
+      const turn: number = (at.quarter * Math.PI) / 2;
+      const next: [number, number] = [
+        at.point[0] * Math.cos(turn) - at.point[1] * Math.sin(turn),
+        at.point[0] * Math.sin(turn) + at.point[1] * Math.cos(turn),
+      ];
+      if (previous !== null) total += Math.hypot(next[0] - previous[0], next[1] - previous[1]);
+      previous = next;
+    }
+    return total;
   }
+  // The polyline falls short by a term in 1 / n², which one of twice as many chords removes.
+  const total: number = (4 * polyline(8000) - polyline(4000)) / 3;
   assert.ok(Math.abs(length({ conics })! - total) < 1e-6, `${length({ conics })} vs ${total}`);
 });
 

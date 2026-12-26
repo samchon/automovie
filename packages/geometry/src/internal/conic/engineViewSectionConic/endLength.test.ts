@@ -11,14 +11,18 @@ function patchOf(): IAutoMovieConicHermite.IPatch {
   return made.value;
 }
 
-// A dense polyline over the homogeneous de Casteljau cubic, in deficit/height scale.
-function polyline(patch: IAutoMovieConicHermite.IPatch, scale: readonly [number, number]): number {
+// The length by chords over the homogeneous de Casteljau cubic, in deficit/height scale. A polyline of a
+// smooth arc falls short by a term in 1 / n², which a second one of twice as many chords removes.
+function arc(patch: IAutoMovieConicHermite.IPatch, scale: readonly [number, number]): number {
+  return (4 * polyline(patch, scale, 2000) - polyline(patch, scale, 1000)) / 3;
+}
+
+function polyline(patch: IAutoMovieConicHermite.IPatch, scale: readonly [number, number], n: number): number {
   const at = (t: number): [number, number] => {
     let row: number[][] = patch.points.map((p, i) => [p[0] * patch.weights[i]!, p[1] * patch.weights[i]!, patch.weights[i]!]);
     while (row.length > 1) row = row.slice(1).map((q, i) => q.map((v, k) => (1 - t) * row[i]![k]! + t * v));
     return [scale[0] * patch.deficit * (row[0]![0]! / row[0]![2]!), scale[1] * patch.height * (row[0]![1]! / row[0]![2]!)];
   };
-  const n: number = 100000;
   let total: number = 0;
   let previous = at(0);
   for (let i: number = 1; i <= n; i++) {
@@ -32,7 +36,7 @@ function polyline(patch: IAutoMovieConicHermite.IPatch, scale: readonly [number,
 test("encloses the rational end length within its tolerance", (): void => {
   const patch = patchOf();
   for (const scale of [[1, 1], [2, 0.5]] as const) {
-    const expected: number = polyline(patch, scale);
+    const expected: number = arc(patch, scale);
     const measured: number = endLength(patch, 1e-12, scale)!;
     assert.ok(Math.abs(measured - expected) < 1e-9 * expected, `${scale}: ${measured} vs ${expected}`);
   }

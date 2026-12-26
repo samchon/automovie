@@ -12,13 +12,15 @@ test("accepts the ellipse within the tolerance of its girth", (): void => {
   assert.equal(family.range, null);
 });
 
-test("brackets a nearby girth between the ellipse and one probe", (): void => {
-  const larger = nearby(box, [0, 0, 0, 0], 6.5);
-  assert.deepEqual(larger.range!.shoulder, [E, (E + 1) / 2]);
-  assert.ok(larger.range!.girth[0] <= 6.5 && 6.5 <= larger.range!.girth[1]);
-  const smaller = nearby(box, [0, 0, 0, 0], 6.1);
-  assert.deepEqual(smaller.range!.shoulder, [E / 2, E]);
-  assert.equal(smaller.range!.girth[1], measure(box, [E, E, E, E]).girth);
+test("brackets a nearby girth between two admitted shoulders with their own girths", (): void => {
+  // The circle's girth 2 pi lies between the two requested ones, so the ellipse shoulder ends both brackets.
+  for (const [girth, ellipse] of [[6.5, 0], [6.1, 1]] as const) {
+    const { shoulder, girth: ends } = nearby(box, [0, 0, 0, 0], girth).range!;
+    assert.equal(shoulder[ellipse], E);
+    assert.ok(0 < shoulder[0] && shoulder[0] < shoulder[1] && shoulder[1] < 1);
+    assert.ok(ends[0] <= girth && girth <= ends[1]);
+    shoulder.forEach((r: number, i: number): void => assert.equal(ends[i], measure(box, [r, r, r, r]).girth));
+  }
 });
 
 test("leaves the range open when the probe does not bracket the girth", (): void => {

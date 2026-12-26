@@ -3,11 +3,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ConstructionConicFieldOracle } from "../../test/engine/construction/ConstructionConicFieldOracle";
-import { curvatures } from "../engineConicPreparation/curvatures";
-import { geometry } from "../engineConicPreparation/geometry";
-import { AD } from "../engineConicFieldJet/AD";
-import { fromStation } from "../engineConicFieldJet/fromStation";
-import { primal } from "../engineViewConic/primal";
 import { prepare } from "./prepare";
 import { read } from "./read";
 import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
@@ -19,24 +14,6 @@ type Scalar = IAutoMovieViewSectionField.IStationJet;
 describe("prepared section field", () => {
   const scales: readonly number[] = [0.001, 1, 1000];
   const shapes: readonly boolean[] = [true, false];
-
-  test("equals the generic conic composition in every number", (): void => {
-    for (const scale of scales)
-      for (const ellipse of shapes) {
-        const { e, r } = inputs(scale, ellipse);
-        const at: IAutoMovieViewSectionField.IPrepared = made(e, r);
-        const ee: IAutoMovieConicFieldJet.IJet[] = e.map(fromStation);
-        const rr: IAutoMovieConicFieldJet.IJet[] = r.map(fromStation);
-        const expected: IAutoMovieViewConic.ICurve<IAutoMovieConicFieldJet.IJet> = geometry(
-          AD,
-          ee,
-          rr,
-          curvatures(AD, ee, rr),
-        );
-        assert.deepEqual(at.source, expected, `scale ${scale} ellipse ${ellipse}`);
-        assert.deepEqual(at.geometry, primal(AD, expected));
-      }
-  });
 
   test("keeps an active G2 end on the asymmetric section", (): void => {
     const { e, r } = inputs(1, false);

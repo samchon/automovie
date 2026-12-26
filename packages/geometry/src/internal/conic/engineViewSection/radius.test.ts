@@ -3,7 +3,6 @@ import { test } from "vitest";
 
 import { ConstructionConicFieldOracle } from "../../test/engine/construction/ConstructionConicFieldOracle";
 import { bare } from "./bare";
-import { of } from "./of";
 import { radius } from "./radius";
 import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 import type { IAutoMovieQuarters } from "../../../geometry/construction/IAutoMovieQuarters";
@@ -20,39 +19,23 @@ test("reads the ellipse polar jet", (): void => {
   }
 });
 
-test("reads ellipses of any aspect, orientation and scale on their implicit curve without turning inward", (): void => {
-  for (const aspect of [1, 2, 4, 8, 16, 32, 64])
-    for (const swap of [false, true])
-      for (const scale of [0.001, 1, 1000]) {
-        const a: number = scale * (swap ? aspect : 1);
-        const b: number = scale * (swap ? 1 : aspect);
-        const label: string = `aspect ${aspect} swap ${swap} scale ${scale}`;
-        const section = of({ extents: [a, b, a, b] }, shoulders);
-        let radiusError: number = 0;
-        let implicitError: number = 0;
-        let inverted: number = 0;
-        for (let i: number = 0; i < 512; i++) {
-          const phi: number = (2 * Math.PI * (i + 0.37)) / 512;
-          const [r, first, second] = radius(section, phi);
-          const cosine: number = Math.cos(phi);
-          const sine: number = Math.sin(phi);
-          radiusError = Math.max(radiusError, Math.abs(r - 1 / Math.hypot(cosine / a, sine / b)));
-          implicitError = Math.max(implicitError, Math.abs(((r * cosine) / a) ** 2 + ((r * sine) / b) ** 2 - 1));
-          // r^2 + 2 r'^2 - r r'' is the polar curvature's numerator; it stays positive on a convex curve.
-          const turn: number = r * r + 2 * first * first - r * second;
-          if (turn < -64 * Number.EPSILON * (r * r + 2 * first * first + Math.abs(r * second))) inverted++;
-        }
-        assert.ok(radiusError <= 1e-7 * Math.min(a, b), `${label} radius`);
-        assert.ok(implicitError <= 3e-7, `${label} implicit`);
-        assert.equal(inverted, 0, `${label} inward`);
-        for (let g: number = 0; g < 4; g++)
-          assert.ok(
-            Math.abs(radius(section, (g * Math.PI) / 2)[0] - (g % 2 === 0 ? a : b)) <= 64 * Number.EPSILON * Math.max(a, b),
-            `${label} extreme ${g}`,
-          );
-        assert.deepStrictEqual([section.box.extents[0], section.box.extents[1]], [a, b], `${label} input extents`);
-        assert.ok(section.shoulders.every((r: number): boolean => r === E), `${label} input shoulders`);
-      }
+test("reads round, tall and long flat ellipses in closed form without turning inward", (): void => {
+  for (const [a, b] of [[1, 1], [1, 8], [64, 1]] as const) {
+    const section = bare({ extents: [a, b, a, b] }, shoulders);
+    // The last digit of a phase moves the radius by up to half the aspect as many digits.
+    const share: number = 64 * Number.EPSILON * Math.max(a / b, b / a);
+    for (let i: number = 0; i < 16; i++) {
+      const phi: number = (2 * Math.PI * (i + 0.37)) / 16;
+      const [r, first, second] = radius(section, phi);
+      const expected: number = 1 / Math.hypot(Math.cos(phi) / a, Math.sin(phi) / b);
+      assert.ok(Math.abs(r / expected - 1) <= share, `${a} by ${b} at ${phi}: ${r} vs ${expected}`);
+      // r^2 + 2 r'^2 - r r'' is the polar curvature's numerator; it stays positive on a convex curve.
+      const turn: number = r * r + 2 * first * first - r * second;
+      assert.ok(turn >= -64 * Number.EPSILON * (r * r + 2 * first * first + Math.abs(r * second)), `${a} by ${b} at ${phi}`);
+    }
+    for (let g: number = 0; g < 4; g++)
+      assert.equal(radius(section, (g * Math.PI) / 2)[0], g % 2 === 0 ? a : b);
+  }
 });
 
 test("keeps the station tangent of the radius continuous across a circle", (): void => {

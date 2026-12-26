@@ -7,6 +7,7 @@ import { requireGeometryValue } from "../../test/engine/geometry/requireGeometry
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { curvatures } from "../engineConicPreparation/curvatures";
 import { create } from "./create";
+import { read } from "./read";
 import { value } from "./value";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
@@ -34,14 +35,24 @@ test("reads the ellipse radius and the guide extent", (): void => {
   assert.equal(requireGeometryValue(value(asymmetricCurve(), Math.PI)), 4);
 });
 
-test("reads every piece of an asymmetric curve continuously", (): void => {
+test("reads the radius of the full ray on every piece of an asymmetric curve", (): void => {
   const curve = asymmetricCurve();
-  let previous: number = requireGeometryValue(value(curve, 0));
-  for (let phi: number = 1e-3; phi < 2 * Math.PI; phi += 1e-3) {
-    const next: number = requireGeometryValue(value(curve, phi));
-    assert.ok(Math.abs(next - previous) < 0.02, `${phi}`);
-    previous = next;
-  }
+  const kinds: Set<string> = new Set();
+  curve.quarters.forEach((arc, q: number): void => {
+    const base: number = (q * Math.PI) / 2;
+    const phases: number[] = [
+      base,
+      base + 0.7,
+      ...(arc.start === null ? [] : [base + arc.start.angle / 2]),
+      ...(arc.end === null ? [] : [base + Math.PI / 2 - arc.end.angle / 2]),
+    ];
+    for (const phi of phases) {
+      const ray = read(curve, phi)!;
+      kinds.add(ray.kind);
+      assert.ok(Math.abs(requireGeometryValue(value(curve, phi)) - ray.radial[0]) < 1e-14, `${ray.kind} ${phi}`);
+    }
+  });
+  assert.deepEqual([...kinds].sort(), ["conic", "end", "start"]);
 });
 
 test("preserves a failed curve's reason", (): void => {

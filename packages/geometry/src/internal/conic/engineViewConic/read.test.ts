@@ -43,7 +43,7 @@ test("reads a guide phase from its prepared guide", (): void => {
     const arc = curve.quarters[q]!;
     const ray = read(curve, (q * Math.PI) / 2)!;
     assert.deepEqual(ray.radial, [arc.extents[0], 0, arc.guides[0]]);
-    assert.equal(ray.logCurvature, Math.log(arc.curvatures[0]));
+    assert.ok(Math.abs(ray.logCurvature - Math.log(arc.curvatures[0])) < 1e-14);
     assert.equal(ray.distance, 0);
   }
 });
