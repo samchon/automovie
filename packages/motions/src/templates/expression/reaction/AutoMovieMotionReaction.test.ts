@@ -35,13 +35,14 @@ describe("Reactions: give, stagger, and fall", (): void => {
     type: "reach", frame: worldAt(ORIGIN), to: worldAt({ x: 2, y: 0, z: 0 }),
     distance: 1, seconds: 0.35, power: 1,
   } as const;
-  for (const [name, how, timing, duration, end] of [
+  const recoveries = [
     ["seconds", "flinch", { recovers: 0.55 }, 0.55, 1.25],
     ["omitted duration", "flinch", {}, 0.4, 1.1],
     ["named cue", "flinch", { recovers: at("cue") }, null, 1.5],
     ["distance", "flinch", { recovers: reach }, reach, 1.4],
     ["no hand sign", "pulled", { recovers: at("cue") }, null, 1.5],
-  ] as const) {
+  ] as const;
+  for (const [name, how, timing, duration, end] of recoveries) {
     const give = () => AutoMovieMotionReaction.give({
       id: "reacts", from: STAGE_START, body: "a", how, way: { x: 0, z: -1 },
       share: 0.8, chestAngle: 5, side: "right", notices: 0.2, rises: 0.3, holds: 0.2, ...timing,
