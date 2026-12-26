@@ -22,6 +22,7 @@ import { isTooNear } from "../span-correcting/isTooNear";
 import { uniteSpans } from "../span-correcting/uniteSpans";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import type { ICorrected } from "./ICorrected";
+import type { ILook } from "./ILook";
 import type { IMovement } from "./IMovement";
 import type { IRetimed } from "./IRetimed";
 import type { IRetiming } from "./IRetiming";
@@ -55,6 +56,7 @@ import { valueOrBefore } from "./valueOrBefore";
  * @param start The movement through the targets of the step.
  * @param led The same movement with the ways around what comes too near.
  * @param stretch Asks for the time that the step still lacks.
+ * @param previous The preceding step's last check and the times it checked.
  */
 export function settleStep(
   declared: ITimed,
@@ -65,6 +67,7 @@ export function settleStep(
   stretch: (
     violations: readonly AutoMovieKinematicsBaseChecking.IViolation[],
   ) => IRetiming,
+  previous: { readonly timed: ITimed; readonly look: ILook } | null = null,
 ): IAutoMovieStagingResult<ISettled | IRetimed> {
   let played: number = 0;
   const settled: IAutoMovieStagingResult<
@@ -144,6 +147,16 @@ export function settleStep(
       {
         growths: SPAN_GROWTHS - lists.grown,
         known: lists.spans,
+        // Start from the preceding check only while its clocks, reads and
+        // opened locks stand. Loose motion and loads can change between steps.
+        previous: best === null && previous?.timed === declared &&
+          declared.requests.length === 0 &&
+          previous.look.runs.length === 0 && around.runs.length === 0 &&
+          !previous.look.forces?.length && around.outside.bodies.length === 0 &&
+          around.outside.loads.length === 0 &&
+          samePartition(previous.look.pieces, around.pieces)
+          ? previous.look
+          : null,
       },
     );
     if (!corrected.success) return corrected;
@@ -199,6 +212,17 @@ export function settleStep(
       },
     };
   }
+}
+
+// Even an unrelated piece boundary cuts the sampling intervals of a statement.
+// Detached links have their own curves outside the body curve comparison.
+function samePartition(before: IMovement["pieces"], now: IMovement["pieces"]): boolean {
+  return before.length === now.length && before.every((one, index) => {
+    const other = now[index]!;
+    return !one.parted?.length && !other.parted?.length &&
+      one.body === other.body && one.holder === other.holder &&
+      one.interval.start === other.interval.start && one.interval.end === other.interval.end;
+  });
 }
 
 /** What the rounds of a step have found. Each list only grows. */

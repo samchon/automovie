@@ -549,6 +549,7 @@ export function playSteps(
           step,
           targets,
           (violations) => stretchTimes(timed, state, step, violations, solve),
+          look === null ? null : { timed: beforeTimed, look },
         ),
         {
           type: "settled",
