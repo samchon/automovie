@@ -32,7 +32,7 @@ export function declareTack(
   return [
     ...(saddle ? declareSaddle(wearer, saddle) : []),
     ...(sideSaddle ? declareSideSaddle(wearer, sideSaddle) : []),
-    ...(bareback ? [declareBareback(wearer, bareback)] : []),
+    ...(bareback ? [declareBareback(bareback)] : []),
     ...(surcingle ? [declareSurcingle(wearer, surcingle)] : []),
     ...(harness ? [declareHarness(wearer, harness)] : []),
     ...(pack ? [declarePackSaddle(wearer, pack)] : []),

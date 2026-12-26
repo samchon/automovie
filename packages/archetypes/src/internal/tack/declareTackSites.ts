@@ -7,8 +7,7 @@ import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { EQUID_AIMS } from "./EQUID_AIMS";
 import { HARNESS_SIDES } from "./HARNESS_SIDES";
 import type { ITackForm } from "./ITackForm";
-
-import { placeTackBack } from "./placeTackBack";
+import { declareTackBack } from "./declareTackBack";
 
 /**
  * The places on an equid's own body that a handler touches and another equid
@@ -56,8 +55,7 @@ export function declareTackSites(
       },
       // A fitted halter's seat is laid on it, `+Y` along the head.
       { id: "headgear", at: poll },
-      // The top of the back where a saddle's middle lies, `+Y` out of the back.
-      { id: "saddle", at: placeTackBack(d.saddleBehind) },
+      ...declareTackBack(d.saddleBehind).sites,
       ...AutoMovieArchetypeQuadrupedBody.LIMBS.map(
         (limb) =>
           ({

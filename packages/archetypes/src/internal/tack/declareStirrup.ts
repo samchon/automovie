@@ -28,7 +28,6 @@ export function declareStirrup({
   side,
   fit,
   across,
-  saddleBehind,
   barHeight,
   treadHeight,
   ahead,
@@ -51,7 +50,7 @@ export function declareStirrup({
   const half: number = width / 2 + steel;
   /** The bar, over the edge of the saddle's twist. */
   const bar = (z: number): IAutoMovieModelAnchor =>
-    placeTackBack(saddleBehind, {
+    placeTackBack({
       x: (sign * across) / 2,
       y: barHeight,
       z,
@@ -59,7 +58,7 @@ export function declareStirrup({
   /** The middle of the tread's top, clear of the barrel. */
   const tread = (z: number): IAutoMovieModelAnchor =>
     placeTackBeside(
-      placeTackBack(saddleBehind, { y: treadHeight, z }),
+      placeTackBack({ y: treadHeight, z }),
       sign,
       clear,
     );

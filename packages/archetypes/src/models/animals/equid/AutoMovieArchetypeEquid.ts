@@ -480,7 +480,6 @@ export namespace AutoMovieArchetypeEquid {
     | "rightGroom"
     | "poll"
     | "headgear"
-    | "saddle"
     | "leftForeHoof"
     | "rightForeHoof"
     | "leftHindHoof"
@@ -495,6 +494,7 @@ export namespace AutoMovieArchetypeEquid {
 
   /** The ids that tack adds to the animal that wears it, each described on `Affordance`. */
   export type TackAffordance =
+    | "saddle"
     | "leftDraft"
     | "rightDraft"
     | "leftBit"

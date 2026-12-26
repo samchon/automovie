@@ -108,7 +108,7 @@ export function declareSurcingle(
     ],
     connections: [
       {
-        parent: placeTackBack(d.saddleBehind, { z }),
+        parent: placeTackBack({ z }),
         child: { part: "surcingle", align: { y: "min" } },
       },
       {

@@ -40,7 +40,7 @@ export function declareReins(
       out,
       hand: {
         // Short of the plane of the shoulder joints.
-        ...placeTackBack(d.saddleBehind, {
+        ...placeTackBack({
           x: sign * apart,
           y: rise,
           z: d.saddleBehind - short,

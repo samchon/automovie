@@ -33,7 +33,7 @@ export function declarePillion(
     ],
     connections: [
       {
-        parent: placeTackBack(d.saddleBehind, {
+        parent: placeTackBack({
           z: -seatSize / 2 - gap,
         }),
         child: { part: "pillionPad", align: { y: "min", z: "max" } },

@@ -24,7 +24,6 @@ export function declareSaddle(
       declareStirrup({
         ...saddle,
         side,
-        saddleBehind: d.saddleBehind,
         fit: d.fit.stirrup,
         across: twist,
         barHeight,

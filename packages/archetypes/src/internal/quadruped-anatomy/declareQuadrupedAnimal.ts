@@ -12,7 +12,9 @@ import { touching } from "../contact-surfaces/touching";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { QUADRUPED_MATERIALS } from "./QUADRUPED_MATERIALS";
 import { QUADRUPED_RESTS } from "./QUADRUPED_RESTS";
+import type { ITackForm } from "../tack/ITackForm";
 import { declareTack } from "../tack/declareTack";
+import { declareTackBack } from "../tack/declareTackBack";
 import { drawTack } from "../tack/drawTack";
 import { declareEquipmentDraw } from "../quadruped-equipment/declareEquipmentDraw";
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
@@ -70,9 +72,12 @@ export function declareQuadrupedAnimal<Id extends string>(
       ? [declareQuadrupedEquipment({ params: equipment, humps })]
       : [];
     const fragments = [...own, ...leadFragments, ...equipmentFragments];
-    const worn = tack === undefined
+    const worn: readonly ITackForm[] = tack === undefined
       ? []
-      : declareTack({ body, withersHeight: withers, saddleBehind: tack.saddleBehind }, tack);
+      : [
+        declareTackBack(tack.saddleBehind),
+        ...declareTack({ body, withersHeight: withers, saddleBehind: tack.saddleBehind }, tack),
+      ];
     const carriedBy = (bone: "head" | "neck" | "hindquarters") =>
       [...fragments, ...worn].flatMap(({ carried }) => carried?.[bone] ?? []);
     const { trunk, track } = declareQuadrupedFrame({ body, withers, section: BARREL });

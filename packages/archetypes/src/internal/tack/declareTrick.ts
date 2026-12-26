@@ -36,10 +36,10 @@ export function declareTrick(
   const hippodromeTop: number = top + hippodrome;
   const leather = { color: d.colors.saddle, share: 0 } as const;
   const place = (x: number, y: number, z: number) =>
-    placeTackBack(d.saddleBehind, { x, y, z });
+    placeTackBack({ x, y, z });
   const hang = (sign: number, y: number) =>
     placeTackBeside(
-      placeTackBack(d.saddleBehind, { y, z: pommel }),
+      placeTackBack({ y, z: pommel }),
       sign,
       own.clear,
     );

@@ -64,7 +64,7 @@ export function declareSideSaddle(
       ],
       connections: [
         {
-          parent: placeTackBack(d.saddleBehind),
+          parent: placeTackBack(),
           child: { part: "saddle", align: { y: "min" } },
         },
       ],
@@ -120,7 +120,6 @@ export function declareSideSaddle(
       across: d.fit.tree.twist,
       // The bar is on the tree, over the barrel as the riding saddle's is, so
       // the leather lies on the flank of a narrow horse too.
-      saddleBehind: d.saddleBehind,
       barHeight,
       // The seat's top, down by the measured drop.
       treadHeight: thickness - saddle.stirrupDrop,

@@ -343,7 +343,7 @@ export function declareHarness(
     ],
     connections: [
       {
-        parent: placeTackBack(d.saddleBehind),
+        parent: placeTackBack(),
         child: { part: "pad", align: { y: "min" } },
       },
       ...sides.flatMap(({ connections }) => connections),

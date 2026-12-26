@@ -74,6 +74,15 @@ const mirrored = (
 const RIDING = ["saddle", "both", "double", "trick"] as const;
 
 describe("a horse's tack", (): void => {
+  test("looks for the top of the back once, however many corners the saddle has", () => {
+    const { equipment, horse: animal } = EQUID_INPUTS;
+    const rays = (tack: AutoMovieArchetypeEquid.ITack): number =>
+      JSON.stringify(AutoMovieArchetypeHorse.create({ ...animal, tack }, 91))
+        .split("\"toward\":{\"x\":0,\"y\":1,\"z\":0},\"stop\":\"exit\"").length - 1;
+    for (const tack of ["bare", "bareback", "saddle", "trick"] as const)
+      assert.equal(rays(equipment[tack]), 1, tack);
+  });
+
   test("keeps the weighed total and assigns the saddle's own mass", () => {
     for (const tack of [...RIDING, "sidesaddle", "pack", "harness", "bareback", "surcingle", "bare"] as const) {
       const model = horse(tack);
