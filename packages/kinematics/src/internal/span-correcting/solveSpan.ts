@@ -31,9 +31,12 @@ import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import { rateSides } from "../target-solving/rateSides";
 import { solidsAt } from "../target-solving/solidsAt";
 import { solveSecond } from "../target-solving/solveSecond";
+import type { IHeldSource } from "./IHeldSource";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanWork } from "./ISpanWork";
+import { carryDifference } from "./carryDifference";
 import { easeInteriorNear } from "./easeInteriorNear";
+import { findHeldSources } from "./findHeldSources";
 import { groupLockedSeconds } from "./groupLockedSeconds";
 import { joinSpan } from "./joinSpan";
 import { matchesContactRate } from "./matchesContactRate";
@@ -44,7 +47,9 @@ import { withContactRates } from "./withContactRates";
  * Solve the seconds of one span and join them to its correction.
  *
  * The targets come first, each near the movement that is there without this span, so no
- * target depends on another one. A second between them begins at the movement with the
+ * target depends on another one. A second that a hold ties to one of them goes on with the
+ * difference that was solved there, because the hold does not state where two bodies that both may
+ * move stay together. A second between them begins at the movement with the
  * correction that the targets give. From the bare movement it would fall back there and
  * squeeze the correction to nothing. Under uninterrupted holds a repaired joint limit or a
  * fixed contact point needs the last correction to guide further splits. The targets alone
@@ -93,6 +98,7 @@ export function solveSpan(
   const knownBySecond: ReadonlyMap<number, ISolvedKnot> = isSame
     ? new Map(work.knots.map((knot) => [knot.second, knot]))
     : new Map();
+  const sources: ReadonlyMap<number, IHeldSource> = findHeldSources(timed, span, new Set(targets.map(({ second }) => second)));
   const solve = (
     seconds: readonly number[],
     movement: IMovement,
@@ -253,6 +259,10 @@ export function solveSpan(
         const eased = easeInteriorNear(timed, pieces, openNow, second);
         if (!eased.success) return eased;
         interiorNear = eased.value;
+      } else if (target === undefined) {
+        const carried: IAutoMovieStagingResult<IAutoMovieResolvedPose | null> = carryHeld(second, [...before, ...knots]);
+        if (!carried.success) return carried;
+        interiorNear = carried.value;
       }
       const knot: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
         unit,
@@ -339,6 +349,21 @@ export function solveSpan(
       return true;
     }
   };
+  /** Where a second of a hold begins that goes on from another one, or `null` for the movement itself. */
+  function carryHeld(second: number, solved: readonly ISolvedKnot[]): IAutoMovieStagingResult<IAutoMovieResolvedPose | null> {
+    const source: IHeldSource | undefined = sources.get(second);
+    const from: ISolvedKnot | undefined = source === undefined ? undefined : solved.find((one) => one.second === source.from);
+    if (source === undefined || from === undefined) return { success: true, value: null };
+    const poseAt = (at: number): IAutoMovieStagingResult<IAutoMovieResolvedPose> => readPose({
+      passes, staging, pieces: below.pieces, bodies: staging.bodies.keys(), second: at,
+      side: at === schedule.seconds[1] ? "left" : "right",
+    });
+    const [there, here] = [poseAt(source.from), poseAt(second)];
+    if (!there.success) return there;
+    if (!here.success) return here;
+    return { success: true, value: carryDifference(staging, source.unknowns, there.value, from.pose, here.value) };
+  }
+
   const join = (all: readonly ISolvedKnot[]): ReturnType<typeof joinSpan> => joinSpan(
     timed,
     span,
@@ -384,8 +409,11 @@ export function solveSpan(
 
   /** Solve the seconds that are asked first, those outside of every lock before the others. */
   function solveFirst(): IAutoMovieStagingResult<readonly ISolvedKnot[]> {
-    const groups = groupLockedSeconds(span, below.locks ?? holdLocks(timed, below.pieces));
-    if (groups.length === 1) return solve(groups[0]!, below, null);
+    // What goes on from another second of its hold comes behind that one.
+    const order: readonly number[] = [...sources.keys()];
+    const groups = groupLockedSeconds(span, below.locks ?? holdLocks(timed, below.pieces)).map((seconds) => [
+      ...seconds.filter((second) => !sources.has(second)), ...order.filter((second) => seconds.includes(second)),
+    ]);
     const done: ISolvedKnot[] = [];
     for (const seconds of groups) {
       const there: IAutoMovieStagingResult<IMovement> =
