@@ -7,6 +7,7 @@ import { charge } from "./charge";
 import { digestAnswer } from "./digestAnswer";
 import { equalValues } from "./equalValues";
 import { freezePlain } from "./freezePlain";
+import { isPlainShape } from "./inputs/isPlainShape";
 import { inspectOpaque } from "./inspectOpaque";
 import { keepValue } from "./keepValue";
 import { measureValue } from "./measureValue";
@@ -88,6 +89,7 @@ function ownOpaque(
 
 /** Read intrinsic byteLength across realms via ArrayBuffer/SharedArrayBuffer internal slots, ignoring shadowed own properties. */
 function readBufferByteLength(item: object): number | null {
+  if (isPlainShape(item)) return null;
   if (ARRAY_BUFFER_BYTE_LENGTH !== undefined) {
     try {
       return ARRAY_BUFFER_BYTE_LENGTH.call(item);

@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
+import { read } from "../../test/read";
+import { createDatabase } from "../createDatabase";
 import { emptyForest } from "./emptyForest";
 import { isArrayBuffer } from "./isArrayBuffer";
 import { isMap } from "./isMap";
@@ -54,6 +56,21 @@ test("a list or a record with fields is never asked whether it is a map, a set o
   assert.ok(countRefusals(() => {
     assert.equal(stage(emptyForest(DECLARATION_KINDS, 1), [declare({ when: new Date(0) })], 2).success, false);
   }) > 0);
+});
+
+test("the records and lists of an opaque answer are not asked whether they are a buffer", (): void => {
+  const db = createDatabase();
+  const ask = db.register<string, object, never>({
+    name: "test.opaqueShapes", opaque: true,
+    execute: (_context, { input }) => ({
+      success: true,
+      value: Array.from({ length: 20 }, (_, id) => ({ id, at: [id, { x: id }], ...(input === "dated" && { on: new Date(0) }) })),
+    }),
+  });
+  assert.equal(countRefusals(() => { read(db, (context) => ask(context, { input: "plain" })); }), 0);
+  // Each date is another kind of object, so it is asked.
+  assert.equal(countRefusals(() => { read(db, (context) => ask(context, { input: "dated" })); }), 20);
+  db.close();
 });
 
 test("a buffer, a map and a set are known also under the prototype of a record", (): void => {
