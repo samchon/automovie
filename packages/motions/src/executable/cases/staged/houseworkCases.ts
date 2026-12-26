@@ -7,6 +7,7 @@ import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantRefe
 import { LEVEL } from "../../../internal/statement/LEVEL";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
+import { gone } from "../../../internal/statement/gone";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -255,7 +256,7 @@ function irons(): IStagedCase {
         closes: { digits: ["Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("stands/leaves"), carry: propAct.comes(facing(sole), first, 0.8, within(4)),
       }),
       propAct.slides({
-        id: "irons", from: at("takes/end"), on, end: sole, arrives: 0.1, tilt: 2, attitude: { type: "keyed", keys: [{ at: at("contact"), rotation: LEVEL }] },
+        id: "irons", from: at("takes/end"), on, end: sole, arrives: 0.1, tilt: 2, attitude: { type: "keyed", keys: [{ at: at("irons/contact"), rotation: LEVEL }] },
         points: [[-0.03, 0.12], [-0.03, -0.14, 0.4], [0.03, -0.14, 0.1], [0.03, 0.12, 0.4], [-0.03, 0.12, 0.1], [-0.03, -0.14, 0.4], [0.03, -0.14, 0.1], [0.03, 0.12, 0.4], [-0.03, 0.12, 0.1]],
       }),
       propAct.drives({ id: "steams", from: at("irons/contact", 0.5), join: { a: button, b: facing(onPart("a", "rightThumbPad")), hold: nearly(60) }, joint: ["iron", "steamButton"], arrives: 0.3, values: [[press, 0.1], [press, 0.5], [0, 0.1]], lasts: 0.05 }),
@@ -433,7 +434,7 @@ function wipesColumns(): IStagedCase {
   const wipes = (id: string, from: IAutoMovieInstantReference, left: number, arrives: number): readonly IAutoMovieStagingStatement[] => [
     propAct.slides({ id, from, on: GLASS, end: palm, arrives, tilt: 10, points: [wiped(left, top), wiped(left, -top, 1.2)] }),
   ];
-  const strides = { seconds: 0.5, steps: SIDES.map((side) => ({ side, to: stepped(side, { x: -step }) })) } as const;
+  const strides = { seconds: 0.5, steps: SIDES.map((side) => ({ side, to: stepped(side, { x: step }) })) } as const;
   const [first, second] = strides.steps;
   return companyCase("housework-pane-columns", {
     seconds: 5.4, persons: [{ id: "a", moves: true }], things: () => [mirror(0.9, 0.5)],
@@ -444,9 +445,9 @@ function wipesColumns(): IStagedCase {
   });
 }
 
-/** A foot some metres from where it stood at the begin. */
+/** A foot some metres to the left and ahead of where it stood at the begin. */
 function stepped(side: AutoMovieBodySide, by: Pick<Partial<IAutoMovieVector3>, "x" | "z">): IAutoMovieFrameReference {
-  return facing(shifted(held(onPart("a", `${side}Sole`), STAGE_START), by));
+  return gone(facing(held(onPart("a", `${side}Sole`), STAGE_START)), by, held(onPart("a"), STAGE_START));
 }
 
 /** Metres of each stroke along the floor and of each step. */

@@ -104,8 +104,8 @@ function regrasps(): readonly IStagedCase[] {
           move: {
             type: "slides", grip: { a, b, lead: 1 }, hold,
             way: {
-              pace: { type: "keyed" }, points: [{ place: ORIGIN, at: at("begin") }, { place: by, at: at("regrasped") }],
-              attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: LEVEL }, { at: at("regrasped"), rotation: turned }] },
+              pace: { type: "keyed" }, points: [{ place: ORIGIN, at: at("moves/begin") }, { place: by, at: at("moves/regrasped") }],
+              attitude: { type: "keyed", keys: [{ at: at("moves/begin"), rotation: LEVEL }, { at: at("moves/regrasped"), rotation: turned }] },
             },
           },
         }),

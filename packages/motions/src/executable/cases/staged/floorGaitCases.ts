@@ -161,13 +161,13 @@ function passes({ from, count, stride = STRIDE, bearers, leaves, hips }: IGait):
     id: "crawls", location: here(), from: at(`set/${from}`), ends: [first!, ...others], period: { least: PERIOD, most: PERIOD }, count, balanced: [],
     shift: { in: { type: "world" }, by: { position: ORIGIN, rotation: LEVEL }, shift: limbs.legs({ z: stride }) },
     beside: bearers.flatMap((limb) => [
-      ...beside(limb, 0, at("begin"), at("begin", limb.phase * PERIOD + LEAVES)),
-      ...(leaves === undefined || !limb.stands(0).some(({ b }) => b.type === "body" && b.frame?.endsWith(leaves)) ? beside(limb, count * stride, at("end", limb.phase === 0 ? -half : 0), null) : beside(limb, count * stride, at("end", -half), at("end", LEAVES))),
+      ...beside(limb, 0, at("crawls/begin"), at("crawls/begin", limb.phase * PERIOD + LEAVES)),
+      ...(leaves === undefined || !limb.stands(0).some(({ b }) => b.type === "body" && b.frame?.endsWith(leaves)) ? beside(limb, count * stride, at("crawls/end", limb.phase === 0 ? -half : 0), null) : beside(limb, count * stride, at("crawls/end", -half), at("crawls/end", LEAVES))),
     ]),
     carrier: {
       course: {
         type: "points", frame: onPart("a"), in: { type: "world" }, attitude: { type: "free" },
-        points: Array.from({ length: count }, (_, pass) => hips.slice(pass === 0 ? 0 : 1).map(([share, y, z]) => ({ place: ORIGIN, shift: limbs.legs({ y, z: z + pass * stride }), at: at("begin", (pass + share) * PERIOD) }))).flat(),
+        points: Array.from({ length: count }, (_, pass) => hips.slice(pass === 0 ? 0 : 1).map(([share, y, z]) => ({ place: ORIGIN, shift: limbs.legs({ y, z: z + pass * stride }), at: at("crawls/begin",(pass + share) * PERIOD) }))).flat(),
       },
       pace: { type: "keyed" }, tolerance: { distance: 0.05, angle: 20 },
     },

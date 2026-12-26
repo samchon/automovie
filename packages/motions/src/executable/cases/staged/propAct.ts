@@ -291,7 +291,7 @@ export namespace propAct {
   export function slides({ id, from, on, end, arrives, points, tilt = 25, attitude = { type: "free" } }: ISlides): IAutoMovieStagingGroup {
     const total: number = points.reduce((sum, [, , when = 0]) => sum + when, 0);
     const [first, second, ...others] = points.map(([x, z], index) => ({
-      place: { x, y: 0, z }, at: at("contact", points.slice(0, index + 1).reduce((sum, [, , when = 0]) => sum + when, 0)),
+      place: { x, y: 0, z }, at: at(`${id}/contact`, points.slice(0, index + 1).reduce((sum, [, , when = 0]) => sum + when, 0)),
       ...(index === 0 || index === points.length - 1 ? { velocity: ORIGIN } : {}),
     }));
     return AutoMovieMotionContact.slide({
