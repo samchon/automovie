@@ -11,12 +11,7 @@ import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "./IDetailForm";
 
 type Bound<Value, D extends string> = IAutoMovieModelDeclaration.IBind<Value, D>;
-type Ring<D extends string> = readonly Bound<IAutoMovieVector2 | IArc, D>[];
-
-/** An arc whose two half axes are both stated. */
-interface IArc extends Pick<IAutoMovieModelEllipticArc, "center" | "from" | "to"> {
-  radii: IAutoMovieVector2;
-}
+type Ring<D extends string> = readonly Bound<IAutoMovieVector2 | IAutoMovieModelEllipticArc, D>[];
 
 /** How many straight pieces draw a quarter of an arc. */
 const PIECES: number = 6;
@@ -25,7 +20,8 @@ const PIECES: number = 6;
  * A plate cut from an outline in local X and Y, centred on local Z like an extrusion, whose
  * edge is drawn from its back to its front.
  *
- * @param outer Its corners and arcs in metres, counterclockwise.
+ * @param outer Its corners and arcs in metres, counterclockwise. An arc states both half axes,
+ *   not its girth.
  * @param edge Shares of the depth from the back, each with the share of the outline there,
  *   which shrinks toward the origin. The holes keep their size.
  */
@@ -56,10 +52,11 @@ export function outlineForm<D extends string>(
 
 /** The corners of one entry. A whole turn ends before the point it began at. */
 function cornersOf<D extends string>(
-  entry: Bound<IAutoMovieVector2 | IArc, D>,
+  entry: Bound<IAutoMovieVector2 | IAutoMovieModelEllipticArc, D>,
 ): Bound<IAutoMovieVector2, D>[] {
   if (!("center" in entry)) return [entry];
-  const { center, radii } = entry;
+  const { center } = entry;
+  const radii = entry.radii as Bound<IAutoMovieVector2, D>;
   const from = entry.from as number;
   const to = entry.to as number;
   const count: number = Math.round((PIECES * Math.abs(to - from)) / 90);
