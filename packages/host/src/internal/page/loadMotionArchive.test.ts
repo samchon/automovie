@@ -207,6 +207,7 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
     comment: string = "",
     lines: string[] = [],
     differs?: "drawn" | "empty",
+    held?: ReadonlyMap<string, IMotionArchive>,
   ): Promise<IMotionArchive> {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler({
       identity: () => ({
@@ -231,7 +232,7 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
     };
     try {
       return await loadMotionArchive({
-        compiler: source, program: "one", storage, entry: path.join(root, "ball.ts"),
+        compiler: source, program: "one", storage, held, entry: path.join(root, "ball.ts"),
         write: (line: string): void => { lines.push(line); },
         bundle: `${comment}exports.default = ${JSON.stringify({ declarations: [fly(end)], staging: "flight" })}`,
       });
@@ -251,7 +252,14 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
     const second: IMotionArchive = await load(2, "/* edited */ ");
     assert.equal(second.cache, "hit");
     assert.deepEqual(second.bytes, first.bytes);
-    const third: IMotionArchive = await load(3);
+
+    // A motion whose page file is still served is not written again.
+    const held: ReadonlyMap<string, IMotionArchive> = new Map([[first.key, first]]);
+    const again: IMotionArchive = await load(2, "/* again */ ", [], undefined, held);
+    assert.equal(again.bytes, first.bytes);
+    assert.deepEqual([again.key, again.cache, again.identity], [first.key, "hit", "one"]);
+
+    const third: IMotionArchive = await load(3, "", [], undefined, held);
     assert.equal(third.cache, "miss");
     assert.notEqual(third.key, first.key);
 

@@ -18,7 +18,6 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
 import { pipeline } from "node:stream/promises";
 
-import type { IStorageLimit } from "../production/IStorageLimit";
 import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
@@ -32,12 +31,14 @@ import type { IPageArchiveProgram } from "./IPageArchiveProgram";
 import type { IPageArchiveRequest } from "./IPageArchiveRequest";
 import type { IPageArchiveServer } from "./IPageArchiveServer";
 import type { IPageArchiveStoreFailure } from "./IPageArchiveStoreFailure";
+import type { IPageArchiveTrimmer } from "./IPageArchiveTrimmer";
 import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
 import { RESOLVED_ARCHIVE_ENTRY } from "./RESOLVED_ARCHIVE_ENTRY";
 import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
 import { createBundleStore } from "./createBundleStore";
 import { createCompilerStorage } from "./createCompilerStorage";
 import { createPageArchiveHolds } from "./createPageArchiveHolds";
+import { createPageArchiveTrimmer } from "./createPageArchiveTrimmer";
 import { describePageArchiveFailure } from "./describePageArchiveFailure";
 import { isPageArchiveProducer } from "./isPageArchiveProducer";
 import { pageArchiveFailureStatus } from "./pageArchiveFailureStatus";
@@ -47,7 +48,6 @@ import { readPageArchiveProgram } from "./readPageArchiveProgram";
 import { resolvePageArchive } from "./resolvePageArchive";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
 import { runResolvedArchive } from "./runResolvedArchive";
-import { trimPageArchives } from "./trimPageArchives";
 import { verifyPageArchive } from "./verifyPageArchive";
 
 /**
@@ -67,7 +67,7 @@ import { verifyPageArchive } from "./verifyPageArchive";
  * that the entry bundles, so only an edit of that program prepares it again.
  *
  * An archive that this server serves or stores stays in use until it closes.
- * After each stored archive the store is trimmed to `automovie.archives`.
+ * The store is trimmed to `automovie.archives` when what was stored can pass it, and at the close.
  */
 export function createPageArchivePlugin(
   root: string,
@@ -76,8 +76,13 @@ export function createPageArchivePlugin(
 ): IPageArchivePlugin {
   const resolvedRoot: string = path.resolve(root);
   const host: string = `127.0.0.1:${port}`;
+  const trimmer: IPageArchiveTrimmer = createPageArchiveTrimmer(
+    resolvedRoot,
+    readPageArchiveLimit(resolvedRoot),
+  );
   const storage: IAutoMovieCompilerStorage = createCompilerStorage(
     resolvedRoot,
+    trimmer,
   );
   let compiler: AutoMovieCompiler | undefined;
   const archives = options?.archives;
@@ -132,21 +137,7 @@ export function createPageArchivePlugin(
   const preparing: Map<string, IInFlightPrepare> = new Map();
 
   const active: Map<IncomingMessage, Promise<void>> = new Map();
-  const limit: IStorageLimit = readPageArchiveLimit(resolvedRoot);
   const holds: IPageArchiveHolds = createPageArchiveHolds(resolvedRoot);
-  let trimming: Promise<void> = Promise.resolve();
-
-  /** Trim behind the present trim. A failed one only leaves too much. */
-  function trim(): Promise<void> {
-    trimming = trimming
-      .then(async (): Promise<void> => {
-        await trimPageArchives(resolvedRoot, limit);
-      })
-      .catch((error: unknown): void => {
-        console.error("The archive cache was not trimmed:", messageOf(error));
-      });
-    return trimming;
-  }
 
   /** Bundle an entry as its sources stand now, or anew for a replacement. */
   async function programOf(entry: string, replace: boolean): Promise<IPageArchiveProgram> {
@@ -208,7 +199,7 @@ export function createPageArchivePlugin(
     compiler?.close();
     for (const req of active.keys()) if (!req.complete) req.destroy();
     await Promise.all(active.values());
-    await trimming;
+    await trimmer.close();
     await holds.release();
     bundles.close();
   }
@@ -309,7 +300,7 @@ export function createPageArchivePlugin(
         signal,
       );
       archives?.delete(file);
-      void trim();
+      void trimmer.stored(length);
     } finally {
       await rm(upload, { force: true });
     }
@@ -648,7 +639,7 @@ export function createPageArchivePlugin(
         signal,
       );
       archives?.delete(file);
-      void trim();
+      void trimmer.stored(outcome.bytes);
       return outcome;
     } catch (error) {
       return { success: false, type: "store", message: messageOf(error) };

@@ -18,11 +18,14 @@ import type { ISourcePositions } from "../source-position/ISourcePositions";
 import { createPositionBundlePlugin } from "../source-position/createPositionBundlePlugin";
 import { createSourcePositions } from "../source-position/createSourcePositions";
 import type { IMotionArchive } from "./IMotionArchive";
+import type { IPageArchiveTrimmer } from "./IPageArchiveTrimmer";
 import { asksPreparation } from "./asksPreparation";
 import { createCompilerStorage } from "./createCompilerStorage";
+import { createPageArchiveTrimmer } from "./createPageArchiveTrimmer";
 import { loadCompilerBundle } from "./loadCompilerBundle";
 import { loadMotionArchive } from "./loadMotionArchive";
 import { publishMotionArchive } from "./publishMotionArchive";
+import { readPageArchiveLimit } from "./readPageArchiveLimit";
 import { writeMotionPageModule } from "./writeMotionPageModule";
 
 /**
@@ -42,7 +45,8 @@ export function createMotionTrackPlugin(
   const folder: string = path.resolve(root);
   const archives: Map<string, IMotionArchive> = new Map();
   const addresses: Map<string, readonly [number, string]> = new Map();
-  const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
+  const trimmer: IPageArchiveTrimmer = createPageArchiveTrimmer(root, readPageArchiveLimit(root));
+  const storage: IAutoMovieCompilerStorage = createCompilerStorage(root, trimmer);
   const sources: Map<string, string> = new Map();
   const positions: ISourcePositions = createSourcePositions(root);
   let compiler: AutoMovieCompiler | undefined;
@@ -88,6 +92,7 @@ export function createMotionTrackPlugin(
       sources.clear();
       archives.clear();
       addresses.clear();
+      await trimmer.close();
     },
     async load(id: string): Promise<string | null> {
       if (
@@ -185,6 +190,7 @@ export function createMotionTrackPlugin(
           storage,
           entry,
           bundle,
+          held: archives,
         });
         const key: string = publishMotionArchive(
           archives,
