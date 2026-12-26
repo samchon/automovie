@@ -63,7 +63,7 @@ export function locateReport(
 
   function generates(statement: IAutoMovieStagingStatement, rest: readonly string[]): boolean {
     const id: string = rest.at(-1)!;
-    if (statement.type === "meeting" && statement.law.type === "stick" && rest.length === 1) {
+    if (statement.type === "meeting" && (statement.law.type === "stick" || statement.law.type === "solid") && rest.length === 1) {
       const suffix: string = id.slice(id.lastIndexOf("-") + 1);
       return /^[0-9]+$/u.test(suffix) && touchName(Number(suffix)) === id;
     }
