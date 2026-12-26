@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieFilmOptics, IAutoMovieFilmShading } from "@automovie/interface";
 import { AutoMovieRenderSceneShadow } from "@automovie/render";
 import * as THREE from "three";
@@ -22,18 +23,27 @@ import type { IHumanCaptureStudio } from "./capture/portrait/IHumanCaptureStudio
  * the floor is held back in the hollows of the figure as it stands, so no colour of the
  * figure has to hold that shade.
  *
+ * A picture of the form alone keeps the sky and the floor and has one other lamp. It goes with
+ * the camera, stands above it in the middle and casts no shadow. So the two halves of a face
+ * shade alike in the front view, no edge of a shadow looks like a dent, and a brow, a lip or a jaw still shades.
+ *
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the lights of its studio and
  *   their daylight mood
  * @reference [Khronos tone mapping](https://github.com/KhronosGroup/ToneMapping): the PBR
  *   Neutral tone mapper
  * @param name Name of the figure's root.
  * @param object The figure in its own frame.
- * @param studio Shared light bounds and clip range for comparing different figures.
  */
 export function createHumanMatrixStage(
   name: string,
   object: THREE.Object3D,
-  studio?: IHumanCaptureStudio,
+  { studio, form = false }: {
+    /** Shared light bounds and clip range for comparing different figures. */
+    readonly studio?: IHumanCaptureStudio | undefined;
+
+    /** Whether the pictures show the form alone, without the finish of a person. */
+    readonly form?: boolean;
+  } = {},
 ): IHumanMatrixStage {
   const root: THREE.Group = new THREE.Group();
   root.name = name;
@@ -56,7 +66,20 @@ export function createHumanMatrixStage(
     centre = box.getCenter(new THREE.Vector3());
     size = box.getSize(new THREE.Vector3()).length();
   }
-  const lamps: readonly THREE.DirectionalLight[] = LAMPS.map(([color, intensity, x, y, z]: (typeof LAMPS)[number]): THREE.DirectionalLight => {
+  const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+    35,
+    1,
+    0.05,
+    size * 10,
+  );
+  if (form) {
+    const lamp: THREE.DirectionalLight = new THREE.DirectionalLight(0xffffff, FORM_LAMP);
+    lamp.position.set(0, AutoMovieGeometryMath.sin(FORM_RISE), AutoMovieGeometryMath.cos(FORM_RISE));
+    lamp.target.position.set(0, 0, 0);
+    camera.add(lamp, lamp.target);
+    scene.add(camera);
+  }
+  const lamps: readonly THREE.DirectionalLight[] = (form ? [] : LAMPS).map(([color, intensity, x, y, z]: (typeof LAMPS)[number]): THREE.DirectionalLight => {
     const lamp: THREE.DirectionalLight = new THREE.DirectionalLight(color, intensity);
     lamp.target.position.copy(centre);
     lamp.position.set(x, y, z).normalize().multiplyScalar(LAMP * size / 2).add(centre);
@@ -64,16 +87,11 @@ export function createHumanMatrixStage(
     return lamp;
   });
   const light = (radius: number): void =>
-    LAMPS.forEach(([, , , , , shade]: (typeof LAMPS)[number], i: number): void => {
-      if (shade > 0) castShadow(lamps[i]!, centre, radius, shade);
+    lamps.forEach((lamp: THREE.DirectionalLight, i: number): void => {
+      const shade: number = LAMPS[i]![5];
+      if (shade > 0) castShadow(lamp, centre, radius, shade);
     });
   light(size / 2);
-  const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
-    35,
-    1,
-    0.05,
-    size * 10,
-  );
   return {
     root,
     scene,
@@ -98,6 +116,12 @@ export function createHumanMatrixStage(
 
 /** ESTIMATE: breadth of the widest hollows of a face, an eye socket and the shell of an ear, metres. */
 const HOLLOW: number = 0.04;
+
+/** Own: brightness of the one lamp of a form picture, that of the key. */
+const FORM_LAMP: number = 2.3;
+
+/** ESTIMATE: height of that lamp over the way of the camera, 40 degrees, radians. */
+const FORM_RISE: number = 40 * Math.PI / 180;
 
 /** Distance of a lamp from the figure's centre, in radii of the figure. Its light is parallel, so only its shadow needs it. */
 const LAMP: number = 3;

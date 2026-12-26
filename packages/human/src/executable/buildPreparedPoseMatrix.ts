@@ -109,7 +109,9 @@ export function buildPreparedPoseMatrix(
       measures && prepareHumanPortraitStudio(measures.stature);
     // Measure the bare figure, so a finished person keeps the shape's cameras.
     const { root, scene, camera, centre, size, light, response }: IHumanMatrixStage =
-      createHumanMatrixStage(person, instance.model.object, studio);
+      createHumanMatrixStage(person, instance.model.object, {
+        studio, form: author.appearance === undefined && author.pigmentation === undefined,
+      });
     const faults: Error[] = [];
     function checkFinish(): void {
       if (!faults.length) return;

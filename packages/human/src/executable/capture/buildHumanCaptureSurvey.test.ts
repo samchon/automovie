@@ -204,7 +204,7 @@ test("a fixed-height portrait keeps the camera and lights when only shoulder spa
     const width: number = new THREE.Box3().setFromObject(figure.root).getSize(new THREE.Vector3()).x;
     model.scale.z = span / width;
     const studio: IHumanCaptureStudio = prepareHumanPortraitStudio(1755.8);
-    const stage: IHumanMatrixStage = createHumanMatrixStage("study", model, studio);
+    const stage: IHumanMatrixStage = createHumanMatrixStage("study", model, { studio });
     const posed: IHumanCaptureSurveyed = surveyedOf(figure);
     const shots: IHumanCaptureShot[] = listHumanCaptureShots([{
       actions: [posed.pose("neutral")], of: ["body", "face"], from: ["front", "front-right", "right"],
