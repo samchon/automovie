@@ -22,7 +22,7 @@ import { standParted } from "./standParted";
  * @param seconds The second of each moment.
  */
 export function standPieces(
-  passes: Pick<IPasses, "sweepTree" | "placeFrames" | "tell">,
+  passes: Pick<IPasses, "sweepTree" | "placeFrames" | "startsOf" | "tell">,
   staging: IAutoMovieResolvedStaging,
   seconds: Float64Array,
 ): readonly IAutoMovieResolvedPieces[] {

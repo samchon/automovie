@@ -27,10 +27,11 @@ import { speedOfPoint } from "./speedOfPoint";
  * the statement that places it is computed later.
  */
 export function placeStarts(props: {
-  readonly passes: Pick<IPasses, "sweepTree" | "placeFrames">;
+  readonly passes: Pick<IPasses, "sweepTree" | "placeFrames" | "startsOf">;
   readonly staging: IAutoMovieResolvedStaging;
 }): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
   const { passes, staging } = props;
+  if (passes.startsOf !== undefined) return passes.startsOf(staging);
   const placed: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
   for (let more: boolean = true; more; ) {
     more = false;

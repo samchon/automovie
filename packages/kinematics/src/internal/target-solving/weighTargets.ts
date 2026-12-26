@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { bodiesOfStep } from "../frame-owners/bodiesOfStep";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { holdFindings } from "../leg-solving/holdFindings";
@@ -16,6 +17,7 @@ import { moveMasses } from "../mass-leading/moveMasses";
 import { placeMasses } from "../mass-leading/placeMasses";
 import { supportAtRest } from "../mass-leading/supportAtRest";
 import { supportFlights } from "../mass-leading/supportFlights";
+import { measureOutside } from "../outside-influence/measureOutside";
 
 /**
  * Tell the poses of some targets what bears the bodies to whose root nothing gives a place.
@@ -52,12 +54,14 @@ export function weighTargets(
   const asked: readonly IMassAsked[] = askLed(timed, step, findOpenRoots(timed));
   if (asked.length === 0) return { success: true, value: places };
   const { timed: silent } = holdFindings(timed);
+  // The rounds measure along the way that the targets give, so this one serves only here.
+  const outside: IMovement["outside"] = measureOutside(silent, movement, bodiesOfStep(timed, step), movement.outside);
   const found: ReturnType<typeof findMassGroups> = findMassGroups(
     silent,
     movement.pieces,
     step,
     asked,
-    movement.outside,
+    outside,
   );
   if (!found.success) return found;
   const { groups, holds } = found.value;
@@ -136,14 +140,14 @@ export function weighTargets(
 
   const moved: ReturnType<typeof moveMasses> = moveMasses(
     silent,
-    movement,
+    { ...movement, outside },
     movement.pieces,
     step,
     [],
     [],
     "/before",
     undefined,
-    { pieces: movement.pieces, outside: movement.outside, asked, groups, holds },
+    { pieces: movement.pieces, outside, asked, groups, holds },
   );
   if (!moved.success) return moved;
   if (onMoved) {

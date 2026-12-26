@@ -22,6 +22,7 @@ import { prepareSolids } from "../edge-passing/prepareSolids";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { tellAt } from "../finding-placing/tellAt";
 import { timeFlights } from "../flight-timing/timeFlights";
+import { bindStarts } from "../frame-moving/bindStarts";
 import { groundTracks } from "../frame-moving/groundTracks";
 import { bindChecks } from "../least-work/bindChecks";
 import type { ILooseLeg } from "../loose-running/ILooseLeg";
@@ -121,7 +122,7 @@ export function playSteps(
     ...declared,
     passes: {
       ...declared.passes, ...bindClearances(declared.passes), ...bindPoses(declared.passes), ...bindChecks(declared.passes),
-      ...bindSurfaces(declared.passes), orderSolve: bindOrder(),
+      ...bindSurfaces(declared.passes), ...bindStarts(declared.passes), orderSolve: bindOrder(),
     },
   };
   timed = { ...timed, tracks: groundTracks(timed) };
@@ -179,13 +180,12 @@ export function playSteps(
     prepareSolids(timed).findings.forEach((finding) =>
       timed.passes.tell(finding),
     );
-  // The ways so far tell what pushes the bodies until their own step measures it again, and tells it then.
   const begin: IBegin = {
     timed,
     begun,
     movement: {
       ...movement,
-      outside: measureOutside(holdFindings(timed).timed, movement, [...timed.staging.bodies.keys()], { ...movement.outside, loads: loadRuns(timed, movement, movement.runs).loads }),
+      outside: { ...movement.outside, loads: loadRuns(timed, movement, movement.runs).loads },
     },
   };
   const first: IPassed | IRetimed = playAll(begin, before);
@@ -405,9 +405,12 @@ export function playSteps(
       );
       finish(step);
     }
+    // No step has measured what pushes the bodies that none has moved.
+    const unmeasured: readonly number[] = [...timed.staging.bodies.keys()].filter((body) => !movement.outside.bodies.includes(body));
+    movement = { ...movement, outside: measureOutside(holdFindings(timed).timed, movement, unmeasured, movement.outside) };
     // Each step looks only at its own pairs and at the frames that its own additions move.
-    const isWhole = ({ pieces, wanted: known }: ILook): boolean =>
-      pieces === movement.pieces &&
+    const isWhole = ({ pieces, outside, wanted: known }: ILook): boolean =>
+      pieces === movement.pieces && outside === movement.outside &&
       timed.steps.length <= 1 &&
       movement.moved.every(({ wanted }) =>
         wanted.every((one) => known.includes(one)),

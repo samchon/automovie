@@ -24,7 +24,7 @@ import { standAtOrigin } from "../staging-opening/standAtOrigin";
  * A body without a start stands at rest at the origin of the world, and that is told.
  */
 export function placeAtStart(props: {
-  readonly passes: Pick<IPasses, "sweepTree" | "placeFrames" | "tell">;
+  readonly passes: Pick<IPasses, "sweepTree" | "placeFrames" | "startsOf" | "tell">;
   readonly staging: IAutoMovieResolvedStaging;
   readonly frame: IAutoMovieResolvedFrame;
   readonly within: IAutoMovieResolvedFrame;

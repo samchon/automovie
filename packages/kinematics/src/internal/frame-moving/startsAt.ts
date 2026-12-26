@@ -18,7 +18,7 @@ import { placeStarts } from "./placeStarts";
  */
 export function startsAt(
   props: {
-    readonly passes: Pick<IPasses, "sweepTree" | "placeFrames">;
+    readonly passes: Pick<IPasses, "sweepTree" | "placeFrames" | "startsOf">;
     readonly staging: IAutoMovieResolvedStaging;
   },
   seconds: Float64Array,
