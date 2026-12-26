@@ -12,6 +12,8 @@ import { RACKET_MODELS } from "../../../internal/racquet-geometry/RACKET_MODELS"
 import { RACKET_REFERENCE } from "../../../internal/racquet-geometry/RACKET_REFERENCE";
 import { RACKET_UNITS } from "../../../internal/racquet-geometry/RACKET_UNITS";
 import { createRacketArchetype } from "../../../internal/racquet-geometry/createRacketArchetype";
+import { detailRacket } from "../../../internal/racquet-geometry/detailRacket";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a racket or a table tennis bat. */
 export namespace AutoMovieArchetypeRacket {
@@ -103,7 +105,8 @@ export namespace AutoMovieArchetypeRacket {
    * A racket without a `kind` is its author's own, such as a paddle or a historic
    * racket. No rule bounds it, and each size without a reference is then required.
    */
-  export interface IParams extends Partial<Record<AuthoredDimension, number>> {
+  export interface IParams
+    extends Partial<Record<AuthoredDimension, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */
@@ -162,6 +165,9 @@ export namespace AutoMovieArchetypeRacket {
    * carries through the ball with `face` leading. A split throat can also carry
    * a left support hand on the solid arm beside the opening.
    *
+   * Use `detail: "high"` for a wound grip with a butt cap, or the scales of a bat, and for
+   * the round of the frame, the blade's edge or the core's.
+   *
    * @param params The sport or the build, and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -170,7 +176,8 @@ export namespace AutoMovieArchetypeRacket {
     params: AutoMovieArchetypeRacket.IParams,
     seed?: number,
   ): IResult {
-    return createRacketArchetype(params, seed);
+    const { detail, ...racket } = params;
+    return detailRacket(createRacketArchetype(racket, seed), racket, detail);
   }
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
