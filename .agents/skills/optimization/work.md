@@ -17,7 +17,7 @@ Calculate as little as the picture needs. AutoMovie is no simulator of the real 
 ## Stage
 
 - Compute each value at the first stage that has all its inputs. Judge each field by itself: a moving prop can have fixed dimensions.
-- Once a value is prepared, reading it runs no solve, search or integration.
+- Prepare the minimal curve or indexed structure once from the stage inputs, so reading at a time only locates and evaluates its segment and runs no solve, search, integration or re-preparation.
 - Delay a preparation to its first use only if it can give no finding.
 - Derive keys, splits and steps from the motion and its tolerance, never from the output frame rate.
 

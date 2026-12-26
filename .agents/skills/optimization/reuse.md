@@ -5,6 +5,7 @@
 - Pass a result directly where one caller reaches all its consumers.
 - Build call-scoped or request-scoped O(1) index maps and prepared query objects once for the life of a call or preparation, then discard them when it ends, instead of repeating linear scans.
 - Store it only if equal inputs return and the calculation costs more than the key, comparison and copy.
+- Never add a cache to hide repeated preparation or work that belongs in an earlier stage; hoist that preparation instead.
 - Keep a store across requests only in the `@automovie/compiler` session, with one owner, a release and a size limit no smaller than the number of inputs that alternate.
 - Never store in a module-level cache, a `WeakMap`, a property of an input or a cache passed as a parameter.
 - Keep a scratch buffer across calls only if no call reads what another left, no reference escapes and a nested call gets its own.
