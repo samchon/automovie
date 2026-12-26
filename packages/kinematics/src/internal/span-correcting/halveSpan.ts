@@ -37,7 +37,10 @@ const ROOM: number = 1 / 4;
  * a solved second does not matter, only how far the cubic strays from there. It ends, because each
  * bend is taken once.
  *
- * Each time gets one second at a check, whatever is missed in it. Another miss there is seen by the
+ * A corner of what a statement ties is gone around between the two seconds that are given for it. It moves
+ * with the movement that is read there, so it counts as one of the three.
+ *
+ * Else each time gets one second at a check, whatever is missed in it. Another miss there is seen by the
  * next check, if that second has not taken it away. Only a miss that spreads over all of a time like the
  * error of a cubic tells more at once. It takes every bend that the time would be divided at. Where none
  * is, it tells into how many equal pieces the time has to be divided. They count as the divisions that
@@ -49,12 +52,14 @@ const ROOM: number = 1 / 4;
  *
  * @param ids The bodies of the staging by their numbers.
  * @param tolerance What a place and a turn may miss. Absent, every time is divided in two.
+ * @param cornersOf Seconds within a time that go around the corners of what a missed statement ties. Absent, it has none.
  */
 export function halveSpan(
   work: ISpanWork,
   violations: readonly IViolation[],
   ids: readonly string[],
   tolerance?: Pick<IAutoMovieTolerance, "distance" | "angle">,
+  cornersOf?: (statement: number, within: IAutoMovieMotionInterval, worst: number) => readonly number[],
 ): IHalving {
   // Mostly the first and the last solve stand at the ends themselves.
   const solved: readonly number[] = [
@@ -114,11 +119,16 @@ export function halveSpan(
     const existing = chosen.get(start);
     const asked: number = beside || tolerance === undefined ? 2 : countPieces(violation, gap, tolerance);
     const pieces: number = Math.min(asked, 1 << (HALVINGS - divided));
+    const corners: readonly number[] = bend === null && !beside && violation.statement >= 0
+      ? cornersOf?.(violation.statement, gap, violation.worst) ?? []
+      : [];
     const seconds: readonly number[] = bend !== null && asked > 2
       ? bendsWithin(bends, gap, violation.worst)
-      : bend !== null || pieces === 2
-        ? [second]
-        : Array.from({ length: pieces - 1 }, (_, index) => start + ((index + 1) * (end - start)) / pieces);
+      : corners.length > 0
+        ? corners
+        : bend !== null || pieces === 2
+          ? [second]
+          : Array.from({ length: pieces - 1 }, (_, index) => start + ((index + 1) * (end - start)) / pieces);
     // Of misses that ask for as many seconds the first one counts.
     if (
       existing !== undefined && (!existing.beside || beside) &&
@@ -128,7 +138,7 @@ export function halveSpan(
       gap,
       seconds,
       beside,
-      halvings: bend !== null ? 0 : pieces > 4 ? 3 : pieces > 2 ? 2 : 1,
+      halvings: bend !== null ? 0 : corners.length > 0 ? 1 : pieces > 4 ? 3 : pieces > 2 ? 2 : 1,
     });
   }
   const halved: readonly IAutoMovieMotionInterval[] = [...chosen.values()].flatMap(

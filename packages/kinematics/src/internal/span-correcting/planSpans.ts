@@ -31,6 +31,7 @@ import { uniteSpans } from "./uniteSpans";
  * @param known Larger spans that earlier rounds have found.
  * @param targets Declared poses that can coincide with a worst second.
  * @param tolerance What a place and a turn may miss, which tells how finely a time is divided.
+ * @param cornersOf Seconds within a time that go around the corners of what a missed statement ties.
  */
 export function planSpans(
   works: readonly ISpanWork[],
@@ -41,6 +42,7 @@ export function planSpans(
   known: readonly IAutoMovieResolvedSpan[] = [],
   targets: readonly Pick<ITarget, "second" | "statements">[] = [],
   tolerance?: Pick<IAutoMovieTolerance, "distance" | "angle">,
+  cornersOf?: Parameters<typeof halveSpan>[4],
 ): IPlan {
   const older: readonly IAutoMovieResolvedSpan[] = works.map(
     ({ span }) => span,
@@ -104,6 +106,7 @@ export function planSpans(
         Array.from(found.get(work) ?? [], (number) => violations[number]!),
         ids,
         tolerance,
+        cornersOf,
       ));
       continue;
     }

@@ -147,6 +147,17 @@ describe("Dividing the time between solved seconds", (): void => {
     }, [missOf(0, 0.04, 1)], IDS).work.between, [0.01]);
   });
 
+  test("a corner of what is tied is gone around between its two seconds, and that is one of the three halvings", (): void => {
+    const asked: unknown[][] = [];
+    const cornersOf = (...props: readonly unknown[]): readonly number[] => (asked.push([...props]), [0.29, 0.31]);
+    const { between, halved } = halveSpan(spanOf([0, 1]), [missOf(0, 1, 10)], IDS, { distance: 0.001, angle: 1 }, cornersOf).work;
+    assert.deepEqual([between, halved], [[0.29, 0.31], [{ start: 0, end: 1 }]]);
+    assert.deepEqual(asked, [[3, { start: 0, end: 1 }, 0.5]]);
+    // What moves away with each solve ends like any other miss.
+    const spent: ISpanWork = { ...spanOf([0, 1]), halved: [0, 1, 2].map(() => ({ start: 0, end: 1 })) };
+    assert.deepEqual(halveSpan(spent, [missOf(0, 1, 10)], IDS, undefined, cornersOf).ended.length, 1);
+  });
+
   test("several misses in one time get one second at a check", (): void => {
     const other: IAutoMovieResolvedViolation = { ...missOf(0, 1, 1), statement: 4, worst: 0.7 };
     assert.deepEqual(halveSpan(spanOf([0, 1]), [missOf(0, 1, 1), other], IDS).work.between, [0.5]);

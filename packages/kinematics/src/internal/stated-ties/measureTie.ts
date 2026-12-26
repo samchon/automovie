@@ -4,7 +4,6 @@ import type {
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
-import { sumTolerance } from "../least-work/sumTolerance";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IComparedRow } from "../statement-measuring/IComparedRow";
 import type { IComparison } from "../statement-measuring/IComparison";
@@ -12,6 +11,7 @@ import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import type { StatedTieMember } from "./StatedTieMember";
 import { readMembers } from "./readMembers";
+import { tieTolerance } from "./tieTolerance";
 
 /**
  * Compare a pose with a stated tie: the sum with its range, or the follower with its table.
@@ -27,7 +27,7 @@ export function measureTie(
   statement: number,
   findings: StagedFinding[],
 ): readonly IComparedRow[] {
-  const { tie: { members, rig, near, past }, law } = ask;
+  const { tie: { members, rig, near }, law } = ask;
   const unitOf = (one: StatedTieMember): AutoMovieStagingUnit =>
     one.type === "direction"
       ? one.direction < 3
@@ -55,13 +55,8 @@ export function measureTie(
   const read: IComparison | null = readMembers(scene, ask, statement, findings);
   if (read === null) return [];
   const { value, slopes }: Room.IRigFollow = Room.slackOf(rig, law, read.value);
-  const isSum: boolean = law.type === "sum";
   const [least, most]: readonly [number, number] =
     law.type === "sum" ? [law.least, law.most] : [0, 0];
-  const allowed: Float64Array = least === most ? near : past;
-  const own: number = law.type === "sum"
-    ? sumTolerance(law, (one) => allowed[one]!)
-    : near[law.follower]!;
   /** The change of the slack, at a corner that of the side to which a step goes. */
   const changeAlong = (step: Float64Array | null): Float64Array => {
     const change: Float64Array = new Float64Array(scene.width + 1);
@@ -83,8 +78,7 @@ export function measureTie(
       value,
       unit: unitOf(members[first]!),
       asked: { least, most, leastRate: 0, mostRate: 0 },
-      // A sum of flat tables never changes, so any tolerance tells the same of it.
-      tolerance: own > 0 || !isSum ? own : allowed[first]!,
+      tolerance: tieTolerance(ask.tie, law),
       change: changeAlong(null),
       drifts: read.drifts,
       ...(slopes.some(({ falling, growing }) => falling !== growing) && {

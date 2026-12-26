@@ -14,6 +14,7 @@ import type { IRetiming } from "../leg-solving/IRetiming";
 import type { ITimed } from "../leg-solving/ITimed";
 import { checkMovement } from "../leg-solving/checkMovement";
 import { playMovement } from "../leg-solving/playMovement";
+import { tieCorners } from "../stated-ties/tieCorners";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import type { ISpanReach } from "./ISpanReach";
 import type { ISpanWork } from "./ISpanWork";
@@ -99,8 +100,9 @@ export function correctSpans(
       known,
       targets,
       timed.staging.staging.tolerance,
+      (statement, within, worst) => tieCorners({ ...timed, pieces: look.pieces, tracks: look.tracks }, statement, within, worst),
     );
-    const end = (): IAutoMovieStagingResult<ICorrected> => {
+    const end = ():IAutoMovieStagingResult<ICorrected> => {
       works.forEach(({ findings }) =>
         findings.forEach((finding) => timed.passes.tell(finding)),
       );
