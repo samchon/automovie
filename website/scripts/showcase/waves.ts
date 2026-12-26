@@ -7,9 +7,24 @@ import { manifest } from "../../src/showcase/catalog/manifest.ts";
 /** Count a study once, in the first review group that asks for it. */
 export const waves = new Map([[5, 1], [32, 3], [100, 7], [166, 6]]);
 export const runId = process.env.GITHUB_RUN_ID ?? "local";
+export const runNumber = Number(process.env.GITHUB_RUN_NUMBER ?? "1");
 export const revision = process.env.MOTION_REVISION ?? process.env.GITHUB_SHA ?? "local";
 
 export type State = "passed" | "failed" | "blocked";
+
+/** Keep the pilot first. Give every later wave a slot before repeating one. */
+export function schedule(run: number) {
+  assert.ok(Number.isSafeInteger(run) && run > 0, "Invalid workflow run number");
+  const tasks: { wave: number; index: number; count: number }[] = [];
+  for (let round = 0; round < Math.max(...waves.values()); ++round) {
+    for (const [wave, count] of waves) {
+      if (round >= count) continue;
+      const index = ((run - 1) % count + round) % count + 1;
+      tasks.push({ wave, index, count });
+    }
+  }
+  return tasks;
+}
 
 export function select(wave: number, shard?: string): string[] {
   const count = waves.get(wave);
@@ -52,6 +67,7 @@ export function files(directory: string): IFile[] {
 
 /** A retry supersedes its own shard only. Never combine missing cases with an older attempt. */
 export function reconcile(wave: number, input: readonly IFile[]) {
+  const order = schedule(runNumber);
   const expected = new Map<string, { wave: number; shard: string; ids: string[] }>();
   for (const [limit, count] of waves) {
     if (limit > wave) break;
@@ -78,6 +94,8 @@ export function reconcile(wave: number, input: readonly IFile[]) {
         assert.equal(header.phase, "selection", "Missing selection record");
         assert.equal(header.runId, runId, "Another run");
         assert.equal(header.revision, revision, "Another revision");
+        assert.equal(header.runNumber, runNumber, "Another workflow run number");
+        assert.deepEqual(header.schedule, order, "Another shard schedule");
         assert.ok(Number.isSafeInteger(header.attempt) && header.attempt > 0, "Invalid attempt");
         return { header, rows };
       }).sort((a, b) => b.header.attempt - a.header.attempt);
@@ -143,5 +161,8 @@ export function reconcile(wave: number, input: readonly IFile[]) {
   const cumulative = [...waves.keys()].filter((limit) => limit <= wave).map((limit) =>
     ({ wave: limit, ...summary(select(limit), results) }));
   const { passed } = cumulative.at(-1)!;
-  return { cumulative, problems, success: problems.length === 0 && passed.length === wave };
+  return {
+    runId, runNumber, revision, schedule: order, cumulative, problems,
+    success: problems.length === 0 && passed.length === wave,
+  };
 }

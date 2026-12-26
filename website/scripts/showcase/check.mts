@@ -7,7 +7,7 @@ import { parseArgs } from "node:util";
 import { Worker } from "node:worker_threads";
 
 import { workspaceBundles } from "../../src/workspace/workspaceBundles.ts";
-import { files, reconcile, revision, runId, select, type State, summary, waves } from "./waves.ts";
+import { files, reconcile, revision, runId, runNumber, schedule, select, type State, summary, waves } from "./waves.ts";
 import { manifest } from "../../src/showcase/catalog/manifest.ts";
 
 const COMPUTE_LIMIT = 180_000;
@@ -67,6 +67,12 @@ async function main(): Promise<void> {
   const wave = Number(values.wave);
   const { mode, shard } = values;
   if (!waves.has(wave)) throw new Error("Choose --wave=5|32|100|166.");
+  if (mode === "matrix") {
+    if (wave !== 166 || shard || values.include || values.directory)
+      throw new Error("Use --wave=166 --mode=matrix for the complete playback schedule.");
+    console.log(JSON.stringify(schedule(runNumber)));
+    return;
+  }
   if (mode === "reconcile") {
     if (!values.directory || shard || values.include)
       throw new Error("Use --directory with a cumulative reconciliation.");
@@ -76,7 +82,7 @@ async function main(): Promise<void> {
     return;
   }
   if (mode !== "metadata" && mode !== "playback")
-    throw new Error("Choose --mode=metadata|playback|reconcile.");
+    throw new Error("Choose --mode=matrix|metadata|playback|reconcile.");
   if (shard && values.include) throw new Error("A shard cannot include additional studies.");
   const ids = new Set(select(wave, shard));
   for (const id of values.include?.split(",") ?? []) {
@@ -84,7 +90,8 @@ async function main(): Promise<void> {
     ids.add(id);
   }
   console.log(JSON.stringify({
-    phase: "selection", wave, mode, shard, ids: [...ids], runId, revision,
+    phase: "selection", wave, mode, shard, ids: [...ids], runId, revision, runNumber,
+    schedule: schedule(runNumber),
     attempt: Number(process.env.GITHUB_RUN_ATTEMPT ?? "1"),
   }));
   const root = process.cwd();

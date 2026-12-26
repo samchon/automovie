@@ -1,7 +1,26 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { reconcile, revision, runId, select, summary, waves } from "./waves";
+import { reconcile, revision, runId, runNumber, schedule, select, summary, waves } from "./waves";
+
+test("interleaves the later waves without changing membership or the order of a retry", () => {
+  // The least common multiple of the shard counts is 42.
+  for (let run = 1; run <= 42; ++run) {
+    const tasks = schedule(run);
+    assert.deepEqual(schedule(run), tasks);
+    assert.deepEqual(schedule(run + 42), tasks);
+    assert.deepEqual(tasks.map(({ wave }) => wave), [
+      5, 32, 100, 166, 32, 100, 166, 32, 100, 166, 100, 166, 100, 166, 100, 166, 100,
+    ]);
+    const ids = tasks.flatMap(({ wave, index, count }) => select(wave, index + "/" + count));
+    assert.equal(ids.length, 166);
+    assert.deepEqual(new Set(ids), new Set(select(166)));
+    for (const [wave, count] of waves)
+      assert.equal(tasks.find((task) => task.wave === wave)!.index, (run - 1) % count + 1);
+  }
+  assert.throws(() => schedule(0));
+  assert.throws(() => schedule(1.5));
+});
 
 test("partitions each incremental review wave once", () => {
   const seen: string[] = [];
@@ -18,7 +37,10 @@ test("rejects missing, reordered or repeated evidence and keeps a failed case on
   const ids = select(5, "1/1");
   const name = "wave-5-1.jsonl";
   const task = { mode: "playback", wave: 5, shard: "1/1" };
-  const first = { phase: "selection", ...task, ids, runId, revision, attempt: 1 };
+  const first = {
+    phase: "selection", ...task, ids, runId, revision, attempt: 1, runNumber,
+    schedule: schedule(runNumber),
+  };
   const rows = (id: string) => [
     { phase: "starting", id }, { phase: "compiled", id }, { phase: "bound", id },
     { phase: "seek", id }, { phase: "playing native frames", id }, { phase: "placed", id, count: 3 },
@@ -44,6 +66,9 @@ test("rejects missing, reordered or repeated evidence and keeps a failed case on
     [file(first, ...evidence.filter((row) => row.phase !== "seek"), end)],
     [file(first, ...evidence, { ...end, passed: false })],
     [file({ ...first, wave: 32 }, ...evidence, end)],
+    [file({ ...first, runNumber: runNumber + 1 }, ...evidence, end)],
+    [file({ ...first, schedule: schedule(runNumber + 1) }, ...evidence, end)],
+    [file({ ...first, revision: revision + "-other" }, ...evidence, end)],
   ]) assert.equal(reconcile(5, input).success, false);
   const interrupted = reconcile(5, [full, file(newer, { phase: "starting", id })]);
   assert.deepEqual(interrupted.cumulative[0]!.blocked, [id]);
