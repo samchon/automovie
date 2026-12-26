@@ -63,7 +63,13 @@ export function poseTarget(
     staging,
     basesAt(staging, schedule.seconds, second),
   );
-  const known: IStated = statedUntil(timed, second);
+  const written: IStated = statedUntil(timed, second);
+  const wishes: readonly IAutoMovieResolvedStatement[] = wishesAt(staging, schedule.seconds, second);
+  const preferred: ReadonlyMap<number, ReadonlyMap<number, number>> = heldPosture(
+    timed, target, written, wishes,
+  );
+  const known: IStated = (body, freedom) => written(body, freedom) ||
+    (freedom !== "root" && preferred.get(body)?.has(freedom) === true);
   const isLaid = (
     one: IPosedTarget,
     body: number,
@@ -97,11 +103,11 @@ export function poseTarget(
     : solved.find((one) => one.second === adjacent.second);
   if (adjacent !== null && reference === undefined) {
     const there: ReturnType<typeof nearTarget> = nearTarget(
-      timed, pieces, { ...target, second: adjacent.second, open: free }, stated, known, solved,
+      timed, pieces, { ...target, second: adjacent.second, open: free }, stated, written, solved,
     );
     if (!there.success) return there;
     const preview: ReturnType<typeof solveSecond> = solveSecond(timed, {
-      unit: `${unit}/adjoining`, second: adjacent.second, pieces, open: free, stated: known,
+      unit: `${unit}/adjoining`, second: adjacent.second, pieces, open: free, stated: written,
       solved, needed: statements, near: there.value, masses,
     });
     if (!preview.success) return preview;
@@ -122,6 +128,17 @@ export function poseTarget(
       solved,
     );
     if (!near.success) return near;
+    // nearTarget owns a fresh vector for each body. Leave joints already laid by other targets alone.
+    for (const { body, coordinates } of unknowns) {
+      const held: ReadonlyMap<number, number> | undefined = preferred.get(body);
+      if (held === undefined) continue;
+      const values: Float64Array | undefined = near.value.bodies.find((one) => one.body === body)?.values;
+      if (values === undefined) continue;
+      for (const coordinate of coordinates) {
+        const value: number | undefined = held.get(coordinate);
+        if (value !== undefined) values[coordinate] = value;
+      }
+    }
     const seed: IAutoMovieResolvedPose = posture === undefined ? near.value : {
       bodies: near.value.bodies.map((one) => {
         if (!adjacent?.bodies.includes(one.body)) return one;
@@ -130,7 +147,8 @@ export function poseTarget(
         return {
           ...one,
           values: one.values.map((value, coordinate) =>
-            stated(one.body, coordinate) ? value : other.values[coordinate]!,
+            stated(one.body, coordinate) || preferred.get(one.body)?.has(coordinate)
+              ? value : other.values[coordinate]!,
           ),
         };
       }),
@@ -166,11 +184,6 @@ export function poseTarget(
     if (!answer.success) return answer;
   }
   let { value: last }: { readonly value: ICounted } = answer;
-  const wishes: readonly IAutoMovieResolvedStatement[] = wishesAt(
-    staging,
-    schedule.seconds,
-    second,
-  );
   const over: IAutoMovieResolvedPose | null = overTarget({
     added,
     knot: last.knot,
@@ -178,7 +191,7 @@ export function poseTarget(
     carried: (body, freedom) =>
       freedom === "root" ||
       stated(body, freedom) ||
-      (known(body, freedom) && wishedValue(wishes, schedule.seconds, second, body, freedom) === null),
+      (written(body, freedom) && wishedValue(wishes, schedule.seconds, second, body, freedom) === null),
   });
   if (over !== null) {
     const summed: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
@@ -241,6 +254,59 @@ export function poseTarget(
 
 /** A solved pose with what its departure was counted from. */
 type ICounted = Pick<IPosedTarget, "knot" | "near" | "stated">;
+
+/**
+ * Prefer the declared opening of a held chain. Within a hold, a coordinate
+ * wish at either end gives a starting value when the ends agree. Neither adds a constraint.
+ */
+function heldPosture(
+  { staging, schedule: { seconds }, reads }: ITimed,
+  { second, open }: ITarget,
+  written: IStated,
+  here: readonly IAutoMovieResolvedStatement[],
+): ReadonlyMap<number, ReadonlyMap<number, number>> {
+  const result: Map<number, Map<number, number>> = new Map();
+  const ends: Map<number, readonly IAutoMovieResolvedStatement[]> = new Map();
+  for (const { body, coordinates } of open) {
+    const { start: initial, from, rig } = staging.bodies[body]!;
+    for (const coordinate of coordinates) {
+      if (written(body, coordinate) || wishedValue(here, seconds, second, body, coordinate) !== null) continue;
+      let hint: number | null = null;
+      let conflict: boolean = false;
+      for (const index of reads.bodies[body]!.coordinates[coordinate]!) {
+        const { statement } = staging.statements[index]!;
+        if (statement.type !== "relation") continue;
+        const { start, end } = statementInterval(staging, seconds, index);
+        if (start > second || end < second || start === end ||
+          !reads.statements[index]!.may.some((one) => one.body === body && one.coordinates.includes(coordinate)))
+          continue;
+        if (initial && seconds[from] === second &&
+          initial.values[coordinate] !== rig.coordinates[coordinate]!.rest) {
+          hint = initial.values[coordinate]!;
+          conflict = false;
+          break;
+        }
+        for (const at of [start, end]) {
+          if (at === second) continue;
+          let wishes: readonly IAutoMovieResolvedStatement[] | undefined = ends.get(at);
+          if (wishes === undefined) {
+            wishes = wishesAt(staging, seconds, at);
+            ends.set(at, wishes);
+          }
+          const value: number | null = wishedValue(wishes, seconds, at, body, coordinate);
+          if (value === null) continue;
+          if (hint !== null && hint !== value) conflict = true;
+          hint = value;
+        }
+      }
+      if (conflict || hint === null) continue;
+      const held: Map<number, number> = result.get(body) ?? new Map<number, number>();
+      held.set(coordinate, hint);
+      result.set(body, held);
+    }
+  }
+  return result;
+}
 
 /** The nearest moment in the same hold that asks for a posture of the held chain. */
 function adjoiningPosture(
