@@ -203,14 +203,26 @@ export function preparePhaseContacts(
       order[0],
     );
     const hold = statement.hold ?? siteA?.holds ?? siteB?.holds ?? {};
-    const openLocalAxes: readonly Vector[] = (
-      [
-        ["x", { x: 1, y: 0, z: 0 }],
-        ["y", { x: 0, y: 1, z: 0 }],
-        ["z", { x: 0, y: 0, z: 1 }],
-      ] as const
-    )
+    const translationAxes: readonly (readonly ["x" | "y" | "z", Vector])[] = [
+      ["x", { x: 1, y: 0, z: 0 }],
+      ["y", { x: 0, y: 1, z: 0 }],
+      ["z", { x: 0, y: 0, z: 1 }],
+    ];
+    const openLocalAxes: readonly Vector[] = translationAxes
       .filter(([name]) => hold[name]?.type === "open")
+      .map(([, axis]) => axis);
+    const slidingLocalAxes: readonly Vector[] = translationAxes
+      .filter(([name]) => {
+        const direction = hold[name];
+        if (direction === undefined) return false;
+        if (direction.type === "open" || direction.type === "bounded")
+          return true;
+        return (
+          direction.type === "held" &&
+          direction.value !== undefined &&
+          typeof direction.value !== "number"
+        );
+      })
       .map(([, axis]) => axis);
 
     relationSides.push(sides);
@@ -231,6 +243,7 @@ export function preparePhaseContacts(
       isSurfaces: statement.meet === "surfaces",
       frames: [frames[0]!, frames[1]!],
       openLocalAxes,
+      slidingLocalAxes,
       roundComputed: false,
       round: null,
       knots: null,
@@ -338,6 +351,7 @@ export function preparePhaseContacts(
         isSurfaces,
         frames: relFrames,
         openLocalAxes,
+        slidingLocalAxes,
         slipKnown,
         followFindingFree,
       } = entry;
@@ -377,18 +391,24 @@ export function preparePhaseContacts(
       // - 2 open axes with non-zero projection on `area.normal` -> omit (a single normal row
       //   cannot zero two independent open directions).
       let guideNormal: Vector | null = null;
+      let anchorRotation: IAutoMovieQuaternion | null = null;
+      const getAnchorRotation = (): IAutoMovieQuaternion => {
+        if (anchorRotation !== null) return anchorRotation;
+        const baseSite: ISitePlace = borne === 0 ? other : bearer;
+        anchorRotation =
+          sides[0].at === sides[0].place
+            ? baseSite.at.rotation
+            : Rigid.prepareCompose(baseSite.at)(
+                Rigid.prepareRelative(sides[0].place)(sides[0].at),
+              ).rotation;
+        return anchorRotation;
+      };
       if (openLocalAxes.length > 0) {
         if (openLocalAxes.length === 3) continue;
         if (area.normal !== null) {
-          const baseSite: ISitePlace = borne === 0 ? other : bearer;
-          const anchorRotation: IAutoMovieQuaternion =
-            sides[0].at === sides[0].place
-              ? baseSite.at.rotation
-              : Rigid.prepareCompose(baseSite.at)(
-                  Rigid.prepareRelative(sides[0].place)(sides[0].at),
-                ).rotation;
+          const rotation: IAutoMovieQuaternion = getAnchorRotation();
           const openWorldAxes: readonly Vector[] = openLocalAxes.map((axis) =>
-            Q.rotateVector(anchorRotation, axis),
+            Q.rotateVector(rotation, axis),
           );
           if (
             openWorldAxes.some(
@@ -400,6 +420,22 @@ export function preparePhaseContacts(
           }
         }
       }
+      // Only trace kinetic slides when the relation permits tangential motion:
+      // surface contacts may roll or skid, while frame contacts may slide only when `hold`
+      // leaves at least one direction with a non-zero tangential component free or time-varying.
+      // Planted frame contacts with constant tangential holds never physically slide; any
+      // tangential drift before span correction is an unrepaired residual, not kinetic friction.
+      const maySlide: boolean =
+        isSurfaces ||
+        (area.normal !== null &&
+          slidingLocalAxes.some((axis) => {
+            const worldAxis: Vector = Q.rotateVector(getAnchorRotation(), axis);
+            const normalPart: number = V.dot(worldAxis, area.normal!);
+            return (
+              V.length(V.addScaled(worldAxis, area.normal!, -normalPart)) >
+              OPEN_NORMAL_TOL
+            );
+          }));
       if (typeof found === "string")
         findings.push(
           ...refuseMass(
@@ -437,8 +473,10 @@ export function preparePhaseContacts(
       }
       const known: boolean =
         guideNormal === null && slips && lasts && area.normal !== null;
+      const traceSlides: boolean =
+        known && slipKnown && maySlide && friction !== null && friction < Infinity;
       let knots: readonly number[] = [];
-      if (known) {
+      if (traceSlides || (known && round !== null)) {
         if (entry.knots === null)
           entry.knots = listMovementKnots(
             staging,
@@ -451,7 +489,7 @@ export function preparePhaseContacts(
       }
 
       let slides: readonly AutoMovieKinematicsMassMovement.ISlide[] = [];
-      if (known && slipKnown && friction !== null && friction < Infinity) {
+      if (traceSlides && friction !== null) {
         const slipFriction: number = Math.min(
           friction,
           slidingFriction ?? friction,
@@ -867,6 +905,7 @@ type IPhaseEntry =
       readonly isSurfaces: boolean;
       readonly frames: readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
       readonly openLocalAxes: readonly Vector[];
+      readonly slidingLocalAxes: readonly Vector[];
       roundComputed: boolean;
       round: IContactRound | null;
       knots: readonly number[] | null;

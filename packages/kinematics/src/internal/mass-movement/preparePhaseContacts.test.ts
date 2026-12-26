@@ -305,7 +305,14 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
               ...stmt,
               statement: {
                 ...stmt.statement,
-                hold: { turnX: { type: "held" as const, value: 180 } },
+                hold:
+                  stmt.statement.id === "slide-on-carrier"
+                    ? {
+                        x: { type: "open" as const },
+                        z: { type: "open" as const },
+                        turnX: { type: "held" as const, value: 180 },
+                      }
+                    : { turnX: { type: "held" as const, value: 180 } },
               },
             }
           : stmt,
@@ -797,5 +804,89 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
       pieceCounts[2],
       `1 s (${pieceCounts[1]}) must match 10 s (${pieceCounts[2]})`,
     );
+  });
+
+  test("planted meet:'frames' footholds with locked tangential holds never emit kinetic slides, while open/bounded/surfaces contacts still slide", (): void => {
+    const floor = slab("floor", square(5), { id: "floor", friction: 0.61 });
+    const foot = slab("foot", square(0.1), { id: "foot", friction: 0.61 });
+    const knots: readonly number[] = [0, 0.5, 1.0];
+    // Simulate > 2 * tolerance.distance (0.04 m) pre-correction tangential drift on a fixed floor.
+    const pieces: readonly IAutoMovieResolvedPieces[] = [
+      makeSegmentedCurves(0, knots, () => [0, 0, 0], () => [0, 0, 0]),
+      makeSegmentedCurves(
+        1,
+        knots,
+        (t) => [0.16 * t * (1 - t), 0, 0],
+        (t) => [0.16 * (1 - 2 * t), 0, 0],
+        () => [1, 0, 0, 0],
+        () => [0, 0, 0, 0],
+      ),
+    ];
+
+    const readFor = (
+      meet: "frames" | "surfaces",
+      hold: Record<string, unknown>,
+    ) => {
+      const { staging, schedule } = relateBodies({
+        bodies: [{ rig: floor, fixed: true }, { rig: foot }],
+        relations: [{ id: "stand", a: SITE(0, 0), b: SITE(1, 0), meet }],
+        end: 1.0,
+      });
+      const resolved = {
+        ...staging,
+        statements: staging.statements.map((stmt) =>
+          stmt.statement.type === "relation"
+            ? { ...stmt, statement: { ...stmt.statement, hold } }
+            : stmt,
+        ),
+      };
+      const res = AutoMovieKinematicsContactReading.read({
+        staging: resolved,
+        schedule,
+        pieces,
+        bodies: Int32Array.of(1),
+        phase: 0,
+      });
+      assert.equal(res.success, true);
+      assert.equal(res.value.length, 1);
+      return res.value[0]!;
+    };
+
+    // Planted frame foothold (tangential x/z held): zero kinetic slides, contact stays on fixed floor.
+    const planted = readFor("frames", {
+      turnX: { type: "held", value: 180 },
+    });
+    assert.equal(planted.slides, undefined);
+    assert.equal(planted.moves, null);
+
+    // Explicitly rested tangential foothold also never emits kinetic slides.
+    const rested = readFor("frames", {
+      x: { type: "rested" },
+      z: { type: "rested" },
+      turnX: { type: "held", value: 180 },
+    });
+    assert.equal(rested.slides, undefined);
+    assert.equal(rested.moves, null);
+
+    // Open tangential hold DOES trace kinetic slides.
+    const openSlide = readFor("frames", {
+      x: { type: "open" },
+      turnX: { type: "held", value: 180 },
+    });
+    assert.ok((openSlide.slides?.length ?? 0) > 0);
+    assert.notEqual(openSlide.moves, null);
+
+    // Bounded tangential hold DOES trace kinetic slides.
+    const boundedSlide = readFor("frames", {
+      x: { type: "bounded", least: -0.5, most: 0.5 },
+      turnX: { type: "held", value: 180 },
+    });
+    assert.ok((boundedSlide.slides?.length ?? 0) > 0);
+
+    // Surface contact (`meet: "surfaces"`) DOES trace kinetic slides.
+    const surfaceSlide = readFor("surfaces", {
+      turnX: { type: "held", value: 180 },
+    });
+    assert.ok((surfaceSlide.slides?.length ?? 0) > 0);
   });
 });
