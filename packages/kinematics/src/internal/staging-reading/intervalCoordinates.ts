@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingTracks } from "@automovie/interface";
+import type { IAutoMovieStagingIntervalTracks, IAutoMovieStagingTracks } from "@automovie/interface";
 
 /**
  * List interval coordinates in declaration order.
@@ -7,7 +7,7 @@ import type { IAutoMovieStagingTracks } from "@automovie/interface";
  * in the same pass. The unnamed list gives the rest values.
  */
 export function intervalCoordinates(
-  { owns, shapes }: IAutoMovieStagingTracks.IIntervals,
+  { owns, shapes }: IAutoMovieStagingIntervalTracks,
   index?: (shape: string | undefined, values: ReadonlyMap<string, number>) => void,
 ): ReadonlyMap<string, IAutoMovieStagingTracks.IChange> {
   const coordinates: Map<string, IAutoMovieStagingTracks.IChange> = new Map();

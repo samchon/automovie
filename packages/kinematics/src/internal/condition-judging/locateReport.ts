@@ -5,7 +5,7 @@ import type {
   IAutoMovieStagingReportStatement,
   IAutoMovieStagingResult,
   IAutoMovieStagingStatement,
-  IAutoMovieStagingTracks,
+  IAutoMovieStagingIntervalTracks,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsReportLocating } from "../../services/AutoMovieKinematicsReportLocating";
@@ -36,7 +36,7 @@ export function locateReport(
     }));
 
   const statements: IAutoMovieStagingReportStatement[] = [];
-  let counts: Map<IAutoMovieStagingTracks.IIntervals, number> | undefined;
+  let counts: Map<IAutoMovieStagingIntervalTracks, number> | undefined;
   for (const [index, entry] of report.statements.entries()) {
     const { path } = entry.statement;
     const declared: IAutoMovieStagingStatement | null = findDeclared(staging.statements, path, generates);
@@ -77,7 +77,7 @@ export function locateReport(
   }
 
   /** Count each interval source once. Its coordinates suffice, without reading values or preparing keys. */
-  function count(source: IAutoMovieStagingTracks.IIntervals): number {
+  function count(source: IAutoMovieStagingIntervalTracks): number {
     const known: number | undefined = counts?.get(source);
     if (known !== undefined) return known;
     const size: number = intervalCoordinates(source).size;

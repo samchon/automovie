@@ -8,7 +8,6 @@ import type {
   IAutoMovieStagingCycle,
 } from "@automovie/interface";
 
-import { sameContent } from "../frame-reading/sameContent";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
@@ -19,6 +18,7 @@ import { readFrame } from "./readFrame";
 import { readShift } from "./readShift";
 import { replaceOffset } from "./replaceOffset";
 import { resolveFrame } from "./resolveFrame";
+import { sameAxes } from "./sameAxes";
 import { splitFrame } from "./splitFrame";
 
 /**
@@ -79,12 +79,4 @@ export function shiftPasses(
     moved = moved.map(move);
   }
   return moved;
-}
-
-/** A held frame reads a resolved moment. Different scopes can spell that moment differently. */
-function sameAxes(a: IAutoMovieResolvedFrame, b: IAutoMovieResolvedFrame): boolean {
-  if (a.type !== b.type) return false;
-  if (a.type === "derived" && b.type === "derived" && a.rule.type === "held" && b.rule.type === "held")
-    return a.moment === b.moment && sameContent(a.of, b.of);
-  return sameContent(a, b);
 }

@@ -1,10 +1,10 @@
-import type { IAutoMovieStagingTracks } from "@automovie/interface";
+import type { IAutoMovieStagingSampledTracks, IAutoMovieStagingTracks } from "@automovie/interface";
 
 import type { ICoordinateKey } from "./ICoordinateKey";
 
 /** Piecewise linear composition. A change of slope can occur at a sample or a crossed row. */
 export function sampledKeys(
-  samples: IAutoMovieStagingTracks.ISamples["samples"],
+  samples: IAutoMovieStagingSampledTracks["samples"],
   rows: IAutoMovieStagingTracks.IRead["rows"],
 ): readonly ICoordinateKey[] {
   const keys: ICoordinateKey[] = [];

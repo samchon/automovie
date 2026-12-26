@@ -1,11 +1,12 @@
-import type { IAutoMovieStagingTracks } from "@automovie/interface";
+import type { IAutoMovieStagingIntervalTracks, IAutoMovieStagingTracks } from "@automovie/interface";
 
 import type { ICoordinateTrack } from "./ICoordinateTrack";
+import type { ITrackMark } from "./ITrackMark";
 import { intervalCoordinates } from "./intervalCoordinates";
 
 /** Center transitions on interval boundaries and share their knots across coordinates. */
 export function intervalTracks(
-  source: IAutoMovieStagingTracks.IIntervals,
+  source: IAutoMovieStagingIntervalTracks,
   lasts: number,
 ): readonly ICoordinateTrack[] {
   const { cues, change } = source;
@@ -15,13 +16,13 @@ export function intervalTracks(
     (shape, values) => offsets.set(shape, values),
   );
   const rest: ReadonlyMap<string, number> = offsets.get(undefined)!;
-  const marks: IMark[] = [];
+  const marks: ITrackMark[] = [];
   const half: number = change / 2;
   marks.push({ second: 0 });
   if (cues[0].begin > half) marks.push({ second: cues[0].begin - half });
   for (let i: number = 0; i < cues.length; ++i) {
     const { shape, begin, end, share = 1 } = cues[i]!;
-    const vector: Omit<IMark, "second"> = { offsets: offsets.get(shape)!, share };
+    const vector: Omit<ITrackMark, "second"> = { offsets: offsets.get(shape)!, share };
     if (end - begin > change) marks.push({ second: begin + half, ...vector }, { second: end - half, ...vector });
     else marks.push({ second: (begin + end) / 2, ...vector });
     const next: IAutoMovieStagingTracks.ICue | undefined = cues[i + 1];
@@ -42,11 +43,4 @@ export function intervalTracks(
       })),
     };
   });
-}
-
-/** A shared knot. Without offsets, all coordinates rest. */
-interface IMark {
-  readonly second: number;
-  readonly offsets?: ReadonlyMap<string, number>;
-  readonly share?: number;
 }
