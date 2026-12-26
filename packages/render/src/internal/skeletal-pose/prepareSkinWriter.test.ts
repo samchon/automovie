@@ -83,6 +83,21 @@ describe("prepareSkinWriter", (): void => {
     assert.deepEqual([...shared.array], [0, 0, 0, 1, 0, 0, 1, 0, 0]);
   });
 
+  test("uploads a surface again only for another share, surface or rest shape", (): void => {
+    const { drawn, write } = prepare([]);
+    const reach: Int32Array = Int32Array.of(1);
+    const uploads = (rest: readonly number[], surface: IAutoMovieSkinSurface, weight: number): number => {
+      // A held key comes with a neighbour of no weight, in a new list each time.
+      write(rest, reach, [{ surface: FOLDED, weight: 0 }, { surface, weight }]);
+      return (drawn[1]!.mesh.geometry.getAttribute("position") as THREE.BufferAttribute).version;
+    };
+    assert.equal(uploads(REST, PRESSED, 1), 1);
+    for (let frame: number = 0; frame < 60; ++frame) assert.equal(uploads(REST, PRESSED, 1), 1);
+    assert.equal(uploads(REST, PRESSED, 0.5), 2);
+    assert.equal(uploads(REST, FOLDED, 0.5), 3);
+    assert.equal(uploads([...REST], FOLDED, 0.5), 4);
+  });
+
   test("joins the spans that wait for an upload", (): void => {
     const { drawn, write } = prepare([]);
     write(REST, Int32Array.of(1), [{ surface: FOLDED, weight: 1 }]);

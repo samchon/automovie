@@ -28,6 +28,8 @@ export function prepareSkinWriter(
   /** The vertices that are not at rest, and those whose normal has an addition. */
   let moved: readonly Int32Array[] = [];
   let shaded: readonly Int32Array[] = [];
+  /** What lies there. A body that stands still asks for the same again at every frame. */
+  let last: ILaid | undefined;
 
   return (rest, reach, surfaces): void => {
     const laid: readonly ISkinWriter.IShare[] = surfaces.filter(
@@ -35,6 +37,8 @@ export function prepareSkinWriter(
         weight !== 0 && (unit !== 0 || vertices.length !== 0 || lit.length !== 0),
     );
     if (moved.length === 0 && shaded.length === 0 && laid.length === 0) return;
+    if (last && last.rest === rest && last.reach === reach && sameShares(last.laid, laid)) return;
+    last = { rest, reach, laid };
     const { first, next, piece, starts }: ISkinCopies = copies();
     const spans: Record<Name, (ISpan | undefined)[]> = { position: [], skinTurn: [] };
     for (const vertices of moved) lay("position", vertices, rest);
@@ -108,6 +112,18 @@ export function prepareSkinWriter(
 type Name = "position" | "skinTurn";
 
 const NAMES: readonly Name[] = ["position", "skinTurn"];
+
+/** What a call laid. Solved surfaces and rest positions are never written again, so each is known by itself. */
+interface ILaid {
+  readonly rest: ArrayLike<number>;
+  readonly reach: Int32Array;
+  readonly laid: readonly ISkinWriter.IShare[];
+}
+
+function sameShares(a: readonly ISkinWriter.IShare[], b: readonly ISkinWriter.IShare[]): boolean {
+  return a.length === b.length &&
+    a.every(({ surface, weight }, i) => surface === b[i]!.surface && weight === b[i]!.weight);
+}
 
 /** The numbers of one attribute that a call wrote, from the lowest one to behind the highest one. */
 interface ISpan {
