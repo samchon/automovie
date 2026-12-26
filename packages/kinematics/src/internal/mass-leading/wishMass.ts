@@ -170,7 +170,7 @@ export function wishMass(
     if (flights.length && second < first) {
       first = second;
       const from = approachOf(wish)?.from;
-      wait = from == null ? undefined : schedule.seconds[from];
+      wait = from === undefined || from === null ? undefined : schedule.seconds[from];
     }
     if (!preview && !inFlight && second <= until) continue;
     const basis: IAutoMovieVector3[] = [...basisOf(coveredAt(second))];
