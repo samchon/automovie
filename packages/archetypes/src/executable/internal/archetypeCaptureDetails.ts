@@ -41,16 +41,24 @@ interface ISpecimen {
   state?: IArchetypeCase.IBase["state"];
 }
 
-/** Families with drawings for every kind in the dimension sweep. */
-const PROFILED: ReadonlySet<string> = new Set([
-  "AutoMovieArchetypeAircraft", "AutoMovieArchetypeBird", "AutoMovieArchetypeBoat",
-  "AutoMovieArchetypeBow", "AutoMovieArchetypeCar", "AutoMovieArchetypeCello",
-  "AutoMovieArchetypeDoor", "AutoMovieArchetypeFireRing", "AutoMovieArchetypeFish",
-  "AutoMovieArchetypeFlower", "AutoMovieArchetypeGrass", "AutoMovieArchetypeGuitar",
-  "AutoMovieArchetypeInsect", "AutoMovieArchetypeKayakPaddle",
-  "AutoMovieArchetypeRock", "AutoMovieArchetypeShrub", "AutoMovieArchetypeSnake", "AutoMovieArchetypeSword", "AutoMovieArchetypeTent",
-  "AutoMovieArchetypeTree", "AutoMovieArchetypeViolin",
-]);
+/** Families, or kinds of them, whose high detail draws nothing that the plain form does not show. */
+const PLAIN: ReadonlySet<string> = new Set([
+  "AccessHardware", "Armour", "Atm", "Bag", "Ball/bowling", "Ball/fieldHockey", "Ball/golf", "Ball/lacrosse", "Ball/pool",
+  "Ball/squash", "Ball/tableTennis", "Bar", "Barrel", "Bathtub", "BeerTap", "BeverageSingleUse", "Blanket", "Board", "Bollard",
+  "CellFront", "ClayWorkpiece", "Cleaning", "ClinicalMedical/bandageRoll", "Cloth", "CompactMirror", "ComputerMouse",
+  "Control", "Cord", "DeskMonitor", "DesktopKeyboard", "DressGlove", "Earbuds", "Elevator", "Escalator", "FaceMask",
+  "FingerRing", "FireHydrant", "FloorCushion", "FloorHazardPatch", "Food", "FootballFlag", "Gamepad", "GarmentStorage",
+  "Gate", "HairClip/bobbyPin", "HairClip/headband", "HairTie", "Handcuffs", "Handgun", "Handhold",
+  "Handkerchief", "Hat", "Hatch", "Headphones", "Holster", "JerseyBarrier", "JewelrySmall/bracelet", "Kerb", "KitchenSink",
+  "Ladder", "LampPost", "Laptop", "LiddedCase", "Light/candle", "Light/fireTorch", "Light/lantern", "Light/pendant", "Load",
+  "LongGun", "Medal", "Microwave", "Mirror", "MoldedCrate", "MovingWalkway", "Necktie", "OverheadBin", "Paper",
+  "PayStation", "PaymentHardware", "PetBowl/foodBag", "Pillow", "PresentationTools", "ProductionGear", "Ramp", "Range",
+  "Refrigerator", "ResistanceBand/loop", "ResistanceBand/mini", "RetailCheckout", "RhythmicBall", "RitualProps",
+  "SaloonDoor", "Sandbag", "Scarf", "Shower", "SignPost", "Spectacles", "StageAtlatl", "StagePrimingWire", "StageSling",
+  "StageSpongeRammer", "StageTrailHandspike", "StageWorm", "Stairs", "Stylus", "Switch", "Tap", "ThrowingCircle/javelin",
+  "TissueBox", "Toilet", "Turnstile", "VacuumCleaner", "VaultingPole", "VendingMachine", "Wallet", "Washbasin",
+  "WashingMachine", "Watch", "WateringCan", "WeaponLoop", "Window", "WindowCovering",
+].map((name) => `AutoMovieArchetype${name}`));
 
 /**
  * Pair the same specimen, seed and pose at both levels of detail. Families
@@ -204,9 +212,8 @@ export function archetypeCaptureDetails(
       create: (options) => AutoMovieArchetypeDrinkware.create({ ...params, ...options }, 33),
     };
   for (const [name, family] of Object.entries(families))
-    if (PROFILED.has(name.split("/")[0]!) ||
-      name === "AutoMovieArchetypeLight/tableLamp" || name === "AutoMovieArchetypeLight/floorLamp")
-      paired[name.replace("/", "-")] = {
+    if (!PLAIN.has(name) && !PLAIN.has(name.split("/")[0]!))
+      paired[name.replace("/", "-")] ??= {
         create: (options) => family.create({ ...options }, 1),
       };
   return paired;

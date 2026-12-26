@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { listLoftStrays } from "../../internal/test/archetypes/listLoftStrays";
 import { archetypeFamilyCompiler } from "../cases/internal/archetypeFamilyCompiler";
 import { listArchetypeFamilies } from "../cases/internal/listArchetypeFamilies";
 import { archetypeCaptureBreakage } from "./archetypeCaptureBreakage";
 import { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
+import { archetypeCaptureDetails } from "./archetypeCaptureDetails";
 
 const catalog = archetypeCaptureCatalog();
 
@@ -18,6 +20,13 @@ test("offers a detailed capture of every family that draws a profile, and of no 
   }
   assert.deepEqual(unpaired, []);
 });
+
+test.each(Object.entries(archetypeCaptureDetails(listArchetypeFamilies())))(
+  "%s draws every loft within the sections that it states",
+  (_name, { create }): void => {
+    assert.deepEqual(listLoftStrays(create({ detail: "high" })), []);
+  },
+);
 
 // The suite of each family compares its two surfaces; the catalogue only has to pose both alike.
 test("draws both surfaces of a specimen under their own names in the one pose", () => {
