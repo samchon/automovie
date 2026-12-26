@@ -21,6 +21,7 @@ import { readHumanDesignTargets } from "./readHumanDesignTargets";
 import { readHumanEarSelection } from "./readHumanEarSelection";
 import { readHumanJointRanges } from "./readHumanJointRanges";
 import { readHumanSectionSelection } from "./readHumanSectionSelection";
+import { readHumanTusks } from "./readHumanTusks";
 
 /**
  * Neutral JSON grammar in author field order.
@@ -373,6 +374,7 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
       parts: {
         type: "group", optional: true, omitEmpty: true, fields: {
             sections: { type: "record", optional: true, independent: true, read: readHumanSectionSelection },
+            tusks: { type: "record", optional: true, independent: true, read: readHumanTusks },
           ears: {
             type: "group", optional: true, omitEmpty: true, fields: {
               left: { type: "record", optional: true, read: readHumanEarSelection },

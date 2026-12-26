@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanPair } from "../anatomy";
 import type { AutoMovieBodySide } from "../../skeleton";
 import type { IAutoMovieHumanEarPlate } from "./IAutoMovieHumanEarPlate";
+import type { IAutoMovieHumanTusk } from "./IAutoMovieHumanTusk";
 
 /**
  * Independent construction choices on a measured person.
@@ -13,6 +14,8 @@ export interface IAutoMovieHumanParts {
   readonly ears?: Readonly<Partial<IAutoMovieHumanPair<IAutoMovieHumanParts.IEar>>>;
   /** Independent regions. Omit a paired side to select both. */
   readonly sections?: readonly IAutoMovieHumanParts.ISection[];
+  /** Independent tooth extensions. The first valid selection owns its root. */
+  readonly tusks?: readonly IAutoMovieHumanTusk[];
 }
 
 export namespace IAutoMovieHumanParts {
