@@ -71,11 +71,10 @@ const DOME: number = 0.35;
 /** Bones on each side of the hip's tape, along the trunk and along the leg, whose sketches it can cross. */
 const BESIDE: readonly [trunk: number, leg: number] = [0.2, 0.3];
 
-/**
- * Places of the trunk and of the arm between which the tape over the shoulders runs, with room at both ends,
- * and the millimetres by which two such tapes differ at most and are the same to a tailor.
- */
-const SHOULDERS: { readonly trunk: readonly [number, number]; readonly arm: number; readonly same: number } = { trunk: [2.2, 3.4], arm: 1.5, same: 1 };
+/** Places of the trunk and arm crossed by the shoulder tape, with room at both ends. */
+const SHOULDERS: { readonly trunk: readonly [number, number]; readonly arm: number } = { trunk: [2.2, 3.4], arm: 1.5 };
+/** Two tapes over the back that agree to a millimetre are the same to a tailor. */
+const BACK_TAPE: number = 1;
 
 /** The front axis of the trunk and of every limb starts straight ahead. */
 const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
@@ -104,7 +103,7 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
 export function sketchHumanBody(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures,
     HumanLimbTape | "highHipCircumference" | "hipBreadth" | "buttockDepth" | "acrossBackShoulderWidth" | "biacromialBreadth" | "cervicaleHeight" | "stature" | "lordoticAngle" | "kyphoticAngle">
-    & Partial<Pick<IAutoMovieHumanBodyMeasures, "calfHeight" | "inseam" | "midpatellaHeight" | "axillaHeight" | "waistHeight" | "glutealFurrowHeight" | "sideNeckPointHeight" | "suprasternaleHeight" | "wristSkinBreadth" | "wristDepth" | "thumbBreadth" | "heelBreadth">>,
+    & Partial<Pick<IAutoMovieHumanBodyMeasures, "calfHeight" | "inseam" | "midpatellaHeight" | "axillaHeight" | "waistHeight" | "backNeckToWaist" | "glutealFurrowHeight" | "sideNeckPointHeight" | "suprasternaleHeight" | "wristSkinBreadth" | "wristDepth" | "thumbBreadth" | "heelBreadth">>,
   head: ISketch, notes: IAutoMovieConstructionDiagnostic[] = [], fingers: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths> = { left: {}, right: {} },
   forms?: Omit<IHumanSkinForms, "head" | "ear">,
   rightForms?: Omit<IHumanSkinForms, "head" | "ear">,
@@ -191,7 +190,7 @@ export function sketchHumanBody(
     const { rows } = drawTrunk(laid.map(([trunk]) => trunk), detail, step, SHOULDERS.trunk);
     const drawn: number = arms.reduce((sum, arm) => sum + tapeHumanShoulders(rows, drawLimb(arm, ROUND, detail, step, [arm.reach.from, SHOULDERS.arm]).rows,
       [body.biacromialBreadth / 2, HUMAN_SHOULDER_DATUM_FORWARD * body.stature], body.cervicaleHeight) / arms.length, 0);
-    if (Math.abs(drawn - across) > SHOULDERS.same)
+    if (Math.abs(drawn - across) > BACK_TAPE)
       noteHumanGirths(notes, "trunk")("acrossBackShoulderWidth", trunkForm.swellings.acromion!.place, across, drawn);
   }
   const hands = upper.map(({ own, drawing }, side) => {
@@ -238,14 +237,44 @@ export function sketchHumanBody(
   });
   const neck: number = body.neckCircumference / (2 * Math.PI);
   const trunks: readonly IHumanLimbTube[] = laid.map(([trunk]) => trunk);
+  const trunk: ISketch = drawTrunk(trunks, detail, step);
+  // The heights, sagittal posture and section sizes also constrain the back tape.
+  // Report their actual arc before the head joins, keeping the person's joints.
+  if (body.backNeckToWaist !== undefined && body.waistHeight !== undefined) {
+    const length: number = backArc(trunk, body.waistHeight, body.cervicaleHeight);
+    if (Math.abs(length - body.backNeckToWaist) > BACK_TAPE)
+      notes.push({
+        node: "trunk", contract: "the measures that were asked for",
+        detail: `backNeckToWaist on the trunk before the head joins is ${length.toFixed(2)} mm between the stated heights. The requested length is ${body.backNeckToWaist.toFixed(2)} mm.`,
+      });
+  }
   return {
-    trunk: drawTrunk(trunks, detail, step),
+    trunk,
     head: { ...seatHead(head, trunks[0]!, neck), half: neck },
     ...limbs[0], ...(limbs[1] && nameHumanRightParts(limbs[1])),
   };
 }
 
 type IHip = readonly [trunk: IHumanLimbTube, leg: IHumanLimbTube];
+
+/** Clip each edge of the posterior midline to the waist and neck planes, including the closing edges. */
+function backArc(trunk: ISketch, waist: number, neck: number): number {
+  const bottom: number = Math.min(waist, neck);
+  const top: number = Math.max(waist, neck);
+  let length: number = 0;
+  let from: AutoMovieVector3Tuple = trunk.start!;
+  for (let i: number = 0; i <= trunk.rows.length; ++i) {
+    const to: AutoMovieVector3Tuple = i === trunk.rows.length ? trunk.end! : trunk.rows[i]![0]!;
+    const low: number = Math.min(from[1], to[1]);
+    const high: number = Math.max(from[1], to[1]);
+    if (high > bottom && low < top) {
+      const share: number = high === low ? 1 : (Math.min(high, top) - Math.max(low, bottom)) / (high - low);
+      length += share * V.norm(V.sub(to, from));
+    }
+    from = to;
+  }
+  return length;
+}
 
 /**
  * @param trunks The trunk as its left side dives, and in the mirror as its right side does where it differs.
