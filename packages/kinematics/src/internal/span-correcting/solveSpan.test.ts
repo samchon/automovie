@@ -17,10 +17,12 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { collectHeld } from "../leg-solving/collectHeld";
 import { playMovement } from "../leg-solving/playMovement";
+import { refuseMass } from "../mass-movement/refuseMass";
 import { beginPose } from "../pose-solve/beginPose";
 import { readState } from "../pose-solve/readState";
 import { stateProblem } from "../pose-solve/stateProblem";
 import { layBase } from "../root-carrying/layBase";
+import { fitsMasses } from "../schedule-setting/fitsMasses";
 import { poseTarget } from "../target-solving/poseTarget";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -29,6 +31,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { keepRoot } from "../test/trial/keepRoot";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
@@ -41,7 +44,7 @@ import { halveSpan } from "./halveSpan";
 import { joinSpan } from "./joinSpan";
 import { solveSpan } from "./solveSpan";
 
-function makeFixture(): { readonly timed: ITimed; readonly movement: IMovement } {
+function makeFixture(extra: IAutoMovieStaging["statements"] = []): { readonly timed: ITimed; readonly movement: IMovement } {
   const rigA = createBlockRig({ id: "a", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
   const rigB = createBlockRig({ id: "b", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
   const timed: ITimed = timeStaging({
@@ -52,7 +55,7 @@ function makeFixture(): { readonly timed: ITimed; readonly movement: IMovement }
       placeBody("a", rigA, { place: TRIAL_ORIGIN }),
       placeBody("b", rigB, { place: { ...TRIAL_ORIGIN, position: { x: 5, y: 0, z: 0 } } }),
     ],
-    statements: [momentAt("begin", 0), momentAt("end", 2)],
+    statements: [momentAt("begin", 0), momentAt("end", 2), ...extra],
   });
   const life = { start: 0, end: 2 };
   const pieces: readonly IAutoMovieResolvedPieces[] = [0, 1].map((body) => ({
@@ -755,6 +758,90 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     assert.deepEqual(samples.map(({ sweeps, placements, orders, calls }) => [sweeps, placements, orders, calls.length]), [
       [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [1, 0, 0, 0], [0, 0, 1, 1], [0, 0, 2, 2],
     ], JSON.stringify(samples));
+  });
+
+  test("only a reusable target needs a mass check and each group supplies its centre once", (): void => {
+    const { timed, movement } = makeFixture([
+      momentAt("mark", 1), keepRoot("a"),
+      goalOnPlace("here", atMoment("mark"), onBody("a"), TRIAL_ORIGIN.position),
+    ]);
+    const statement = timed.staging.statements.findIndex((one) => one.statement.id === "here");
+    const unknowns = [{ body: 0, root: true, coordinates: new Int32Array(0) }];
+    const target = acceptStaged(poseTarget(timed, movement, {
+      second: 1, statements: [statement], open: unknowns, roots: [0],
+    }, [], [], []))!;
+    const interval = { start: 0, end: 2 };
+    const bodies = Int32Array.of(0);
+    const work: ISpanWork = {
+      span: {
+        interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.of(statement),
+        worst: 1, seconds: Float64Array.of(1), price: 1, unknowns,
+      },
+      between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+    };
+    const events: string[] = [];
+    const measured: ITimed = { ...timed, passes: {
+      ...timed.passes,
+      sweepTree: (props) => {
+        if (props.want.mass) events.push("mass");
+        return timed.passes.sweepTree(props);
+      },
+      solvePose: (unit, props) => {
+        events.push("solve");
+        return timed.passes.solvePose(unit, props);
+      },
+    } };
+    const missing = refuseMass("support", "missing", null, "Mass", "Mass is missing.", "State mass.");
+    const results = [];
+    for (const [root, centre] of [[0, 0], [0.1, 0], [0, 0.1]] as const) {
+      const moved: IMovement = {
+        ...movement,
+        pieces: movement.pieces.map((one) => one.body === 0
+          ? { ...one, place: standCurve("place", [root, 0, 0], interval) } : one),
+        masses: [{ bodies, phase: 0, interval, mass: 1, centre: standCurve("place", [centre, 0, 0], interval), load: null }],
+      };
+      const result = acceptStaged(solveSpan(measured, moved, work, [target]));
+      const knot = result.knots[0]!;
+      near(knot.pose.bodies.find((one) => one.body === 0)!.root.position.x, 0, TRIAL_SETTING.tolerance.distance, "mark");
+      results.push({ root, centre, events: events.splice(0) });
+      if (root === 0 && centre === 0) {
+        const failed: ITimed = { ...timed, passes: { ...timed.passes,
+          sweepTree: (props) => props.want.mass ? missing : timed.passes.sweepTree(props),
+        } };
+        assert.equal(solveSpan(failed, moved, work, [target]), missing);
+      }
+    }
+    // A single record can ask for its centre and its support edges.
+    const pose = acceptStaged(readPose({ ...timed, pieces: movement.pieces, bodies: [0, 1], second: 1, side: "right" }));
+    const centre = { bodies, centre: [0, 0, 0], edges: [], velocity: null, rank: 1 } as const;
+    const edge = { ...centre, centre: [null, null, null], edges: [{ normal: { x: 1, y: 0, z: 0 }, most: 1 }] } as const;
+    assert.equal(acceptStaged(fitsMasses(measured, pose, [centre, edge])), true);
+    const same = events.splice(0);
+    assert.equal(acceptStaged(fitsMasses(measured, pose, [centre, { ...edge, bodies: Int32Array.of(1) }])), false);
+    const different = events.splice(0);
+    const outside = { ...edge, edges: [{ ...edge.edges[0], most: -1 }] };
+    assert.equal(acceptStaged(fitsMasses(measured, pose, [centre, outside])), false);
+    assert.deepEqual(events.splice(0), ["mass"]);
+    const failSecond: ITimed = { ...timed, passes: { ...measured.passes,
+      sweepTree: (props) => {
+        if (props.pose.body !== 1) return measured.passes.sweepTree(props);
+        events.push("missing");
+        return missing;
+      },
+    } };
+    const other = { ...edge, bodies: Int32Array.of(1) };
+    assert.equal(fitsMasses(failSecond, pose, [centre, edge, other]), missing);
+    assert.deepEqual(events.splice(0), ["mass", "missing"]);
+    assert.equal(acceptStaged(fitsMasses(failSecond, pose, [centre, outside, other])), false);
+    assert.deepEqual(events.splice(0), ["mass"]);
+    assert.deepEqual({ results, same, different }, {
+      results: [
+        { root: 0, centre: 0, events: ["mass"] },
+        { root: 0.1, centre: 0, events: ["solve"] },
+        { root: 0, centre: 0.1, events: ["mass", "solve"] },
+      ],
+      same: ["mass"], different: ["mass", "mass"],
+    });
   });
 
   test("a reused target keeps the tip on its mark when small joint turns add up", (): void => {

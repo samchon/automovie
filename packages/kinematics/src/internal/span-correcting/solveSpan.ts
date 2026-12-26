@@ -176,9 +176,9 @@ export function solveSpan(
           guess !== undefined && isSamePose(staging, guess, there.value)
             ? takeJoints(target.knot, there.value, span, movementLocks)
             : null;
-        const fits: IAutoMovieStagingResult<boolean> = isHeard
-          ? fitsMasses(timed, replay ?? there.value, masses.value)
-          : { success: true, value: false };
+        const fits: IAutoMovieStagingResult<boolean> = replay === null
+          ? { success: true, value: false }
+          : fitsMasses(timed, replay, masses.value);
         if (!fits.success) return fits;
         if (replay !== null && fits.value) {
           let knot: ISolvedKnot = { ...target.knot, pose: replay };
