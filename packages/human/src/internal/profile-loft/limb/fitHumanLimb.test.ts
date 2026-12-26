@@ -127,13 +127,26 @@ describe("the skin of a trunk", (): void => {
     }
   });
 
+  test("reaches both its sides with its farthest points where a muscle stands beside the axis", (): void => {
+    const form: IHumanLimbForm = {
+      ...FORM, swellings: { muscle: { place: 1, direction: 335, height: 0.2, above: 0.5, below: 0.5, width: 20 } },
+      stations: [station(0), station(1, { ratio: 1, beside: 90, outside: 100, median: { front: 95 } }), station(2)],
+    };
+    const { skin, told } = fit({ girths: [500, 640, 500], swellings: { muscle: 12 }, sections: undefined, breast: undefined }, form);
+    assert.deepEqual(told, []);
+    const [side]: readonly [number, number] = skin.middle(1);
+    const inside: number[] = Array.from({ length: 91 }, (_, i) => side + skin.radius(1, (315 + i) % 360) * Math.cos((i - 45) * Math.PI / 180));
+    near(Math.max(...inside), 90, 0.15);
+    assert.ok(inside[45]! < 89, `${inside[45]}`);
+  });
+
   test("has a least tape where the limb is least and not at the level that starts it", (): void => {
     // The back goes in all the way while the front turns at the middle station, so the limb is least beyond it.
     const taped = (more: Partial<IHumanLimbForm.IStation>): number[] => {
       const { skin, told } = fit({ girths: [900, 600, 640], swellings: { muscle: 0 }, sections: undefined, breast: undefined },
         { ...FORM, stations: [station(0), station(1, more), station(2, { front: 0.35 })] });
       assert.deepEqual(told, []);
-      return [1, 1.2, 1.4].map((place) => tapeHumanSkin(at(skin, place)));
+      return [1, 1.1, 1.2, 1.3, 1.4].map((place) => tapeHumanSkin(at(skin, place)));
     };
     assert.ok(Math.min(...taped({})) < 599);
     near(Math.min(...taped({ least: 0.4 })), 600, 0.01);

@@ -23,7 +23,9 @@ const ROUNDS: number = 60;
 /** Millimetres of tape for a millimetre of breast that the search counts on at least. */
 const LEAST: number = 0.25;
 /** Shares of the way of a least tape at which it is read, beside its own level. */
-const TIGHTEST: readonly number[] = [0.5, 1];
+const TIGHTEST: readonly number[] = [0.25, 0.5, 0.75, 1];
+/** Degrees beside an axis at which the farthest point of a section is looked for. Between two of them a round of 90 mm hides 0.03 mm at most. */
+const ASIDE: readonly number[] = Array.from({ length: 31 }, (_, i) => 3 * i - 45);
 const SPANS: readonly [string, string] = ["Breadth", "Depth"];
 const CHEST: readonly [string, string] = ["chestBreadth", "chestDepth"];
 
@@ -32,6 +34,11 @@ function sampleSection(skin: IHumanLimbSkin, place: number): Float64Array {
   const radii: Float64Array = new Float64Array(HUMAN_TAPE_DIRECTIONS.length);
   for (let i: number = 0; i < radii.length; ++i) radii[i] = skin.radius(place, i);
   return radii;
+}
+
+/** How far a section reaches to one side. A muscle beside the axis can stand out farther than the skin on it. */
+function reachSection(skin: IHumanLimbSkin, place: number, side: 0 | 180): number {
+  return Math.max(...ASIDE.map((off) => skin.radius(place, (side + off + 360) % 360) * HUMAN_TAPE_DIRECTIONS[(off + 360) % 360]!.cos));
 }
 
 /** The three trial heights in a round share the same open rib cage. */
@@ -139,12 +146,12 @@ export function fitHumanLimb(
       // The stated sides are those of the section's own form. The tape goes round what the plane beside the limb leaves of it.
       let [inner, outer]: [number, number] = [0, 0];
       if (beside !== undefined) {
-        const drawn: number = whole.middle(place)[0] + whole.radius(place, 0);
+        const drawn: number = whole.middle(place)[0] + (outside === undefined ? whole.radius(place, 0) : reachSection(whole, place, 0));
         misses.push(weigh("the half breadth", place, beside, drawn, CALLIPER));
         inner = beside - drawn;
       }
       if (outside !== undefined) {
-        const drawn: number = whole.radius(place, 180) - whole.middle(place)[0];
+        const drawn: number = (beside === undefined ? whole.radius(place, 180) : reachSection(whole, place, 180)) - whole.middle(place)[0];
         misses.push(weigh("the outer side", place, outside, drawn, CALLIPER));
         outer = outside - drawn;
       }

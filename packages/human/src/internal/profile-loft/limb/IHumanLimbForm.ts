@@ -60,7 +60,7 @@ export namespace IHumanLimbForm {
      * person has it.
      */
     readonly outside?: number;
-    /** Skin at the end of the side axis from the bone, in millimetres, where the person's own points set the half breadth. Only a form that is laid on a person has it. */
+    /** Skin at the end of the side axis from the bone, in millimetres, where the person's own points set the half breadth. Together with `outside` the two are the farthest points of the section to either side. Only a form that is laid on a person has it. */
     readonly beside?: number;
     /** The station gives this side of the skin and nothing else. The lines of the others run on past it. */
     readonly alone?: "front" | "side";
