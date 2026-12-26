@@ -265,6 +265,7 @@ export namespace AutoMovieArchetypeCar {
    *   and the cargo floor.
    * - `slidingDoorOut`: how far that door has come out of its opening, which
    *   follows `slidingDoor` and is never moved by itself.
+   * - `slidingDoorGrip`: its outside handle near its front edge, riding it.
    * - `cargoLeftDoor`, `cargoRightDoor`: a van's two rear doors, meeting at the
    *   middle. Each pivots at the outer edge of its inner face and swings
    *   outward through 180 degrees.

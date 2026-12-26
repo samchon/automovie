@@ -1,6 +1,7 @@
 import { CAR_INPUTS } from "./internal/CAR_INPUTS";
 import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { travelEndState } from "./internal/travelEndState";
 
 /** A sedan's driver seat at both Class A seat heights of its package. */
 function sedan(
@@ -28,6 +29,45 @@ function sedan(
             from: { parts: ["cushion-driver"], align: { z: "max" } },
             to: { site: "driverSeat" },
             along: "z",
+          },
+          equals: 0,
+        },
+      ],
+    },
+  };
+}
+
+/** A van whose sliding door stands somewhere on its way back. */
+function slidingDoor(
+  name: string,
+  state: NonNullable<IArchetypeCase.IBase["state"]>,
+): Readonly<Record<string, IArchetypeCase>> {
+  return {
+    [`car-van-sliding-door-${name}`]: {
+      create: () => AutoMovieArchetypeCar.create({ ...CAR_INPUTS.van, kind: "van", drive: "left" }, 7),
+      state,
+      promises: [
+        {
+          name: "the leaf stands off the wall that it slides along",
+          read: { type: "gap", from: ["door-sliding"], to: ["side-kerb-rear"] },
+          least: 0.005 - 1e-9,
+        },
+        {
+          name: "the arm runs free in its groove",
+          read: { type: "gap", from: ["sliding-arm"], to: ["side-kerb-rear"] },
+          least: 0.005 - 1e-9,
+        },
+        {
+          name: "a finger has 25 mm behind the handle that has come with the leaf",
+          read: { type: "gap", from: ["door-handle-sliding"], to: ["door-sliding"] },
+          equals: 0.025,
+        },
+        {
+          name: "the handle's mounts stand on the leaf",
+          read: {
+            type: "gap",
+            from: ["door-handle-sliding-fore", "door-handle-sliding-aft"],
+            to: ["door-sliding"],
           },
           equals: 0,
         },
@@ -66,6 +106,9 @@ export const carCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  // The leaf is 30 mm thick and comes out by 35 mm before it runs back along the wall.
+  ...slidingDoor("off-its-seal", { slidingDoor: AutoMovieArchetypeCar.BUILD.sliding.release }),
+  ...slidingDoor("open", travelEndState("slidingDoor")),
   "car-pickup-ranger-4x2": {
     create: () =>
       AutoMovieArchetypeCar.create({

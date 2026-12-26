@@ -153,7 +153,7 @@ export interface ICarBuild {
     arm: { depth: number; height: number; length: number };
   };
 
-  /** A van's rear door handles: their mounts' width and depth, and the rod off the leaf. */
+  /** The handles on a van's sliding and rear doors: their mounts' width and depth, and the rod off the leaf. */
   cargoHandle: { mount: number; depth: number; standoff: number };
 
   /** How far a van's rear doors and a pickup's tailgate open, degrees. */

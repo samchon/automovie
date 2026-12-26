@@ -70,7 +70,8 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
     // It still reaches 3 mm into the groove once the leaf has come out by its thickness and a gap.
     arm: { depth: 0.038, height: 0.03, length: 0.06 },
   },
-  cargoHandle: { mount: 0.02, depth: 0.04, standoff: 0.03 },
+  // Behind the rod 25 mm, as in a door's pocket.
+  cargoHandle: { mount: 0.02, depth: 0.045, standoff: 0.035 },
   opening: { cargoDoors: 180, tailgate: 90 },
   boot: { sedanLid: 0.03, hatchLid: 0.04, inset: 0.02, load: 0.1 },
   seat: {

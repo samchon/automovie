@@ -382,8 +382,15 @@ function sliding(l: ICarLayout): ICarGroup {
   const foot = difference(groove.foot, l.floor);
   const head = difference(groove.head, l.floor);
   const rear = difference(width, lap);
-  return {
-    ...declareBoxes<CarDimension>([
+  // The handle stands on the leaf near its front edge, on a mount at each end of its rod.
+  const { mount, depth, standoff } = l.build.cargoHandle;
+  const reach: number = 0.5 * l.build.handle.length;
+  const grip = (z: number, x: Bind<number>) => shiftCarAnchor(at.cab, {
+    x,
+    y: difference(difference(l.belt, l.build.handle.drop), l.floor),
+    z: z - l.build.handle.aft,
+  });
+  const { parts, connections } = declareBoxes<CarDimension>([
       strip("front", 0, height, 0, lap),
       strip("top", difference(height, lap), lap, lap, rear),
       strip("bottom", 0, lap, lap, difference(width, 2 * lap)),
@@ -435,7 +442,29 @@ function sliding(l: ICarLayout): ICarGroup {
         by: { x: outer, z: "max" },
         ...l.looks.metal,
       },
-    ]),
+      ...([["fore", 1], ["aft", -1]] as const).map(([end, sign]) => ({
+        id: `door-handle-sliding-${end}`,
+        size: [depth, mount, mount] as const,
+        on: grip(sign * (reach + 0.5 * mount), side),
+        by: { x: inner } as const,
+        ...l.looks.metal,
+      })),
+    ]);
+  const rod = scaled(kerb, sum(half, standoff));
+  return {
+    parts: [
+      ...parts,
+      ...declareBars<CarDimension>([
+        {
+          id: "door-handle-sliding",
+          radius: l.build.door.rod,
+          from: grip(reach, rod),
+          to: grip(-reach, rod),
+          ...l.looks.metal,
+        },
+      ]),
+    ],
+    connections,
     joints: [
       {
         id: "slidingDoor",
@@ -459,7 +488,10 @@ function sliding(l: ICarLayout): ICarGroup {
           part: "door-sliding",
           facing: { out: UP, along: { x: kerb, y: 0, z: 0 } },
         },
-        carries: ["door-sliding", "sliding-arm"],
+        carries: [
+          "door-sliding", "sliding-arm",
+          "door-handle-sliding", "door-handle-sliding-fore", "door-handle-sliding-aft",
+        ],
         rides: "slidingDoor",
         travel: out,
       },
@@ -478,6 +510,17 @@ function sliding(l: ICarLayout): ICarGroup {
       },
     ],
     sites: [
+      {
+        id: "slidingDoorGrip",
+        symmetry: "none",
+        at: {
+          part: "door-handle-sliding",
+          axes: "model",
+          facing: { out: { x: kerb, y: 0, z: 0 }, along: AHEAD },
+        },
+        aperture: 2 * l.build.door.rod,
+        length: l.build.handle.length,
+      },
       {
         id: "slidingAperture",
         at: {
