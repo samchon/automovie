@@ -114,6 +114,28 @@ describe("prepareIncrementalLdl", (): void => {
     verify();
   });
 
+  test("a solve after others gives the bits of a factor that has solved nothing before", (): void => {
+    const rows: readonly (readonly number[])[] = [
+      [1.2, -0.4, 0.7, 0.2, -0.5], [-0.3, 1.5, 0.1, -0.8, 0.4], [0.5, 0.6, -1.1, 0.3, 0.9], [-0.9, 0.2, 0.4, 1.4, -0.1],
+    ];
+    const used = prepareIncrementalLdl({ maxDimension: 5 });
+    const steps: ((factor: typeof used) => void)[] = [];
+    const change = (step: (factor: typeof used) => void, ...asked: readonly (readonly number[])[]): void => {
+      steps.push(step);
+      step(used);
+      for (const rhs of asked) {
+        const fresh = prepareIncrementalLdl({ maxDimension: 5 });
+        for (const one of steps) one(fresh);
+        assert.deepEqual(used.solve(rhs), fresh.solve(rhs));
+      }
+    };
+    change((factor) => { factor.addRow(rows[0]!); factor.addRow(rows[1]!); factor.addRow(rows[2]!); }, [1, 2, 3], [1, 5, 3], [0, 5, 3], [-0, 5, 3]);
+    change((factor) => factor.addRow(rows[3]!), [-0, 5, 3, 4]);
+    change((factor) => factor.removeRow(1), [-0, 3, 4], [-0, 3, 7]);
+    change((factor) => { factor.removeRow(2); factor.addRow(rows[1]!); }, [-0, 3, 7]);
+    change((factor) => { factor.reset(); factor.addRow(rows[3]!); }, [-0]);
+  });
+
   test("detects dependent rows via pivot refinement and returns exact singular direction", (): void => {
     const r0: readonly number[] = [1, 2, -1, 0.5];
     const r1: readonly number[] = [-0.5, 1, 3, -1];

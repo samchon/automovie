@@ -8,7 +8,8 @@ import type { IIncrementalLdlOptions } from "./IIncrementalLdlOptions";
  *
  * Implements `daqp_update_LDL_add` (forward substitution, soft diagonal `rho`,
  * and `daqp_refine_pivot` when `sum * minD < GAIN * Number.EPSILON`) and
- * `daqp_update_LDL_remove` (Gill 1974 Algorithm C1 rank-1 downdate).
+ * `daqp_update_LDL_remove` (Gill 1974 Algorithm C1 rank-1 downdate). A solve keeps its forward half
+ * for the leading rows that stay with their right-hand side, as `reuse_ind` does there.
  *
  * @reference [DAQP](https://github.com/darnstrom/daqp): the incremental factorization
  */
@@ -32,7 +33,7 @@ export function prepareIncrementalLdl(
   const lLen: number = (maxActive * (maxActive + 1)) / 2;
   const rowsLen: number = maxActive * n;
   const zLen: number = Math.max(maxActive, n);
-  const totalLen: number = lLen + rowsLen + 4 * maxActive + zLen;
+  const totalLen: number = lLen + rowsLen + 6 * maxActive + zLen;
   if (
     !Number.isSafeInteger(lLen) ||
     !Number.isSafeInteger(rowsLen) ||
@@ -40,7 +41,7 @@ export function prepareIncrementalLdl(
   )
     throw new RangeError("Incremental LDL workspace size overflows safe integer bounds.");
 
-  // One contiguous typed backing store partitioned into seven nonoverlapping views.
+  // One contiguous typed backing store partitioned into nine nonoverlapping views.
   const slab: Float64Array = new Float64Array(totalLen);
   let offset: number = 0;
   const L: Float64Array = slab.subarray(offset, (offset += lLen));
@@ -50,17 +51,25 @@ export function prepareIncrementalLdl(
   const xldl: Float64Array = slab.subarray(offset, (offset += maxActive));
   const zldl: Float64Array = slab.subarray(offset, (offset += zLen));
   const savedL: Float64Array = slab.subarray(offset, (offset += maxActive));
+  const asked: Float64Array = slab.subarray(offset, (offset += maxActive));
+  const forward: Float64Array = slab.subarray(offset, (offset += maxActive));
 
   let activeCount: number = 0;
   let singularIndex: number = -1;
+  /** Leading rows of the last solve whose factor is still the same. */
+  let solved: number = 0;
 
-  function solveLeading(k: number): void {
-    for (let i: number = 0, disp: number = 0; i < k; ++i) {
-      let s: number = xldl[i]!;
-      for (let j: number = 0; j < i; ++j) s -= L[disp++]! * xldl[j]!;
+  /** Go forward over the first `k` rows, of which the first `from` are done. */
+  function substitute(x: Float64Array, from: number, k: number): void {
+    for (let i: number = from, disp: number = arsum(from); i < k; ++i) {
+      let s: number = x[i]!;
+      for (let j: number = 0; j < i; ++j) s -= L[disp++]! * x[j]!;
       ++disp;
-      xldl[i] = s;
+      x[i] = s;
     }
+  }
+
+  function solveBack(k: number): void {
     for (let i: number = 0; i < k; ++i) xldl[i] = xldl[i]! / D[i]!;
     solveLt(L, xldl, 0, k);
   }
@@ -100,7 +109,8 @@ export function prepareIncrementalLdl(
           j]! * zldl[j]!;
         xldl[i] = -dot;
       }
-      solveLeading(k);
+      substitute(xldl, 0, k);
+      solveBack(k);
       for (let i: number = 0; i < k; ++i)
         L[newLStart + i] = L[newLStart + i]! - xldl[i]!;
     }
@@ -121,6 +131,7 @@ export function prepareIncrementalLdl(
 
   function reset(): void {
     activeCount = 0;
+    solved = 0;
     singularIndex = -1;
   }
 
@@ -197,6 +208,7 @@ export function prepareIncrementalLdl(
   function removeRow(rmInd: number): void {
     if (!Number.isSafeInteger(rmInd) || rmInd < 0 || rmInd >= activeCount)
       throw new RangeError("Row index out of active range.");
+    solved = Math.min(solved, rmInd);
     if (rmInd === activeCount - 1) {
       --activeCount;
       if (singularIndex === activeCount) singularIndex = -1;
@@ -269,8 +281,16 @@ export function prepareIncrementalLdl(
     if (rhs.length !== activeCount)
       throw new RangeError("Right-hand side length must match activeCount.");
     const target: Float64Array = out ?? new Float64Array(activeCount);
-    for (let i: number = 0; i < activeCount; ++i) xldl[i] = rhs[i]!;
-    solveLeading(activeCount);
+    let same: number = 0;
+    while (same < solved && Object.is(asked[same], rhs[same])) ++same;
+    for (let i: number = same; i < activeCount; ++i) {
+      asked[i] = rhs[i]!;
+      forward[i] = rhs[i]!;
+    }
+    substitute(forward, same, activeCount);
+    solved = activeCount;
+    for (let i: number = 0; i < activeCount; ++i) xldl[i] = forward[i]!;
+    solveBack(activeCount);
     for (let i: number = 0; i < activeCount; ++i) target[i] = xldl[i]!;
     return target;
   }
