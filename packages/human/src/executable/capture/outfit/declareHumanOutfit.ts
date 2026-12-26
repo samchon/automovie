@@ -53,8 +53,8 @@ export function declareHumanOutfit(
   const neck: IAutoMovieVector3 = joint("neck");
   const slope: number = M.tan(M.radians(m.shoulderSlope));
   const shoulder: number = m.shoulderToShoulder / 2;
-  // The tips lie below the side neck points by the measured slope.
-  const tip: number = waist.y + m.hpsToWaistBack - slope * (shoulder - HALF_NECK);
+  // The side neck points stand level with the joint of the neck, and the tips lie below them by the measured slope.
+  const tip: number = neck.y - slope * (shoulder - HALF_NECK);
   const armpit: number = tip - waist.y - m.waistToArmpit;
   const fork: number = m.waistToUpperLeg * 1.02;
 

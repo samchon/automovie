@@ -6,12 +6,16 @@ import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garm
  * `block` has the defaults of the cited options. Its waist to the underarm is
  * shortened by 2 % for `armholeDepth` and half of 5 % for `bicepsEase`.
  *
- * `close` is an authored sports cut. It is made for a knit that extends by 30 % round the
- * chest, 25 % round the hips and the thigh and 18 % along the cross seam. Its armhole keeps the
- * 2 % for `armholeDepth`. No sleeve goes through it, so there is no `bicepsEase`.
+ * `close` is an authored sports cut for a moderate knit, one that extends by 26 to 50 %. Its top and
+ * its boxer briefs are 3 % narrower than the body, and so is the way between the legs, as in a
+ * leotard. The strain round the body grows about fourfold at the lowest point of an armhole and at
+ * the corner of a leg, so a much narrower cut goes beyond the knit there. Its armhole keeps the 2 %
+ * for `armholeDepth`. No sleeve goes through it, so there is no `bicepsEase`.
  *
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): `block`, for a top from
  *   Bibi on Brian, for briefs from Umbra and for boxer briefs from Bruce
+ * @reference [Reduction in Width for Stretch Blocks](https://dresspatternmaking.com/blog/reduction-in-width-for-stretch-blocks):
+ *   the reduction of `close` by the stretch of the knit
  */
 export const UNDERWEAR_CUTS: Readonly<Record<"block" | "close", Underwear.ICuts>> = {
   block: {
@@ -48,10 +52,10 @@ export const UNDERWEAR_CUTS: Readonly<Record<"block" | "close", Underwear.ICuts>
   },
   close: {
     bra: {
-      chest: 1 / 1.3,
-      waist: 1 / 1.3,
+      chest: 0.97,
+      waist: 0.97,
       leastWaist: 0.5,
-      shoulder: 1 / 1.3,
+      shoulder: 0.97,
       underarm: 1 - 0.02,
       taper: 0.3,
       bandHeight: 0.15,
@@ -70,9 +74,9 @@ export const UNDERWEAR_CUTS: Readonly<Record<"block" | "close", Underwear.ICuts>
       backExposure: 0.15,
     },
     boxerBriefs: {
-      hips: 1 / 1.25,
-      leg: 1 / 1.25,
-      height: 1 / 1.18,
+      hips: 0.97,
+      leg: 0.97,
+      height: 0.97,
       flare: 0,
       rise: 0.1,
       gusset: 0.0666,

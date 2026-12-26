@@ -20,7 +20,7 @@ import { AutoMovieArchetypeUnderwear as Underwear } from "./AutoMovieArchetypeUn
 const lower: Underwear.IBlockDraft = {
   measures: {
     waist: 0.76, hips: 0.96, seat: 1, upperLeg: 0.55, chest: 1, neck: 0.38,
-    shoulderToShoulder: 0.42, shoulderSlope: 20, hpsToBust: 0.28, hpsToWaistBack: 0.42,
+    shoulderToShoulder: 0.42, shoulderSlope: 20, hpsToBust: 0.28, hpsToWaistFront: 0.42, hpsToWaistBack: 0.42,
     waistToArmpit: 0.2, waistToUnderbust: "block", waistToHips: 0.2, waistToSeat: 0.25,
     waistToUpperLeg: 0.3, crossSeam: 0.7, crossSeamFront: 0.35,
   },

@@ -104,8 +104,6 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
     chest: 1.12,
     upperLeg: 0.64,
     neck: 0.48,
-    hpsToBust: 0.22,
-    hpsToWaistBack: 0.42,
     waistToArmpit: 0.33,
     waistToHips: 0.075,
     waistToSeat: 0.15,
@@ -122,6 +120,29 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
   assert.ok(Math.abs(measures.shoulderSlope - 14.620873988631656) < 1e-9);
   assert.ok(Math.abs(measures.shoulderSlope - AutoMovieGeometryMath.atan2(0.05, 0.29 - 0.06 - 0.23 / 6) * 180 / Math.PI) < 1e-9);
   assert.ok(measures.shoulderToShoulder > arc && measures.shoulderToShoulder < 1.05 * arc);
+});
+
+it("lays the lengths from the shoulder along a body whose chest stands forward", () => {
+  // A ridge down the sides of the neck and the shoulders puts both side neck points level with the joints.
+  const positions: number[] = Array.from(FIGURE.positions);
+  for (let i: number = 0; i < positions.length; i += 3)
+    if (positions[i] === 0 && positions[i + 1]! >= 1.42) positions[i + 2]! *= 1.02;
+  const result = measureGarmentWearer({ ...FIGURE, positions });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const { hpsToBust, hpsToWaistFront, hpsToWaistBack } = result.value.measures;
+  const run = (...way: readonly (readonly [depth: number, y: number])[]): number => way.slice(1).reduce((sum, [depth, y], i) =>
+    sum + AutoMovieGeometryMath.hypot(depth - way[i]![0], y - way[i]![1]), 0);
+  // The tape first meets the skin 2 / 15 of the 0.5 between the shoulders below its start, where the depth has grown from
+  // 0.08 at 1.42 towards 0.1 at 1.38. It then lies on the rows, whose slopes fall off all the way down.
+  const met: number = 1.47 - 0.5 * 2 / 15;
+  const depth: number = 0.08 + 0.02 * (1.42 - met) / 0.04;
+  const front: number = run([0, 1.47], [depth, met], [0.1, 1.38], [0.14, 1.25]);
+  const back: number = run([0, 1.47], [depth, met], [0.1, 1.38], [0.1, 1.25], [0.09, 1.05]);
+  assert.ok(front > 0.22 + 0.05 && back > 0.42 + 0.04);
+  assert.ok(Math.abs(hpsToBust - front) <= 0.003, `${hpsToBust} for ${front}`);
+  // From the chest it hangs straight down in front, and follows the back to the waist behind.
+  assert.ok(Math.abs(hpsToWaistFront - front - 0.2) <= 0.003, `${hpsToWaistFront} for ${front + 0.2}`);
+  assert.ok(Math.abs(hpsToWaistBack - back) <= 0.003, `${hpsToWaistBack} for ${back}`);
 });
 
 it("gives the same signed shoulder slope as the deterministic angle on rectangular necks", () => {

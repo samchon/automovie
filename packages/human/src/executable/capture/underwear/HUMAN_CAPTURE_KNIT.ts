@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
  *
  * The stiffnesses are the synthetic knit of Core's garment tests and not a
  * measured material, so a picture says nothing about how a real knit drapes or
- * holds. The close leg opening is cut for 25% extension.
+ * holds.
  */
 export const HUMAN_CAPTURE_KNIT: Omit<AutoMovieArchetypeUnderwear.IParams, "measures" | "support"> & {
   readonly support: Omit<AutoMovieArchetypeUnderwear.IParams["support"], "at">;

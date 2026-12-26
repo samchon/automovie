@@ -24,8 +24,9 @@ import { refuseGarmentWearer } from "./refuseGarmentWearer";
 /**
  * clad-body's steps of a sweep, of a trace and of the shoulder arc, and half the
  * breadth of its tape, which is the same tape for every person, metres. The radius
- * around the ray at the shoulder is a share of the distance between both shoulder
- * joints: clad-body's 15 mm on an adult.
+ * around the ray at the shoulder and the way that a tape takes free over the top of the
+ * shoulder are shares of the distance between both shoulder joints: clad-body's 15 mm
+ * and 5 cm on an adult.
  */
 const CLAD = {
   sweep: 0.002,
@@ -33,6 +34,7 @@ const CLAD = {
   arc: 30,
   tape: 0.025,
   acromion: 0.04,
+  shoulderCap: 2 / 15,
 } as const;
 
 const hullOf = AutoMovieGeometryPlanarHull.prepareVertices("x", "y");
@@ -193,12 +195,20 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     thigh,
   );
 
-  const { neck, shoulder, slope, high } = measureShoulders(
+  const { neck, shoulder, slope, sides } = measureShoulders(
     wearer,
     joint,
     trunk,
     cut,
     level,
+  );
+  const down = traceFromShoulder(
+    trunk,
+    level,
+    sides,
+    CLAD.shoulderCap * V.distance(joint("leftUpperArm"), joint("rightUpperArm")),
+    chest,
+    waist,
   );
   const seam = traceCrossSeam(trunk, level, waist, bridge);
   const belt: IHumanSkinTape = level(waist, trunk)[0]!;
@@ -225,8 +235,9 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
       neck,
       shoulderToShoulder: shoulder,
       shoulderSlope: slope,
-      hpsToBust: high - chest,
-      hpsToWaistBack: high - waist,
+      hpsToBust: down.bust,
+      hpsToWaistFront: down.front,
+      hpsToWaistBack: down.back,
       waistToArmpit: armpit - waist,
       waistToHips: waist - hips,
       waistToSeat: waist - seat,
@@ -249,7 +260,7 @@ function measureShoulders(
   readonly neck: number;
   readonly shoulder: number;
   readonly slope: number;
-  readonly high: number;
+  readonly sides: readonly IAutoMovieVector3[];
 } {
   const base: IAutoMovieVector3 = joint("neck");
   const head: IAutoMovieVector3 = joint("head");
@@ -264,8 +275,8 @@ function measureShoulders(
   // The skin over the seventh cervical vertebra and the side neck points.
   const collar: IHumanSkinTape = level(base.y, trunk)[0]!;
   const back: number = Math.min(...crossings(collar, 0));
-  const lateral: number[] = collar.flat.map(({ x }) => x);
-  const sides = [Math.max(...lateral), Math.min(...lateral)] as const;
+  const sides: IAutoMovieVector2[] = [1, -1].map((side) =>
+    collar.flat.reduce((best, one) => side * one.x > side * best.x ? one : best));
 
   const around: number = CLAD.acromion *
     V.distance(joint("leftUpperArm"), joint("rightUpperArm"));
@@ -307,10 +318,61 @@ function measureShoulders(
 
   // "The angle at which your shoulder line slopes downward", of both sides.
   const slope: number = tips.reduce((sum, tip, i): number => {
-    const out: number = Math.abs(base.z - tip.z) - Math.abs(sides[i]!);
+    const out: number = Math.abs(base.z - tip.z) - Math.abs(sides[i]!.x);
     return sum + AutoMovieGeometryMath.atan2(base.y - tip.y, out) * 90 / Math.PI;
   }, 0);
-  return { neck, shoulder, slope, high: base.y };
+  return {
+    neck,
+    shoulder,
+    slope,
+    sides: sides.map(({ x, y }) => ({ x: base.x + y, y: base.y, z: base.z - x })),
+  };
+}
+
+/**
+ * Taut tapes from the side neck points down the front and the back, the mean of both sides.
+ *
+ * clad-body's shirt length: free over the top of the shoulder, then the hull of the outermost skin
+ * across the breadth of the tape at each level. In front the tape falls straight from the
+ * foremost skin on, as ISO 8559-1 leads it from the bust point to the level of the waist.
+ */
+function traceFromShoulder(
+  trunk: (y: number) => IAutoMovieVector3,
+  level: (y: number, axis: (y: number) => IAutoMovieVector3) => IHumanSkinTape[],
+  sides: readonly IAutoMovieVector3[],
+  free: number,
+  chest: number,
+  waist: number,
+): { readonly bust: number; readonly front: number; readonly back: number } {
+  const levels: number[] = [chest, waist];
+  for (let y: number = sides[0]!.y - free; y > waist; y -= CLAD.trace) levels.push(y);
+  levels.sort((a, b) => b - a);
+  const skins: IHumanSkinTape[] = levels.map((y) => level(y, trunk)[0]!);
+  const run = (face: 1 | -1, to: number): number => sides.reduce((sum, side) => {
+    // The way down and the way out of each point that the tape rests on.
+    const tape: IAutoMovieVector2[] = [{ x: 0, y: face * side.x }];
+    let foremost: number = -Infinity;
+    levels.forEach((y, i) => {
+      if (y < to) return;
+      const skin: IHumanSkinTape = skins[i]!;
+      const across: number = trunk(y).z - side.z;
+      const out: number = face * trunk(y).x + Math.max(...[
+        ...crossings(skin, across),
+        ...skin.flat.filter(({ x }) => Math.abs(x - across) <= CLAD.tape).map((point) => point.y),
+      ].map((depth) => face * depth));
+      foremost = Math.max(foremost, out);
+      const next: IAutoMovieVector2 = { x: side.y - y, y: face === 1 ? foremost : out };
+      while (tape.length > 1) {
+        const [a, b]: IAutoMovieVector2[] = tape.slice(-2);
+        if ((b!.y - a!.y) * (next.x - a!.x) > (next.y - a!.y) * (b!.x - a!.x)) break;
+        tape.pop();
+      }
+      tape.push(next);
+    });
+    return sum + tape.slice(1).reduce((length, one, i) =>
+      length + AutoMovieGeometryMath.hypot(one.x - tape[i]!.x, one.y - tape[i]!.y), 0);
+  }, 0) / sides.length;
+  return { bust: run(1, chest), front: run(1, waist), back: run(-1, waist) };
 }
 
 /**

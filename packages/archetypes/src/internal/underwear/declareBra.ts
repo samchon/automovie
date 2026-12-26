@@ -26,11 +26,12 @@ const ORIGIN = { x: 0, y: 0 };
 /**
  * A sports bra: a front and a back that end on the underbust line, and the band
  * below it. Each quarter is measured outward from its centre line and down from
- * the high point of the shoulder.
+ * the high point of the shoulder of the back.
  *
  * The underbust line is where a bra's band sits, the level of the under bust girth
- * of ISO 8559-1:2017, 5.3.8. The band hangs from it. Front and back share their
- * levels, and there is no dart.
+ * of ISO 8559-1:2017, 5.3.8. The band hangs from it. Front and back share every
+ * level from the waist up to the underarm. Above it the front is as much longer as
+ * the way over the bust is, and there is no dart.
  *
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): Bibi by Jonathan Haas on
  *   Brian, a knitted top without sleeves, cut to its `underbust` length with its ribbed band
@@ -143,6 +144,7 @@ export function declareBra(
           "neck",
           "shoulderToShoulder",
           "hpsToBust",
+          "hpsToWaistFront",
           "hpsToWaistBack",
           "waistToArmpit",
           "waistToHips",
@@ -207,7 +209,7 @@ function of(
 }
 
 /**
- * The levels below the high point of the shoulder and the widths of a quarter.
+ * The levels below the high point of the shoulder of the back and the widths of a quarter.
  */
 function figures(
   measures: Underwear.IMeasures,
@@ -215,7 +217,7 @@ function figures(
   block: Underwear.IBraBlock,
   quarters: readonly string[],
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
-  const { hpsToBust, hpsToWaistBack, waistToArmpit, waistToHips } = measures;
+  const { hpsToBust, hpsToWaistFront, hpsToWaistBack, waistToArmpit, waistToHips } = measures;
   return [
     { id: "measures.chest", value: sectionGirth(measures.chest) },
     { id: "measures.waist", value: sectionGirth(measures.waist) },
@@ -223,7 +225,15 @@ function figures(
     { id: "slopeAngle", value: measures.shoulderSlope },
     // The pieces are placed by it: the high point of the shoulder above the waist.
     { id: "waistBack", value: hpsToWaistBack },
-    { id: "bustLevel", value: hpsToBust },
+    // How much longer the front is, which its shoulder rises above the back's on the flat cloth.
+    {
+      id: "frontRise",
+      value: { type: "sum", values: [hpsToWaistFront, { type: "product", values: [-1, hpsToWaistBack] }] },
+    },
+    {
+      id: "bustLevel",
+      value: { type: "sum", values: [hpsToBust, { type: "product", values: [-1, "frontRise"] }] },
+    },
     {
       id: "underarm",
       value: {
@@ -281,14 +291,14 @@ function figures(
         ? {
             type: "product",
             values: [
-              { type: "sum", values: ["underbust", { type: "product", values: [-1, hpsToBust] }] },
+              { type: "sum", values: ["underbust", { type: "product", values: [-1, "bustLevel"] }] },
               block.handles.taper,
             ],
           }
         : {
             type: "most", values: [
-              { type: "product", values: [hpsToBust, block.handles.bust] },
-              { type: "sum", values: [hpsToBust, { type: "product", values: [-1, "underarm"] }] },
+              { type: "product", values: ["bustLevel", block.handles.bust] },
+              { type: "sum", values: ["bustLevel", { type: "product", values: [-1, "underarm"] }] },
             ],
           },
     },
@@ -308,7 +318,7 @@ function figures(
           { type: "product", values: [-1, "underbust"] },
           {
             type: "product", values: [
-              { type: "sum", values: ["underbust", { type: "product", values: [-1, hpsToBust] }] },
+              { type: "sum", values: ["underbust", { type: "product", values: [-1, "bustLevel"] }] },
               block.handles.hem,
             ],
           },
@@ -545,7 +555,7 @@ function topPoints(
   const { armhole, handles } = block;
   const { curve, drop } = armhole[face];
   return [
-    { type: "point", id: "high", x: of({ high: 1 }), y: 0 },
+    { type: "point", id: "high", x: of({ high: 1 }), y: face === "front" ? of({ frontRise: 1 }) : 0 },
     {
       type: "shift",
       id: "slope",

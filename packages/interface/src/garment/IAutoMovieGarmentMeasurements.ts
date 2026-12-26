@@ -43,6 +43,8 @@ export namespace IAutoMovieGarmentMeasurements {
     readonly shoulderSlope: number;
     /** Tape from the high point of the shoulder over the front down to the level of the chest. */
     readonly hpsToBust: number;
+    /** The same tape from the chest straight on to the level of the waist. */
+    readonly hpsToWaistFront: number;
     /** Tape from the high point of the shoulder over the back down to the level of the waist. */
     readonly hpsToWaistBack: number;
     /** Waist up to the armpit. */

@@ -49,6 +49,7 @@ const measurement: AutoMovieHumanGarmentWearer.IMeasurement = {
     shoulderSlope: 18,
     hpsToWaistBack: 0.41,
     hpsToBust: 0.26,
+    hpsToWaistFront: 0.42,
     waistToArmpit: 0.21,
     waistToHips: 0.11,
     waistToSeat: 0.20,
