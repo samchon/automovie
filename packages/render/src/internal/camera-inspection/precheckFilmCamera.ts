@@ -16,6 +16,7 @@ import type { IFilmBodies } from "../production-scheduling/IFilmBodies";
 import { prepareFilmBodies } from "../production-scheduling/prepareFilmBodies";
 import { productionTimeline } from "../production-scheduling/productionTimeline";
 import { readFilmRaster } from "../production-scheduling/readFilmRaster";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { precheckCamera } from "./precheckCamera";
 import { prepareFilmCameraTargets } from "./prepareFilmCameraTargets";
 
@@ -26,6 +27,7 @@ export async function precheckFilmCamera(
   options?: AutoMovieRenderInspectionCamera.IPrecheckOptions,
 ): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
   const production: IAutoMovieRenderFilmProduction = await film.create();
+  let checked: Awaited<ReturnType<typeof precheckCamera>>;
   try {
     const { width, height }: ReturnType<typeof readFilmRaster> =
       readFilmRaster(film);
@@ -94,11 +96,13 @@ export async function precheckFilmCamera(
         },
       }),
     );
-    return await precheckCamera(
+    checked = await precheckCamera(
       { ...options, rate: options?.rate ?? film.fps, shots },
       true,
     );
-  } finally {
-    production.dispose();
+  } catch (error) {
+    return restoreRenderModeState([(): void => production.dispose()], { error });
   }
+  production.dispose();
+  return checked;
 }

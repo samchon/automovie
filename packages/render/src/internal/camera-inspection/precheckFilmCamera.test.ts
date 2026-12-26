@@ -6,6 +6,30 @@ import { test } from "vitest";
 
 import { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 
+/** A frame rate of zero refuses the check itself, after the production was made. */
+test("reports the refused check before a failure to release its production", async (): Promise<void> => {
+  const kept: Error = new Error("production kept a resource");
+  async function refuse(dispose: () => void): Promise<unknown> {
+    return AutoMovieRenderInspectionCamera.precheckFilm("still", {
+      fps: 0, durationSeconds: 1, width: 320, height: 160,
+      create: async () => ({
+        scene: new Scene(), camera: new PerspectiveCamera(),
+        seek: (): void => {}, dispose,
+      }),
+    }).then(
+      (): never => assert.fail("a frame rate of zero was checked"),
+      (error: unknown): unknown => error,
+    );
+  }
+  let released: number = 0;
+  const alone: unknown = await refuse((): void => { ++released; });
+  assert.ok(alone instanceof RangeError);
+  assert.equal(released, 1);
+  const both: unknown = await refuse((): void => { throw kept; });
+  assert.ok(both instanceof AggregateError);
+  assert.deepEqual(both.errors.map(String), [String(alone), String(kept)]);
+});
+
 /** A focus reader can use world transforms and the output clock before any ray runs. */
 test("settles actor and camera parents before resolving focus on and between delivery frames", async (): Promise<void> => {
   const scene: Scene = new Scene();
