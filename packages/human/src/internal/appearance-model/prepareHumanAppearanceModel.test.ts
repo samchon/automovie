@@ -1,11 +1,21 @@
 import assert from "node:assert/strict";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
+import type {
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanScalpHair,
+  IAutoMovieMesh,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
 import { test } from "vitest";
 
-import { AutoMovieHumanParameters } from "../../index";
+import { AutoMovieHumanParameters, AutoMovieHumanPreparedSkin } from "../../index";
 import type { IAutoMovieHumanPartFactories } from "../../model";
+import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
+import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
+import type { IHumanAppearanceModel } from "./IHumanAppearanceModel";
+import { prepareHumanAppearanceModel } from "./prepareHumanAppearanceModel";
 
 const APPEARANCE = {
   skin: { oiliness: 0.4, wrinkles: 0.5, seed: 3 },
@@ -14,6 +24,120 @@ const APPEARANCE = {
   lashPair: { left: { color: "black", length: 10 }, right: { color: "black", length: 10 } },
   underwear: { top: "bra", bottom: "boxerBriefs", color: "#124155" },
 } as const;
+
+test("each appearance reader fits the scalp once across changed cuts and stale reads", (): void => {
+  const source: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(
+    createHumanTubeConstruction(1, { contact: false }),
+  );
+  let revision: string = source.revision;
+  let equators: number = 0;
+  // Only fitting the cranium reads the eye plane. Styling, shading and
+  // switching between cuts on that skin all use the same geometry.
+  const skin: IAutoMovieHumanPreparedSkin = {
+    ...source,
+    get revision(): string { return revision; },
+    restBones: source.restBones.map((bone: IAutoMovieResolvedBone): IAutoMovieResolvedBone =>
+      bone.bone !== "leftEye" ? bone : {
+        ...bone,
+        worldPosition: {
+          ...bone.worldPosition,
+          get y(): number {
+            ++equators;
+            return bone.worldPosition.y;
+          },
+        },
+      }),
+  };
+  const draw: ReturnType<typeof prepareHumanAppearanceModel> = prepareHumanAppearanceModel(skin);
+  const crop: IAutoMovieHumanScalpHair = { ...APPEARANCE.hair, density: 10 };
+  const short: IAutoMovieHumanScalpHair = { ...crop, length: 10 };
+  const work: number[] = [];
+  assert.equal(draw({}).model, skin.model);
+  assert.equal(draw({ hair: { ...crop, length: 0 } }).model, skin.model);
+  work.push(equators);
+  const original: IHumanAppearanceModel = draw({ hair: crop });
+  assert.ok(original.model.parts.length > skin.model.parts.length);
+  work.push(equators);
+  assert.deepEqual(draw({ hair: { ...crop } }), original);
+  work.push(equators);
+  const changed: IHumanAppearanceModel = draw({ hair: short });
+  assert.notDeepEqual(changed.model.parts.at(-1), original.model.parts.at(-1));
+  work.push(equators);
+  revision += "-changed";
+  assert.throws(() => draw({ hair: crop }), /stale appearance skin/iu);
+  revision = source.revision;
+  assert.deepEqual(draw({ hair: crop }), original);
+  work.push(equators);
+  const independent: ReturnType<typeof prepareHumanAppearanceModel> = prepareHumanAppearanceModel(skin);
+  assert.deepEqual(independent({ hair: short }), changed);
+  work.push(equators);
+  assert.deepEqual(work, [0, 1, 1, 1, 1, 2]);
+});
+
+test("attachment builders keep equal revisions on distinct heads separate", (): void => {
+  const a: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(
+    createHumanTubeConstruction(0.92, { contact: false }),
+  );
+  const b: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(
+    createHumanTubeConstruction(1.04, { contact: false }),
+  );
+  assert.equal(a.revision, b.revision);
+  assert.notDeepEqual(a.bodyMesh.positions, b.bodyMesh.positions);
+  let current: IAutoMovieMesh = b.bodyMesh;
+  let fits: number = 0;
+  const other: IAutoMovieHumanPreparedSkin = {
+    ...b,
+    get bodyMesh(): IAutoMovieMesh { return current; },
+    restBones: b.restBones.map((bone: IAutoMovieResolvedBone): IAutoMovieResolvedBone =>
+      bone.bone !== "leftEye" ? bone : {
+        ...bone,
+        worldPosition: {
+          ...bone.worldPosition,
+          get y(): number {
+            ++fits;
+            return bone.worldPosition.y;
+          },
+        },
+      }),
+  };
+  const drafts: IHumanScalpHair[] = [];
+  const builders: IAutoMovieHumanPartFactories = { attachments: {
+    omit: { region: "scalp", revision: "one", prepare: () => ({ part: null }) },
+    built: {
+      region: "scalp", revision: "one",
+      prepare({ anatomical }) {
+        const part: IHumanScalpHair | null = anatomical();
+        assert.ok(part);
+        drafts.push(part);
+        return { part };
+      },
+    },
+    supplied: { region: "scalp", revision: "one", prepare: () => ({ part: drafts[0]! }) },
+  } };
+  const selection = (factory: string): Parameters<ReturnType<typeof prepareHumanAppearanceModel>>[0] => ({
+    hair: { ...APPEARANCE.hair, length: 10, density: 10 },
+    attachments: [{ region: "scalp", factory, revision: "one" }],
+  });
+  const first: ReturnType<typeof prepareHumanAppearanceModel> = prepareHumanAppearanceModel(a, a, builders);
+  const second: ReturnType<typeof prepareHumanAppearanceModel> = prepareHumanAppearanceModel(other, other, builders);
+  assert.equal(second(selection("omit")).model, b.model);
+  assert.equal(fits, 0);
+  const drawn: IHumanAppearanceModel = first(selection("built"));
+  assert.equal(drafts[0]!.generation, a.bodyMesh);
+  const supplied: IHumanAppearanceModel = first(selection("supplied"));
+  assert.deepEqual(supplied.model.parts, drawn.model.parts);
+  assert.deepEqual(supplied.findings, drawn.findings);
+  current = a.bodyMesh;
+  assert.throws(() => second(selection("supplied")), /stale appearance skin/iu);
+  current = b.bodyMesh;
+  const fallback: IHumanAppearanceModel = second(selection("supplied"));
+  assert.ok(fallback.findings.some(({ path, reason }) => path === "hair" && reason.includes("another skin")));
+  const own: IHumanAppearanceModel = second(selection("built"));
+  assert.equal(drafts[1]!.generation, b.bodyMesh);
+  assert.notDeepEqual(drafts[1]!.strands.positions, drafts[0]!.strands.positions);
+  assert.deepEqual(fallback.model.parts, own.model.parts);
+  assert.equal(fits, 1);
+});
 
 test.each(["smallWoman", "largeMan"] as const)("hair attachment selections survive replay without rebuilding the body on %s", (name) => {
   const { params } = HUMAN_TEST_PEOPLE[name];

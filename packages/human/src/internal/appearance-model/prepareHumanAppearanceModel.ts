@@ -40,9 +40,11 @@ import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium";
 import type { IHumanHairCover } from "../scalp-hair/IHumanHairCover";
 import type { IHumanHairPicture } from "../scalp-hair/IHumanHairPicture";
+import type { IHumanHairPreparedSurface } from "../scalp-hair/IHumanHairPreparedSurface";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { coverHumanScalp } from "../scalp-hair/coverHumanScalp";
 import { drawHumanHairStroke } from "../scalp-hair/drawHumanHairStroke";
+import { prepareHumanHairSurface } from "../scalp-hair/prepareHumanHairSurface";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
 import { rideHumanBone } from "../scalp-hair/rideHumanBone";
 import { settleHumanScalpHair } from "../scalp-hair/settleHumanScalpHair";
@@ -108,6 +110,10 @@ export function prepareHumanAppearanceModel(
     readonly body: { readonly color: HumanHairColor; readonly part: IAutoMovieModelPart } | null;
   } | undefined;
   const bindings: Map<string, IBoundHair> = new Map();
+  // The skin fixes these measurements for this reader. A supplied cut may
+  // need only the centre for shading and never use the clearance tables.
+  let surface: IHumanHairPreparedSurface | undefined;
+  let centre: IHumanHairCranium["centre"] | undefined;
 
   return (appearance: IHumanAppearanceSource): IHumanAppearanceModel => {
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
@@ -287,7 +293,10 @@ export function prepareHumanAppearanceModel(
         scalp = { ...scalp, body: { color: hair.color, part: shade(scalp.prepared, hair.color) } };
       return scalp.worn;
     }
-    const anatomical = (source: IAutoMovieHumanScalpHair = hair) => prepareHumanHeadHair(skin, source, seed);
+    function anatomical(source: IAutoMovieHumanScalpHair = hair): IHumanScalpHair | null {
+      if (source.length > 0) surface ??= prepareHumanHairSurface(skin);
+      return prepareHumanHeadHair(skin, source, seed, surface);
+    }
     const chosen = builder?.prepare({ skin, source: hair, seed, side: undefined, anatomical });
     const notices = [...chosen?.findings ?? []];
     let prepared = chosen ? chosen.part : anatomical();
@@ -366,7 +375,7 @@ export function prepareHumanAppearanceModel(
       ({ id }: IAutoMovieMaterial): boolean => id === part.material,
     )!.baseColor;
     const tint: IAutoMovieColor = averageHumanHair(color);
-    const { centre }: IHumanHairCranium = prepareHumanHairCranium(skin);
+    centre ??= surface?.centre ?? prepareHumanHairCranium(skin).centre;
     return {
       ...part,
       geometry: {
