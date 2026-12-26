@@ -2,12 +2,11 @@ import type {
   IAutoMovieStagingAddition,
   IAutoMovieStagingGroup,
   IAutoMovieStagingKeys,
+  IAutoMovieStagingTracks,
 } from "@automovie/interface";
 
-import type { ISignalTrack } from "../../internal/signal/ISignalTrack";
-import { measureTrack } from "../../internal/signal/measureTrack";
-import { signalled } from "../../internal/signal/signalled";
-import { spanCues } from "../../internal/signal/spanCues";
+import { act } from "../../internal/statement/act";
+import { stated } from "../../internal/statement/stated";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 
 /**
@@ -97,7 +96,7 @@ export namespace AutoMovieMotionSignal {
    */
   export function speak<Shape extends string>(props: ISpeak<Shape>): IAutoMovieStagingGroup {
     const { shapes, owns, cues, change, ...start } = props;
-    return signalled({ ...start, ...spanCues({ shapes, owns, cues, change }), ramp: 0 });
+    return signalled(start, { type: "intervals", shapes, owns, cues, change }, 0);
   }
 
   /** Numbers that a signal has at its times. */
@@ -156,14 +155,19 @@ export namespace AutoMovieMotionSignal {
    * @returns The act with the moments `begin` and `end`, the time of the last sample.
    */
   export function measure(props: IMeasure): IAutoMovieStagingGroup {
-    const { samples, reads, ...start } = props;
-    return signalled({
-      ...start,
-      lasts: samples[samples.length - 1]!.second,
-      tracks: reads.map(({ rows, ...read }: IMeasure.IRead): ISignalTrack => ({
-        ...read,
-        keys: measureTrack(samples, rows),
-      })),
-    });
+    const { samples, reads, ramp, ...start } = props;
+    return signalled(start, { type: "samples", samples, reads }, ramp);
   }
+}
+
+/** Keep the planned end outside the group that cancellation cuts. */
+function signalled(
+  { body, rank, ...start }: AutoMovieMotionSignal.IStart,
+  source: IAutoMovieStagingTracks["source"],
+  ramp: number,
+): IAutoMovieStagingGroup {
+  return {
+    ...act(start, () => ({ moments: [], way: [] })),
+    tracks: stated({ body, rank, from: "begin", end: "end", into: "way", prefix: "signal", source, ramp }),
+  };
 }

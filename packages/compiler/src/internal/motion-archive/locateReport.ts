@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieStaging,
   IAutoMovieStagingReport,
   IAutoMovieStagingResult,
@@ -37,16 +36,13 @@ export function locateReport(
     );
   if (!member || !root)
     throw new Error("A compiled staging is not declared: " + id);
-  const staging: object = {
-    ...member.data,
-    statements: withPlaces(member.data.statements, root.locations),
-  };
   const report: IAutoMovieStagingResult<
     IAutoMovieStagingReport,
     IAutoMovieStagingReport
   > = AutoMovieKinematicsReportLocating.locate({
     report: answer.value,
-    staging: staging as IAutoMovieStaging,
+    staging: member.data as unknown as IAutoMovieStaging,
+    locationOf: (statement) => root.locations.get(statement),
   });
   return report.success
     ? { ...answer, value: report.value }
@@ -56,25 +52,4 @@ export function locateReport(
         value: report.value,
         errors: [...(answer.success ? [] : answer.errors), ...report.errors],
       };
-}
-
-/** Copy declared data with the places that were taken out of it when it came in. */
-function withPlaces(
-  value: unknown,
-  locations: WeakMap<object, IAutoMovieCompilerLocation>,
-): unknown {
-  if (value === null || typeof value !== "object" || ArrayBuffer.isView(value))
-    return value;
-  if (Array.isArray(value))
-    return value.map((item: unknown): unknown => withPlaces(item, locations));
-  const location: IAutoMovieCompilerLocation | undefined = locations.get(value);
-  return {
-    ...Object.fromEntries(
-      Object.entries(value).map(([name, item]) => [
-        name,
-        withPlaces(item, locations),
-      ]),
-    ),
-    ...(location && { location }),
-  };
 }

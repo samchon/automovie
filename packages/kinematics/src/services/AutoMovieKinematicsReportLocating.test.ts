@@ -26,6 +26,43 @@ describe("The place of a statement in the source", (): void => {
     asked: [], corrections: null, limits: [], pairs: [], comfort: null, rounds: [],
   });
 
+  test("coordinate tracks inherit their source only at the declared paths and ordinals", (): void => {
+    const location = { file: "series.ts", line: 21, column: 7 };
+    let reads = 0;
+    const staging: IAutoMovieStaging = {
+      ...staged, statements: [{
+        type: "group", id: "move", location,
+        statements: [
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+          { type: "group", id: "active", statements: [] },
+          { type: "group", id: "other", statements: [] },
+        ],
+        tracks: {
+          body: "a", from: "start", end: "done", into: "active", prefix: "axis", ramp: 0,
+          source: {
+            type: "intervals", change: 0.1, owns: [{ of: "x", value: 0 }],
+            shapes: { low: [{ of: "x", value: 1 }, { of: "y", get value() { ++reads; return 2; } }] },
+            cues: [{ shape: "low", begin: 0, end: 1 }],
+          },
+        },
+      }],
+    };
+    const paths = [
+      ["done"], ["active", "axis0"], ["active", "axis1"],
+      ["active", "axis2"], ["active", "axis01"], ["other", "axis0"], ["axis0", "active"],
+      ["active", "wrong0"], ["active", "done"], ["active", "axis1", "extra"],
+    ];
+    const before: IAutoMovieStagingReport = {
+      ...report([]), statements: paths.map((path) => ({
+        ...report(["move"]).statements[0]!, statement: { path: ["move", ...path], passes: [] },
+      })),
+    };
+    const result = AutoMovieKinematicsReportLocating.locate({ staging, report: before });
+    assert.deepEqual(refuseStaged(result).map(({ segments }) => segments[2]), [3, 4, 5, 6, 7, 8, 9]);
+    assert.deepEqual(result.value.statements, before.statements.map((row, index) => index < 3 ? { ...row, location } : row));
+    assert.equal(reads, 0);
+  });
+
   test("a generated hold keeps its address and takes the location of its sticking meeting", (): void => {
     const location = { file: "current.ts", line: 21, column: 7 };
     const meeting = {

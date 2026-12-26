@@ -22,6 +22,29 @@ const group = (reference: IAutoMovieInstantReference): IAutoMovieStagingGroup =>
 });
 
 describe("Data that is read from one scope further in", (): void => {
+  test("a group's track values stay unread and its planned end stays local", (): void => {
+    let reads = 0;
+    const base = group(named("last"));
+    const series: IAutoMovieStagingGroup = {
+      ...base,
+      statements: [...base.statements, { type: "group", id: "way", statements: [] }],
+      tracks: {
+        body: "arm", from: "free", end: "last", into: "way", prefix: "axis", ramp: 0,
+        source: {
+          type: "intervals", change: 0.1, owns: [],
+          shapes: { statements: [{ of: "turn", get value() { ++reads; return 1; } }] },
+          cues: [{ shape: "statements", begin: 0.2, end: 0.8 }],
+        },
+      },
+    };
+    const nested = outward(series);
+    assert.equal(reads, 0);
+    assert.equal(nested.tracks, series.tracks);
+    const names = nested.statements[1];
+    assert.ok(names?.type === "instant");
+    assert.deepEqual(names.bounds?.[0]?.after, named("last"));
+  });
+
   test.each([
     ["a name outside of the data leaves one more scope", named("begin"), named("../begin")],
     ["a name of the data stays", named("pass"), named("pass")],

@@ -5,12 +5,14 @@ import type {
   IAutoMovieStagingReportStatement,
   IAutoMovieStagingResult,
   IAutoMovieStagingStatement,
+  IAutoMovieStagingTracks,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsReportLocating } from "../../services/AutoMovieKinematicsReportLocating";
 import { touchName } from "../contact-resting/touchName";
 import { answerWith } from "../staged-answers/answerWith";
 import { stagedFinding } from "../staged-motion/stagedFinding";
+import { intervalCoordinates } from "../staging-reading/intervalCoordinates";
 import { findDeclared } from "./findDeclared";
 
 /**
@@ -34,12 +36,14 @@ export function locateReport(
     }));
 
   const statements: IAutoMovieStagingReportStatement[] = [];
+  let counts: Map<IAutoMovieStagingTracks.IIntervals, number> | undefined;
   for (const [index, entry] of report.statements.entries()) {
     const { path } = entry.statement;
-    const declared: IAutoMovieStagingStatement | null = sourceOf(path);
+    const declared: IAutoMovieStagingStatement | null = findDeclared(staging.statements, path, generates);
     if (declared !== null) {
       const { location: _former, ...told } = entry;
-      statements.push(declared.location === undefined ? told : { ...told, location: declared.location });
+      const location: IAutoMovieStagingStatement["location"] = props.locationOf === undefined ? declared.location : props.locationOf(declared);
+      statements.push(location === undefined ? told : { ...told, location });
     } else {
       statements.push(entry);
       const name: string = entry.statement.path.join("/");
@@ -55,15 +59,30 @@ export function locateReport(
   }
   return answerWith({ ...report, statements }, errors);
 
-  /** A declared path owns its location. A generated relation belongs to its meeting. */
-  function sourceOf(path: readonly string[]): IAutoMovieStagingStatement | null {
-    const declared = findDeclared(staging.statements, path);
-    if (declared !== null || path.length < 2) return declared;
-    const id = path.at(-1)!;
-    const suffix = id.slice(id.lastIndexOf("-") + 1);
-    if (!/^[0-9]+$/u.test(suffix) || touchName(Number(suffix)) !== id) return null;
-    const parent = findDeclared(staging.statements, path.slice(0, -1));
-    return parent?.type === "meeting" && parent.law.type === "stick" ? parent : null;
+  function generates(statement: IAutoMovieStagingStatement, rest: readonly string[]): boolean {
+    const id: string = rest.at(-1)!;
+    if (statement.type === "meeting" && statement.law.type === "stick" && rest.length === 1) {
+      const suffix: string = id.slice(id.lastIndexOf("-") + 1);
+      return /^[0-9]+$/u.test(suffix) && touchName(Number(suffix)) === id;
+    }
+    if (statement.type !== "group" || statement.tracks === undefined) return false;
+    const { end, into, prefix, source } = statement.tracks;
+    if (rest.length === 1)
+      return id === end && statement.statements.some((one) => one.type === "group" && one.id === into);
+    if (rest.length !== 2 || rest[0] !== into || !id.startsWith(prefix)) return false;
+    const ordinal: number = Number(id.slice(prefix.length));
+    return Number.isSafeInteger(ordinal) && ordinal >= 0 && prefix + ordinal === id &&
+      statement.statements.some((one) => one.type === "group" && one.id === into) &&
+      ordinal < (source.type === "samples" ? source.reads.length : count(source));
+  }
+
+  /** Count each interval source once. Its coordinates suffice, without reading values or preparing keys. */
+  function count(source: IAutoMovieStagingTracks.IIntervals): number {
+    const known: number | undefined = counts?.get(source);
+    if (known !== undefined) return known;
+    const size: number = intervalCoordinates(source).size;
+    (counts ??= new Map()).set(source, size);
+    return size;
   }
 }
 
