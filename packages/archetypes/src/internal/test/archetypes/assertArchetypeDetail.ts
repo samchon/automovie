@@ -87,8 +87,12 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
     // Require a projected change beyond roundoff at the model's coordinate scale.
     changed ||= silhouette(detail.reader).some((value, i) =>
       Math.abs(value - before[i]!) > 64 * Number.EPSILON * Math.max(1, Math.abs(value), Math.abs(before[i]!)));
+    // A hollow such as a gutter leaves the silhouette and takes from the volume.
+    const [own, plain] = [detail, base].map(({ reader }) =>
+      enclosed(requireArchetypeFixture(reader.read({ type: "mesh", part: id, state: {} })).mesh));
+    changed ||= Math.abs(own! - plain!) > 1e-9 * Math.abs(plain!);
   }
-  assert.ok(changed, "At least one rigid silhouette must change");
+  assert.ok(changed, "At least one rigid silhouette or volume must change");
   const extent = (name: string): Record<"base" | "detailed", readonly number[]> => {
     const read = (reader: IAutoMovieModelReader, items: readonly IAutoMovieModelPart[]): readonly number[] => {
       const bounds: number[] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
@@ -105,6 +109,17 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
     return { base: read(base.reader, original), detailed: read(detail.reader, parts) };
   };
   return { base: original, detailed: parts, dimensions: base.model.dimensions, extent };
+}
+
+/** The volume in a closed surface. */
+function enclosed({ positions: p, indices }: IAutoMovieMesh): number {
+  let volume: number = 0;
+  for (let i: number = 0; i < (indices?.length ?? p.length / 3); i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => 3 * (indices?.[i + k] ?? i + k)) as [number, number, number];
+    volume += p[a]! * (p[b + 1]! * p[c + 2]! - p[b + 2]! * p[c + 1]!) +
+      p[a + 1]! * (p[b + 2]! * p[c]! - p[b]! * p[c + 2]!) + p[a + 2]! * (p[b]! * p[c + 1]! - p[b + 1]! * p[c]!);
+  }
+  return volume / 6;
 }
 
 /** Whether a finish is made of more than one closed body. */

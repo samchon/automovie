@@ -44,6 +44,8 @@ for (const [kind, rows] of [["sedan", 2], ["hatchback", 2], ["van", 1], ["pickup
         assert.ok(gap(sashes, ["roof-rail-left", light, "roof", "pillar-front-left"], { [door]: [share * swing] }) > 0,
           `${name} at ${share}`);
       const down: number = affordance(window).travel!;
-      near(gap([glass], ["roof-rail-left"], { [window]: [down] }), shut + down, `${glass} lowered`);
+      // The glass leans out as it goes down, so the drop is read as a height.
+      const lowered = archetypeExtent(reader, "y", [glass], { [window]: [down] }).high;
+      near(extent("y", "roof-rail-left").low - lowered, shut + down, `${glass} lowered`);
     }
   });
