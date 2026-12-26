@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryRotationVectorOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryRotationVectorOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRig,
   IAutoMovieStagedCurve,
@@ -729,8 +726,32 @@ describe("Phase 1 articulated finite maxSpeed in placeUnits", (): void => {
     );
   });
 
-  test("caches articulated maxSpeed certificates per (unit, interval) within each placeUnits instance", (): void => {
+  test("shares articulated speed certificates across pairs within one samplePlaced step without an ad-hoc FIFO cache", (): void => {
     const armRig: IAutoMovieRig = makeArticulatedArmRig("arm");
+    const postRig: IAutoMovieRig = {
+      type: "rig",
+      id: "post",
+      materials: [{ id: "steel", friction: 0.4 }],
+      sites: [],
+      links: [
+        {
+          id: "post",
+          mass: null,
+          solids: [
+            {
+              kind: "box",
+              id: "pillar",
+              material: "steel",
+              halfExtents: { x: 0.05, y: 0.05, z: 0.05 },
+              transform: {
+                position: { x: 0, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+          ],
+        },
+      ],
+    };
     const played = playStated({
       end: 1,
       bodies: [
@@ -744,56 +765,81 @@ describe("Phase 1 articulated finite maxSpeed in placeUnits", (): void => {
             "wrist.pitch": [0, -90],
           },
         },
+        { id: "p0", rig: postRig, fixed: true, place: [4, 0, 0] },
+        { id: "p1", rig: postRig, fixed: true, place: [5, 0, 0] },
+        { id: "p2", rig: postRig, fixed: true, place: [6, 0, 0] },
+        { id: "p3", rig: postRig, fixed: true, place: [7, 0, 0] },
       ],
       statements: [],
     });
     const units: readonly ISolidUnit[] = unitsOf(played.motion);
-    const placedA = placeUnits(played.motion, units, { start: 0, end: 1 });
-    const placedB = placeUnits(played.motion, units, { start: 0, end: 1 });
+    const placed = placeUnits(played.motion, units, { start: 0, end: 1 });
+    assert.ok(placed.prepareSpeedSpan !== undefined);
 
-    let hypotCalls: number = 0;
-    const origHypot = AutoMovieGeometryMath.hypot.bind(AutoMovieGeometryMath);
-    const spy = vi
-      .spyOn(AutoMovieGeometryMath, "hypot")
-      .mockImplementation((...args) => {
-        ++hypotCalls;
-        return origHypot(...args);
-      });
-    try {
-      // Simulate 16 pairs per unit querying the same (from, to) interval = 64 calls across 4 links (3 articulated).
-      const expected: number[] = units.map((_, u) => placedA.maxSpeed!(u, 0, 1));
-      const firstPassCalls: number = hypotCalls;
-      assert.ok(firstPassCalls > 0, `expected articulated ancestor walks on first pass, got ${firstPassCalls}`);
-      for (let repeat: number = 0; repeat < 15; ++repeat) {
-        for (let u: number = 0; u < units.length; ++u) {
-          assert.equal(placedA.maxSpeed!(u, 0, 1), expected[u]);
-        }
+    // 1. Alternating across 12 distinct intervals has no fixed-slot FIFO dependency and stays bit-for-bit deterministic.
+    const intervals: readonly (readonly [number, number])[] = Array.from(
+      { length: 12 },
+      (_, idx) => [idx / 24, (idx + 12) / 24] as const,
+    );
+    const firstPass: number[][] = intervals.map(([a, b]) =>
+      units.map((_, u) => placed.maxSpeed!(u, a, b)),
+    );
+    const secondPass: number[][] = intervals.map(([a, b]) =>
+      units.map((_, u) => placed.maxSpeed!(u, a, b)),
+    );
+    assert.deepEqual(secondPass, firstPass);
+
+    // 2. Inside `samplePlaced`, 16 pairs sharing the 4 arm links against 4 distant posts
+    //    query each unit's speed at most once per active `(t, to)` step via `prepareSpeedSpan`.
+    const pairs: IAskedPair[] = [];
+    for (let u: number = 0; u < 4; ++u) {
+      for (let p: number = 4; p < 8; ++p) {
+        pairs.push({
+          a: u,
+          b: p,
+          law: {
+            type: "solid",
+            gap: 0.1,
+            slack: 0.01,
+            isFirstInside: false,
+            statement: -1,
+            away: false,
+            yields: null,
+          },
+        });
       }
-      assert.equal(
-        hypotCalls,
-        firstPassCalls,
-        `repeated (unit, from, to) queries must hit per-instance cache without re-walking ancestors (got ${hypotCalls} vs ${firstPassCalls})`,
+    }
+    let spanPreparations: number = 0;
+    const perUnitCalls: number[] = new Array(units.length).fill(0);
+    const wrappedPlaced = {
+      ...placed,
+      prepareSpeedSpan: (
+        from: number,
+        to: number,
+        placesAtFrom?: Float64Array,
+      ) => {
+        ++spanPreparations;
+        const inner = placed.prepareSpeedSpan!(from, to, placesAtFrom);
+        return (unit: number): number => {
+          perUnitCalls[unit] = perUnitCalls[unit]! + 1;
+          return inner(unit);
+        };
+      },
+    };
+    const sampled = samplePlaced(
+      wrappedPlaced,
+      pairs,
+      (pair) => pair.law.gap,
+      { start: 0, end: 1 },
+    );
+    assert.equal(sampled.length, 16);
+    assert.ok(spanPreparations >= 1, `expected at least 1 span preparation, got ${spanPreparations}`);
+    // Each of the 4 arm links appears in 4 pairs, yet is queried at most once per `(t, to)` span preparation.
+    for (let u: number = 0; u < 4; ++u) {
+      assert.ok(
+        perUnitCalls[u]! <= spanPreparations,
+        `unit ${u} must be queried at most once per active step (got ${perUnitCalls[u]} calls across ${spanPreparations} steps)`,
       );
-      // Alternating with a second sub-interval [0.25, 0.75] and back to [0, 1] stays cached in the instance ring.
-      const subExpected: number[] = units.map((_, u) => placedA.maxSpeed!(u, 0.25, 0.75));
-      const secondPassCalls: number = hypotCalls;
-      assert.ok(secondPassCalls > firstPassCalls);
-      for (let u: number = 0; u < units.length; ++u) {
-        assert.equal(placedA.maxSpeed!(u, 0, 1), expected[u]);
-        assert.equal(placedA.maxSpeed!(u, 0.25, 0.75), subExpected[u]);
-      }
-      assert.equal(hypotCalls, secondPassCalls);
-      // Separate placeUnits instance maintains its own isolated cache (no module-level shared state).
-      for (let u: number = 0; u < units.length; ++u) {
-        assert.equal(placedB.maxSpeed!(u, 0, 1), expected[u]);
-      }
-      assert.equal(
-        hypotCalls,
-        secondPassCalls + firstPassCalls,
-        `independent placeUnits instance must compute its own cache (got ${hypotCalls})`,
-      );
-    } finally {
-      spy.mockRestore();
     }
   });
 });

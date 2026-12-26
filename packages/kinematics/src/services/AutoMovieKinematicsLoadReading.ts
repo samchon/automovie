@@ -7,13 +7,14 @@ import type {
 } from "@automovie/interface";
 
 import { findLoadOver } from "../internal/motion-measuring/findLoadOver";
+import { prepareRelationLoads } from "../internal/motion-measuring/prepareRelationLoads";
 import { readRelationLoads } from "../internal/motion-measuring/readRelationLoads";
 import type { AutoMovieKinematicsMassSupport } from "./AutoMovieKinematicsMassSupport";
 
 /** Read what the relations of a motion bear at one second. */
 export namespace AutoMovieKinematicsLoadReading {
-  /** What is read. */
-  export interface IProps {
+  /** What is prepared once for reading loads across timestamps. */
+  export interface IPrepareProps {
     /** The staging that was read. */
     readonly staging: IAutoMovieResolvedStaging;
 
@@ -22,7 +23,19 @@ export namespace AutoMovieKinematicsLoadReading {
 
     /** The motion. */
     readonly motion: IAutoMovieStagedMotion;
+  }
 
+  /** Prepared relation-load reader whose context, index, and bearing tables are built once. */
+  export interface IReader {
+    /** Read the load of each relation of the motion at one second and side, in their order. */
+    readonly read: (
+      second: number,
+      side: AutoMovieCompilerSide,
+    ) => readonly (Load | null)[];
+  }
+
+  /** What is read. */
+  export interface IProps extends IPrepareProps {
     /** The second. */
     readonly second: number;
 
@@ -74,6 +87,16 @@ export namespace AutoMovieKinematicsLoadReading {
 
     /** What is missing. */
     readonly missing: string;
+  }
+
+  /**
+   * Prepare a relation-load reader for repeated timestamp queries on one motion.
+   *
+   * Builds the measurement context, bearing preparation, and collision-free occurrence index
+   * once so each `read(second, side)` call only runs timestamp-dependent load evaluation.
+   */
+  export function prepare(props: IPrepareProps): IReader {
+    return prepareRelationLoads(props);
   }
 
   /**

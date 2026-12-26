@@ -1,3 +1,55 @@
+# src/services/AutoMovieKinematicsLoadReading.ts#AutoMovieKinematicsLoadReading.IReader.read
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Reads each relation's load at one second and side from a prepared reader using only mechanism, mass, contact, and geometry terms (no action, body-part, or object knowledge).
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+Evaluates single-instant relation loads through the prepared `prepareRelationLoads` reader -> `prepareLoads` -> hoisted `prepareBearingMeasure` -> `AutoMovieKinematicsMassSupport.measure` with tolerance-derived adaptive contact subdivision and no `FRAME_STEP`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+
+Uses only the prepared motion context, collision-free occurrence index, and hoisted bearing preparation owned by the reader instance (no module-level state and no per-timestamp re-preparation); returns `null` when a relation is inactive or non-bearing and `{ type: "unknown", missing }` when unresolved.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+Covered by `AutoMovieKinematicsLoadReading.test.ts` (distinct `passes` occurrence resolution and single-preparation guard across timestamps) and `AutoMovieCompilerStagingCompilation.test.ts`; awaiting full CI run on head.
+
+- satisfied: false
+
+# src/services/AutoMovieKinematicsLoadReading.ts#AutoMovieKinematicsLoadReading.prepare
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Prepares single-motion context, collision-free occurrence indexing over `address.path` and `address.passes`, and bearing preparation using only mechanism and geometry terms (no action, body-part, or object knowledge).
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+Builds the measurement context, occurrence index, and `prepareBearingMeasure` once through `prepareRelationLoads`, and evaluates each timestamp through `prepareLoads` and `AutoMovieKinematicsMassSupport.measure` using tolerance-derived adaptive contact subdivision with no `FRAME_STEP`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+
+No module-level mutable state and no `node:`, `three`, `@automovie/human`, or deep physics or geometry import; hoists preparation once per motion so repeated timestamp reads avoid rebuilding context, pieces, occurrence maps, and bearing tables, and reports unresolved loads as `{ type: "unknown", missing }`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+New public entry point covered by `AutoMovieKinematicsLoadReading.test.ts` (including repeated-occurrence `passes` disambiguation and single-preparation guard across timestamps); awaiting full CI run on head.
+
+- satisfied: false
+
 # src/services/AutoMovieKinematicsLoadReading.ts#AutoMovieKinematicsLoadReading.read
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge

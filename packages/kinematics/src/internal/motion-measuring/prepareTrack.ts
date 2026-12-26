@@ -37,32 +37,14 @@ export function prepareTrack(
 ): ITrack {
   const pair: readonly IAutoMovieResolvedFrame[] = [from, to];
   const player: IFramePlayer = prepareFramePlayer(context, pair);
-  // Bounded per-side recent cache: retains live subdivision endpoints without growing unboundedly.
-  const known: Record<AutoMovieCompilerSide, Map<number, ITrackEnd | IMeasureOpen>> = {
-    left: new Map(),
-    right: new Map(),
-  };
   const read = (
     second: number,
     side: AutoMovieCompilerSide,
   ): ITrackEnd | IMeasureOpen => {
-    const bucket: Map<number, ITrackEnd | IMeasureOpen> = known[side];
-    const before: ITrackEnd | IMeasureOpen | undefined = bucket.get(second);
-    if (before) {
-      bucket.delete(second);
-      bucket.set(second, before);
-      return before;
-    }
     const placed = player.place(pair, second, side);
-    const end: ITrackEnd | IMeasureOpen = "type" in placed
+    return "type" in placed
       ? placed
       : relateFrames(placed[0]!, placed[1]!);
-    if (bucket.size >= MAX_TRACK_RECENT) {
-      const oldest: number | undefined = bucket.keys().next().value;
-      if (oldest !== undefined) bucket.delete(oldest);
-    }
-    bucket.set(second, end);
-    return end;
   };
   // A frame of the motion before the corrections is smooth between the knots of that motion alone.
   const readsLaid: boolean = [from, to].flatMap(frameParts).some(isLaidFrame);
@@ -98,6 +80,3 @@ export function prepareTrack(
     read,
   };
 }
-
-/** Maximum recent readings retained per side for live subdivision reuse. */
-const MAX_TRACK_RECENT: number = 64;

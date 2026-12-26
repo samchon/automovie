@@ -62,20 +62,6 @@ export function placeUnits(
     ],
   });
   const secondBuf: Float64Array = new Float64Array(1);
-  const fromBuf: Float64Array = new Float64Array(1);
-  const toBuf: Float64Array = new Float64Array(1);
-  const bentBuf: Float64Array = new Float64Array(4 * count);
-  const varyBuf: Float64Array = new Float64Array(3 * count);
-  const placeBuf: Float64Array = new Float64Array(7 * count);
-  const centerBuf: Float64Array = new Float64Array(3);
-  let hasBend: boolean = false;
-  let lastBendFrom: number = 0;
-  let lastBendTo: number = 0;
-  let hasVary: boolean = false;
-  let lastVaryFrom: number = 0;
-  let lastVaryTo: number = 0;
-  let hasPlace: boolean = false;
-  let lastPlaceAt: number = 0;
   const balls: Float64Array = prepared.value.balls;
   const unitReach: Float64Array = new Float64Array(units.length);
   // Precompute exact local joint-frame translation length for every non-slide intra-body link
@@ -114,235 +100,180 @@ export function placeUnits(
     }
   }
   const unitCount: number = units.length;
-  const SPEED_CACHE_SLOTS: number = 8;
-  const speedSlotFrom: Float64Array = new Float64Array(SPEED_CACHE_SLOTS);
-  const speedSlotTo: Float64Array = new Float64Array(SPEED_CACHE_SLOTS);
-  const speedSlotStamp: Int32Array = new Int32Array(SPEED_CACHE_SLOTS);
-  const speedSlotJump: Uint8Array = new Uint8Array(SPEED_CACHE_SLOTS);
-  const speedSlotValues: Float64Array[] = [];
-  const speedSlotEpoch: Int32Array[] = [];
-  let speedSlotCount: number = 0;
-  let speedSlotNext: number = 0;
-  let speedStampCounter: number = 0;
-  let lastSpeedSlot: number = -1;
 
-  const computeUnitSpeed = (
-    unit: number,
-    parent: number,
+  /**
+   * Prepare a call-scoped speed reader for one active `[from, to]` interval.
+   *
+   * Link-level travel bounds (`bend`, `vary`, and `place` at `from` when not already supplied by
+   * the caller) are populated lazily at most once for this span and discarded when the span ends.
+   */
+  const prepareSpeedSpan = (
     from: number,
     to: number,
-    jumped: boolean,
-  ): number => {
-    if (jumped) return Infinity;
-    if (!hasBend || from !== lastBendFrom || to !== lastBendTo) {
-      bend(from, to, bentBuf);
-      hasBend = true;
-      lastBendFrom = from;
-      lastBendTo = to;
-    }
-    let still: boolean = true;
-    for (let k: number = parent; k >= 0; k = links[k]!.parent) {
-      const lin: number = bentBuf[4 * k]!;
-      const ang: number = bentBuf[4 * k + 2]!;
-      if (lin !== 0 || ang !== 0) {
-        still = false;
-        break;
-      }
-    }
-    if (still) return 0;
-    if (links[parent]!.parent < 0) {
-      const lin: number = bentBuf[4 * parent]!;
-      const ang: number = bentBuf[4 * parent + 2]!;
-      if (!(lin >= 0 && lin < Infinity) || !(ang >= 0 && ang < Infinity))
-        return Infinity;
-      if (ang === 0) return lin * OUTWARD;
-      const reach: number = unitReach[unit]!;
-      if (!(reach >= 0 && reach < Infinity)) return Infinity;
-      const bounded: number = (lin + ang * reach) * OUTWARD;
-      return bounded >= 0 && bounded < Infinity ? bounded : Infinity;
-    }
-    // Articulated or carried chain: bound world-space surface speed along all ancestors.
-    if (!(from < to)) return Infinity;
-    const ballOff: number = 4 * (count + unit);
-    const radius: number = balls[ballOff + 3]!;
-    if (!(radius >= 0 && radius < Infinity)) return Infinity;
-    if (!hasVary || from !== lastVaryFrom || to !== lastVaryTo) {
-      fromBuf[0] = from;
-      toBuf[0] = to;
-      vary(fromBuf, toBuf, varyBuf);
-      hasVary = true;
-      lastVaryFrom = from;
-      lastVaryTo = to;
-    }
-    if (!hasPlace || from !== lastPlaceAt) {
-      fromBuf[0] = from;
-      place(fromBuf, placeBuf);
-      hasPlace = true;
-      lastPlaceAt = from;
-    }
-    const baseOff: number = 7 * parent;
-    const localBx: number = balls[ballOff]!;
-    const localBy: number = balls[ballOff + 1]!;
-    const localBz: number = balls[ballOff + 2]!;
-    AutoMovieGeometryRotationVectorOperations.turnVector(
-      placeBuf,
-      baseOff + 3,
-      localBx,
-      localBy,
-      localBz,
-      centerBuf,
-      0,
-    );
-    const rx: number = centerBuf[0]!;
-    const ry: number = centerBuf[1]!;
-    const rz: number = centerBuf[2]!;
-    const basePx: number = placeBuf[baseOff]!;
-    const basePy: number = placeBuf[baseOff + 1]!;
-    const basePz: number = placeBuf[baseOff + 2]!;
-    let speed: number = 0;
-    let inner: number = 0;
-    let chainMaxCoord: number = Math.max(
-      Math.abs(basePx),
-      Math.abs(basePy),
-      Math.abs(basePz),
-    );
-    let chainRoundoff: number =
-      16 * Number.EPSILON * (Math.abs(basePx) + Math.abs(basePy) + Math.abs(basePz));
-    let localLever: number = AutoMovieGeometryMath.hypot(localBx, localBy, localBz);
-    for (let k: number = parent; k >= 0; k = links[k]!.parent) {
-      const at: number = 7 * k;
-      const pkx: number = placeBuf[at]!;
-      const pky: number = placeBuf[at + 1]!;
-      const pkz: number = placeBuf[at + 2]!;
-      const kMax: number = Math.max(Math.abs(pkx), Math.abs(pky), Math.abs(pkz));
-      if (kMax > chainMaxCoord) chainMaxCoord = kMax;
-      if (k !== parent)
-        chainRoundoff +=
-          16 * Number.EPSILON * (Math.abs(pkx) + Math.abs(pky) + Math.abs(pkz));
-      const lin: number = bentBuf[4 * k]!;
-      const ang: number = bentBuf[4 * k + 2]!;
-      const slide: number = varyBuf[3 * k]!;
-      const turn: number = varyBuf[3 * k + 1]!;
-      const offset: number = varyBuf[3 * k + 2]!;
-      if (
-        !(lin >= 0 && lin < Infinity) ||
-        !(ang >= 0 && ang < Infinity) ||
-        !(slide >= 0 && slide < Infinity) ||
-        !(turn >= 0 && turn < Infinity) ||
-        !(offset >= 0 && offset < Infinity)
-      )
-        return Infinity;
-      if (ang > 0 || turn > 0) {
-        let d0: number;
-        if (k === parent) {
-          // Direct local ball-center lever avoids adding/subtracting world pivot `baseP`
-          // (immune to binary64 cancellation even at `2^53` world coordinates).
-          d0 = AutoMovieGeometryMath.hypot(localBx, localBy, localBz);
-        } else if (chainMaxCoord < MAX_SAFE_PIVOT) {
-          const dx: number = basePx - pkx + rx;
-          const dy: number = basePy - pky + ry;
-          const dz: number = basePz - pkz + rz;
-          const worldBound: number =
-            AutoMovieGeometryMath.hypot(dx, dy, dz) +
-            chainRoundoff +
-            4 * Number.EPSILON * (Math.abs(rx) + Math.abs(ry) + Math.abs(rz));
-          d0 = localLever < Infinity ? Math.min(worldBound, localLever) : worldBound;
-        } else {
-          // Intermediate world coordinates exceeded `MAX_SAFE_PIVOT` (e.g. `+2^53, +1, -2^53`
-          // cancellation): rely solely on outward-rounded local lever accumulation, or `Infinity`.
-          d0 = localLever;
-        }
-        if (!(d0 >= 0 && d0 < Infinity)) return Infinity;
-        const lever: number = d0 + inner + offset;
-        if (ang > 0) speed += ang * (lever + radius);
-        if (turn > 0) inner += turn * lever;
-      }
-      speed += lin;
-      inner += slide;
-      // Advance outward-rounded local lever bound across the joint step from `k` to its parent.
-      if (localLever < Infinity) {
-        const step: number = localTrans[k]!;
-        localLever =
-          step >= 0
-            ? localLever * (1 + 4 * Number.EPSILON) + step * (1 + 4 * Number.EPSILON)
-            : Infinity;
-      }
-    }
-    const bounded: number = speed * OUTWARD;
-    return bounded >= 0 && bounded < Infinity ? bounded : Infinity;
-  };
+    placesAtFrom?: Float64Array,
+  ): ((unit: number) => number) => {
+    const validRange: boolean =
+      from <= to && from >= intervalStart && to <= intervalEnd;
+    const jumped: boolean = validRange ? hasJumpInside(jumps, from, to) : true;
+    let bentBuf: Float64Array | null = null;
+    let varyBuf: Float64Array | null = null;
+    let poseBuf: Float64Array | null =
+      placesAtFrom !== undefined && placesAtFrom.length >= 7 * count
+        ? placesAtFrom
+        : null;
+    const centerBuf: Float64Array = new Float64Array(3);
+    const fromBuf: Float64Array = Float64Array.of(from);
+    const toBuf: Float64Array = Float64Array.of(to);
 
-  const maxSpeed = (unit: number, from: number, to: number): number => {
-    if (unit < 0 || unit >= unitCount) return 0;
-    const parent: number = parents[unit]!;
-    if (parent < 0) return 0;
-    if (!(from <= to) || from < intervalStart || to > intervalEnd)
-      return Infinity;
-    let slot: number = -1;
-    if (
-      lastSpeedSlot >= 0 &&
-      speedSlotFrom[lastSpeedSlot] === from &&
-      speedSlotTo[lastSpeedSlot] === to
-    ) {
-      slot = lastSpeedSlot;
-    } else {
-      for (let s: number = 0; s < speedSlotCount; ++s) {
-        if (speedSlotFrom[s] === from && speedSlotTo[s] === to) {
-          slot = s;
+    return (unit: number): number => {
+      if (unit < 0 || unit >= unitCount) return 0;
+      const parent: number = parents[unit]!;
+      if (parent < 0) return 0;
+      if (!validRange || jumped) return Infinity;
+      if (bentBuf === null) {
+        bentBuf = new Float64Array(4 * count);
+        bend(from, to, bentBuf);
+      }
+      let still: boolean = true;
+      for (let k: number = parent; k >= 0; k = links[k]!.parent) {
+        const lin: number = bentBuf[4 * k]!;
+        const ang: number = bentBuf[4 * k + 2]!;
+        if (lin !== 0 || ang !== 0) {
+          still = false;
           break;
         }
       }
-      if (slot < 0) {
-        if (speedSlotCount < SPEED_CACHE_SLOTS) {
-          slot = speedSlotCount++;
-          speedSlotValues.push(new Float64Array(unitCount));
-          speedSlotEpoch.push(new Int32Array(unitCount));
-        } else {
-          slot = speedSlotNext;
-          speedSlotNext = (speedSlotNext + 1) % SPEED_CACHE_SLOTS;
-        }
-        if (speedStampCounter >= 0x7ffffffe) {
-          for (let s: number = 0; s < speedSlotCount; ++s)
-            speedSlotEpoch[s]!.fill(0);
-          speedStampCounter = 0;
-        }
-        const stamp: number = ++speedStampCounter;
-        speedSlotFrom[slot] = from;
-        speedSlotTo[slot] = to;
-        speedSlotStamp[slot] = stamp;
-        speedSlotJump[slot] = hasJumpInside(jumps, from, to) ? 1 : 0;
+      if (still) return 0;
+      if (links[parent]!.parent < 0) {
+        const lin: number = bentBuf[4 * parent]!;
+        const ang: number = bentBuf[4 * parent + 2]!;
+        if (!(lin >= 0 && lin < Infinity) || !(ang >= 0 && ang < Infinity))
+          return Infinity;
+        if (ang === 0) return lin * OUTWARD;
+        const reach: number = unitReach[unit]!;
+        if (!(reach >= 0 && reach < Infinity)) return Infinity;
+        const bounded: number = (lin + ang * reach) * OUTWARD;
+        return bounded >= 0 && bounded < Infinity ? bounded : Infinity;
       }
-      lastSpeedSlot = slot;
-    }
-    const stamp: number = speedSlotStamp[slot]!;
-    const epochs: Int32Array = speedSlotEpoch[slot]!;
-    const values: Float64Array = speedSlotValues[slot]!;
-    if (epochs[unit] === stamp) return values[unit]!;
-    const result: number = computeUnitSpeed(
-      unit,
-      parent,
-      from,
-      to,
-      speedSlotJump[slot] === 1,
-    );
-    values[unit] = result;
-    epochs[unit] = stamp;
-    return result;
+      // Articulated or carried chain: bound world-space surface speed along all ancestors.
+      if (!(from < to)) return Infinity;
+      const ballOff: number = 4 * (count + unit);
+      const radius: number = balls[ballOff + 3]!;
+      if (!(radius >= 0 && radius < Infinity)) return Infinity;
+      if (varyBuf === null) {
+        varyBuf = new Float64Array(3 * count);
+        vary(fromBuf, toBuf, varyBuf);
+      }
+      if (poseBuf === null) {
+        poseBuf = new Float64Array(7 * count);
+        place(fromBuf, poseBuf);
+      }
+      const baseOff: number = 7 * parent;
+      const localBx: number = balls[ballOff]!;
+      const localBy: number = balls[ballOff + 1]!;
+      const localBz: number = balls[ballOff + 2]!;
+      AutoMovieGeometryRotationVectorOperations.turnVector(
+        poseBuf,
+        baseOff + 3,
+        localBx,
+        localBy,
+        localBz,
+        centerBuf,
+        0,
+      );
+      const rx: number = centerBuf[0]!;
+      const ry: number = centerBuf[1]!;
+      const rz: number = centerBuf[2]!;
+      const basePx: number = poseBuf[baseOff]!;
+      const basePy: number = poseBuf[baseOff + 1]!;
+      const basePz: number = poseBuf[baseOff + 2]!;
+      let speed: number = 0;
+      let inner: number = 0;
+      let chainMaxCoord: number = Math.max(
+        Math.abs(basePx),
+        Math.abs(basePy),
+        Math.abs(basePz),
+      );
+      let chainRoundoff: number =
+        16 * Number.EPSILON * (Math.abs(basePx) + Math.abs(basePy) + Math.abs(basePz));
+      let localLever: number = AutoMovieGeometryMath.hypot(localBx, localBy, localBz);
+      for (let k: number = parent; k >= 0; k = links[k]!.parent) {
+        const at: number = 7 * k;
+        const pkx: number = poseBuf[at]!;
+        const pky: number = poseBuf[at + 1]!;
+        const pkz: number = poseBuf[at + 2]!;
+        const kMax: number = Math.max(Math.abs(pkx), Math.abs(pky), Math.abs(pkz));
+        if (kMax > chainMaxCoord) chainMaxCoord = kMax;
+        if (k !== parent)
+          chainRoundoff +=
+            16 * Number.EPSILON * (Math.abs(pkx) + Math.abs(pky) + Math.abs(pkz));
+        const lin: number = bentBuf[4 * k]!;
+        const ang: number = bentBuf[4 * k + 2]!;
+        const slide: number = varyBuf[3 * k]!;
+        const turn: number = varyBuf[3 * k + 1]!;
+        const offset: number = varyBuf[3 * k + 2]!;
+        if (
+          !(lin >= 0 && lin < Infinity) ||
+          !(ang >= 0 && ang < Infinity) ||
+          !(slide >= 0 && slide < Infinity) ||
+          !(turn >= 0 && turn < Infinity) ||
+          !(offset >= 0 && offset < Infinity)
+        )
+          return Infinity;
+        if (ang > 0 || turn > 0) {
+          let d0: number;
+          if (k === parent) {
+            // Direct local ball-center lever avoids adding/subtracting world pivot `baseP`
+            // (immune to binary64 cancellation even at `2^53` world coordinates).
+            d0 = AutoMovieGeometryMath.hypot(localBx, localBy, localBz);
+          } else if (chainMaxCoord < MAX_SAFE_PIVOT) {
+            const dx: number = basePx - pkx + rx;
+            const dy: number = basePy - pky + ry;
+            const dz: number = basePz - pkz + rz;
+            const worldBound: number =
+              AutoMovieGeometryMath.hypot(dx, dy, dz) +
+              chainRoundoff +
+              4 * Number.EPSILON * (Math.abs(rx) + Math.abs(ry) + Math.abs(rz));
+            d0 = localLever < Infinity ? Math.min(worldBound, localLever) : worldBound;
+          } else {
+            // Intermediate world coordinates exceeded `MAX_SAFE_PIVOT` (e.g. `+2^53, +1, -2^53`
+            // cancellation): rely solely on outward-rounded local lever accumulation, or `Infinity`.
+            d0 = localLever;
+          }
+          if (!(d0 >= 0 && d0 < Infinity)) return Infinity;
+          const lever: number = d0 + inner + offset;
+          if (ang > 0) speed += ang * (lever + radius);
+          if (turn > 0) inner += turn * lever;
+        }
+        speed += lin;
+        inner += slide;
+        // Advance outward-rounded local lever bound across the joint step from `k` to its parent.
+        if (localLever < Infinity) {
+          const step: number = localTrans[k]!;
+          localLever =
+            step >= 0
+              ? localLever * (1 + 4 * Number.EPSILON) + step * (1 + 4 * Number.EPSILON)
+              : Infinity;
+        }
+      }
+      const bounded: number = speed * OUTWARD;
+      return bounded >= 0 && bounded < Infinity ? bounded : Infinity;
+    };
   };
+
+  const maxSpeed = (unit: number, from: number, to: number): number =>
+    prepareSpeedSpan(from, to)(unit);
+
   return {
     bodies: prepared.value,
     slots: units.map((_, unit) => count + unit),
     missing: parents.map((parent) => (parent < 0 ? reason : null)),
     knots,
     maxSpeed,
+    prepareSpeedSpan,
     place: (second, out) => {
       secondBuf[0] = second;
       place(secondBuf, out);
-      if (count > 0 && (second < intervalEnd || intervalStart === intervalEnd)) {
-        placeBuf.set(out.subarray(0, 7 * count));
-        hasPlace = true;
-        lastPlaceAt = second;
-      }
       for (let unit: number = 0; unit < parents.length; ++unit) {
         const parent: number = parents[unit]!;
         if (parent < 0) out.set(ORIGIN, 7 * (count + unit));

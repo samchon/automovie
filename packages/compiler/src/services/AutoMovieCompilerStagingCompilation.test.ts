@@ -3,8 +3,9 @@ import type {
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
 } from "@automovie/interface";
+import { AutoMovieKinematicsLoadReading } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { createDatabase } from "../internal/records/createDatabase";
 import { read } from "../internal/test/read";
@@ -95,5 +96,48 @@ describe("Compilation of a staging", (): void => {
     const [other] = compile({ ...carries, statements: [...carries.statements].sort((one, two) => Number(one.type === "instant") - Number(two.type === "instant")) });
     assert.equal(first?.motion.digest, second?.motion.digest);
     assert.equal(first?.motion.digest, other?.motion.digest);
+  });
+
+  test("reading loads at multiple instants prepares the load reader once", (): void => {
+    const db = createDatabase();
+    const { loads } = AutoMovieCompilerStagingCompilation.open({
+      records: AutoMovieCompilerRecording.create({ registry: db }),
+      rig: () => { throw new Error("Every body states its rig in place."); },
+    });
+    const origPrepare = AutoMovieKinematicsLoadReading.prepare.bind(
+      AutoMovieKinematicsLoadReading,
+    );
+    let prepareCalls: number = 0;
+    const spy = vi
+      .spyOn(AutoMovieKinematicsLoadReading, "prepare")
+      .mockImplementation((props) => {
+        ++prepareCalls;
+        return origPrepare(props);
+      });
+    try {
+      const at = (second: number) => {
+        const answer = read(db, (context) => loads(context, { staging: carries, second, side: "right" }));
+        assert.ok(answer.success);
+        return answer.value;
+      };
+      for (const second of [0.25, 0.5, 1, 1.5]) {
+        const [load, ...others] = at(second);
+        assert.deepEqual(others, []);
+        assert.ok(load !== null && load !== undefined);
+        if (second === 1) {
+          assert.ok(load.type === "loaded");
+          assert.ok(Math.abs(load.force.y - 2 * 9.81) < 0.02);
+        }
+      }
+      assert.deepEqual(at(5), [null]);
+      assert.equal(
+        prepareCalls,
+        1,
+        `compiler loadReader must call AutoMovieKinematicsLoadReading.prepare once across 5 timestamps (got ${prepareCalls})`,
+      );
+    } finally {
+      spy.mockRestore();
+      db.close();
+    }
   });
 });

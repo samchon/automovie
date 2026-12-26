@@ -288,16 +288,16 @@ export namespace AutoMovieCompilerStagingCompilation {
             value: null,
           };
         const { motion, timed } = value;
+        const prepared: AutoMovieKinematicsLoadReading.IReader | null =
+          timed === undefined
+            ? null
+            : AutoMovieKinematicsLoadReading.prepare({
+                ...timed,
+                motion,
+              });
         const reader: IAutoMovieCompilerStaging.ILoadReader = {
           read: ({ second, side }) =>
-            timed === undefined
-              ? []
-              : AutoMovieKinematicsLoadReading.read({
-                  ...timed,
-                  motion,
-                  second,
-                  side,
-                }),
+            prepared === null ? [] : prepared.read(second, side),
         };
         // Expose the retained played staging via a private symbol so opaque byte
         // accounting charges its buffers and shares owners with `played`.

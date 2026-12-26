@@ -24,7 +24,7 @@ import type { ISampledPair } from "./ISampledPair";
  * @returns One entry for each pair in their order.
  */
 export function samplePlaced(
-  { bodies, knots, place, slots, maxSpeed }: IPlacedUnits,
+  { bodies, knots, place, slots, maxSpeed, prepareSpeedSpan }: IPlacedUnits,
   pairs: readonly IAskedPair[],
   gapOf: (pair: IAskedPair) => number,
   interval: IAutoMovieMotionInterval,
@@ -115,6 +115,11 @@ export function samplePlaced(
   const maxSampleDist: Float64Array = new Float64Array(pairCount);
   // Per-pair abort flag for the current batched bisection pass.
   const stoppedVerify: Uint8Array = new Uint8Array(pairCount);
+  // Call-scoped per-step speed sharing across all due pairs at the active `(t, to)` step.
+  const stepSpeeds: Float64Array = new Float64Array(slots.length);
+  const stepSpeedStamp: Int32Array = new Int32Array(slots.length);
+  let speedStepId: number = 0;
+  let placesAt: number = NaN;
 
   // Compact deterministic min-heap keyed by `(time, pair)` for due pairs in `[from, to)`.
   const heapPairs: Int32Array = new Int32Array(pairCount);
@@ -199,6 +204,7 @@ export function samplePlaced(
     }
     if (fresh.length === 0) return dists;
     place(second, places);
+    placesAt = second;
     const read = AutoMoviePhysicsClearanceReading.read({
       bodies,
       places,
@@ -441,6 +447,30 @@ export function samplePlaced(
       }
       if (pendingVerify.length > 0) verifyBatched(pendingVerify);
 
+      // Share each unit's speed certificate across all pairs evaluated at this active `(t, to)` step.
+      if (speedStepId >= 0x7ffffffe) {
+        stepSpeedStamp.fill(0);
+        speedStepId = 0;
+      }
+      const stepId: number = ++speedStepId;
+      let readSpanSpeed: ((unit: number) => number) | null = null;
+      const speedAtStep = (unit: number): number => {
+        if (stepSpeedStamp[unit] === stepId) return stepSpeeds[unit]!;
+        if (readSpanSpeed === null) {
+          readSpanSpeed = prepareSpeedSpan
+            ? prepareSpeedSpan(
+                t,
+                to,
+                placesAt === t ? places : undefined,
+              )
+            : (u) => maxSpeed(u, t, to);
+        }
+        const value: number = readSpanSpeed(unit);
+        stepSpeeds[unit] = value;
+        stepSpeedStamp[unit] = stepId;
+        return value;
+      };
+
       for (let n: number = 0; n < due.length; ++n) {
         const p: number = due[n]!;
         if (missing[p] !== null) {
@@ -465,7 +495,7 @@ export function samplePlaced(
           else safeDt = Math.min(safeDt, step);
         } else {
           const speedSum: number =
-            maxSpeed(pairs[p]!.a, t, to) + maxSpeed(pairs[p]!.b, t, to);
+            speedAtStep(pairs[p]!.a) + speedAtStep(pairs[p]!.b);
           speedForCert = speedSum;
           if (speedSum <= 0) {
             // Stationary over [t, to]: certified clear all the way to `until`.

@@ -113,7 +113,7 @@ describe("Round 2 P1 #11-#12 motion-measuring cycle, dead-preparation, and bound
     assert.ok(!Array.isArray(resMutual) && "type" in resMutual && resMutual.type === "open");
   });
 
-  test("P1 #12: sourceWay order=1 performs 0 speed reads at construction and 1 per distinct (second, side)", (): void => {
+  test("P1 #12: sourceWay order=1 performs 0 speed reads at construction and reads directly without an ad-hoc LRU", (): void => {
     let speedCalls: number = 0;
     const edges: number[] = Array.from({ length: 16 }, (_, i) => (i + 1) * 0.25);
     const source = sourceWay({
@@ -135,23 +135,25 @@ describe("Round 2 P1 #11-#12 motion-measuring cycle, dead-preparation, and bound
     const first = source.read(1.25, "right");
     assert.equal(speedCalls, 1);
     assert.ok(first.type === "range" && first.first === 3.5);
-    // Re-reading the same (second, side) hits sampleSeen.
+    // Direct reads do not rely on a fixed-slot LRU and give identical answers.
     const repeat = source.read(1.25, "right");
-    assert.equal(speedCalls, 1);
-    assert.deepEqual(repeat, first);
-    // Reading opposite side evaluates once more.
-    const left = source.read(1.25, "left");
     assert.equal(speedCalls, 2);
+    assert.deepEqual(repeat, first);
+    const left = source.read(1.25, "left");
+    assert.equal(speedCalls, 3);
     assert.ok(left.type === "range" && left.first === 3.5);
   });
 
-  test("P1 #12: prepareWay, sampleSeen, and prepareTrack bound off-knot retention across 256/512 queries with identical A/B/A answers", (): void => {
-    // 1. prepareWay bounded off-knot retention + identical A/B/A answers.
+  test("P1 #12: prepareWay evaluates off-knot antiderivatives with zero read-time quadrature and sampleSeen/prepareTrack run without ad-hoc LRUs", (): void => {
+    // 1. prepareWay builds error-controlled Legendre antiderivative segments during preparation:
+    //    512 off-knot queries perform ZERO `speeds` calls and match exact integrals to within resolution.
     let waySpeedCalls: number = 0;
     const way = prepareWay({
-      speeds: () => {
+      speeds: (second) => {
         ++waySpeedCalls;
-        return [3];
+        // Smooth nonlinear speed `f(t) = t^4 + 2*t^2 + 3` whose exact integral is `t^5/5 + 2*t^3/3 + 3*t`.
+        const t2: number = second * second;
+        return [t2 * t2 + 2 * t2 + 3];
       },
       begun: 0,
       cuts: [0, 1, 2],
@@ -159,21 +161,42 @@ describe("Round 2 P1 #11-#12 motion-measuring cycle, dead-preparation, and bound
       resolution: 1e-4,
       shortest: 1e-3,
     });
+    const callsAfterPrep: number = waySpeedCalls;
+    assert.ok(callsAfterPrep > 0, "prepareWay must sample speeds during preparation");
+    const exactIntegral = (t: number): number => {
+      const t2: number = t * t;
+      const t3: number = t2 * t;
+      return (t3 * t2) / 5 + (2 * t3) / 3 + 3 * t;
+    };
     const probeA: number = 0.123456;
     const ansA1 = way(probeA);
     assert.ok(Array.isArray(ansA1));
-    // Flood with 256 fresh off-knot queries; probeA must be evicted (proving bounded cache, not unbounded Map).
-    for (let i: number = 1; i <= 256; ++i) way(0.2 + (i * 0.7) / 257);
-    const callsBeforeA2: number = waySpeedCalls;
+    assert.ok(
+      Math.abs(ansA1[0]! - exactIntegral(probeA)) <= 1e-4,
+      `expected exact antiderivative near ${exactIntegral(probeA)}, got ${ansA1[0]!}`,
+    );
+    // Flood with 512 off-knot queries across both cut intervals: ZERO read-time quadrature calls!
+    for (let i: number = 1; i <= 256; ++i) {
+      const t: number = (i * 0.99) / 257;
+      const val = way(t);
+      assert.ok(Array.isArray(val));
+      assert.ok(Math.abs(val[0]! - exactIntegral(t)) <= 1e-4);
+    }
+    for (let i: number = 1; i <= 256; ++i) {
+      const t: number = 1 + (i * 0.99) / 257;
+      const val = way(t);
+      assert.ok(Array.isArray(val));
+      assert.ok(Math.abs(val[0]! - exactIntegral(t)) <= 1e-4);
+    }
     const ansA2 = way(probeA);
-    assert.ok(waySpeedCalls > callsBeforeA2, "prepareWay must evict old off-knot queries rather than retain unboundedly");
+    assert.equal(
+      waySpeedCalls,
+      callsAfterPrep,
+      `prepareWay must perform 0 read-time quadrature calls across 512 off-knot queries (got ${waySpeedCalls - callsAfterPrep})`,
+    );
     assert.deepEqual(ansA2, ansA1, "A/B/A answers must match bit-for-bit");
-    // Flood with 256 more (512 total): working set stays bounded and A/B/A still matches.
-    for (let i: number = 1; i <= 256; ++i) way(1.1 + (i * 0.7) / 257);
-    const ansA3 = way(probeA);
-    assert.deepEqual(ansA3, ansA1);
 
-    // 2. sampleSeen bounded off-knot retention + identical A/B/A answers.
+    // 2. sampleSeen runs directly without an ad-hoc LRU and gives identical A/B/A answers.
     let seenCalls: number = 0;
     const sampler = sampleSeen((second) => {
       ++seenCalls;
@@ -184,10 +207,10 @@ describe("Round 2 P1 #11-#12 motion-measuring cycle, dead-preparation, and bound
       sampler.read(0.2 + i * 0.001, "right");
     const callsBeforeSA2: number = seenCalls;
     const sA2 = sampler.read(0.111, "right");
-    assert.equal(seenCalls, callsBeforeSA2 + 1, "sampleSeen must evict stale off-knot entries");
+    assert.equal(seenCalls, callsBeforeSA2 + 1, "sampleSeen must read directly without retaining an LRU");
     assert.deepEqual(sA2, sA1);
 
-    // 3. prepareTrack reuses default table (same pair identity) across 256 reads and bounds retention.
+    // 3. prepareTrack reuses default table (same pair identity) across 256 reads without an ad-hoc LRU.
     const played = playStated({
       end: 2,
       bodies: [{ id: "mover", rig: BLOCK, place: [[0, 2], 0, 0] }],
