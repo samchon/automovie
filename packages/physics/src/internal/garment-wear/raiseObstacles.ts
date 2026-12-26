@@ -67,7 +67,8 @@ function extrudeOpenSlab(
 ): IAutoMovieRigSolidMesh | null {
   const vertCount: number = base.length / 3;
   const srcIndices = raised.indices;
-  const edgeCounts: Map<string, number> = new Map();
+  /** How often each side of a triangle is there, by its two corners in their order. */
+  const edgeCounts: Map<number, number> = new Map();
   const directedEdges: [number, number][] = [];
   for (let t: number = 0; t + 2 < srcIndices.length; t += 3) {
     const a: number = srcIndices[t]!;
@@ -75,15 +76,15 @@ function extrudeOpenSlab(
     const c: number = srcIndices[t + 2]!;
     const tri: readonly (readonly [number, number])[] = [[a, b], [b, c], [c, a]];
     for (const [u, v] of tri) {
-      const key: string = `${u},${v}`;
+      const key: number = u * vertCount + v;
       edgeCounts.set(key, (edgeCounts.get(key) ?? 0) + 1);
       directedEdges.push([u, v]);
     }
   }
   const boundary: [number, number][] = [];
   for (const [u, v] of directedEdges) {
-    const fwd: number = edgeCounts.get(`${u},${v}`) ?? 0;
-    const rev: number = edgeCounts.get(`${v},${u}`) ?? 0;
+    const fwd: number = edgeCounts.get(u * vertCount + v) ?? 0;
+    const rev: number = edgeCounts.get(v * vertCount + u) ?? 0;
     if (fwd === 1 && rev === 0) boundary.push([u, v]);
     else if (fwd > 1) return null;
   }
