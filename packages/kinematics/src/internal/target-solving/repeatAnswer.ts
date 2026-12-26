@@ -21,6 +21,7 @@ import { hasCurve } from "../staging-opening/hasCurve";
 import type { IPoseSolids } from "./IPoseSolids";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { IStartOf } from "./IStartOf";
+import { asksSame } from "./asksSame";
 import { isGoalMet } from "./isGoalMet";
 
 /**
@@ -29,6 +30,8 @@ import { isGoalMet } from "./isGoalMet";
  * Joints that close on a thing in the same hand ask only for distances, and a distance does not change
  * when both sides move together. So the arm may have moved in between, and any other joint with it. A
  * question of another kind can read the world, and is the same only where nothing that it reads has moved.
+ *
+ * Wishes that ask the same under another number are one question, as each pass of a repeated act states them.
  *
  * The joints have to begin where they did then, or where that answer took them when it met everything.
  * In the second case the thing may also have slipped, as long as the distances are still met. The joints
@@ -61,16 +64,21 @@ export function repeatAnswer(
 
   let before: IPosedTarget | undefined;
   let answer: AutoMovieKinematicsPoseSolve.ISolved | undefined;
+  let answers: AutoMovieKinematicsPoseSolve.ISolved["answers"] = [];
   for (const one of answered) {
     if (one.second >= second || (before !== undefined && one.second < before.second)) continue;
     const index: number = one.knot.asked.findIndex(isSamePart);
-    if (index !== -1) [before, answer] = [one, one.knot.parts[index]];
+    if (index === -1) continue;
+    [before, answer] = [one, one.knot.parts[index]];
+    answers = renumber(one.knot.asked[index]!, answer?.answers ?? []);
   }
   const found: IAutoMovieResolvedPose.IBody | undefined = answer && bodyIn(answer.pose, body);
   if (before === undefined || answer === undefined || found === undefined || found.rates !== null) return null;
   const { second: then, near: begun, starts: startsThen, knot: { pose: stood } } = before;
   const from: IAutoMovieResolvedPose.IBody | undefined = bodyIn(begun, body);
   const isMet: boolean = answer.answers.every(({ outcome }) => outcome.type === "met");
+  // What stands against a miss is named by the statements of its own time.
+  if (!isMet && answers !== answer.answers) return null;
   const stays = (one: number): boolean => isMet && starts(body, one) !== "rest" && isNear(one, found.values[one]);
   if (!coordinates.every((one) =>
     (starts(body, one) === startsThen(body, one) && isNear(one, from?.values[one])) || stays(one))) return null;
@@ -84,7 +92,16 @@ export function repeatAnswer(
   const isSame: boolean = isDistances ? isCarriedAlong() : isStill();
   if (!isSame && !(isDistances && coordinates.every(stays) && statements.every((one) => isGoalMet(timed, pieces, one, now, second))))
     return null;
-  return isClear(isSame) ? { ...answer, pose: { bodies: [own] }, rounds: 0 } : null;
+  return isClear(isSame) ? { ...answer, answers, pose: { bodies: [own] }, rounds: 0 } : null;
+
+  /** The answers under the numbers of the statements that ask now. */
+  function renumber(
+    { statements }: IAutoMovieResolvedPart,
+    given: AutoMovieKinematicsPoseSolve.ISolved["answers"],
+  ): AutoMovieKinematicsPoseSolve.ISolved["answers"] {
+    if (isSameList(statements, part.statements)) return given;
+    return given.map((one) => ({ ...one, statement: part.statements[statements.indexOf(one.statement)] ?? one.statement }));
+  }
 
   /** Whether a wish asks the same at each second of its time and reads no other one. */
   function isLasting(index: number): boolean {
@@ -100,7 +117,9 @@ export function repeatAnswer(
 
   function isSamePart({ statements, unknowns }: IAutoMovieResolvedPart): boolean {
     return unknowns.length === 1 && unknowns[0]!.body === body && !unknowns[0]!.root &&
-      isSameList(unknowns[0]!.coordinates, coordinates) && isSameList(statements, part.statements);
+      isSameList(unknowns[0]!.coordinates, coordinates) && statements.length === part.statements.length &&
+      statements.every((one, index) => one === part.statements[index] ||
+        asksSame(staging.statements[one]!, staging.statements[part.statements[index]!]!));
   }
 
   function isNear(coordinate: number, value: number | undefined): boolean {

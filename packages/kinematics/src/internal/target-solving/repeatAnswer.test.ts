@@ -51,7 +51,7 @@ const CLOSES: IAutoMovieStagingGoal["aim"] = {
 /** The place of the tip in the world with the finger at its stop: 0.3 sin 30 aside and 0.6 + 0.3 cos 30 ahead. */
 const REACHES: IAutoMovieStagingGoal["aim"] = {
   type: "frame", in: TRIAL_WORLD, frame: onBody("claw", "tip"),
-  hold: { x: { type: "held", value: 0.15 }, z: { type: "held", value: 0.8598076211353316 } },
+  hold: { x: { type: "held", value: 0.15 }, z: { type: "held", value: 0.8598076211353316 }, turnY: { type: "held", value: STOP } },
 };
 
 const stage = (aim: IAutoMovieStagingGoal["aim"]): ITimed => timeStaging({
@@ -137,6 +137,36 @@ interface ICase {
   readonly outcome?: "impossible";
   readonly taken: boolean;
 }
+
+test.each([
+  { name: "asks the same", value: 0.15, asked: 1 },
+  { name: "asks for another place", value: 0.1, asked: 2 },
+])("a wish of a later pass that $name is solved $asked times in all", ({ value, asked: times }): void => {
+  const wish = (id: string, at: string, from: string, aim: IAutoMovieStagingGoal["aim"]): IAutoMovieStagingGoal =>
+    ({ type: "goal", id, when: { type: "moment", at: atMoment(at) }, approach: { from: atMoment(from) }, by: [{ body: "claw", of: "h2" }], roots: [], aim });
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, id: "passes", tolerance: { distance: 0.001, angle: 0.5, time: 0.001 }, end: atMoment("end"),
+    bodies: [placeBody("claw", CLAW, {}, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("first", 1), momentAt("second", 2), momentAt("end", 3),
+      wish("reaches", "first", "begin", REACHES), wish("reachesAgain", "second", "first", { ...REACHES, hold: { ...REACHES.hold, x: { type: "held", value } } }),
+    ],
+  });
+  let asked: number = 0;
+  const counted: ITimed = { ...timed, passes: { ...timed.passes, solvePose: (unit, request) => {
+    asked += 1;
+    return timed.passes.solvePose(unit, request);
+  } } };
+  const movement = acceptStaged(layBase(timed));
+  const ask = (second: number, id: string, posed: readonly IPosedTarget[]): IPosedTarget => acceptStaged(poseTarget(
+    counted, movement, { second, statements: [numberOf(timed, id)], open: [FINGER], roots: [] }, posed, posed.map(({ knot }) => knot), [],
+  )) ?? assert.fail("The goal opens the finger.");
+  const first: IPosedTarget = ask(1, "reaches", []);
+  const later: IPosedTarget = ask(2, "reachesAgain", [first]);
+  assert.equal(asked, times);
+  assert.deepEqual([...new Set(later.knot.parts.flatMap(({ answers }) => answers.map(({ statement }) => statement)))], [numberOf(timed, "reachesAgain")]);
+  if (times === 1) assert.deepEqual(later.knot.pose.bodies[0]!.values, first.knot.pose.bodies[0]!.values);
+});
 
 test.each([
   { name: "when the hand moves with its block", slips: 0 },
