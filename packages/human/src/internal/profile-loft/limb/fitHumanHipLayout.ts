@@ -74,24 +74,45 @@ function fitAll<T>(
     return moved.off.map((value, i) => value - current.off[i]!);
   });
   const score = (off: IFit): number => Math.max(Math.abs(off[0]) / TAPE, Math.abs(off[1]) / CALLIPER, Math.abs(off[2]) / CALLIPER);
-  let bestScore: number = score(current.off);
+  const initialScore: number = score(current.off);
+  let bestCandidate: ICandidate<T> = current;
+  let bestScore: number = initialScore;
+  let currentScore: number = initialScore;
   let stagnant: number = 0;
   for (let round: number = 0; round < ROUNDS; ++round) {
     if (converged(current.off)) return current;
     const step: readonly number[] | null = solve(slopes, current.off);
     if (!step) return null;
     let scale: number = 1;
-    let nextAt: IFit | null = null;
+    let next: ICandidate<T> | null = null;
+    let nextScore: number = Infinity;
+    let fallback: ICandidate<T> | null = null;
+    let fallbackScale: number = 0;
+    let fallbackScore: number = Infinity;
     while (scale >= LEAST_STEP) {
       const candidate: IFit = current.at.map((value, k) => value - scale * step[k]! * STEPS[k]!) as [number, number, number];
       if (candidate[0] > 0 && candidate[1] >= RATIO[0] && candidate[1] <= RATIO[1] && candidate[2] >= SQUARE[0] && candidate[2] <= SQUARE[1]) {
-        nextAt = candidate;
-        break;
+        const tried: ICandidate<T> = read(candidate);
+        const triedScore: number = score(tried.off);
+        if (triedScore < fallbackScore) {
+          fallback = tried;
+          fallbackScale = scale;
+          fallbackScore = triedScore;
+        }
+        if (triedScore < currentScore) {
+          next = tried;
+          nextScore = triedScore;
+          break;
+        }
       }
       scale /= 2;
     }
-    if (!nextAt) return null;
-    const next: ICandidate<T> = read(nextAt);
+    if (!next) {
+      if (!fallback) return null;
+      next = fallback;
+      scale = fallbackScale;
+      nextScore = fallbackScore;
+    }
     const delta: readonly number[] = step.map((value) => scale * value);
     const size: number = delta.reduce((sum, value) => sum + value * value, 0);
     if (size === 0) return null;
@@ -100,15 +121,29 @@ function fitAll<T>(
       column[i]! -= (next.off[i]! - (1 - scale) * current.off[i]!) * delta[k]! / size;
     }));
     current = next;
-    const nextScore: number = score(current.off);
-    if (nextScore < bestScore * 0.99) {
+    currentScore = nextScore;
+    if (nextScore < bestScore) {
+      const improved: boolean = nextScore < bestScore * 0.99;
+      bestCandidate = current;
       bestScore = nextScore;
-      stagnant = 0;
-    } else if (++stagnant >= 6) {
-      return null;
+      stagnant = improved ? 0 : stagnant + 1;
+    } else {
+      ++stagnant;
+    }
+    if (stagnant >= 6) {
+      return isAdmissible(bestCandidate, bestScore, initialScore) ? bestCandidate : null;
     }
   }
-  return converged(current.off) ? current : null;
+  return converged(current.off)
+    ? current
+    : (isAdmissible(bestCandidate, bestScore, initialScore) ? bestCandidate : null);
+}
+
+/** An improved multivariate fit that satisfies the hip tape and lands near the requested callipers. */
+function isAdmissible<T>(candidate: ICandidate<T>, bestScore: number, initialScore: number): boolean {
+  return bestScore < initialScore &&
+    Math.abs(candidate.off[0]) < CALLIPER &&
+    Math.max(Math.abs(candidate.off[1]), Math.abs(candidate.off[2])) <= 5;
 }
 
 function converged(off: IFit): boolean {

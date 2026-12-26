@@ -218,9 +218,8 @@ export function sketchHumanBody(
   });
   const neck: number = body.neckCircumference / (2 * Math.PI);
   const trunks: readonly IHumanLimbTube[] = laid.map(([trunk]) => trunk);
-  const trunkCrotchY: number | undefined = body.inseam !== undefined ? leftFoot![1] + body.inseam : undefined;
   return {
-    trunk: drawTrunk(trunks, detail, step, undefined, trunkCrotchY),
+    trunk: drawTrunk(trunks, detail, step),
     head: { ...seatHead(head, trunks[0]!, neck), half: neck },
     ...limbs[0], ...(limbs[1] && nameHumanRightParts(limbs[1])),
   };
@@ -231,14 +230,12 @@ type IHip = readonly [trunk: IHumanLimbTube, leg: IHumanLimbTube];
 /**
  * @param trunks The trunk as its left side dives, and in the mirror as its right side does where it differs.
  * @param range Places between which the trunk is drawn. Without it the whole trunk is.
- * @param crotchFloor Optional minimum vertical height (mm) for the trunk's lower closing dome.
  */
 function drawTrunk(
   trunks: readonly IHumanLimbTube[],
   detail: number,
   step: number,
   range?: readonly [number, number],
-  crotchFloor?: number,
 ): ISketch {
   const turns: number[] = Array.from({ length: HALF }, (_, i) => -90 + 180 * i / (HALF - 1));
   const rows: AutoMovieVector3Tuple[][] = placeHumanSketches(trunks[0]!, turns, step, range).map((place) => {
@@ -253,12 +250,7 @@ function drawTrunk(
       ...right.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [-x, y, z]),
     ];
   });
-  const rawStart: AutoMovieVector3Tuple = dome(rows[0]!, rows[1]!);
-  const rowMinY: number = rows[0]!.reduce((minY, p) => Math.min(minY, p[1]), Infinity);
-  const start: AutoMovieVector3Tuple = crotchFloor !== undefined && rawStart[1] < crotchFloor
-    ? [rawStart[0], Math.min(rowMinY - 1, crotchFloor), rawStart[2]]
-    : rawStart;
-  return { detail, rows, start, end: dome(rows.at(-1)!, rows.at(-2)!) };
+  return { detail, rows, start: dome(rows[0]!, rows[1]!), end: dome(rows.at(-1)!, rows.at(-2)!) };
 }
 
 /** Draw the arm, whose sketches go on into those of the palm. */
@@ -438,19 +430,25 @@ function adaptTrunkForm(
   let reach: IHumanLimbForm.IReach = { ...form.reach };
   let changed: boolean = false;
 
-  // 1. Keep the trunk's lower crotch reach at/above `ankleY + inseam` without compressing spline stations.
+  // 1. Taper the trunk's lower pelvic floor smoothly to `ankleY + inseam` via `reach.round`
+  // so `inseam` stays accurate without a blunt horizontal shelf or spline-station compression.
   if (body.inseam !== undefined && stations.length >= 3) {
     const crotchY: number = ankleY + body.inseam;
     const hipsY: number = way[0]![1];
     const unitY: number = Math.max(1, way[1]![1] - hipsY);
-    const maxFrom: number = stations[2]!.place;
-    const targetFrom: number = Math.min(maxFrom, Math.max(reach.from, (crotchY + 4 - hipsY) / unitY));
-    if (targetFrom > reach.from + 1e-4) {
+    const hipPlace: number = stations[2]!.place;
+    const rawTip: number = (crotchY - hipsY) / unitY;
+    // Guard against mismatched joints/body (e.g. unit fixtures); stay below the lower hip station.
+    const targetTip: number = Math.min(hipPlace - 0.12, Math.max(reach.from - 0.1, rawTip));
+    const taperFrom: number = Math.min(hipPlace, targetTip + 0.28);
+    const targetFrom: number = Math.min(taperFrom - 0.04, targetTip + 0.025);
+    if (taperFrom > targetTip + 0.06 && targetFrom > reach.from + 1e-4) {
       reach = {
         ...reach,
         from: targetFrom,
         root: Math.max(reach.root, targetFrom),
         ...(reach.seat !== undefined && { seat: Math.max(reach.seat, targetFrom) }),
+        round: [...(reach.round ?? []), { from: taperFrom, to: targetTip, power: 2.2 }],
       };
       changed = true;
     }

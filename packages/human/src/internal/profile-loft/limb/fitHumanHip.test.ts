@@ -91,3 +91,22 @@ test("fitHumanHipLayout returns the accepted candidate without rebuilding and re
   assert.deepEqual(nearest.sizes, nearest.value.sizes);
   assert.ok(Math.abs(told[0]! - nearest.sizes[0]) < 1e-9);
 });
+
+test("fitHumanHipLayout retains the best admissible multivariate candidate on stagnation", (): void => {
+  // Smooth target with a 0.7 mm depth floor that sits just above CALLIPER (0.5 mm)
+  // so Broyden improves breadth/depth substantially and then stagnates inside bounds.
+  const goal: IHumanHipFit = { girth: 940, ratio: 1.12, square: 0.04 };
+  const asked: HumanHipSizes = draw(goal);
+  const noisy = (fit: IHumanHipFit): HumanHipSizes => {
+    const [tape, breadth, depth] = draw(fit);
+    const depthGap: number = depth - asked[2];
+    const flooredDepth: number = asked[2] + (Math.abs(depthGap) < 0.7 ? (depthGap >= 0 ? 0.7 : -0.7) : depthGap);
+    return [tape, breadth, flooredDepth];
+  };
+  const solved = fitHumanHipLayout(asked, (fit) => ({ sizes: noisy(fit), value: fit }));
+  // Must retain the improved multivariate fit rather than discarding ratio/square back to [1, 0].
+  assert.ok(Math.abs(solved.fit.ratio - 1) > 0.05, `expected multivariate ratio, got ${solved.fit.ratio}`);
+  assert.ok(Math.abs(solved.sizes[0] - asked[0]) < 0.5, `tape error ${solved.sizes[0] - asked[0]}`);
+  assert.ok(Math.abs(solved.sizes[1] - asked[1]) < 2.0, `breadth error ${solved.sizes[1] - asked[1]}`);
+  assert.ok(Math.abs(solved.sizes[2] - asked[2]) < 2.0, `depth error ${solved.sizes[2] - asked[2]}`);
+});
