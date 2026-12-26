@@ -70,13 +70,15 @@ export function readHumanSkinMeasures(input: {
     const prior = sections.get(name);
     sections.set(name, prior ? `${prior} / ${section}` : section);
   }
-  /** Tape round the skin nearest to a point, across a way. */
-  function tape(point: IAutoMovieVector3, normal: IAutoMovieVector3, name?: Measure): ISection {
+  /** Tape round the skin nearest to a point, across a way. That of a limb leaves out the outlines that reach over the median, as the trunk's does. */
+  function tape(point: IAutoMovieVector3, normal: IAutoMovieVector3, name?: Measure, limb: boolean = false): ISection {
     const up: IAutoMovieVector3 = V.normalize(normal);
     // A level cut keeps left and front as its axes.
     const front: IAutoMovieVector3 = V.normalize(V.cross(V.cross(up, Math.abs(up.z) > 0.9 ? UP : FRONT), up));
-    const found: ReturnType<typeof findHumanSkinTape> =
-      findHumanSkinTape(cut(point, up), point, { left: V.cross(up, front), front, up });
+    const outlines: IHumanSkinContour[] = cut(point, up);
+    const found: ReturnType<typeof findHumanSkinTape> = findHumanSkinTape(
+      limb ? outlines.filter(({ points }) => points.every(({ x }) => x > 0)) : outlines,
+      point, { left: V.cross(up, front), front, up });
     if (found === null) throw new Error(`No skin at ${JSON.stringify(point)}.`);
     if (name) record(name, point.y, found.contour.faces);
     return { girth: found.girth, hull: found.hull, points: found.contour.points, chords: found.contour.chords };
@@ -235,7 +237,7 @@ export function readHumanSkinMeasures(input: {
     upperArmLength: NO_BONE,
     forearmLength: NO_BONE,
     upperArmCircumference: round("leftUpperArm", "leftLowerArm", 0.5, "upperArmCircumference").girth,
-    axillaryArmCircumference: tape(armpit, V.subtract(at("leftLowerArm"), at("leftUpperArm")), "axillaryArmCircumference").girth,
+    axillaryArmCircumference: tape(armpit, V.subtract(at("leftLowerArm"), at("leftUpperArm")), "axillaryArmCircumference", true).girth,
     elbowCircumference: elbow.girth,
     forearmCircumference: round("leftLowerArm", "leftHand", forearm, "forearmCircumference").girth,
     forearmBreadth: hullSpan(calliper, "x"),
