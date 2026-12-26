@@ -150,6 +150,8 @@ describe("One blow on bodies of every kind", (): void => {
     const [front, rear] = [rest.frame("person", "leftSole", 0).position, rest.frame("person", "rightSole", 0).position];
     const foothold: IAutoMovieVector3 = { ...front, y: 0, z: front.z + ahead };
     const target: IAutoMovieVector3 = { x: -0.15 * h, y: 1.3 * h, z: 0.6 * h };
+    // The ground bears a whole sole. A bare place in the world has no border and bears a point of it.
+    const stands = (end: string, { x, z }: IAutoMovieVector3) => ({ type: "on", end: onPart("person", end), on: shifted(onPart("ground", "top"), { x, z }) }) as const;
     const played = playActs({
       seconds: 1.6, bodies: [ground, body, pad], declarations: [declaration],
       statements: [AutoMovieMotionStrike.strike({
@@ -160,8 +162,10 @@ describe("One blow on bodies of every kind", (): void => {
         ] },
         between: { a: { bodies: ["person"] }, b: { bodies: ["pad"] } }, law: { type: "pass" }, preparation: 0.6, delivery: 0.4, finish: 0.4, ...alone,
         bearings: [
-          { type: "on", end: onPart("person", "leftSole"), on: worldAt(foothold), since: ahead === 0 ? STAGE_START : { type: "instant", id: "blow/turn" }, until: null },
-          { type: "on", end: onPart("person", "rightSole"), on: worldAt({ ...rear, y: 0 }), since: STAGE_START, until: null },
+          // The foot that steps pushes off first.
+          ...(ahead === 0 ? [] : [{ ...stands("leftSole", front), since: STAGE_START, until: { ...STAGE_START, offset: 0.3 } }]),
+          { ...stands("leftSole", foothold), since: ahead === 0 ? STAGE_START : { type: "instant", id: "blow/turn" }, until: null },
+          { ...stands("rightSole", rear), since: STAGE_START, until: null },
         ],
       })],
     });
