@@ -33,7 +33,7 @@ const draws: IAutoMovieCompilerEnvironment.IDraw[] = [{ placement: "stand", mode
   } }],
 } }];
 const placement: IAutoMovieEnvironment.IPlacement = {
-  id: "stand", entryId: "stand", path: ["stand"], iterations: [], model: null, formKey: "stick", bounds: null,
+  id: "stand", entryId: "stand", path: ["stand"], iterations: [], model: null, bounds: null,
   anchored: false, anchoredParts: [], frame: { position: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
 };
 const candle: IAutoMovieFlameCue = { id: "flame", node: "stand", emitter: "wick", seed: 1, size: SIZES.candle, emission };

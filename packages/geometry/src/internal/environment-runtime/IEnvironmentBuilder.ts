@@ -19,7 +19,6 @@ export interface IEnvironmentBuilder {
   readonly state: IEnvironmentState;
   /** What the draws of the environment start from. */
   readonly seed: number | undefined;
-  digest(value: unknown): string;
   /** The same turn of unit length, told where it is another. */
   unit(frame: IAutoMovieRigidTransform, segments: readonly (string | number)[]): IAutoMovieRigidTransform;
   record(placement: IAutoMovieEnvironment.IPlacement): void;

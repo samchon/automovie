@@ -11,7 +11,7 @@ test("leaves out only the parts of the placement that a body replaces", (): void
   const source = { path: ["set/row", "chair"], iterations: [1] } as const;
   const selected: IAutoMovieEnvironment.IPlacement = {
     id: "second", entryId: "set/row", path: source.path, iterations: source.iterations,
-    frame, model: null, formKey: "chair", bounds: null, anchored: false, anchoredParts: [],
+    frame, model: null, bounds: null, anchored: false, anchoredParts: [],
   };
   const placements: IAutoMovieEnvironment.IPlacement[] = [
     { ...selected, id: "first", iterations: [0] },

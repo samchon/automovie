@@ -102,7 +102,6 @@ export function environmentLayout(
   const builder: IEnvironmentBuilder = {
     state,
     seed: source.seed,
-    digest,
     unit,
     record: (placement) => { placements.push(placement); },
     qualify,
@@ -469,7 +468,6 @@ export function environmentLayout(
       iterations,
       frame,
       model: model.publication,
-      formKey: model.publication.key,
       bounds,
       anchored,
       anchoredParts: fixed,
@@ -502,7 +500,6 @@ export function environmentLayout(
       iterations: [],
       frame,
       model: null,
-      formKey: digest(scene),
       bounds,
       anchored: true,
       anchoredParts: scene.parts.map((part) => part.id),

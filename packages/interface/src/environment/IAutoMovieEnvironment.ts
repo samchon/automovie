@@ -41,9 +41,6 @@ export namespace IAutoMovieEnvironment {
     /** Compiled model and content key, null for environment-built solids. */
     readonly model: IAutoMovieModelPublication | null;
 
-    /** Form identity for built geometry or the model's resolved form. */
-    readonly formKey: string;
-
     /** World rest extent in metres, null for an empty placement. */
     readonly bounds: IAutoMovieWorldBounds | null;
 

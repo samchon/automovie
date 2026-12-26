@@ -28,7 +28,6 @@ export function environmentTerrain(
       path: [id],
       iterations: [],
       model: null,
-      formKey: builder.digest(terrain.drawing),
       bounds: state.collisions.find((shape) => shape.entryId === owner && shape.partId === null)?.bounds ?? null,
       anchored: true,
       anchoredParts: [],
