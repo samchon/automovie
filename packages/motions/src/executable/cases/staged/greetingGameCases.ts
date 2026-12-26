@@ -200,7 +200,7 @@ function bumped(): IStagedCase {
     const feet: readonly string[] = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
     return {
       leaves: ["leftToePads", "rightToePads"].map((part) => ({ a: facing(held(sole(part), STAGE_START)), b: sole(part), hold: {} })),
-      lands: feet.map((part) => ({ a: gone(facing(held(sole(part), STAGE_START)), { z: comes }, stood), b: sole(part), hold: {} })),
+      lands: feet.map((part) => ({ a: gone(facing(held(sole(part), STAGE_START)), { z: comes }, onPart(person), STAGE_START), b: sole(part), hold: {} })),
       low: { ...UNSTATED, root: { frame: onPart(person), in: stood, place: { x: 0, y: -0.15, z: -0.02 }, facing: 0, spread: { distance: 0.04, angle: 8 } } }, turns: null,
       air: { ...UNSTATED, root: { frame: onPart(person), in: stood, facing: 0, spread: { distance: 0.1, angle: 10 } } },
     };

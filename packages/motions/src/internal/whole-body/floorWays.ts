@@ -63,10 +63,10 @@ export function floorWays({ body, stood, act, ground, lay, first = "right" }: fl
   /** The ball of a foot on the ground with the heel up over it, so far ahead of where it stood at the begin. */
   const tucked = (side: AutoMovieBodySide, z: sized.ILength, span: ISpan): IContact => ({ ...footing(`${side}ToePads`, { z }, span), hold: foothold.TUCKED });
 
-  /** A knee on the ground, so far ahead of where the body stood. `null`, where the shank over its toes lets it come down. */
-  const knee = (side: AutoMovieBodySide, z: sized.ILength | null, span: ISpan): IContact => z === null
+  /** A knee on the ground, or beside another level site, so far ahead of where the body stood. `null`, where the shank over its toes lets it come down. */
+  const knee = (side: AutoMovieBodySide, z: sized.ILength | null, span: ISpan, on: IAutoMovieFrameReference = ground): IContact => z === null
     ? { a: ground, b: onPart(body, `${side}Knee`), hold: { ...tilted(40), ...kept(span) }, ...span }
-    : { a: shifted(ground, { x: leg(sum({ value: 0.1, factor: outOf(side) })), z }), b: onPart(body, `${side}Knee`), hold: tilted(40), ...span };
+    : { a: shifted(on, { x: leg(sum({ value: 0.1, factor: outOf(side) })), z }), b: onPart(body, `${side}Knee`), hold: tilted(40), ...span };
 
   /** Both feet stand until the heels come up, and then one foot leaves after the other. */
   const lifts = (leaves: string, follows: string): readonly IContact[] => [

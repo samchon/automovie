@@ -1,6 +1,9 @@
-import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
+import { gone } from "../../../internal/statement/gone";
+import { held } from "../../../internal/statement/held";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { here } from "../../../internal/test/here";
 import { LEVEL } from "../../../internal/statement/LEVEL";
 import { onPart } from "../../../internal/statement/onPart";
@@ -37,6 +40,9 @@ export function floorGaitCases(): readonly IStagedCase[] {
   return [crawls(), bearCrawls(), inchworm(), crabWalks()];
 }
 
+/** The level ground in the axes that the body had as it stood. Hands, knees and toes are counted in them, so all go on together from pass to pass. */
+const STOOD: IAutoMovieFrameReference = held(gone.axes(onPart("a")), STAGE_START);
+
 /** Legs of a stride. */
 const STRIDE: number = 0.376;
 
@@ -48,8 +54,8 @@ const PERIOD: number = 1.2;
 function crawls(): IStagedCase {
   const down: floorWay.IWay = floorWay.fours();
   const bearers: readonly ILimb[] = SIDES.flatMap((side): readonly ILimb[] => [
-    { id: `${side} hand`, phase: side === "left" ? 0 : 0.5, stands: (z) => [floorWay.palm(side, limbs.legs({ x: 0.194, z: 0.538 + z }), SPAN)] },
-    { id: `${side} knee`, phase: side === "left" ? 0.5 : 0, stands: (z) => [floorWay.knee(side, limbs.leg(0.022 + z), SPAN), { ...floorWay.tucked(side, limbs.leg(-0.527 + z), SPAN) }] },
+    { id: `${side} hand`, phase: side === "left" ? 0 : 0.5, stands: (z) => [floorWay.palm(side, limbs.legs({ x: 0.194, z: 0.538 + z }), SPAN, STOOD)] },
+    { id: `${side} knee`, phase: side === "left" ? 0.5 : 0, stands: (z) => [floorWay.knee(side, limbs.leg(0.022 + z), SPAN, STOOD), { ...floorWay.tucked(side, limbs.leg(-0.527 + z), SPAN) }] },
   ]);
   return goes("floor-crawl", down, FOURS, {
     from: "fours", count: 3, bearers, hips: [[0, 0.527, 0.022], [1, 0.527, 0.022 + STRIDE]], also: [rollWay.faces("down", ["crawls/begin", "crawls/end"]), covers("crawls", 3 * STRIDE), ...swings("crawls", 3, [["leftPalm", "rightKnee"], ["rightPalm", "leftKnee"]])],
@@ -100,7 +106,7 @@ function crabWalks(): IStagedCase {
     ].filter(spansTime),
   };
   const bearers: readonly ILimb[] = SIDES.flatMap((side): readonly ILimb[] => [
-    { id: `${side} hand`, phase: side === "left" ? 0 : 0.5, stands: (z) => [floorWay.palm(side, limbs.legs({ x: 0.237, z: palms + z }), SPAN)] },
+    { id: `${side} hand`, phase: side === "left" ? 0 : 0.5, stands: (z) => [floorWay.palm(side, limbs.legs({ x: 0.237, z: palms + z }), SPAN, STOOD)] },
     { id: `${side} foot`, phase: side === "left" ? 0.5 : 0, stands: (z) => FOOT_PARTS.map((part) => footing(`${side}${part}`, limbs.legs({ z }), SPAN)) },
   ]);
   return goes("floor-crab-walk", { ...sat, ...down }, [], {
@@ -159,7 +165,7 @@ function passes({ from, count, stride = STRIDE, bearers, leaves, hips }: IGait):
   });
   return AutoMovieMotionPassage.steps({
     id: "crawls", location: here(), from: at(`set/${from}`), ends: [first!, ...others], period: { least: PERIOD, most: PERIOD }, count, balanced: [],
-    shift: { in: { type: "world" }, by: { position: ORIGIN, rotation: LEVEL }, shift: limbs.legs({ z: stride }) },
+    shift: { in: gone.axes(onPart("a")), by: { position: ORIGIN, rotation: LEVEL }, shift: limbs.legs({ z: stride }) },
     beside: bearers.flatMap((limb) => [
       ...beside(limb, 0, at("crawls/begin"), at("crawls/begin", limb.phase * PERIOD + LEAVES)),
       ...(leaves === undefined || !limb.stands(0).some(({ b }) => b.type === "body" && b.frame?.endsWith(leaves)) ? beside(limb, count * stride, at("crawls/end", limb.phase === 0 ? -half : 0), null) : beside(limb, count * stride, at("crawls/end", -half), at("crawls/end", LEAVES))),
@@ -176,7 +182,7 @@ function passes({ from, count, stride = STRIDE, bearers, leaves, hips }: IGait):
 
 function onHandsAndFeet(back: number, phase: (side: AutoMovieBodySide, hand: boolean) => 0 | 0.5): readonly ILimb[] {
   return SIDES.flatMap((side): readonly ILimb[] => [
-    { id: `${side} hand`, phase: phase(side, true), stands: (z) => [floorWay.palm(side, limbs.legs({ x: 0.237, z: 0.538 + z }), SPAN)] }, { id: `${side} foot`, phase: phase(side, false), stands: (z) => [floorWay.tucked(side, limbs.leg(back + z), SPAN)] },
+    { id: `${side} hand`, phase: phase(side, true), stands: (z) => [floorWay.palm(side, limbs.legs({ x: 0.237, z: 0.538 + z }), SPAN, STOOD)] }, { id: `${side} foot`, phase: phase(side, false), stands: (z) => [floorWay.tucked(side, limbs.leg(back + z), SPAN)] },
   ]);
 }
 
@@ -191,11 +197,11 @@ function kneesClear(until: string): readonly IAutoMovieStagingStatement[] {
 
 /** Every limb goes a stride in each pass, first the ones and then the others. */
 function swings(act: string, count: number, [first, second]: readonly [readonly string[], readonly string[]]): readonly IAutoMovieStagingStatement[] {
-  const gone = (part: string, within: IAutoMovieStagingBound): IAutoMovieStagingStatement =>
+  const swung = (part: string, within: IAutoMovieStagingBound): IAutoMovieStagingStatement =>
     seen.moved(part, `${act}/begin`, at(`${act}/begin`, PERIOD / 2), within);
   // As the first ones have landed for the first time, the second ones have not left yet.
   return [
-    ...second.map((part) => gone(part, { most: limbs.leg(0.053) })), ...first.map((part) => gone(part, { least: limbs.leg(STRIDE - 0.053) })),
+    ...second.map((part) => swung(part, { most: limbs.leg(0.053) })), ...first.map((part) => swung(part, { least: limbs.leg(STRIDE - 0.053) })),
     ...[...first, ...second].map((part) => seen.moved(part, `${act}/begin`, `${act}/end`, { least: limbs.leg(count * STRIDE - 0.053), most: limbs.leg(count * STRIDE + 0.053) })),
   ];
 }

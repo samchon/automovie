@@ -192,7 +192,7 @@ function trotted(): IStagedCase {
         goesWay("horse", { type: "world" }, [{ at: 0, place: { ...root.position, z: root.position.z - far / 2 }, turned: root.rotation, speed }, { at: seconds, place: { ...root.position, z: root.position.z + far / 2 }, turned: root.rotation, speed }]),
         AutoMovieMotionPassage.steps({
           id: "trots", location: here(), from: STAGE_START, ends: [leg("leftFore", 0), leg("rightHind", 0), leg("rightFore", 0.5), leg("leftHind", 0.5)], period: { least: period, most: period }, count: passes,
-          shift: { in: { type: "world" }, by: { position: { x: 0, y: 0, z: stride }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }, beside: [], carrier: null, balanced: [],
+          shift: { in: gone.axes({ type: "world" }), by: { position: { x: 0, y: 0, z: stride }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }, beside: [], carrier: null, balanced: [],
         }),
         ...closes(),
         AutoMovieMotionPassage.ride({

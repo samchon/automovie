@@ -126,7 +126,7 @@ function bears(person: string, from: IAutoMovieInstantReference, lasts: IAutoMov
 
 /** The soles where they stood, or some metres along +Z from there. A person who faces the other way counts them back. */
 function footholds(person: string, way: number): Parameters<typeof AutoMovieMotionContact.bear>[0]["ends"] {
-  const [first, ...others] = SOLES.map((part) => ({ a: gone(facing(held(onPart(person, part), STAGE_START)), { z: way }, held(onPart(person), STAGE_START)), b: onPart(person, part), hold: {} }));
+  const [first, ...others] = SOLES.map((part) => ({ a: gone(facing(held(onPart(person, part), STAGE_START)), { z: way }, onPart(person), STAGE_START), b: onPart(person, part), hold: {} }));
   return [first!, ...others];
 }
 
