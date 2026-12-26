@@ -21,6 +21,7 @@ import { HUMAN_GARMENT_PAIRS } from "../garment-wearer/HUMAN_GARMENT_PAIRS";
 import { garmentWearerOwners } from "../garment-wearer/garmentWearerOwners";
 import { poseGarmentWearer } from "../garment-wearer/poseGarmentWearer";
 import { stateGarmentRings } from "../garment-wearer/stateGarmentRings";
+import { checkHumanEarFactorySelections } from "../profile-loft/face/checkHumanEarFactorySelections";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
 import { attachRegisteredSkinTopology } from "../skin-rig/attachRegisteredSkinTopology";
@@ -30,6 +31,7 @@ import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
 import { restoreHumanSkin } from "../skin-rig/restoreHumanSkin";
 import { trimHumanSkin } from "../skin-rig/trimHumanSkin";
 import { humanFinding } from "./humanFinding";
+import { humanResult } from "./humanResult";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 import { readWearerDeviation } from "./readWearerDeviation";
@@ -190,6 +192,11 @@ export function installModelSkin(
         errors: [humanFinding("human.encodeSkin", "reference", ["identity"],
           "the current preparation identity", "The resolved skin inputs have changed.")],
       };
+    const errors = checkHumanEarFactorySelections(input.parameters.design?.parts?.ears);
+    if (errors.length)
+      return humanResult<IAutoMovieModelProducts.ISkinArchive>(
+        "human.encodeSkin", { success: false, value: null, errors },
+      );
     const result: IResult<IAutoMovieModelProducts.ISkinArchive> = archive(context, {
       input,
     });

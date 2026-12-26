@@ -3,12 +3,14 @@ import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
+  IAutoMovieHumanParts,
 } from "@automovie/interface";
 
 import type { IHumanSkinForms } from "../IHumanSkinForms";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { matchHumanSides } from "../matchHumanSides";
 import { nameHumanRightParts } from "../nameHumanRightParts";
+import { HUMAN_EAR_FACTORIES } from "./HUMAN_EAR_FACTORIES";
 import type { IHumanEar } from "./IHumanEar";
 import type { IHumanFace } from "./IHumanFace";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
@@ -34,11 +36,14 @@ import { shapeHumanEar } from "./shapeHumanEar";
 export function drawHumanFace(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, identity: IAutoMovieHumanHeadIdentity,
   notes: IAutoMovieConstructionDiagnostic[], forms?: Pick<IHumanSkinForms, "head" | "ear">,
+  ears?: IAutoMovieHumanParts["ears"],
 ): IHumanFace {
   const { head, lids, ...face }: ReturnType<typeof layHumanFace> = layHumanFace(joints, measures, identity, notes, forms?.head);
   const { earPair } = identity;
   const drawEar = (side: "left" | "right"): Readonly<Record<"ear" | "earHollow", IHumanSkinSketch>> => {
-    const ear: IHumanEar = shapeHumanEar(head, earPair[side], forms?.ear);
+    const selection = ears?.[side];
+    const contour = selection && HUMAN_EAR_FACTORIES[selection.factory]!.prepare(selection);
+    const ear: IHumanEar = shapeHumanEar(head, earPair[side], forms?.ear, contour);
     return { ear: { ...drawHumanEar(ear), half: earPair[side].breadth / 2 }, earHollow: drawHumanEarHollow(ear) };
   };
   const drawEye = (own: IHumanLidOpening): Readonly<Record<"lids" | "globe", IHumanSkinSketch>> =>
@@ -48,10 +53,23 @@ export function drawHumanFace(
     ...face,
     sketches: {
       head: drawHumanHead(head, lids, face.mouth),
-      ...drawEar("left"), ...(matchHumanSides(earPair.left, earPair.right) ? {} : nameHumanRightParts(drawEar("right"))),
+      ...drawEar("left"),
+      ...(sameContour(ears?.left, ears?.right) && matchHumanSides(earPair.left, earPair.right)
+        ? {} : nameHumanRightParts(drawEar("right"))),
       ...drawEye(left), ...(right && nameHumanRightParts(drawEye(right))),
       nostril: { ...drawHumanNostril(head, identity.face.nose), half: identity.face.nose.width / 2 },
       lips: drawHumanLips(head, face.mouth), lipSlit: drawHumanLipSlit(face.mouth),
     },
   };
+}
+
+/** Factory controls are authored values. Even a submillimetre difference is intentional. */
+function sameContour(left?: IAutoMovieHumanParts.IEar, right?: IAutoMovieHumanParts.IEar): boolean {
+  if (left === right) return true;
+  if (!left || !right) return (left ?? right)?.factory === "anatomical";
+  if (left?.factory !== right?.factory || left?.revision !== right?.revision) return false;
+  const a = left?.reach;
+  const b = right?.reach;
+  return a === b || (a !== undefined && b !== undefined &&
+    a.length === b.length && a.every((value, i) => Object.is(value, b[i])));
 }

@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple, IAutoMovieMark, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene, IAutoMovieRenderDrawSubject } from "@automovie/render";
 
+import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
 import { humanBodyAnatomyResolve } from "../internal/body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../internal/canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { readHumanFingerGirths } from "../internal/digit/readHumanFingerGirths";
@@ -36,8 +37,12 @@ export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>
 
 function sketchPerson(): ISketches {
   const body: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(F1_PARAMETERS);
+  const admission = F1_PARAMETERS.design?.parts && AutoMovieHumanParameters.admit(F1_PARAMETERS);
+  if (admission && !admission.success)
+    for (const { path, reason } of admission.errors) console.error(path, reason);
   return sketchHumanSkin(
     humanCanonicalJointsOf(F1_PARAMETERS), body, humanHeadAnatomyResolve(F1_PARAMETERS, body), readHumanFingerGirths(F1_PARAMETERS.extremities),
+    undefined, admission?.value?.parameters.design?.parts,
   ).sketches;
 }
 

@@ -288,7 +288,7 @@ Broken. No tracked test under `packages/` or `test/` calls it by name. Repair: t
 
 ## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
 
-Holds. I read the 5 files of its import closure (`AutoMovieHumanModel.ts`, `verifyHumanPreparation.ts`, `humanBindFindings.ts`, `humanSkinIdentity.ts`, 1 more). No branch, offset or constant is kept for one person, pose or garment, and no body's coordinates or posed values are stored. What it states or draws comes from its request and by the same code for every person.
+`verifyHumanPreparation` compares the digest of the supplied parameters, skeleton, bind and construction with the preparation identity. It checks each selected ear against the available factories and pairs supplied bind paths with the T stations by identity, region, side and joint. These checks use the same rules for every person.
 
 - satisfied: true
 
@@ -300,12 +300,12 @@ Holds. It checks or reads the caller's data and has no coefficient and scales no
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-Holds. I read the 5 files of its import closure (`AutoMovieHumanModel.ts`, `verifyHumanPreparation.ts`, `humanBindFindings.ts`, `humanSkinIdentity.ts`, 1 more). It reads no clock or random source, keeps no module-level cache or `WeakMap`, calls no inexact host math, and I found no silent default, clamp or dropped part.
+The caller supplies the digest. The verifier reads the immutable factory definitions and checks the exact revision and radial controls on both sides. An unavailable selection fails verification even if the sender recomputes the digest. Bind checks use local maps. No check mutates the preparation or saves state between calls.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
 
-Broken. No tracked test under `packages/` or `test/` calls it by name. Repair: test it through its export on unrelated people, or on unrelated shapes and sizes if it reads no person.
+`humanSkinIdentity.test.ts` calls `AutoMovieHumanModel.verifyPreparation` on surveys of a small woman at 20, a large man at 49 and a woman with unequal sides at 38. The registered surveys pass with their selected contours. Removing a bind path or naming an unavailable revision fails even with a matching digest. The detached profile case also checks the reported archive path for a missing factory and an incompatible revision.
 
-- satisfied: false
+- satisfied: true

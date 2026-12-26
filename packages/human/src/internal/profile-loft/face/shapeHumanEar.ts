@@ -48,11 +48,12 @@ export function shapeHumanEar(
   { tragion, side }: Pick<IHumanHead, "tragion" | "side">,
   { length, breadth, protrusion, plateThickness, helixWidth, lobuleLength, conchaLength, conchaBreadth, conchaDepth, scaphaWidth, antihelixWidth, attachmentDrop }: IAutoMovieHumanEar,
   form: IHumanEarForm = HUMAN_EAR_FORM,
+  outline?: Line,
 ): IHumanEar {
   const lines = ({ reach, height }: Readonly<Record<keyof ILines, IRing>>): ILines =>
     ({ reach: prepareRing(reach), height: prepareRing(height) });
   const line = {
-    edge: lines(form.edge),
+    edge: { reach: outline ?? prepareRing(form.edge.reach), height: prepareRing(form.edge.height) },
     rim: lines(form.rim),
     foot: lines(form.foot),
     furrow: lines(form.furrow),

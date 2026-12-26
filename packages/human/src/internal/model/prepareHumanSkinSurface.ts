@@ -69,6 +69,8 @@ export function prepareHumanSkinSurface(
       measures,
       head,
       readHumanFingerGirths(input.parameters.extremities),
+      undefined,
+      input.parameters.design?.parts,
     );
     // The lining of the mouth fits the person's own teeth and tongue.
     const mouth: IAutoMovieConstructionDiagnostic[] = [];
