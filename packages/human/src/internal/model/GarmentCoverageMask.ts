@@ -24,6 +24,11 @@ export class GarmentCoverageMask {
       cuts.push([x, y, z]);
       if (x < 0n && y < 0n && z < 0n) break;
     }
+    if (cuts.length === 0) {
+      result.polygons = this.polygons;
+      this.polygons = outside;
+      return result;
+    }
     for (let polygon of this.polygons) {
       for (const plane of cuts) {
         if (plane[0] < 0n && plane[1] < 0n && plane[2] < 0n) {
@@ -91,6 +96,7 @@ export class GarmentCoverageMask {
 
   /** Area relative to the whole skin triangle. Only the final ratios round. */
   public fraction(): number {
+    if (this.polygons === WHOLE) return 1;
     let area: number = 0;
     for (const polygon of this.polygons) {
       const a: Point = polygon[0]!.point;

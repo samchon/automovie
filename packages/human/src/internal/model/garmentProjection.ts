@@ -2,6 +2,7 @@ import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type { IAutoMovieGarmentCoverage } from "@automovie/interface";
 
 import { garmentProjectionGrid } from "./garmentProjectionGrid";
+import { prepareGarmentPlace } from "./prepareGarmentPlace";
 
 /**
  * Project one cloth triangle along a skin face normal. The side of an edge
@@ -9,8 +10,30 @@ import { garmentProjectionGrid } from "./garmentProjectionGrid";
  * Use one dyadic grid for the six vertices and both metric distances.
  * Clip tilted panels to the standoff slab. Enclose each irrational cut
  * between adjacent grid planes so only their difference remains uncertain.
+ *
+ * Most cloth triangles lie beside the face or over all of it. Binary64 tells these by more
+ * than its rounding, and only the others are cut on the grid.
+ *
+ * @returns Reads the nine coordinates of a cloth triangle, and its grid only for a cut. It
+ *   gives null for one that covers nothing.
  */
 export function garmentProjection(
+  skin: readonly number[],
+  range: IAutoMovieGarmentCoverage["standoff"],
+): (cloth: readonly number[], grid: () => Grid) => IProjection | null {
+  const place = prepareGarmentPlace(skin, range);
+  let cut: ReturnType<typeof prepareCut> | undefined;
+  return (cloth, grid) => {
+    const placed: "none" | "all" | "unsure" = place(cloth);
+    if (placed === "none") return null;
+    if (placed === "all") return { planes: [] };
+    cut ??= prepareCut(skin, range);
+    return cut(grid());
+  };
+}
+
+/** Cut a skin face by cloth triangles on their common grid. */
+function prepareCut(
   skin: readonly number[],
   range: IAutoMovieGarmentCoverage["standoff"],
 ): (cloth: Grid) => IProjection | null {

@@ -17,6 +17,7 @@ import { garmentRegionPlanes } from "./garmentRegionPlanes";
 import { prepareGarmentBounds } from "./prepareGarmentBounds";
 import { prepareHollowDepth } from "./prepareHollowDepth";
 import { readGarmentGap } from "./readGarmentGap";
+import { sideOfGarmentBound } from "./sideOfGarmentBound";
 
 /**
  * Prepare a binding-owned coverage reader that clips neutral triangles into
@@ -58,7 +59,10 @@ export function prepareDressingCoverage(
   function prepareNeutral(): void {
     const active = regions.filter(({ eligible }) => eligible.length).map(({ region, entries }) => ({
       entries,
-      parts: region.parts.map((part) => ({ part, bounds: prepareGarmentBounds(wearer.joints, part) })),
+      parts: region.parts.map((part) => {
+        const bounds: ReturnType<typeof prepareGarmentBounds> = prepareGarmentBounds(wearer.joints, part);
+        return { part, bounds, sides: (bounds ?? []).map(sideOfGarmentBound) };
+      }),
       failed: false,
     }));
     for (let i: number = 0; i < indices.length; i += 3) {
@@ -70,15 +74,13 @@ export function prepareDressingCoverage(
       )
         continue;
       const neutral: number[] = triangle(wearer.positions, indices, i);
-      const grid: bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([...neutral, 1]);
+      let grid: bigint[] | undefined;
       for (const work of active) {
         if (work.failed) continue;
         const remaining: GarmentCoverageMask = new GarmentCoverageMask();
         const patches: IPatch[] = [];
-        for (const { part, bounds } of work.parts) {
-          const planes: ReturnType<typeof garmentRegionPlanes> =
-            garmentRegionPlanes(wearer.joints, neutral, part, bounds, grid);
-          if (!planes) {
+        for (const { part, bounds, sides } of work.parts) {
+          if (!bounds) {
             const reason: string =
               "The wearer has no way between the joints " +
               part.bounds
@@ -89,7 +91,13 @@ export function prepareDressingCoverage(
             work.failed = true;
             break;
           }
-          const mask: GarmentCoverageMask = remaining.take(planes);
+          // Only a bound that runs through the triangle, or too near to a corner to tell, cuts it.
+          const placed: (-1 | 0 | 1)[] = sides.map((side) => side(neutral));
+          if (remaining.empty() || placed.includes(-1)) continue;
+          const near: typeof bounds = bounds.filter((_, at) => placed[at] === 0);
+          if (near.length) grid ??= AutoMovieGeometryBinary64Operations.finiteBinary64Grid([...neutral, 1]);
+          const mask: GarmentCoverageMask =
+            remaining.take(near.length ? garmentRegionPlanes(wearer.joints, neutral, part, near, grid)! : []);
           if (!mask.empty()) patches.push({ mask, fraction: mask.fraction() });
         }
         if (!work.failed && patches.length)
@@ -106,6 +114,7 @@ export function prepareDressingCoverage(
     covered?: (triangle: number, layer: string) => void,
   ): IAutoMovieGarmentStretchFit.IReport => {
     const prepared = new Map<number, IAutoMovieMeshQueryHierarchy<IClothFace>>();
+    const depths = new Map<string, ReturnType<typeof prepareHollowDepth>>();
     /** The depth of a hollow in the skin on which these layers rest. */
     function hollow(
       roots: readonly IAutoMovieMeshQueryHierarchy<IClothFace>[],
@@ -182,7 +191,8 @@ export function prepareDressingCoverage(
         return refuse("Incompatible draw buffers.");
       if (!eligible.length)
         return refuse("No layer covers the requested region.");
-      let depth: ReturnType<typeof prepareHollowDepth> | undefined;
+      // Regions under the same layers rest on the same skin.
+      const worn: string = eligible.join();
       let required: number = 0;
       let uncovered: number = 0;
       let unresolved: number = 0;
@@ -219,7 +229,7 @@ export function prepareDressingCoverage(
             )
               break;
             direct ??= garmentProjection(face, range);
-            const projection: ReturnType<Project> = direct(gridOf(candidate));
+            const projection: ReturnType<Project> = direct(candidate.cloth, () => gridOf(candidate));
             if (projection === null) continue;
             if (projection.possible) pending.push(projection);
             for (const patch of patches)
@@ -236,7 +246,8 @@ export function prepareDressingCoverage(
             if (!root) return refuse("Nonfinite garment triangle.");
             roots.push(root);
           }
-          depth ??= hollow(roots);
+          let depth: ReturnType<typeof prepareHollowDepth> | undefined = depths.get(worn);
+          if (!depth) depths.set(worn, depth = hollow(roots));
           const extra: number = depth(face);
           if (extra > 0) {
             const range: IAutoMovieGarmentCoverage["standoff"] = {
@@ -254,7 +265,7 @@ export function prepareDressingCoverage(
                 // limb.
                 if (facing(face, candidate.cloth) <= 0) continue;
                 bridge ??= garmentProjection(face, range);
-                const projection: ReturnType<Project> = bridge(gridOf(candidate));
+                const projection: ReturnType<Project> = bridge(candidate.cloth, () => gridOf(candidate));
                 if (projection === null) continue;
                 if (projection.possible) pending.push(projection);
                 for (const patch of patches)

@@ -35,6 +35,15 @@ test("a hollow is as deep as the way out to the cloth that bridges it", (): void
   assert.ok(Math.abs(prepareHollowDepth(tube(0.02))(wall(0.08)) - (chord - 0.08)) < 1e-9);
 });
 
+test("the order of the points does not move the cloth over a hollow", (): void => {
+  const points: number[] = tube(0.02);
+  const count: number = points.length / 3;
+  // Steps of 11 come to each of the 1,890 points once, and 32 of them reach round the whole tube.
+  const mixed: number[] = Array.from({ length: count }, (_, i) => 3 * (11 * i % count))
+    .flatMap((at) => points.slice(at, at + 3));
+  assert.ok(Math.abs(prepareHollowDepth(mixed)(wall(0.08)) - prepareHollowDepth(points)(wall(0.08))) < 1e-9);
+});
+
 test("the depth grows with the body", (): void => {
   const whole: number = prepareHollowDepth(tube(0.02))(wall(0.08));
   const small: number = prepareHollowDepth(tube(0.02, 1 / 3))(wall(0.08, 1 / 3));
