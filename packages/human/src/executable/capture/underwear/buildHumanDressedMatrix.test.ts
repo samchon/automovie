@@ -341,17 +341,43 @@ function failing(stage: "garment" | "appearance" | "lashes", record: IRecord, ro
   };
 }
 
+/** Two boxes in place of the garments, which cover everything at each placement. */
+function wear(record: IRecord, instance: IAutoMovieRenderModelInstance): IHumanUnderwearMount {
+  const pair: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>[] = PIECES.map((
+    name: string,
+  ): THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> => {
+    const mesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> =
+      new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }));
+    mesh.name = name;
+    instance.model.object.add(mesh);
+    return mesh;
+  });
+  return {
+    update: (): IAutoMovieGarmentStretchFit.IReport => ({
+      success: true,
+      regions: ["chest", "pelvis"].map((name: string): IAutoMovieGarmentStretchFit.IRegion =>
+        ({ name, success: true, required: 1, uncovered: 0, unresolved: 0, reason: null })),
+    }),
+    dispose(): void {
+      record.disposed.push("garment");
+      for (const mesh of pair) {
+        mesh.removeFromParent();
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
+    },
+  };
+}
+
 test.each([
-  ["a garment without a surface", "garment", /Missing garment surface/u, ["appearance", "lashes"], ["lashes", "appearance", "paint"]],
-  ["a refused look", "appearance", /refused look/u, ["lashes"], ["appearance", "lashes", "paint"]],
-  ["a lash layer that fails", "lashes", /another skin/u, ["appearance"], ["lashes", "appearance", "paint"]],
+  ["a refused look", "appearance", /refused look/u, ["lashes"], ["appearance", "garment", "lashes", "paint"]],
+  ["a lash layer that fails", "lashes", /another skin/u, ["appearance"], ["lashes", "garment", "appearance", "paint"]],
 ] as const)(
-  "%s is left out and named, and the person is drawn with the rest",
+  "%s is left out and named, and the dressed person is drawn with the rest",
   async (
-    _: string, stage: "garment" | "appearance" | "lashes", message: RegExp,
+    _: string, stage: "appearance" | "lashes", message: RegExp,
     followed: readonly string[], disposed: readonly string[],
   ): Promise<void> => {
-    // The open pelvis of this tube cannot be measured, so no garment is worn at any stage.
     const subject: IFigure = figure(bindHumanTube(false).skin);
     const { instance, root }: IFigure = subject;
     const record: IRecord = blank();
@@ -361,17 +387,16 @@ test.each([
     let matrix: IHumanCaptureActionScene | undefined;
     try {
       matrix = buildHumanDressedMatrix(
-        scene(subject, (): void => { released = true; }), shots(subject), failing(stage, record, root), AUTHOR,
+        scene(subject, (): void => { released = true; }), shots(subject),
+        { ...failing(stage, record, root), garment: () => wear(record, instance) }, AUTHOR,
       );
       const reasons: string[] = told.mock.calls.map(([, error]): string => String(error));
+      assert.equal(reasons.length, 1);
       assert.match(reasons[0]!, message);
-      assert.equal(reasons.length, stage === "garment" ? 1 : 2);
-      if (stage !== "garment") assert.match(reasons[1]!, /Cannot measure the wearer/u);
       assert.equal(root.visible, false);
       await matrix.seek(0);
       assert.equal(root.visible, true);
       assert.deepEqual(record.updates, followed.map((layer) => [layer, true]));
-      for (const name of PIECES) assert.equal(instance.model.object.getObjectByName(name), undefined);
       matrix.dispose();
       matrix = undefined;
       assert.deepEqual(record.disposed, disposed);
@@ -389,12 +414,13 @@ test.each([
   },
 );
 
-test("a required finish reports the wearer, pose and failed layer and releases the other mounts", (): void => {
+test("a missing garment and a failed required finish name the wearer, pose and layer and release the other mounts", (): void => {
   const tube: IAutoMovieHumanPreparedSkin = bindHumanTube(false).skin;
-  for (const [stage, reason] of [
-    ["garment", /tube at neutral.*Missing garment surface/u],
-    ["appearance", /tube at neutral.*refused look/u],
-    ["lashes", /tube at neutral.*another skin/u],
+  for (const [stage, required, reason] of [
+    ["garment", false, /tube at neutral.*Missing garment surface/u],
+    ["garment", true, /tube at neutral.*Missing garment surface/u],
+    ["appearance", true, /tube at neutral.*refused look/u],
+    ["lashes", true, /tube at neutral.*another skin/u],
   ] as const) {
     const subject: IFigure = figure(tube);
     const before: ITemplateState = capture(subject.instance);
@@ -402,7 +428,7 @@ test("a required finish reports the wearer, pose and failed layer and releases t
     try {
       assert.throws(() => buildHumanDressedMatrix(
         scene(subject, () => assert.fail("The caller still owns the instance.")),
-        shots(subject), failing(stage, record, subject.root), AUTHOR, true,
+        shots(subject), failing(stage, record, subject.root), AUTHOR, required,
       ), reason);
       assert.equal(subject.root.visible, false);
       restored(subject.instance, before);
@@ -479,33 +505,7 @@ function requiredFinish(): IRequiredFinish {
   const record: IRecord = blank();
   const owner: IHumanCaptureFigure = scene(subject, (): void => {});
   const matrix: IHumanCaptureActionScene = buildHumanDressedMatrix(owner, shots(subject), {
-    ...mounts(record, root),
-    garment(): IHumanUnderwearMount {
-      const pair: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>[] = PIECES.map((
-        name: string,
-      ): THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> => {
-        const mesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> =
-          new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }));
-        mesh.name = name;
-        instance.model.object.add(mesh);
-        return mesh;
-      });
-      return {
-        update: (): IAutoMovieGarmentStretchFit.IReport => ({
-          success: true,
-          regions: ["chest", "pelvis"].map((name: string): IAutoMovieGarmentStretchFit.IRegion =>
-            ({ name, success: true, required: 1, uncovered: 0, unresolved: 0, reason: null })),
-        }),
-        dispose(): void {
-          record.disposed.push("garment");
-          for (const mesh of pair) {
-            mesh.removeFromParent();
-            mesh.geometry.dispose();
-            mesh.material.dispose();
-          }
-        },
-      };
-    },
+    ...mounts(record, root), garment: () => wear(record, instance),
   }, AUTHOR, true);
   return { subject, root, instance, before, record, matrix };
 }

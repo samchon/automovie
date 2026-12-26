@@ -659,8 +659,8 @@ describe("averageWoman sports set", (): void => {
         const dyes: number[][] = shells.map((piece: THREE.Mesh): number[] => (piece.material as THREE.MeshStandardMaterial).color.toArray());
         const neutral: Float32Array = Float32Array.from(shells[1]!.geometry.getAttribute("position").array);
 
-        // Each new pose refits the garment and poses the lashes while hidden. A
-        // failed lash pose or a missing piece is named, and the person is drawn.
+        // Each new pose refits the garment and poses the lashes while hidden. A failed
+        // lash pose is named and the person drawn. Without one garment nobody is drawn.
         assert.equal(matrix.instants![1]!.label, "hip-abduction | body | front");
         await record.clock.seek(matrix, 1);
         assert.deepEqual(record.updates, placements(2));
@@ -676,15 +676,14 @@ describe("averageWoman sports set", (): void => {
         assert.match(told.mock.calls[0]!.join(" "), /lashes.*Stale lash skin generation/u);
         record.stale = undefined;
         record.drop = "underwear.boxerBriefs";
-        await record.clock.seek(matrix, 1);
-        assert.equal(root.visible, true);
-        assert.deepEqual(shells.map(({ visible }) => visible), [true, false]);
-        assert.equal(told.mock.calls.length, 2);
-        assert.match(String(told.mock.calls[1]![0]), /opaque garment surface underwear\.boxerBriefs/u);
+        await assert.rejects(record.clock.seek(matrix, 1), /hip-abduction.*opaque garment surface underwear\.boxerBriefs/u);
+        assert.equal(root.visible, false);
+        assert.equal(told.mock.calls.length, 1);
         record.drop = undefined;
         await record.clock.seek(matrix, 0);
         assert.equal(root.visible, true);
-        assert.deepEqual(record.updates, placements(5));
+        // The finish does not follow a placement that lost its garment.
+        assert.deepEqual(record.updates, [...placements(3), ["garment", true], ...placements(1)]);
         assert.deepEqual(shells[1]!.geometry.getAttribute("position").array, neutral);
         shells.forEach((piece: THREE.Mesh, i: number): void => assert.deepEqual((piece.material as THREE.MeshStandardMaterial).color.toArray(), dyes[i]));
         assert.ok(skinMaterial(instance).color.equals(material.color) && skinMaterial(instance).vertexColors);
@@ -822,7 +821,6 @@ describe("averageWoman sports set", (): void => {
           };
         }, RECOLORED, { mannequin: true });
         const inspect = prepareDrawInspection(object);
-        // A non-required inspection logs a failed placement. Assert it outside the callback too.
         const show = async (name: string): Promise<void> => {
           latest = undefined;
           await clock.seek(matrix!, timeOf(matrix!, `${name} | body | front`));
