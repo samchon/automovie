@@ -85,6 +85,21 @@ describe("createProductionSdkReader", (): void => {
       });
       const committed: string = await reader();
       assert.equal(new Set([first, edited, committed]).size, 3);
+
+      // Calls at once share one reading. A call while it reads waits for one that sees an edit.
+      const heads = (): number => asked.filter((command: string): boolean => command === "rev-parse").length;
+      const before: number = heads();
+      const together: Promise<string>[] = [reader(), reader(), reader()];
+      while (heads() === before) await new Promise(setImmediate);
+      fs.writeFileSync(path.join(sdkDir, "lib", "index.js"), "exports.value = 30;\n");
+      git["diff"] = "lib/index.js\0";
+      const late: string = await reader();
+      assert.equal(new Set(await Promise.all(together)).size, 1);
+      assert.equal(heads() - before, 2);
+      assert.equal(await reader(), late);
+      fs.writeFileSync(path.join(sdkDir, "lib", "index.js"), "exports.value = 2;\n");
+      git["diff"] = "";
+      assert.notEqual(late, committed);
       assert.equal(await reader(), committed);
       assert.equal(listings(), 2);
 

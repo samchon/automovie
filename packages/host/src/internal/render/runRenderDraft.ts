@@ -26,6 +26,7 @@ import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
+import { createCaptureSdkReader } from "../production/imports/createCaptureSdkReader";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
 import { finishRender } from "./finishRender";
@@ -68,6 +69,7 @@ export async function runRenderDraft(
       module: options.module,
       backend: options.backend,
       timeout: options.timeout,
+      sdkIdentity: createCaptureSdkReader(root),
       ...(options.supersample === undefined
         ? {}
         : { supersample: options.supersample }),
