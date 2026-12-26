@@ -24,26 +24,26 @@ export function deriveSemanticMask(
   // index happened to keep. A mask that cannot say which thing a colour meant
   // is not evidence, so the ambiguity is refused where it is created.
   const claimed: Set<string> = new Set<string>();
-  for (const claim of claims) {
-    if (claimed.has(claim.id))
-      return {
-        success: false,
-        value: null,
-        errors: [
-          {
-            domain: "semantic-mask",
-            kind: "duplicate-identity",
-            severity: "error",
-            path: "$input",
-            value: claim.id,
-            semanticId: claim.id,
-            expected: "One semantic claim per stable identity.",
-            reason: `The semantic mask has two claimants of "${claim.id}".`,
-            fix: "Give each claimant a distinct authored identity.",
-          },
-        ],
-      };
-    claimed.add(claim.id);
+  function duplicate(id: string): ReturnType<typeof deriveSemanticMask> {
+    return {
+      success: false,
+      value: null,
+      errors: [{
+        domain: "semantic-mask",
+        kind: "duplicate-identity",
+        severity: "error",
+        path: "$input",
+        value: id,
+        semanticId: id,
+        expected: "One semantic claim per stable identity.",
+        reason: `The semantic mask has two claimants of "${id}".`,
+        fix: "Give each claimant a distinct authored identity.",
+      }],
+    };
+  }
+  for (const { id } of claims) {
+    if (claimed.has(id)) return duplicate(id);
+    claimed.add(id);
   }
   const capacity = admitSemanticMaskCapacity(
     (subject.populations ?? []).reduce(
@@ -52,10 +52,14 @@ export function deriveSemanticMask(
     ),
   );
   if (!capacity.success) return capacity;
-  const entries: IAutoMovieSemanticMaskEntry[] = allocate([
-    ...claims,
-    ...collectSlotClaims(subject),
-  ]);
+  // Admit the population size before expanding it. Its slots share the
+  // identity space of all previously collected drawables.
+  for (const slot of collectSlotClaims(subject)) {
+    if (claimed.has(slot.id)) return duplicate(slot.id);
+    claimed.add(slot.id);
+    claims.push(slot);
+  }
+  const entries: IAutoMovieSemanticMaskEntry[] = allocate(claims);
   const payload: Omit<IAutoMovieSemanticMask, "digest"> = {
     version: SEMANTIC_MASK_VERSION as IAutoMovieSemanticMask["version"],
     protocol: SEMANTIC_MASK_PROTOCOL as IAutoMovieSemanticMask["protocol"],

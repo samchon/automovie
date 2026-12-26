@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedCoordinate,
   IAutoMovieResolvedRig,
   IAutoMovieSequenceShot,
+  IAutoMovieStagedSample,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 
@@ -26,6 +27,7 @@ export function stagedContinuity(
   before: number,
   after: number,
   { node, component, link, tolerance }: IAutoMovieSequenceShot.IContinuity,
+  poses?: () => readonly [IAutoMovieStagedSample, IAutoMovieStagedSample],
 ): Pick<IAutoMovieProductionReader.IContinuity, "compared" | "part" | "change"> | string {
   if (component === "weights" && link !== undefined)
     return `The weights of "${node}" belong to the whole body and not to its link "${link}".`;
@@ -35,11 +37,11 @@ export function stagedContinuity(
   ];
   if (first === null || second === null)
     return `"${node}" is no body of the staging ${first === null ? "before" : "after"} the cut.`;
-  const [one, later]: readonly [IAutoMovieStagedSampleBody, IAutoMovieStagedSampleBody] =
-    [
-      previous.read(before, "left").bodies[first]!,
-      current.read(after).bodies[second]!,
-    ];
+  const samples = poses?.();
+  const one: IAutoMovieStagedSampleBody =
+    (samples?.[0] ?? previous.read(before, "left")).bodies[first]!;
+  const later: IAutoMovieStagedSampleBody =
+    (samples?.[1] ?? current.read(after)).bodies[second]!;
   if (one.type === "absent" || later.type === "absent")
     return `"${node}" does not exist ${one.type === "absent" ? `at ${before} s before` : `at ${after} s after`} the cut.`;
   const rig: IAutoMovieResolvedRig = previous.motion.bodies[first]!.rig;
@@ -48,10 +50,14 @@ export function stagedContinuity(
     return `"${node}" has another rig after the cut.`;
   // Two stagings of one body can number its links otherwise.
   const { matchRigs, pickRows } = AutoMovieGeometryRigPoseOperations;
-  const same: ReturnType<typeof matchRigs> = matchRigs(next, rig);
-  const two: Pick<typeof later, "frames" | "values"> = rig.digest === next.digest
-    ? later
-    : { frames: pickRows(later.frames, same.links, 7), values: pickRows(later.values, same.coordinates, 1) };
+  let two: Pick<typeof later, "frames" | "values"> = later;
+  if (rig.digest !== next.digest) {
+    const same = matchRigs(next, rig);
+    two = {
+      frames: component === "weights" ? later.frames : pickRows(later.frames, same.links, 7),
+      values: component === "weights" ? pickRows(later.values, same.coordinates, 1) : later.values,
+    };
+  }
   if (component === "weights") {
     const channels: readonly number[] = rig.coordinates.flatMap(
       ({ motion }, i): number[] => motion === "channel" ? [i] : [],

@@ -288,9 +288,14 @@ export function prepareShot(
   );
   function anchor(
     path: IAutoMovieEnvironmentAnchor["path"],
+    field: "placement" | "clearance",
   ): IAutoMovieRigidTransform | null {
     return stage
-      ? (request.environment.anchor({ environment: stage, path }).value?.frame ?? null)
+      ? (take(
+          field,
+          field === "placement" ? "The world axes are used." : "The safe point is unavailable.",
+          request.environment.anchor({ environment: stage, path }),
+        )?.frame ?? null)
       : null;
   }
   const parents: Map<object, IAutoMovieRigidTransform> = new Map();
@@ -299,21 +304,21 @@ export function prepareShot(
       station,
     );
     const parent: IAutoMovieRigidTransform | null = parentPath
-      ? anchor(parentPath)
+      ? anchor(parentPath, "placement")
       : null;
     if (parent) parents.set(station, parent);
     else if (parentPath)
       tell("placement", "The parent anchor is unavailable. The camera is placed in the axes of the world.");
   }
   const safeAnchor: IAutoMovieRigidTransform | null = clearance.type === "push" && clearance.safe.type === "anchor"
-    ? anchor(clearance.safe.anchor)
+    ? anchor(clearance.safe.anchor, "clearance")
     : null;
 
   function desired(sample: ICameraSample): IAutoMovieResolvedCamera | null {
     return through(sample.filmSecond, sample.side)?.evaluate(
       sample,
       parents,
-      (key) => queries.placement(request, key).value,
+      (key) => take("placement", "This camera placement is unavailable.", queries.placement(request, key)),
     ) ?? null;
   }
   const openingSecond: number = held ?? interval[0];

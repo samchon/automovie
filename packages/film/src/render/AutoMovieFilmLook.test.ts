@@ -21,6 +21,18 @@ function assertNear(actual: Rgb, expected: Rgb, tol: number = 1e-12): void {
 }
 
 describe("AutoMovieFilmLook", (): void => {
+  test("stop tables distinguish dark positive exposures down to the lowest binary64 binade", (): void => {
+    const curves = { size: 2, values: [0, 0, 0, 1, 1, 1] };
+    // Squaring the 64-bit place value gives the exact unit at -128 stops.
+    const place = 1 / 0x1_0000_0000 / 0x1_0000_0000;
+    for (const [minimum, unit] of [[-16, 1 / 65536], [-128, place * place], [-1074, Number.MIN_VALUE]] as const) {
+      const look = { input: { minimum, maximum: minimum + 4 }, curves };
+      assert.equal(AutoMovieFilmLook.findFault(look), null);
+      assertNear(AutoMovieFilmLook.apply(look, [0, unit, 16 * unit]), [0, 0, 1]);
+      assertNear(AutoMovieFilmLook.apply(look, [2 * unit, 4 * unit, 8 * unit]), [0.25, 0.5, 0.75]);
+    }
+  });
+
   test("apply evaluates curve-only, lattice-only, stops-indexed and combined looks of unrelated sizes", (): void => {
     const curveOnly: IAutoMovieFilmLook = {
       input: "picture",

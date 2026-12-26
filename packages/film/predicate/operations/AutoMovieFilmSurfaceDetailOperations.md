@@ -16,4 +16,6 @@ Screen-space error after Luebke et al., "Level of Detail for 3D Graphics" (2003)
 
 `src/operations/AutoMovieFilmSurfaceDetailOperations.test.ts` calls `AutoMovieFilmSurfaceDetailOperations.plan` through the public root over wide and telephoto cameras, unrelated sphere sizes and multi-level and single-level tables.
 
+The same suite introduces surfaces named like inherited object members in both orders. Their first plans agree with a fresh run. Later plans use only their own recorded centres and levels.
+
 - satisfied: true

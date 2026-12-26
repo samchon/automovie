@@ -16,4 +16,6 @@ The camera, attention and sound constants on the `install` path state their work
 
 `src/operations/AutoMovieFilmOperations.test.ts` installs the film family through the public root and compiles films over two unrelated rigs and bearings (`postMotion` vertical pole and `horseMotion` quadruped), verifying resolved camera views and asserting that a shot referencing a missing staging returns `value: null` with diagnostic errors explaining why nothing exists to give.
 
+The same suite renames the declarations and reverses their order, then compares the resulting projection, camera and exposure. It verifies all three registered service identities. Fixed, keyed and single placements carry each original error or warning once. Both rigs require one pose per side for three continuity checks at one cut, independent of order. The two-layer clock plan and the complete views agree on the shown entry, time, weights and findings while only the complete views read full poses.
+
 - satisfied: true

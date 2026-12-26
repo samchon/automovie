@@ -1,5 +1,7 @@
 import type { IAutoMovieFilmView } from "@automovie/interface";
 
+import { productRatio } from "../arithmetic/productRatio";
+
 /**
  * Derive the near-plane frustum bounds from a lens and sensor window.
  *
@@ -18,10 +20,21 @@ export function projection(
     sensorHeight <= 0
   )
     return null;
-  const left: number = (shiftX - sensorWidth / 2) / focalLength * near;
-  const right: number = (shiftX + sensorWidth / 2) / focalLength * near;
-  const bottom: number = (shiftY - sensorHeight / 2) / focalLength * near;
-  const top: number = (shiftY + sensorHeight / 2) / focalLength * near;
+  function edge(shift: number, size: number): number {
+    const offset = shift + size / 2;
+    // Detect addition overflow before the near-plane scale can cancel it.
+    if (Math.abs(offset) === Infinity)
+      return productRatio([shift / 2 + size / 4, 2, near], [focalLength]);
+    const slope = offset / focalLength;
+    // Recover a finite edge after overflow or underflow in the slope.
+    if (Math.abs(slope) === Infinity || (slope === 0 && offset !== 0))
+      return productRatio([offset, near], [focalLength]);
+    return slope * near;
+  }
+  const left = edge(shiftX, -sensorWidth);
+  const right = edge(shiftX, sensorWidth);
+  const bottom = edge(shiftY, -sensorHeight);
+  const top = edge(shiftY, sensorHeight);
   // Own-arithmetic overflow check on frustum edge division.
   return left < right && bottom < top &&
     Math.abs(left) !== Infinity && Math.abs(right) !== Infinity &&

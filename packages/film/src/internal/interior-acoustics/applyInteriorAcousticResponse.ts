@@ -4,6 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import type { ILateTail } from "./ILateTail";
 import { acousticResponseFinding } from "./acousticResponseFinding";
 import { meanFreeSeconds } from "./meanFreeSeconds";
@@ -43,7 +44,17 @@ export function applyInteriorAcousticResponse(
 
   const seconds: number = reverberationTimeSeconds!;
   const tail: ILateTail = prepareLateTail(seconds, bands, sampleRate, channels, meanFreeSeconds(room, seconds));
-  const output: Float32Array<ArrayBuffer> = new Float32Array(samples.length + tail.frames * channels);
+  const length = samples.length + tail.frames * channels;
+  if (!Number.isSafeInteger(length))
+    return {
+      success: false, value: samples.slice(), ...advice,
+      errors: [productionSoundFinding(
+        "range", "$input.response.value", response.value, "An addressable number of PCM samples.",
+        "The room's delays and decay exceed the sample index range. The sound stays dry.",
+        "Shorten the response or lower the sample rate.",
+      )],
+    };
+  const output: Float32Array<ArrayBuffer> = new Float32Array(length);
   output.set(samples);
   tail.add(samples, 0, samples.length / channels - 1, output, 1 / Math.sqrt(directToDiffuseRatio!));
   return { success: true, value: output, ...advice };

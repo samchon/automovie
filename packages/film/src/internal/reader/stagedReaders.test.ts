@@ -106,6 +106,25 @@ test("a limb that jumps over a cut is found although the root stays", (): void =
   }
 });
 
+test("continuity measures the outgoing left limit and the incoming opening independently", (): void => {
+  const visits: [number, string][] = [];
+  const at = (speed: number): IStagedScene => {
+    const staged = scene(postMotion(ORIGIN, { x: speed, y: 0, z: 0 }));
+    return { ...staged, read(second, side) {
+      visits.push([second, side ?? "right"]);
+      return staged.read(second, side);
+    } };
+  };
+  const before = at(0.5);
+  const after = at(-1);
+  const rule = { node: "post", link: "arm", component: "translation", tolerance: 1.25 } as const;
+  const measure = stagedContinuity(before, after, 2, 0.25, rule);
+  assert.deepEqual(measure, { compared: "links", part: "arm", change: 1.25 });
+  const unknown = stagedContinuity(before, after, 2, 0.25, { ...rule, node: "another" });
+  assert.match(String(unknown), /before/u);
+  assert.deepEqual(visits, [[2, "left"], [0.25, "right"]]);
+});
+
 test("the weights of a body are its channels, and a joint that turns is none of them", (): void => {
   const plain: IAutoMovieStagedMotion = postMotion(ORIGIN, ORIGIN);
   const rig: IAutoMovieResolvedRig = rigged(plain, { channels: [

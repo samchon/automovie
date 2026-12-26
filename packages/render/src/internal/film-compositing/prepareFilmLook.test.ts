@@ -15,6 +15,36 @@ const LOOK: IAutoMovieFilmLook = {
 };
 
 describe("prepareFilmLook", (): void => {
+  test("the final program keeps the dark end of an admitted stop table addressable across cuts", (): void => {
+    const stage = createFilmResponseStage();
+    const curves = { size: 2, values: [0, 0, 0, 1, 1, 1] };
+    try {
+      const table = { curves, input: { minimum: -126, maximum: -122 } };
+      const observed: number[] = [];
+      for (const look of [table, LOOK, table]) {
+        prepareFilmLook(stage, look);
+        const uniforms = stage.final.uniforms;
+        const stops: THREE.Vector2 = uniforms.uLookStops!.value;
+        assert.equal(uniforms.uLook!.value, 2);
+        assert.equal(uniforms.uCurves!.value, look.curves!.size);
+        assert.deepEqual(stops.toArray(), look === table ? [-126, -122] : [-8, 4]);
+        // A positive clamp inside log2 makes all stops below it unreachable.
+        // Check the delivered program and uniforms, without starting a GPU.
+        const source = stage.final.fragmentShader;
+        const body = source.slice(source.indexOf("vec3 applyLook"), source.indexOf("if (uCurves"));
+        assert.match(body, /uLookStops/u);
+        const floor = /log2\s*\(\s*max\s*\(\s*c\s*,\s*vec3\(\s*([\d.e+-]+)/u.exec(body);
+        // The binary32 word 0x00800000 is the smallest positive normal, at -126 stops.
+        const first = look === table ? new Float32Array(Uint32Array.of(0x0080_0000).buffer)[0]! : 1 / 256;
+        const minimum = floor ? Math.fround(Number(floor[1])) : 0;
+        observed.push(Math.max(first, minimum) / first);
+      }
+      assert.deepEqual(observed, [1, 1, 1]);
+    } finally {
+      disposeFilmResponseStage(stage);
+    }
+  });
+
   test("holds each table with its entries in order and its range beside it", (): void => {
     const stage: IFilmResponseStage = createFilmResponseStage();
     const uniforms: Record<string, THREE.IUniform> = stage.final.uniforms;

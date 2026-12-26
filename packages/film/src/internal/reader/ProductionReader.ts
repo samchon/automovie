@@ -40,12 +40,29 @@ import { projectInterval } from "./projectInterval";
 import { publishView } from "./publishView";
 import { readBatch } from "./readBatch";
 
-function clock(
-  view: IAutoMovieFilmView,
-  shotSecond: number,
-): IAutoMovieProductionReader.IClock {
-  return { shotId: view.shotId, shotSecond };
-}
+type IRead<View> = (
+  reader: IShotReader,
+  second: number,
+  side: AutoMovieCompilerSide | undefined,
+  local: number,
+  found: IFindings,
+  span: ISpan,
+) => View | null;
+
+const clock: IRead<IAutoMovieProductionReader.IClock> = (reader, second, side, shotSecond, found, span) => {
+  const location = spanSegments(span);
+  if (reader.probe)
+    return gather(found, reader.probe(second, side), location)
+      ? { shotId: reader.binding.shot.id, shotSecond }
+      : null;
+  const view = gather(found, reader.read(second, side), location);
+  return view && { shotId: view.shotId, shotSecond };
+};
+
+const display: IRead<IAutoMovieFilmView> = (reader, second, side, local, found, span) => {
+  const view = gather(found, reader.read(second, side), spanSegments(span));
+  return view && publishView(view, local);
+};
 
 /** A play at one shutter time. */
 interface IShutter extends IAutoMovieProductionReader.ILayerClock {
@@ -153,12 +170,12 @@ export class ProductionReader implements IAutoMovieProductionReader {
         "This index is outside the schedule.", "Select a frame from the encoded schedule.");
     return this.picture(
       this.bound.edit.boundaries.get(index) ?? frameTime(index, this.bound.edit.display.rate),
-      publishView,
+      display,
     );
   }
 
   public read(second: number): ReturnType<IAutoMovieProductionReader["read"]> {
-    return this.at(second, publishView);
+    return this.at(second, display);
   }
 
   public plan(
@@ -262,7 +279,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
     second: number,
     side: AutoMovieCompilerSide,
   ): ReturnType<IAutoMovieProductionReader["present"]> {
-    return this.at(second, publishView, side);
+    return this.at(second, display, side);
   }
 
   public batch(
@@ -277,7 +294,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
 
   private at<View>(
     second: number,
-    show: (view: IAutoMovieFilmView, local: number) => View,
+    show: IRead<View>,
     side?: AutoMovieCompilerSide,
   ): IFilmResult<IAutoMovieProductionReader.IFrame<View>> {
     if (
@@ -296,7 +313,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
    */
   private picture<View>(
     time: IRatio,
-    show: (view: IAutoMovieFilmView, local: number) => View,
+    show: IRead<View>,
     side?: AutoMovieCompilerSide,
   ): IFilmResult<IAutoMovieProductionReader.IFrame<View>> {
     const active: ISpan[] = activeSpans(this.bound.edit, time, side === "left");
@@ -320,16 +337,13 @@ export class ProductionReader implements IAutoMovieProductionReader {
       if (!play) continue;
       const local: IRatio = localTime(span, time);
       const reader: IShotReader | undefined = this.plays.get(entryId);
-      const view: IAutoMovieFilmView | null = reader
-        ? gather(
-            found,
-            reader.read(displayTime(addTime(span.origin, local)), side),
-            spanSegments(span),
-          )
-        : null;
+      if (!reader) continue;
+      const view: View | null = show(
+        reader, displayTime(addTime(span.origin, local)), side, displayTime(local), found, span,
+      );
       if (view)
         shares.push({
-          layer: { type: "play", entryId, view: show(view, displayTime(local)) },
+          layer: { type: "play", entryId, view },
           weight: weights[i]!,
           ...(windows[i] && { window: windows[i] }),
         });

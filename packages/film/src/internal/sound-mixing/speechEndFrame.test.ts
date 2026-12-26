@@ -6,6 +6,14 @@ import { speechEndFrame } from "./speechEndFrame";
 describe("speechEndFrame", (): void => {
   const film = { fps: 24, sampleRate: 48_000 as const };
 
+  test("an addressable frame may follow an exact sample sum beyond the safe numeric ticks", (): void => {
+    // Start tick 2^53 - 2 and three more samples. The next even tick is 2^53 + 2.
+    const frame = 4_503_599_627_370_495;
+    const clock = { fps: 1, sampleRate: 2 };
+    assert.equal(speechEndFrame(clock, frame, 3), frame + 2);
+    assert.throws(() => speechEndFrame(clock, frame + 1, 1), /safe|representable/u);
+  });
+
   test("ends at the first frame boundary at or after the last sample (2000 samples per frame)", (): void => {
     assert.equal(speechEndFrame(film, 0, 2000), 1);
     assert.equal(speechEndFrame(film, 0, 2001), 2);

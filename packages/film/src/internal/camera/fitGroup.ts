@@ -30,6 +30,7 @@ export function fitGroup(
   let bottom: number = Infinity;
   let top: number = -Infinity;
   let closest: number = -Infinity;
+  let farthest: number = Infinity;
   for (const point of points) {
     const local: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       inverse,
@@ -40,13 +41,15 @@ export function fitGroup(
     bottom = Math.min(bottom, local.y + b * local.z);
     top = Math.max(top, local.y + t * local.z);
     closest = Math.max(closest, local.z);
+    farthest = Math.min(farthest, local.z);
   }
   const z: number = Math.max(
     (right - left) / (r - l),
     (top - bottom) / (t - b),
   );
-  // Own-arithmetic overflow check on frustum plane intersection division.
-  if (z <= closest || Math.abs(z) === Infinity) return null;
+  // Meeting a pair of side planes is insufficient if the depth bounds
+  // clip any member of the group.
+  if (!(z - closest >= p.near && z - farthest <= p.far)) return null;
   const x: number = (left - l * z) / 2 + (right - r * z) / 2;
   const y: number = (bottom - b * z) / 2 + (top - t * z) / 2;
   const position: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(

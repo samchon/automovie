@@ -18,6 +18,57 @@ import { createInteriorAcousticTestInputs } from "../internal/test/engine/audio/
 import { requireProductionSoundMix } from "../internal/test/engine/audio/requireProductionSoundMix";
 
 describe("AutoMovieFilmSound", (): void => {
+  test("dialogue samples and the declared rate are read once across adjacent frame boundaries", (): void => {
+    const counts = [1, 4, 128];
+    const work = counts.map((count) => {
+      let clock = 0;
+      let values = 0;
+      const input: ArrayLike<number> = { length: 2 * count - 1 };
+      for (let i = 0; i < input.length; ++i)
+        Object.defineProperty(input, i, { get: () => { ++values; return i % 2 ? -0.5 : 0.5; } });
+      const levels = AutoMovieFilmSound.dialogueFrameLevels({
+        fps: 24, get sampleRate(): number { ++clock; return 48; },
+      }, { startFrame: 7, endFrame: 7 + count }, input);
+      assert.equal(levels.length, count);
+      for (const value of levels.slice(0, -1)) assert.equal(value, 0.5);
+      assert.ok(nclose(levels[count - 1]!, Math.SQRT1_2 / 2, Number.EPSILON));
+      return { count, clock, values };
+    });
+    assert.deepEqual(work, counts.map((count) => ({
+      count, clock: 1, values: 2 * count - 1,
+    })));
+  });
+
+  for (const amplitude of [1e-200, 1e200])
+    test(`dialogue RMS has no intermediate square overflow or underflow at ${amplitude}`, (): void => {
+      const levels = AutoMovieFilmSound.dialogueFrameLevels(
+        { fps: 2, sampleRate: 4 }, { startFrame: 0, endFrame: 3 },
+        [amplitude, -amplitude, 0, 0, amplitude],
+      );
+      assert.ok(nclose(levels[0]! / amplitude, 1, Number.EPSILON));
+      assert.equal(levels[1], 0);
+      assert.ok(nclose(levels[2]! / amplitude, Math.SQRT1_2, Number.EPSILON));
+    });
+
+  test("equivalent volume to surface ratios give identical impulse samples without intermediate overflow", (): void => {
+    const { response } = createInteriorAcousticTestInputs();
+    const base = response("same-room", 0.04, 1, null);
+    assert.ok(base.success);
+    const values = [1, 1e308].map((scale) => {
+      const room = { volumeCubicMeters: scale, surfaceSquareMeters: scale, speedOfSoundMetersPerSecond: 400 };
+      const wet = AutoMovieFilmSound.applyInteriorAcousticResponse({
+        samples: Float32Array.of(1, 0), sampleRate: 8000, channels: 2,
+        response: { ...base, value: { ...base.value, room } },
+      });
+      assert.ok(wet.success);
+      // 4 V / (c S) gives 10 ms of travel and a first return at 5 ms.
+      assert.equal(wet.value.findIndex((value, i) => i >= 2 && value !== 0), 80);
+      return wet.value;
+    });
+    assert.ok(values[0]!.every((value, i) => Object.is(value, values[1]![i])));
+    assert.equal(values[0]!.length, values[1]!.length);
+  });
+
   test("speech closes at the first nearest tick even when the next whole tick lies outside the frame range", (): void => {
     const rate = { numerator: 8, denominator: 1 };
     const film = { fps: 8, sampleRate: 1 };
@@ -291,6 +342,59 @@ describe("AutoMovieFilmSound", (): void => {
       waveform: { width: 960, height: 240 },
       spectrogram: { width: 512, height: 192 },
     });
+  });
+
+  test("the public tolerance and line spans apply to different clocks and readings", (): void => {
+    const limits: Readonly<AutoMovieFilmLipSync.ITolerance> = AutoMovieFilmLipSync;
+    assert.equal(limits.leadMilliseconds, -45);
+    assert.equal(limits.lagMilliseconds, 125);
+    for (const [fps, frames] of [[24, 6], [60, 15]] as const)
+      assert.equal(AutoMovieFilmSound.lipSyncWindowFrames(fps, limits.windowSeconds), frames);
+    // At 200 fps the inclusive boundaries lie at exactly -9 and +25 frames.
+    for (const [lag, verdict] of [[-10, "fail"], [-9, "pass"], [25, "pass"], [26, "fail"]] as const) {
+      const series = (at: number): number[] =>
+        Array.from({ length: 160 }, (_, i) => i === at ? 1 : 0);
+      const measured = AutoMovieFilmSound.measureLipSyncLag({
+        channel: series(70), level: series(70 + lag), fps: 200,
+        windowSeconds: limits.windowSeconds, minimumCorrelation: limits.minimumCorrelation,
+      });
+      assert.equal(measured.lagMilliseconds, lag * 5);
+      assert.equal(measured.verdict, verdict);
+    }
+    // These alternating and four-phase series are orthogonal at zero lag.
+    // Over a 1-frame window their edge terms are still below the cutoff.
+    const weak = AutoMovieFilmSound.measureLipSyncLag({
+      channel: Array.from({ length: 64 }, (_, i) => i % 2),
+      level: Array.from({ length: 64 }, (_, i) => Math.floor(i / 2) % 2),
+      fps: 4, windowSeconds: limits.windowSeconds, minimumCorrelation: limits.minimumCorrelation,
+    });
+    assert.equal(weak.constant, null);
+    assert.ok(weak.correlation < limits.minimumCorrelation);
+    assert.equal(weak.verdict, "inconclusive");
+    for (const [clock, line, samples, expected] of [
+      [{ fps: 2, sampleRate: 4 }, { startFrame: 3, endFrame: 6 }, [1, -1, 2, -2], [1, 2, 0]],
+      [{ fps: 3 / 2, frameRate: { numerator: 3, denominator: 2 }, sampleRate: 4 },
+       { startFrame: 1, endFrame: 3 }, [2, 2, 3, 3, 3], [2, 3]],
+    ] as const)
+      {
+        const levels = AutoMovieFilmSound.dialogueFrameLevels(clock, line, samples);
+        assert.equal(levels.length, expected.length);
+        // Whole constant samples over complete frame intervals give exact integers.
+        expected.forEach((value, index) => assert.ok(nclose(levels[index]!, value, 0)));
+      }
+  });
+
+  test("the public raster dimensions apply to silence and a stereo pulse by default", (): void => {
+    for (const samples of [new Float32Array(0), Float32Array.of(1, -1, 0, 0)]) {
+      const wave = AutoMovieFilmSound.soundWaveform(samples);
+      const spectrum = AutoMovieFilmSound.soundSpectrogram(samples);
+      for (const [actual, kind] of [[wave, "waveform"], [spectrum, "spectrogram"]] as const) {
+        const { width, height } = AutoMovieFilmProductionSoundEvidenceRasters[kind];
+        assert.equal(actual.width, width);
+        assert.equal(actual.height, height);
+        assert.equal(actual.rgba.length, width * height * 4);
+      }
+    }
   });
 
   test("applyInteriorAcousticResponse processes unrelated rooms and refuses invalid inputs", (): void => {

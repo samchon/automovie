@@ -8,13 +8,15 @@ Only the samples, the sample rate and the declared room's size, surfaces and abs
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-`src/internal/interior-acoustics/prepareLateTail.ts` cites Jot and Chaigne for feedback networks and Smith for delay lines and allpass filters. The 16 lines double to fit independent channel rows. Delays span half to twice the mean path before coprime rounding. Input weights use the shortest path as their unit so the normalization survives vanishing feedback. The first and last bands set the filter endpoints. Intermediate times are not individually fitted.
+`src/internal/interior-acoustics/prepareLateTail.ts` follows Jot and Chaigne's feedback networks and Smith's orthogonal two-port rotations. The 16 lines double to fit independent channel rows. Delays span half to twice the mean path before coprime rounding. Input weights use the shortest path as their unit so the normalization survives vanishing feedback. With two frequency endpoints, complementary allpass filters set the two decay rates. Interior bands use eighth-order Linkwitz-Riley crossovers in `prepareBandSplit.ts` at geometric mean frequencies below Nyquist. Later allpasses align the earlier branches. Each distinct decay time receives its own state. An unaddressable response returns the dry samples and a range finding.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
 `src/sound/AutoMovieFilmSound.test.ts` checks mono and stereo rooms, incomplete frames, zero reverberation time, silent and impulse inputs below one sample of decay across one, two and six channels, either endpoint gain vanishing and the first two returns across the seven-to-eight-channel network change.
+
+`src/internal/interior-acoustics/applyInteriorAcousticResponse.test.ts` checks the two endpoints and a middle band against a flat room, including diffuse energy within 1 dB and decay within 5%. It also fits the backward integral from −5 to −35 dB, checks an isolated round trip, and compares full, clipped, padded and repeated sends. The delay test crosses the signed 32-bit boundary without allocating a room-length buffer.
 
 - satisfied: true
 
@@ -188,13 +190,15 @@ Only the clock, the line's frames and its samples decide the levels. No action, 
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Root-mean-square level of each frame over exact sample ticks; no chosen constant.
+`src/internal/sound-mixing/dialogueFrameLevels.ts` takes the root mean square over each pair of exact rounded frame boundaries. Each adjacent pair shares a boundary. A binary64 accumulator holds squares of binary32 samples throughout any addressable buffer. Wider inputs use the scaled sum of squares of LAPACK's DLASSQ. Unfilled ticks contribute silence.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
 `src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.dialogueFrameLevels` through the public root over a 24 fps / 48 kHz span extending past the sample buffer, asserting non-zero and trailing zero frame levels.
+
+The same suite checks magnitudes of 1e−200 and 1e200, one sample-rate read and one read of each supplied sample for lines spanning 1, 4 and 128 frames.
 
 - satisfied: true
 
@@ -315,5 +319,105 @@ ITU-R BS.1770-5 channel weights, K-weighting, gating and true peak, cited, with 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
 `src/sound/AutoMovieFilmSound.test.ts` calls `AutoMovieFilmSound.createLoudnessMeter` through the public root over mono at 44.1 kHz and a 5-speaker surround layout at 48 kHz, asserting integrated LUFS and true-peak readings.
+
+- satisfied: true
+
+# src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.IFrameClock.fps
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The film specifies the number of frames per second. This clock maps the supplied line interval onto audio samples independently of who speaks.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+`resolveProductionFrameRate` obtains the rational rate for the clock. When both representations are present the numeric rate must equal the quotient. Frame boundaries are converted independently, so there is no accumulated drift.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+`src/sound/AutoMovieFilmSound.test.ts` checks the RMS of a line at 2 fps and speech boundaries at 24 fps and 30000/1001 fps. The slow-sampling cases count reads at several rates through 16384 fps.
+
+- satisfied: true
+
+# src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.IFrameClock.frameRate
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The optional numerator and denominator identify a production clock. No shape or acting information enters the ratio.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+`src/internal/production-clock/scaleClockRatio.ts` rounds a rational boundary once. Nearest rounding assigns a half tick to the later tick. The inverse in `speechEndFrame` uses the exact ceiling at half a tick before the target.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+`src/sound/AutoMovieFilmSound.test.ts` measures different samples per frame at 3/2 fps with a 4 Hz clock. At 30000/1001 fps and 48 kHz, 3203 samples fit in two frames and 3204 need a third.
+
+- satisfied: true
+
+# src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.IFrameClock.sampleRate
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The sound supplies its sample frequency in hertz. The rate and frame boundaries determine all sample indices before the value of a sample matters.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+One second contains the declared number of sample ticks. `productionFrameBoundaryToGridTick` rounds the exact ratio to the nearest tick and reports a clock error if the boundary cannot be represented safely.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+`src/sound/AutoMovieFilmSound.test.ts` checks a 1 Hz sample clock near the safe frame limit, a 48 kHz clock on two film rates and a 48 Hz clock with one read of the rate per line.
+
+- satisfied: true
+
+# src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.ILineFrames.startFrame
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The inclusive start is a frame index in the film. The line's sample buffer starts at that boundary regardless of its content.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+`dialogueFrameLevels` subtracts the rounded start tick from every later rounded boundary. This preserves the phase of a rational film rate even for lines starting between integral sample periods.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+`src/sound/AutoMovieFilmSound.test.ts` compares lines starting at frames 1 and 3 on different clocks, then checks alternating samples from frame 7. Each starts at sample zero of its own input.
+
+- satisfied: true
+
+# src/sound/AutoMovieFilmSound.ts#AutoMovieFilmSound.ILineFrames.endFrame
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The exclusive end and inclusive start set the requested number of levels. Neither the last nonzero sample nor the performer can change the chosen span.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+The interval is half open. Each frame's divisor counts every tick through its closing boundary, excluding the boundary itself. Missing samples contribute zero energy. An empty interval gives an empty level array.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+`src/sound/AutoMovieFilmSound.test.ts` checks full, partly filled and wholly silent final frames. `src/internal/sound-mixing/dialogueFrameLevels.test.ts` also checks a zero-length line at a nonzero frame.
 
 - satisfied: true

@@ -8,13 +8,15 @@ Only the declared look (stops, curves, lattice) and the input colour decide the 
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Tetrahedral lattice interpolation after Kasson et al. (1995), cited at the implementation; `DARK = 1e-37` (`src/internal/render/applyFilmLook.ts:76`) states its purpose.
+`src/internal/render/applyFilmLook.ts` uses the tetrahedral interpolation of Kasson et al. (1995). Each positive channel keeps its own base-two stop. A nonpositive channel lies below every finite stop and addresses the first table entry.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
 `src/render/AutoMovieFilmLook.test.ts` calls `AutoMovieFilmLook.apply` through the public root on curve-only, lattice-only, stops-indexed and combined looks of unrelated table sizes.
+
+It also checks zero, both endpoints and three interior entries over four-stop ranges beginning at −16, −128 and −1074. The last range starts at the smallest positive binary64 value.
 
 - satisfied: true
 

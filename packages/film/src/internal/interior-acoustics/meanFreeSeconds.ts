@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieProductionAcousticResponse } from "@automovie/interface";
 
+import { productRatio } from "../arithmetic/productRatio";
 import { SPEED_OF_SOUND } from "./SPEED_OF_SOUND";
 
 /**
@@ -19,7 +20,12 @@ export function meanFreeSeconds(
 ): number {
   if (!room) return FREE_TIME * reverberationSeconds;
   const { volumeCubicMeters, surfaceSquareMeters, speedOfSoundMetersPerSecond = SPEED_OF_SOUND } = room;
-  return (4 * volumeCubicMeters) / (surfaceSquareMeters * speedOfSoundMetersPerSecond);
+  const top = 4 * volumeCubicMeters;
+  const bottom = surfaceSquareMeters * speedOfSoundMetersPerSecond;
+  // Detect product overflow before dividing the two room measures.
+  return top < Infinity && bottom > 0 && bottom < Infinity
+    ? top / bottom
+    : productRatio([4, volumeCubicMeters], [surfaceSquareMeters, speedOfSoundMetersPerSecond]);
 }
 
 /**

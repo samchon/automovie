@@ -3,6 +3,40 @@ import type { AutoMovieToneMapping, IAutoMovieFilmOptics, IAutoMoviePlanFilmSamp
 import { test } from "vitest";
 import { AutoMovieFilmResponse } from "./AutoMovieFilmResponse";
 
+test("slow shutters retain finite midpoint times when only a product overflows", (): void => {
+  for (const fps of [24, 1e-308])
+    for (const samples of [3, 8]) {
+      const plan = AutoMovieFilmResponse.planAutoMovieFilmSamples({
+        seconds: 0, fps, fovY: 45, optics: { ev100: 1, toneMapping: "none", samples, shutter: { angle: 180 } },
+      });
+      for (const [i, { seconds, eye }] of plan.entries()) {
+        // Compare dimensionless offsets in frames, allowing roundoff in the division and rescaling.
+        assert.ok(Math.abs(seconds * fps + (samples - i - 0.5) / (2 * samples)) < 4 * Number.EPSILON);
+        assert.equal(eye, null);
+      }
+    }
+});
+
+test("narrow apertures preserve finite disk offsets when the focal length alone overflows", (): void => {
+  const lens = { fNumber: 64, focusDistance: 3 };
+  const plan = AutoMovieFilmResponse.planAutoMovieFilmSamples({
+    seconds: 2, fps: 24, fovY: 1e-310, optics: { ev100: 1, toneMapping: "none", samples: 4, lens },
+  });
+  const edge = plan[0]!;
+  assert.equal(edge.point, 0);
+  // The first corner maps to (-1,-1)/sqrt(2). At this scale tan(x) rounds to x.
+  // Compare the products with fovY to avoid overflowing the reference as well.
+  const extent = -0.006 * 360 * Math.SQRT1_2 / (Math.PI * lens.fNumber);
+  assert.ok(edge.eye);
+  for (const axis of [edge.eye.x, edge.eye.y])
+    assert.ok(Math.abs(axis * 1e-310 - extent) < 1e-12, String(axis));
+  for (const { seconds, eye } of plan) {
+    assert.equal(seconds, 2);
+    // The aperture offsets must be representable even when the intermediate focal length is not.
+    assert.ok(eye && Number.isFinite(eye.x) && Number.isFinite(eye.y));
+  }
+});
+
 test("respondFilmColor adapts the Planckian white of the stated temperature to the D65 working white", (): void => {
   const light: [number, number, number] =
     AutoMovieFilmResponse.autoMoviePlanckianWhite(3200);

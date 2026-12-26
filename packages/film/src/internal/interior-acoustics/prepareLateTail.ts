@@ -5,6 +5,7 @@ import {
 import type { IAutoMovieProductionAcousticResponse } from "@automovie/interface";
 
 import type { ILateTail } from "./ILateTail";
+import { prepareBandSplit } from "./prepareBandSplit";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
@@ -32,9 +33,10 @@ const DELAY_SPAN_RATIO: number = 4;
  * that the echoes grow dense without a common period. Channels enter and leave
  * with orthogonal signs.
  *
- * Complementary filters in each delay give low tones the time of the first
- * band and the centre of the last band its own time. Intermediate frequencies
- * follow the filter.
+ * With two endpoints, complementary filters in each delay give low tones the
+ * first time and the upper centre its own time. Interior bands require
+ * independent decays. Split the input before the delays, sharing one set
+ * of line lengths and channel signs.
  *
  * The energy of the tail is that of its source, reckoned as if every delay held
  * the same share. A band that sounds longer holds more by itself.
@@ -65,7 +67,7 @@ export function prepareLateTail(
   let count: number = MINIMUM_DELAY_LINES;
   while (count < 2 * (channels + 1)) count *= 2;
   const invSqrt: number = 1 / Math.sqrt(count);
-  const lengths: Int32Array = new Int32Array(count);
+  const lengths = new Float64Array(count);
   for (let i: number = 0; i < count; ++i) {
     // From half to twice the mean, in equal ratios.
     const wanted: number = Math.round(
@@ -74,6 +76,10 @@ export function prepareLateTail(
     let length: number = Math.max(wanted, (i > 0 ? lengths[i - 1]! : 0) + 1);
     let coprime: boolean = false;
     while (!coprime) {
+      // No array can reach this delay. Incrementing it would no longer
+      // advance by one sample.
+      if (length > Number.MAX_SAFE_INTEGER)
+        return { frames: Infinity, add: () => {} };
       coprime = true;
       for (let j: number = 0; j < i; ++j) {
         if (divisor(lengths[j]!, length) > 1) {
@@ -113,30 +119,40 @@ export function prepareLateTail(
     return [feedback, entry];
   }
   const low: number = bands?.[0]?.reverberationTimeSeconds ?? reverberationSeconds;
-  const { hz = 0, reverberationTimeSeconds: high = low } = bands?.at(-1) ?? {};
-  const [feedback, entry] = weights(low);
+  const split = bands && bands.length > 2 ? prepareBandSplit(bands, sampleRate) : null;
+  const endpoint = split ? undefined : bands?.at(-1);
+  const hz = endpoint?.hz ?? 0;
+  const high = endpoint?.reverberationTimeSeconds ?? low;
+  const times = split?.times ?? [low];
+  const branches = times.map(weights);
   const upper = high === low ? null : weights(high);
   const cosine: number = upper === null ? 0 : AutoMovieGeometryMath.cos(
     (2 * Math.PI * Math.min(hz, sampleRate / 2)) / sampleRate,
   );
-  const frames: number = Math.ceil(Math.max(low, high) * sampleRate) + lengths[0]!;
+  const longest = times.reduce((a, b) => Math.max(a, b), high);
+  const frames: number = Math.ceil(longest * sampleRate) + lengths[0]!;
   const entries: readonly Float64Array[] = Array.from({ length: channels }, (_, c): Float64Array => signs(count, 1 + c));
   const exits: readonly Float64Array[] = Array.from({ length: channels }, (_, c): Float64Array => signs(count, count / 2 + c));
   return {
     frames,
     add: (samples, first, last, output, gain): void => {
-      const lines: Float64Array[] = new Array<Float64Array>(count);
-      for (let i: number = 0; i < count; ++i)
-        lines[i] = new Float64Array(lengths[i]!);
-      const places: Int32Array = new Int32Array(count);
+      const end: number = Math.min(last + frames, output.length / channels - 1);
+      if (end - first < lengths[0]!) return;
+      const separate = branches.length > 1 ? split!.open(channels) : null;
+      // A line outside the delivered interval is silent and needs no
+      // storage. All active branches advance through the same delays.
+      const banks = branches.map(() => Array.from(lengths, (length) =>
+        length <= end - first ? new Float64Array(length) : null));
+      const places = new Float64Array(count);
       const previous: Float64Array = new Float64Array(upper ? count : 0);
       const older: Float64Array = new Float64Array(upper ? count : 0);
       const source: Float64Array = new Float64Array(count);
       const state: Float64Array = new Float64Array(count);
-      const end: number = Math.min(last + frames, output.length / channels - 1);
-      for (let frame: number = first; frame <= end; ++frame) {
+      function advance(frame: number, branch: number, input: Float64Array | undefined): void {
+        const lines = banks[branch]!;
+        const [feedback, entry] = branches[branch]!;
         for (let i: number = 0; i < count; ++i)
-          state[i] = lines[i]![places[i]!]!;
+          state[i] = lines[i]?.[places[i]!] ?? 0;
         for (let c: number = 0; c < channels; ++c) {
           const exit: Float64Array = exits[c]!;
           let sum: number = 0;
@@ -145,19 +161,21 @@ export function prepareLateTail(
           output[at] = output[at]! + sum * gain;
         }
         mix(state, invSqrt);
-        if (frame <= last) {
+        if (input || frame <= last) {
           source.fill(0);
           for (let c: number = 0; c < channels; ++c) {
-            const sample: number = samples[frame * channels + c]!;
+            const sample: number = input ? input[c]! : samples[frame * channels + c]!;
             const signed: Float64Array = entries[c]!;
             for (let i: number = 0; i < count; ++i)
               source[i] = source[i]! + signed[i]! * sample;
           }
         } else if (frame === last + 1) source.fill(0);
         for (let i: number = 0; i < count; ++i) {
+          const line = lines[i];
+          if (!line) continue;
           const place: number = places[i]!;
           const lower: number = feedback[i]! * state[i]! + entry[i]! * source[i]!;
-          if (upper === null) lines[i]![place] = lower;
+          if (upper === null) line[place] = lower;
           else {
             // A = z^-1 (z^-1 - c) / (1 - c z^-1) has unit magnitude,
             // +1 at DC and -1 at the upper centre. Mixing (L+H)/2 with
@@ -166,11 +184,19 @@ export function prepareLateTail(
             const shifted: number = older[i]! - cosine * previous[i]!;
             older[i] = previous[i]! + cosine * shifted;
             previous[i] = (lower - higher) / 2;
-            lines[i]![place] = (lower + higher) / 2 + shifted;
+            line[place] = (lower + higher) / 2 + shifted;
           }
-          const nextPlace: number = place + 1;
-          places[i] = nextPlace === lengths[i]! ? 0 : nextPlace;
+          if (branch === branches.length - 1) {
+            const nextPlace = place + 1;
+            places[i] = nextPlace === line.length ? 0 : nextPlace;
+          }
         }
+      }
+      for (let frame = first; frame <= end; ++frame) {
+        // Feeding zeros after the last source frame includes the
+        // crossover's own decay in the delivered interval.
+        const input = separate?.(samples, frame <= last ? frame * channels : null);
+        for (let b = 0; b < branches.length; ++b) advance(frame, b, input?.[b]);
       }
     },
   };
@@ -185,7 +211,12 @@ function signs(count: number, row: number): Float64Array {
   });
 }
 
-/** Multiply by the Hadamard matrix over its norm, in place. */
+/**
+ * Smith's recursive two-port rotation changes path phases without
+ * changing the energy of any junction.
+ *
+ * @reference [Smith, "Choice of Lossless Feedback Matrix"](https://dsprelated.com/freebooks/pasp/FDN_Reverberation.html)
+ */
 function mix(state: Float64Array, invSqrt: number): void {
   const count: number = state.length;
   for (let half: number = 1; half < count; half *= 2)
@@ -194,7 +225,7 @@ function mix(state: Float64Array, invSqrt: number): void {
         const a: number = state[i]!;
         const b: number = state[i + half]!;
         state[i] = a + b;
-        state[i + half] = a - b;
+        state[i + half] = b - a;
       }
   for (let i: number = 0; i < count; ++i)
     state[i] = state[i]! * invSqrt;

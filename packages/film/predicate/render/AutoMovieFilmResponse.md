@@ -96,6 +96,8 @@ Sampling cites Hammersley, Shirley and Chiu (1997) and Cook et al. (1984); `plan
 
 `src/render/AutoMovieFilmResponse.test.ts` varies counts 2, 4 (asserting exact order `[2, 1, 0, 3]`), 7, 16 and 64 with a lens, a shutter and both, verifies subnormal positive `fps` and `fovY`, and asserts all thrown refusals for missing `samples`, invalid `samples` (`0`, `-1`, `NaN`, `1`, `1.5`, `4294967296`, `Infinity`), and out-of-range/non-finite `fps` and `fovY`.
 
+It compares midpoint offsets in frames for a 180-degree shutter at 24 and 1e−308 fps, then checks the first disk corner and all finite offsets for an f/64 aperture at a field of view of 1e−310 degrees.
+
 - satisfied: true
 
 # src/render/AutoMovieFilmResponse.ts#AutoMovieFilmResponse.respondAutoMovieFilmColor

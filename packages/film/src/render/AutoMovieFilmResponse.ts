@@ -12,6 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { productRatio } from "../internal/arithmetic/productRatio";
 import { applyFilmLook } from "../internal/render/applyFilmLook";
 import { applyToneCurve } from "../internal/render/applyToneCurve";
 import { filmLensFromView } from "../internal/render/filmLensFromView";
@@ -227,23 +228,30 @@ export namespace AutoMovieFilmResponse {
         ? 0
         : props.optics.shutter.angle / 360 / props.fps;
     const lens: IAutoMovieFilmOptics.ILens | undefined = props.optics.lens;
-    const radius: number =
-      lens === undefined
-        ? 0
-        : GATE_HEIGHT /
-          2 /
-          AutoMovieGeometryMath.tan((props.fovY * Math.PI) / 360) /
-          lens.fNumber /
-          2;
+    let radius = 0;
+    if (lens) {
+      const tangent = AutoMovieGeometryMath.tan((props.fovY * Math.PI) / 360);
+      const focal = GATE_HEIGHT / 2 / tangent;
+      // A focal length overflow implies a half angle so small that
+      // tan(x) rounds to x. Keep the angle in degrees through the quotient.
+      radius = focal < Infinity
+        ? focal / lens.fNumber / 2
+        : productRatio([GATE_HEIGHT, 90], [props.fovY, Math.PI, lens.fNumber]);
+    }
     const stride: number = coprimeNear(count, count * GOLDEN);
     let currentPoint: number = Math.floor(count / 2);
     return Array.from(
       { length: count },
       (_: unknown, k: number): IAutoMoviePlanFilmSamples.ISample => {
-        const seconds: number =
-          props.optics.shutter === undefined
-            ? props.seconds
-            : props.seconds - (interval * (count - k - 0.5)) / count;
+        let seconds = props.seconds;
+        if (props.optics.shutter !== undefined) {
+          const midpoint = count - k - 0.5;
+          const offset = interval * midpoint;
+          // Detect overflow in the midpoint product before division by the count.
+          seconds -= offset < Infinity
+            ? offset / count
+            : productRatio([props.optics.shutter.angle, midpoint], [360, props.fps, count]);
+        }
         if (lens === undefined) return { seconds, point: null, eye: null };
         let point: number;
         if (props.optics.shutter === undefined) {
