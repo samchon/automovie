@@ -168,7 +168,7 @@ export namespace grip {
     const flat: IAutoMovieStagingRotation = squareTo(fingers, palm, side === "right" ? "x" : undefined);
     return shifted(
       typeof from === "string" ? onPart(body, from) : from, { x: sized.times(out, outOf(side)), y: up, z: ahead },
-      surface === "Palm" ? flat : { ...flat, x: Math.SQRT1_2, w: Math.SQRT1_2 },
+      surface === "Palm" ? flat : { ...flat, turns: [{ axis: "x", degrees: 90 }] },
     );
   }
 
