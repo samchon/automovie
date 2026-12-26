@@ -17,7 +17,8 @@ export namespace IAutoMovieGarmentMeasurements {
   /**
    * Measures of the finished skin in metres, named and taken as FreeSewing
    * explains: https://freesewing.eu/docs/measurements. Girths are taut
-   * horizontal tapes and a distance from one level to another is vertical.
+   * horizontal tapes. A length from the high point of the shoulder is a taut tape down
+   * the body, and any other distance from one level to another is vertical.
    */
   export interface IMeasures {
     /** Girth at the narrowest level between the seat and the armpits. */
@@ -40,9 +41,9 @@ export namespace IAutoMovieGarmentMeasurements {
     readonly shoulderToShoulder: number;
     /** Degrees a shoulder falls from the neck, the mean of both sides. */
     readonly shoulderSlope: number;
-    /** High point of the shoulder down to the chest. */
+    /** Tape from the high point of the shoulder over the front down to the level of the chest. */
     readonly hpsToBust: number;
-    /** High point of the shoulder down to the waist. */
+    /** Tape from the high point of the shoulder over the back down to the level of the waist. */
     readonly hpsToWaistBack: number;
     /** Waist up to the armpit. */
     readonly waistToArmpit: number;

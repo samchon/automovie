@@ -65,10 +65,10 @@ export namespace AutoMovieArchetypeUnderwear {
     /** Degrees a shoulder falls from the neck. */
     readonly shoulderSlope: number;
 
-    /** High point of the shoulder down to the bust line. */
+    /** Tape from the high point of the shoulder over the front down to the bust line. */
     readonly hpsToBust: number;
 
-    /** High point of the shoulder down to the waist at the back. */
+    /** Tape from the high point of the shoulder over the back down to the waist. */
     readonly hpsToWaistBack: number;
 
     /** Waist up to the armpit. */
