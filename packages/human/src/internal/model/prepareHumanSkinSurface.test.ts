@@ -121,7 +121,10 @@ test.each([
     }
     assert.fail(`${name} lies outside the skin`);
   }
-  const read: ReturnType<typeof readHumanSkinMeasures> = readHumanSkinMeasures({ positions, indices, joints, stated });
+  const sections = new Map<string, string>();
+  const read: ReturnType<typeof readHumanSkinMeasures> = readHumanSkinMeasures({
+    positions, indices, joints, stated, trace: { coordinates, owners, sections },
+  });
   // Known female adult mound fixture must produce a numeric bust-point width rather than skipping.
   if (label === "the average woman") {
     assert.equal(
@@ -131,12 +134,22 @@ test.each([
     );
   }
   const wrong: string[] = [];
+  // Several measurements share the same cut. Use its existing provenance.
+  const cut: Readonly<Record<string, string>> = {
+    chestCircumference: "bustPointWidth", chestBreadth: "bustPointWidth", chestDepth: "bustPointWidth",
+    waistHeight: "waistBreadth", waistDepth: "waistBreadth", waistCircumference: "waistBreadth",
+    wristSkinBreadth: "wristCircumference", wristDepth: "wristCircumference",
+    buttockDepth: "hipCircumference", calfHeight: "calfCircumference",
+  };
   for (const [name, value] of Object.entries(read)) {
     if (typeof value === "string" || name === "acrossBackShoulderWidth") continue;
     const asked: number = stated[name as Exclude<keyof typeof stated, "sex">];
     // A chord of 5 mm leaves a round of 40 mm by 0.08 mm, and a cut misses its landmark by half an edge.
-    if (Math.abs(value - asked) > Math.max(2, 0.005 * asked))
-      wrong.push(`${name}: ${asked.toFixed(1)} asked, ${value.toFixed(1)} read, ${(value - asked).toFixed(1)} mm`);
+    if (Math.abs(value - asked) > Math.max(2, 0.005 * asked)) {
+      const where: string | undefined = sections.get(cut[name] ?? name);
+      wrong.push(`${name}: ${asked.toFixed(1)} asked, ${value.toFixed(1)} read, ${(value - asked).toFixed(1)} mm` +
+        (where ? ` (${where})` : ""));
+    }
   }
   assert.deepEqual(wrong, []);
 });
