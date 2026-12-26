@@ -117,6 +117,9 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
   // The back falls to the seat, comes forward to the crotch and meets the front.
   near("crossSeam", measures.crossSeam - measures.crossSeamFront,
     (Math.sqrt(15 * 15 + 5 * 5) + Math.sqrt(10 * 10 + 6 * 6) + 8) / 100);
+  // The drop over the horizontal run is 50 / (290 - 60 - 230 / 6) = 6 / 23.
+  // Evaluate atan(6 / 23) in degrees independently by its alternating series.
+  assert.ok(Math.abs(measures.shoulderSlope - 14.620873988631656) < 1e-9);
   assert.ok(Math.abs(measures.shoulderSlope - AutoMovieGeometryMath.atan2(0.05, 0.29 - 0.06 - 0.23 / 6) * 180 / Math.PI) < 1e-9);
   assert.ok(measures.shoulderToShoulder > arc && measures.shoulderToShoulder < 1.05 * arc);
 });
@@ -126,7 +129,12 @@ it("gives the same signed shoulder slope as the deterministic angle on rectangul
   // A tip sits 1.42 m high and farther out than the arm's 250 mm axis.
   const expected: number[] = [];
   const actual: number[] = [];
-  for (const half of [0.265, 0.28125, 0.29, 0.3125, 0.3375]) {
+  // Independent angles in degrees for an 80 mm drop from the same neck.
+  for (const [half, degrees] of [
+    [0.265, 21.31791227546155], [0.28125, 19.879074353857856],
+    [0.29, 19.17900802581072], [0.3125, 17.579851426655287],
+    [0.3375, 16.081651956813706],
+  ] as const) {
     const neck = { ...FIGURE.joints.neck!, y: 1.5 };
     const positions = Array.from(FIGURE.positions);
     for (let offset = 0; offset < positions.length; offset += 3)
@@ -134,6 +142,7 @@ it("gives the same signed shoulder slope as the deterministic angle on rectangul
         positions[offset + 2] = Math.sign(positions[offset + 2]!) * half;
     const result = measureGarmentWearer({ ...FIGURE, positions, joints: { ...FIGURE.joints, neck } });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
+    assert.ok(Math.abs(result.value.measures.shoulderSlope - degrees) < 1e-9);
     actual.push(result.value.measures.shoulderSlope);
     expected.push(AutoMovieGeometryMath.atan2(neck.y - 1.42, half - 0.06) * 180 / Math.PI);
   }
