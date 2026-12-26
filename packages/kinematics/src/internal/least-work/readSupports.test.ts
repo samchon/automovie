@@ -118,15 +118,15 @@ test("a balance is read again only where the bodies or their contacts move other
   assert.equal(parts(warm).length, 4);
 });
 
-test("a time as short as rounding, over which a place changes by rounding, asks for no force", (): void => {
+test.each([1e-14, 1e-12])("a time of %d s, over which a place changes by rounding, asks for no force", (length): void => {
   const input: Checking.IProps = checkInput(1, [seat]);
-  const [cut, length, step]: readonly number[] = [1.5, 1e-14, 1e-16];
+  const [cut, step]: readonly number[] = [1.5, 1e-16];
   const pieces = input.pieces.map((one): Checking.IProps["pieces"][number] => {
     if (one.body !== 1) return one;
     const [x, y, z]: readonly number[] = Array.from({ length: 3 }, (_, axis) => one.place!.coefficients[4 * axis]!);
-    const [bend, back]: readonly number[] = [(3 * step!) / length! ** 2, (-2 * step!) / length! ** 3];
+    const [bend, back]: readonly number[] = [(3 * step!) / length ** 2, (-2 * step!) / length ** 3];
     return { ...one, place: {
-      kind: "place", width: 3, times: Float64Array.of(0, cut!, cut! + length!, 4),
+      kind: "place", width: 3, times: Float64Array.of(0, cut!, cut! + length, 4),
       coefficients: Float64Array.of(
         x!, 0, 0, 0, y!, 0, 0, 0, z!, 0, 0, 0,
         x!, 0, bend!, back!, y!, 0, 0, 0, z!, 0, 0, 0,
@@ -136,7 +136,7 @@ test("a time as short as rounding, over which a place changes by rounding, asks 
   });
   const [, borne] = acceptStaged(Checking.check({ ...input, pieces })).answers.supports;
   assert.deepEqual([borne!.violations, borne!.untested], [[], []]);
-  assert.deepEqual(borne!.parts!.map(({ start, end }) => [start, end]), [[1, cut], [cut! + length!, 2]]);
+  assert.deepEqual(borne!.parts!.map(({ start, end }) => [start, end]), [[1, cut], [cut! + length, 2]]);
 });
 
 test("a thing without joints is moved from outside and only has to lie on what bears it", (): void => {

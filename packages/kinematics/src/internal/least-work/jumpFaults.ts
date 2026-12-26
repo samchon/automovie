@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { isOneSecond } from "../curve-writing/isOneSecond";
 import { compareSides } from "../staged-motion/compareSides";
 import type { IFault } from "./IFault";
 import type { IFaults } from "./IFaults";
@@ -19,7 +20,8 @@ import { testParts } from "./testParts";
 /**
  * Find where the rate of a coordinate or of a root is not the same on both sides of a knot.
  *
- * Within a piece a rate cannot jump. A root whose holder changes is stated in other axes from
+ * Within a piece a rate cannot jump. One whose ends name one instant is no time in which it could change, so
+ * what lies on both sides of that is compared. A root whose holder changes is stated in other axes from
  * there on, and a change of the holder may change its rate, so these two sides are not compared.
  *
  * @param own All pieces of the body, in order of time.
@@ -44,17 +46,18 @@ export function jumpFaults(
       if (typeof curve === "number")
         return [{ start, end, holder: one.holder, coefficients: () => Float64Array.of(curve, 0, 0, 0) }];
       const cuts: readonly number[] = cutSeconds([curve], { start, end }, []);
-      return cuts.slice(1).map((next: number, index: number): IPart => {
+      return cuts.slice(1).flatMap((next: number, index: number): readonly IPart[] => {
         const part: IAutoMovieMotionInterval = {
           start: cuts[index]!,
           end: next,
         };
+        if (isOneSecond(part.start, part.end)) return [];
         let known: Float64Array | undefined;
-        return {
+        return [{
           ...part,
           holder: one.holder,
           coefficients: () => (known ??= curveStretch(curve, part)!.coefficients),
-        };
+        }];
       });
     },
   );

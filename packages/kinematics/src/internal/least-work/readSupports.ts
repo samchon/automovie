@@ -14,6 +14,7 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import { isOneSecond } from "../curve-writing/isOneSecond";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { sameContent } from "../frame-reading/sameContent";
 import type { IReserveReader } from "../mass-movement/IReserveReader";
@@ -165,9 +166,6 @@ type IApplied = AutoMovieKinematicsMassMovement.IApplied;
 
 /** Part of the tolerance to which a reserve is found. */
 const RESOLUTION: number = 0.1;
-
-/** Part of a second by which rounding may move it. */
-const ROUNDING: number = 64 * Number.EPSILON;
 
 /** What the balance of a body reads of one relation. */
 interface IMet {
@@ -366,22 +364,21 @@ function pathsOfRoots(
 /**
  * Take the parts that lie in a time, cut at its ends. One second alone is a part without a length.
  *
- * Two seconds that differ by rounding are one. A cubic between them turns the rounding of its places into a
- * force without a bound, so such a part tells nothing.
+ * Two seconds that name one instant are one. A cubic between them turns the rounding of its places and rates
+ * into a force without a bound, so such a part tells nothing. A rate that changes over it is a jump.
  */
 function partsWithin(
   parts: readonly IMovementPart[],
   { start, end }: IAutoMovieMotionInterval,
 ): readonly IMovementPart[] {
   if (start === end) return [{ start, end, still: true }];
-  const near: number = ROUNDING * Math.max(Math.abs(start), Math.abs(end));
   return parts
     .map((one) => ({
       start: Math.max(one.start, start),
       end: Math.min(one.end, end),
       still: one.still,
     }))
-    .filter((one) => one.end - one.start > near);
+    .filter((one) => !isOneSecond(one.start, one.end));
 }
 
 /** Divide a time into the parts in which something pushes and those in which nothing does. */
