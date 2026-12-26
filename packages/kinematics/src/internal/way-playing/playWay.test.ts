@@ -1,4 +1,5 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieStagingCoursePoints } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -9,6 +10,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { neverComes } from "../test/trial/neverComes";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
@@ -87,6 +89,55 @@ test("a keyed heading and bank turn at the original second after a delayed start
     const dot = expected.reduce((sum, value, index) => sum + value * attitude.coefficients[16 * knot + 4 * index]!, 0);
     assert.ok(Math.abs(Math.abs(dot) - 1) < 1e-10, JSON.stringify({ dot, knot }));
   });
+});
+
+/** Play a cart along points of a keyed way, 1.2 s and 2 s behind the begin and at a moment that never comes. */
+const ride = (points: IAutoMovieStagingCoursePoints["points"], attitude: IAutoMovieStagingCoursePoints["attitude"] = { type: "free" }) => {
+  const lost = neverComes("lost");
+  const block = createBlockRig({ id: "cart", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  return withTimed({
+    ...TRIAL_SETTING, id: "ride", end: atMoment("end"), bodies: [placeBody("cart", block, {}, true), lost.body],
+    statements: [
+      momentAt("begin", 0), momentAt("middle", 1.2), momentAt("end", 2), lost.event,
+      {
+        type: "path", id: "way", during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "keyed" },
+        course: { type: "points", frame: onBody("cart"), in: TRIAL_WORLD, attitude, points },
+      },
+    ],
+  }, ({ ways, told }) => {
+    const { place, attitude: turned } = ways[0]!;
+    return { place, turned, told: told.map(({ segments, reason }) => ({ at: segments.slice(2).join("."), reason })) };
+  });
+};
+const stop = (z: number, id?: string, x: number = 0) => ({ ...(id === undefined ? {} : { at: atMoment(id) }), place: { x, y: 0, z } });
+
+test("points and attitude keys whose moments never come are told by their numbers, and the others are played", (): void => {
+  const key = (id: string, axis: "x" | "y", angle: number) => ({ at: atMoment(id), rotation: turnBy(axis, angle) });
+  const [begin, end] = [key("begin", "y", 0), key("end", "y", 30)];
+  const others = ride([stop(0, "begin"), stop(2, "middle"), stop(3, "end")], { type: "keyed", keys: [begin, end] });
+  const { place, turned, told } = ride(
+    [stop(0, "begin"), stop(1, "lost", 1), stop(2, "middle"), stop(3, "end")], { type: "keyed", keys: [begin, key("lost", "x", 90), end] },
+  );
+  assert.deepEqual([place, turned, others.told], [others.place, others.turned, []]);
+  assert.deepEqual(told.map(({ at }) => at), ["course.points.1", "course.attitude.keys.1"]);
+  for (const { reason } of told) assert.match(reason, /never comes/);
+});
+
+test("a mark whose moment never comes is told by its number, and the way passes its place in its own time", (): void => {
+  // The third point states no moment, so the way is laid by its length and the moments of the others are marks on it.
+  const points = (id?: string) => [stop(0, "begin"), stop(1, id, 1), stop(2), stop(3, "middle"), stop(4, "end")];
+  const others = ride(points());
+  const { place, told } = ride(points("lost"));
+  assert.deepEqual([place, others.told], [others.place, []]);
+  assert.deepEqual(told.map(({ at }) => at), ["course.points.1"]);
+  assert.match(told[0]!.reason, /never comes/);
+});
+
+test("a point that shares its second with another one is told by its number in the declaration", (): void => {
+  // The times tell on their own that nothing lies between the two moments.
+  const told = ride([stop(0, "begin"), stop(1, "middle"), stop(2, "middle", 1), stop(3, "end")]).told.filter(({ at }) => at !== "");
+  assert.deepEqual(told.map(({ at }) => at), ["course.points.2"]);
+  assert.match(told[0]!.reason,/^Point 2 .* like point 1,/);
 });
 
 test("a shortened keyed progress retains the speed and the distinct times of points and attitudes", (): void => {

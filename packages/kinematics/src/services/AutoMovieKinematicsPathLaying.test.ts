@@ -418,6 +418,25 @@ describe("Ways of every kind", (): void => {
     }
   });
 
+  test("a point and a key whose moments never come are left out and told, and the way is that of the others", (): void => {
+    const half = Math.SQRT1_2;
+    const key = (id: string, rotation: IAutoMovieQuaternion) => ({ at: { type: "instant", id } as const, rotation });
+    const [begin, lost, final] = [key("begin", still), key("lost", { x: half, y: 0, z: 0, w: half }), key("final", { x: 0, y: half, z: 0, w: half })];
+    const others = acceptStaged(lay({
+      ...through([onLine(1), onLine(3)], [1, 4], end(0, 0, 0), { type: "keyed", keys: [begin, final] }), keys: Float64Array.of(0, 4),
+    }));
+    const answer = lay({
+      ...through([onLine(1), { place: { x: 2, y: 5, z: 0 } }, onLine(3)], [1, Infinity, 4], end(0, 0, 0), { type: "keyed", keys: [begin, lost, final] }),
+      keys: Float64Array.of(0, Infinity, 4),
+    });
+    const { value } = answer;
+    assert.ok(value && !answer.success);
+    whole(value);
+    assert.deepEqual([value.place, value.attitude], [others.place, others.attitude]);
+    assert.ok(value.passes.every((at) => at >= 0 && at <= 1), `${value.passes}`);
+    assert.deepEqual(answer.errors.map((one) => [one.kind, one.segments.join(".")]), [["missing", "course.points.1"], ["missing", "course.attitude.keys.1"]]);
+  });
+
   test("a frame turns on the spot at a corner, the shorter way round, and rests at both ends", (): void => {
     const attitude: Course["attitude"] = { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } };
     for (const degrees of [30, 90, 150]) {

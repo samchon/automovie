@@ -28,6 +28,7 @@ import { turnBetween } from "./turnBetween";
  * around them. A stated turning speed is met: the rate of the quaternion is half of its product
  * with it. Between two keys that state both, the way is the cubic of these numbers. Between two
  * that are half a turn apart it turns to the left, or else by the positive side of `+X` or `+Z`.
+ * A key whose moment never comes is no key.
  *
  * @param start The attitude at the begin, for a first key that lies later.
  * @param findings Gets what the attitude does not meet, and what was assumed for it.
@@ -64,6 +65,18 @@ export function keyTurns(
     known = keys.map(({ at }) => moments.get(JSON.stringify(referenceOf(at))) ?? null);
   }
   const at: readonly number[] = spreadKeys(known);
+  const coming: number[] = [];
+  at.forEach((place, index) => {
+    if (place < Infinity) {
+      coming.push(index);
+      return;
+    }
+    findings.push(tellWay({
+      kind: "missing", value: null, expected: "A moment that comes",
+      reason: `Key ${index} of the attitude lies at a moment that never comes, so it is left out.`,
+      fix: "Give the key a moment that happens, or leave it out.",
+    }, ["course", "attitude", "keys", index]));
+  });
   const open: number = known.indexOf(null);
   if (open !== -1)
     findings.push(tellWay({
@@ -71,10 +84,10 @@ export function keyTurns(
       reason: `Key ${open} of the attitude lies at a moment of no point, and nothing says where the way is then. Keys without a place are spread evenly between those around them.`,
       fix: "Add a point at this moment, or move the key to one.",
     }, ["course", "attitude", "keys", open], "warning"));
-  const late: number = at.findIndex(
-    (one, index) => index > 0 && one < at[index - 1]!,
+  const late: number | undefined = coming.find(
+    (key, index) => index > 0 && at[key]! < at[coming[index - 1]!]!,
   );
-  if (late !== -1)
+  if (late !== undefined)
     findings.push(tellWay({
       kind: "conflict", value: duration === null ? at[late]! : at[late]! * duration, expected: "Keys in the order of their moments",
       reason: `Key ${late} of the attitude lies before the one in front of it. The keys are met in the order of their moments.`, fix: "Order the keys by their moments.",
@@ -83,7 +96,7 @@ export function keyTurns(
   const way: IWayPoint[] = [];
   for (
     const index of
-    keys.map((_, key) => key).sort((a, b) => at[a]! - at[b]! || a - b)
+    coming.sort((a, b) => at[a]! - at[b]! || a - b)
   ) {
     const key = keys[index]!;
     const place: number = at[index]!;

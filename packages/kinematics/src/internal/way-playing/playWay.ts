@@ -68,7 +68,7 @@ export function playWay(props: {
     // A shortened interval plays a prefix at the original speed.
     let span: number = duration;
     if (course.type === "points")
-      for (const second of offsets) if (second > span) span = second;
+      for (const second of offsets) if (second > span && second < Infinity) span = second;
     // The interval and named points precede the attitude keys in the resolved path.
     const keys: Float64Array | null = course.type === "points" && course.attitude.type === "keyed"
       ? Float64Array.from(resolved.moments.subarray(-course.attitude.keys.length), at)
@@ -197,9 +197,11 @@ interface ITimedWay {
  * Time a way for its seconds. A stated speed at the end that asks for less time than there
  * is gives way to the greatest one that this time allows, and the seconds stay. Of everything else that
  * the time forbids the nearest timing stands beside what is told.
+ *
+ * A point whose moment never comes has no second, and the way passes it when its pace leads there.
  */
 function timeIn(props: {
-  readonly passes: Pick<IPasses, "timeWay">;
+  readonly passes: Pick<IPasses, "timeWay" | "tell">;
   readonly staging: IAutoMovieResolvedStaging;
   readonly way: IWay;
   readonly seconds: Float64Array;
@@ -214,10 +216,19 @@ function timeIn(props: {
     way,
     laid,
     duration,
-    marks: way.marks.map(([point, moment]) => [
-      point,
-      seconds[moment]! - interval.start,
-    ]),
+    marks: way.marks.flatMap(([point, moment]): readonly (readonly [number, number])[] => {
+      if (seconds[moment]! < Infinity) return [[point, seconds[moment]! - interval.start]];
+      const number: number = (way.course.skipped ?? 0) + point;
+      props.passes.tell(stagingFinding({
+        kind: "missing",
+        segments: ["course", way.course.course.type === "points" ? "points" : "places", number],
+        value: null,
+        expected: "A moment that comes",
+        reason: `Point ${number} lies at a moment that never comes. The way passes it when its pace leads there.`,
+        fix: "Give the point a moment that happens, or none.",
+      }));
+      return [];
+    }),
   };
   const timing: ReturnType<IPasses["timeWay"]> = timeWay(request);
   if (timing.success)

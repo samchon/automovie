@@ -128,6 +128,7 @@ function layWay(
         within,
       ),
       start: start.value,
+      ...(leads ? { skipped: 1 } : {}),
       seconds: null,
       ...(whole.attitude.type === "keyed" && !(all && whole.type === "points")
         ? { keyPoints: keyPoints(resolved, moments, leads, whole.attitude.keys.length) }

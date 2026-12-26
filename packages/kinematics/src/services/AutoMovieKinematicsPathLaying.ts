@@ -39,6 +39,14 @@ export namespace AutoMovieKinematicsPathLaying {
     readonly start: IEnd;
 
     /**
+     * How many points of the declared course lie before those of `course`, because the
+     * way begins at them. A finding names a point by its number in the declared course.
+     *
+     * @default 0
+     */
+    readonly skipped?: number;
+
+    /**
      * The second of each point after the begin, in the order of the course, or
      * `null` when none is stated. It gives a stated speed at a point and a keyed
      * attitude their meaning. When time passes a point is decided by its timing. Two

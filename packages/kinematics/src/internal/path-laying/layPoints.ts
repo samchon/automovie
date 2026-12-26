@@ -34,7 +34,7 @@ import { tellWay } from "./tellWay";
  */
 export function layPoints(
   course: IAutoMovieStagingCoursePoints,
-  { start, seconds, keys = null, keyPoints, duration: until }: AutoMovieKinematicsPathLaying.ICourse,
+  { start, skipped = 0, seconds, keys = null, keyPoints, duration: until }: AutoMovieKinematicsPathLaying.ICourse,
   tolerance: number,
   findings: StagedFinding[],
 ): IWayShape & { readonly attitude: IAutoMovieStagedCurve | null } {
@@ -66,7 +66,7 @@ export function layPoints(
     ROUNDING * extent;
   // With no distance and no clock the whole way is one stand, with one finding.
   const order: number[] = seconds
-    ? [...orderPoints(seconds, findings)]
+    ? [...orderPoints(seconds, skipped, findings)]
     : extent === 0 ? [] : points.map((_, index) => index);
   // A first point at the begin itself says where the way begins.
   let entered: boolean = seconds !== null &&
@@ -77,9 +77,9 @@ export function layPoints(
     entered = false;
     findings.push(tellWay({
       kind: "missed", value: apart(from, places[first!]!), expected: "A first point where the frame is",
-      reason: `Point ${first} is passed at the begin, and the frame is ${apart(from, places[first!]!)} m away from it then. The way leads from the frame to the next point.`,
+      reason: `Point ${skipped + first!} is passed at the begin, and the frame is ${apart(from, places[first!]!)} m away from it then. The way leads from the frame to the next point.`,
       fix: "Give the point a later moment.",
-    }, ["course", "points", first!]));
+    }, ["course", "points", skipped + first!]));
   }
 
   const stops: IStop[] = entered ? [] : [{ value: from, point: null }];
@@ -87,10 +87,10 @@ export function layPoints(
     const value: readonly number[] = places[point]!;
     if (!seconds && same(value, stops.at(-1)!.value)) {
       findings.push(tellWay({
-        kind: "missing", value: point, expected: "Neighbours at two places, or a moment for each",
-        reason: `Point ${point} lies where the way already is, and no moments say how long it stays there. It goes on at once.`,
+        kind: "missing", value: skipped + point, expected: "Neighbours at two places, or a moment for each",
+        reason: `Point ${skipped + point} lies where the way already is, and no moments say how long it stays there. It goes on at once.`,
         fix: "Leave the point out, or state the moments of all points.",
-      }, ["course", "points", point], "warning"));
+      }, ["course", "points", skipped + point], "warning"));
       continue;
     }
     stops.push({ value, point });
@@ -133,8 +133,8 @@ export function layPoints(
       if (corner && index > 0 && speed > 0)
         findings.push(tellWay({
           kind: "conflict", value: speed, expected: "A corner at rest",
-          reason: `Point ${number} is a corner, at which the way rests, and has a velocity. The way rests.`, fix: "Leave the corner or the velocity out.",
-        }, ["course", "points", number!, "velocity"]));
+          reason: `Point ${skipped + number!} is a corner, at which the way rests, and has a velocity. The way rests.`, fix: "Leave the corner or the velocity out.",
+        }, ["course", "points", skipped + number!, "velocity"]));
       // The parameter is the share of the time, or that of the distance, along which each metre leads one metre on.
       const stated: readonly number[] | null = !point?.velocity || (corner && index > 0) ? null
         : timed ? velocity.map((one) => one * duration) : speed > 0 ? velocity.map((
@@ -163,9 +163,12 @@ export function layPoints(
     corners =
       way.flatMap(({ at, corner }, index) => (corner && index > 0 && index < way.length - 1 ? [at] : []));
     // A point that the way leaves out is passed at its own second, or where the way is there already.
+    // One whose second never comes keeps the end.
     points.forEach((_, point) => {
       const known: number = stops.findIndex((stop) => stop.point === point);
-      passes[point] = known !== -1 ? way[known]!.at : timed ? Math.min(1, Math.max(0, seconds![point]! / duration)) : point === 0 ? 0 : passes[point - 1]!;
+      if (known !== -1) passes[point] = way[known]!.at;
+      else if (!timed) passes[point] = point === 0 ? 0 : passes[point - 1]!;
+      else if (seconds![point]! < Infinity) passes[point] = Math.min(1, Math.max(0, seconds![point]! / duration));
     });
   }
 
@@ -218,7 +221,7 @@ export function layPoints(
       kind: "missing", value: 180, expected: "A first direction that is not opposite to the first point",
       reason: "The way begins in exactly the opposite direction to its first point, and nothing says to which side it turns. It turns to the left.",
       fix: "Lead the way aside by one more point.",
-    }, ["course", "points", 0], "warning"));
+    }, ["course", "points", skipped], "warning"));
   }
 }
 
