@@ -8,8 +8,8 @@ import type { IMovementPart } from "./IMovementPart";
 import type { ISampled } from "./ISampled";
 import type { ISampledRow } from "./ISampledRow";
 import { fillCells } from "./fillCells";
+import { heldSlip } from "./heldSlip";
 import { joinFaults } from "./joinFaults";
-import { weighRows } from "./weighRows";
 
 /**
  * Find where something that is asked does not hold.
@@ -79,52 +79,10 @@ export function searchFaults({ parts, side, read, time, held }: ISearch): IFault
       for (const sample of samples) positions.push(sample);
   }
   if (faults.length === 0 && positions.length > 1) {
-    const slip: ISampled | null = slipped(positions);
+    const slip: ISampled | null = heldSlip(positions);
     if (slip !== null) faults.push(...gatherFaults([slip]));
   }
   return { faults: joinFaults(faults), missing, sampled: true };
-}
-
-/**
- * A fixed contact may travel a full tolerance even with both readings inside its bounds.
- * Check the displacement from the reading furthest from the intended place and mend that
- * reading. Ranges and moving bounds leave their own freedom of movement.
- */
-function slipped(samples: readonly ISampled[]): ISampled | null {
-  const fixed = (row: ISampledRow): boolean =>
-    row.unit === "m" && (row.part === "x" || row.part === "y" || row.part === "z") &&
-    row.least === row.most && row.leastRate === 0 && row.mostRate === 0;
-  // If all readings lie in the inner half of the tolerance ball, no two can be a
-  // tolerance apart. An angular miss must not choose the reference for a displacement.
-  let far: ISampled | null = null;
-  let largest: number = 0.25;
-  for (const sample of samples) {
-    if (sample.weight * sample.weight <= largest) continue;
-    let squared: number = 0;
-    for (const row of sample.rows) {
-      if (!fixed(row)) continue;
-      const distance: number = (row.value - row.least) / row.tolerance;
-      squared += distance * distance;
-    }
-    if (squared > largest) {
-      far = sample;
-      largest = squared;
-    }
-  }
-  if (far === null) return null;
-  let worst: ISampled | null = null;
-  for (const sample of samples) {
-    const delta: ISampledRow[] = [];
-    for (let index: number = 0; index < far.rows.length; ++index) {
-      const a: ISampledRow = far.rows[index]!;
-      const b: ISampledRow | undefined = sample.rows[index];
-      if (b !== undefined && fixed(a) && fixed(b) && a.part === b.part && a.least === b.least && a.pair === b.pair)
-        delta.push({ ...a, least: b.value, most: b.value });
-    }
-    const moved: ISampled = weighRows(far.second, delta);
-    if (moved.weight > (worst?.weight ?? 1)) worst = moved;
-  }
-  return worst;
 }
 
 /**
