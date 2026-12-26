@@ -6,13 +6,11 @@ import type {
   IAutoMovieCompilerStaging,
   IAutoMovieStagedLoad,
   IAutoMovieStagedMotion,
-  IAutoMovieStagingReport,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { AutoMovieCompilerRigReading } from "../../services/AutoMovieCompilerRigReading";
-import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import { findStaging } from "../motion-archive/findStaging";
 import { keepCompilation } from "../motion-archive/keepCompilation";
@@ -28,6 +26,8 @@ import { isWornBy } from "../rig-reading/isWornBy";
 import { readFigureRig } from "../rig-reading/readFigureRig";
 import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
 import type { IServiceHost } from "../session/IServiceHost";
+import { recordStagingReport } from "../staging-compilation/recordStagingReport";
+import { registerStaging } from "../staging-compilation/registerStaging";
 import { tellWorn } from "../staging-compilation/tellWorn";
 import type { ISkinInput } from "../staging-skins/ISkinInput";
 import { recordSkins } from "../staging-skins/recordSkins";
@@ -43,27 +43,31 @@ export function installStaging(
   { database, identity }: IServiceHost,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
-  const { compile, motion, report, loads, prepareLoads } =
-    AutoMovieCompilerStagingCompilation.open({
+  const { compile, motion, loads, prepareLoads } = registerStaging({
+    records,
+    rig: AutoMovieCompilerRigReading.install({
       records,
-      rig: AutoMovieCompilerRigReading.install({
-        records,
-        readers: RIG_READERS,
-        resolveReader: (target) =>
-          DECLARATION_KINDS.has(target) ? undefined : (readFigureRig as IRigReader),
-        drawn: DRAWN_READERS,
-      }),
-      inspect: (context, played) =>
-        tellWorn(
-          played.bodies,
-          {
-            compilation: { motion: played.motion, report: undefined as never },
-            timed: played.timed,
-          },
-          (dressing, body) => isWornBy(context, dressing, body),
-        ),
-    });
-  const ask = recordCompilation(records, compile);
+      readers: RIG_READERS,
+      resolveReader: (target) =>
+        DECLARATION_KINDS.has(target) ? undefined : (readFigureRig as IRigReader),
+      drawn: DRAWN_READERS,
+    }),
+    inspect: (context, played) =>
+      tellWorn(
+        played.bodies,
+        {
+          compilation: { motion: played.motion, report: undefined as never },
+          timed: played.timed,
+        },
+        (dressing, body) => isWornBy(context, dressing, body),
+      ),
+  });
+  const { compile: ask, report: askReport } = recordStagingReport(
+    records,
+    recordCompilation(records, compile),
+    ({ id, scope }) =>
+      JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id]),
+  );
   const askMotion = records.record<
     ICompilationInput,
     IAutoMovieStagedMotion,
@@ -83,31 +87,6 @@ export function installStaging(
       );
       return found.success
         ? motion(context, {
-            staging: found.value,
-            ...(continues && { continues }),
-            ...(demand && { demand }),
-          })
-        : found;
-    },
-  });
-  const askReport = records.record<
-    ICompilationInput,
-    IAutoMovieStagingReport,
-    AutoMovieStagingFindingKind,
-    IAutoMovieStagingReport | null
-  >({
-    name: "stagingCompilation.reportResult",
-    frozen: true,
-    identity: ({ id, scope }) =>
-      JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id]),
-    compute(context, { id, scope, continues, demand }) {
-      const found: ReturnType<typeof findStaging> = findStaging(
-        context,
-        { id, scope },
-        "staging.report",
-      );
-      return found.success
-        ? report(context, {
             staging: found.value,
             ...(continues && { continues }),
             ...(demand && { demand }),

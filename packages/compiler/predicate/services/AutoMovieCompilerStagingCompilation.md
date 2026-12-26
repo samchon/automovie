@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-`install` is `open(props).compile`, so it shares the same subject-free call path (`src/services/AutoMovieCompilerStagingCompilation.ts`, `compileStaging.ts`, `compileStagingMotion.ts`, `playStagingMotion.ts`, `reportPlayed.ts`, `registerPasses.ts`). `isWornBy` and `IIsWornBy` were deleted from `AutoMovieCompilerStagingCompilation` and replaced by a generic, owner-registered post-play inspection hook `inspect?: IInspectPlayed`; no dressing, wearer, cloth, or skin knowledge exists on the service call path (verified in `src/internal/staging-compilation/tellWorn.test.ts`).
+`install` delegates to `registerStaging` in `src/internal/staging-compilation/`. Its compiler reads the staging, its rigs, the continuation and the requested outputs through `compileStagingMotion`. The registered inspection callback supplies any owner findings. The compiler treats them as findings on the declaration. `tellWorn.test.ts` checks that boundary.
 
 - satisfied: true
 
@@ -22,13 +22,13 @@ Exhausted rounds now emit `undecided` findings (`src/internal/staging-compilatio
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The records that `open` registers pass only the generic, owner-registered `inspect` callback (`src/services/AutoMovieCompilerStagingCompilation.ts`, `compileStagingMotion.ts`). No dressing, wearer, cloth, or skin knowledge exists in `open` or its call path (verified in `src/internal/staging-compilation/tellWorn.test.ts`).
+`open` uses the same passes as `install` through `registerStaging`. It identifies a staging by its declared id. The compilation record compares the complete input and tracks reads of other declarations. `recordStagingReport` selects the report without consulting any rig or body names.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#isolation-demand-and-boundaries
 
-One `played` record serves `compile`, `motion`, `report`, `loads` and `prepareLoads`, the report is built lazily on demand, and report-only edits do not solve again. The meeting-contact round limit (`AutoMovieKinematicsTouchFinding.ROUNDS_OF_BODY * bodies.length` rounds) and its exhausted-round result are stated on `open`, and opaque `played` and `loadReader` answers are charged their real reachable byte sizes (`src/internal/records/acceptAnswer.ts` + `LOAD_SOURCE`).
+One `played` record serves `compile`, `motion`, `report`, `loads` and `prepareLoads`. The compiler keeps the authored report selection in the compilation input and removes it from the playback input. `recordStagingReport` projects the report from that compilation within the session. A motion-only request skips reporting. The meeting-contact round limit and its exhausted-round result are stated on `open`. `acceptAnswer.ts` and `inspectOpaque.ts` charge retained playback and reader buffers through `LOAD_SOURCE` in `registerStaging.ts`.
 
 - satisfied: true
 

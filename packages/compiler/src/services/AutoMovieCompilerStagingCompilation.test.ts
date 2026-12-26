@@ -7,7 +7,10 @@ import { AutoMovieKinematicsLoadReading } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
+import { AutoMovieCompiler } from "../AutoMovieCompiler";
 import { createDatabase } from "../internal/records/createDatabase";
+import { createBarrierStaging } from "../internal/test/createBarrierStaging";
+import { createStorage } from "../internal/test/createStorage";
 import { read } from "../internal/test/read";
 import { AutoMovieCompilerRecording } from "./AutoMovieCompilerRecording";
 import { AutoMovieCompilerStagingCompilation } from "./AutoMovieCompilerStagingCompilation";
@@ -96,6 +99,338 @@ describe("Compilation of a staging", (): void => {
     const [other] = compile({ ...carries, statements: [...carries.statements].sort((one, two) => Number(one.type === "instant") - Number(two.type === "instant")) });
     assert.equal(first?.motion.digest, second?.motion.digest);
     assert.equal(first?.motion.digest, other?.motion.digest);
+  });
+
+  test("a report before archival and a restored archive give one located answer across sessions", async (): Promise<void> => {
+    const stage = (line: number): IAutoMovieStaging => {
+      const base = createBarrierStaging({ angle: 50, end: 4 });
+      return {
+        ...base, report: ["corrections"],
+        statements: base.statements.map((one, index) => ({
+          ...one, location: { file: "crossing.ts", line: line + index, column: 1 },
+        })),
+      };
+    };
+    const storage = createStorage();
+    const control = createStorage();
+    const identity = () => ({
+      productionDigest: "crossing", compilerDigest: "archive", runtime: "node", platform: "win32", architecture: "x64",
+    });
+    const reads: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      identity,
+      observe(event) {
+        if (event.name === "stagingCompilation.report" && (event.type === "execute" || event.type === "reuse"))
+          reads.push(event.type);
+      },
+    });
+    const fresh = new AutoMovieCompiler({ identity });
+    const reload = new AutoMovieCompiler({ identity });
+    try {
+      const request = { staging: stage(1).id };
+      assert.ok(compiler.replace([stage(1)]).success);
+      assert.ok(fresh.replace([stage(1)]).success);
+      const report = compiler.staging.report({ ...request, demand: { report: false } });
+      const kept = await compiler.staging.keep(request, storage);
+      const cold = await fresh.staging.keep(structuredClone(request), control);
+      assert.ok(report.success && kept.success && cold.success);
+      assert.deepEqual(kept.value.compilation, cold.value.compilation);
+      assert.deepEqual(report.value, cold.value.compilation.report);
+      assert.deepEqual(report.warnings, cold.warnings);
+      assert.deepEqual([...storage.objects.values()].map(({ bytes }) => bytes),
+        [...control.objects.values()].map(({ bytes }) => bytes));
+      assert.ok(storage.objects.size > 0);
+      assert.ok(compiler.update(stage(20)).success);
+      assert.ok(reload.replace([stage(20)]).success);
+      const moved = compiler.staging.report(request);
+      const restored = await reload.staging.keep(request, storage);
+      const compiled = compiler.staging.compile(request);
+      assert.ok(moved.success && restored.success && compiled.success);
+      assert.equal(restored.value.type, "restored");
+      assert.deepEqual(restored.value.compilation, compiled.value);
+      assert.deepEqual(moved.value, compiled.value.report);
+      assert.deepEqual(restored.warnings, moved.warnings);
+      assert.equal(report.value.statements[0]!.location?.line, 1);
+      assert.equal(moved.value.statements[0]!.location?.line, 20);
+      assert.equal(kept.value.compilation.motion.digest, compiled.value.motion.digest);
+      assert.deepEqual(reads, ["execute"]);
+    } finally {
+      compiler.close();
+      fresh.close();
+      reload.close();
+    }
+  });
+
+  test("compile and report prepare a single laid draft in either order", (): void => {
+    const ball: IAutoMovieRig = {
+      type: "rig",
+      id: "ball",
+      links: [{
+        id: "ball",
+        mass: { mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: { x: 0, y: 0, z: 0 } },
+        solids: [],
+      }],
+    };
+    const mixed: IAutoMovieStaging = {
+      type: "staging",
+      id: "mixed-path",
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: null,
+      end: at("stop"),
+      bodies: [
+        {
+          id: "mover",
+          rig: ball,
+          fixed: true,
+          start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+        },
+        {
+          id: "hinged",
+          rig: createBarrierStaging().bodies[1]!.rig,
+          fixed: true,
+          start: { in: { type: "world" }, place: { position: { x: 4, y: 0, z: 0 }, rotation: still } },
+        },
+      ],
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "mid", at: { type: "second", second: 1 } },
+        { type: "instant", id: "stop", at: { type: "second", second: 2 } },
+        {
+          type: "path",
+          id: "slide",
+          during: { type: "interval", from: at("start"), to: at("stop") },
+          pace: { type: "eased" },
+          course: {
+            type: "points",
+            frame: { type: "body", body: "mover" },
+            in: { type: "world" },
+            points: [{ place: { x: 1, y: 0, z: 0 } }],
+            attitude: { type: "free" },
+          },
+        },
+        {
+          type: "base",
+          id: "hold-flat",
+          body: "hinged",
+          during: { type: "interval", from: at("start"), to: at("stop") },
+          pace: { type: "eased" },
+          keys: [
+            { at: at("start"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+            { at: at("stop"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+          ],
+        },
+        {
+          type: "goal",
+          id: "lift",
+          when: { type: "moment", at: at("mid") },
+          aim: {
+            type: "measure",
+            measure: { type: "coordinate", coordinate: { body: "hinged", of: "hinge", axis: "lift" } },
+            within: { least: 45, most: 45 },
+          },
+        },
+      ],
+    };
+
+    // A lookup at the inner report pass occurs only after the laid motion has been prepared.
+    const requests = [false, true].map((reportFirst) => {
+      const records: string[] = [];
+      const session = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (type === "execute" || type === "reuse")
+            records.push(`${type} ${name}`);
+        },
+      });
+      try {
+        assert.ok(session.replace([{ ...mixed, report: ["corrections"] }]).success);
+        const request = { staging: mixed.id };
+        const report = () => session.staging.report(request);
+        const compile = () => session.staging.compile(structuredClone(request));
+        const [one, two] = reportFirst ? [report(), compile()] as const : [compile(), report()] as const;
+        assert.ok(one.success && two.success);
+        const compilation = "report" in one.value ? one.value : two.value;
+        const findings = "report" in one.value ? two.value : one.value;
+        assert.ok("report" in compilation);
+        assert.deepEqual(compilation.report, findings);
+        assert.deepEqual(one.warnings, two.warnings);
+        assert.equal(records.filter((entry) => entry === "execute stagingCompilation.played").length, 1);
+        assert.deepEqual(
+          records.filter((entry) => entry.endsWith(" stagingCompilation.compilation")),
+          ["execute stagingCompilation.compilation", "reuse stagingCompilation.compilation"],
+        );
+        assert.deepEqual(session.staging.report({ ...request, demand: { report: true } }).value, findings);
+        assert.deepEqual(
+          records.filter((entry) => entry.endsWith(" stagingCompilation.reportResult")),
+          ["execute stagingCompilation.reportResult", "reuse stagingCompilation.reportResult"],
+        );
+        return records.filter((entry) => entry.endsWith(" stagingCompilation.report"));
+      } finally {
+        session.close();
+      }
+    });
+    // Look at the draft given to the pass before record lookup. A reused report
+    // alone cannot tell whether the movement was written a second time.
+    const drafts = [true, false].map((reportFirst) => {
+      const db = createDatabase();
+      let prepared: number = 0;
+      try {
+        const records = AutoMovieCompilerRecording.create({ registry: db });
+        const operations = AutoMovieCompilerStagingCompilation.open({
+          records: {
+            record(definition) {
+              const run = records.record(definition);
+              return (context, input) => {
+                if (definition.name === "stagingCompilation.report") {
+                  assert.ok(input !== null && typeof input === "object" && "props" in input);
+                  const props = input.props;
+                  assert.ok(props !== null && typeof props === "object" && "laid" in props && "motion" in props);
+                  assert.ok(props.laid !== null && props.laid !== props.motion);
+                  ++prepared;
+                }
+                return run(context, input);
+              };
+            },
+          },
+          rig: () => assert.fail("Both rigs are inline."),
+        });
+        const staging: IAutoMovieStaging = { ...mixed, report: ["corrections"] };
+        const report = () => read(db, (context) => operations.report(context, { staging }));
+        const compile = () => read(db, (context) => operations.compile(context, { staging: structuredClone(staging) }));
+        const early = reportFirst ? report() : undefined;
+        const compilation = compile();
+        const result = early ?? report();
+        assert.ok(compilation.success && result.success);
+        assert.deepEqual(compilation.value.report, result.value);
+        const explicit = read(db, (context) => operations.compile(context, { staging, demand: { report: true } }));
+        assert.deepEqual(explicit, compilation);
+        const forced = read(db, (context) => operations.report(context, { staging, demand: { report: false } }));
+        assert.deepEqual(forced, result);
+        return prepared;
+      } finally {
+        db.close();
+      }
+    });
+    assert.deepEqual({ requests, drafts }, {
+      requests: [["execute stagingCompilation.report"], ["execute stagingCompilation.report"]],
+      drafts: [1, 1],
+    });
+  });
+
+  test("a cold consumer asks once for playback and a repeated public request reuses its preparation", (): void => {
+    const cases = [
+      ["compile"], ["motion"], ["report"],
+      ["compile", "report"], ["report", "compile"],
+    ] as const;
+    const results = cases.map((order) => {
+      const history: string[] = [];
+      const compiler = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (name === "stagingCompilation.played" && (type === "execute" || type === "reuse"))
+            history.push(type);
+        },
+      });
+      try {
+        const staging = createBarrierStaging({ angle: 45 });
+        assert.ok(compiler.replace([staging]).success);
+        const request = { staging: staging.id };
+        const first = order.map((name) => compiler.staging[name](request));
+        assert.ok(first.every((answer) => answer.success));
+        const cold = history.splice(0);
+        assert.ok(compiler.replace([structuredClone(staging)]).success);
+        const next = order.map((name) => compiler.staging[name](structuredClone(request)));
+        assert.deepEqual(next, first);
+        return { order, cold, repeated: history.splice(0) };
+      } finally {
+        compiler.close();
+      }
+    });
+    assert.ok(results.every(({ order, cold, repeated }) =>
+      cold[0] === "execute" && cold.filter((type) => type === "execute").length === 1 &&
+      cold.length <= order.length && repeated.length === 0), JSON.stringify(results));
+  });
+
+  test("report and compilation retain the same ordered errors through removal and repair", (): void => {
+    const original = createBarrierStaging({ angle: 45, end: 4 });
+    for (const reportFirst of [false, true]) {
+      const executed: string[] = [];
+      const compiler = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (type === "execute") executed.push(name);
+        },
+      });
+      try {
+        const request = { staging: original.id };
+        const reports = (): number => executed.filter((name) => name === "stagingCompilation.reportResult").length;
+        const missing = compiler.staging.report(request);
+        assert.ok(!missing.success);
+        assert.equal(missing.value, null);
+        assert.equal(missing.errors[0]?.producer, "staging.report");
+        assert.equal(reports(), 1);
+        const before = executed.length;
+        assert.deepEqual(compiler.staging.report(structuredClone(request)), missing);
+        assert.equal(executed.length, before);
+        const partial: IAutoMovieStaging = {
+          ...original,
+          bodies: [
+            ...original.bodies,
+            ...["west", "east"].map((id) => ({
+              id,
+              rig: { type: "reference" as const, target: "rig" as const, id },
+              start: { in: { type: "world" as const }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+            })),
+          ],
+        };
+        const declaredAt = reports();
+        assert.ok(compiler.replace([partial]).success);
+        const report = () => compiler.staging.report({ ...request, demand: { report: false } });
+        const first = reportFirst ? report() : undefined;
+        const compilation = compiler.staging.compile(request);
+        const findings = first ?? report();
+        assert.ok(!compilation.success && !findings.success);
+        assert.ok(compilation.value !== null);
+        assert.deepEqual(compilation.value.report, findings.value);
+        assert.deepEqual(compilation.errors, findings.errors);
+        assert.deepEqual(compilation.warnings, findings.warnings);
+        // A missing declaration and the resulting removal are different findings.
+        const references = findings.errors.filter(({ kind }) => kind === "reference");
+        const declared = "AutoMovieCompilerRigReading.install";
+        const admitted = "AutoMovieKinematicsStagingReading.read";
+        assert.equal(references.filter(({ producer }) => producer === declared).length, 2);
+        assert.equal(references.filter(({ producer }) => producer === admitted).length, 2);
+        assert.deepEqual(
+          references.map(({ producer, segments, reason, value, causes }) =>
+            [producer, segments, reason, value, causes?.map((cause) => [cause.segments, cause.reason])]),
+          ["west", "east"].flatMap((id, index) => {
+            const segments = ["bodies", original.bodies.length + index, "rig"];
+            const absent = `No rig "${id}" is declared here.`;
+            return [
+              [declared, segments, absent, id, [[segments, absent]]],
+              [admitted, segments, `The rig of "${id}" was refused or not given. "${id}" is left out.`, id, undefined],
+            ];
+          }),
+        );
+        assert.equal(reports() - declaredAt, 1);
+        const checked = executed.length;
+        assert.deepEqual(compiler.staging.report(structuredClone(request)), findings);
+        assert.equal(executed.length, checked);
+        assert.ok(compiler.update(original).success);
+        const fixed = compiler.staging.report(request);
+        const cold = new AutoMovieCompiler();
+        try {
+          assert.ok(fixed.success);
+          assert.deepEqual(fixed, cold.staging.report({ staging: structuredClone(original) }));
+        } finally {
+          cold.close();
+        }
+        assert.equal(reports() - declaredAt, 2);
+        assert.ok(compiler.update(structuredClone(partial)).success);
+        assert.deepEqual(compiler.staging.report(request), findings);
+        assert.equal(reports() - declaredAt, 3);
+      } finally {
+        compiler.close();
+      }
+    }
   });
 
   test("reading loads at multiple instants prepares the load reader once", (): void => {
