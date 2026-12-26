@@ -50,6 +50,7 @@ import { contentProduct } from "./contentProduct";
 import { detachModelData } from "./detachModelData";
 import { detachParts } from "./detachParts";
 import { formDigests } from "./formDigests";
+import { freezeDrawings } from "./freezeDrawings";
 import { indexProviders } from "./indexProviders";
 import { isContentDemand } from "./isContentDemand";
 import { modelAttempt } from "./modelAttempt";
@@ -77,7 +78,11 @@ export function installModel(
   type Result<Value> = IAutoMovieResult<Value, Told, Value | null>;
   type Relative<Value> = IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Finding>, Value | null>;
   type Asset = { scene: IAutoMovieModel; asset?: boolean };
-  type Published = { readonly record: IModelRecord };
+  type Published = {
+    readonly record: IModelRecord;
+    /** The frozen drawings of the record, behind a function since the record is charged for them. */
+    readonly frozen: () => ReturnType<typeof freezeDrawings>;
+  };
   const publicationSlot: symbol = Symbol("model.publication");
   const { kinds, archives } = indexProviders(registry, [
     GARMENT_PROVIDER,
@@ -140,7 +145,7 @@ export function installModel(
     },
   });
   const formCheck = registry.register<{
-    target: Target; expectation: IAutoMovieFormExpectation;
+    target: Exclude<Target, Published> | Pick<Published, "record">; expectation: IAutoMovieFormExpectation;
   }, IAutoMovieFormCheck, Finding, IAutoMovieFormCheck | null>({
     name: "model.formCheck",
     execute(context, { input: { target, expectation } }) {
@@ -360,7 +365,7 @@ export function installModel(
   }
   function load(
     context: IAutoMovieCompilerQueryContext,
-    target: Target,
+    target: Exclude<Target, Published> | Pick<Published, "record">,
   ): Relative<IModelRecord> {
     if ("record" in target) return { success: true, value: target.record };
     return build(
@@ -384,13 +389,20 @@ export function installModel(
     name: "model.publication", opaque: true,
     // The database keeps the object of an equal record.
     equals: (before, after) => before.record === after.record,
-    execute(context, { input: { target } }) {
-      const result: Relative<IModelRecord> = load(context, target);
-      if (result.value === null) return unanswered(result);
-      const value: Published = { record: result.value };
-      return result.success ? { ...result, value } : { ...result, value };
-    },
+    execute: (context, { input: { target } }) => publish(context, target),
   });
+  /** Load a record together with the drawings of it that can be handed out as they are. */
+  function publish(
+    context: IAutoMovieCompilerQueryContext,
+    target: Target,
+  ): Relative<Published> {
+    if ("record" in target) return { success: true, value: target };
+    const result: Relative<IModelRecord> = load(context, target);
+    if (result.value === null) return unanswered(result);
+    const frozen: ReturnType<typeof freezeDrawings> = freezeDrawings(result.value.model.parts);
+    const value: Published = { record: result.value, frozen: () => frozen };
+    return result.success ? { ...result, value } : { ...result, value };
+  }
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModel => {
     const view: IAutoMovieCompilerModel & {
       [ENVIRONMENT_MODEL]: (
@@ -407,10 +419,10 @@ export function installModel(
         // An opaque answer comes back uncopied; detach the public model so caller mutations
         // cannot corrupt the cached compiler record.
         if (result.value === null) return unanswered(result);
-        const { record }: Published = result.value;
+        const { record, frozen }: Published = result.value;
         const publication: IAutoMovieModelPublication = {
           key: record.key,
-          model: detachParts(record.model),
+          model: detachParts(record.model, frozen()),
         };
         Object.defineProperty(publication, publicationSlot, {
           value: result.value,
@@ -423,15 +435,18 @@ export function installModel(
           : { success: false, value: publication, errors: [...result.errors], ...warnings };
       },
       prepare(source, preparation): Result<IAutoMovieModelReader> {
-        const result = resolve(source);
+        const result = read(source, publish);
         if (result.value === null) return unanswered(result);
-        const record: IModelRecord = result.value;
+        const { record, frozen }: Published = result.value;
         return beside<IAutoMovieModelReader, Told>(result, modelResult("model.prepare",
-          (issues) => modelReader(record, preparation, issues)));
+          (issues) => modelReader(record, preparation, issues, frozen())));
       },
       product,
       checkForm(source, expectation) {
-        return read(source, (context, target) => formCheck(context, { input: { target, expectation } }));
+        // The input of a query is told apart by its content, which a function has none of.
+        return read(source, (context, target) => formCheck(context, { input: {
+          target: "record" in target ? { record: target.record } : target, expectation,
+        } }));
       },
       tangents: (input) => request.run({}, (context) => tangents(context, { input })),
       archive(kind, preparation) {

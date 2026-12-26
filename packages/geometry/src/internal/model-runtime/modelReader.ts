@@ -29,6 +29,7 @@ import type { IModelRecord } from "./IModelRecord";
 import type { ModelIssues } from "./ModelIssues";
 import { detachParts } from "./detachParts";
 import { freezeData } from "./freezeData";
+import { freezeDrawings } from "./freezeDrawings";
 import { invertFrame } from "./invertFrame";
 import { modelCavity } from "./modelCavity";
 import { modelCrossings } from "./modelCrossings";
@@ -51,9 +52,11 @@ import { splitModel } from "./splitModel";
  *
  * @param issues Hears of a site or a table that cannot be prepared, which is then left
  *   out. Without it the first one throws.
+ * @param frozen The frozen drawings of the record, when its keeper knows them already.
  */
 export function modelReader(
   record: IModelRecord, preparation: IAutoMovieModelReader.IPreparation, issues?: ModelIssues,
+  frozen: ReadonlySet<IAutoMovieModelPart["geometry"]> = freezeDrawings(record.model.parts),
 ): IAutoMovieModelReader {
   type Request = IAutoMovieModelReader.IRequest;
   type Sample = IAutoMovieModelReader.ISample;
@@ -218,9 +221,9 @@ export function modelReader(
       return modelResult("model.reader", (told): Sample => {
         const value = sample(request, told);
         if (value.type === "mesh") return value;
-        if (value.type === "pose") return detachParts(value);
+        if (value.type === "pose") return detachParts(value, frozen);
         if (value.type === "repose")
-          return { ...value, model: detachParts(value.model) };
+          return { ...value, model: detachParts(value.model, frozen) };
         return structuredClone(value);
       });
     });
