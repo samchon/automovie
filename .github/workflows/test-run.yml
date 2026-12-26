@@ -4,6 +4,7 @@ on:
     paths:
       - ".agents/skills/**"
       - ".github/workflows/test-run.yml"
+      - "scripts/list-integrations.ts"
       - "scripts/test-integrations.ts"
       - "config/**"
       - "packages/*/src/**"
@@ -51,29 +52,31 @@ jobs:
           cache: pnpm
       - id: dependencies
         run: pnpm install
-      - name: Run unit and integration suites in each package
+      - name: Run the unit suites of each package
         # A suite that hangs fails here, and the steps below still save its ledger.
         timeout-minutes: 60
         env:
           UNIT_LEDGER: ${{ runner.temp }}/unit-ledger
-          CHECK_INTEGRATION_LEDGER: "1"
         run: |
+          # The integration job plays exactly the files that this pattern leaves out.
+          $integrations = '**/*.integration.test.*'
+          # One package at a time, since each already takes a worker for all cores but one.
           if ('${{ matrix.suite }}' -eq 'engine') {
             pnpm --filter=@automovie/geometry --filter=@automovie/kinematics `
               --filter=@automovie/physics --filter=@automovie/compiler `
-              -r --no-bail --no-sort --fail-if-no-match test
+              -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test --exclude $integrations
           } elseif ('${{ matrix.suite }}' -eq 'rest') {
             pnpm --filter=./config --filter=./packages/** `
               '--filter=!@automovie/human' '--filter=!@automovie/motions' '--filter=!@automovie/archetypes' `
               '--filter=!@automovie/geometry' '--filter=!@automovie/kinematics' '--filter=!@automovie/physics' '--filter=!@automovie/compiler' `
-              -r --no-bail --no-sort --fail-if-no-match test
+              -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test --exclude $integrations
           } else {
             if ('${{ matrix.suite }}' -eq 'motions') {
               $env:MOTION_TEST_PROFILE = "${{ runner.temp }}/motion-tests.json"
             }
-            pnpm --filter=@automovie/${{ matrix.suite }} --fail-if-no-match test
+            pnpm --filter=@automovie/${{ matrix.suite }} --fail-if-no-match test --exclude $integrations
           }
-      - name: Save every unit and integration verdict and worker death
+      - name: Save every unit verdict and worker death
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -86,6 +89,62 @@ jobs:
         with:
           name: motion-test-profile
           path: ${{ runner.temp }}/motion-tests.json
+          if-no-files-found: error
+
+  # A new integration suite joins the runs by its name alone.
+  integration-runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      runs: ${{ steps.list.outputs.runs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+          cache: pnpm
+      - run: pnpm install
+      - id: list
+        run: |
+          $runs = node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/list-integrations.ts
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "runs=$runs" >> $env:GITHUB_OUTPUT
+
+  integration:
+    needs: integration-runs
+    name: integration (${{ matrix.member }}, ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    # Above the step's own limit, because a job that reaches its limit is
+    # cancelled and saves no ledger.
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.integration-runs.outputs.runs) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+          cache: pnpm
+      - id: dependencies
+        run: pnpm install
+      - name: Run a share of the member's integration suites
+        # A suite that hangs fails here, and the step below still saves its ledger.
+        timeout-minutes: 60
+        env:
+          UNIT_LEDGER: ${{ runner.temp }}/integration-ledger
+          CHECK_INTEGRATION_LEDGER: "1"
+          AUTOMOVIE_TEST_SHARD: ${{ matrix.shard }}
+        run: pnpm test:integration ${{ matrix.member }}
+      - name: Save every integration verdict and worker death
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: integration-ledger-${{ matrix.member }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/integration-ledger
           if-no-files-found: error
 
   # Switched off for now: CI neither runs nor judges the case suites.
