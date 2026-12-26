@@ -83,9 +83,13 @@ export function inspectFilmProduction(
         } }),
       },
     };
-    const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
-      production.inspectionLayers?.(placed) ??
+    return production.inspectionLayers?.(placed) ??
       [{ id: name, root: sample.scene, localSeconds: seconds }];
+  }
+  /** Add to layers that are tested what their bodies may touch and how they are swept. */
+  function prepareLayers(
+    layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"],
+  ): AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] {
     const { bodyAllowances } = props;
     const resolved: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
       bodyAllowances === undefined ? layers : layers.map((layer) => {
@@ -104,13 +108,15 @@ export function inspectFilmProduction(
     sample.collisions ?? (sample.mode === "capture" ? "frame" : "required");
   const stated: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
     layersAt(sample.time.filmTime);
-  const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
+  const chosen: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
     asked === "none"
       ? []
       : stated.filter(({ required }): boolean => asked !== "required" || required === true);
+  const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
+    prepareLayers(chosen);
   const untested: IAutoMovieInspectionDiagnostics.ICoverage[] = stated.flatMap(
     (layer): IAutoMovieInspectionDiagnostics.ICoverage[] => {
-      const tested: boolean = layers.includes(layer);
+      const tested: boolean = chosen.includes(layer);
       return tested && asked === "motion" ? [] : [{
         check: "collision",
         key: JSON.stringify([layer.id, tested ? "motion" : "layer"]),
@@ -134,7 +140,7 @@ export function inspectFilmProduction(
   const cache: IFilmProductionCollisionCache = props.collisions;
   const sweep: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps | undefined =
     asked !== "motion" ? undefined : prepareFilmCollisionMotion(props, (seconds: number) =>
-      seconds === sample.time.filmTime ? layers : layersAt(seconds),
+      seconds === sample.time.filmTime ? layers : prepareLayers(layersAt(seconds)),
     );
   const still: boolean = cache.seconds === sample.time.filmTime;
   const clock: IInspectionClock | undefined =
