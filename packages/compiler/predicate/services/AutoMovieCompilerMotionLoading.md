@@ -14,6 +14,10 @@ It keeps no state, changes no input byte and imports no `node:` module. The layo
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-The dedicated tests are strong: 13 of 13 passed on CI at `d7d2963f66`, with every turned bit, every truncation, another identity and form, offset views and hostile nesting. The round trip from a real compilation is not verified: `src/internal/motion-archive/storedMotion.test.ts` had 5 of 6 passing there, its person-and-glass case refused at compile by a kinematics write conflict. That was fixed in `742b5daf4d`, which has no CI run. Findings here carry the byte offset in `segments` with an empty `path`. Repair: run CI on the fixed commit and confirm the round trip.
+`src/services/AutoMovieCompilerMotionLoading.test.ts` checks a changed bit in each byte, every truncated prefix, program and format mismatches, offset views and nested lists. Byte errors carry the offset in `segments` with an empty `path`. At [`280f64ad81`](https://github.com/samchon/automovie/actions/runs/51914419306/job/160506975600), `src/internal/motion-archive/storedMotion.test.ts` verified that four compiled motions, including the glass handoff, kept their reports and played identically on both sides of 1,000 instants each.
+
+The report cases supply intact archives through `writeStored` independently of the public writer. They check that `load` returns no compilation and reports an unknown requested part and damaged correction and comfort entries at their own indices, in order. A compiled hinge motion retains both lists and the original bytes when stored again.
+
+`validateAnswer` in `src/internal/motion-archive/checkCompilation.ts` checks only that a nearest outcome's `against` field is an array. Validate each opponent and verify that a damaged entry in an otherwise intact archive produces a finding at its index.
 
 - satisfied: false
