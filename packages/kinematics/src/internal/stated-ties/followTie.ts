@@ -9,7 +9,7 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
-import { poseStatement } from "../least-work/poseStatement";
+import { prepareStatementPose } from "../least-work/prepareStatementPose";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import type { IFollowedTie } from "./IFollowedTie";
@@ -57,12 +57,13 @@ export function followTie(
     (one) => ("while" in one && one.while) || [],
   );
 
+  const poseAt: ReturnType<typeof prepareStatementPose> = prepareStatementPose(props, number);
   const valuesAt = (
     second: number,
     side: AutoMovieCompilerSide,
     around: Float64Array | null,
   ): Float64Array | string => {
-    const stood = poseStatement(props, number, second, side);
+    const stood = poseAt(second, side);
     if (typeof stood === "string") return stood;
     const { ground, ask, findings } = groundTieAt(prepared, {
       staging,

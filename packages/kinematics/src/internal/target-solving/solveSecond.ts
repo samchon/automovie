@@ -18,6 +18,7 @@ import { followDelays } from "../frame-owners/followDelays";
 import { linksOfPart } from "../frame-owners/linksOfPart";
 import type { ILocked } from "../joint-keeping/ILocked";
 import type { IStated } from "../joint-keeping/IStated";
+import type { followTies } from "../joint-keeping/followTies";
 import { holdLocks } from "../joint-keeping/holdLocks";
 import { isRated } from "../joint-keeping/isRated";
 import { standLocked } from "../joint-keeping/standLocked";
@@ -84,6 +85,8 @@ export function solveSecond(
     readonly solids?: ReturnType<typeof solidsAt>;
     /** Cached locked-joint values for `pieces`. Absent, computed from `pieces`. */
     readonly locks?: readonly ILocked[];
+    /** The stated couplings of `pieces`, followed for more seconds than this one. Absent, they are followed up to it. */
+    readonly ties?: ReturnType<typeof followTies>;
     /** The side whose rates alone are asked, for what counts on it. Absent, the pose of the second is solved. */
     readonly rated?: AutoMovieCompilerSide;
   },
@@ -310,7 +313,7 @@ export function solveSecond(
       kept,
       ways: waysAt(timed.ways, second, side),
       rolled: rolledAt({ passes, staging, schedule }, pieces, second, side),
-      tied: tiedAt({ passes, staging, reads, schedule, tracks: followed.tracks }, pieces, active, second, side),
+      tied: tiedAt({ passes, staging, reads, schedule, tracks: followed.tracks }, pieces, active, second, side, props.ties),
       masses: props.masses ?? [],
       solids,
       ...(props.rates === undefined ? {} : { rates: props.rates }),

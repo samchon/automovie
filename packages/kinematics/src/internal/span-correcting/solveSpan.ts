@@ -13,6 +13,7 @@ import { directionsBetween } from "../frame-moving/directionsBetween";
 import { isEdge } from "../frame-moving/isEdge";
 import { readPose } from "../frame-moving/readPose";
 import type { ILocked } from "../joint-keeping/ILocked";
+import { followTies } from "../joint-keeping/followTies";
 import { holdLocks } from "../joint-keeping/holdLocks";
 import { restNear } from "../joint-keeping/restNear";
 import { statementInterval as activeInterval } from "../least-work/statementInterval";
@@ -100,6 +101,7 @@ export function solveSpan(
   ): IAutoMovieStagingResult<readonly ISolvedKnot[]> => {
     const { pieces } = movement;
     const movementLocks: readonly ILocked[] = movement.locks ?? holdLocks(timed, pieces);
+    const ties: ReturnType<typeof followTies> = followTies(timed, pieces, Math.max(...seconds));
     const solids: ReturnType<typeof solidsAt> = solidsAt(
       timed,
       pieces,
@@ -207,7 +209,7 @@ export function solveSpan(
             const rated: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
               unit, second, pieces, plan, open: span.unknowns, near: replay,
               stated: () => true, solved: firsts ?? [...before, ...knots],
-              masses: masses.value, solids, locks: movementLocks, rated: contact,
+              masses: masses.value, solids, locks: movementLocks, ties, rated: contact,
             });
             if (!rated.success) return rated;
             knot = withContactRates(target.knot, rated.value);
@@ -263,6 +265,7 @@ export function solveSpan(
         masses: masses.value,
         solids,
         locks: movementLocks,
+        ties,
         ...(near !== null
           ? { ...(guess === undefined ? {} : { guess }), near }
           : interiorNear !== null
