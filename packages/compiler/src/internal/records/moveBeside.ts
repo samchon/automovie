@@ -1,0 +1,30 @@
+import type { IRecord } from "./IRecord";
+import type { IStore } from "./IStore";
+import { besideOf } from "./besideOf";
+
+/**
+ * Hold a record as a further version of its unit, so that the address of the unit is free for another one.
+ *
+ * Only an answer that read nothing is held, because it is right for every state of the declarations.
+ *
+ * @param unit The address of the unit.
+ * @returns Whether it is held now.
+ */
+export function moveBeside(
+  store: IStore,
+  unit: string,
+  record: IRecord,
+): boolean {
+  if (!record.query.identity || record.edges.length > 0 || !record.answer)
+    return false;
+  const address: string = besideOf(unit, record.version);
+  if (store.records.has(address)) return false;
+  if (record.address !== null) store.records.delete(record.address);
+  record.address = address;
+  record.beside = unit;
+  store.records.set(address, record);
+  const others: Set<IRecord> | undefined = store.beside.get(unit);
+  if (others) others.add(record);
+  else store.beside.set(unit, new Set([record]));
+  return true;
+}

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerContentKey,
   IAutoMovieCompilerQueryContext,
@@ -17,6 +18,7 @@ import { besideOf } from "./besideOf";
 import { createRecord } from "./createRecord";
 import { findRecord } from "./findRecord";
 import { lendAnswer } from "./lendAnswer";
+import { moveBeside } from "./moveBeside";
 import { noteAsked } from "./noteAsked";
 import { placeOf } from "./placeOf";
 import { readInput } from "./readInput";
@@ -47,13 +49,14 @@ export function register<Key, Value, Kind extends string, Fallback>(
     const asked: IAsked = readInput(store, query, key);
     const { record, answer } = find(request, frame, query, asked);
     noteAsked(request, record);
-    if (frame.edges && record.edges.length)
-      note(frame, record);
+    if (frame.edges)
+      if (record.edges.length) note(frame, record);
+      else frame.lent.add(record);
     return (frame.edges || query.opaque
       ? answer
       : record.spine
         ? lendAnswer(answer, record.spine)
-        : structuredClone(answer)) as
+        : Plain.copyPlainContent(answer)) as
       IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   };
 }
@@ -96,7 +99,7 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
       return { record: other, answer: reuse(store, other, other.answer, frame) };
     }
   }
-  if (!known) {
+  if (!known || isLeft(request, frame, known, asked)) {
     const { record, input } = begin(query, frame, asked);
     record.address = placeOf(query, frame.view, asked);
     store.records.set(record.address, record);
@@ -115,6 +118,22 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   if (state === "ran" || !known.answer)
     return { record: known, answer: known.answer ?? runRecord(request, known, frame) };
   return { record: known, answer: reuse(store, known, known.answer, frame) };
+}
+
+/**
+ * Whether the version that an earlier request has asked for leaves the address of its unit to the one that is
+ * asked now. It is held beside it, so an edit that is taken back finds it again. `keepBeside` gives up what was
+ * asked for before it, so a unit that is asked for ever other inputs holds two of them.
+ */
+function isLeft(
+  { store, number }: IRequest,
+  frame: IFrame,
+  known: IRecord,
+  asked: IAsked,
+): boolean {
+  return known.version !== asked.version && !known.busy &&
+    known.used < number &&
+    moveBeside(store, placeOf(known.query, frame.view, asked), known);
 }
 
 /** A further version of a unit that an earlier request has asked for. It read nothing, so it is right here. */
@@ -177,7 +196,6 @@ function reuse(
   answer: IAnswer,
   frame: IFrame,
 ): IAnswer {
-  record.visited = true;
   store.observe?.(workOf(record, "reuse", frame.forest.revision, frame.entry));
   return answer;
 }

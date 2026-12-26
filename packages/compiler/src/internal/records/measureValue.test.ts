@@ -17,6 +17,59 @@ function nest(count: number): readonly [INested, ...INested[]] {
   return all as [INested, ...INested[]];
 }
 
+test("a mesh that three parts name is walked and charged once, and stays one mesh", (): void => {
+  const db = createDatabase();
+  try {
+    const count: number = 100;
+    let reads: number = 0;
+    const mesh = {
+      points: Array.from({ length: count }, (_, i) => ({ x: i, y: 1, z: 2 })),
+      get name(): string {
+        ++reads;
+        return "";
+      },
+    };
+    for (const detach of [false, true]) {
+      reads = 0;
+      const { value, bytes } = measureValue(db.store, { cells: [mesh], parts: [{ mesh }], scene: mesh }, { detach });
+      const kept = value as { readonly cells: readonly unknown[]; readonly parts: readonly { readonly mesh: unknown }[]; readonly scene: unknown };
+      assert.equal(reads, 1);
+      assert.ok(kept.cells[0] === kept.scene && kept.parts[0]!.mesh === kept.scene);
+      assert.equal(kept.scene === mesh, !detach);
+      // Its name, its list and a reference and three numbers for each point, below seven references to records and lists.
+      assert.equal(bytes, 8 * (2 + 4 * count) + 8 * 7);
+    }
+  } finally {
+    db.close();
+  }
+});
+
+test("two answers that hold one large list are charged for it together, and a frozen one is not copied", (): void => {
+  const db = createDatabase();
+  try {
+    const { store } = db;
+    const points: readonly number[] = Object.freeze(Array.from({ length: 1000 }, (_, i) => i));
+    for (const detach of [false, true]) {
+      const [one, other] = ["a", "b"].map((name) => measureValue(store, { name, points }, { detach }));
+      for (const { value, bytes, owners } of [one!, other!]) {
+        assert.equal((value as { readonly points: unknown }).points, points);
+        // The record, a name of one character and the reference to the list.
+        assert.equal(bytes, 8 + 10 + 8);
+        assert.deepEqual([...owners], [[points, 8 * points.length]]);
+      }
+    }
+    // A list that holds a buffer is no owner, or whoever holds it later would lose the buffer.
+    const bones: Float64Array = new Float64Array(4);
+    const mixed: unknown[] = [...points, bones];
+    const { bytes, owners } = measureValue(store, [mixed]);
+    assert.deepEqual([bytes, [...owners]], [8 + 8 + 8 * mixed.length, [[bones.buffer, 32]]]);
+    const { value } = measureValue(store, { points: [...points] }, { detach: true });
+    assert.notEqual((value as { readonly points: unknown }).points, points);
+  } finally {
+    db.close();
+  }
+});
+
 test("data that holds itself is refused at every depth, and a part that two hold is not", (): void => {
   const db = createDatabase();
   try {

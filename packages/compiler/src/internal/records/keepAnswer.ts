@@ -17,6 +17,7 @@ import { refreshInputCharge } from "./refreshInputCharge";
 export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, props: {
   readonly answer: IAnswer;
   readonly edges: readonly IEdge[];
+  readonly lent?: readonly IRecord[];
   readonly input?: Pick<IRecord, "version" | "key"> & {
     readonly bytes?: number;
     readonly owners?: ReadonlyMap<object, number>;
@@ -25,7 +26,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   readonly fromShared?: boolean;
 }): IAnswer {
   const { store }: IRequest = request;
-  const { answer, edges, input, fromShared }: typeof props = props;
+  const { answer, edges, lent = [], input, fromShared }: typeof props = props;
   const accepted: IAnswer = acceptAnswer(store, record, answer);
   if (input) {
     // If execution (a child query or `acceptAnswer`) newly marked any owned input
@@ -54,10 +55,10 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
     refreshInputCharge(store, record);
   }
   linkEdges(request, record, edges);
+  record.lent = lent;
   record.durability = durabilityOfEdges(edges);
   record.verified = place.forest.stamp;
   record.used = request.number;
-  record.visited = true;
   request.admitted.add(record);
   shareRecord(request, record);
   if (

@@ -167,6 +167,22 @@ describe("ownInput single-pass plain ownership and defensive exotic guards", ():
     }
   });
 
+  test("copies and charges once what several places name", (): void => {
+    const db = createDatabase();
+    try {
+      const mesh = { points: Array.from({ length: 100 }, (_, i) => i), corners: Uint32Array.of(1, 2, 3) };
+      const { key: { input }, bytes, owners } = ownInput(db.store, { cells: [mesh, mesh], scene: mesh });
+      const { cells, scene } = input as { readonly cells: readonly (typeof mesh)[]; readonly scene: typeof mesh };
+      assert.ok(cells[0] === scene && cells[1] === scene && scene !== mesh);
+      assert.deepEqual(scene, mesh);
+      // Its two parts and a hundred numbers, below five references to records and lists.
+      assert.equal(bytes, 8 * 102 + 8 * 5);
+      assert.deepEqual([...owners.values()], [12]);
+    } finally {
+      db.close();
+    }
+  });
+
   test("reuses normalized frozen subtrees while normalizing exotic frozen containers and rejecting unstable getters", (): void => {
     const db = createDatabase();
     try {

@@ -6,10 +6,10 @@ import type { IStore } from "./IStore";
 import { SHARED_STORE } from "./SHARED_STORE";
 
 /**
- * What the answers of a session may take, 1 GiB, when its caller states nothing. The
- * default heap of a 64-bit engine holds 2 GiB or more. Half of that is left for the
- * request that runs, during which nothing is dropped, and for what the caller holds.
- * It decides how often an answer is made again, and never what it is.
+ * What the answers of a session may take, 1 GiB, when its caller states nothing. An answer goes with its owner,
+ * so this meets only a caller that asks one edition for ever new inputs. The default heap of a 64-bit engine holds
+ * 2 GiB or more. Half of that is left for the request that runs, during which nothing is dropped, and for what
+ * the caller holds. It decides how often an answer is made again, and never what it is.
  */
 const CAPACITY: number = AutoMovieGeometryMath.pow(2, 30);
 
@@ -46,6 +46,7 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     peak: 0,
     stamps: 0,
     requests: 0,
-    queued: 0,
+    editions: { before: 0, present: 0 },
+    isEdited: false,
   };
 }

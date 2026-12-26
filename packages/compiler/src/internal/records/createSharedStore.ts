@@ -2,11 +2,8 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieCompilerSharedStore } from "@automovie/interface";
 
 import type { IAnswer } from "./IAnswer";
-import type { ISharedEntry } from "./ISharedEntry";
 import type { ISharedStore } from "./ISharedStore";
-import type { ISieve } from "./ISieve";
 import { SHARED_STORE } from "./SHARED_STORE";
-import { sieve } from "./sieve";
 
 /**
  * Default 256 MiB (`2^28` bytes) budget for a caller-owned shared invariant store:
@@ -29,10 +26,10 @@ const INLINE_KEY_LIMIT: number = 128;
  * Create a caller-owned bounded shared store for pure invariant compiler queries
  * (`edges.length === 0`).
  *
- * Enforces `capacity` in bytes with the queue of `sieve`, partitions all
- * entries by `version` plus any session bundle digest, and releases every entry on
- * `close()`. An entry whose measured size exceeds `capacity` is not stored and leaves
- * existing entries untouched; `capacity: 0` disables retention.
+ * An entry belongs to the caller and stays until `close()`, because it is right for every
+ * session. All entries are partitioned by `version` plus any session bundle digest. One that
+ * does not fit into what is left of `capacity` is not stored and leaves the others untouched;
+ * `capacity: 0` disables retention.
  *
  * @reference [Salsa](https://github.com/salsa-rs/salsa): durability-gated cross-session
  *   sharing of invariant query results.
@@ -47,11 +44,11 @@ export function createSharedStore(
   )
     throw new RangeError("Expected a nonnegative byte capacity");
   const version: string = props.version ?? "";
-  const entries: Map<string, ISharedEntry> = new Map();
-  const charges: Map<object, { readonly bytes: number; references: number }> = new Map();
+  const entries: Map<string, IAnswer> = new Map();
+  /** The objects that hold the bytes of the answers. One that several of them hold counts once. */
+  const charged: Set<object> = new Set();
   let bytes: number = 0;
   let closed: boolean = false;
-  let queue: ISieve<ISharedEntry> = { queued: 0 };
 
   function compositeKey(
     name: string,
@@ -61,47 +58,12 @@ export function createSharedStore(
     return `${name.length}:${name}|${version.length}:${version}|${codeVersion.length}:${codeVersion}|${inputVersion}`;
   }
 
-  function evictOne(): boolean {
-    const entry: ISharedEntry | undefined = sieve.next(queue);
-    if (!entry) return false;
-    entries.delete(entry.key);
-    bytes -= entry.bytes;
-    release(entry.owners);
-    return true;
-  }
-
-  function retain(owners: ReadonlyMap<object, number>): void {
-    for (const [owner, size] of owners) {
-      const held = charges.get(owner);
-      if (held) ++held.references;
-      else {
-        charges.set(owner, { bytes: size, references: 1 });
-        bytes += size;
-      }
-    }
-  }
-
-  function release(owners: ReadonlyMap<object, number>): void {
-    for (const owner of owners.keys()) {
-      const held = charges.get(owner)!;
-      if (--held.references > 0) continue;
-      bytes -= held.bytes;
-      charges.delete(owner);
-    }
-  }
-
   function read(
     name: string,
     codeVersion: string,
     inputVersion: string,
   ): IAnswer | undefined {
-    if (closed || capacity === 0) return undefined;
-    const entry: ISharedEntry | undefined = entries.get(
-      compositeKey(name, codeVersion, inputVersion),
-    );
-    if (!entry) return undefined;
-    entry.visited = true;
-    return entry.answer;
+    return entries.get(compositeKey(name, codeVersion, inputVersion));
   }
 
   function write(
@@ -113,40 +75,24 @@ export function createSharedStore(
   ): void {
     if (closed || capacity === 0) return;
     const key: string = compositeKey(name, codeVersion, inputVersion);
-    const keyBytes: number = key.length > INLINE_KEY_LIMIT ? 2 * key.length : 0;
+    if (entries.has(key)) return;
     let owned: number = 0;
-    for (const size of owners.values()) owned += size;
-    const own: number = (owned < MIN_ENTRY_BYTES ? MIN_ENTRY_BYTES - owned : 0) + keyBytes;
-    if (owned + own > capacity) return;
-    const existing: ISharedEntry | undefined = entries.get(key);
-    if (existing) {
-      existing.visited = true;
-      return;
+    let added: number = key.length > INLINE_KEY_LIMIT ? 2 * key.length : 0;
+    for (const [owner, size] of owners) {
+      owned += size;
+      if (!charged.has(owner)) added += size;
     }
-    // The newcomer holds its owners before the sweep, so evicting another holder of one
-    // frees nothing that has to be charged again. Alone it fits, so the sweep always ends.
-    retain(owners);
-    bytes += own;
-    while (bytes > capacity && evictOne()) {
-      // SIEVE sweep until within budget.
-    }
-    const entry: ISharedEntry = {
-      key,
-      answer,
-      bytes: own,
-      owners,
-      queued: false,
-      visited: false,
-    };
-    entries.set(key, entry);
-    sieve.insert(queue, entry);
+    if (owned < MIN_ENTRY_BYTES) added += MIN_ENTRY_BYTES - owned;
+    if (bytes + added > capacity) return;
+    for (const owner of owners.keys()) charged.add(owner);
+    bytes += added;
+    entries.set(key, answer);
   }
 
   function close(): void {
     closed = true;
     entries.clear();
-    charges.clear();
-    queue = { queued: 0 };
+    charged.clear();
     bytes = 0;
   }
 

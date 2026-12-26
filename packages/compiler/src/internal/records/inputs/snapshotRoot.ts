@@ -56,8 +56,8 @@ export function snapshotRoot(
   const rootType: IAutoMovieDeclaration["type"] = node.type;
   const rootId: string = node.id;
   let reorderedMap: boolean = false;
-  const locations: WeakMap<object, IAutoMovieCompilerLocation> = new WeakMap();
-  const scopes: WeakMap<object, readonly IAutoMovieCompilerOwner[]> = new WeakMap();
+  const locations: Map<object, IAutoMovieCompilerLocation> = new Map();
+  const scopes: Map<object, readonly IAutoMovieCompilerOwner[]> = new Map();
   const children: IMember[] = [];
   const positions: unknown[] = [];
   const seen: Map<string, Place> = new Map();

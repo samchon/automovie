@@ -245,15 +245,17 @@ describe("A lever in a staging that is edited around it", (): void => {
       }
     });
 
-  test("solves one pose for an edit and one for the way back, which is the first motion again", (): void => {
+  test("solves one pose for an edit and none for the way back, which is the first motion again", (): void => {
     const session: ReturnType<typeof open> = open();
     try {
-      const [first, , back] = [30, 35, 30].map((angle, turn): IAutoMovieStagedMotion => {
+      const solved: number[] = [];
+      const [first, , back] = [30, 35, 30].map((angle): IAutoMovieStagedMotion => {
         const motion: IAutoMovieStagedMotion = session.compile(createFew(angle));
-        // A session keeps the last answer to each question, so the way back asks for the one that changed.
-        assert.equal(session.take().computed(POSE).length, turn === 0 ? FEW[0].length + FEW[1].length : 1);
+        solved.push(session.take().computed(POSE).length);
         return motion;
       });
+      // A session keeps the last two answers to each question, so the way back finds the one before the edit.
+      assert.deepEqual(solved, [FEW[0].length + FEW[1].length, 1, 0]);
       assert.deepEqual(back, first);
     } finally {
       session.close();

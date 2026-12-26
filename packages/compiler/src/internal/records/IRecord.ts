@@ -3,10 +3,9 @@ import type { IAutoMovieCompilerContentKey } from "@automovie/interface";
 import type { IAnswer } from "./IAnswer";
 import type { IEdge } from "./IEdge";
 import type { IQuery } from "./IQuery";
-import type { ISieved } from "./ISieved";
 
 /** What stands under one computation, one view and one identity. It holds one version. */
-export interface IRecord extends ISieved<IRecord> {
+export interface IRecord {
   readonly query: IQuery;
   readonly entry: string;
 
@@ -27,6 +26,9 @@ export interface IRecord extends ISieved<IRecord> {
 
   /** What was read, in order. Empty: right for every state of the declarations. */
   edges: readonly IEdge[];
+
+  /** The answers that read nothing and that its computation asked for. They are never tested, and stay as long as it. */
+  lent: readonly IRecord[];
 
   /** Null before the first run and after it was dropped. */
   answer: IAnswer | null;

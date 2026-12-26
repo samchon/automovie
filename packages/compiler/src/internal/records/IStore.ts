@@ -4,11 +4,10 @@ import type { IKept } from "./IKept";
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
 import type { ISharedStore } from "./ISharedStore";
-import type { ISieve } from "./ISieve";
 
 /** Everything that a session keeps between its requests. */
-export interface IStore extends ISieve<IRecord> {
-  /** Bytes. Infinity: nothing is dropped until the session closes. */
+export interface IStore {
+  /** Bytes beyond which only the answers of the last request stay. Infinity: each stays as long as its owner. */
   readonly capacity: number;
   readonly observe?: IAutoMovieCompilerExecution.Observe;
 
@@ -49,4 +48,10 @@ export interface IStore extends ISieve<IRecord> {
   /** The last stamp of a forest and the last number of a request. */
   stamps: number;
   requests: number;
+
+  /** The number of the last request before the present edition of the declarations, and before the one before it. */
+  editions: { readonly before: number; readonly present: number };
+
+  /** Whether declarations have gone since the last request, so that their answers go behind the next one. */
+  isEdited: boolean;
 }

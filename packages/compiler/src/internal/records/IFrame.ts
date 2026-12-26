@@ -6,7 +6,7 @@ import type { IRoot } from "./inputs/IRoot";
 
 /**
  * Where reads are written down while a computation runs. A nested request of the
- * same computation has a frame of its own that shares `edges` and `called`.
+ * same computation has a frame of its own that shares `edges`, `called` and `lent`.
  */
 export interface IFrame extends IPlace {
   /** What the running computation saw when it began. */
@@ -20,4 +20,7 @@ export interface IFrame extends IPlace {
 
   /** The edges to records again, so that a repeated call adds none. */
   readonly called: Map<IRecord, IRecordEdge[]>;
+
+  /** The answers that read nothing and were asked for. They are no reading, and belong to the running computation. */
+  readonly lent: Set<IRecord>;
 }

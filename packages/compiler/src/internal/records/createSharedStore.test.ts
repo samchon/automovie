@@ -128,7 +128,7 @@ describe("Caller-owned bounded shared invariant store", (): void => {
     }
   });
 
-  test("enforces bounded SIEVE eviction and releases all entries on close", (): void => {
+  test("stores no more than its capacity and releases all entries on close", (): void => {
     const chunk: number = 4096;
     const shared = createSharedStore({ capacity: chunk * 3 });
     const db = createDatabase({ capacity: 0, shared });
@@ -197,17 +197,17 @@ describe("Caller-owned bounded shared invariant store", (): void => {
     const bounded = createSharedStore({ capacity: 100 });
     const array: object = {};
     const steps: readonly (readonly [size: number, alone: number, owner: object])[] = [
-      [1, 8, array], [2, 8, array], [3, 4, {}], [3, 8, {}], [3, 2, {}],
+      [1, 8, array], [2, 8, array], [3, 4, {}], [3, 2, {}], [4, 0, array],
     ];
-    // Bytes behind each write. The fourth drops one holder of the array and frees its 8 bytes alone.
-    // The fifth drops the other one, and the array goes with it.
+    // Bytes behind each write. The fourth does not fit any more. The fifth brings nothing but the array, which is there.
     const bytes: readonly number[] = steps.map(([size, alone, owner], index) => {
-      const shares: number = index === 3 ? 0 : 40;
-      bounded[SHARED_STORE].write("held", "", `${index}`, { success: true, value: null }, new Map([[owner, shares], [{}, alone]]));
+      bounded[SHARED_STORE].write("held", "", `${index}`, { success: true, value: null }, new Map([[owner, 40], [{}, alone]]));
       assert.equal(bounded.size, size, `after write ${index}`);
       return bounded.bytes;
     });
-    assert.deepEqual(bytes, [48, 56, 100, 100, 94]);
+    assert.deepEqual(bytes, [48, 56, 100, 100, 100]);
+    // What is stored stays, whatever comes behind it.
+    assert.deepEqual(steps.map((_, index) => bounded[SHARED_STORE].read("held", "", `${index}`) !== undefined), [true, true, true, false, true]);
     bounded.close();
     assert.equal(bounded.bytes, 0);
   });
@@ -276,7 +276,7 @@ describe("Caller-owned bounded shared invariant store", (): void => {
     }
   });
 
-  test("rejects transitive handles in opaque/shareable values and diagnostics, isolates shared outer copies, and enforces exact SIEVE eviction order (Item 10)", (): void => {
+  test("rejects transitive handles in opaque/shareable values and diagnostics, isolates shared outer copies, and keeps what it has stored when it is full (Item 10)", (): void => {
     const shared = createSharedStore({ capacity: 1024 * 1024 });
     const dbA = createDatabase({ shared });
     const dbB = createDatabase({ shared });
@@ -340,13 +340,13 @@ describe("Caller-owned bounded shared invariant store", (): void => {
       assert.equal(outB.value.m.get("v"), 5);
       assert.equal(outB.value.b[0], 5);
 
-      // Exact SIEVE eviction trace with capacity `2 * (N + 40)`: drive 1, 2, 1, 3, 1, 2 -> executes [1, 2, 3, 2].
+      // Two entries of `N + 40` bytes fit, so the third answer is made each time that it is asked for.
       const N: number = 1024;
       const bounded = createSharedStore({ capacity: 2 * (N + 40) });
       const localZero = createDatabase({ capacity: 0, shared: bounded });
       const ran: number[] = [];
       const bufQ = localZero.register<number, ArrayBuffer, never>({
-        name: "shared.sieveExact",
+        name: "shared.full",
         execute: (_context, { input }) => {
           ran.push(input);
           const buf = new ArrayBuffer(N);
@@ -355,11 +355,11 @@ describe("Caller-owned bounded shared invariant store", (): void => {
         },
       });
       try {
-        for (const id of [1, 2, 1, 3, 1, 2]) {
+        for (const id of [1, 2, 1, 3, 1, 2, 3]) {
           const got = read(localZero, (context) => bufQ(context, { input: id }));
           assert.ok(got.success && new Uint8Array(got.value)[0] === id);
         }
-        assert.deepEqual(ran, [1, 2, 3, 2]);
+        assert.deepEqual(ran, [1, 2, 3, 3]);
         assert.equal(bounded.bytes, 2 * (N + 40));
         // Closing shared twice is idempotent and prevents repopulation.
         bounded.close();

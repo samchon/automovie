@@ -1,3 +1,5 @@
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+
 import type { IAnswer } from "./IAnswer";
 
 /**
@@ -17,7 +19,7 @@ export function lendAnswer(answer: IAnswer, spine: ReadonlySet<object>): IAnswer
     const known: unknown = lent.get(item);
     if (known !== undefined) return known;
     const copy: unknown = !plain
-      ? structuredClone(item)
+      ? Plain.copyPlainContent(item)
       : Array.isArray(item)
         ? item.map(lend)
         : Object.fromEntries(Object.entries(item).map(([name, part]) => [name, lend(part)]));

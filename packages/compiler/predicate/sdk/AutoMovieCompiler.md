@@ -42,19 +42,19 @@ The function reads no session state, changes no input and computes nothing about
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Entries are keyed by query name, the caller's `version`, the session's code version and the input version (`src/internal/records/createSharedStore.ts`, `compositeKey`). The budget and eviction see only byte charges and visit marks. No declaration content or kind of object is read.
+Entries are keyed by query name, the caller's `version`, the session's code version and the input version (`src/internal/records/createSharedStore.ts`, `compositeKey`). The budget sees only byte charges. No declaration content or kind of object is read.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#isolation-demand-and-boundaries
 
-Opaque answers are measured by walking their reachable buffers, strings, collections and object slots in `src/internal/records/acceptAnswer.ts` (`inspectOpaque`), so both session capacity and shared-store `capacity` bound shareable opaque answers (including `registerSurfaces.ts`) by real byte size rather than a flat 8 bytes. `src/internal/records/createSharedStore.ts` and `src/AutoMovieCompiler.ts` state the origin and unit of the default `2^28`-byte (256 MiB, one quarter of the `2^30`-byte default session budget) capacity, the 8-byte minimum reference-slot floor (`MIN_ENTRY_BYTES`), that oversized entries are not stored without evicting smaller ones, and cite SIEVE (Zhang et al., NSDI 2024).
+Opaque answers are measured by walking their reachable buffers, strings, collections and object slots in `src/internal/records/acceptAnswer.ts` (`inspectOpaque`), so both session capacity and shared-store `capacity` bound shareable opaque answers (including `registerSurfaces.ts`) by real byte size rather than a flat 8 bytes. `src/internal/records/createSharedStore.ts` and `src/AutoMovieCompiler.ts` state the origin and unit of the default `2^28`-byte (256 MiB, one quarter of the `2^30`-byte default session budget) capacity, the 8-byte minimum reference-slot floor (`MIN_ENTRY_BYTES`), and that an entry which does not fit is not stored while the others stay until `close()`.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-Public reuse is verified in `src/modelIncremental.test.ts:553` and `src/internal/records/createSharedStore.test.ts` (passed on CI at `d7d2963f66`). `src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally) additionally verifies `RangeError` for invalid capacities (`-1`, `NaN`, `-Infinity`, `1.5`), real byte accounting (`>= 4096` bytes) for opaque `Float64Array` answers, rejection of oversized opaque entries, cross-session reuse, and SIEVE eviction bounding `bytes <= capacity`.
+Public reuse is verified in `src/modelIncremental.test.ts:553` and `src/internal/records/createSharedStore.test.ts` (passed on CI at `d7d2963f66`). `src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally) additionally verifies `RangeError` for invalid capacities (`-1`, `NaN`, `-Infinity`, `1.5`), real byte accounting (`>= 4096` bytes) for opaque `Float64Array` answers, rejection of oversized opaque entries, cross-session reuse, and `bytes <= capacity` once the store is full.
 
 - satisfied: true
 

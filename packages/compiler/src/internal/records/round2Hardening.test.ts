@@ -590,10 +590,6 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
       assert.equal(zeroDb.store.charges.size, 0);
       assert.equal(zeroDb.store.records.size, 0);
       assert.equal(zeroDb.store.beside.size, 0);
-      assert.equal(zeroDb.store.queued, 0);
-      assert.equal(zeroDb.store.hand, undefined);
-      assert.equal(zeroDb.store.oldest, undefined);
-      assert.equal(zeroDb.store.newest, undefined);
     } finally {
       zeroDb.close();
     }

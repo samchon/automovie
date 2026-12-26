@@ -459,7 +459,7 @@ describe("AutoMovieCompiler static facades", (): void => {
       assert.equal(b2.runs(), 0);
       b2.db.close();
 
-      // Filling beyond 16384 bytes evicts earlier opaque entries via SIEVE, keeping bytes <= capacity.
+      // What does not fit into the 16384 bytes any more is not stored, so bytes <= capacity.
       const b3 = makeQuery(bigStore);
       for (let i: number = 10; i < 18; ++i) {
         const res = read(b3.db, (c) => b3.query(c, i));

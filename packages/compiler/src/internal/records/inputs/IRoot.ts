@@ -11,8 +11,10 @@ export interface IRoot {
   readonly key: string;
   readonly node: IMember;
   readonly children: readonly IMember[];
-  readonly locations: WeakMap<object, IAutoMovieCompilerLocation>;
-  readonly scopes: WeakMap<object, readonly IAutoMovieCompilerOwner[]>;
+
+  /** Where its records stand in the source, and what declares each of them. */
+  readonly locations: ReadonlyMap<object, IAutoMovieCompilerLocation>;
+  readonly scopes: ReadonlyMap<object, readonly IAutoMovieCompilerOwner[]>;
 
   /** Digest of all source positions. */
   readonly positions: string;

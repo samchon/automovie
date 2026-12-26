@@ -20,6 +20,7 @@ export function createRecord(
     version,
     key,
     edges: [],
+    lent: [],
     answer: null,
     digest: null,
     serial: 0,
@@ -30,8 +31,6 @@ export function createRecord(
     spine: null,
     busy: false,
     released: false,
-    queued: false,
-    visited: false,
     owners: { input: NOTHING, edges: NOTHING, answer: NOTHING },
   };
 }

@@ -92,6 +92,7 @@ export function runRecord(
     const key: IRecord["key"] = owned?.key ?? record.key;
     const liveKey: IRecord["key"] = asked?.live ?? key;
     const edges: IEdge[] = [];
+    const lent: Set<IRecord> = new Set();
     const answer: IAnswer = observeWork(
       store,
       workOf({ ...record, key }, "execute", place.forest.revision, place.entry),
@@ -104,6 +105,7 @@ export function runRecord(
           inner: [],
           edges,
           called: new Map(),
+          lent,
         };
         request.frame = own;
         request.context = createContext(request, own);
@@ -117,6 +119,7 @@ export function runRecord(
     return keepAnswer(request, record, place, {
       answer,
       edges,
+      lent: [...lent],
       ...(owned && { input: { version, ...owned } }),
     });
   } catch (error) {

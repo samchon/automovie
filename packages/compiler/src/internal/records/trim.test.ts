@@ -9,6 +9,7 @@ import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
 import { createDatabase } from "./createDatabase";
 import { createSharedStore } from "./createSharedStore";
+import type { IRoot } from "./inputs/IRoot";
 import { releaseRecord } from "./releaseRecord";
 
 /** A buffer whose first element is a number. */
@@ -146,9 +147,9 @@ test("a dropped answer leaves its readers alone, and is made anew only for who a
   db.close();
 });
 
-test("an answer that fits and was dropped for others is known again by its digest", (): void => {
+test("an answer that goes with the one that asked for it is made anew once", (): void => {
   const length: number = 12000;
-  const db: IDatabase = createDatabase({ capacity: roomFor(2, length) });
+  const db: IDatabase = createDatabase({ capacity: roomFor(1, length) });
   const calls: string[] = [];
   const medium: ReturnType<typeof query<Uint8Array>> = query(db, "medium", (context, id) => {
     calls.push("medium");
@@ -161,12 +162,12 @@ test("an answer that fits and was dropped for others is known again by its diges
   const filler: ReturnType<typeof query<Uint8Array>> = query(db, "filler", (_context, id) => bufferOf(id.charCodeAt(0), length));
   assert.ok(db.submit("", [sequence("x", "abc")]).success);
   assert.equal(read(db, (context) => reader(context, "x")), 3);
-  // Two of the three buffers fit, and the reader is asked for after each of them.
-  for (const id of ["a", "b"]) {
-    read(db, (context) => filler(context, id));
-    assert.equal(read(db, (context) => reader(context, "x")), 3);
-  }
-  calls.length = 0;
+  assert.deepEqual(calls.splice(0), ["reader", "medium"]);
+  // One buffer fits. Another one takes the room of what its request did not ask for.
+  read(db, (context) => filler(context, "a"));
+  assert.equal(db.store.records.size, 1);
+  assert.equal(read(db, (context) => reader(context, "x")), 3);
+  assert.deepEqual(calls.splice(0), ["reader", "medium"]);
   assert.ok(db.submit("", { update: [sequence("x", "def")] }).success);
   assert.equal(read(db, (context) => medium(context, "x"))[0], 3);
   assert.equal(read(db, (context) => reader(context, "x")), 3);
@@ -219,65 +220,216 @@ test("without room nothing is left of answers that nobody reads any more", (): v
   assert.equal(db.store.bytes, 0);
 });
 
-test("the answer that was not asked for lately goes first", (): void => {
+test("when the room is full only what the last request asked for stays", (): void => {
   const length: number = 12000;
-  const db: IDatabase = createDatabase({ capacity: roomFor(2, length) });
+  const db: IDatabase = createDatabase({ capacity: roomFor(3, length) });
   const runs: string[] = [];
   const fetch: ReturnType<typeof query<Uint8Array>> = query(db, "bytes", (_context, id) => {
     runs.push(id);
     return bufferOf(id.charCodeAt(0), length);
   });
-  function call(id: string): void {
-    read(db, (context) => fetch(context, id));
-  }
-  for (const id of ["a", "b", "a", "c", "a", "c"]) call(id);
-  assert.deepEqual(runs, ["a", "b", "c"]);
-  db.submit("", [sequence("another edit")]);
-  call("b");
-  assert.equal(runs.length, 4);
-  call("d");
-  call("b");
-  assert.equal(runs.length, 5);
-  call("e");
+  const call = (...ids: readonly string[]): readonly string[] => {
+    read(db, (context) => ids.map((id) => fetch(context, id)[0]!));
+    assert.ok(db.store.bytes <= db.store.capacity);
+    return runs.splice(0);
+  };
+  // Three fit, however often each is asked for.
+  assert.deepEqual([call("a"), call("b"), call("c", "a"), call("b")], [["a"], ["b"], ["c"], []]);
+  assert.deepEqual(call("a", "d"), ["d"]);
   assert.equal(db.store.records.size, 2);
-  assert.ok(db.store.bytes <= db.store.capacity);
+  assert.deepEqual(call("a", "d"), []);
+  // One request alone can ask for more. Then the last made go first.
+  assert.deepEqual(call("p", "q", "r", "s"), ["p", "q", "r", "s"]);
+  assert.deepEqual(call("p", "q", "r"), []);
   db.close();
   assert.equal(db.store.records.size, 0);
 });
 
-test("an answer that is asked for again and again outlives a scan over others", (): void => {
-  const length: number = 12000;
-  const db: IDatabase = createDatabase({ capacity: roomFor(3, length) });
-  const runs: string[] = [];
-  const fetch: ReturnType<typeof query<Uint8Array>> = query(db, "scan", (_context, id) => {
-    runs.push(id);
-    return bufferOf(id.charCodeAt(0), length);
+test("an answer lives as long as the declaration or the answer to which it belongs", (): void => {
+  const length: number = 4096;
+  const evicted: string[] = [];
+  const db: IDatabase = createDatabase({
+    observe: ({ type, name }): void => { if (type === "evict") evicted.push(name); },
   });
-  const call = (id: string): void => {
-    read(db, (context) => fetch(context, id));
+  const calls: string[] = [];
+  const form: ReturnType<typeof query<Uint8Array>> = query(db, "form", (_context, id) => {
+    calls.push(`form ${id}`);
+    return bufferOf(id.length, length);
+  });
+  const reader: ReturnType<typeof query<number>> = query(db, "reader", (context, id) => {
+    calls.push(`reader ${id}`);
+    return form(context, `${"-".repeat(nameLength(context, id))}${id}`)[0]!;
+  });
+  const ask = (name: string): readonly string[] => {
+    assert.ok(db.submit("", { update: [sequence("x", name)] }).success);
+    assert.equal(read(db, (context) => reader(context, "x")), name.length + 1);
+    auditStore(db.store);
+    return calls.splice(0);
   };
-  for (const id of ["hot", "c1", "hot", "c2"]) call(id);
-  runs.length = 0;
-  for (const id of ["s1", "hot", "s2", "hot"]) call(id);
-  assert.deepEqual(runs, ["s1", "s2"]);
-  assert.ok(db.store.bytes <= db.store.capacity);
+  assert.ok(db.submit("", [sequence("x", "a"), sequence("still", "four")]).success);
+  assert.equal(read(db, (context) => reader(context, "still")), 9);
+  calls.length = 0;
+
+  // The form of the present edition and that of the one before are there, so going back makes only the reader anew.
+  assert.deepEqual([ask("bb"), ask("a"), ask("bb"), ask("a")], [
+    ["reader x", "form --x"], ["reader x", "form -x"], ["reader x"], ["reader x"],
+  ]);
+  const held: { bytes: number; records: number; charges: number }[] = [];
+  for (let round: number = 0; round < 8; ++round)
+    for (const name of ["ccc", "a", "bb", "a"]) {
+      ask(name);
+      if (name === "bb") held.push({ bytes: db.store.bytes, records: db.store.records.size, charges: db.store.charges.size });
+    }
+  // Two editions of one declaration, and what belongs to the one that never changed.
+  assert.deepEqual(held, held.map(() => held[0]));
+  assert.equal(held[0]!.records, 5);
+  assert.ok(held[0]!.bytes < 4 * length, `${held[0]!.bytes} bytes`);
+  assert.ok(evicted.length > 0 && evicted.every((name) => name === "form"));
+
+  // Nobody has asked for it in all these editions, and still it is right, with the form that it was made from.
+  calls.length = 0;
+  assert.equal(read(db, (context) => reader(context, "still")), 9);
+  assert.equal(read(db, (context) => form(context, "----still"))[0], 9);
+  assert.deepEqual(calls, []);
+
+  // Its declaration goes, and with it everything of it once an edition has passed.
+  assert.ok(db.submit("", { remove: [{ type: "sequence", id: "still" }] }).success);
+  ask("a");
+  ask("bb");
+  ask("a");
+  assert.equal([...db.store.records.values()].filter(({ version }) => version.includes("still")).length, 0);
+  db.close();
+  assert.deepEqual([db.store.bytes, db.store.records.size, db.store.charges.size], [0, 0, 0]);
+});
+
+test("the copy of a declaration goes with its edition, and nothing holds it longer", (): void => {
+  const db: IDatabase = createDatabase();
+  const reader: ReturnType<typeof query<number>> = query(db, "reader", (context, id) => nameLength(context, id));
+  const rootOf = (id: string): IRoot => [...db.snapshot("")!.roots.values()].find(({ node }) => node.id === id)!;
+  /** Everything that the session holds: its answers and the present declarations. */
+  const held = (): ReadonlySet<unknown> => {
+    const seen: Set<unknown> = new Set();
+    const stack: unknown[] = [db.store, db.snapshot("")];
+    while (stack.length) {
+      const one: unknown = stack.pop();
+      if (one === null || typeof one !== "object" || seen.has(one)) continue;
+      seen.add(one);
+      if (one instanceof Map) stack.push(...one.keys(), ...one.values());
+      else if (one instanceof Set) stack.push(...one);
+      else for (const { value } of Object.values(Object.getOwnPropertyDescriptors(one))) stack.push(value);
+    }
+    return seen;
+  };
+  assert.ok(db.submit("", [sequence("x", "a"), sequence("still", "four")]).success);
+  const still: IRoot = rootOf("still");
+  let before: IRoot = rootOf("x");
+  let length: number = 1;
+  for (const name of ["bb", "a", "ccc", "a"]) {
+    // One reads the declaration of the session, the other an inline one laid over it.
+    assert.equal(read(db, (context) => reader(context, "still")), 4);
+    assert.equal(db.bind("", [sequence("inline", name)])({}, (context) =>
+      ({ success: true, value: reader(context, "x") + reader(context, "inline") })).value, length + name.length);
+    assert.ok(held().has(before) && held().has(still));
+    assert.ok(db.submit("", { update: [sequence("x", name)] }).success);
+    read(db, (context) => reader(context, "x"));
+    assert.ok(!held().has(before));
+    assert.ok(held().has(still));
+    before = rootOf("x");
+    length = name.length;
+  }
+  db.close();
+  assert.ok(!held().has(before) && !held().has(still));
+});
+
+test("what a pin holds stays right until it is released", (): void => {
+  const db: IDatabase = createDatabase();
+  const calls: string[] = [];
+  const reader: ReturnType<typeof query<number>> = query(db, "reader", (context, id) => {
+    calls.push(id);
+    return nameLength(context, id);
+  });
+  assert.ok(db.submit("", [sequence("x", "a")]).success);
+  const pin = db.pin("");
+  const pinned = (): number | null =>
+    db.bind(pin, [])({}, (context) => ({ success: true, value: reader(context, "x") })).value;
+  const edit = (name: string): void => {
+    assert.ok(db.submit("", { update: [sequence("x", name)] }).success);
+    assert.equal(read(db, (context) => reader(context, "x")), name.length);
+  };
+  edit("bb");
+  assert.equal(pinned(), 1);
+  calls.length = 0;
+  for (const name of ["ccc", "bb", "ccc", "bb"]) edit(name);
+  const { size } = db.store.records;
+  assert.equal(pinned(), 1);
+  assert.equal(calls.length, 4);
+  pin.release();
+  for (const name of ["ccc", "bb"]) edit(name);
+  assert.equal(db.store.records.size, size - 1);
   db.close();
 });
 
-test("a thousand versions of one identity take the room of one", (): void => {
+test("an edit that is taken back finds every version of a unit that was made for it", (): void => {
+  const db: IDatabase = createDatabase();
+  const calls: number[] = [];
+  const pose = db.register<{ readonly id: string; readonly v: number }, Float64Array, never>({
+    name: "pose", identity: (input) => input.id,
+    execute(_context, { input: { v } }) {
+      calls.push(v);
+      return { success: true, value: Float64Array.of(v) };
+    },
+  });
+  // One movement asks for its unit at two times of its work.
+  const play = query<number>(db, "play", (context, id) => {
+    const length: number = nameLength(context, id);
+    return [10 * length, 10 * length + 1].reduce((sum, v) => sum + pose(context, { input: { id, v } }).value![0]!, 0);
+  });
+  const edit = (name: string): readonly number[] => {
+    assert.ok(db.submit("", { update: [sequence("x", name)] }).success);
+    assert.equal(read(db, (context) => play(context, "x")), 20 * name.length + 1);
+    return calls.splice(0);
+  };
+  assert.ok(db.submit("", [sequence("x", "a")]).success);
+  read(db, (context) => play(context, "x"));
+  assert.deepEqual(calls.splice(0), [10, 11]);
+  assert.deepEqual(edit("bb"), [20, 21]);
+  assert.deepEqual(edit("a"), []);
+  assert.deepEqual(edit("bb"), []);
+  const { size } = db.store.records;
+  for (let turn: number = 0; turn < 20; ++turn) {
+    assert.deepEqual(edit("ccc"), [30, 31]);
+    assert.deepEqual(edit("dddd"), [40, 41]);
+    assert.deepEqual(edit("eeeee"), [50, 51]);
+  }
+  // Only the edition before the present one stays.
+  assert.equal(db.store.records.size, size);
+  auditStore(db.store);
+  db.close();
+});
+
+test("a thousand versions of one identity take the room of two, and the last change is taken back for nothing", (): void => {
   const db: IDatabase = createDatabase();
   const last = db.register<{ readonly id: string; readonly v: number }, Float64Array, never>({
     name: "last", identity: (input) => input.id,
-    execute: (_context, key) => ({ success: true, value: Float64Array.from({ length: 64 }, (_, i) => key.input.v + i) }),
+    execute(_context, key) {
+      ++calls;
+      return { success: true, value: Float64Array.from({ length: 64 }, (_, i) => key.input.v + i) };
+    },
   });
-  let second: number = 0;
-  for (let v: number = 1; v <= 1000; ++v) {
+  let calls: number = 0;
+  const ask = (v: number): void => {
     const { value } = read(db, (context) => last(context, { input: { id: "x", v } }));
     assert.equal(value?.[0], v);
-    if (v === 2) second = db.store.bytes;
-  }
-  assert.equal(db.store.bytes, second);
-  assert.equal(db.store.records.size, 1);
+  };
+  ask(1);
+  ask(2);
+  const { bytes } = db.store;
+  for (let v: number = 3; v <= 1000; ++v) ask(v);
+  assert.equal(db.store.bytes, bytes);
+  assert.equal(db.store.records.size, 2);
+  for (const v of [999, 1000, 999]) ask(v);
+  assert.equal(calls, 1000);
+  auditStore(db.store);
   db.close();
 });
 
@@ -343,9 +495,6 @@ test("exact byte accounting for raw ArrayBuffer, frozen identity, complete evict
     assert.equal(tightDb.store.records.size, 0);
     assert.equal(tightDb.store.charges.size, 0);
     assert.equal(tightDb.store.beside.size, 0);
-    assert.equal(tightDb.store.hand, undefined);
-    assert.equal(tightDb.store.oldest, undefined);
-    assert.equal(tightDb.store.newest, undefined);
     auditStore(tightDb.store);
 
     // Session eviction leaves independently owned shared store intact until `shared.close()`.
