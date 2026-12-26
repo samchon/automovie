@@ -29,16 +29,18 @@ export function followLooseSite(
   blocks: readonly ILooseBlock[],
   rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity(),
 ): readonly (ILooseSite | null)[] {
-  let shape: ILooseShape = layLooseShape(matter, null, null);
+  let shape: ILooseShape = layLooseShape(matter, null, null, 0);
   let own: ICarried | null = {
     points: carried.map(({ index }) => index),
     weights: carried.map(({ weight }) => weight),
   };
   let site: ILooseSite | null = readSite(shape, own, rotation);
-  return blocks.map((block) => {
+  return blocks.map((block: ILooseBlock): ILooseSite | null => {
     if (!block.from && !block.cells) return site;
-    const next: ILooseShape = layLooseShape(matter, shape, block);
-    own = own && carryLooseSite(shape, next, block, own);
+    // A block uses four origins per point only if some point needs all four.
+    const width: number = block.from ? block.from.points.length / block.points : 0;
+    const next: ILooseShape = layLooseShape(matter, shape, block, width);
+    own = own && carryLooseSite(shape, next, block, width, own);
     shape = next;
     site = own && readSite(shape, own, rotation);
     return site;

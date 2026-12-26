@@ -19,17 +19,23 @@ export function carryLooseSite(
   before: ILooseShape,
   after: ILooseShape,
   { points: count, from }: ILooseBlock,
+  width: number,
   { points, weights }: ICarried,
 ): ICarried | null {
   /** The points of the block before of which a new point is made. */
   const origins: readonly (readonly number[])[] = Array.from(
     { length: count },
-    (_, point) =>
-      from
-        ? [
-            ...new Set([0, 1, 2].flatMap((corner) => (from.weights[3 * point + corner]! > 0 ? [from.points[3 * point + corner]!] : []))),
-          ]
-        : [point],
+    (_: unknown, point: number): readonly number[] => {
+      if (!from) return [point];
+      const first: number = width * point;
+      const sources: number[] = [];
+      for (let at: number = first; at < first + width; ++at) {
+        const source: number = from.points[at]!;
+        if (from.weights[at]! > 0 && !sources.includes(source))
+          sources.push(source);
+      }
+      return sources;
+    },
   );
   const heirsOf = (point: number): readonly number[] => origins.flatMap(
     (one, heir) => (one.length === 1 && one[0] === point ? [heir] : []),
