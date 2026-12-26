@@ -4,6 +4,7 @@ import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import { MET } from "./MET";
+import { SETTLED } from "./SETTLED";
 import { SMALL } from "./SMALL";
 import { keyRows } from "./keyRows";
 import { linesToward } from "./linesToward";
@@ -24,6 +25,8 @@ import { rowError } from "./rowError";
  * it holds. The rates are found for that place, and beside it the curve through value and rate would
  * bend by more the nearer the next solved second is. A pose that stands there already comes back to
  * the last bit.
+ *
+ * @reference [Simbody](https://github.com/simbody/simbody): `projectQ` with `ForceProjection`, one step also where the error is allowed already, and the speeds projected at the place it gives.
  */
 export function tryDirect(
   problem: IPoseProblem,
@@ -258,9 +261,6 @@ function hasLinearShifts({ props, ground, bodies, freedoms }: IPoseProblem): boo
   }
   return true;
 }
-
-/** Tolerances within which a pose stands in the middle of what it holds. A step from a tenth ends far within. */
-const SETTLED: number = 1e-4;
 
 /** Tolerances beyond which a bounded row counts as passed. */
 const PASSED: number = 0.01;

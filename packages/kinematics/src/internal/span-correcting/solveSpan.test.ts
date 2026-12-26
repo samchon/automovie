@@ -486,9 +486,15 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
   });
 
   // A leg that pushes its root off, and the boom of a crane that lowers it, both faster at the end.
-  for (const [name, length, from, speed, gain, end] of [
-    ["a leg of 0.6 m", 0.3, 0.42, 0.5, 19.6, 0.08],
-    ["a boom of 6 m", 3, 5, -1, -8, 0.32],
+  // The third stands 0.02 degrees beside its place when it begins. The last two were led through a pose that
+  // was found for their end while the root was still 2 mm lower.
+  const [late, early] = [[3 / 4, 15 / 16, 63 / 64], [1 / 64, 1 / 16, 1 / 4]] as const;
+  for (const [name, length, from, speed, gain, end, beside, shares, lower] of [
+    ["a leg of 0.6 m", 0.3, 0.42, 0.5, 19.6, 0.08, 0, late, null],
+    ["a boom of 6 m", 3, 5, -1, -8, 0.32, 0, late, null],
+    ["a leg that stands beside its place", 0.3, 0.42, 0.5, 19.6, 0.08, 0.02, early, null],
+    ["a led leg", 0.3, 0.42, 0.5, 19.6, 0.08, 0, late, 0.002],
+    ["a led boom", 3, 5, -1, -8, 0.32, 0, late, 0.002],
   ] as const) test(`${name} turns no faster through close solves than its foot asks`, (): void => {
     const open = { type: "open" } as const;
     const highAt = (t: number): number => from + speed * t + 0.5 * gain * t * t;
@@ -502,12 +508,22 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
       }],
     });
     const base = acceptStaged(layBase(timed));
-    const coefficients = new Float64Array(12);
-    Cubic.writeCubicPiece(coefficients, 8, end, -highAt(0), -speed, -highAt(end), -speed - gain * end);
-    const below = acceptStaged(playMovement(timed, { ...base, led: [{ body: 0, interval: { start: 0, end } }], corrections: [], masses: [], stated: base.stated.map((one) => ({
-      ...one, still: Float64Array.of(-kneeAt(0) / 2, kneeAt(0)),
-      place: { kind: "place", width: 3, times: Float64Array.of(0, end), coefficients }, attitude: standCurve("attitude", [0, 0, 0, 1], { start: 0, end }),
-    })) }));
+    const still = Float64Array.of(-kneeAt(0) / 2, kneeAt(0) + beside);
+    /** The root on its way, lower by some metres, with the joints at rest or on their way to a pose at the end. */
+    const move = (by: number, led: Float64Array | null): IMovement => {
+      const coefficients = new Float64Array(12);
+      Cubic.writeCubicPiece(coefficients, 8, end, by - highAt(0), -speed, by - highAt(end), -speed - gain * end);
+      return acceptStaged(playMovement(timed, { ...base, led: [{ body: 0, interval: { start: 0, end } }], corrections: [], masses: [], stated: base.stated.map((one) => ({
+        ...one, still, ...(led === null ? {} : { coordinates: Array.from(led, (value, index) => lineCurve("scalar", 0, end, [still[index]!], [value])) }),
+        place: { kind: "place", width: 3, times: Float64Array.of(0, end), coefficients }, attitude: standCurve("attitude", [0, 0, 0, 1], { start: 0, end }),
+      })) }));
+    };
+    const plant: number = timed.staging.statements.findIndex((one) => one.statement.id === "plant");
+    const unknowns = [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }];
+    const target = lower === null
+      ? null
+      : acceptStaged(poseTarget(timed, move(lower, null), { second: end, statements: [plant], open: unknowns, roots: [] }, [], [], []))!;
+    const below: IMovement = move(0, target === null ? null : target.knot.pose.bodies[0]!.values);
     const interval = { start: 0, end };
     const counts: number[] = [];
     const work = acceptStaged(solveSpan({ ...timed, passes: { ...timed.passes, solvePose: (unit, props) => {
@@ -517,11 +533,10 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     } } }, below, {
       span: {
         interval, violated: interval, violations: new Int32Array(0), worst: 0.06, seconds: Float64Array.of(0, end),
-        statements: Int32Array.of(timed.staging.statements.findIndex((one) => one.statement.id === "plant")),
-        unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+        statements: Int32Array.of(plant), unknowns,
       },
-      between: [3 / 4, 15 / 16, 63 / 64].map((share) => share * end), knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
-    }, []));
+      between: shares.map((share) => share * end), knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+    }, target === null ? [] : [target]));
     const { pieces } = acceptStaged(playMovement(timed, { ...below, corrections: work.corrections }));
     const { times, coefficients: bends } = pieces[0]!.coordinates[1]!;
     const step: number = 1e-3 * end;

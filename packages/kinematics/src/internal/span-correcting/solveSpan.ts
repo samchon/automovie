@@ -4,10 +4,12 @@ import type {
   IAutoMovieResolvedPose,
   IAutoMovieResolvedSpan,
   IAutoMovieStagingResult,
+  IAutoMovieTolerance,
 } from "@automovie/interface";
 
 import { holdOf } from "../contact-resting/holdOf";
 import { activeAt } from "../frame-moving/activeAt";
+import { directionsBetween } from "../frame-moving/directionsBetween";
 import { isEdge } from "../frame-moving/isEdge";
 import { readPose } from "../frame-moving/readPose";
 import type { ILocked } from "../joint-keeping/ILocked";
@@ -19,6 +21,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
 import { placeMasses } from "../mass-leading/placeMasses";
 import { isSamePose } from "../piece-joining/isSamePose";
+import { SETTLED } from "../pose-solve/SETTLED";
 import { fitsMasses } from "../schedule-setting/fitsMasses";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { prepareSolvePlan } from "../solve-order/prepareSolvePlan";
@@ -50,7 +53,9 @@ import { withContactRates } from "./withContactRates";
  *
  * A pose that a wish has already got is no second question. Where the movement goes through it and
  * the masses that were moved behind it are borne in it and at their places, its solved joint
- * values are used again if what it reads at other moments also stayed the same.
+ * values are used again if what it reads at other moments and its roots also stayed the same. Under a
+ * root that was laid elsewhere since, they hold the contact beside the place that its rates and the next
+ * solves belong to.
  * Otherwise it is asked again. That solve begins at the pose, but its departure counts from where
  * that of the first solve did. From the pose itself each solve would add a departure of its own.
  *
@@ -178,7 +183,7 @@ export function solveSpan(
         const replay: IAutoMovieResolvedPose | null =
           isHeard && isAnswered &&
           guess !== undefined && isSamePose(staging, guess, there.value)
-            ? takeJoints(target.knot, there.value, span, movementLocks)
+            ? takeJoints(target.knot, there.value, span, movementLocks, staging.staging.tolerance)
             : null;
         const fits: IAutoMovieStagingResult<boolean> = replay === null
           ? { success: true, value: false }
@@ -473,19 +478,22 @@ function samePlaces(source: IAutoMovieResolvedPose, current: IAutoMovieResolvedP
 /**
  * Keep the current roots and rates, but use the joint values that met the target.
  * Small turns within each joint's tolerance can add up to a large miss at the tip.
- * If a changed coordinate cannot be written by both solves, ask again.
+ * If a changed coordinate cannot be written by both solves, or a root has moved, ask again.
  */
 function takeJoints(
   { second, pose, asked }: ISolvedKnot,
   there: IAutoMovieResolvedPose,
   span: IAutoMovieResolvedSpan,
   locks: readonly ILocked[],
+  { distance, angle }: IAutoMovieTolerance,
 ): IAutoMovieResolvedPose | null {
   let bodies: IAutoMovieResolvedPose.IBody[] | undefined;
   for (const [index, current] of there.bodies.entries()) {
     const { body } = current;
     const solved = pose.bodies.find((one) => one.body === body);
     if (solved === undefined) return null;
+    const moved: Float64Array = directionsBetween(solved.root, current.root);
+    if (moved.some((by, axis) => Math.abs(by) > SETTLED * (axis < 3 ? distance : angle))) return null;
     if (solved.values.every((value, i) => value === current.values[i])) continue;
     const open = span.unknowns.find((one) => one.body === body);
     if (open === undefined) return null;
