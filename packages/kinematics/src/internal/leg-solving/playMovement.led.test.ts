@@ -30,6 +30,37 @@ const RIG: IAutoMovieRig = {
   }],
 };
 
+test("a joint whose range another one opens keeps to it between two poses", (): void => {
+  const hinge = (id: string, parent: string, range: object): IAutoMovieRigJoint => {
+    const joint: IAutoMovieRigJoint = jointOf(id, parent);
+    assert.ok(joint.motion.type === "axes");
+    return { ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, ...range })) } };
+  };
+  const { couplings: _, ...rest } = RIG;
+  const { movement, detail } = playRounds({
+    ...TRIAL_SETTING, id: "opened", end: atMoment("end"),
+    bodies: [placeBody("arm", {
+      ...rest,
+      joints: [jointOf("leads", "mount"), hinge("follows", "leads", {
+        range: { least: 0, most: 170 },
+        rangeBy: { coordinate: { of: "leads" }, rows: [{ at: -170, least: 0, most: 0 }, { at: 30, least: 0, most: 0 }, { at: 170, least: 0, most: 140 }] },
+      })],
+    }, {}, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("meets", 1), momentAt("end", 1.5),
+      ...([["leads", 60], ["follows", 30]] as const).map(([of, value]) => ({
+        ...goalOnValue({ id: of, at: atMoment("meets"), body: "arm", of, axis: "turn", value, spread: 0 }),
+        approach: { from: atMoment("begin"), pace: { type: "eased" } } as const,
+      })),
+    ],
+  });
+  const curves: readonly (IAutoMovieStagedCurve | null)[] = movement.pieces[0]!.coordinates;
+  const read = (coordinate: number, second: number): number => evaluateStagedCurve(curves[coordinate]!, second, 0)[0]!;
+  near(read(1, 1), 30, TRIAL_SETTING.tolerance.angle, `where it meets ${detail}`);
+  const beyond: readonly number[] = Array.from({ length: 61 }, (_, step) => read(1, step / 40) - followed(read(0, step / 40)));
+  assert.ok(Math.max(...beyond) <= TRIAL_SETTING.tolerance.angle, `${Math.max(...beyond)} degrees beyond its range ${detail}`);
+});
+
 test("a joint that another one leads follows it all the way to a target", (): void => {
   const { movement, violations, detail } = playRounds({
     ...TRIAL_SETTING, id: "led", end: atMoment("end"), bodies: [placeBody("arm", RIG, {}, true)],

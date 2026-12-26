@@ -114,7 +114,10 @@ export function playMovement(
       return stood.success
         ? endReleases(
             timed,
-            layJoints(standParted(staging, keepLed(timed, stood.value)), movement.runs),
+            layJoints(standParted(staging, keepLed(timed, stood.value, (body, curves) => {
+              // A joint that a fixed stop has braked before keeps the curve from before that one.
+              (beforeStops ??= new Map()).set(body, new Map([...curves, ...(beforeStops.get(body) ?? [])]));
+            })), movement.runs),
             movement.runs,
             false,
           )
