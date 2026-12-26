@@ -218,6 +218,7 @@ function exhaustiveReportPairs(
 
 describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive parity", (): void => {
   test("N=32 and N=64 moving bodies with null clearance emit 1 missing item before join, 0 law probes, and 0 narrowphase calls; covering pass emits 0 missing", (): void => {
+    const work: { links: number; solids: number; shapes: number; direct: number; directProducts: number; tolerances: number; samples: number }[] = [];
     for (const unitCount of [32, 64]) {
       const rigA: IAutoMovieRig = makeBoxRig(`bodyA-${unitCount}`, unitCount);
       const rigB: IAutoMovieRig = makeBoxRig(`bodyB-${unitCount}`, unitCount);
@@ -233,28 +234,44 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
       });
       // Detect prepared queries as well as calls to the single-pose reader.
       let shapeReads: number = 0;
+      let solidReads: number = 0;
+      let toleranceReads: number = 0;
       const countShapes = (played: typeof playedUncovered): IMeasureContext => {
         const context = toContext(played, null);
         const bodies = context.staging.bodies.map((body) => {
           const rig = body.rig.rig;
-          const links = rig.links.map((link) => ({
-            ...link,
-            solids: link.solids.map((solid) => solid.kind !== "box" ? solid : {
+          const links = rig.links.map((link) => {
+            const solids = link.solids.map((solid) => solid.kind !== "box" ? solid : {
               ...solid,
               get halfExtents() {
                 ++shapeReads;
                 return solid.halfExtents;
               },
-            }),
-          }));
+            });
+            return {
+              ...link,
+              get solids() {
+                ++solidReads;
+                return solids;
+              },
+            };
+          });
           return { ...body, rig: { ...body.rig, rig: { ...rig, links } } };
         });
-        return { ...context, staging: { ...context.staging, bodies } };
+        const staging = context.staging.staging;
+        return { ...context, staging: { ...context.staging, bodies, staging: {
+          ...staging,
+          get tolerance() {
+            ++toleranceReads;
+            return staging.tolerance;
+          },
+        } } };
       };
       const ctxUncovered = countShapes(playedUncovered);
 
       let boundCalls: number = 0;
       let narrowCalls: number = 0;
+      let products: number = 0;
       const origBound = AutoMovieKinematicsMotionBounding.bound.bind(
         AutoMovieKinematicsMotionBounding,
       );
@@ -271,6 +288,7 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
         .spyOn(AutoMoviePhysicsClearanceReading, "read")
         .mockImplementation((args) => {
           ++narrowCalls;
+          products += args.pairs.length;
           return origRead(args);
         });
 
@@ -316,12 +334,28 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
           statements: [passMeeting],
         });
         const ctxPass = countShapes(playedPass);
+        solidReads = 0;
+        toleranceReads = 0;
         // A named passage reports its closest distance even without overlap. Compare
         // with that measurement alone so any extra ordinary pair query is visible.
         const passage = findPassages(ctxPass, findMeetings(ctxPass));
         assert.equal(passage.length, 1);
-        // The boxes translate together, with centres 1 m apart and half widths 5 cm.
+        // The centres start 1 m apart and separate at 1 m/s. Both half widths are 5 cm.
         assert.equal(passage[0]!.least, 1 - 0.05 - 0.05);
+        assert.equal(passage[0]!.worst, 0);
+        assert.deepEqual(passage[0]!.interval, { start: 0, end: 1 });
+        assert.deepEqual(passage[0]!.outcome, {
+          type: "met", remains: { value: 0, unit: "m" }, by: "samples",
+        });
+        work.push({
+          links: 2 * unitCount,
+          solids: solidReads,
+          shapes: shapeReads,
+          direct: narrowCalls,
+          directProducts: products,
+          tolerances: toleranceReads,
+          samples: seenSeconds(ctxPass.motion.interval, []).length,
+        });
         // At most one overlap and one minimum query per required sample.
         assert.ok(narrowCalls <= 2 * seenSeconds(ctxPass.motion.interval, []).length);
         const passageCalls: number = narrowCalls;
@@ -346,10 +380,90 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
         ]);
         assert.equal(narrowCalls, 3 * passageCalls);
         assert.equal(shapeReads, 3 * passageShapes);
+        console.info({
+          linksPerBody: unitCount, standaloneAndBothReports: {
+            solidReads, shapeReads, directCalls: narrowCalls, directProducts: products, toleranceReads,
+          },
+        });
       } finally {
         boundSpy.mockRestore();
         narrowSpy.mockRestore();
       }
+    }
+    console.info({ namedPassages: work });
+    for (const { links, solids, shapes, direct, tolerances, samples } of work) {
+      // One enumeration per fixed link, then validation, enclosure and reader ownership.
+      assert.ok(solids <= links && shapes <= 3 * links && direct === 0, JSON.stringify(work));
+      // Once for the meeting, then once per frame placement, shared by both questions.
+      assert.ok(tolerances <= samples + 1, JSON.stringify(work));
+    }
+  });
+
+  test("passages retain the earliest tie, a carried overlap and an absent measurement", (): void => {
+    const during = { type: "interval", from: { type: "instant", id: "start" }, to: null } as const;
+    const pass: IAutoMovieStagingStatement = {
+      type: "meeting", id: "pass", during, a: { bodies: ["a"] }, b: { bodies: ["b"] },
+      law: { type: "pass" },
+    };
+    const box = makeBoxRig("box", 2);
+    const blank = makeBoxRig("empty", 1, {
+      links: [{ id: "empty-link", mass: null, solids: [] }],
+    });
+    const play = (rig: IAutoMovieRig): IMeasureContext => toContext(playStated({
+      end: 1,
+      bodies: [
+        { id: "a", rig, place: [0, 0, [0, 0.5]] },
+        { id: "b", rig: box, place: [1, 0, [0, 0.5]] },
+        { id: "load", rig: box, place: [0.9375, 0, 0], by: { body: "a", relation: "hold" } },
+      ],
+      statements: [
+        { type: "relation", id: "hold", during, meet: "frames",
+          a: { type: "body", body: "a" }, b: { type: "body", body: "load" } },
+        pass,
+      ],
+    }), null);
+    const carried = play(box);
+    const passages = findPassages(carried, findMeetings(carried));
+    assert.deepEqual(passages.map(({ a, b, interval, outcome }) => [a, b, interval, outcome.type]), [
+      [0, 1, { start: 0, end: 1 }, "met"],
+      [1, 2, { start: 0, end: 1 }, "met"],
+    ]);
+    assert.equal(passages[0]!.worst, 0);
+    assert.equal(passages[0]!.least, 1 - 0.05 - 0.05);
+    assert.ok(Math.abs(passages[1]!.least! + 0.0375) <= 1e-12);
+    const missing = play(blank);
+    const readings = findPassages(missing, findMeetings(missing));
+    assert.deepEqual(readings[0]!.outcome, { type: "untested", missing: "solids of a group" });
+    assert.equal(readings[0]!.least, null);
+    assert.equal(readings[0]!.worst, null);
+    assert.deepEqual(readings[1], passages[1]);
+  });
+
+  test("passages keep both sides of a position cut and the first overlap sample", (): void => {
+    const rig = makeBoxRig("cut", 3);
+    for (const [from, to] of [[0, 0.5], [0.5, 1]] as const) {
+      const x = (start: number): number[] => [start === from ? 0.0625 : 1, 0, 0, 0];
+      const otherAxes = new Array<number>(8).fill(0);
+      const context = toContext(playStated({
+        end: 1,
+        bodies: [
+          { id: "a", rig },
+          { id: "b", rig, place: {
+            kind: "place", width: 3, times: Float64Array.of(0, 0.5, 1),
+            coefficients: Float64Array.from([...x(0), ...otherAxes, ...x(0.5), ...otherAxes]),
+          } },
+        ],
+        statements: [{
+          type: "meeting", id: "pass",
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+          a: { bodies: ["a"] }, b: { bodies: ["b"] }, law: { type: "pass" },
+        }],
+      }), null);
+      const passage = findPassages(context, findMeetings(context));
+      assert.equal(passage.length, 1);
+      assert.deepEqual(passage[0]!.interval, { start: from, end: to });
+      assert.equal(passage[0]!.worst, from);
+      assert.ok(Math.abs(passage[0]!.least! + 0.0375) <= 1e-12);
     }
   });
 

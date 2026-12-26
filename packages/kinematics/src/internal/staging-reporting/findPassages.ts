@@ -1,12 +1,14 @@
-import type { IAutoMovieResolvedSet } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieResolvedSet } from "@automovie/interface";
 
+import { answerMiss } from "../condition-judging/answerMiss";
+import { costMeasure } from "../condition-judging/costMeasure";
+import { judgeSource } from "../condition-judging/judgeSource";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
 import { boundNumber } from "../motion-measuring/boundNumber";
-import { sourceMeasure } from "../motion-measuring/sourceMeasure";
+import { sourceSolids } from "../motion-measuring/sourceSolids";
 import type { IPairFinding } from "./IPairFinding";
 import type { IPairMeeting } from "./IPairMeeting";
-import { askMeasures } from "./askMeasures";
 import { groupBodies } from "./groupBodies";
 import { leastValue } from "./leastValue";
 
@@ -32,23 +34,35 @@ export function findPassages(
       if (one.body === other.body && ones!.length + others!.length > 2)
         return [];
       const reader: IMeasureReader = { type: "solids", a: one.set, b: other.set, inside: false };
+      const resolution = distance / 4;
+      const source = sourceSolids(context, reader.a, reader.b, reader.inside, interval);
       const isTurned: boolean = one.body > other.body;
       const pair = { a: isTurned ? other.body : one.body, b: isTurned ? one.body : other.body, statement, part: null };
       const least = (
         during: typeof interval,
       ): Pick<IPairFinding, "interval" | "least" | "worst" | "outcome"> => {
-        const found = leastValue(sourceMeasure(context, reader, during, null, distance / 4)!, during, distance / 4, time);
+        const found = leastValue(source, during, resolution, time);
         return typeof found === "string"
           ? { interval: during, least: null, worst: null, outcome: { type: "untested", missing: found } }
           : { interval: during, least: found.value, worst: found.second, outcome: { type: "met", remains: { value: 0, unit: "m" }, by: found.by } };
       };
       // The bound lies one tolerance below 0, so that only an overlap counts and no mere nearness.
-      const bounds = { least: null, most: boundNumber(-distance) };
-      const within = askMeasures(context, null, [{ reader, bounds, tolerance: distance }], interval, "right").filter((
-        { outcome },
-      ) => outcome.type === "met");
+      const leaf = judgeSource({
+        source, question: { least: null, most: boundNumber(-distance), tolerance: distance },
+        resolution, measure: 0, side: "right", time, cost: costMeasure(reader), follows: false,
+      });
+      // Only the runs of overlap matter. The worst miss of this bound would be
+      // the greatest separation, whereas the report asks for the least one.
+      const within: IAutoMovieMotionInterval[] = [];
+      for (const part of leaf.ask(interval)) {
+        if (part.missing !== null || answerMiss(part.miss) !== true) continue;
+        const last = within.at(-1);
+        if (last?.end === part.interval.start)
+          within[within.length - 1] = { start: last.start, end: part.interval.end };
+        else within.push(part.interval);
+      }
       if (within.length > 0)
-        return within.map((answer) => ({ ...pair, ...least(answer.interval) }));
+        return within.map((during) => ({ ...pair, ...least(during) }));
       return one.isNamed && other.isNamed ? [{ ...pair, ...least(interval) }] : [];
     }));
   });

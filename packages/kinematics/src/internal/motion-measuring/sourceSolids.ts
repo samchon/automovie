@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedSet,
 } from "@automovie/interface";
 import {
+  AutoMoviePhysicsClearance,
   AutoMoviePhysicsClearancePreparing,
   AutoMoviePhysicsClearanceReading,
   type AutoMoviePhysicsClearanceProof,
@@ -18,10 +19,11 @@ import type { IMeasureSource } from "./IMeasureSource";
 import type { ISetLink } from "./ISetLink";
 import { carriedBodies } from "./carriedBodies";
 import { cutFrames } from "./cutFrames";
+import { nearestPairs } from "./nearestPairs";
 import { openMeasure } from "./openMeasure";
 import { prepareFramePlayer } from "./prepareFramePlayer";
 import { rangeOf } from "./rangeOf";
-import { sampleSeen } from "./sampleSeen";
+import { sampleMeasure } from "./sampleMeasure";
 import { setLinks } from "./setLinks";
 
 /**
@@ -80,97 +82,95 @@ export function sourceSolids(
       one,
       other,
       inside,
+      interval.start < interval.end,
     );
     known.set(key, made);
     return made;
   };
-  const measureAt = (
-    { bodies, pairs, frames, player }: IPairing,
-    second: number,
-    side: AutoMovieCompilerSide,
-  ): IDistances | IMeasureOpen => {
-    const placed = player.place(frames, second, side);
-    if ("type" in placed) return placed;
-    const places: Float64Array = Float64Array.from(
-      placed.flatMap(({ at: { position: p, rotation: q } }) => [
-        p.x,
-        p.y,
-        p.z,
-        q.x,
-        q.y,
-        q.z,
-        q.w,
-      ]),
-    );
-    const read = AutoMoviePhysicsClearanceReading.read({
-      bodies,
-      pairs,
-      places,
-    });
-    return read.success
-      ? {
-          values: read.value.map(({ distance }) => distance),
-          exact: read.value.every(({ exact }) => exact),
-        }
-      : openMeasure(read);
-  };
-  const together = (
-    groups: IPairing["groups"],
-    values: readonly number[],
-  ): number =>
-    Math.min(
-      ...groups.map((group) => Math.max(...group.map((pair) => values[pair]!))),
-    );
+  const first = pairingAt(interval.start, "right");
   const measure = (
     second: number,
     side: AutoMovieCompilerSide,
+    sampled: boolean,
   ): IMeasureRange | IMeasureOpen => {
-    const pairing = pairingAt(second, side);
+    const pairing = a.carried || b.carried ? pairingAt(second, side) : first;
     if ("type" in pairing) return pairing;
-    const found: IDistances | IMeasureOpen = measureAt(pairing, second, side);
-    if ("type" in found) return found;
-    const value: number = together(pairing.groups, found.values);
+    const { frames, player, groups, reader, choose } = pairing;
+    const placed = player.place(frames, second, side);
+    if ("type" in placed) return placed;
+    const places = new Float64Array(7 * placed.length);
+    for (const [index, { at: { position: p, rotation: q } }] of placed.entries()) {
+      places.set([p.x, p.y, p.z, q.x, q.y, q.z, q.w], 7 * index);
+    }
+    // At a single instant the proof depends on the exactness of every pair.
+    const selected = sampled && choose ? choose(placed.map(({ at }) => at)) : undefined;
+    let read = reader(places, undefined, selected);
+    // Errors refer to positions in the request. Preserve those of the full list.
+    if (!read.success && selected) read = reader(places);
+    if (!read.success) return openMeasure(read);
+    let value = Infinity;
+    if (groups === null) {
+      for (const { distance } of read.value) value = Math.min(value, distance);
+    } else {
+      for (const group of groups) {
+        let best = -Infinity;
+        for (const pair of group) best = Math.max(best, read.value[pair]!.distance);
+        value = Math.min(value, best);
+      }
+    }
     return rangeOf(
       { least: value, most: value, first: value, last: value },
-      found.exact ? "proof" : "samples",
+      !sampled && read.value.every(({ exact }) => exact) ? "proof" : "samples",
     );
   };
-  const first = pairingAt(interval.start, "right");
-  const knots: readonly number[] = "type" in first
-    ? []
-    : first.pairs.flatMap((pair) =>
-        cutFrames(
-          motion,
-          first.frames[pair.b]!,
-          first.frames[pair.a]!,
-          interval,
-        ),
-      );
+  // The bound, its subdivisions and the least distance ask for many of the
+  // same observations. The two sides of a knot need separate readings.
+  const samples = new Map<string, IMeasureRange | IMeasureOpen>();
+  const sample = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
+    const key = `${side}:${Object.is(second, -0) ? "-0" : second}`;
+    const prior = samples.get(key);
+    if (prior) return prior;
+    const found = measure(second, side, true);
+    samples.set(key, found);
+    return found;
+  };
+  const knots = new Set<number>();
+  if (!("type" in first)) {
+    const covered = new Set<number>();
+    for (const pair of first.pairs) {
+      const from = first.frames[pair.b]!;
+      const to = first.frames[pair.a]!;
+      // Different bodies contribute independent chains. On the same body
+      // the common prefix cancels and the cuts depend on both endpoints.
+      if (from.body !== to.body) {
+        if (covered.has(pair.a) && covered.has(pair.b)) continue;
+        covered.add(pair.a);
+        covered.add(pair.b);
+      }
+      for (const cut of cutFrames(motion, from, to, interval)) knots.add(cut);
+    }
+  }
   return {
     unit: "m",
     cuts: [
       ...knots,
       ...motion.relations.flatMap((relation) => [relation.interval.start, relation.interval.end]),
     ],
-    ...sampleSeen(measure),
+    read: (second, side) => measure(second, side, false),
+    enclose: (start, end) => sampleMeasure(sample, start, end, null),
   };
 }
 
 /** One pair of groups that stay what they are between two edges of relations. */
 interface IPairing {
-  readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
+  readonly reader: AutoMoviePhysicsClearance.Reader;
+  readonly choose: ReturnType<typeof nearestPairs> | null;
   readonly pairs: readonly AutoMoviePhysicsClearanceProof.IPair[];
   readonly frames: readonly IAutoMovieResolvedFrameFixed[];
   readonly player: IFramePlayer;
 
-  /** Pairs whose greatest distance counts together: those that ask one solid to be inside of several. */
-  readonly groups: readonly (readonly number[])[];
-}
-
-/** The distances of the pairs of a pairing at one second. */
-interface IDistances {
-  readonly values: readonly number[];
-  readonly exact: boolean;
+  /** For containment only, the alternative enclosing links for each inner link. */
+  readonly groups: readonly (readonly number[])[] | null;
 }
 
 function pairLinks(
@@ -178,6 +178,7 @@ function pairLinks(
   a: readonly ISetLink[],
   b: readonly ISetLink[],
   inside: boolean,
+  multiple: boolean,
 ): IPairing | IMeasureOpen {
   if (a.length === 0 || b.length === 0)
     return { type: "open", missing: "solids of a group", halve: false };
@@ -188,12 +189,12 @@ function pairLinks(
   });
   if (!prepared.success) return openMeasure(prepared);
   const pairs: AutoMoviePhysicsClearanceProof.IPair[] = [];
-  const groups: number[][] = [];
+  const groups: number[][] | null = inside ? [] : null;
   for (const [one, from] of a.entries()) {
     const group: number[] = [];
     for (const [other, to] of b.entries()) {
       if (from.body === to.body && from.link === to.link) continue;
-      group.push(pairs.length);
+      if (inside) group.push(pairs.length);
       pairs.push({
         type: inside ? "inside" : "apart",
         a: one,
@@ -201,10 +202,9 @@ function pairLinks(
         gap: 0,
       });
     }
-    if (inside) groups.push(group);
-    else groups.push(...group.map((pair) => [pair]));
+    groups?.push(group);
   }
-  if (pairs.length === 0 || groups.some((group) => group.length === 0))
+  if (pairs.length === 0 || groups?.some((group) => group.length === 0))
     return { type: "open", missing: "two links between which there is a distance", halve: false };
   const frames: readonly IAutoMovieResolvedFrameFixed[] = all.map(
     ({ body, link }) => ({
@@ -218,8 +218,12 @@ function pairLinks(
       },
     }),
   );
+  const bodies = prepared.value;
   return {
-    bodies: prepared.value,
+    reader: multiple
+      ? AutoMoviePhysicsClearance.prepare({ bodies, pairs })
+      : (places) => AutoMoviePhysicsClearanceReading.read({ bodies, pairs, places }),
+    choose: multiple && !inside && pairs.length > 1 ? nearestPairs(bodies, pairs) : null,
     pairs,
     frames,
     player: prepareFramePlayer(context, frames),
