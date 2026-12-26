@@ -5,11 +5,11 @@ import { syncBuiltinESMExports } from "node:module";
 import { setImmediate } from "node:timers/promises";
 import { afterEach, beforeEach, test, vi } from "vitest";
 
-import type { AutoMovieHostFfmpeg } from "../ffmpeg/AutoMovieHostFfmpeg";
-import { writeMp4Box } from "../internal/test/mp4/writeMp4Box";
-import { writeMp4Movie } from "../internal/test/mp4/writeMp4Movie";
-import { writeMp4Track } from "../internal/test/mp4/writeMp4Track";
-import { AutoMovieHostDelivery } from "./AutoMovieHostDelivery";
+import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
+import { writeMp4Box } from "../test/mp4/writeMp4Box";
+import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
+import { writeMp4Track } from "../test/mp4/writeMp4Track";
+import { decodeDelivery } from "./decodeDelivery";
 
 const expected = { frameRate: [30_000, 1001] as const, frameCount: 1 };
 const minimumDuration = { ticks: 1, timeBase: [1, 8_000] as const };
@@ -98,7 +98,7 @@ test("starts listed tracks in order from one header and preserves reverse comple
   for (const duration of [6, 4]) {
     data = movie(duration);
     starts.length = ends.length = 0;
-    const result = await AutoMovieHostDelivery.decode("ffmpeg", file, expected, thresholds, runner("both"));
+    const result = await decodeDelivery("ffmpeg", file, expected, thresholds, runner("both"));
     assert.deepEqual(starts, ["0:a:0", "0:a:1"]);
     assert.deepEqual(ends, ["0:a:1", "0:a:0"]);
     assert.ok(result.video.success);
@@ -112,10 +112,10 @@ test("starts listed tracks in order from one header and preserves reverse comple
 });
 
 test("skips audio setup for video alone and leaves an invalid track in place", async () => {
-  const video = await AutoMovieHostDelivery.decode("ffmpeg", file, expected, thresholds, runner("video"));
+  const video = await decodeDelivery("ffmpeg", file, expected, thresholds, runner("video"));
   assert.deepEqual([video.video.success, video.audio, opened, closed], [true, [], 0, 0]);
   data = movie(0);
-  const result = await AutoMovieHostDelivery.decode("ffmpeg", file, expected, thresholds, runner("both"));
+  const result = await decodeDelivery("ffmpeg", file, expected, thresholds, runner("both"));
   assert.deepEqual(result.audio.map(evidence), [
     { success: false, type: "uncovered", reason: "The audio track presents no sound" },
     dialogue,
@@ -125,7 +125,7 @@ test("skips audio setup for video alone and leaves an invalid track in place", a
 
 test("keeps the valid track beside a rejected decoder or partial PCM", async () => {
   for (const mode of ["refused", "partial"] as const) {
-    const result = await AutoMovieHostDelivery.decode("ffmpeg", file, expected, thresholds, runner(mode));
+    const result = await decodeDelivery("ffmpeg", file, expected, thresholds, runner(mode));
     assert.ok(result.video.success);
     assert.deepEqual(result.audio.map(evidence), [
       mix,
@@ -140,7 +140,7 @@ test("keeps the valid track beside a rejected decoder or partial PCM", async () 
 });
 
 test("waits for the other track when a loudness meter fails at completion", async () => {
-  const result = await AutoMovieHostDelivery.decode("ffmpeg", file, expected, thresholds, runner("both"), () => {
+  const result = await decodeDelivery("ffmpeg", file, expected, thresholds, runner("both"), () => {
     let frames: number = 0;
     return {
       push(samples) { frames += samples.length / 2; },
@@ -160,7 +160,7 @@ test("waits for the other track when a loudness meter fails at completion", asyn
 
 test("reports a missing movie on both streams after one read without decoding", async () => {
   data = Buffer.alloc(0);
-  const result = await AutoMovieHostDelivery.decode("ffmpeg", file, expected, thresholds, runner("both"));
+  const result = await decodeDelivery("ffmpeg", file, expected, thresholds, runner("both"));
   const failure = { success: false, type: "uncovered", reason: "The delivery has no MP4 movie box" };
   assert.ok(result.video.success);
   assert.deepEqual(result.audio, [failure, failure]);

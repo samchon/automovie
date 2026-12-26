@@ -6,10 +6,11 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
-import { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import type { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
 import type { IPageArchivePlugin } from "../page/IPageArchivePlugin";
 import { formatPageFileBase } from "../page/formatPageFileBase";
+import { resolvePageArchive } from "../page/resolvePageArchive";
+import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import { serveInspectorPage } from "./serveInspectorPage";
 
 interface IServerConfig {
@@ -201,8 +202,9 @@ describe("serveInspectorPage", () => {
     await withRoot(async (root: string): Promise<void> => {
       const hash: string = "b".repeat(64);
       const archive: Buffer = Buffer.alloc(64, 5);
-      const locate = await AutoMovieHostPage.archiveLocator(root, "skin");
-      const storedPath: string = locate(hash);
+      const storedPath: string = resolvePageArchive(
+        root, "skin", hash, await readProductionSdkIdentity(root, "process"),
+      ).file;
       fs.mkdirSync(path.dirname(storedPath), { recursive: true });
       fs.writeFileSync(storedPath, archive);
       const { vite, configs } = recording();
