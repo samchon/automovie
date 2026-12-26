@@ -10,6 +10,7 @@ import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { drawActs } from "../../internal/test/staging/drawActs";
 import { findStatement } from "../../internal/test/staging/findStatement";
+import { numberOf } from "../../internal/test/staging/numberOf";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 import { limbsOf } from "../../internal/whole-body/limbsOf";
@@ -131,8 +132,7 @@ describe("Mounting and dismounting astride", (): void => {
       assert.deepEqual([aim.frame, aim.in], [onPart("a", `${other}Sole`), SEAT]);
       const legs = [aim.hold?.x, aim.hold?.y, aim.hold?.z].map((axis) => {
         assert.ok(axis?.type === "held" && typeof axis.value === "object" && "type" in axis.value && axis.value.type === "length");
-        const { share } = axis.value;
-        return typeof share === "number" ? share : share.terms.reduce((all, { value, factor = 1 }) => all + Number(value) * Number(factor), 0);
+        return numberOf(axis.value.share);
       });
       // The left is +X, so a place out on the right side has the other sign.
       const place = PASSES[name];
