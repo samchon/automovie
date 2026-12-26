@@ -216,6 +216,8 @@ export function declareShirt(
     finishes: [
       ...(hemDepth > 0 || attachedWaist ? [] : [{ opening: "hem", plies: plies.hem }]),
       ...(sleeveless ? SIDES.map((side) => ({ opening: `${side}.armhole`, plies: plies.cuff })) : []),
+      // A neck to which nothing is sewn is bound as the armholes are.
+      ...(neck ? [] : [{ opening: "neck", plies: plies.cuff }]),
       ...parts.flatMap((part) => part.finishes ?? []),
     ],
     sites: [...style.sites, ...parts.flatMap((part) => part.sites ?? [])],

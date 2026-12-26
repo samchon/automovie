@@ -670,6 +670,14 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.deepEqual(plies({ plies: { cuff: 1, hem: 2, collar: 2 } }), [1, 3, 2, 2]);
   });
 
+  it("binds the neck with the cloths of the cuffs only where nothing is sewn to it", (): void => {
+    const neck = (change: Partial<AutoMovieArchetypeShirt.IParams>) =>
+      AutoMovieArchetypeShirt.draft(undefined, params(change)).finishes!
+        .flatMap(({ opening, plies }) => (opening === "neck" ? [plies] : []));
+    assert.deepEqual(neck({ plies: { cuff: 2 } }), [2]);
+    assert.deepEqual(neck({ collar: { standHeight: 0.03, leafWidth: 0.05 } }), []);
+  });
+
   it("makes up the chest pocket of the cloths its author states", (): void => {
     const plies = (own?: Partial<AutoMovieArchetypeShirt.IPlies>) =>
       AutoMovieArchetypeShirt.draft(undefined, params({ breastPocket: true, plies: own })).finishes!

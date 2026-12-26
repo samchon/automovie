@@ -194,6 +194,7 @@ export namespace AutoMovieArchetypeShirt {
 
   /** How many cloths lie on each other, an interlining counted as one. */
   export interface IPlies {
+    /** The cuffs, the armholes without a sleeve and the neck without a collar. */
     readonly cuff: number;
     /** The facing down each front. */
     readonly placket: number;
