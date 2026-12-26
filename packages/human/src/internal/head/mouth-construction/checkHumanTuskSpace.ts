@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanSurface } from "../../profile-loft/IHumanSurface";
+import type { IHumanMouth } from "../../profile-loft/face/IHumanMouth";
+import { prepareHumanTuskOpening } from "./prepareHumanTuskOpening";
 
 interface IPiece {
   readonly name: string;
@@ -23,14 +25,15 @@ interface ICrown {
 }
 
 /**
- * Inspect the actual closed crowns once in the registered rest frame.
+ * Inspect closed crowns in the rest frame, fit requested openings in the
+ * supplied skin coordinates and check the achieved space before binding.
  * Crossing the median plane is allowed, so neither side can be culled by
  * its name. The root deliberately enters the gum of its own jaw.
  */
 export function checkHumanTuskSpace(
   selected: readonly ICrown[],
   pieces: readonly IPiece[],
-  surface: IHumanSurface | undefined,
+  surface: (IHumanSurface & { readonly mouth?: IHumanMouth }) | undefined,
   notes: IAutoMovieConstructionDiagnostic[],
 ): void {
   const mesh = (positions: number[], indices: number[]): IAutoMovieMesh =>
@@ -45,7 +48,17 @@ export function checkHumanTuskSpace(
     const query = AutoMovieGeometryMeshCrossingQuery.prepare(mesh(positions, indices));
     return { tusk, crowns, start, end, positions, query };
   });
-  const nearby = surface && surroundingSkin(surface, targets);
+  let nearby = surface && surroundingSkin(surface, targets);
+  const requests = surface?.mouth && nearby?.mesh.indices?.length
+    ? targets.flatMap(({ tusk, query }) => tusk.opening === "part"
+      ? [{ tusk, hits: query.measure(nearby!.mesh) }] : [])
+    : [];
+  const opened = surface?.mouth && nearby && requests.length
+    ? prepareHumanTuskOpening(surface.mouth, surface.positions, nearby, requests)
+    : undefined;
+  // Re-read the changed geometry only. If no wall could move, the first
+  // witnesses remain valid and each selected crown is queried just once.
+  if (opened?.size && surface) nearby = surroundingSkin(surface, targets);
   for (const { tusk, crowns, start, end, query } of targets) {
     const node: string = "mouth.teeth." + tusk.root;
     const blocked: string[] = [];
@@ -57,12 +70,14 @@ export function checkHumanTuskSpace(
       if (other.length && query.crosses(mesh(piece.positions, other))) blocked.push(piece.name);
     }
     const crossed = new Set<string>();
-    if (nearby?.mesh.indices?.length)
-      for (const hit of query.measure(nearby.mesh))
+    if (nearby?.mesh.indices?.length) {
+      const prior = opened?.size ? undefined : requests.find((entry) => entry.tusk === tusk);
+      for (const hit of prior?.hits ?? query.measure(nearby.mesh))
         for (const owner of nearby.owners[hit.triangle]!) crossed.add(owner);
+    }
     const lips: boolean = crossed.delete("lips");
     const slit: boolean = crossed.delete("lipSlit");
-    if (lips || slit || tusk.opening === "part")
+    if (lips || slit || (tusk.opening === "part" && !opened?.has(tusk)))
       notes.push({
         node,
         contract: tusk.opening === "part" ? "room between the lips for the crown" : "a closed lip seal",

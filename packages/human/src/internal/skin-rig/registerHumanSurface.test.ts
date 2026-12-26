@@ -92,13 +92,24 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
     positions[3 * v + 1] = (y + 12.5 * Math.sin(pitch)) / 1000;
     positions[3 * v + 2] = (-x + 12.5 * Math.sin(yaw) * Math.cos(pitch)) / 1000;
   }
-  const built: IRegisteredHumanConstruction.IPacked = registerHumanSurface({
+  const registration: Parameters<typeof registerHumanSurface>[0] = {
     surface: { positions, indices, owners, parts, normals: new Float64Array(positions.length), charts: new Float64Array(2 * owners.length).fill(0.25), notes: [] },
     face: registerHumanSkinFace({ landmarks, right, vermilion }, { ...joints, jaw: joint("jaw") }, "female", 1e-4),
     skeleton: survey.skeleton, bind: survey.bind!, sex: "female",
     options: { revision: "synthetic", contact: false },
-  });
+  };
+  const built: IRegisteredHumanConstruction.IPacked = registerHumanSurface(registration);
   assert.equal(built.mesh.positions, positions);
+  const prior = { node: "surface", contract: "surface drawing", detail: "Earlier skin finding" };
+  const dental = { node: "mouth.teeth.lower.left.canine", contract: "lip contact", detail: "Dental finding" };
+  const prepared = registerHumanSurface({
+    ...registration,
+    surface: { ...registration.surface, notes: [prior] },
+    preparedMouth: { pieces: built.options.mouthPieces!, notes: [dental] },
+  });
+  assert.equal(prepared.options.mouthPieces, built.options.mouthPieces);
+  assert.deepEqual(prepared.options.diagnostics, [prior, ...built.options.diagnostics!, dental]);
+  assert.deepEqual(prepared.mesh, built.mesh);
   assert.equal(built.mesh.indices, indices);
   // Each part of the mouth keeps its own owner.
   for (const [row, owner] of [[17, "mouth.slit"], [19, "mouth.sac"]] as const)

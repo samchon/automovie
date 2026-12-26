@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+
+import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
+import type { IAutoMovieConstructionDiagnostic, IAutoMovieHumanToothPlacement, IAutoMovieHumanTusk } from "@automovie/interface";
+import { test } from "vitest";
+
+import type { IHumanMouth } from "../../profile-loft/face/IHumanMouth";
+import { sealHumanLips } from "../../profile-loft/face/sealHumanLips";
+import { HUMAN_TEST_FACES } from "../../test/skin-rig/HUMAN_TEST_FACES";
+import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
+import { checkHumanTuskSpace } from "./checkHumanTuskSpace";
+import { sketchHumanTusk } from "./sketchHumanTusk";
+
+/** Millimetres. A straight, closed contact above and below the same horizontal line. */
+const mouth: IHumanMouth = {
+  half: 25, breadth: 7, lap: 2.85,
+  middle: () => 1500,
+  contact: () => [1500, 140],
+  border: (_, lip) => [lip === "upper" ? 1508 : 1492, 146],
+  beside: () => 0,
+  slit: { cut: 0.9, open: { from: 0.4, to: 0.7 }, front: () => 146, behind: () => 9 },
+};
+
+function fixture() {
+  const points: number[] = [];
+  const ids: number[] = [];
+  const offsets = [-8, -6, -4, -3, -2, -1.5, -0.9, 0.9, 1.5, 2, 3, 4, 6, 8];
+  const n = offsets.length;
+  for (let z = -25; z <= 25; ++z)
+    for (const [j, off] of offsets.entries()) {
+      const i = points.length / 3;
+      points.push(0.14, (1500 + off) / 1000, z / 1000);
+      if (z > -25 && j > 0 && off !== mouth.slit.cut)
+        ids.push(i - n - 1, i - 1, i, i, i - n, i - n - 1);
+    }
+  const positions = Float64Array.from(points);
+  sealHumanLips(mouth, positions);
+  return {
+    mouth, positions, indices: Uint32Array.from(ids), parts: ["lips"], notes: [],
+    normals: new Float64Array(points.length), owners: new Int32Array(points.length / 3),
+    charts: new Float64Array(2 * points.length / 3),
+  };
+}
+
+test("tusk opening follows the local crossing even when there is no intermediate ring", () => {
+  const source = fixture();
+  for (const opening of ["seal", "part"] as const) {
+    const surface = fixture();
+    const tusk: IAutoMovieHumanTusk = {
+      root: "lower.left.canine", exposedLength: 18, curvature: 0, splay: 0, taper: 1, opening,
+    };
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const tooth: IAutoMovieHumanToothPlacement = {
+      ...HUMAN_TEST_FACES.small.mouth.teeth.find(({ name }) => name === tusk.root)!,
+      neck: [130, 1500, -6], axis: [1, 0, 0], along: [0, -1, 0], out: [0, 0, 1],
+    };
+    const mesh = sketchHumanTusk(tooth, tusk, humanMouthAccuracy(1e-4), notes)!;
+    const crowns = {
+      name: "mouth.teeth.lower", joint: "jaw",
+      positions: Array.from(mesh.positions, (v) => v / 1000), indices: Array.from(mesh.indices),
+    };
+    const selected = [{ tusk, crowns, start: 0, end: crowns.indices.length }];
+    checkHumanTuskSpace(selected, [crowns], surface, notes);
+    if (opening === "seal") {
+      assert.deepEqual(surface, source);
+      assert.deepEqual(notes.map(({ contract }) => contract), ["a closed lip seal"]);
+      continue;
+    }
+    assert.deepEqual(notes, []);
+    const blanks = { normals: null, uvs: null, skin: null };
+    const crown = AutoMovieGeometryMeshCrossingQuery.prepare({ ...blanks, ...crowns });
+    const intersects = (sheet: typeof surface): boolean => crown.crosses({
+      ...blanks, positions: Array.from(sheet.positions), indices: Array.from(sheet.indices),
+    });
+    assert.ok(intersects(source));
+    assert.ok(!intersects(surface));
+    const restricted = { ...fixture(), mouth: { ...mouth, breadth: mouth.slit.cut } };
+    const blocked: IAutoMovieConstructionDiagnostic[] = [];
+    checkHumanTuskSpace(selected, [crowns], restricted, blocked);
+    assert.ok(intersects(restricted));
+    assert.deepEqual(restricted.positions, source.positions);
+    assert.deepEqual(blocked.map(({ contract }) => contract), ["room between the lips for the crown"]);
+    let changed = 0;
+    for (let i = 0; i < surface.positions.length; i += 3) {
+      const z = source.positions[i + 2]!;
+      assert.equal(surface.positions[i], source.positions[i]);
+      assert.equal(surface.positions[i + 2], z);
+      const y = surface.positions[i + 1]!;
+      if (z >= 0) assert.equal(y, source.positions[i + 1]);
+      if (i && z === source.positions[i - 1]) assert.ok(y > surface.positions[i - 2]!);
+      if (y !== source.positions[i + 1]) ++changed;
+    }
+    assert.ok(changed > 0);
+  }
+});

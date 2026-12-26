@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
-import type { IHumanSurface } from "../../profile-loft/IHumanSurface";
 import type { IHumanSkinPiece } from "../../skin-rig/IHumanSkinPiece";
 import { checkHumanTuskSpace } from "./checkHumanTuskSpace";
 import { reflectHumanTooth } from "./reflectHumanTooth";
@@ -34,7 +33,7 @@ export function buildHumanMouthPieces(
   accuracy: number,
   design?: {
     readonly tusks: readonly IAutoMovieHumanTusk[];
-    readonly surface?: IHumanSurface;
+    readonly surface?: Parameters<typeof checkHumanTuskSpace>[2];
     readonly notes: IAutoMovieConstructionDiagnostic[];
   },
 ): IHumanMouthPiece[] {

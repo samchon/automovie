@@ -4,7 +4,6 @@ import type {
   IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanPair,
   IAutoMovieHumanSharedSkeleton,
-  IAutoMovieHumanTusk,
 } from "@automovie/interface";
 
 import { buildHumanMouthPieces } from "../head/mouth-construction/buildHumanMouthPieces";
@@ -31,8 +30,11 @@ import { settleHumanOpenings } from "./settleHumanOpenings";
  */
 export function registerHumanSurface(input: {
   readonly surface: IHumanSurface;
-  /** Requested teeth on this person's measured arches. */
-  readonly tusks?: readonly IAutoMovieHumanTusk[];
+  /** Arches prepared before binding when the crowns affect the lip opening. */
+  readonly preparedMouth?: {
+    readonly pieces: NonNullable<IPrepareHumanSkinOptions["mouthPieces"]>;
+    readonly notes: readonly IAutoMovieConstructionDiagnostic[];
+  };
   /** Landmarks and mouth of the person whom the surface shows. */
   readonly face: ReturnType<typeof registerHumanSkinFace>;
   readonly skeleton: IAutoMovieHumanSharedSkeleton;
@@ -89,6 +91,9 @@ export function registerHumanSurface(input: {
     };
   });
 
+  // Preserve the order of findings whether the arches were built here
+  // or before binding to clear a passage through the lips.
+  if (input.preparedMouth) notes.push(...input.preparedMouth.notes);
   return {
     skeleton,
     bind,
@@ -100,8 +105,7 @@ export function registerHumanSurface(input: {
       ...face,
       eyePieces,
       diagnostics: notes,
-      mouthPieces: buildHumanMouthPieces(face.mouth, accuracy,
-        input.tusks?.length ? { tusks: input.tusks, surface, notes } : undefined),
+      mouthPieces: input.preparedMouth?.pieces ?? buildHumanMouthPieces(face.mouth, accuracy),
     },
   };
 }

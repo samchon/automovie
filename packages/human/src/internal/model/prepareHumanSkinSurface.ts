@@ -15,6 +15,7 @@ import { humanBoneEnds } from "../body-correctives/humanBoneEnds";
 import { readHumanFingerGirths } from "../digit/readHumanFingerGirths";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
+import { buildHumanMouthPieces } from "../head/mouth-construction/buildHumanMouthPieces";
 import { sketchHumanMouthSac } from "../head/mouth-construction/sketchHumanMouthSac";
 import { humanMouthAccuracy } from "../head/mouth/humanMouthAccuracy";
 import { HUMAN_SKIN_ASSEMBLY } from "../profile-loft/HUMAN_SKIN_ASSEMBLY";
@@ -91,10 +92,19 @@ export function prepareHumanSkinSurface(
       "mouth.sac": turn(sketchHumanMouthSac(face.mouth, humanMouthAccuracy(construction.accuracy))),
     });
     sealHumanLips(drawn.mouth, surface.positions);
+    const tusks = input.parameters.design?.parts?.tusks;
+    let preparedMouth: Parameters<typeof registerHumanSurface>[0]["preparedMouth"];
+    if (tusks?.length) {
+      const dental: IAutoMovieConstructionDiagnostic[] = [];
+      const pieces = buildHumanMouthPieces(face.mouth, construction.accuracy, {
+        tusks, surface: { ...surface, mouth: drawn.mouth }, notes: dental,
+      });
+      preparedMouth = { pieces, notes: dental };
+    }
     return {
       success: true,
       value: registerHumanSurface({
-        ...(input.parameters.design?.parts?.tusks && { tusks: input.parameters.design.parts.tusks }),
+        ...(preparedMouth && { preparedMouth }),
         surface: {
           ...surface,
           notes: [
