@@ -33,11 +33,14 @@ import { admitSkins } from "./skin/admitSkins";
  * @param findings Receives what was mended or left out.
  * @param resolveResource Returns a sidecar's bytes for a URI, or `null`. It is
  *   called once for each external buffer and image entry.
+ * @param pictures Whether the reader draws. Without them no image is asked for,
+ *   checked or listed.
  */
 export function readGltfStructure(
   container: IParsedContainer,
   findings: IAutoMovieGltfInspection.IFinding[],
   resolveResource?: AutoMovieExternalModelResourceResolver,
+  pictures: boolean = true,
 ): IGltfStructure {
   const root: Record<string, unknown> = object(container.json, "glTF root");
   readVersion(root, findings);
@@ -46,7 +49,7 @@ export function readGltfStructure(
   }
 
   const buffers: Record<string, unknown>[] = records("buffers");
-  const images: Record<string, unknown>[] = records("images");
+  const images: Record<string, unknown>[] = pictures ? records("images") : [];
   const payloads: (Uint8Array | null)[] = readGltfPayloads({
     format: container.format,
     bin: container.bin,

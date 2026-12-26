@@ -6,7 +6,10 @@ import { readGltfContainer } from "../../gltf/container/readGltfContainer";
 import { readGltfStructure } from "../../gltf/readGltfStructure";
 import type { IGltfMotionSource } from "./IGltfMotionSource";
 
-/** Reads the structure of a glTF or GLB source and identifies every file it loads. */
+/**
+ * Reads the structure of a glTF or GLB source and identifies every file it loads. The
+ * pictures of its materials move nothing, so they are not asked for.
+ */
 export function openGltfMotion(
   bytes: Uint8Array,
   { resolveResource }: IAutoMovieMotionImport.IGltf,
@@ -28,6 +31,7 @@ export function openGltfMotion(
             });
           return found;
         },
+    false,
   );
   return { structure, findings, resources: [...resources.values()] };
 }
