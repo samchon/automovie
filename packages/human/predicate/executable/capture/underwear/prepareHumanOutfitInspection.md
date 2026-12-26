@@ -14,12 +14,12 @@ The scene checks selection immediately before Three collects renderable objects.
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-The owner holds the fitted surface references, shape revision and scene callback until disposal. A failed draw hides the entire root and identifies the pose and affected layer. A failed measurement keeps the original report as the error cause. No check reads wall time, randomness or a previous instance.
+The owner holds the fitted surface references, shape revision and scene callback until disposal. At each placement and draw, an appearance mesh must still have its original parent and a visible path to the same model. The check also reads the current camera mask and material visibility. A failed draw hides the entire root and identifies the pose and affected layer. A failed measurement keeps the original report as the error cause. No check reads wall time, randomness or a previous instance.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
 
-The synthetic tube in `buildHumanUnderwearMatrix.required.test.ts` exercises the scene callback under the capture passes. Verify the actual fit, drawing and seeking on unrelated builds once their coverage reports succeed.
+The synthetic tube in `buildHumanUnderwearMatrix.required.test.ts` exercises the scene callback under the capture passes. The tube in `buildHumanDressedMatrix.test.ts` checks a detached lash, reparented hair and a change to the camera mask. Verify the actual fit, drawing and seeking on unrelated builds once their coverage reports succeed.
 
 - satisfied: false

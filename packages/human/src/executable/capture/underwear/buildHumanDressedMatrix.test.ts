@@ -381,3 +381,101 @@ test.each([
     }
   },
 );
+
+test("a required finish reports the wearer, pose and failed layer and releases the other mounts", (): void => {
+  const tube: IAutoMovieHumanPreparedSkin = bindHumanTube(false).skin;
+  for (const [stage, reason] of [
+    ["garment", /tube at neutral.*Missing garment surface/u],
+    ["appearance", /tube at neutral.*refused look/u],
+    ["lashes", /tube at neutral.*another skin/u],
+  ] as const) {
+    const subject: IFigure = figure(tube);
+    const before: ITemplateState = capture(subject.instance);
+    const record: IRecord = blank();
+    try {
+      assert.throws(() => buildHumanDressedMatrix(
+        scene(subject, () => assert.fail("The caller still owns the instance.")),
+        shots(subject), failing(stage, record, subject.root), AUTHOR, true,
+      ), reason);
+      assert.equal(subject.root.visible, false);
+      restored(subject.instance, before);
+      const disposed: string[] = [...record.disposed].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+      assert.deepEqual(disposed, ["appearance", "lashes", "paint"]);
+    } finally {
+      subject.instance.dispose();
+      subject.template.dispose();
+    }
+  }
+});
+
+test("a required finish follows the same wearer through stale, detached and hidden attachments", async (): Promise<void> => {
+  const subject: IFigure = figure(bindHumanTube(false).skin);
+  const { root, instance }: IFigure = subject;
+  const before: ITemplateState = capture(instance);
+  const record: IRecord = blank();
+  const owner: IHumanCaptureFigure = scene(subject, (): void => {});
+  const matrix: IHumanCaptureActionScene = buildHumanDressedMatrix(owner, shots(subject), {
+    ...mounts(record, root),
+    garment() {
+      const pair = PIECES.map((name) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }));
+        mesh.name = name;
+        instance.model.object.add(mesh);
+        return mesh;
+      });
+      return {
+        update: () => ({
+          success: true,
+          regions: ["chest", "pelvis"].map((name) =>
+            ({ name, success: true, required: 1, uncovered: 0, unresolved: 0, reason: null })),
+        }),
+        dispose(): void {
+          record.disposed.push("garment");
+          for (const mesh of pair) {
+            mesh.removeFromParent();
+            mesh.geometry.dispose();
+            mesh.material.dispose();
+          }
+        },
+      };
+    },
+  }, AUTHOR, true);
+  try {
+    const hair = record.hair!;
+    const head = hair.parent!;
+    await matrix.seek(0);
+    assert.equal(root.visible, true);
+    record.stale = true;
+    await assert.rejects(matrix.seek(1), /hip-abduction.*Stale lash skin/u);
+    assert.equal(root.visible, false);
+    record.stale = false;
+    await matrix.seek(1);
+    assert.equal(root.visible, true);
+    instance.model.object.add(hair);
+    await assert.rejects(matrix.seek(1), /hip-abduction.*scalp.cards/u);
+    assert.equal(root.visible, false);
+    head.add(hair);
+    await matrix.seek(1);
+    hair.layers.disableAll();
+    assert.throws(() => matrix.scene.onBeforeRender(
+      { clippingPlanes: [] } as unknown as THREE.WebGLRenderer,
+      matrix.scene, matrix.camera, hair.geometry, hair.material, root,
+    ), /hip-abduction.*scalp.cards/u);
+    assert.equal(root.visible, false);
+    hair.layers.enable(0);
+    await matrix.seek(0);
+    assert.equal(root.visible, true);
+    lashes(instance)[0]!.removeFromParent();
+    await assert.rejects(matrix.seek(1), /hip-abduction.*lashes/u);
+    assert.equal(root.visible, false);
+  } finally {
+    matrix.dispose();
+    try {
+      assert.deepEqual(record.disposed, ["garment", "lashes", "appearance", "paint"]);
+      restored(instance, before);
+    } finally {
+      instance.dispose();
+      subject.template.dispose();
+    }
+  }
+});

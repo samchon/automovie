@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
+import * as THREE from "three";
 
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
 import { prepareHumanSkinAppearance } from "../../../internal/skin-appearance/prepareHumanSkinAppearance";
@@ -45,10 +46,10 @@ export function buildHumanDressedMatrix(
   const layers: { dispose(): void }[] = [];
   const faults: Error[] = [];
   const report = required ? (error: Error): void => { faults.push(error); } : undefined;
-  function checkFinish(): void {
+  function checkFinish(at: string = ""): void {
     if (faults.length === 0) return;
     const errors: Error[] = faults.splice(0);
-    throw new AggregateError(errors, errors.map(({ message }) => message).join("; "));
+    throw new AggregateError(errors, at + errors.map(({ message }) => message).join("; "));
   }
 
   function release(): void {
@@ -77,6 +78,10 @@ export function buildHumanDressedMatrix(
       if (skin !== undefined) layers.push(skin);
       for (const { path, reason } of settled.findings) console.error(`${path}: ${reason}`);
     }
+    // Record the pieces added by the finish itself, including those that
+    // follow a joint and therefore need no per-pose update of their own.
+    const prior: Set<THREE.Object3D> = new Set();
+    if (required) instance.model.object.traverse((piece) => { prior.add(piece); });
     const finish: IHumanCaptureFinish = mountHumanCaptureFinish(
       prepared,
       instance,
@@ -86,7 +91,11 @@ export function buildHumanDressedMatrix(
       report,
     );
     layers.push(finish);
-    checkFinish();
+    checkFinish(`${figure.person} at ${shots[0]?.action.name ?? "mount"}: `);
+    const attachments: Map<THREE.Mesh, THREE.Object3D | null> = new Map();
+    if (required) instance.model.object.traverse((piece) => {
+      if (piece instanceof THREE.Mesh && !prior.has(piece)) attachments.set(piece, piece.parent);
+    });
     // The garment mounts last, with the action scene.
     tellHumanSkinStage(
       figure.person,
@@ -110,6 +119,7 @@ export function buildHumanDressedMatrix(
       {
         mannequin: false,
         required,
+        attachments,
         follow(): void {
           finish.update();
           checkFinish();

@@ -26,6 +26,7 @@ import { prepareHumanOutfitInspection } from "./prepareHumanOutfitInspection";
  *   deformation of its material. Otherwise the caller's paint stays.
  * @param follow What else follows the drawn skin at each placement, after the set.
  * @param required Keep the entire subject hidden until both garments cover the pose.
+ * @param attachments The meshes added by the finish and the parents that carry them.
  */
 export function buildHumanUnderwearMatrix(
   figure: IHumanCaptureFigure,
@@ -36,10 +37,11 @@ export function buildHumanUnderwearMatrix(
     choice: IAutoMovieHumanUnderwear,
   ) => { update(): IAutoMovieGarmentStretchFit.IReport | void; dispose(): void },
   choice: Readonly<IAutoMovieHumanUnderwear>,
-  { mannequin, follow, required = false }: {
+  { mannequin, follow, required = false, attachments }: {
     readonly mannequin: boolean;
     readonly follow?: () => void;
     readonly required?: boolean;
+    readonly attachments?: ReadonlyMap<THREE.Mesh, THREE.Object3D | null>;
   },
 ): IHumanCaptureActionScene {
   const { root, instance, prepared }: IHumanCaptureFigure = figure;
@@ -106,7 +108,7 @@ export function buildHumanUnderwearMatrix(
       if (choice.top === "none" || choice.bottom === "none")
         throw new Error(`Missing ${choice.top === "none" ? "upper" : "lower"} garment.`);
       garment = mount(prepared, instance, choice);
-      inspection = prepareHumanOutfitInspection(figure, names);
+      inspection = prepareHumanOutfitInspection(figure, names, attachments);
     } else if (names.length !== 0)
       garment = mountHumanCaptureLayer("the garments", () => mount(prepared, instance, choice));
     const matrix: IHumanCaptureSurveyScene = buildHumanCaptureSurvey(figure, shots, {

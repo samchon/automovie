@@ -14,6 +14,7 @@ import { describeHumanGarmentCoverage } from "./describeHumanGarmentCoverage";
 export function prepareHumanOutfitInspection(
   { scene, root, instance, prepared, camera }: IHumanCaptureFigure,
   names: readonly string[],
+  attachments?: ReadonlyMap<THREE.Mesh, THREE.Object3D | null>,
 ): {
   cover(report: IAutoMovieGarmentStretchFit.IReport | void, pose: string): void;
   check(): void;
@@ -69,6 +70,13 @@ export function prepareHumanOutfitInspection(
       if ((view instanceof THREE.PerspectiveCamera || view instanceof THREE.OrthographicCamera) &&
           depth - bounds.radius >= view.near && depth + bounds.radius <= view.far) continue;
       throw new Error(`The camera may clip ${name}.`);
+    }
+    if (attachments !== undefined) for (const [piece, parent] of attachments) {
+      let node: THREE.Object3D | null = piece;
+      while (node !== null && node !== model && node.visible) node = node.parent;
+      if (node !== model || piece.parent !== parent || !piece.layers.test(view.layers) ||
+          !(piece.material instanceof THREE.Material) || !piece.material.visible)
+        throw new Error(`Missing or hidden attachment ${piece.name}.`);
     }
   }
   const before: THREE.Scene["onBeforeRender"] = scene.onBeforeRender;
