@@ -34,9 +34,11 @@ export namespace AutoMoviePhysicsFluidWaves {
      * Evaluate the displaced surface position at rest plan coordinates `(x, z)`,
      * writing `(px, py, pz)` into `position` at `positionOffset` (default 0) and,
      * when `normal` is supplied, writing the unit upward analytical surface normal
-     * into `normal` at `normalOffset` (default 0).
+     * into `normal` at `normalOffset` (default 0). Metres beyond 3.4e38 fit a
+     * `Float64Array` alone.
      *
-     * @throws RangeError If the phase, horizontal position, or upward normal is unrepresentable.
+     * @throws RangeError If the phase, or the position or upward normal in the
+     *   format of its buffer, is unrepresentable. Nothing is written then.
      */
     sampleInto: (
       x: number,
@@ -126,8 +128,11 @@ export namespace AutoMoviePhysicsFluidWaves {
    * @see {@link https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models | Finch, GPU Gems (2004), §1.2.3}
    * Wind seas use the Phillips long-wave cutoff, the fully developed sea
    * tail coefficient 0.0081, and forward cosine-squared directional energy.
-   * The shortest wavelength truncates the band. Choppiness scales horizontal
-   * displacement, limited to keep the horizontal map invertible.
+   * The shortest wavelength truncates the band. Choppiness scales the horizontal
+   * displacement of each wave, which is as great as its amplitude at 1. Where
+   * the steepnesses would sum to more than a half, it is limited to that sum,
+   * which keeps the horizontal map invertible. A warning then names the
+   * greatest choppiness that this sea can have.
    */
   export function prepare(
     sea: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea,

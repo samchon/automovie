@@ -316,16 +316,7 @@ export function prepareWaveSum(
               py += ampArr[i]! * AutoMovieGeometryMath.cos(angle);
               pz -= shiftZArr[i]! * sine;
             }
-            if (
-              AutoMovieGeometryMath.overflowsBinary64(px) ||
-              AutoMovieGeometryMath.overflowsBinary64(pz)
-            )
-              throw new RangeError(
-                "The fluid particle position is unrepresentable.",
-              );
-            position[positionOffset] = px;
-            position[positionOffset + 1] = py;
-            position[positionOffset + 2] = pz;
+            writePosition(position, positionOffset, px, py, pz);
             return;
           }
           let hx: number = 0;
@@ -348,16 +339,6 @@ export function prepareWaveSum(
             xz -= xzArr[i]! * cosine;
             zz -= zzArr[i]! * cosine;
           }
-          if (
-            AutoMovieGeometryMath.overflowsBinary64(px) ||
-            AutoMovieGeometryMath.overflowsBinary64(pz)
-          )
-            throw new RangeError(
-              "The fluid particle position is unrepresentable.",
-            );
-          position[positionOffset] = px;
-          position[positionOffset + 1] = py;
-          position[positionOffset + 2] = pz;
           const scale: number = Math.max(1, Math.abs(hx), Math.abs(hz));
           const scaledHx: number = hx / scale;
           const scaledHz: number = hz / scale;
@@ -366,10 +347,11 @@ export function prepareWaveSum(
           const nz: number = xz * scaledHx - xx * scaledHz;
           const norm: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
           const up: number = ny / norm;
-          if (!(up > 0))
+          if (!(asHeld(normal, up) > 0))
             throw new RangeError(
               "The upward fluid surface normal is unrepresentable.",
             );
+          writePosition(position, positionOffset, px, py, pz);
           normal[normalOffset] = nx / norm;
           normal[normalOffset + 1] = up;
           normal[normalOffset + 2] = nz / norm;
@@ -433,6 +415,31 @@ export function prepareWaveSum(
       };
     },
   };
+}
+
+/** A number as a buffer holds it, which is infinite beyond 3.4e38 in binary32. */
+function asHeld(buffer: Float64Array | Float32Array, value: number): number {
+  return buffer instanceof Float32Array ? Math.fround(value) : value;
+}
+
+/** Write a point as a whole or, where the buffer cannot hold it, nothing of it. */
+function writePosition(
+  position: Float64Array | Float32Array,
+  offset: number,
+  x: number,
+  y: number,
+  z: number,
+): void {
+  // The displacement is bounded, and the rest coordinates and the format of the buffer are the caller's.
+  if (
+    AutoMovieGeometryMath.overflowsBinary64(asHeld(position, x)) ||
+    AutoMovieGeometryMath.overflowsBinary64(asHeld(position, y)) ||
+    AutoMovieGeometryMath.overflowsBinary64(asHeld(position, z))
+  )
+    throw new RangeError("The fluid particle position is unrepresentable.");
+  position[offset] = x;
+  position[offset + 1] = y;
+  position[offset + 2] = z;
 }
 
 /**

@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometrySpectralField,
+  type IAutoMovieGeometryKernelError,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResult,
@@ -10,24 +11,36 @@ import type {
 
 import type { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
+import { describeKernelRefusal } from "../validation-shared/describeKernelRefusal";
 import type { IFluidWave } from "./IFluidWave";
 import { prepareWaveSum } from "./prepareWaveSum";
 import { refuseFluidWaves } from "./refuseFluidWaves";
 
 /**
+ * Greatest sum of the steepnesses of a drawn sea, a ratio without a unit. The
+ * surface folds from one on. At a half the horizontal map shrinks nowhere to
+ * less than a half, so its inverse stays well conditioned.
+ */
+const STEEPEST: number = 1 / 2;
+
+/**
  * Admit Gerstner waves, or lower a wind sea to them first, and bind the
  * readers.
  *
- * A wind sea draws a Phillips-spectrum band and rescales its slopes to the
- * choppiness. Authored waves are refused on the first nonpositive amplitude
- * or wavelength, zero direction, steepness sum at or above one, overflowing
- * bound or unrepresentable horizontal shift.
+ * A wind sea draws a Phillips-spectrum band and scales its slopes by the
+ * choppiness, or by the greatest one it can have and a warning. Authored waves
+ * are refused on the first nonpositive amplitude or wavelength, zero direction,
+ * steepness sum at or above one, overflowing bound or unrepresentable
+ * horizontal shift.
  */
 export function prepareFluidWaves(
   sea: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea,
   gravity: number,
 ):
-  | IAutoMovieResult.ISuccess<AutoMoviePhysicsFluidWaves.IPrepared, never>
+  | IAutoMovieResult.ISuccess<
+      AutoMoviePhysicsFluidWaves.IPrepared,
+      IAutoMovieGeometryKernelError<AutoMoviePhysicsFluidWaves.RefusalKind>
+    >
   | IKernelRefusal<AutoMoviePhysicsFluidWaves.RefusalKind> {
   if (
     !(gravity > 0) ||
@@ -131,9 +144,26 @@ export function prepareFluidWaves(
       AutoMovieGeometryMath.overflowsBinary64(totalSlope)
     )
       return refuseFluidWaves("spectrum", "wind", windSpeed, "Give a wind sea with representable energy and slopes.");
-    const factor: number = choppiness / Math.max(1, 2 * totalSlope);
-    for (const wave of waves) wave.steepness *= factor;
-    return prepareFluidWaves({ type: "gerstner", level: sea.level, waves }, gravity);
+    const greatest: number = STEEPEST / totalSlope;
+    for (const wave of waves) wave.steepness *= Math.min(choppiness, greatest);
+    const drawn: ReturnType<typeof prepareFluidWaves> =
+      prepareFluidWaves({ type: "gerstner", level: sea.level, waves }, gravity);
+    return !drawn.success || choppiness <= greatest
+      ? drawn
+      : {
+          ...drawn,
+          warnings: [{
+            ...describeKernelRefusal(refuseFluidWaves(
+              "steepness",
+              "choppiness",
+              choppiness,
+              "State a choppiness in the range, a weaker wind or a longer shortest wave.",
+              { type: "range", minimum: 0, maximum: greatest, unit: "ratio" },
+            )),
+            severity: "warning",
+            reason: `The crests of this sea could fold over at a choppiness of ${choppiness}, so it has one of ${greatest}.`,
+          }],
+        };
   }
   if (!Number.isFinite(sea.level))
     return refuseFluidWaves("waves", "level", sea.level, "Give a finite mean surface level in metres.");

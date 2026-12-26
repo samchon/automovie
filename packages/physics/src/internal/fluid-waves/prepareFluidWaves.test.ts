@@ -174,6 +174,29 @@ test("lowers a wind sea to waves bounded by their crest", () => {
   }
 });
 
+test("tells the greatest choppiness of a sea whose crests could fold, at any scale of length", () => {
+  for (const scale of [1, 40]) {
+    const rough = (choppiness: number): ReturnType<typeof prepareUnder> => prepareUnder(
+      sea({ wind: { x: 0, y: 0, z: 12 * scale }, shortest: 0.3 * scale, choppiness }),
+      9.80665 * scale,
+    );
+    const limited = rough(1);
+    assert.ok(limited.success);
+    assert.equal(limited.warnings?.length, 1);
+    const [{ cause, axis, severity, value, feasible }] = limited.warnings;
+    assert.deepEqual([cause, axis, severity, value], ["steepness", "choppiness", "warning", 1]);
+    assert.ok(feasible !== null && feasible.maximum !== null);
+    assert.ok(feasible.maximum > 0 && feasible.maximum < 1);
+    // The sea that is played is the one of the greatest choppiness, which itself is stated in silence.
+    for (const choppiness of [feasible.maximum, feasible.maximum / 2]) {
+      const stated = rough(choppiness);
+      assert.ok(stated.success);
+      assert.equal(stated.warnings, undefined);
+      close(stated.value.reach / limited.value.reach, choppiness / feasible.maximum, 1e-12);
+    }
+  }
+});
+
 test("keeps zero-choppiness sea particles over their rest coordinates", () => {
   const prepared = prepareFluidWaves(sea({ count: 8, choppiness: 0 }));
   assert.ok(prepared.success);

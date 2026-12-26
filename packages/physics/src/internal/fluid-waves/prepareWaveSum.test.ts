@@ -117,6 +117,26 @@ test("throws on an unrepresentable phase, particle, normal or inverse", () => {
   });
 });
 
+test("writes a point that its buffer can hold and nothing of any other", () => {
+  // 1e40 metres lie within binary64 and beyond the 3.4e38 of binary32, along either plan axis and in height.
+  const constant = wave({ amplitude: 1 });
+  const cases: [number, number, number][] = [[1e40, 0, 0], [0, 1e40, 0], [0, 0, 1e40]];
+  for (const [x, level, z] of cases) {
+    const { sampleInto } = prepareWaveSum(level, 1, 0, 1, [constant]).lagrangian(0);
+    for (const normals of [false, true]) {
+      const wide = new Float64Array(3);
+      sampleInto(x, z, wide, 0, normals ? new Float64Array(3) : null);
+      assert.deepEqual([...wide], [x, level + 1, z]);
+      const narrow = new Float32Array(3).fill(7);
+      const normal = new Float32Array(3).fill(7);
+      assert.throws(() => sampleInto(x, z, narrow, 0, normals ? normal : null), {
+        message: "The fluid particle position is unrepresentable.",
+      });
+      assert.deepEqual([...narrow, ...normal], [7, 7, 7, 7, 7, 7]);
+    }
+  }
+});
+
 test("lagrangian(t).sampleInto matches particle position, analytical surface normal, and reach bound", () => {
   const surface = prepareWaveSum(0, 0.25, 0.5, 1, [trochoid], 0.5);
   assert.equal(surface.reach, 0.5);
