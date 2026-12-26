@@ -36,6 +36,13 @@ export interface ILoads {
   readonly findings: readonly IAutoMovieErrorBase[];
 }
 
+/** A live connection to the worker. Only its snapshots cross the message boundary. */
+export interface ISession {
+  readonly data: IPerformance;
+  readLoads(second: number): Promise<ILoads>;
+  close(): void;
+}
+
 export type Request =
   | { type: "open"; id: string; recipe: ISceneRecipe }
   | { type: "loads"; second: number }

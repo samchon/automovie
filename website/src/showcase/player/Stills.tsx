@@ -46,7 +46,7 @@ function command(id: string, times: number[], round: string, marked: boolean): s
     views: "film;front@ortho;right@ortho",
     collisions: marked ? "motion" : "required",
   });
-  if (marked) query.set("marks", "joint,bone,contact");
+  if (marked) query.set("marks", "joint,bone,contact,force");
   const request = AutoMovieRenderCapture.parsePlanAddress(query.toString());
   return AutoMovieViewerInspector.formatCommand(request, {
     command: capture, shell: "powershell",

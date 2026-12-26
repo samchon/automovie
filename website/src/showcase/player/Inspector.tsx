@@ -1,4 +1,5 @@
 import type { IAutoMoviePlayback } from "@automovie/interface";
+import { AutoMovieRenderCapture, AutoMovieRenderInspectionPath } from "@automovie/render";
 import {
   AutoMovieViewerInspector,
   AutoMovieViewerInspectorPage,
@@ -7,7 +8,8 @@ import {
 import { type ReactElement, useEffect, useState } from "react";
 
 import type { IStudy } from "../catalog/studies";
-import { type ISession, open } from "../runtime/client";
+import { open } from "../runtime/client";
+import type { ISession } from "../runtime/types";
 import type { IInspection } from "../runtime/draw";
 import { subject } from "../subjects";
 import { Review } from "./Review";
@@ -53,7 +55,9 @@ export default function Inspector({ study, request }: IProps): ReactElement {
       params.set("collisions", "required");
     }
     params.set("subject", study.id);
+    let force = false;
     const selected = subject(study, {
+      wantsForce: () => force,
       open(id, recipe) {
         signal.throwIfAborted();
         active?.abort();
@@ -71,6 +75,8 @@ export default function Inspector({ study, request }: IProps): ReactElement {
       captureCommand: command,
       onRequestChange(text) {
         if (signal.aborted) return;
+        const { inspection } = AutoMovieRenderCapture.parsePlanAddress(text);
+        force = inspection.marks.some((pattern) => AutoMovieRenderInspectionPath.matches("force", pattern));
         const params = new URLSearchParams(text);
         params.delete("subject");
         params.set("scene", study.id);

@@ -1,60 +1,49 @@
-import type {
-  IAutoMovieMark,
-  IAutoMovieStagedMotion,
-  IAutoMovieStagedSample,
-} from "@automovie/interface";
+import type { IAutoMovieStagedMotion, IAutoMovieStagedSample } from "@automovie/interface";
+import { AutoMovieRenderDraw, type IAutoMovieRenderDrawScene } from "@automovie/render";
+import type * as THREE from "three";
 
-/** Read the world positions already placed by the player, only for requested overlays. */
-export function marks(
-  motion: IAutoMovieStagedMotion,
-  sample: IAutoMovieStagedSample,
-  joints: boolean,
-  bones: boolean,
-  impacts: boolean,
-): IAutoMovieMark[] {
-  const output: IAutoMovieMark[] = [];
-  if (joints || bones)
-    sample.bodies.forEach((body, index) => {
-      if (body.type !== "present") return;
-      const { frames } = body;
-      const { id, rig } = motion.bodies[index]!;
-      const dots: number[] = [];
-      const segments: number[] = [];
-      function append(points: number[], frame: number): void {
-        const offset = 7 * frame;
-        points.push(frames[offset]!, frames[offset + 1]!, frames[offset + 2]!);
-      }
-      rig.links.forEach(({ parent }, link) => {
-        if (parent < 0) return;
-        if (joints) append(dots, link);
-        if (bones) {
-          append(segments, parent);
-          append(segments, link);
-        }
+import type { ILoads } from "./types";
+
+export type LoadSource =
+  | { type: "worker"; requested(): boolean; read(second: number): Promise<ILoads> }
+  | { type: "capture"; read(second: number): ILoads };
+
+interface IProps {
+  readonly motion: IAutoMovieStagedMotion;
+  readonly scene: THREE.Scene;
+  readonly camera: THREE.PerspectiveCamera;
+  readonly objects: ReadonlyMap<string, THREE.Object3D>;
+  readonly source?: LoadSource;
+  sample(): IAutoMovieStagedSample | undefined;
+}
+
+export const kinds = ["joint", "bone", "contact", "force"] as const;
+
+/** A seek and its marks share one placed sample and only the load reading at its exact time. */
+export function prepareMarks({ motion, scene, camera, objects, source, sample }: IProps) {
+  let measurement: ILoads | undefined;
+  const measured = (): ILoads | undefined =>
+    measurement?.second === sample()?.second ? measurement : undefined;
+  const beforeSeek = async (second: number): Promise<void> => {
+    if (source?.type !== "worker" || !source.requested() || !motion.relations.length) return;
+    if (measurement?.second !== second) measurement = await source.read(second);
+  };
+  const prepare: NonNullable<IAutoMovieRenderDrawScene["prepareMarks"]> = (asks, report) => {
+    const selected = new Set(kinds.filter(asks));
+    return () => {
+      const current = sample();
+      if (!current || !selected.size) return [];
+      if (source?.type === "capture" && selected.has("force") &&
+          motion.relations.length && measurement?.second !== current.second)
+        measurement = source.read(current.second);
+      const result = AutoMovieRenderDraw.stagedMarks({
+        motion, sample: current, scene, camera, kinds: selected,
+        objectOf: (id) => objects.get(id), loads: measured()?.loads ?? undefined,
       });
-      if (dots.length)
-        output.push({
-          kind: "joint", path: id + "/joint", label: id,
-          shape: { type: "points", points: dots },
-          flagged: false, anchor: null, color: 0xb0690c,
-        });
-      if (segments.length)
-        output.push({
-          kind: "bone", path: id + "/bone", label: id,
-          shape: { type: "segments", points: segments },
-          flagged: false, anchor: null, color: 0x3b7cb9,
-        });
-    });
-  if (impacts)
-    for (const event of motion.events) {
-      if (event.second !== sample.second || event.point === null) continue;
-      const { x, y, z } = event.point;
-      const path = event.statement.path.join("/");
-      output.push({
-        kind: "contact", path, label: path,
-        shape: { type: "points", points: [x, y, z] },
-        flagged: false, anchor: null, color: 0xb0690c,
-      });
-    }
-  return output;
+      if (!result.success) report?.(result.errors);
+      if (result.warnings?.length) report?.(result.warnings);
+      return result.value;
+    };
+  };
+  return { prepare, measured, beforeSeek };
 }

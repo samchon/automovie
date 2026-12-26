@@ -17,12 +17,13 @@ import * as THREE from "three";
 import { lightSubject } from "../../stage/lightSubject";
 import { tokenColor } from "../../stage/tokenColor";
 import { collect } from "./collect";
-import { marks } from "./marks";
-import type { Drawing, IPerformance, IReview } from "./types";
+import { type LoadSource, kinds, prepareMarks } from "./marks";
+import type { Drawing, ILoads, IPerformance, IReview } from "./types";
 
 export interface IInspection extends IReview {
   readonly relations: readonly { name: string; interval: IAutoMovieMotionInterval }[];
   active(): Int32Array;
+  measured(): ILoads | undefined;
 }
 
 function bind(
@@ -59,6 +60,7 @@ export function draw(
   data: IPerformance,
   review: (inspection: IInspection) => void,
   close: () => void,
+  source?: LoadSource,
 ): IAutoMovieRenderDrawScene {
   const scene = new THREE.Scene();
   const release: (() => void)[] = [close];
@@ -69,9 +71,11 @@ export function draw(
     name: statement.path.join("/"), interval,
   })) ?? [];
   let current: IAutoMovieStagedSample | undefined;
+  let measured: (() => ILoads | undefined) | undefined;
   const inspection: IInspection = {
     findings, events, checks, audit, notes, relations, roles, props,
     active: () => current?.relations ?? new Int32Array(),
+    measured: () => measured?.(),
   };
   function dispose(): void {
     scene.clear();
@@ -80,9 +84,11 @@ export function draw(
   try {
     if (motion === null) throw new Error("No motion was returned. Inspect the staging findings.");
     const reader = collect(findings, AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+    const objects = new Map<string, THREE.Object3D>();
     const players = motion.bodies.map((body, index) => {
       const binding = bind(body, data.drawings.get(body.id), findings, release);
       binding.object.name = body.id;
+      objects.set(body.id, binding.object);
       scene.add(binding.object);
       if (binding.bare.length) notes.push(body.id + " has undrawn links: " + binding.bare.join(", "));
       if (binding.silent.length) notes.push(body.id + " has silent channels: " + binding.silent.join(", "));
@@ -109,21 +115,23 @@ export function draw(
     camera.position.copy(eye);
     camera.lookAt(target.x, target.y, target.z);
     camera.updateMatrixWorld();
+    const marks = prepareMarks({ motion, scene, camera, objects, source, sample: () => current });
+    measured = marks.measured;
     review(inspection);
     return {
       scene, camera, durationSeconds: motion.interval.end, fps: 30, width: 1280, height: 720,
-      events, instants: events, place, seek: async (second) => place(second), dispose,
-      markKinds: ["joint", "bone", "contact"],
-      prepareMarks: (asks) => {
-        const joints = asks("joint");
-        const bones = asks("bone");
-        const contact = asks("contact");
-        return () => current ? marks(motion, current, joints, bones, contact) : [];
+      events, instants: events, place, dispose,
+      async seek(second) {
+        await marks.beforeSeek(second);
+        place(second);
       },
+      markKinds: kinds,
+      prepareMarks: marks.prepare,
       reports: [
         { id: "staging.audit", read: () => audit },
         { id: "staging.findings", read: () => findings },
         { id: "staging.active", read: () => Array.from(inspection.active(), (i) => relations[i]) },
+        { id: "staging.loads", read: marks.measured },
         { id: "drawing.notes", read: () => notes },
       ],
     };

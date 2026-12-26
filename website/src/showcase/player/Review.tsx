@@ -1,9 +1,8 @@
 import type { IAutoMovieErrorBase, IAutoMoviePlayback, IAutoMovieVector3 } from "@automovie/interface";
 import { type ReactElement, useEffect, useState } from "react";
 
-import type { ISession } from "../runtime/client";
 import type { IInspection } from "../runtime/draw";
-import type { ILoads } from "../runtime/types";
+import type { ILoads, ISession } from "../runtime/types";
 import { Stills } from "./Stills";
 import styles from "./showcase.module.css";
 
@@ -34,7 +33,8 @@ function Contacts({ inspection, session, playback }: IProps): ReactElement {
     setError(undefined);
     setSnapshot(undefined);
     try {
-      setSnapshot(await session.readLoads(second));
+      const displayed = inspection.measured();
+      setSnapshot(displayed?.second === second ? displayed : await session.readLoads(second));
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error));
     } finally {
@@ -59,7 +59,13 @@ function Contacts({ inspection, session, playback }: IProps): ReactElement {
         </ul>
       )}
       <p>A declared relation alone does not establish support. Read the load at the displayed frame.</p>
-      <p>Contact dots mark events with a measured point. Continuous contacts and load arrows are unavailable in this view.</p>
+      <p>Turn on contact marks to locate active rigid frames. Force arrows show measured loads. A flagged point identifies a missing load.</p>
+      {!!inspection.measured()?.findings.length && (
+        <details>
+          <summary>Load findings at the displayed frame</summary>
+          <Findings findings={inspection.measured()!.findings} playback={playback} />
+        </details>
+      )}
       <button type="button" onClick={measure} disabled={pending || !playback}>
         {pending ? "Reading loads…" : "Read contact loads"}
       </button>

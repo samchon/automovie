@@ -1,11 +1,5 @@
 import type { ISceneRecipe } from "../catalog/stage";
-import type { ILoads, IPerformance, Reply, Request } from "./types";
-
-export interface ISession {
-  readonly data: IPerformance;
-  readLoads(second: number): Promise<ILoads>;
-  close(): void;
-}
+import type { ILoads, ISession, Reply, Request } from "./types";
 
 /** The worker keeps its compiled session for load inspections. A new selection cancels it. */
 export function open(
@@ -19,35 +13,41 @@ export function open(
     const worker = new Worker(new URL("./scene.worker.ts", import.meta.url), { type: "module" });
     let opened = false;
     let closed = false;
-    let pending: {
+    const pending = new Map<number, {
       resolve(value: ILoads): void;
       reject(error: Error): void;
-    } | undefined;
+    }[]>();
     const send = (request: Request): void => worker.postMessage(request);
     function close(): void {
       if (closed) return;
       closed = true;
       signal.removeEventListener("abort", close);
-      if (opened && !pending) send({ type: "close" });
+      if (opened && !pending.size) send({ type: "close" });
       else worker.terminate();
       const error = new DOMException("Scene closed.", "AbortError");
-      pending?.reject(error);
-      pending = undefined;
+      for (const listeners of pending.values())
+        for (const listener of listeners) listener.reject(error);
+      pending.clear();
       reject(error);
     }
     function failed(message: string): void {
       const error = new Error(message);
-      if (pending) pending.reject(error);
-      else reject(error);
-      pending = undefined;
+      for (const listeners of pending.values())
+        for (const listener of listeners) listener.reject(error);
+      pending.clear();
+      reject(error);
       close();
     }
     signal.addEventListener("abort", close);
     const readLoads = (second: number): Promise<ILoads> =>
       new Promise((resolve, reject) => {
         if (closed) throw new Error("The scene has closed.");
-        if (pending) throw new Error("A load reading is already in progress.");
-        pending = { resolve, reject };
+        const listeners = pending.get(second);
+        if (listeners) {
+          listeners.push({ resolve, reject });
+          return;
+        }
+        pending.set(second, [{ resolve, reject }]);
         send({ type: "loads", second });
       });
     worker.onerror = (event) => failed(event.message);
@@ -63,8 +63,8 @@ export function open(
           progress(reply.message);
           break;
         case "loads":
-          pending?.resolve(reply.data);
-          pending = undefined;
+          for (const listener of pending.get(reply.data.second) ?? []) listener.resolve(reply.data);
+          pending.delete(reply.data.second);
           break;
         case "error":
           failed(reply.message);
