@@ -70,6 +70,8 @@ export function pressFacets(run: ILooseRun): void {
   const { one, meshes: { walls, solids: shapes, work, solidTreeCache }, sweep, from, frames, radii, room, left, glues, touches, end } = run;
   const { solids, owners, meshes, links: declared, distance: tolerance, props: { gravity } } = one;
   const { places, before, states, length, moved } = sweep;
+  /** Metres that a triangle may lack to a solid and is still told. */
+  const beyond: number = run.leans?.within ?? 0;
   if (walls.size === 0 || shapes.every((shape) => shape === null)) return;
   const weight: number = Math.sqrt(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
@@ -145,7 +147,7 @@ export function pressFacets(run: ILooseRun): void {
       radii[points[1]],
       radii[points[2]],
     );
-    boundCorners(places, points, full, box);
+    boundCorners(places, points, full + beyond, box);
     for (const solid of findBoxes(tree, around, box, 0)) {
       const whole: ILooseWall | undefined = walls.get(
         owners[points[0]] * solids.length + solid,
@@ -190,11 +192,11 @@ export function pressFacets(run: ILooseRun): void {
         vx * vx + vy * vy + vz * vz,
         wx * wx + wy * wy + wz * wz,
       ) / 3);
-      if (apart >= radius + reach) continue;
+      if (apart >= radius + reach + beyond) continue;
       const own: number = facet * solids.length + solid;
       if (
         !goesOn(moved, rigid) &&
-        readFacetRoom(room, own, lies) >= radius - deepest
+        readFacetRoom(room, own, lies) >= radius - deepest + beyond
       )
         continue;
       const nx: number = uy * vz - uz * vy;
@@ -209,8 +211,8 @@ export function pressFacets(run: ILooseRun): void {
       const restingStatic: boolean =
         rigid < 0 && facetEntry !== undefined && facetEntry[0]! <= radius;
       const within: number = restingStatic
-        ? Math.max(0, radius - deepest)
-        : radius + Math.min(reach, SERVES * way);
+        ? Math.max(0, radius - deepest) + beyond
+        : radius + Math.max(beyond, Math.min(reach, SERVES * way));
       if (packedFacet !== facet) {
         fillSurfaceGapTriangle(triCore, corners, 0, null, 0);
         packedFacet = facet;
@@ -246,7 +248,7 @@ export function pressFacets(run: ILooseRun): void {
       facetEntry.set(lies, 1);
       if (!nearer) continue;
       const { normal, pointA, pointB } = work.trial;
-      const up: readonly number[] = [-normal.x, -normal.y, -normal.z];
+      const up: readonly [number, number, number] = [-normal.x, -normal.y, -normal.z];
       const at: readonly number[] = [pointB.x, pointB.y, pointB.z];
       const carried: readonly number[] = carryPlace(sweep, rigid, at);
       // Use the witnessed signed distance `(pointB - pointA) · normal` (matching readClearances)
@@ -257,7 +259,8 @@ export function pressFacets(run: ILooseRun): void {
         (pointB.z - pointA.z) * normal.z;
       const depth: number = radius - witnessed + up[0] * carried[0] + up[1] * carried[1] + up[2] * carried[2] -
         deepest;
-      if (!(depth > 0)) continue;
+      const leans: boolean = run.leans !== undefined && rigid < 0 && depth > -beyond;
+      if (!(depth > 0) && !leans) continue;
       closestPointOnTriangle(
         pointA.x,
         pointA.y,
@@ -273,6 +276,9 @@ export function pressFacets(run: ILooseRun): void {
         corners[8],
         weights,
       );
+      if (leans)
+        run.leans!.list.push({ pair: own, at, points: [...points], shares: [...weights], up, need: up[0] * at[0] + up[1] * at[1] + up[2] * at[2] + radius });
+      if (!(depth > 0)) continue;
       const wall: ILooseWall = wallOf(
         one,
         whole,

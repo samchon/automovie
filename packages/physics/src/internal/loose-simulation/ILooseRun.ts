@@ -60,6 +60,9 @@ export interface ILooseRun {
   /** Keys of matters that stuck to each other and let go, with the place where they did. */
   readonly unlapped: { readonly key: number; readonly place: readonly [number, number, number] }[];
 
+  /** Receives each triangle that touches a solid that stands still, or lacks no more than `within` metres to it. */
+  readonly leans?: { readonly within: number; readonly list: ILooseRun.ILean[] };
+
   /** Precomputed link poses shared across readWalls and pressFacets within this substep. */
   poses?: Float64Array;
 
@@ -70,6 +73,24 @@ export interface ILooseRun {
   solidTree?: IBoxTree | null;
 }
 export namespace ILooseRun {
+  /** A place of a triangle that has to stay on the outer side of a plane. */
+  export interface ILean {
+    /** Number of the pair of both. */
+    readonly pair: number;
+
+    /** Where it was nearest on the solid. */
+    readonly at: readonly number[];
+
+    readonly points: readonly number[];
+    readonly shares: readonly number[];
+
+    /** Unit way out of the solid. */
+    readonly up: readonly [number, number, number];
+
+    /** Metres from the origin along that way that the place has at least. */
+    readonly need: number;
+  }
+
   /** A touch that parts with a share of the speed with which both met. */
   export interface IBounce {
     /** What moves. */

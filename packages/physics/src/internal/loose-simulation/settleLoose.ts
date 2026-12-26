@@ -97,7 +97,8 @@ export function settleLoose(
   // A sheet or a volume counts as settled while it still creeps, so its rest is not known.
   let rests: boolean = !one.meshes;
   for (const layer of restLayers(one, span)) {
-    if (finalOnly && layer === span && silent.report.findings.length === 0) {
+    // Within a stated time it moves, and nobody asks for its rest.
+    if (finalOnly && layer === span && props.settling === undefined) {
       const places: Float64Array | null = solveSheetRest(
         { ...moving, report: silent.report }, layer, state, bound, budget,
       );
