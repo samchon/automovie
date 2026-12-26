@@ -72,6 +72,15 @@ export function yieldMeshes(
           0,
         ),
       );
+      // No principal value differs from 1 by more than the size of what the square differs from the identity. So no
+      // half logarithm is above `off / (2 (1 - off))`, and none is farther from their mean than four thirds of that.
+      let sum: number = 0;
+      for (let k: number = 0; k < 9; ++k) {
+        const apart: number = square[k]! - (k % 4 === 0 ? 1 : 0);
+        sum += apart * apart;
+      }
+      const off: number = Math.sqrt(sum);
+      if (off < 1 && 2 * off < 3 * (1 - off) * yields) continue;
       const { values, axes } = readPrincipal(square);
       // A flat tetrahedron has no stretch that could be shared out.
       if (values.some((value) => !(value > 0))) continue;

@@ -77,8 +77,9 @@ export function prepareSpan(
           add(masses.length + piece, [pieces[2 * piece], pieces[2 * piece + 1]]);
     }
 
+  const brings: Parameters<typeof readBase>[3] = new Map();
   function base(second: number): Float64Array {
-    return readBase(one, bases, second);
+    return readBase(one, bases, second, brings);
   }
   const shaped: boolean = changes.some(
     (change) => change.type === "shape" && change.during.start < end && change.during.end > start,

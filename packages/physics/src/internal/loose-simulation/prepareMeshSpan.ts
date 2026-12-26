@@ -156,7 +156,7 @@ export function prepareMeshSpan(
           second,
           near,
           kinds: [own, other],
-          rule: ruleOf(own, other),
+          rule: own === 0 && other === 0 ? rule : ruleOf(own, other),
         })),
       );
       (rule.kind === "passes" ? passes : crosses).set(
