@@ -16,6 +16,7 @@ export function humanTailorMeasurements(
   left: number,
   right: number,
   resolved?: IAutoMovieHumanBodyMeasures,
+  designed: boolean = false,
 ): IAutoMovieResult<Products.ITailorMeasurements, Finding, null> {
   // FreeSewing's measurements: the inseam stops at the ankle. ANSUR II measures the crotch
   // from the navel, while the block's front and back cross seams start at the waist.
@@ -49,7 +50,8 @@ export function humanTailorMeasurements(
   const tape = new Map<typeof fields[number], number>();
   for (const name of fields) {
     const item = anatomy[name];
-    if (item.type === "missing") {
+    if (designed && resolved) tape.set(name, resolved[name]);
+    else if (item.type === "missing") {
       if (resolved !== undefined) tape.set(name, resolved[name]);
       else errors.push(humanFinding("human.tailorMeasurements", "unsupported",
         ["parameters", "body", "anatomy", name], "a measured or estimated " + name, item.reason));

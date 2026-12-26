@@ -17,6 +17,7 @@ import { humanBodyParameterConstraints } from "./humanBodyParameterConstraints";
 import { humanDentitionParameterConstraints } from "./humanDentitionParameterConstraints";
 import { humanHeadParameterConstraints } from "./humanHeadParameterConstraints";
 import { humanParameterPair } from "./humanParameterPair";
+import { readHumanDesignTargets } from "./readHumanDesignTargets";
 import { readHumanJointRanges } from "./readHumanJointRanges";
 
 /**
@@ -341,6 +342,13 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
       oxygenation: { type: "range", min: 0, max: 1, optional: true },
       iris: HUMAN_PARAMETER_IRIS,
       eyes: { type: "group", optional: true, fields: { left: HUMAN_PARAMETER_EYE, right: HUMAN_PARAMETER_EYE } },
+    },
+  },
+  design: {
+    type: "group", optional: true, fields: {
+      base: { type: "record", optional: true, read: readHumanDesignTargets },
+      targets: { type: "record", optional: true, read: readHumanDesignTargets },
+      pins: { type: "record", optional: true, read: readHumanDesignTargets },
     },
   },
 };

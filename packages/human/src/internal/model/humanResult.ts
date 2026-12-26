@@ -26,7 +26,8 @@ export function humanResult<Value>(
     if (
       segments[0] === "body" ||
       segments[0] === "head" ||
-      segments[0] === "extremities"
+      segments[0] === "extremities" ||
+      segments[0] === "design"
     )
       segments.unshift("parameters");
     return {

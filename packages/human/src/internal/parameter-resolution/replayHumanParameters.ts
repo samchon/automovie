@@ -36,8 +36,12 @@ export function replayHumanParameters(
         "The estimate belongs to different body measurements.",
       )],
     };
+  const findings: IAutoMovieHumanError[] = [];
+  const value = applyHumanEstimate(author.value, estimate.value, findings);
   return {
     success: true,
-    value: applyHumanEstimate(author.value, estimate.value),
+    value,
+    ...(findings.length && { warnings: findings.map((error): IAutoMovieHumanError =>
+      ({ ...error, severity: "warning" })) }),
   };
 }

@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSex,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanDesign,
   IAutoMovieHumanError,
   IAutoMovieHumanParameters,
   IAutoMovieHumanSurveyPrior,
@@ -174,23 +175,36 @@ export namespace AutoMovieHumanParameters {
     readonly identity: string;
   }
 
+  /** One resolved design target. The path names the winning input row. */
+  export interface IProportion extends IAutoMovieHumanDesign.ISite {
+    readonly path: string;
+    readonly neutralMm: number;
+    /** Absent if the request depends on a cycle or exceeds the numeric range. */
+    readonly requestedMm?: number;
+    readonly achievedMm: number;
+  }
+
   /** Author observations and their interpretation under one survey policy. */
   export interface IResolution {
     /** Save author.identity and estimate.identity to replay. */
     readonly author: IAdmission;
     /** Observed body sites, prediction errors and unresolved sites. */
     readonly estimate: IBodyEstimate;
-    /** Neutral input with accepted predictions added at missing body sites. */
+    /** Effective construction input. Reuse it directly without applying the design twice. */
     readonly parameters: Readonly<IAutoMovieHumanParameters>;
     /** Body resolver defaults fill remaining gaps only in this projection. */
     readonly measures: Readonly<IAutoMovieHumanBodyMeasures>;
+    /** Effective targets in declaration order, left before right for a pair. */
+    readonly proportions?: readonly IProportion[];
   }
 
   /**
    * Resolve full measurements without promoting defaults to observations.
    *
    * Supplied body observations override the estimates of {@link estimateBody}.
-   * Head, extremities, appearance and pigmentation retain their own fields.
+   * Design rows apply after inference. A pin or incompatible relation keeps
+   * the neutral measure beside a finding. Author and estimate retain the
+   * original measurements. Without a design, all other fields pass through.
    *
    * Findings follow body, prior and the remaining groups, then undeclared
    * top-level fields. A failure still has its resolution, mended as

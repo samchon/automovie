@@ -599,6 +599,13 @@ export function installHumanModel(
                 return unavailable("tailorMeasurements", "a registered Human");
               const anatomy = results.anthropometry!();
               if (!anatomy.success) return anatomy;
+              if (member.child("parameters")?.child("design")) {
+                const admitted = admit(member);
+                if (!admitted.success) return admitted;
+                const feet = admitted.value.extremities!.feet!;
+                return humanTailorMeasurements(anatomy.value, feet.left.ankleHeight, feet.right.ankleHeight,
+                  AutoMovieHumanBodyAnatomy.resolve(admitted.value), true);
+              }
               const feet = member.child("parameters")?.child("extremities")?.child("feet");
               const left: number | undefined = feet?.child("left")?.child("ankleHeight")?.value;
               const right: number | undefined = feet?.child("right")?.child("ankleHeight")?.value;
@@ -895,6 +902,14 @@ export function installHumanModel(
               if (!member.child("parameters") && HUMAN_MEASURES[demand.name].type !== "mass")
                 return unavailable("bodyMeasure", "body measurements");
               const input = humanMeasureInput(member, demand.name);
+              if ((input.type === "head" || input.type === "pair") && member.child("parameters")?.child("design")) {
+                const resolved = admit(member);
+                if (!resolved.success) return resolved;
+                const projected = input.type === "head"
+                  ? { ...input, value: undefined }
+                  : { ...input, left: undefined, right: undefined };
+                return dimension(context, { input: fillHumanMeasureInput(projected, resolved.value) });
+              }
               if ((input.type === "head" && input.value === undefined) ||
                   (input.type === "pair" && (input.left === undefined || input.right === undefined))) {
                 const admitted = admit(member);

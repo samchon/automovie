@@ -15,6 +15,7 @@ import type {
 import { admitHumanParameters } from "../parameter-resolution/admitHumanParameters";
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
 import { noteHumanMassOfFat } from "../parameter-resolution/noteHumanMassOfFat";
+import { resolveHumanDesign } from "../parameter-resolution/resolveHumanDesign";
 import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
 import type { IHumanRigPlacement } from "./IHumanRigPlacement";
 import { completeHumanMeasures } from "./completeHumanMeasures";
@@ -59,7 +60,7 @@ export function installHumanParameters(
     IAdmitInput, IParameters, IAutoMovieModelReader.Finding
   >({
     name: "human.admittedParameters",
-    execute: (_context, { input: { body: bodyInput, anatomy, head, extremities } }) => {
+    execute: (_context, { input: { body: bodyInput, anatomy, head, extremities, design, fixed } }) => {
       // The age, the posture and the ranges of the joints stay as they were stated.
       const known: IParameters["body"] = {
         ...bodyInput,
@@ -68,6 +69,7 @@ export function installHumanParameters(
       const stated: IParameters = {
         body: known,
         ...completeHumanMeasures({ body: known, head, extremities }),
+        ...(design && { design }),
       };
       const sexless: readonly IAutoMovieHumanError[] = known.anatomy.sex !== undefined ? [] : [
         humanParameterError("measurement", "$.body.anatomy.sex", "female or male",
@@ -89,9 +91,12 @@ export function installHumanParameters(
           : admitHumanParameters(measures);
       if (admitted.value === null)
         return humanResult("human.skinPreparation", { success: false, value: null, errors: admitted.success ? [] : admitted.errors });
+      const issues: IAutoMovieHumanError[] = [];
+      const neutral = admitted.value.parameters;
+      const parameters = neutral.design ? resolveHumanDesign(neutral, issues, fixed).parameters : neutral;
       return humanResult("human.skinPreparation", {
-        success: true, value: admitted.value.parameters,
-        warnings: [...sexless, ...unread, ...findings, ...noteHumanMassOfFat(admitted.value.parameters), ...(admitted.success ? [] : admitted.errors)]
+        success: true, value: parameters,
+        warnings: [...sexless, ...unread, ...findings, ...noteHumanMassOfFat(neutral), ...(admitted.success ? [] : admitted.errors), ...issues]
           .map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
       });
     },
@@ -132,7 +137,9 @@ export function installHumanParameters(
         prior: member.field("prior")?.value,
       } });
       if (!anatomy.success) return anatomy;
+      const design = parameters.child("design")?.value;
       const result = admittedParameters(context, { input: {
+        ...(design && { design, fixed: Boolean(member.child("bones") || member.child("observations")?.child(0)) }),
         body: parameters.child("body")!.value,
         anatomy: anatomy.value,
         head: parameters.child("head")?.value,
@@ -178,6 +185,8 @@ interface IBody {
 }
 
 interface IAdmitInput {
+  readonly design?: IAutoMovieHumanParameters["design"];
+  readonly fixed?: boolean;
   readonly body: IAutoMovieHumanInput.IParameters["body"];
   readonly anatomy: IAutoMovieModelProducts.IAnthropometry;
   readonly head: IAutoMovieHumanInput.IParameters["head"];
