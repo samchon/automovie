@@ -34,4 +34,4 @@ Build inputs in memory from typed declarations. Where an operation needs real fi
 
 Replace a module only at a process or external boundary. Call `vi.mock` and its kin in the test file itself under the name `vi`.
 
-Put full simulations and other heavy cases in a suite with its own config and script, so `pnpm test:unit` leaves them to their CI job. When reducing the cost of a suite, keep the assertion that catches each defect. Keep suites and `src/internal/test/` out of what the package builds.
+When reducing the cost of a suite, keep the assertion that catches each defect. Keep suites and `src/internal/test/` out of what the package builds.
