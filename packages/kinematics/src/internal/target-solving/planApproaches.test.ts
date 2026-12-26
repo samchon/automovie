@@ -1,12 +1,17 @@
+import type { IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { readPose } from "../frame-moving/readPose";
 import type { IPasses } from "../leg-solving/IPasses";
+import type { ITimed } from "../leg-solving/ITimed";
 import { firstWay } from "../leg-solving/firstWay";
 import { layBase } from "../root-carrying/layBase";
 import { rootSections } from "../root-carrying/rootSections";
+import { setTimes } from "../schedule-setting/setTimes";
+import { readDeclaration } from "../staging-opening/readDeclaration";
 import { acceptStaged } from "../test/acceptStaged";
+import { bindPasses } from "../test/bindPasses";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
@@ -96,6 +101,105 @@ test("an explicit approach times a free base coordinate only up to the wish", ()
     });
   }
 });
+
+// With a single hinge the tip stays in the plane normal to the hinge.
+// Reaching that plane needs no change to a base which is already there.
+for (const [body, axis, length, value] of [["door", "y", 1, 20], ["vane", "x", 3, -40]] as const)
+  for (const mode of ["ordinary", "shared", "own", "unnamed start"] as const)
+    test(`a free hinge keeps the base ramp unless its own timing changes (${body}, ${mode})`, (): void => {
+      const open = { type: "open" as const };
+      const coordinate = { body, of: "h0", axis: "turn" };
+      // A start that says nothing about a coordinate starts at its first key.
+      const initial = mode === "unnamed start" ? {} : { values: [{ of: "h0", axis: "turn", value: 0 }] };
+      const delayed = mode === "own" || mode === "unnamed start";
+      const key = (time: string) => ({ at: atMoment(time), values: [{ of: "h0", axis: "turn", value, rate: 0 }] });
+      withTimed({
+        ...TRIAL_SETTING, id: "ramp", end: atMoment("end"),
+        bodies: [placeGround(), placeBody(body, createReachRig(body, [axis], length, 0), initial, true)],
+        statements: [
+          momentAt("start", 0), momentAt("touch", 0.6), momentAt("end", 1),
+          baseOf("swing", body, spanOf(atMoment("start")), [key("start"), key("end")], { ramp: 0.3 }),
+          meetAt("meet", spanOf(atMoment("touch")), onBody("ground", "floor"), onBody(body, "tip"), {
+            hold: { ...(axis === "y" ? { x: open } : { y: open }), z: open, turnX: open, turnY: open, turnZ: open },
+            ...(mode === "ordinary" ? {} : {
+              begin: { over: 0, approach: {
+                from: atMoment("start"), ...(delayed ? { own: [{ coordinate, later: 0.35 }] } : {}),
+              } },
+            }),
+          }),
+        ],
+      }, (timed) => {
+        const step = timed.steps.findIndex(({ stretches }) => stretches.some(({ body }) => body === 1));
+        const first = acceptStaged(firstWay(timed, { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+        const { movement, plans } = leadTargets(timed, first, step);
+        const read = (pieces: typeof movement.pieces, second: number) => {
+          const { bodies } = acceptStaged(readPose({
+            passes: timed.passes, staging: timed.staging, pieces, bodies: [1], second, side: "right",
+          }));
+          assert.deepEqual(bodies.map(({ body }) => body), [1]);
+          return bodies[0]!.values[0]!;
+        };
+        const start = mode === "unnamed start" ? value : 0;
+        near(read(first.pieces, 0), start, TRIAL_SETTING.tolerance.angle, "declared start or first key");
+        near(read(movement.pieces, 0), start, TRIAL_SETTING.tolerance.angle, "played start");
+        near(read(first.pieces, 0.3), value, TRIAL_SETTING.tolerance.angle, "base after the ramp");
+        near(read(movement.pieces, 0.6), value, TRIAL_SETTING.tolerance.angle, "angle at contact");
+        if (delayed) assert.deepEqual(plans.filter((one) => one.body === 1 && one.freedom === 0)
+          .flatMap(({ meets }) => meets.map(({ time }) => time.begin)), [0.35]);
+        near(read(movement.pieces, 0.3), mode === "own" ? 0 : value, TRIAL_SETTING.tolerance.angle, "angle after the ramp");
+      });
+    });
+
+for (const mode of ["independent", "shared", "stronger"] as const)
+  test(`explicit approaches of the same rank preserve timing or report a conflict across permutations (${mode})`, (): void => {
+    const goals = ["early", "late"].map((id, index) => ({
+      ...goalOnValue({
+        id, at: atMoment("met"), body: "arm", of: index === 1 && mode === "independent" ? "h1" : "h0",
+        axis: "turn", value: 40, spread: 0,
+      }),
+      approach: { from: atMoment(id === "early" ? "begin" : "middle") },
+      rank: index === 1 && mode === "stronger" ? 10 : 20,
+    }));
+    const stage = (reverse: boolean): IAutoMovieStaging => ({
+      ...TRIAL_SETTING, id: "shared-time", end: atMoment("end"),
+      bodies: [placeBody("arm", createReachRig("arm", ["x", "y"], 1, 0), {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("middle", 0.5), momentAt("met", 1), momentAt("end", 2),
+        ...(reverse ? [...goals].reverse() : goals),
+      ],
+    });
+    const timing = (timed: ITimed) => {
+      const first = acceptStaged(firstWay(timed, { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] }, 0));
+      const { plans, movement } = leadTargets(timed, first, 0);
+      const begin = plans.find(({ freedom }) => freedom === 0)!.meets[0]!.time.begin;
+      const pose = acceptStaged(readPose({
+        passes: timed.passes, staging: timed.staging, pieces: movement.pieces, bodies: [0], second: 0.5, side: "right",
+      }));
+      return { begin, angle: pose.bodies[0]!.values[0]! };
+    };
+    const plan = (reverse: boolean) => {
+      const staging = stage(reverse);
+      if (mode !== "shared") return withTimed(staging, timing);
+      // A tie with unlike timings is explicitly a conflict. Its fallback
+      // follows the first statement and must name both contenders.
+      const passes = bindPasses();
+      const result = readDeclaration({ passes, staging, rig: () => assert.fail("the rig is in place") });
+      assert.equal(result.success, false);
+      assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, segments]), [["conflict", ["statements", 5, "approach"]]]);
+      assert.match(result.errors[0]!.reason, reverse ? /"late" and "early"/ : /"early" and "late"/);
+      assert.ok(result.value);
+      return timing(acceptStaged(setTimes({
+        passes, ...result.value, ways: [], state: { durations: [], limits: new Map(), wanted: [] },
+      })));
+    };
+    const forward = plan(false);
+    const reversed = plan(true);
+    assert.equal(forward.begin, mode === "stronger" ? 0.5 : 0);
+    if (mode === "shared") {
+      assert.equal(reversed.begin, 0.5);
+      assert.ok(forward.angle > reversed.angle);
+    } else assert.deepEqual(reversed, forward);
+  });
 
 test("only a new base of the approached coordinate can take it over by a ramp", (): void => {
   const coordinate = { body: "arm", of: "h0", axis: "turn" };

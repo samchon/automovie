@@ -10,7 +10,6 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { IKeptGap } from "../edge-passing/IKeptGap";
 import { leadAround } from "../edge-passing/leadAround";
 import { listPairs } from "../edge-passing/listPairs";
-import { limitsBelowAdded } from "../frame-adding/limitsBelowAdded";
 import { raiseFrames } from "../frame-adding/raiseFrames";
 import { bodiesOfStep } from "../frame-owners/bodiesOfStep";
 import type { IMassAsked } from "../mass-leading/IMassAsked";
@@ -29,7 +28,6 @@ import type { IRetiming } from "./IRetiming";
 import type { IRound } from "./IRound";
 import type { ITimed } from "./ITimed";
 import { holdFindings } from "./holdFindings";
-import { retimeCorrections } from "./retimeCorrections";
 import { runRounds } from "./runRounds";
 import { scoreMovement } from "./scoreMovement";
 import { valueOrBefore } from "./valueOrBefore";
@@ -149,18 +147,11 @@ export function settleStep(
       },
     );
     if (!corrected.success) return corrected;
-    const { movement, look: { checked, distances }, larger, grown } = corrected.value;
-    const below: ReturnType<typeof limitsBelowAdded> = limitsBelowAdded(
-      timed,
-      movement,
-      checked.violations,
-    );
-    const stretched: IRetiming = stretch(
-      retimeCorrections(timed, movement, below.violations),
-    );
+    const { movement, look: { checked, distances, timing }, larger, grown } = corrected.value;
+    const stretched: IRetiming = stretch(timing.violations);
     if (stretched.next !== null)
       return { success: true, value: stretched.next };
-    below.findings.forEach((finding) => timed.passes.tell(finding));
+    timing.findings.forEach((finding) => timed.passes.tell(finding));
 
     const tipped: ReturnType<typeof findTipped> = findTipped(
       timed,

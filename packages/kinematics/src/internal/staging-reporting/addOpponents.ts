@@ -27,5 +27,6 @@ function isSame(
     a.body === b.body &&
     a.part === b.part &&
     a.field === b.field &&
+    a.limit.unit === b.limit.unit &&
     a.limit.value === b.limit.value;
 }

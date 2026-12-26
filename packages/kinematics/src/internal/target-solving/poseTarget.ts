@@ -228,14 +228,29 @@ export function poseTarget(
     last =
       { ...last, knot: { ...last.knot, pose: turned }, near: turnAlong(last.near, last.knot.pose, turned) };
 
-  // A base supplies the pose from which the solve departs. A wish that states its own
-  // approach also decides how the coordinates it may move reach that pose.
-  const approached: readonly IAutoMovieResolvedPart.IUnknown[] = statements.flatMap((number) =>
-    approachOf(staging.statements[number]!) !== null &&
-      statementInterval(staging, schedule.seconds, number).start === second
-      ? timed.reads.statements[number]!.may
-      : [],
-  );
+  // A shared approach to a contact leads the changes needed to meet it.
+  // Keeping the pose of a free base coordinate also keeps its way there.
+  // A goal or the coordinate's own approach still decides its timing.
+  const approached: readonly IAutoMovieResolvedPart.IUnknown[] = statements.flatMap((number) => {
+    const resolved = staging.statements[number]!;
+    const approach = approachOf(resolved);
+    if (approach === null || statementInterval(staging, schedule.seconds, number).start !== second)
+      return [];
+    const { may } = timed.reads.statements[number]!;
+    if (resolved.statement.type !== "relation") return may;
+    return may.map((one) => {
+      const before = last.near.bodies.find(({ body }) => body === one.body);
+      const after = last.knot.pose.bodies.find(({ body }) => body === one.body);
+      return {
+        ...one,
+        coordinates: one.coordinates.filter((coordinate) =>
+          before?.values[coordinate] !== after?.values[coordinate] ||
+          (after?.rates?.[coordinate] ?? 0) !== 0 ||
+          approach.own.some((own) => own.body === one.body && own.coordinates.includes(coordinate)),
+        ),
+      };
+    });
+  });
   const laid: readonly IAutoMovieResolvedPart.IUnknown[] = last.knot.asked
     .filter((part) => part.statements.some((statement) => statements.includes(statement)))
     .flatMap((part) => part.unknowns)
