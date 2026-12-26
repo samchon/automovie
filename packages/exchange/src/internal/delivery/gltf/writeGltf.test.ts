@@ -8,9 +8,6 @@ import { checkGltfFiles } from "../../../internal/test/export/checkGltfFiles";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfBuffer } from "./IGltfBuffer";
 import type { IGltfLayout } from "./IGltfLayout";
-import type { IDeliveryDocument } from "./IDeliveryDocument";
-import { deliveryContent } from "./deliveryContent";
-import { staticResources } from "./staticResources";
 import { createGltfNames } from "./createGltfNames";
 import { planGltfAttribute } from "./planGltfAttribute";
 import { planGltfLayout } from "./planGltfLayout";
@@ -46,35 +43,24 @@ function pack(asset: IGltfAsset, format: "gltf" | "glb"): IAutoMovieExportFile[]
   return files;
 }
 
-describe("portable glTF packing", (): void => {
-  test.each(["glb", "gltf"] as const)("reads static evidence from the actual %s payload", (format): void => {
-    const asset: IGltfAsset = triangle("source");
-    const identity: IDeliveryDocument = {
-      entryId: "source", clips: [], accessors: asset.buffer.accessors.length, views: asset.buffer.views.length,
-    };
-    const expected = staticResources(asset, identity);
-    const files = pack(asset, format);
-    assert.deepEqual(deliveryContent(files, identity).resources, expected);
-    const buffer = files.at(-1)!.bytes;
-    const start: number = format === "glb" ? new DataView(buffer.buffer, buffer.byteOffset).getUint32(12, true) + 28 : 0;
-    buffer[start] = buffer[start]! ^ 1;
-    assert.notDeepEqual(deliveryContent(files, identity).resources, expected);
-  });
+/** Read a delivery with a reader of its own. */
+function decode(files: readonly IAutoMovieExportFile[], format: "gltf" | "glb"): Promise<Document> {
+  return format === "glb"
+    ? new WebIO().readBinary(files[0]!.bytes)
+    : new WebIO().readJSON({
+        json: JSON.parse(new TextDecoder().decode(files[0]!.bytes)),
+        resources: Object.fromEntries(files.slice(1).map(({ name, bytes }): [string, Uint8Array<ArrayBuffer>] => [name, bytes])),
+      });
+}
 
-  test.each(["glb", "gltf"] as const)("retains image bytes and empty scene roots in %s", (format): void => {
+describe("portable glTF packing", (): void => {
+  test.each(["glb", "gltf"] as const)("retains image bytes and empty scene roots in %s", async (format): Promise<void> => {
     const asset = triangle("empty");
     asset.roots.length = 0;
     asset.images.push({ mimeType: "image/png", bytes: Uint8Array.of(1, 2, 3) });
-    const identity: IDeliveryDocument = {
-      entryId: "empty", clips: [], accessors: asset.buffer.accessors.length, views: asset.buffer.views.length,
-    };
-    const expected = structuredClone(staticResources(asset, identity));
-    const files = pack(asset, format);
-    assert.deepEqual(deliveryContent(files, identity).resources, expected);
-    const payload = files.at(-1)!.bytes;
-    const end: number = format === "glb" ? payload.length - 1 : payload.length;
-    payload[end - 1] = 4;
-    assert.notDeepEqual(deliveryContent(files, identity).resources, expected);
+    const root: ReturnType<Document["getRoot"]> = (await decode(pack(asset, format), format)).getRoot();
+    assert.deepEqual(root.listScenes().map((scene) => scene.listChildren().length), [0]);
+    assert.deepEqual(root.listTextures().map((texture) => [texture.getMimeType(), [...texture.getImage()!]]), [["image/png", [1, 2, 3]]]);
   });
 
   test("refuses an unlimited number, which JSON would silently replace with null", (): void => {
@@ -94,14 +80,7 @@ describe("portable glTF packing", (): void => {
       return createHash("sha256").update(file.bytes).digest("hex");
     }
     assert.deepEqual(files.map(hash), pack(triangle(name), format).map(hash));
-    const io: WebIO = new WebIO();
-    const doc: Document = format === "glb"
-      ? await io.readBinary(files[0]!.bytes)
-      : await io.readJSON({
-          json: JSON.parse(new TextDecoder().decode(files[0]!.bytes)),
-          resources: { [files[1]!.name]: files[1]!.bytes },
-        });
-    const root: ReturnType<Document["getRoot"]> = doc.getRoot();
+    const root: ReturnType<Document["getRoot"]> = (await decode(files, format)).getRoot();
     assert.equal(root.listNodes()[0]!.getName(), name);
     const positions: Float32Array = new Float32Array([0, 0, 0, 0.1, 0, 0, 0, 1, 0]);
     assert.deepEqual(root.listAccessors()[0]!.getArray(), positions);

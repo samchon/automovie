@@ -38,13 +38,11 @@ export function captureDeliveryTracks(
   const laws: IAutoMovieExportSource.IChannel[] = [];
   const paths: string[][] = targets.map(({ path }): string[] => path);
   const snapshot: boolean = localStart === localEnd;
-  let bytes: number = 0;
   function result(): IDeliveryCapture {
     return {
       segment: { entryId, output, source: span.source, origin, probes },
       channels,
       rows,
-      bytes,
       samples: 0,
       metrics: targets.map(({ metric }) => metric),
       instants,
@@ -129,7 +127,6 @@ export function captureDeliveryTracks(
           { target, problem: ["The source has no value that can be written here. The channel is left out.", target.path, "binding", t] };
         return null;
       }
-      bytes += tuple.byteLength;
       row.push(tuple);
     }
     if (side === "at") observations.set(t, row);
@@ -194,13 +191,7 @@ export function captureDeliveryTracks(
       span.source !== null,
     );
     if ("problem" in packed) return packed;
-    for (const written of packed.channels) {
-      channels.push(written);
-      for (const value of written.values)
-        bytes +=
-        (1 +
-        value.length) * Float64Array.BYTES_PER_ELEMENT;
-    }
+    channels.push(...packed.channels);
     laws.push({
       path: channel.path,
       source: [...channel.source],

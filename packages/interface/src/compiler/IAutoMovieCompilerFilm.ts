@@ -16,7 +16,6 @@ import type {
   IAutoMovieExportResource,
   IAutoMovieExportSource,
   IAutoMovieFilmDeliveryPlan,
-  IAutoMovieFilmDeliveryReceipt,
   IAutoMovieFilmEntryKey,
   IAutoMovieFilmEntrySelection,
   IAutoMovieFilmFrameClock,
@@ -245,21 +244,14 @@ export interface IAutoMovieCompilerFilm {
     request: IAutoMovieCompilerFilm.IBranch,
   ): IAutoMovieResult<IAutoMovieMotionTake, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Reserve captures and bind destination channels before exchange writes bytes. */
+  /**
+   * Bind destination channels before exchange writes bytes, and measure every loss on the
+   * numbers that a reader of the file decodes, which have 32 bits.
+   */
   planDelivery(
     request: IAutoMovieFilmDeliveryPlan.IRequest,
   ): IAutoMovieResult<
     IAutoMovieFilmDeliveryPlan,
-    IAutoMovieCompilerLocated<IAutoMovieExportError>,
-    readonly IAutoMovieExportOutcome[] | null
-  >;
-
-  /** Check decoded knots and source probes. Return a revised plan if refinement is needed. */
-  assessDelivery(
-    plan: IAutoMovieFilmDeliveryPlan,
-    decoded: IAutoMovieFilmDeliveryPlan.IContent,
-  ): IAutoMovieResult<
-    IAutoMovieFilmDeliveryReceipt | IAutoMovieFilmDeliveryPlan,
     IAutoMovieCompilerLocated<IAutoMovieExportError>,
     readonly IAutoMovieExportOutcome[] | null
   >;

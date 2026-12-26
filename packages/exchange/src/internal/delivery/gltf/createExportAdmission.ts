@@ -12,7 +12,6 @@ import type {
   IAutoMovieExportResource,
   IAutoMovieExportSignal,
   IAutoMovieExportSource,
-  IAutoMovieFilmDeliveryPlan,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -20,11 +19,9 @@ import type { IExportCatalog } from "../admission/IExportCatalog";
 import type { ISettledExport } from "../admission/ISettledExport";
 import { compareExportOutcomes } from "../admission/compareExportOutcomes";
 import { exportError } from "../admission/exportError";
-import type { IDeliveryDocument } from "./IDeliveryDocument";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfBatch } from "./IGltfBatch";
 import type { IGltfLayout } from "./IGltfLayout";
-import { deliveryContent } from "./deliveryContent";
 import { decodeExternalAppearance } from "./decodeExternalAppearance";
 import { planGltfLayout } from "./planGltfLayout";
 import { prepareGltfBatch } from "./prepareGltfBatch";
@@ -35,7 +32,8 @@ import { writeGltf } from "./writeGltf";
  *
  * Preparing and writing tell what they go on without in their warnings. They fail
  * where no file can come of them: a limit of the request, a cancellation, another
- * revision, nothing to write or a file that cannot be read back.
+ * revision or nothing to write. The film compiler has measured every loss on the rounded
+ * values before a file is written, so that no file is read back.
  *
  * @param told Findings of the admission, which are not told again.
  */
@@ -51,13 +49,9 @@ export function createExportAdmission(
   const known: Set<string> = new Set(
     told.map((error): string => JSON.stringify(error)),
   );
-  let delivery: IAutoMovieFilmDeliveryPlan | undefined;
-  let identities: IDeliveryDocument[] = [];
   let started: boolean = false;
   let transferred: boolean = false;
   let layout: IGltfBatch<IGltfLayout> | null = null;
-  /** One file of all shots, whose documents are then read back but not delivered. */
-  let film: IGltfLayout | undefined;
   let audit: IAutoMovieExportReport = report;
   return {
     report: structuredClone(report),
@@ -213,10 +207,6 @@ export function createExportAdmission(
         (evaluate): void => {
           capture = evaluate;
         },
-        (plan, documents): void => {
-          delivery = plan;
-          identities = documents;
-        },
         names,
       );
       clearCatalog();
@@ -262,7 +252,9 @@ export function createExportAdmission(
         { ...report, request, activeCamera: report.request.type === "production" ? undefined : batch.documents[0]?.value.activeCamera, outcomes };
       let total: number = batch.manifest?.bytes.length ?? 0;
       const documents: IGltfBatch<IGltfLayout>["documents"] = [];
-      for (const { prefix, value } of batch.documents) {
+      const joined: IGltfAsset | undefined = batch.film?.();
+      // One file of all shots takes the place of the documents that were joined into it.
+      for (const { prefix, value } of joined ? [{ prefix: "", value: joined }] : batch.documents) {
         if (interrupted()) return failure(errors);
         const plan: IGltfLayout | IAutoMovieExportError = planGltfLayout(
           value,
@@ -275,21 +267,6 @@ export function createExportAdmission(
         }
         documents.push({ prefix, value: plan });
         total += plan.total;
-      }
-      const joined: IGltfAsset | undefined = batch.film?.();
-      if (joined) {
-        const own: number = batch.manifest?.bytes.length ?? 0;
-        const plan: IGltfLayout | IAutoMovieExportError = planGltfLayout(
-          joined,
-          report.request.target.format,
-          report.request.limits.outputBytes - own,
-        );
-        if ("domain" in plan) {
-          errors.push(plan);
-          return failure(errors);
-        }
-        film = plan;
-        total = own + plan.total;
       }
       if (interrupted()) return failure(errors);
       layout = { documents, manifest: batch.manifest };
@@ -311,16 +288,13 @@ export function createExportAdmission(
   function write(): IAutoMovieResult<IAutoMovieExportDelivery, IAutoMovieExportError, IAutoMovieExportReport> {
     const errors: IAutoMovieExportError[] = [];
     try {
-      if (layout === null || !delivery || !active()) {
+      if (layout === null || !active()) {
         errors.push(expired());
         return failure(errors);
       }
       const plan: IGltfBatch<IGltfLayout> = layout;
       layout = null;
       const files: IAutoMovieExportFile[] = [];
-      const channels: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
-      const resources: IAutoMovieFilmDeliveryPlan.IResource[] = [];
-      let index: number = 0;
       const transferredImages: Set<Uint8Array> = new Set();
       // Consume in delivery order and release each plan's intermediate
       // streams as its file takes ownership of the packed bytes.
@@ -332,26 +306,6 @@ export function createExportAdmission(
           errors.push(Array.isArray(emitted) ? expired() : emitted);
           return failure(errors);
         }
-        try {
-          const decoded = deliveryContent(emitted, identities[index++]!);
-          for (const channel of decoded.channels) channels.push(channel);
-          for (const resource of decoded.resources) resources.push(resource);
-        } catch (cause) {
-          errors.push(
-            exportError(
-              "binding",
-              prefix + emitted[0]!.name,
-              null,
-              "A readable glTF document and its complete resident buffers",
-              cause instanceof Error
-                ? cause.message
-                : "The delivery could not be decoded.",
-              "Rebuild the destination from the same generation.",
-            ),
-          );
-          return failure(errors);
-        }
-        if (film) continue;
         for (const file of emitted) {
           if (!prefix) files.push(file);
           else {
@@ -366,42 +320,6 @@ export function createExportAdmission(
             });
           }
         }
-      }
-      if (film) {
-        const emitted: ReturnType<typeof writeGltf> = writeGltf(film);
-        if (!Array.isArray(emitted)) {
-          errors.push(emitted);
-          return failure(errors);
-        }
-        files.push(...emitted);
-      }
-      const receipt = catalog.compiler().film.assessDelivery(delivery, { channels, resources });
-      // The files are whole. What the comparison misses is told with them.
-      errors.push(...(receipt.warnings ?? []));
-      if (!receipt.success) {
-        errors.push(...receipt.errors);
-        if (receipt.value) {
-          const observed = receipt.value.slice(generation!.outcomes.length);
-          const retained = audit.outcomes.filter(
-            (item): boolean =>
-              !observed.some(
-                (entry): boolean =>
-                  entry.feature === item.feature &&
-                  entry.source.length === item.source.length &&
-                  entry.source.every(
-                    (part: string, idx: number): boolean =>
-                      part === item.source[idx],
-                  ),
-              ),
-          );
-          audit =
-            { ...audit, outcomes: [...retained, ...observed].sort(compareExportOutcomes) };
-        }
-      } else if (receipt.value.type !== "accepted") {
-        receipt.value.release();
-        errors.push(exportError("loss", "delivery", null, "Accepted decoded tracks",
-          "The encoded files miss a budget that a finer delivery plan would keep.",
-          "Prepare a new delivery with the required refinement."));
       }
       if (plan.manifest) files.push(plan.manifest);
       const cleanup: IAutoMovieExportError[] = [];
@@ -501,14 +419,7 @@ export function createExportAdmission(
     generation = null;
     clearCatalog();
     layout = null;
-    film = undefined;
-    try {
-      delivery?.release();
-      delivery = undefined;
-      identities = [];
-    } finally {
-      release();
-    }
+    release();
   }
 
   function clearCatalog(): void {

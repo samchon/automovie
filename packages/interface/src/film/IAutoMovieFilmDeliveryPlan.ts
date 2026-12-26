@@ -1,11 +1,9 @@
 import type { AutoMovieCompilerSide } from "../compiler";
-import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type {
   IAutoMovieExportObservation,
   IAutoMovieExportOptions,
   IAutoMovieExportOutcome,
 } from "../export";
-import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmDeliveryGeneration } from "./IAutoMovieFilmDeliveryGeneration";
 import type { IAutoMovieFilmDeliveryMeshes } from "./IAutoMovieFilmDeliveryMeshes";
 import type { IAutoMovieFilmDeliveryModel } from "./IAutoMovieFilmDeliveryModel";
@@ -15,17 +13,15 @@ import type { IAutoMovieFilmDeliveryProduction } from "./IAutoMovieFilmDeliveryP
 import type { IAutoMovieFilmDeliveryScene } from "./IAutoMovieFilmDeliveryScene";
 
 /**
- * Reserve captures and channels for one retained subject.
+ * What a file writes of one subject, and what it loses.
  *
- * A plan belongs to its source and request. Reject a foreign plan.
+ * It shares the arrays of the request and holds nothing that has to be released.
  */
 export interface IAutoMovieFilmDeliveryPlan {
   readonly type: "plan";
   /**
-   * Detached results for projected destination values before file allocation.
-   *
-   * Apply the same source-scoped grants and budgets as final assessment.
-   * Only a receipt from independently decoded output authorizes publication.
+   * What the file keeps of the subject, measured on the rounded numbers that a reader
+   * of the file decodes, before any byte is written.
    */
   readonly outcomes: readonly IAutoMovieExportOutcome[];
   /**
@@ -38,10 +34,6 @@ export interface IAutoMovieFilmDeliveryPlan {
   /** Encoded targets and reference values for exchange, before byte conversion. */
   readonly expected: IAutoMovieFilmDeliveryPlan.IContent;
   readonly segments: readonly IAutoMovieFilmDeliveryPlan.ISegment[];
-  /** Limits include all detached source data and refinement probes. */
-  readonly reservations: readonly IAutoMovieFilmDeliveryPlan.IReservation[];
-  /** Discard the plan after success, refinement, refusal or cancellation. */
-  release(): void;
 }
 
 export namespace IAutoMovieFilmDeliveryPlan {
@@ -60,7 +52,7 @@ export namespace IAutoMovieFilmDeliveryPlan {
     | Omit<IAutoMovieFilmDeliveryNode, "times" | "values" | "interpolation">
     | Omit<IAutoMovieFilmDeliveryPointer, "times" | "values" | "interpolation">;
 
-  /** The decoder must supply all channels and static bindings independently. */
+  /** Channels before they are rounded, and what the film compiler was told of the rest. */
   export interface IContent {
     readonly channels: readonly IAutoMovieFilmDeliveryPlan.IChannel[];
     readonly resources: readonly IAutoMovieFilmDeliveryPlan.IResource[];
@@ -97,21 +89,6 @@ export namespace IAutoMovieFilmDeliveryPlan {
     readonly side?: AutoMovieCompilerSide;
     /** Qualified source paths in binding order. */
     readonly channels: readonly (readonly string[])[];
-  }
-
-  export interface IReservation {
-    readonly entryId: string;
-    /**
-     * Maximum bytes the consumer can retain until release.
-     *
-     * @minimum 0
-     * @multipleOf 1
-     */
-    readonly bytes: number;
-    /** Only this entry's probes are valid. Copy borrowed rows before the next read. */
-    capture(
-      probe: IAutoMovieFilmDeliveryPlan.IProbe,
-    ): IAutoMovieResult<readonly Float64Array[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind | "stale">, null>;
   }
 
   /** Target a supported property of a bound destination. */

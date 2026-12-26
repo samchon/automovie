@@ -80,7 +80,7 @@ export function installFilm(
       },
       ...sequences,
       ...takeOperations(request),
-      ...deliveryOperations(request, clock, queries),
+      ...deliveryOperations(request, clock),
       view(shot, filmSecond, grid): ReturnType<IAutoMovieCompilerFilm["view"]> {
         const prepared: ReturnType<typeof display> = display(shot, grid);
         if (!prepared.success) return prepared;

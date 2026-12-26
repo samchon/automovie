@@ -1,8 +1,6 @@
 import type {
-  AutoMovieFilmFindingKind,
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerLocated,
-  IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRequest,
   IAutoMovieExportError,
   IAutoMovieExportOptions,
@@ -11,8 +9,6 @@ import type {
   IAutoMovieFilmFrameClock,
 } from "@automovie/interface";
 
-import type { IFilmResult } from "../binding/IFilmResult";
-import { DeliveryPlan } from "./DeliveryPlan";
 import type { IDeliveryCapture } from "./IDeliveryCapture";
 import type { IDeliverySpan } from "./IDeliverySpan";
 import { admitDelivery } from "./admitDelivery";
@@ -24,21 +20,10 @@ import { measureDeliveryInfluences } from "./measureDeliveryInfluences";
 import { meshDelivery } from "./meshDelivery";
 import { modelMeshes } from "./modelMeshes";
 
-export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IAutoMovieFilmFrameClock, owner: object):
-  Pick<IAutoMovieCompilerFilm, "planDelivery" | "assessDelivery"> & {
-    admitDelivery: NonNullable<IAutoMovieCompilerFilm["admitDelivery"]>;
-  } {
-  function digest(data: IAutoMovieFilmDeliveryPlan.IContent): string {
-    const result: IFilmResult<string> = request.run<string, AutoMovieFilmFindingKind>(
-      {},
-      (context: IAutoMovieCompilerQueryContext) => ({
-        success: true,
-        value: context.digest(data),
-      }),
-    );
-    if (!result.success) throw new Error(result.errors[0]!.reason);
-    return result.value;
-  }
+export function deliveryOperations(
+  request: Pick<IAutoMovieCompilerRequest, "model">,
+  clock: IAutoMovieFilmFrameClock,
+): Pick<IAutoMovieCompilerFilm, "planDelivery" | "admitDelivery"> {
   function planDelivery(
     input: IAutoMovieFilmDeliveryPlan.IRequest,
   ): ReturnType<IAutoMovieCompilerFilm["planDelivery"]> {
@@ -157,32 +142,8 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
     if (used !== bindings.length || (!used &&
       !resources.length))
       return deliveryFailure("Unmatched or empty delivery bindings.");
-    const channels: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
-    const narrowed: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
-    for (const capture of captures)
-      for (const channel of capture.channels) {
-        channels.push(channel);
-        narrowed.push(
-          capture.snapshot
-            ? channel
-            : {
-                ...channel,
-                times: channel.times.map(Math.fround),
-                values: channel.values.map((row): number[] =>
-                  row.map(Math.fround),
-                ),
-              },
-        );
-      }
-    const projected = resources.map(
-      (item): IAutoMovieFilmDeliveryPlan.IResource =>
-        item.property.startsWith("attributes/") && Array.isArray(item.value)
-          ? { ...item, value: item.value.map(Math.fround) }
-          : item,
-    );
     const measured: ReturnType<typeof measureDelivery> = measureDelivery(
-      { resources, channels },
-      { resources: projected, channels: narrowed },
+      resources,
       captures,
       options,
       outcomes,
@@ -194,20 +155,20 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
       : [];
     if (!influences) lack("Invalid palette, node hierarchy or packed influence. The skin is written and its reduction is not measured.",
       ["influences"]);
-    const plan: DeliveryPlan = new DeliveryPlan(
-      owner,
-      captures,
-      resources,
-      outcomes,
-      { budgets: options.budgets, allow: options.allow },
-      digest,
-      measured.value.type === "accepted" ? measured.value.outcomes : [],
-      influences ?? [],
-      lacks,
-    );
     return {
       success: true,
-      value: plan,
+      value: {
+        type: "plan",
+        outcomes: measured.value,
+        influences: influences ?? [],
+        expected: {
+          resources,
+          channels: captures.flatMap(
+            ({ channels }): readonly IAutoMovieFilmDeliveryPlan.IChannel[] => channels,
+          ),
+        },
+        segments: captures.map(({ segment }) => segment),
+      },
       ...(lacks.length ? { warnings: lacks } : {}),
     };
   }
@@ -219,22 +180,6 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
         return deliveryFailure(error instanceof Error ? error.message : "The generation could not be captured.");
       }
     },
-    assessDelivery(
-      plan,
-      decoded,
-    ): ReturnType<IAutoMovieCompilerFilm["assessDelivery"]> {
-      if (!(plan instanceof DeliveryPlan))
-        return deliveryFailure("Unknown delivery plan.", ["plan"], "identity");
-      try {
-        return plan.assess(owner, decoded, digest);
-      } catch (error) {
-        return deliveryFailure(error instanceof Error ? error.message : "The decoded content is unavailable.");
-      }
-    },
-    admitDelivery(
-      input: IAutoMovieCompilerFilm.IDeliveryAdmission,
-    ): ReturnType<NonNullable<IAutoMovieCompilerFilm["admitDelivery"]>> {
-      return admitDelivery(input);
-    },
+    admitDelivery,
   };
 }

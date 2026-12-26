@@ -2,10 +2,12 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieExportFeature,
   AutoMovieExportMetric,
-  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerLocated,
+  IAutoMovieExportError,
   IAutoMovieExportOptions,
   IAutoMovieExportOutcome,
   IAutoMovieFilmDeliveryPlan,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
@@ -16,24 +18,24 @@ import { measureDeliveryTrack } from "./measureDeliveryTrack";
 import { reportDeliveryDisplacement } from "./reportDeliveryDisplacement";
 
 /**
- * Compare the decoded file with the plan. A loss beyond a budget, a loss
- * without a grant and a source that contradicts itself are findings of a
- * delivery that stands. Fail where the file is not the planned one.
+ * Compare a subject with what a file keeps of it, which holds numbers of 32 bits. A loss
+ * beyond a budget, a loss without a grant and a source that contradicts itself are
+ * findings of a delivery that stands. Fail where the file cannot hold the subject.
+ *
+ * @returns The prior outcomes and one for each measure.
  */
 export function measureDelivery(
-  expected: IAutoMovieFilmDeliveryPlan.IContent,
-  actual: IAutoMovieFilmDeliveryPlan.IContent,
+  resources: readonly IAutoMovieFilmDeliveryPlan.IResource[],
   captures: readonly IDeliveryCapture[],
   policy: Pick<IAutoMovieExportOptions, "budgets" | "allow">,
   prior: readonly IAutoMovieExportOutcome[],
-): ReturnType<IAutoMovieCompilerFilm["assessDelivery"]> {
+): IAutoMovieResult<
+  IAutoMovieExportOutcome[],
+  IAutoMovieCompilerLocated<IAutoMovieExportError>,
+  IAutoMovieExportOutcome[]
+> {
   const outcomes: IAutoMovieExportOutcome[] = [...prior];
   const losses: ReturnType<typeof deliveryFailure>["errors"][number][] = [];
-  function fail(
-    ...args: Parameters<typeof deliveryFailure>
-  ): ReturnType<IAutoMovieCompilerFilm["assessDelivery"]> {
-    return { ...deliveryFailure(...args), value: structuredClone(outcomes) };
-  }
   function same(a: readonly string[], b: readonly string[]): boolean {
     return a.length === b.length &&
       a.every((
@@ -71,160 +73,55 @@ export function measureDelivery(
       (!item.source || same(item.source, path)))) return false;
     return true;
   }
-  if (
-    actual.resources.length !== expected.resources.length ||
-    actual.channels.length !== expected.channels.length
-  )
-    return fail("A static binding or channel was added or omitted.");
-  for (const [i, source] of expected.resources.entries()) {
-    const decoded: IAutoMovieFilmDeliveryPlan.IResource = actual.resources[i]!;
-    if (
-      source.type !== decoded.type ||
-      source.property !== decoded.property ||
-      !same(source.path, decoded.path)
-    )
-      return fail("A static target changed identity or position.", ["resources", i]);
-    const a: typeof source.value = source.value;
-    const b: typeof decoded.value = decoded.value;
-    if (typeof a !== "object" || typeof b !== "object") {
-      if (a !== b)
-        return fail("A resource link or static attribute changed.", ["resources", i]);
+  for (const [i, { type, path, property, value }] of resources.entries()) {
+    if (!property.startsWith("attributes/") || typeof value !== "object")
       continue;
-    }
-    if (
-      a.length !== b.length ||
-      (a instanceof
-      Uint8Array) !== (b instanceof
-      Uint8Array)
-    )
-      return fail("A static attribute changed shape.", ["resources", i]);
-    const attribute: boolean = source.property.startsWith("attributes/");
+    // The distance of a place is over its three axes, that of any other number its own.
+    const width: number = property === "attributes/POSITION" ? 3 : 1;
+    const lost: number[] = [0, 0, 0];
     let error: number = 0;
-    const position: boolean = source.property === "attributes/POSITION" ||
-      source.property === "translation";
-    if (!attribute) {
-      for (let j: number = 0; j < a.length; ++j)
-        if (a[j] !== b[j])
-          return fail("A static attribute differs from the captured value.", ["resources", i, j]);
-      continue;
+    for (let j: number = 0; j < value.length; j += width) {
+      for (let k: number = 0; k < width; ++k) {
+        const source: number = value[j + k]!;
+        const kept: number = Math.fround(source);
+        if (Math.abs(kept) === Infinity)
+          return {
+            ...deliveryFailure("A static attribute is greater than a number of 32 bits can be.", ["resources", i, j + k]),
+            value: outcomes,
+          };
+        lost[k] = source - kept;
+      }
+      const [x, y, z]: number[] = lost;
+      const squared: number = x! * x! + y! * y! + z! * z!;
+      if (squared === 0 && x === 0 && y === 0 && z === 0) continue;
+      // Outside these bounds a square loses its digits.
+      const distance: number = squared >= 1e-300 && squared <= 1e300
+        ? Math.sqrt(squared)
+        : AutoMovieGeometryMath.hypot(x!, y!, z!);
+      if (distance > error) error = distance;
     }
-    if (a instanceof Float32Array && b instanceof Float32Array) {
-      for (let j: number = 0; j < a.length; ++j) {
-        const bv: number = b[j]!;
-        // Binary32 overflow check on float32-narrowed attribute comparison.
-        if (a[j] !== bv || Math.abs(bv) === Infinity)
-          return fail("A static attribute differs from the captured value.", ["resources", i, j]);
-      }
-    } else if (position) {
-      const aligned: number = a.length - (a.length % 3);
-      for (let j: number = 0; j < aligned; j += 3) {
-        const a0: number = a[j]!;
-        const b0: number = b[j]!;
-        // Binary32 overflow check on float32-narrowed attribute comparison.
-        if (Math.fround(a0) !== b0 || Math.abs(b0) === Infinity)
-          return fail("A static attribute differs from the captured value.", ["resources", i, j]);
-        const a1: number = a[j + 1]!;
-        const b1: number = b[j + 1]!;
-        if (Math.fround(a1) !== b1 || Math.abs(b1) === Infinity)
-          return fail("A static attribute differs from the captured value.", ["resources", i, j + 1]);
-        const a2: number = a[j + 2]!;
-        const b2: number = b[j + 2]!;
-        if (Math.fround(a2) !== b2 || Math.abs(b2) === Infinity)
-          return fail("A static attribute differs from the captured value.", ["resources", i, j + 2]);
-        const dx: number = a0 - b0;
-        const dy: number = a1 - b1;
-        const dz: number = a2 - b2;
-        if (dx !== 0 || dy !== 0 || dz !== 0) {
-          const sq: number = dx * dx + dy * dy + dz * dz;
-          const distance: number =
-            sq >= 1e-300 && sq <= 1e300
-              ? Math.sqrt(sq)
-              : AutoMovieGeometryMath.hypot(dx, dy, dz);
-          if (distance > error) error = distance;
-        }
-      }
-      for (let j: number = aligned; j < a.length; ++j) {
-        const av: number = a[j]!;
-        const bv: number = b[j]!;
-        if (Math.fround(av) !== bv || Math.abs(bv) === Infinity)
-          return fail("A static attribute differs from the captured value.", ["resources", i, j]);
-        const d: number = Math.abs(av - bv);
-        if (d > error) error = d;
-      }
-    } else {
-      for (let j: number = 0; j < a.length; ++j) {
-        const av: number = a[j]!;
-        const bv: number = b[j]!;
-        // Binary32 overflow check on float32-narrowed attribute comparison.
-        if (Math.fround(av) !== bv || Math.abs(bv) === Infinity)
-          return fail("A static attribute differs from the captured value.", ["resources", i, j]);
-        const d: number = Math.abs(av - bv);
-        if (d > error) error = d;
-      }
-    }
-    const metric: AutoMovieExportMetric | null = position
-      ? "position-m"
-      : source.property === "attributes/NORMAL"
-        ? "normal-component"
-        : source.property === "attributes/TEXCOORD_0"
-          ? "uv-component"
-          : source.property === "attributes/COLOR_0"
-            ? "linear-rgb"
-            : source.property === "attributes/WEIGHTS"
-              ? "weight"
-              : null;
+    const metric: AutoMovieExportMetric | undefined = METRICS[property];
     if (
       !metric ||
-      !record(source.type === "skin" ? "influences" : source.type === "morph" ? "morph" : "geometry", metric, source.path, error, source.property, error)
+      !record(type === "skin" ? "influences" : type === "morph" ? "morph" : "geometry", metric, path, error, property, error)
     )
       losses.push(...deliveryFailure("A static conversion exceeds its authorized loss.", ["resources", i], "loss", error).errors);
   }
-  let slot: number = 0;
   for (const capture of captures) {
     const rotations: Map<number, number> = new Map();
     let stream: number = 0;
     for (const [i, law] of capture.laws.entries()) {
-      const channels: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
-      const references: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
-      for (
-        let k: number = 0;
-        k < DELIVERY_PROPERTIES[law.path].streams.length;
-        ++k
-      ) {
-        const reference: IAutoMovieFilmDeliveryPlan.IChannel = capture.channels[stream++]!;
-        const channel: IAutoMovieFilmDeliveryPlan.IChannel = actual.channels[slot++]!;
-        if (reference.entryId !== channel.entryId || reference.type !== channel.type ||
-          !same(reference.path, channel.path) || reference.pointer !== channel.pointer ||
-          reference.node !== channel.node || reference.interpolation !== channel.interpolation ||
-          (reference.type === "node" &&
-            (channel.type !== "node" ||
-            reference.property !== channel.property)) ||
-          reference.times.length !== channel.times.length || channel.values.length !== channel.times.length)
-          return fail("The decoded track has a different target, interpolation or shape.", reference.path);
-        const times: readonly number[] = channel.times;
-        const refTimes: readonly number[] = reference.times;
-        const values: readonly (readonly number[])[] = channel.values;
-        const refValues: readonly (readonly number[])[] = reference.values;
-        const snapshot: boolean = capture.snapshot;
-        for (let j: number = 0; j < times.length; ++j) {
-          const t: number = times[j]!;
-          const knot: number = refTimes[j]!;
-          const row: readonly number[] = values[j]!;
-          const refRow: readonly number[] = refValues[j]!;
-          if (t < 0 || (j > 0 && t <= times[j - 1]!) ||
-            t !== (snapshot ? knot : Math.fround(knot)) ||
-            row.length !== refRow.length)
-            return fail("An encoded knot is missing, invalid or displaced.", [...reference.path, j]);
-          for (let axis: number = 0; axis < row.length; ++axis) {
-            const value: number = row[axis]!;
-            const original: number = refRow[axis]!;
-            if (value !== (snapshot ? original : Math.fround(original)))
-              return fail("A channel tuple differs from its source.", [...reference.path, j, axis]);
-          }
-        }
-        channels.push(channel);
-        references.push(reference);
-      }
+      const references: readonly IAutoMovieFilmDeliveryPlan.IChannel[] = capture.channels.slice(
+        stream,
+        stream += DELIVERY_PROPERTIES[law.path].streams.length,
+      );
+      const channels: readonly IAutoMovieFilmDeliveryPlan.IChannel[] = capture.snapshot
+        ? references
+        : references.map((reference): IAutoMovieFilmDeliveryPlan.IChannel => ({
+            ...reference,
+            times: reference.times.map(Math.fround),
+            values: reference.values.map((row): number[] => row.map(Math.fround)),
+          }));
       const first: number = outcomes.length;
       const problem: ReturnType<typeof measureDeliveryTrack> = measureDeliveryTrack(
         capture,
@@ -275,13 +172,22 @@ export function measureDelivery(
       : captures[0]!.segment.entryId;
     if (
       rotations.size &&
-      !reportDeliveryDisplacement(expected.resources, document, capture, rotations, outcomes)
+      !reportDeliveryDisplacement(resources, document, capture, rotations, outcomes)
     )
       losses.push(...deliveryFailure("A rotation cannot be scoped to a finite descendant reach.").errors);
   }
   return {
     success: true,
-    value: { type: "accepted", outcomes, losses: [] },
+    value: outcomes,
     ...(losses.length ? { warnings: losses } : {}),
   };
 }
+
+/** The measure of each vertex attribute. */
+const METRICS: Readonly<Record<string, AutoMovieExportMetric | undefined>> = {
+  "attributes/POSITION": "position-m",
+  "attributes/NORMAL": "normal-component",
+  "attributes/TEXCOORD_0": "uv-component",
+  "attributes/COLOR_0": "linear-rgb",
+  "attributes/WEIGHTS": "weight",
+};

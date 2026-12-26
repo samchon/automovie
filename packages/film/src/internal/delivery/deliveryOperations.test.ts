@@ -14,9 +14,8 @@ function plan(value: object | null): ReturnType<IAutoMovieCompilerFilm["planDeli
     filmFinding("model.product", "service", ["parts", name], name, "A sound part", `The ${name} is bent.`, "Straighten it."));
   const request = {
     model: { product: (): object => ({ success: false, value, errors }) },
-    run: (_: object, read: (context: object) => object): object => read({ digest: (data: unknown): string => JSON.stringify(data) }),
   } as unknown as IAutoMovieCompilerRequest;
-  return deliveryOperations(request, new AutoMovieFilmFrameClock(), {}).planDelivery({
+  return deliveryOperations(request, new AutoMovieFilmFrameClock()).planDelivery({
     type: "model", model: { key: "box" }, evaluation: { type: "rest" }, required: ["geometry"], budgets: [], allow: [],
     limits: { captureBytes: 1000, outputBytes: 1000, samples: 1 },
     target: { format: "glb", recipient: "reader", extensions: [], influences: 4 },
@@ -31,6 +30,8 @@ test("a model that is drawn with faults is delivered as it is drawn, and each fa
   assert.ok(planned.success);
   assert.deepEqual(planned.value.expected.resources.map(({ property, value }) => [property, value]),
     [["attributes/POSITION", POSITIONS], ["indices", [0, 1, 2]]]);
+  // The plan names the vertices of the model and copies none.
+  assert.equal(planned.value.expected.resources[0]!.value, POSITIONS);
   assert.deepEqual(planned.warnings?.map(({ reason, segments }) => [reason, segments]),
     [["The hinge is bent.", ["model", "parts", "hinge"]], ["The lid is bent.", ["model", "parts", "lid"]]]);
 });
