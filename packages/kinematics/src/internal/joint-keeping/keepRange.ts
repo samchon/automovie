@@ -14,7 +14,8 @@ const { cubicRange, cubicRate, cubicValue, writeCubicPiece } = AutoMovieGeometry
  * A cubic that comes to rest at a value does not pass it as long as it has at most the
  * time `3 g / v` for the way `g` at the speed `v`. So each side of the breach gets a knot
  * within this time, at the latest where the curve goes furthest, and between both the
- * coordinate rests. Each new piece runs one way, so one pass over the pieces is enough. No
+ * coordinate rests. If the cubic crosses both bounds it travels between the two stops.
+ * Each new piece runs one way, so one pass over the pieces is enough. No
  * pose is solved, and the values and rates of the knots that were inside stay.
  *
  * A knot that lies outside itself takes the end of the range and the rate 0 first. So a curve that
@@ -49,7 +50,13 @@ export function keepRange(
     coefficients.push(...pieceOf(end - start, from, to));
     times.push(end);
   };
-  const keep = (start: number, end: number, piece: Float64Array): void => {
+  const keep = (
+    start: number,
+    end: number,
+    piece: Float64Array,
+    [from, fromRate]: ISide,
+    [to, toRate]: ISide,
+  ): void => {
     const length: number = end - start;
     const { least: low, leastAt, greatest: high, greatestAt } = cubicRange(
       piece,
@@ -57,22 +64,19 @@ export function keepRange(
       0,
       length,
     );
-    const [from, to]: readonly [number, number] = [
-      cubicValue(piece, 0, 0),
-      cubicValue(piece, 0, length),
-    ];
     const below: boolean = low < least - slack;
     const above: boolean = high > most + slack;
     const inside: boolean = Math.min(from, to) >= least - slack &&
       Math.max(from, to) <= most + slack;
-    // Of two breaches in one piece the earlier one is mended, and behind its rest the piece runs one way.
+    // A cubic has at most two interior extrema. Keep their order when both cross a stop.
     const upper: boolean = above && (!below || greatestAt < leastAt);
+    const endsUpper: boolean = above && (!below || greatestAt > leastAt);
     const furthest: number = upper ? greatestAt : leastAt;
+    const final: number = endsUpper ? greatestAt : leastAt;
     const bound: number = upper ? most : least;
-    const [fromRate, toRate]: readonly [number, number] = [
-      cubicRate(piece, 0, 0),
-      cubicRate(piece, 0, length),
-    ];
+    const lastBound: number = endsUpper ? most : least;
+    // Use the settled rates. Evaluating the rebuilt cubic at its end can turn an exact
+    // stop into a tiny outward rate, leaving no apparent time to brake.
     const reach = (room: number, speed: number): number => (speed > 0
       ? (3 * room) / speed
       : length);
@@ -81,8 +85,8 @@ export function keepRange(
       upper ? fromRate : -fromRate,
     );
     const behind: number = reach(
-      upper ? bound - to : to - bound,
-      upper ? -toRate : toRate,
+      endsUpper ? lastBound - to : to - lastBound,
+      endsUpper ? -toRate : toRate,
     );
     // An end that stands at the bound (or within sub-ULP rounding of it) and still moves
     // toward it leaves no representable time to stop without introducing a rate jump.
@@ -96,7 +100,8 @@ export function keepRange(
       !above) ||
       !inside ||
       !hasRoom ||
-      isRead(start + furthest)
+      isRead(start + furthest) ||
+      (final !== furthest && isRead(start + final))
     ) {
       coefficients.push(...piece);
       times.push(end);
@@ -104,14 +109,14 @@ export function keepRange(
     }
     changed = true;
     const first: number = Math.min(furthest, ahead);
-    const last: number = Math.max(furthest, length - behind);
+    const last: number = Math.max(final, length - behind);
     // Clamp sub-ULP offsets to [start, end] so binary64 rounding of `start + first` or
     // `start + last` onto an endpoint never emits a zero-length piece or duplicate knot.
     const tFirst: number = first > 0 ? Math.min(end, Math.max(start, start + first)) : start;
     const tLast: number = last < length ? Math.min(end, Math.max(tFirst, start + last)) : end;
     if (tFirst > start) write(start, tFirst, [from, fromRate], [bound, 0]);
-    if (tLast > tFirst) write(tFirst, tLast, [bound, 0], [bound, 0]);
-    if (end > tLast) write(tLast, end, [bound, 0], [to, toRate]);
+    if (tLast > tFirst) write(tFirst, tLast, [bound, 0], [lastBound, 0]);
+    if (end > tLast) write(tLast, end, [lastBound, 0], [to, toRate]);
   };
 
   const pieces: number = seconds.length - 1;
@@ -184,6 +189,8 @@ export function keepRange(
       isSame
         ? before.slice(4 * piece, 4 * piece + 4)
         : pieceOf(end - start, from, to),
+      from,
+      to,
     );
   }
   return changed
