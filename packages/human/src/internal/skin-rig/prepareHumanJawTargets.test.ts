@@ -228,6 +228,7 @@ describe("prepareHumanJawTargets", (): void => {
         name: "mouthLowerDownLeft", indices: [4, 5, 6],
         positions: [-r, 0, 0, -r, 0, 0, -r, 0, 0], normals: null,
       };
+      let callbacks: number | undefined;
       const { face }: ReturnType<typeof prepareHumanJawTargets> = prepareHumanJawTargets({
         accuracy: HUMAN_SKIN_ACCURACY,
         jaw: { ...JAW, channels: [opening] },
@@ -235,7 +236,11 @@ describe("prepareHumanJawTargets", (): void => {
         indices: [0, 2, 1, 0, 3, 2, 0, 1, 3, 4, 5, 6],
         jawWeights: new Float64Array(7).fill(1),
         face: [donor], lining: [0, 1, 2, 3], shape,
+        onSubStage: ({ subStage, counts }): void => {
+          if (subStage === "jawArticulation") callbacks = counts?.placementCallbacks;
+        },
       });
+      assert.equal(callbacks, 1);
       const target: IAutoMovieMeshMorphTarget = face[0]!;
       const mean: number = [4, 5, 6].reduce(
         (sum: number, v: number): number => sum + shiftOf(target, v)[0]!, 0,
@@ -395,6 +400,10 @@ describe("prepareHumanJawTargets", (): void => {
         // The two positive weights take two turns but only one separate slide.
         assert.equal(counts?.blendedFrames, 6);
         assert.equal(counts?.inverseTurns, 4);
+        // No oral field requests a callback. Only the sliding channel
+        // leaves a nonzero corrective at either of the moving vertices.
+        assert.equal(counts?.placementCallbacks, 0);
+        assert.equal(counts?.correctiveSolves, 2);
       },
     });
     assert.ok(recorded);

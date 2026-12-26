@@ -87,13 +87,16 @@ export function prepareHumanJawTargets(
     out[2] = positions[3 * v + 2]!;
   }
 
+  type IMap = (from: IAutoMovieVector3) => IAutoMovieVector3;
+  type IPlacement = (point: readonly number[], out: number[]) => void;
+
   /** What a vertex of one weight does while the jaw makes one motion. */
   interface IBlend {
     /** Where the skin takes a point. */
-    apply: (point: readonly number[], out: number[]) => void;
+    apply: IMap;
 
     /** Undo the turn of the skin on a direction. */
-    solve: (vector: readonly number[], out: number[]) => void;
+    solve: IMap;
   }
 
   /**
@@ -124,22 +127,26 @@ export function prepareHumanJawTargets(
     };
   }
 
-  function pointOf(frame: IAutoMovieRigidTransform): IBlend["apply"] {
-    return onNumbers(AutoMovieGeometryRigidTransform.preparePoint(frame));
-  }
-
   function turnOf(frame: IAutoMovieRigidTransform): IBlend {
     if (track) ++inverseTurns;
     return {
-      apply: pointOf(frame),
-      solve: onNumbers(AutoMovieGeometryRigidTransform.prepareLocalDirection(frame)),
+      apply: AutoMovieGeometryRigidTransform.preparePoint(frame),
+      solve: AutoMovieGeometryRigidTransform.prepareLocalDirection(frame),
     };
   }
 
-  function onNumbers(map: (from: IAutoMovieVector3) => IAutoMovieVector3): IBlend["apply"] {
-    return ([x, y, z]: readonly number[], out: number[]): void => {
-      ({ x: out[0], y: out[1], z: out[2] } = map({ x: x!, y: y!, z: z! }));
-    };
+  function mapPoint(map: IMap, from: readonly number[], out: number[]): void {
+    const result: IAutoMovieVector3 = map({ x: from[0]!, y: from[1]!, z: from[2]! });
+    out[0] = result.x;
+    out[1] = result.y;
+    out[2] = result.z;
+  }
+
+  // Only a wall or tissue transfer takes a placement callback. The weights
+  // themselves share mapPoint without an extra closure for each direction.
+  function placement(map: IMap): IPlacement {
+    if (track) ++placementCallbacks;
+    return (point: readonly number[], out: number[]): void => mapPoint(map, point, out);
   }
 
   const { jaw, positions, jawWeights, onSubStage }: typeof input = input;
@@ -150,6 +157,8 @@ export function prepareHumanJawTargets(
   let shapeCalls: number = 0;
   let blendedFrames: number = 0;
   let inverseTurns: number = 0;
+  let placementCallbacks: number = 0;
+  let correctiveSolves: number = 0;
   const rest: ArrayLike<number> = input.restPositions ?? positions;
   const { liningField, rimSides, lipSides, mouth, lipContact }: typeof input = input;
   const { redistributeJaw }: typeof input = input;
@@ -275,12 +284,12 @@ export function prepareHumanJawTargets(
     const placeTurn: (weight: number) => IBlend = prepareBlend(turn, turnOf);
     // The rotation is shared. Only a different translation needs a second
     // blend, and only the joint's turn ever carries a normal back to rest.
-    const placeJaw: (weight: number) => IBlend["apply"] =
+    const placeJaw: (weight: number) => IMap =
       Object.is(turn.position.x, slide.position.x) &&
       Object.is(turn.position.y, slide.position.y) &&
       Object.is(turn.position.z, slide.position.z)
-        ? (weight: number): IBlend["apply"] => placeTurn(weight).apply
-        : prepareBlend(slide, pointOf);
+        ? (weight: number): IMap => placeTurn(weight).apply
+        : prepareBlend(slide, AutoMovieGeometryRigidTransform.preparePoint);
     // The lip path adds its vertices to the common ones, so it comes before the list of them.
     const lip: ReturnType<ReturnType<typeof prepareHumanLipOpening>> | undefined =
       channel === open && mouth && lipContact && rimSides?.some((side: number): boolean => side !== 0)
@@ -292,16 +301,16 @@ export function prepareHumanJawTargets(
     if (coupled) prepareWalls();
     const relief: ReturnType<typeof prepareHumanLipCompression> | undefined =
       coupled ? compression : undefined;
-    const rigid: IBlend["apply"] | undefined =
+    const rigid: IPlacement | undefined =
       channel !== open && relief && clearance
-        ? placeJaw(1)
+        ? placement(placeJaw(1))
         : undefined;
     // Read the soft component on the skin. The lining follows it afterwards.
     for (let k: number = 0; k < vertices.length; ++k) {
       const v: number = vertices[k]!;
       const vOff: number = 3 * v;
       read(positions, v, point);
-      placeJaw(jawWeights[v]!)(point, mh);
+      mapPoint(placeJaw(jawWeights[v]!), point, mh);
       if (lining[v] !== 1) {
         lip?.(v, point, mh, soft);
         // The free lining must inherit any change to its rim's motion.
@@ -352,7 +361,7 @@ export function prepareHumanJawTargets(
           }
         }
         if (onSubStage !== undefined) ++oralTransferApplies;
-        transfer.apply(soft, placeTurn(1).apply);
+        transfer.apply(soft, placement(placeTurn(1).apply));
       }
     }
     const base: ArrayLike<number> = coupled ? positions : posed;
@@ -362,10 +371,13 @@ export function prepareHumanJawTargets(
       const vOff: number = 3 * v;
       const { apply, solve }: IBlend = placeTurn(bound[v]!);
       read(rest, v, point);
-      apply(point, joint);
+      mapPoint(apply, point, joint);
       for (let axis: number = 0; axis < 3; ++axis)
         point[axis] = base[vOff + axis]! + soft[vOff + axis]! - joint[axis]!;
-      solve(point, joint);
+      // The inverse turn fixes the zero vector exactly.
+      if (point[0] === 0 && point[1] === 0 && point[2] === 0) continue;
+      if (track) ++correctiveSolves;
+      mapPoint(solve, point, joint);
       const [jx, jy, jz]: number[] = joint;
       if (AutoMovieGeometryMath.hypot(jx!, jy!, jz!) <= leastShift) continue;
       shift[vOff] = jx!;
@@ -398,10 +410,10 @@ export function prepareHumanJawTargets(
       at: (v: number, out: number[]): void => {
         for (let axis: number = 0; axis < 3; ++axis)
           point[axis] = rest[3 * v + axis]! + shift[3 * v + axis]!;
-        placeTurn(bound[v]!).apply(point, out);
+        mapPoint(placeTurn(bound[v]!).apply, point, out);
       },
       back: (v: number, normal: readonly number[], out: number[]): void =>
-        placeTurn(bound[v]!).solve(normal, out),
+        mapPoint(placeTurn(bound[v]!).solve, normal, out),
     });
     for (let k: number = 0; k < movedCount; ++k) {
       const vOff: number = 3 * moved[k]!;
@@ -455,6 +467,8 @@ export function prepareHumanJawTargets(
         articulationTargets: targets.length,
         blendedFrames,
         inverseTurns,
+        placementCallbacks,
+        correctiveSolves,
         oralTransferApplies,
         shapeCalls,
       },
