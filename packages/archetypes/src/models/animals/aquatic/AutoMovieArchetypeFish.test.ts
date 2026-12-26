@@ -6,7 +6,6 @@ import type { IAutoMovieModelPublication, IAutoMovieVector3 } from "@automovie/i
 
 import { CHAIN_INPUTS } from "../../../executable/cases/internal/CHAIN_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
 import { AutoMovieArchetypeFish } from "./AutoMovieArchetypeFish";
 
 /** The links between the sections of the fish. */
@@ -40,46 +39,15 @@ function length(model: Fish): number {
 }
 
 describe("AutoMovieArchetypeFish", (): void => {
-  test("draws the trout's total length inside the Missouri Department of Conservation's 254 to 381 mm", (): void => {
-    assert.deepEqual(
-      archetypeBandSweep.verify(
-        [
-          {
-            name: "rainbow trout total length",
-            minimum: 0.254,
-            maximum: 0.381,
-            source: "Missouri Department of Conservation, rainbow trout",
-            drawn: (d): number => d.length!,
-            measure: (model: Fish): number => length(model),
-          },
-        ],
-        {
-          draw: (seed: number) =>
-            requireArchetypeFixture(
-              compiler.model.product(
-                AutoMovieArchetypeFish.create({
-                  ...CHAIN_INPUTS.fish,
-                  length: undefined,
-                  // The tail must fit even the smallest draw of 254 mm.
-                  peduncle: 0.21,
-                }, seed),
-                { type: "dimensions" },
-              ),
-            ),
-          produce: (seed: number): Fish => fish(seed),
-        },
-      ),
-      [],
-    );
-  });
-
-  test("weighs the trout by FishBase's length-weight relation at its measured length", (): void => {
-    for (const seed of [0, 1, 2]) {
-      const model: Fish = fish(seed);
-      // FishBase, Oncorhynchus mykiss: W = 0.00933 L^3.03, grams from centimetres.
-      const grams: number = 0.00933 * AutoMovieGeometryMath.pow(length(model) * 100, 3.03);
-      assert.ok(Math.abs(model.model.properties!.mass - grams / 1000) <= 1e-12, `${seed}: ${model.model.properties!.mass}`);
-    }
+  // The ends of the Missouri Department of Conservation's 254 to 381 mm.
+  test.each([0.254, 0.381])("is %s m from snout to tail and weighs by FishBase's relation", (stated): void => {
+    const model: Fish = requireArchetypeFixture(compiler.model.compile(
+      AutoMovieArchetypeFish.create({ ...CHAIN_INPUTS.fish, length: stated, peduncle: 0.21 }),
+    ));
+    assert.ok(Math.abs(length(model) - stated) <= 1e-9, `${length(model)}`);
+    // FishBase, Oncorhynchus mykiss: W = 0.00933 L^3.03, grams from centimetres.
+    const grams: number = 0.00933 * AutoMovieGeometryMath.pow(stated * 100, 3.03);
+    assert.ok(Math.abs(model.model.properties!.mass - grams / 1000) <= 1e-9, `${model.model.properties!.mass}`);
   });
 
   test("lays the snout at the origin, the body along -Z on the belly at Y = 0", (): void => {

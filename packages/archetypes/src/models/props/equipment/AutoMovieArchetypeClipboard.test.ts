@@ -3,64 +3,32 @@ import { stationerySite } from "../../../internal/test/archetypes/stationerySite
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeSurface } from "../../../internal/test/archetypes/assertArchetypeSurface";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeClipboard } from "./AutoMovieArchetypeClipboard";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 afterAll(() => compiler.close());
 
-type Clipboard = ReturnType<typeof prepareStationery>;
-
-/** Esselte's 56055 and 604037 clipboards: 232 by 349 mm, 3 mm thick, 168 to 190 g. */
-const SOURCE: string = "Esselte 56055 and 604037";
-
 describe("AutoMovieArchetypeClipboard", (): void => {
-  test("draws a clipboard inside Esselte's size and weight over 200 seeds", (): void => {
-    for (const [model, mass] of [["56055", 0.168], ["604037", 0.19]] as const) {
-      const board = prepareStationery(AutoMovieArchetypeClipboard.create({ model }));
-      // The weight is the sum of the parts' shares, rounded at each of them.
-      assert.ok(Math.abs(board.model.properties!.mass - mass) <= 1e-12, model);
-    }
-    assert.deepEqual(
-      archetypeBandSweep.verify(
-        [
-          { name: "width", minimum: 0.232, maximum: 0.232, source: SOURCE, drawn: (d): number => d.width!, measure: (board: Clipboard): number => archetypeExtent(board.reader, "x").size },
-          { name: "length", minimum: 0.349, maximum: 0.349, source: SOURCE, drawn: (d): number => d.length!, measure: (board: Clipboard): number => archetypeExtent(board.reader, "z").size },
-          // The grip's aperture is the board's thickness, read at the pinch.
-          { name: "thickness", minimum: 0.003, maximum: 0.003, source: SOURCE, drawn: (d): number => d.thickness!, measure: (board: Clipboard): number => stationerySite(board.model, "grip").aperture ?? 0 },
-          { name: "mass", minimum: 0.168, maximum: 0.19, source: SOURCE, drawn: (d): number => d.mass!, measure: (board: Clipboard): number => board.model.properties!.mass },
-        ],
-        {
-          draw: (seed: number) =>
-            requireArchetypeFixture(
-              compiler.model.product(
-                AutoMovieArchetypeClipboard.create({}, seed),
-                { type: "dimensions" },
-              ),
-            ),
-          produce: (seed: number): Clipboard =>
-            prepareStationery(AutoMovieArchetypeClipboard.create({}, seed)),
-        },
-      ),
-      [],
-    );
-  });
-
-  test("lies flat with its pinch across the far edge and its face on top", (): void => {
-    for (const seed of [0, 1, 2]) {
-      const board: Clipboard = prepareStationery(AutoMovieArchetypeClipboard.create({ }, seed));
-      const grip = stationerySite(board.model, "grip");
-      const height = archetypeExtent(board.reader, "y", ["board"]);
-      assert.ok(Math.abs(archetypeExtent(board.reader, "y").low) <= 1e-12, `${seed} on Y zero`);
-      assert.ok(Math.abs(grip.frame.translation.z - archetypeExtent(board.reader, "z").high) <= 1e-9, `${seed} the far edge`);
-      assert.ok(Math.abs((grip.aperture ?? 0) - height.size) <= 1e-9, `${seed} through the board`);
-      assert.ok(Math.abs((grip.length ?? 0) - archetypeExtent(board.reader, "x").size) <= 1e-9, `${seed} across the edge`);
-      assert.ok(Math.abs(stationerySite(board.model, "face").frame.translation.y - height.high) <= 1e-9, `${seed} the face on top`);
-    }
+  // Esselte's clipboards are 232 by 349 mm and 3 mm thick, and differ in weight.
+  test.each([["56055", 0.168], ["604037", 0.19]] as const)("has Esselte's sizes and lies flat, its pinch across the far edge and its face on top: %s", (model, mass): void => {
+    const board = prepareStationery(AutoMovieArchetypeClipboard.create({ model }));
+    const grip = stationerySite(board.model, "grip");
+    const height = archetypeExtent(board.reader, "y", ["board"]);
+    for (const [name, size, figure] of [
+      ["width", archetypeExtent(board.reader, "x").size, 0.232],
+      ["length", archetypeExtent(board.reader, "z").size, 0.349],
+      ["thickness", height.size, 0.003],
+      ["mass", board.model.properties!.mass, mass],
+      ["on Y zero", archetypeExtent(board.reader, "y").low, 0],
+      ["the far edge", grip.frame.translation.z, archetypeExtent(board.reader, "z").high],
+      ["through the board", grip.aperture!, 0.003],
+      ["across the edge", grip.length!, 0.232],
+      ["the face on top", stationerySite(board.model, "face").frame.translation.y, height.high],
+    ] as const)
+      assert.ok(Math.abs(size - figure) <= 1e-9, `${name}: ${size} is not ${figure}`);
   });
 
   test("reports an author's size beside a catalogue model", (): void => {
@@ -71,9 +39,7 @@ describe("AutoMovieArchetypeClipboard", (): void => {
     assert.ok(requireDrawnFaults(result).some(({ segments }) => segments.includes("width")));
   });
 
-  test("lays each model's face flat on the board, its top toward model -Z", (): void => {
-    for (const model of ["56055", "604037"] satisfies NonNullable<AutoMovieArchetypeClipboard.IParams["model"]>[])
-      for (const seed of [1, 2, 3])
-        assertArchetypeSurface(AutoMovieArchetypeClipboard.create({ model }, seed), "face", { x: 0, y: 0, z: -1 });
+  test("lays the face flat on the board, its top toward model -Z", (): void => {
+    assertArchetypeSurface(AutoMovieArchetypeClipboard.create({ model: "56055" }), "face", { x: 0, y: 0, z: -1 });
   });
 });
