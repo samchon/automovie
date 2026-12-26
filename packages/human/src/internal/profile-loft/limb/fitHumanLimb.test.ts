@@ -135,23 +135,38 @@ describe("the skin of a trunk", (): void => {
   });
 
   test.each([
-    ["the tape alone", {}],
-    ["the breadth and the depth over them as well", { chest: [230, 170] }],
-  ] as const)("raises the breasts for whole sections and not for each direction of a tape, with %s", (_, more): void => {
+    // The present breast and one a millimetre higher.
+    ["the tape alone", {}, 2],
+    // That of the next round as well.
+    ["the breadth and the depth over them as well", { chest: [230, 170] }, 3],
+    ["no breast", { breast: undefined }, 0],
+  ] as const)("raises the breasts for whole sections and not for each direction of a tape, with %s", (_, more, sections): void => {
     let [rounds, raised]: [number, number] = [0, 0];
     const { half } = FORM.breast!;
     const form: IHumanLimbForm = { ...FORM, breast: { ...FORM.breast!, get half(): number { ++raised; return half; } } };
     fit({ ...more, owns: { get 0(): string { ++rounds; return "base"; } } }, form);
-    assert.ok(raised > 0 && rounds > 0);
-    // The present breast, one a millimetre higher and that of the next round, and once more those of the finished skin.
-    assert.ok(raised <= 3 * rounds + 1, `${raised} times in ${rounds} rounds`);
+    assert.ok(rounds > 0);
+    // The finished skin has them once more.
+    assert.equal(raised, sections && sections * rounds + 1, `${raised} times in ${rounds} rounds`);
+  });
+
+  test("has a tape that reads every direction once", (): void => {
+    const { skin } = fit();
+    let read: number = 0;
+    const taped: number = tapeHumanSkin((direction) => {
+      ++read;
+      return skin.radius(2, direction);
+    });
+    assert.equal(read, 360);
+    near(taped, 840, 0.01);
   });
 
   test("is the same for the same measures", (): void => {
-    const [one, other]: IHumanLimbSkin[] = [fit().skin, fit().skin];
+    const [{ skin: one, told }, { skin: other, told: again }] = [fit(), fit()];
+    assert.deepEqual(told, again);
     for (const { place } of FORM.stations) {
-      assert.deepEqual(one!.middle(place), other!.middle(place));
-      for (let direction: number = 0; direction < 360; direction += 15) assert.equal(one!.radius(place, direction), other!.radius(place, direction));
+      assert.deepEqual(one.middle(place), other.middle(place));
+      for (let direction: number = 0; direction < 360; direction += 15) assert.equal(one.radius(place, direction), other.radius(place, direction));
     }
   });
 });
