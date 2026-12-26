@@ -113,10 +113,10 @@ describe("Round 2 P1 #11-#12 motion-measuring cycle, dead-preparation, and bound
     assert.ok(!Array.isArray(resMutual) && "type" in resMutual && resMutual.type === "open");
   });
 
-  test("P1 #12: sourceWay order=1 performs 0 speed reads at construction and reads directly without an ad-hoc LRU", (): void => {
+  test("P1 #12: sourceWay order=1 performs 0 speed reads at construction and one for each second and side", (): void => {
     let speedCalls: number = 0;
     const edges: number[] = Array.from({ length: 16 }, (_, i) => (i + 1) * 0.25);
-    const source = sourceWay({
+    const prepare = () => sourceWay({
       speed: (second) => {
         ++speedCalls;
         return 2 * second + 1;
@@ -130,21 +130,24 @@ describe("Round 2 P1 #11-#12 motion-measuring cycle, dead-preparation, and bound
       resolution: 1e-4,
       shortest: 1e-3,
     });
+    const source = prepare();
     assert.equal(speedCalls, 0, "order=1 must perform 0 speed reads at construction");
 
     const first = source.read(1.25, "right");
     assert.equal(speedCalls, 1);
     assert.ok(first.type === "range" && first.first === 3.5);
-    // Direct reads do not rely on a fixed-slot LRU and give identical answers.
+    // A second is measured once from each side, and another source of the same way knows nothing of it.
     const repeat = source.read(1.25, "right");
-    assert.equal(speedCalls, 2);
+    assert.equal(speedCalls, 1);
     assert.deepEqual(repeat, first);
     const left = source.read(1.25, "left");
-    assert.equal(speedCalls, 3);
+    assert.equal(speedCalls, 2);
     assert.ok(left.type === "range" && left.first === 3.5);
+    assert.deepEqual(prepare().read(1.25, "right"), first);
+    assert.equal(speedCalls, 3);
   });
 
-  test("P1 #12: prepareWay evaluates off-knot antiderivatives with zero read-time quadrature and sampleSeen/prepareTrack run without ad-hoc LRUs", (): void => {
+  test("P1 #12: prepareWay evaluates off-knot antiderivatives with zero read-time quadrature, sampleSeen measures a second once and prepareTrack runs without an ad-hoc LRU", (): void => {
     // 1. prepareWay builds error-controlled Legendre antiderivative segments during preparation:
     //    512 off-knot queries perform ZERO `speeds` calls and match exact integrals to within resolution.
     let waySpeedCalls: number = 0;
@@ -196,19 +199,23 @@ describe("Round 2 P1 #11-#12 motion-measuring cycle, dead-preparation, and bound
     );
     assert.deepEqual(ansA2, ansA1, "A/B/A answers must match bit-for-bit");
 
-    // 2. sampleSeen runs directly without an ad-hoc LRU and gives identical A/B/A answers.
+    // 2. sampleSeen measures each second once for as long as it is asked, and nothing beyond that.
     let seenCalls: number = 0;
-    const sampler = sampleSeen((second) => {
+    const measure = (second: number) => {
       ++seenCalls;
       return instantRange(second * 5);
-    });
+    };
+    const sampler = sampleSeen(measure);
     const sA1 = sampler.read(0.111, "right");
     for (let i: number = 1; i <= 256; ++i)
       sampler.read(0.2 + i * 0.001, "right");
     const callsBeforeSA2: number = seenCalls;
     const sA2 = sampler.read(0.111, "right");
-    assert.equal(seenCalls, callsBeforeSA2 + 1, "sampleSeen must read directly without retaining an LRU");
+    assert.equal(callsBeforeSA2, 257);
+    assert.equal(seenCalls, callsBeforeSA2, "a second that was measured is not measured again");
     assert.deepEqual(sA2, sA1);
+    assert.deepEqual(sampleSeen(measure).read(0.111, "right"), sA1);
+    assert.equal(seenCalls, callsBeforeSA2 + 1, "another sampler knows nothing of the first");
 
     // 3. prepareTrack reuses default table (same pair identity) across 256 reads without an ad-hoc LRU.
     const played = playStated({
