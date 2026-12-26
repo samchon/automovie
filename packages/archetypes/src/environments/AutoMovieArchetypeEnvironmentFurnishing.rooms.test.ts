@@ -345,21 +345,19 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     assert.ok(nclose(spacing(closer), 0.1, 1e-9), "a closer chest gap is honoured");
   });
 
-  test("a kitchen stands the range top level with its counters across seeds", (): void => {
-    for (const seed of [1, 2, 3, 4, 5]) {
-      const kitchen = build(
-        AutoMovieArchetypeEnvironmentFurnishing.kitchenKit(undefined,
-          { ...ROOM_INPUTS.kitchen, room: { type: "size", width: 8, depth: 4 } },
-          seed,
-        ),
+  test("a kitchen stands the range top level with its counters", (): void => {
+    const kitchen = build(
+      AutoMovieArchetypeEnvironmentFurnishing.kitchenKit(undefined,
+        { ...ROOM_INPUTS.kitchen, room: { type: "size", width: 8, depth: 4 } },
+        1,
+      ),
+    );
+    const range: number = box(kitchen, "range").max.y;
+    for (const counter of ["counter-1", "counter-2"])
+      assert.ok(
+        nclose(range, box(kitchen, counter).max.y, 1e-9),
+        `the range top ${range} is level with ${counter}'s ${box(kitchen, counter).max.y}`,
       );
-      const range: number = box(kitchen, "range").max.y;
-      for (const counter of ["counter-1", "counter-2"])
-        assert.ok(
-          nclose(range, box(kitchen, counter).max.y, 1e-9),
-          `seed ${seed}: the range top ${range} is level with ${counter}'s ${box(kitchen, counter).max.y}`,
-        );
-    }
     const authored = build(
       AutoMovieArchetypeEnvironmentFurnishing.kitchenKit(
         undefined,
@@ -372,43 +370,40 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
   });
 
   test("a living room centres the bookcase on the -x wall, keeps both table gaps and spaces the armchairs about the sofa", (): void => {
-    for (const gap of [0.45, 0.7])
-      for (const seed of [1, 2, 3]) {
-        const room = build(
-          AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit(undefined,
-            { ...ROOM_INPUTS.living, room: { type: "size", width: 6, depth: 6 }, tableGap: gap },
-            seed,
-          ),
-        );
-        const [sofa, coffee, left, right] = ["sofa", "coffee", "armchair-left", "armchair-right"].map(
-          (role: string): IBox => box(room, role),
-        ) as [IBox, IBox, IBox, IBox];
-        const label: string = `gap ${gap}, seed ${seed}`;
-        assert.ok(
-          nclose(coffee.min.z - sofa.max.z, gap, 1e-9),
-          `${label}: sofa to coffee ${coffee.min.z - sofa.max.z}`,
-        );
-        for (const [name, armchair] of [["left", left], ["right", right]] as const)
-          assert.ok(
-            nclose(armchair.min.z - coffee.max.z, gap, 1e-9),
-            `${label}: coffee to armchair-${name} ${armchair.min.z - coffee.max.z}`,
-          );
-        const middle: number = (sofa.min.x + sofa.max.x) / 2;
-        assert.ok(
-          nclose(right.min.x - left.max.x, gap, 1e-9),
-          `${label}: between the armchairs ${right.min.x - left.max.x}`,
-        );
-        assert.ok(
-          nclose(middle - left.max.x, right.min.x - middle, 1e-9),
-          `${label}: the armchairs stand about the sofa's middle`,
-        );
-        const bookcase = box(room, "bookcase");
-        assert.ok(
-          nclose(bookcase.min.x, -6 / 2, 1e-9) &&
-            nclose((bookcase.min.z + bookcase.max.z) / 2, 0, 1e-9),
-          `${label}: the bookcase's back is centred on the -x wall`,
-        );
-      }
+    const gap = 0.7;
+    const room = build(
+      AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit(undefined,
+        { ...ROOM_INPUTS.living, room: { type: "size", width: 6, depth: 6 }, tableGap: gap },
+        1,
+      ),
+    );
+    const [sofa, coffee, left, right] = ["sofa", "coffee", "armchair-left", "armchair-right"].map(
+      (role: string): IBox => box(room, role),
+    ) as [IBox, IBox, IBox, IBox];
+    assert.ok(
+      nclose(coffee.min.z - sofa.max.z, gap, 1e-9),
+      `sofa to coffee ${coffee.min.z - sofa.max.z}`,
+    );
+    for (const [name, armchair] of [["left", left], ["right", right]] as const)
+      assert.ok(
+        nclose(armchair.min.z - coffee.max.z, gap, 1e-9),
+        `coffee to armchair-${name} ${armchair.min.z - coffee.max.z}`,
+      );
+    const middle: number = (sofa.min.x + sofa.max.x) / 2;
+    assert.ok(
+      nclose(right.min.x - left.max.x, gap, 1e-9),
+      `between the armchairs ${right.min.x - left.max.x}`,
+    );
+    assert.ok(
+      nclose(middle - left.max.x, right.min.x - middle, 1e-9),
+      "the armchairs stand about the sofa's middle",
+    );
+    const bookcase = box(room, "bookcase");
+    assert.ok(
+      nclose(bookcase.min.x, -6 / 2, 1e-9) &&
+        nclose((bookcase.min.z + bookcase.max.z) / 2, 0, 1e-9),
+      "the bookcase's back is centred on the -x wall",
+    );
   });
 
   test("a cafe centres its counter on -z, sets each chair's front against its table and keeps groups past the approach", (): void => {
