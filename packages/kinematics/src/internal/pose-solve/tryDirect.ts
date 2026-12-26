@@ -167,10 +167,8 @@ export function tryDirect(
     if (beyond) return { state: null, rounds: round };
     if (far) {
       linear ??= hasLinearShifts(problem);
-      const shifts: boolean = step.every((change, index) =>
-        change === 0 || (freedoms[index]!.kind === "shift" && Number.isFinite(change)),
-      );
-      if (!linear || !shifts) return { state: null, rounds: round };
+      if (!linear || !step.every((change, index) => change === 0 || freedoms[index]!.kind === "shift"))
+        return { state: null, rounds: round };
     }
 
     const next: IPoseState = readState(
