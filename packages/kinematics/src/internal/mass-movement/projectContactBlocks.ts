@@ -130,7 +130,10 @@ function extend(
   fixedPlace: boolean,
 ): void {
   const q: Float64Array = eq.coefficients.slice();
-  if (fixedPlace) q[0] = q[1] = 0;
+  if (fixedPlace) {
+    q[1] = 0;
+    q[0] = 0;
+  }
   let scale: number = 0;
   for (let j: number = 0; j < q.length; ++j)
     scale = Math.max(scale, Math.abs(q[j]!));
