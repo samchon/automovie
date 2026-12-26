@@ -1,9 +1,49 @@
+import { nrows } from "@automovie/config";
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
+import type { IMassStretch } from "./IMassStretch";
+import type { IMassWorld } from "./IMassWorld";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 import { writeMassRecords } from "./writeMassRecords";
+
+test("a free mass record allocates only the time and centre buffers", (): void => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const bodies: Int32Array = Int32Array.of(2);
+  const world: IMassWorld = {
+    frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }),
+    gravity: { x: 0, y: -8, z: 0 }, fall: 8, tolerance: 1e-6, near: 0, close: 1e-6,
+  };
+  const seconds: number[] = Array.from({ length: 257 }, (_, i) => i / 256);
+  for (const law of ["borne", "free"] as const) {
+    const stretch: IMassStretch = {
+      begin: 0, end: 1, joins: [], pushes: [], holders: law === "borne" ? [1] : [], law,
+      source: { phase: 0, interval: { start: 0, end: 1 }, mass: 2, contacts: [], applied: [], inner: null },
+    };
+    let allocated: number | undefined;
+    const before: number = process.memoryUsage().arrayBuffers;
+    const [record] = writeMassRecords(bodies, [stretch], {
+      seconds,
+      read: (second) => {
+        allocated ??= process.memoryUsage().arrayBuffers - before;
+        return { place: { x: second, y: 1, z: 0 }, rate: { x: 1, y: 0, z: 0 } };
+      },
+    }, world, () => ({ force: zero, moment: zero }));
+    const { centre, load } = record!;
+    assert.ok(nrows([evaluateStagedCurve(centre, 0.75)], [[0.75, 1, 0]], 1e-6));
+    if (law === "borne") {
+      assert.ok(load);
+      assert.ok(nrows([
+        evaluateStagedCurve(load.force, 0.5), evaluateStagedCurve(load.moment, 0.5),
+      ], [[0, 16, 0], [0, 0, 0]], 1e-6));
+    } else {
+      assert.equal(load, null);
+      assert.ok(allocated! <= centre.times.byteLength + centre.coefficients.byteLength, String(allocated));
+    }
+  }
+});
 
 test("a short mass record keeps constant velocity without inventing a horizontal force", (): void => {
   const begin = 1;
