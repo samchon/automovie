@@ -56,6 +56,10 @@ export function snapshotRoot(
   const positions: unknown[] = [];
   const seen: Map<string, Place> = new Map();
   const active: Set<object> = new Set();
+  /** The one copy of each object that may stand at several places. */
+  const copies: Map<object, object> = new Map();
+  /** How many visited values belong to their place. */
+  let placed: number = 0;
   const path: (string | number)[] = [];
   const sources: IAutoMovieCompilerLocation[] = [];
   const scope: IAutoMovieCompilerOwner[] = [];
@@ -121,9 +125,31 @@ export function snapshotRoot(
     }
   }
 
+  /**
+   * Copy what a field holds outside every list of rows. An object that stands at several
+   * such fields is copied and charged once, and each further field costs its reference.
+   * What holds something of its place is copied at each: a position, a row or a declaration,
+   * a finding, or a map or buffer, which a holder could write to.
+   */
+  function copyOnce(value: unknown): unknown {
+    if (value === null || typeof value !== "object") return visit(value);
+    const known: object | undefined = copies.get(value);
+    if (known !== undefined) {
+      bytes += 8;
+      return known;
+    }
+    const before: number = placed + errors.length + told.length;
+    const copy: unknown = visit(value);
+    if (!naming && copy !== null && typeof copy === "object"
+        && placed + errors.length + told.length === before)
+      copies.set(value, copy);
+    return copy;
+  }
+
   // Copy only the visible intrinsic bytes into a tight local-realm ArrayBuffer so
   // shadowed view properties, cross-realm buffers/views, and slices are normalized safely.
   function copyBinary(value: ArrayBuffer | ArrayBufferView): unknown {
+    ++placed;
     // Reject detached buffers (same-realm or cross-realm, including empty views
     // or views with shadowed `.buffer`) using intrinsic slot getters.
     const backing: ArrayBufferLike = ArrayBuffer.isView(value)
@@ -242,6 +268,7 @@ export function snapshotRoot(
   function copyMap(
     value: Map<unknown, unknown>,
   ): Map<unknown, unknown> | undefined {
+    ++placed;
     // Inspect keys before sorting so that a ring or a key without a portable
     // identity cannot reach the comparator. Findings keep the author's order.
     const entries: [unknown, unknown][] = [];
@@ -327,6 +354,7 @@ export function snapshotRoot(
       told.push(finding("range", [...segments, "location"], [], null,
         "A file with one-based integer line and column", "The source position is invalid, so it is left out.",
         "Use the declaration's file and its one-based position, or state none."));
+    if (located || owner !== undefined) ++placed;
     if (located) {
       const { file, line, column } = source as IAutoMovieCompilerLocation;
       const location: IAutoMovieCompilerLocation = { file, line, column };
@@ -362,7 +390,9 @@ export function snapshotRoot(
         siblings = shared.get(rows.ids) ?? new Map();
         shared.set(rows.ids, siblings);
       }
-      const copied: unknown = visit(record[name], rows ? { rows, siblings } : undefined);
+      const copied: unknown = rows
+        ? visit(record[name], { rows, siblings })
+        : copyOnce(record[name]);
       if (name === "__proto__")
         Object.defineProperty(data, name, {
           value: copied,
@@ -440,6 +470,8 @@ export function snapshotRoot(
     errors.push(finding("unsupported", [...segments, "type"], [], node.type,
       `One of ${[...kinds.keys()].join(", ")}`, "The session knows no such kind of declaration.", "Use a kind that is registered."));
   visit(node);
+  // `content` below lives as long as the root and would keep the author's objects.
+  copies.clear();
   const metadata: Plain.IEncoding | null = positions.length === 0
     ? null
     : Plain.encodePlainContent(positions);

@@ -1,0 +1,120 @@
+import type {
+  AutoMovieCompilerFindingKind,
+  IAutoMovieCompilerFinding,
+  IAutoMovieSequence,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { DeclarationKinds } from "./DeclarationKinds";
+import type { IRoot } from "./IRoot";
+import { snapshotRoot } from "./snapshotRoot";
+
+const KINDS: DeclarationKinds = new Map([["sequence", { rows: { rows: { type: "row" } } }]]);
+
+/** A declaration with fields that its type does not state, as an untyped author can hand one in. */
+const declare = (fields: object): IAutoMovieSequence =>
+  ({
+    type: "sequence",
+    id: "one",
+    name: "alpha",
+    rate: { numerator: 24, denominator: 1 },
+    entries: [],
+    ...fields,
+  }) as IAutoMovieSequence;
+
+const take = (fields: object): { readonly root: IRoot; readonly errors: readonly unknown[] } => {
+  const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
+  const root: IRoot = snapshotRoot(KINDS, new Map(), declare(fields), [], errors);
+  return { root, errors };
+};
+
+const dataOf = <Value>({ root }: ReturnType<typeof take>): Value => root.node.data as Value;
+
+/** The same declaration, written out at each place. */
+function apart(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(apart);
+  if (value === null || typeof value !== "object" || ArrayBuffer.isView(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, apart(item)]));
+}
+
+describe("an object that stands at several places of a declaration", (): void => {
+  /** Rows that all hold one form of `size` points, which counts how often it is read. */
+  function rowsOf(count: number, size: number): { fields: object; reads: () => number } {
+    let reads: number = 0;
+    const outline: object[] = Array.from({ length: size }, (_, i) => ({ x: i, y: -i }));
+    const form: object = {
+      type: "sheet",
+      get outline(): object[] {
+        ++reads;
+        return outline;
+      },
+    };
+    return {
+      fields: { rows: Array.from({ length: count }, (_, i) => ({ id: `row${i}`, form })) },
+      reads: () => reads,
+    };
+  }
+
+  test("is read and copied once, however many rows hold it", (): void => {
+    for (const count of [2, 40]) {
+      const { fields, reads } = rowsOf(count, 3);
+      const taken = take(fields);
+      assert.equal(reads(), 1, `${count} rows`);
+      const { rows } = dataOf<{ rows: readonly { form: object }[] }>(taken);
+      assert.equal(rows.length, count);
+      assert.equal(new Set(rows.map(({ form }) => form)).size, 1);
+      // Each row is told at its own place, so it keeps its own copy and scope.
+      assert.equal(new Set(rows).size, count);
+      assert.deepEqual(rows.map((row) => taken.root.scopes.get(row)!.at(-1)!.id), rows.map((_, i) => `row${i}`));
+      const written = take(apart(fields) as object);
+      assert.deepEqual(taken.root.node.data, written.root.node.data);
+      assert.equal(taken.root.content, written.root.content);
+    }
+  });
+
+  test("is charged once, and each further place for its reference", (): void => {
+    const growth = (size: number): number =>
+      take(rowsOf(3, size).fields).root.bytes - take(rowsOf(2, size).fields).root.bytes;
+    assert.equal(growth(300), growth(3));
+  });
+
+  test("keeps at every place what belongs to the place", (): void => {
+    const located = { location: { file: "form.ts", line: 3, column: 1 }, radius: 1 };
+    const child = { type: "sequence", id: "inner", name: null };
+    const faulty = { build: (): number => 1 };
+    const binary = { table: Uint8Array.of(1, 2) };
+    const plain = { x: 1 };
+    const cases: Readonly<Record<string, object>> = {
+      location: { left: located, right: located },
+      child: { rows: [{ id: "a", inner: child }, { id: "b", inner: child }] },
+      finding: { left: faulty, right: faulty },
+      // Within a reference the same object names an owner and declares nothing.
+      reference: { at: { type: "reference", id: "x", scope: { first: child } }, inner: child },
+      buffer: { left: binary, right: binary },
+      element: { points: [plain, plain] },
+    };
+    for (const [name, fields] of Object.entries(cases)) {
+      const [here, there] = [take(fields), take(apart(fields) as object)];
+      assert.deepEqual(here.errors, there.errors, name);
+      assert.deepEqual(here.root.node.data, there.root.node.data, name);
+      assert.equal(here.root.positions, there.root.positions, name);
+      assert.deepEqual(
+        here.root.children.map(({ id, scope }) => [id, scope]),
+        there.root.children.map(({ id, scope }) => [id, scope]),
+        name,
+      );
+    }
+    const places = dataOf<{ left: object; right: object }>(take(cases.location!));
+    assert.notEqual(places.left, places.right);
+    assert.equal(take(cases.child!).root.children.length, 2);
+    assert.equal(take(cases.finding!).errors.length, 2);
+    assert.equal(take(cases.reference!).root.children.length, 1);
+    // A buffer can be written to, so no two places hold the same one.
+    const { left, right } = dataOf<{ left: typeof binary; right: typeof binary }>(take(cases.buffer!));
+    assert.notEqual(left.table, right.table);
+    // A later reader tells an element of a list by its object.
+    const { points } = dataOf<{ points: readonly object[] }>(take(cases.element!));
+    assert.notEqual(points[0], points[1]);
+  });
+});
