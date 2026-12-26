@@ -9,8 +9,8 @@ import type {
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ILooseFollowed } from "../loose-running/ILooseFollowed";
-import { activeAt } from "./activeAt";
 import { placeFramesIn } from "./placeFramesIn";
+import { relationsRead } from "./relationsRead";
 import { tracksAt } from "./tracksAt";
 
 /**
@@ -22,7 +22,7 @@ import { tracksAt } from "./tracksAt";
  * passed.
  *
  * @param second The second at which the frames are read.
- * @param poseAt Reads all bodies at another second.
+ * @param poseAt Reads the bodies of the frames at another second.
  * @param looseAt Tells where the frames on loose parts are there. Absent, one of them has no place.
  */
 export function keptFrames(
@@ -92,7 +92,7 @@ export function keptFrames(
       staging,
       pose: pose.value,
       frames: [inner],
-      relations: activeAt(staging, seconds, then.second),
+      relations: relationsRead(staging, seconds, [inner], then.second),
       kept: within.value,
       loose: looseAt(then.second, then.side),
     });

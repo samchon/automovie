@@ -14,12 +14,12 @@ import type {
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { middleOf } from "../curve-writing/middleOf";
-import { activeAt } from "../frame-moving/activeAt";
 import { directionsBetween } from "../frame-moving/directionsBetween";
 import { frameFromDirections } from "../frame-moving/frameFromDirections";
 import { keptFrames } from "../frame-moving/keptFrames";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import { readPose } from "../frame-moving/readPose";
+import { relationsRead } from "../frame-moving/relationsRead";
 import { relativeTo } from "../frame-moving/relativeTo";
 import type { ITimed } from "../leg-solving/ITimed";
 
@@ -67,7 +67,7 @@ export function meetByRoot(
       staging,
       pose,
       frames: pair,
-      relations: activeAt(staging, schedule.seconds, second),
+      relations: relationsRead(staging, schedule.seconds, pair, second),
       kept: kept.value,
     },
   );

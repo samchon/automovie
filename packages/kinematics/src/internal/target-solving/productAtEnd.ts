@@ -6,10 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { activeAt } from "../frame-moving/activeAt";
 import { keptFrames } from "../frame-moving/keptFrames";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import { readPose } from "../frame-moving/readPose";
+import { relationsRead } from "../frame-moving/relationsRead";
 import { relativeTo } from "../frame-moving/relativeTo";
 import type { ITimed } from "../leg-solving/ITimed";
 import { EASED_PRODUCT } from "./EASED_PRODUCT";
@@ -87,7 +87,7 @@ export function productAtEnd(
         staging,
         pose,
         frames: pair,
-        relations: activeAt(staging, schedule.seconds, second),
+        relations: relationsRead(staging, schedule.seconds, pair, second),
         kept: there,
       });
       if (!placed.success) return placed;

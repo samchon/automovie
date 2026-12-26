@@ -19,7 +19,7 @@ import { isSameFrame } from "../frame-moving/isSameFrame";
 import { lifeOfFrames } from "../frame-moving/lifeOfFrames";
 import { relativeMotion } from "../frame-moving/relativeMotion";
 import { bendsOf } from "../frame-owners/bendsOf";
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { bodiesRead } from "../frame-owners/bodiesRead";
 import { lateBends } from "../frame-owners/lateBends";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -74,8 +74,7 @@ export function wantedFrames(
       end: Math.max(...parts.map((part) => part.interval.end)),
     });
     if (interval === null) return [];
-    // What bodies carry counts for a frame that is made of others.
-    const bodies: Iterable<number> = frames.some(({ type }) => type === "derived") ? staging.bodies.keys() : frames.flatMap(bodiesOfFrame);
+    const bodies: readonly number[] = frames.flatMap((one) => bodiesRead(staging, one));
     const own: readonly number[] = [...seconds, ...parts.flatMap((
       { move, turn },
     ) => [...move.times, ...turn.times])];

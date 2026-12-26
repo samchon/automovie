@@ -15,11 +15,11 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import { locateStatement } from "../finding-placing/locateStatement";
 import { placeFinding } from "../finding-placing/placeFinding";
 import { stagingFinding } from "../finding-placing/stagingFinding";
-import { activeAt } from "../frame-moving/activeAt";
 import { directionsBetween } from "../frame-moving/directionsBetween";
 import { keptFrames } from "../frame-moving/keptFrames";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import { readPose } from "../frame-moving/readPose";
+import { relationsRead } from "../frame-moving/relationsRead";
 import type { IStated } from "../joint-keeping/IStated";
 import { openTied } from "../joint-keeping/openTied";
 import { statedBy } from "../joint-keeping/statedBy";
@@ -326,7 +326,7 @@ export function settleKept(
         staging,
         pose: pose.value,
         frames: frames.slice(0, 2),
-        relations: activeAt(staging, at, second),
+        relations: relationsRead(staging, at, frames.slice(0, 2), second),
         kept: placed.value,
       });
       if (!pair.success) return pair;

@@ -6,15 +6,15 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { bodiesRead } from "../frame-owners/bodiesRead";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ILooseFollowed } from "../loose-running/ILooseFollowed";
 import type { IMoving } from "./IMoving";
-import { activeAt } from "./activeAt";
 import { keptFrames } from "./keptFrames";
 import { placeFramesIn } from "./placeFramesIn";
 import { placeStarts } from "./placeStarts";
 import { readPose } from "./readPose";
+import { relationsRead } from "./relationsRead";
 
 /**
  * Tell where frames are and how they move in the world at one second of a movement.
@@ -29,11 +29,9 @@ export function frameMotion(
   side: AutoMovieCompilerSide,
   looseAt: ILooseFollowed["placeAt"] = () => [],
 ): IAutoMovieStagingResult<readonly IMoving[]> {
-  // Only a frame that is made of others asks what its bodies carry.
-  const isMade: boolean = frames.some(({ type }) => type === "derived");
-  const bodies: readonly number[] = isMade
-    ? [...staging.bodies.keys()]
-    : frames.flatMap(bodiesOfFrame);
+  const bodies: readonly number[] = [
+    ...new Set(frames.flatMap((frame) => bodiesRead(staging, frame))),
+  ];
   let starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> | null = null;
   const read = (
     at: number,
@@ -84,7 +82,7 @@ export function frameMotion(
     staging,
     pose: pose.value,
     frames,
-    relations: isMade ? activeAt(staging, schedule.seconds, second) : [],
+    relations: relationsRead(staging, schedule.seconds, frames, second),
     kept: kept.value,
     loose: looseAt(second, side),
   });
