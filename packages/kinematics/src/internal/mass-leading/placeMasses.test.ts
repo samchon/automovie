@@ -75,8 +75,9 @@ describe("What a solve hears of a common mass", (): void => {
 
       const missing = refuseMass("support", "missing", null, "Friction", "No friction was given.", "State friction.");
       const failed: ITimed = { ...timed, passes: { ...timed.passes, measureSupport: () => missing } };
-      for (const isOpen of [true, false])
-        assert.equal(placeMasses(failed, movement, 0.5, isOpen), missing);
+      // Borders that cannot be told are left out, and the places of the masses stay.
+      for (const [isOpen, places] of [[true, preview], [false, settled]] as const)
+        assert.deepEqual(valueOf(placeMasses(failed, movement, 0.5, isOpen)), places.filter(({ edges }) => edges.length === 0));
       assert.deepEqual({ empty, inactive, active, unused }, { empty: 0, inactive: 0, active: 0, unused: 0 });
     });
   });

@@ -33,7 +33,8 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * Where one phase follows another both are read, because one pose serves both.
  *
  * A mass that leans on another group is borne by that hold too, so it may be outside of what its
- * own contacts bear. Their borders are left out there.
+ * own contacts bear. Their borders are left out there. So are those that cannot be told, as of a
+ * contact without a friction. The movement of the mass reads the same contacts and tells it.
  *
  * @param isRootOpen Whether the solve still finds the roots that their mass carries. Then it is told
  *   their places too, because no root has taken the way of its mass yet.
@@ -112,7 +113,7 @@ export function placeMasses(
         loads: false,
       },
     );
-    if (!support.success) return support;
+    if (!support.success) continue;
     if (
       support.value.edges.length > 0 &&
       support.value.reserve >= -tolerance.distance
