@@ -134,9 +134,9 @@ function open(): {
     records: {
       record: (definition) => records.record({
         ...definition,
-        compute(context, input) {
+        compute(context, input, before) {
           computed.push({ name: definition.name, unit: definition.identity?.(input) ?? "" });
-          return definition.compute(context, input);
+          return definition.compute(context, input, before);
         },
       }),
     },
@@ -202,7 +202,7 @@ describe("An edit of one angle in a staging of two bodies that share nothing", (
     }
   });
 
-  test("solves one pose of all again, since a pose takes only what holds at its moment", (): void => {
+  test("solves one pose of all again and asks for none of the other body, whose movement stands", (): void => {
     const session: ReturnType<typeof open> = open();
     try {
       session.compile(createFew(30));
@@ -215,11 +215,27 @@ describe("An edit of one angle in a staging of two bodies that share nothing", (
       const edited: IWork = session.take();
       assert.equal(edited.computed(POSE).length, 1);
       assert.match(edited.computed(POSE)[0]!, /lever-4\b.*\/lever$/);
-      assert.equal(edited.reused(POSE), poses - 1);
+      assert.equal(edited.reused(POSE), LEVER_POSES! - 1);
       assert.ok(edited.computed("stagingCompilation.approach").every((unit) => !unit.endsWith("/chain")));
       for (const rig of ["canonicalRig", "rig", "rigClearance"]) assert.deepEqual(edited.computed(`stagingCompilation.${rig}`), [], rig);
     } finally {
       session.close();
+    }
+  });
+
+  test("solves both ends when the one that gave the other its pose changes, as a new session does", (): void => {
+    const [session, fresh]: readonly ReturnType<typeof open>[] = [open(), open()];
+    try {
+      const [lever, chain] = FEW;
+      const edited: IAutoMovieStaging = createStaging(30, [[[0, 10], ...lever.slice(1)], chain], byLinks);
+      session!.compile(createFew(30));
+      session!.take();
+      const motion: IAutoMovieStagedMotion = session!.compile(edited);
+      assert.equal(session!.take().computed(POSE).length, 2);
+      assert.deepEqual(motion, fresh!.compile(edited));
+    } finally {
+      session!.close();
+      fresh!.close();
     }
   });
 });
