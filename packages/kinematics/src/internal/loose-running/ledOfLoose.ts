@@ -13,11 +13,12 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { joinCoordinates } from "../piece-joining/joinCoordinates";
 import { linkFrame } from "../staging-reporting/linkFrame";
+import { linksLeading } from "./linksLeading";
 
 /**
  * Write bodies whose movement is finished as what leads in a simulation of loose things.
  *
- * A link that moves by itself is not among them.
+ * A link that moves by itself is not among them, and neither is one that nothing loose can meet or hang on.
  *
  * @param props.moves Whether a part moves by itself.
  * @param props.tell Takes the findings, each at its body.
@@ -49,7 +50,7 @@ export function ledOfLoose(props: {
       interval.start < interval.end)
     )
       continue;
-    const links: readonly number[] = [...rig.links.keys()].filter(
+    const links: readonly number[] = linksLeading(staging, body).filter(
       (link) => !moves({ body, link, loose: null }),
     );
     const tell: IPasses["tell"] = tellAt(props, ["bodies", body]);
@@ -100,7 +101,7 @@ type IPart = AutoMoviePhysicsLooseSimulation.IPart;
 
 /** The bodies that lead loose things over some seconds. */
 interface ILeading {
-  /** Every link of them by its solids. */
+  /** The links of them that lead, by their solids. */
   readonly led: readonly AutoMoviePhysicsLooseSimulation.ILed[];
 
   /** Each body as one entry in the world, for its own loose parts. */
