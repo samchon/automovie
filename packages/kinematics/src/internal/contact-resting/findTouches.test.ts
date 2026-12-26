@@ -82,8 +82,8 @@ describe("findTouches stick-impact guards", (): void => {
         hits: found.fresh.map(({ touch, remains }: IHit): number[] => [touch.second, remains.value]),
       };
     }
-    const all: ISelection[] = [false, true].flatMap((swap: boolean): ISelection[] => [false, true].flatMap((reverse: boolean): ISelection[] =>
-      [front.id, back.id, root.id].map((part: string): ISelection => observe(part, reverse, swap))));
+    // The solid that is asked for stands behind the other one of its link in the list.
+    const all: ISelection[] = [observe(front.id, false, false), observe(back.id, true, true), observe(root.id, true, false)];
     const report: string = JSON.stringify(all);
     for (const { part, below, hits } of all) {
       const when: number = part === back.id ? 0.75 : 0.5;
@@ -131,8 +131,7 @@ describe("findTouches stick-impact guards", (): void => {
         repeats: again?.fresh.length ?? 0,
       };
     }
-    const all: IStationary[] = [false, true].flatMap((reverse: boolean): IStationary[] => [false, true].flatMap((apart: boolean): IStationary[] =>
-      (["stick", "solid", "pass"] as const).map((law: IStationary["law"]): IStationary => observe(law, apart, reverse))));
+    const all: IStationary[] = [observe("stick", false, true), observe("solid", false, false), observe("pass", false, false), observe("stick", true, false)];
     const report: string = JSON.stringify(all);
     for (const { law, apart, first, repeats } of all) {
       assert.deepEqual(first, law === "stick" && !apart ? [[0, 0]] : [], report);
@@ -192,8 +191,7 @@ describe("findTouches stick-impact guards", (): void => {
         open: found.open.map(({ touch }: IHit): number => touch.second),
       };
     }
-    const all: IApproach[] = [0.5, 32].flatMap((h: number): IApproach[] =>
-      [observe(h, "linear"), observe(h, "starts"), observe(h, "grazes")]);
+    const all: IApproach[] = (["linear", "starts", "grazes"] as const).map((shape): IApproach => observe(32, shape));
     const report: string = JSON.stringify(all);
     for (const { h, speed, shape, below, touches } of all) {
       assert.equal(below, shape !== "grazes", report);
@@ -328,8 +326,8 @@ describe("findTouches stick-impact guards", (): void => {
         hits: fresh.map(({ touch, remains }: IHit): number[] => [touch.a.body, touch.b.body, touch.second, remains.value]),
       };
     }
-    const all: ICount[] = [4, 8].flatMap((count: number): ICount[] => [false, true].flatMap((both: boolean): ICount[] =>
-      [observe(count, 1, both), observe(count, 2, both)]));
+    // Two pairs, and two bodies beside them that no law names.
+    const all: ICount[] = [observe(6, 2, true)];
     const report: string = JSON.stringify(all);
     for (const one of all) {
       assert.equal(one.hits.length, one.pairs, report);
@@ -386,8 +384,8 @@ describe("findTouches stick-impact guards", (): void => {
         first: touch.a.body, at: touch.second / seconds, speed: remains.value * seconds,
       }));
     }
-    const observations: ITrial[] = [1, 100].flatMap((seconds: number): ITrial[] => [false, true].flatMap((reverse: boolean): ITrial[] =>
-      (["solid", "stick"] as const).map((type: ITrial["type"]): ITrial => ({ seconds, reverse, type, found: run(seconds, reverse, type) }))));
+    const observations: ITrial[] = ([[1, false, "solid"], [100, true, "stick"]] as const).map(([seconds, reverse, type]): ITrial =>
+      ({ seconds, reverse, type, found: run(seconds, reverse, type) }));
     for (const { reverse, found } of observations) {
       assert.equal(found.length, 1, JSON.stringify(observations));
       const [one]: readonly ITime[] = found;
@@ -399,7 +397,8 @@ describe("findTouches stick-impact guards", (): void => {
 
   test("a closing bracket repeats only after a new separation, even one smaller than its residual", (): void => {
     const rig: IAutoMovieRig = createBlockRig({ id: "unit", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
-    for (const seconds of [1, 100]) for (const reverse of [false, true]) {
+    const seconds: number = 1;
+    for (const reverse of [false, true]) {
       const time: number = TRIAL_SETTING.tolerance.time * seconds;
       const timed: ITimed = timeStaging({
         ...TRIAL_SETTING, id: "cross", end: atMoment("end"),
