@@ -380,6 +380,17 @@ describe("chooseSpans coordinate and attachment-chain target seeding", (): void 
         const statement: number = staging.statements.findIndex((one) => one.statement.id === "aim");
         const choose = (misses: number) => {
           let readings: number = 0;
+          let named: number = 0;
+          const watched = {
+            ...staging,
+            statements: staging.statements.map((one, number) => (number !== statement ? one : {
+              ...one,
+              get moments() {
+                ++named;
+                return one.moments;
+              },
+            })),
+          };
           const counted = {
             ...reads,
             statements: reads.statements.map((one, number) => (number !== statement ? one : {
@@ -392,7 +403,7 @@ describe("chooseSpans coordinate and attachment-chain target seeding", (): void 
           };
           const result = chooseSpans(
             {
-              staging, schedule, reads: counted, interval: { start: 0, end: count + 1 }, clearances: [], wanted: [], last: null, masses: [], pieces: [],
+              staging: watched, schedule, reads: counted, interval: { start: 0, end: count + 1 }, clearances: [], wanted: [], last: null, masses: [], pieces: [],
             } as unknown as AutoMovieKinematicsBaseChecking.IProps,
             Array.from({ length: misses }, (_, index): IFinding => ({
               statement, of: { type: "statement", statement: staging.statements[statement]!.address },
@@ -402,6 +413,8 @@ describe("chooseSpans coordinate and attachment-chain target seeding", (): void 
           );
           assert.ok(result.success);
           assert.equal(result.value.length, 1);
+          // Its targets and its edges are the same for every miss, so each of them reads its moments once.
+          assert.equal(named, 2);
           const [span] = result.value;
           assert.deepEqual([[...span!.violations], span!.worst], [Array.from({ length: misses }, (_, index) => index), misses - 0.5]);
           return readings;

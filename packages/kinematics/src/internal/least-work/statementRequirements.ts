@@ -20,6 +20,7 @@ import type { IFaults } from "./IFaults";
 import type { IPreparedCheck } from "./IPreparedCheck";
 import type { IRequirement } from "./IRequirement";
 import { coordinateFaults } from "./coordinateFaults";
+import { followRound } from "./followRound";
 import { freeSince } from "./freeSince";
 import { keyFaults } from "./keyFaults";
 import { lockFaults } from "./lockFaults";
@@ -59,6 +60,12 @@ export function statementRequirements(
   const { statement } = one;
   const list: IRequirement[] = [];
   let read: IRequirement["reads"] | undefined;
+  let rolled: ReturnType<typeof followRound> | undefined;
+  /** Its round side, followed once for the time of a relation and for both of its edges. */
+  const rolledOf = (): ReturnType<typeof followRound> => {
+    if (rolled === undefined) rolled = followRound(props, number);
+    return rolled;
+  };
   const add = (
     test: IRequirement["test"], interval: IAutoMovieMotionInterval = whole, anchors: readonly IAutoMovieMotionInterval[] = kept,
     more: Pick<IRequirement, "target" | "flights" | "part"> = {},
@@ -100,7 +107,7 @@ export function statementRequirements(
         end: whole.end - (end?.over ?? 0),
       };
       if (asked.start <= asked.end)
-        add((part, stands) => statementFaults(props, number, null, part, stands), asked);
+        add((part, stands) => statementFaults(props, number, null, part, stands, rolledOf()), asked);
       if (begin?.speed !== undefined) touch("begin", begin.speed, whole.start);
       // Whoever calls it off earlier ends it without the stated parting.
       if (end?.speed !== undefined && whole.end === schedule.seconds[one.to])
@@ -205,7 +212,7 @@ export function statementRequirements(
   }
 
   function touch(edge: "begin" | "end", speed: number, second: number): void {
-    add(() => touchFaults(props, number, edge, speed, second), at(second), kept, { part: edge });
+    add(() => touchFaults(props, number, edge, speed, second, rolledOf), at(second), kept, { part: edge });
   }
 
   function askFrame(

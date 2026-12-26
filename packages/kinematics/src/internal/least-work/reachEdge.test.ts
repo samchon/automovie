@@ -56,7 +56,7 @@ const reached = (
       bodies: Int32Array.of(0), interval: missed, worst: 2, weight: 2,
       cells: { first: 60, weights: Float64Array.of(2) }, remains: { value: 0.01, unit: "m" }, reads: [],
     };
-    return reachEdge(props, finding).interval;
+    return reachEdge(props)(finding).interval;
   });
 
 test("a missed time reaches the edge that a held frame passes at a wrong speed", (): void => {

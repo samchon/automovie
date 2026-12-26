@@ -19,8 +19,8 @@ import { growOpenSet } from "./growOpenSet";
 import { listBends } from "./listBends";
 import { meetsTime } from "./meetsTime";
 import { prepareGraph } from "./prepareGraph";
+import { prepareTargets } from "./prepareTargets";
 import { reachEdge } from "./reachEdge";
-import { targetSeconds } from "./targetSeconds";
 
 /**
  * Choose which solves mend the violations of a movement.
@@ -36,7 +36,7 @@ export function chooseSpans(
   missed: readonly IFinding[],
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedSpan[]> {
   if (missed.length === 0) return { success: true, value: [] };
-  const findings: readonly IFinding[] = missed.map((one) => reachEdge(props, one));
+  const findings: readonly IFinding[] = missed.map(reachEdge(props));
   const { staging } = props;
   const { roots, index: graph, placed: declared, holders: heldByAll }: IPreparedCheck.IGraph =
     props.prepared?.graph() ?? prepareGraph(props);
@@ -48,17 +48,23 @@ export function chooseSpans(
       leads === false ? [] : Array.from(bodies, (body: number): IPlacedUnknown => ({ unknown: roots[body]!, interval }))),
   ];
 
+  const targetsOf: ReturnType<typeof prepareTargets> = prepareTargets(props);
+  const grow: ReturnType<typeof growOpenSet> = growOpenSet(props, graph, heldByAll);
+
   let drafts: readonly ISpanDraft[] = findings
     .map((_, index: number): ISpanDraft => settle([index]))
     .filter(({ open }: ISpanDraft): boolean => open.unknowns.size > 0);
   // A joined span may reach others that none of its parts had reached, so it is looked at again until none touch.
-  for (let count: number = -1; count !== drafts.length;) {
-    count = drafts.length;
+  for (let apart: ReadonlySet<ISpanDraft> = new Set(); ;) {
+    const count: number = drafts.length;
     const edges: [number, number][] = [];
     for (let one: number = 0; one < count; ++one)
       for (let other: number = one + 1; other < count; ++other)
-        if (touches(drafts[one]!, drafts[other]!)) edges.push([one, other]);
+        // Two that the last look has left apart did not touch then.
+        if (!(apart.has(drafts[one]!) && apart.has(drafts[other]!)) && touches(drafts[one]!, drafts[other]!))
+          edges.push([one, other]);
     if (edges.length === 0) break;
+    apart = new Set(drafts);
     const groups: Map<number, ISpanDraft[]> = new Map();
     for (const [index, group] of AutoMovieGeometryDependency.group(count, edges).entries()) {
       const own: ISpanDraft[] | undefined = groups.get(group);
@@ -89,7 +95,7 @@ export function chooseSpans(
       (a: IFinding, b: IFinding): IFinding => (b.weight > a.weight ? b : a),
     );
     const targets: number[] = Array.from(statements)
-      .flatMap((number: number): readonly number[] => targetSeconds(props, staging.statements[number]!, number))
+      .flatMap(targetsOf)
       .filter((second: number): boolean => second >= violated.start && second <= violated.end);
     // Include target moments of goals, keys, and point paths acting on coordinates or attachment
     // chains read by this span (including transitive holders, rig couplings, and mass/carried
@@ -180,7 +186,7 @@ export function chooseSpans(
           },
         );
         if (!affects) continue;
-        for (const second of targetSeconds(props, one, number))
+        for (const second of targetsOf(number))
           if (second >= violated.start && second <= violated.end)
             targets.push(second);
       }
@@ -241,21 +247,20 @@ export function chooseSpans(
         )
           initialStatements.add(relation);
     }
-    let open: IOpenSet = {
+    let interval: IAutoMovieMotionInterval = violated;
+    let open: IOpenSet = grow(decided, interval, {
       unknowns: new Set(
         seeds.filter((number: number): boolean => !decided.has(number)),
       ),
       statements: initialStatements,
-    };
-    let interval: IAutoMovieMotionInterval = violated;
-    for (
-      let size: number = -1;
-      size < open.unknowns.size + open.statements.size;
-    ) {
+    });
+    // The time follows from what is open and what is open from the time, until neither changes the other.
+    for (let size: number = -1; size < open.unknowns.size + open.statements.size;) {
       size = open.unknowns.size + open.statements.size;
-      open = growOpenSet(props, roots, decided, interval, open, graph, heldByAll);
-      interval = correctionTime(props, roots, placed, violated, own, open);
-      open = growOpenSet(props, roots, decided, interval, open, graph, heldByAll);
+      const before: IAutoMovieMotionInterval = interval;
+      interval = correctionTime(props, roots, placed, violated, own, open, targetsOf);
+      if (interval.start === before.start && interval.end === before.end) break;
+      open = grow(decided, interval, open);
     }
     return { findings: indexes, violated, interval, open };
   }
@@ -309,8 +314,7 @@ function rising(a: number, b: number): number {
 
 /** Whether two corrections would move one thing at one time. */
 function touches(one: ISpanDraft, other: ISpanDraft): boolean {
-  return meetsTime(one.interval, other.interval) &&
-    [...one.open.unknowns].some((
-    number: number,
-  ): boolean => other.open.unknowns.has(number));
+  if (!meetsTime(one.interval, other.interval)) return false;
+  for (const number of one.open.unknowns) if (other.open.unknowns.has(number)) return true;
+  return false;
 }

@@ -11,7 +11,6 @@ import type { IPlacedUnknown } from "./IPlacedUnknown";
 import { crossingSeconds } from "./crossingSeconds";
 import { meetsTime } from "./meetsTime";
 import { statementInterval } from "./statementInterval";
-import { targetSeconds } from "./targetSeconds";
 
 /**
  * Give the seconds of a correction with its growth and its fading.
@@ -25,16 +24,24 @@ import { targetSeconds } from "./targetSeconds";
  *
  * @param violated Seconds in which something does not hold.
  * @param findings What does not hold in them.
+ * @param targetsOf Lists the seconds at which a statement states a target.
  */
 export function correctionTime(
-  props: AutoMovieKinematicsBaseChecking.IProps,
+  { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
   roots: Int32Array,
   placed: readonly IPlacedUnknown[],
   violated: IAutoMovieMotionInterval,
   findings: readonly IFinding[],
   open: IOpenSet,
+  targetsOf: (statement: number) => readonly number[],
 ): IAutoMovieMotionInterval {
-  const { staging, schedule } = props;
+  /** The bodies of which something may move. */
+  const moved: ReadonlySet<number> = new Set(
+    Array.from(staging.bodies.keys()).filter((body: number): boolean => {
+      for (let one: number = roots[body]!; one < roots[body + 1]!; ++one) if (open.unknowns.has(one)) return true;
+      return false;
+    }),
+  );
   const first: readonly IFinding[] = findings.filter(
     ({ interval }): boolean => interval.start === violated.start,
   );
@@ -55,7 +62,7 @@ export function correctionTime(
     if (second > violated.end) end = Math.min(end, second);
   };
   for (const number of open.statements)
-    for (const second of targetSeconds(props, staging.statements[number]!, number))
+    for (const second of targetsOf(number))
       if (
         !findings.some(({ statement, interval }): boolean => statement === number && interval.start <= second && second <= interval.end)
       )
@@ -80,10 +87,7 @@ export function correctionTime(
   start = Math.max(start, schedule.seconds[0]!);
   end = Math.min(end, schedule.seconds[1]!);
   for (const [body, { from, to }] of staging.bodies.entries()) {
-    if (
-      ![...open.unknowns].some((one: number): boolean => one >= roots[body]! && one < roots[body + 1]!)
-    )
-      continue;
+    if (!moved.has(body)) continue;
     start = Math.max(start, schedule.seconds[from]!);
     end = Math.min(end, schedule.seconds[to]!);
   }
@@ -122,21 +126,12 @@ export function correctionTime(
     for (const one of staging.statements) {
       if (one.statement.type !== "base") continue;
       const fade: IAutoMovieStagingBaseCorrection.IFade | undefined = one.statement.correction?.fade;
-      const body: number = one.bodies[0]!;
+      if (fade === undefined || !moved.has(one.bodies[0]!)) continue;
       const interval: IAutoMovieMotionInterval | null = statementInterval(
         one,
         schedule,
       );
-      if (
-        fade === undefined ||
-        interval === null ||
-        !meetsTime(interval, violated)
-      )
-        continue;
-      if (
-        ![...open.unknowns].some((unknown: number): boolean => unknown >= roots[body]! && unknown < roots[body + 1]!)
-      )
-        continue;
+      if (interval === null || !meetsTime(interval, violated)) continue;
       longest =
         [Math.max(longest[0], fade.before), Math.max(longest[1], fade.after)];
     }

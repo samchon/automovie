@@ -23,6 +23,7 @@ import { statementBounds } from "./statementBounds";
  *
  * @param wanted That place, or `null` for a statement that compares two frames.
  * @param kept Gives the parts that stand from the last look. Absent, all are read.
+ * @param rolled The round side of a relation, from whoever has followed it already.
  */
 export function statementFaults(
   props: AutoMovieKinematicsBaseChecking.IProps,
@@ -30,6 +31,7 @@ export function statementFaults(
   wanted: AutoMovieKinematicsBaseChecking.IWanted | null,
   interval: IAutoMovieMotionInterval,
   kept: KeptPart = () => null,
+  rolled: IStatementLook["rolled"] = followRound(props, number),
 ): IFaults {
   const { staging, schedule } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
@@ -37,7 +39,7 @@ export function statementFaults(
     number,
     wanted: wanted === null ? null : prepareWanted(props, number, wanted),
     bounds: statementBounds(one, schedule.seconds),
-    rolled: followRound(props, number),
+    rolled,
   };
   const readPose = prepareStatementPose(props, number);
   return searchFaults({

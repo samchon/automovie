@@ -33,7 +33,9 @@ const grow = (statements: readonly IAutoMovieResolvedStatement[], asked: readonl
     reads: { statements: statements.map(() => ({ may: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }] })) },
     wanted: asked.map((statement) => ({ statement, target: 0, place: null, attitude: null })),
   } as unknown as AutoMovieKinematicsBaseChecking.IProps;
-  const open = growOpenSet(props, Int32Array.of(0), new Set(), { start: 0, end: 2 }, { unknowns: new Set([1]), statements: new Set() });
+  const open = growOpenSet(props, growOpenSet.prepare(props, Int32Array.of(0)), new Map())(
+    new Set(), { start: 0, end: 2 }, { unknowns: new Set([1]), statements: new Set() },
+  );
   return [[...open.unknowns].sort(), [...open.statements].sort()];
 };
 
@@ -66,14 +68,8 @@ describe("What joins an open set", (): void => {
     const heldBy = new Map<number, readonly { readonly relation: number; readonly interval: { readonly start: number; readonly end: number } }[]>([
       [2, [{ relation: 0, interval: { start: 0, end: 2 } }]],
     ]);
-    const open = growOpenSet(
-      props,
-      roots,
-      placed,
-      { start: 0.5, end: 0.5 },
-      { unknowns: new Set(), statements: new Set([1]) },
-      undefined,
-      heldBy,
+    const open = growOpenSet(props, growOpenSet.prepare(props, roots), heldBy)(
+      placed, { start: 0.5, end: 0.5 }, { unknowns: new Set(), statements: new Set([1]) },
     );
     assert.deepEqual([...open.unknowns].sort(), [1]);
     assert.deepEqual([...open.statements].sort(), [0, 1]);
@@ -184,13 +180,13 @@ describe("What joins an open set", (): void => {
         const shared = correctionTime(props, roots, placed, violated, [], {
           unknowns: new Set([armCoord, ballRoot]),
           statements: new Set(),
-        });
+        }, () => []);
         assert.ok(shared.start < 0.6, `expected growth room before 0.6, got ${shared.start}`);
 
         const onlyPlaced = correctionTime(props, roots, placed, violated, [], {
           unknowns: new Set([ballRoot]),
           statements: new Set(),
-        });
+        }, () => []);
         assert.equal(onlyPlaced.start, 0.6);
       },
     );

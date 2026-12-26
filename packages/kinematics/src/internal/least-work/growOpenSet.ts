@@ -9,7 +9,7 @@ import { prepareWantedPlaces } from "./prepareWantedPlaces";
 import { statementInterval } from "./statementInterval";
 
 /**
- * Add to an open set every statement and coupling that reads something in it, with all
+ * Prepare to add to an open set every statement and coupling that reads something in it, with all
  * that they let move, until nothing joins.
  *
  * Only the names and the joints decide it. No miss and no solve is read, so a
@@ -17,20 +17,40 @@ import { statementInterval } from "./statementInterval";
  * coordinate is only the place of its target does not join, since it follows afterwards. Nor does
  * an addition on a frame before anybody asks a place for that frame.
  *
- * @param roots Number of the root of each body.
- * @param placed Numbers of what something decides in the time that is corrected.
- * @param time Seconds in which a statement has to count to join.
+ * @param graph What connects the unknowns.
+ * @param heldBy The relations that carry each root whole.
+ * @returns Grows one set. It takes the numbers of what something decides in the time that is corrected, and
+ *   the seconds in which a statement has to count to join.
  */
 export function growOpenSet(
-  props: AutoMovieKinematicsBaseChecking.IProps,
-  roots: Int32Array,
+  props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "wanted">,
+  graph: growOpenSet.IIndex,
+  heldBy: ReadonlyMap<number, readonly { readonly relation: number; readonly interval: IAutoMovieMotionInterval }[]>,
+): (placed: ReadonlySet<number>, time: IAutoMovieMotionInterval, begin: IOpenSet) => IOpenSet {
+  let wantedOf: ReturnType<typeof prepareWantedPlaces> | undefined;
+  const asked: Map<number, boolean> = new Map();
+  /** An addition on frames asks nothing before somebody asks a place for one of them. */
+  const asks = ({ number, frames }: growOpenSet.IStatement): boolean => {
+    if (frames === null) return true;
+    let answer: boolean | undefined = asked.get(number);
+    if (answer === undefined) {
+      wantedOf ??= prepareWantedPlaces(props);
+      answer = frames.some((target: number): boolean => wantedOf!(number, target) !== null);
+      asked.set(number, answer);
+    }
+    return answer;
+  };
+  return (placed, time, begin) => grow(graph, heldBy, asks, placed, time, begin);
+}
+
+function grow(
+  graph: growOpenSet.IIndex,
+  heldBy: Parameters<typeof growOpenSet>[2],
+  asks: (one: growOpenSet.IStatement) => boolean,
   placed: ReadonlySet<number>,
   time: IAutoMovieMotionInterval,
   begin: IOpenSet,
-  index?: growOpenSet.IIndex,
-  heldBy?: ReadonlyMap<number, readonly { readonly relation: number; readonly interval: IAutoMovieMotionInterval }[]>,
 ): IOpenSet {
-  const graph: growOpenSet.IIndex = index ?? growOpenSet.prepare(props, roots);
   const unknowns: Set<number> = new Set(begin.unknowns);
   const statements: Set<number> = new Set(begin.statements);
   const unknownQueue: number[] = [...unknowns];
@@ -41,7 +61,7 @@ export function growOpenSet(
 
   const enqueueUnknown = (number: number): void => {
     if (placed.has(number)) {
-      if (heldBy !== undefined && !visitedCarried.has(number)) {
+      if (!visitedCarried.has(number)) {
         visitedCarried.add(number);
         const holders = heldBy.get(number);
         if (holders !== undefined) {
@@ -63,11 +83,6 @@ export function growOpenSet(
     unknowns.add(number);
     unknownQueue.push(number);
   };
-
-  let wantedOf: ReturnType<typeof prepareWantedPlaces> | undefined;
-  /** An addition on frames asks nothing before somebody asks a place for one of them. */
-  const asks = ({ number, frames }: growOpenSet.IStatement): boolean =>
-    frames === null || frames.some((target: number): boolean => (wantedOf ??= prepareWantedPlaces(props))(number, target) !== null);
 
   let uCursor: number = 0;
   let sCursor: number = 0;
