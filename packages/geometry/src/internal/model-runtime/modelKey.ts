@@ -25,6 +25,7 @@ export function modelKey(record: IModelRecord): string {
   };
   // The flat form and the edges of a hull follow from its faces and may not be built yet.
   const keepHull = (hull: IAutoMoviePhysicalHullFaces.IHull): void => {
+    if (kept.has(hull)) return;
     const { faces, vertices, centre, radius, depth, buried, tolerance } = hull;
     keep(hull, { faces, vertices, centre, radius, depth, buried, tolerance });
   };
