@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieRigLooseMatter, IAutoMovieRigSite, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { LEVEL } from "../../../internal/statement/LEVEL";
@@ -127,7 +128,7 @@ export namespace softThing {
   /** A free tube. Its sites `left` and `right` are the sides of the first ring. */
   export function tube({ rings, in: from = WORLD, ...size }: ITube): IAutoMovieStagingBody {
     const points: readonly IAutoMovieVector3[] = Array.from({ length: (CELLS + 1) * CELLS }, (_, point) => onRing(rings, Math.floor(point / CELLS) / CELLS, (2 * Math.PI * (point % CELLS)) / CELLS));
-    const squares: readonly (readonly [a: number, b: number])[] = Array.from({ length: CELLS ** 2 }, (_, cell) => [cell, cell - (cell % CELLS) + ((cell + 1) % CELLS)]);
+    const squares: readonly (readonly [a: number, b: number])[] = Array.from({ length: CELLS * CELLS }, (_, cell) => [cell, cell - (cell % CELLS) + ((cell + 1) % CELLS)]);
     const knitted: ISheet = {
       ...sheetOf(size), rest: placesOf(points), triangles: Uint32Array.from(squares.flatMap(([a, b]) => [a, a + CELLS, b, b, a + CELLS, b + CELLS])),
     };
@@ -185,18 +186,18 @@ function onRing(rings: readonly softThing.IRing[], share: number, angle: number)
   const [near, far, rest] = [rings[index]!, rings[index + 1]!, place - index];
   const between = (read: (ring: softThing.IRing) => number): number => read(near) + (read(far) - read(near)) * rest;
   const lean: number = (between(({ leans }) => leans) * Math.PI) / 180;
-  const up: number = (between(({ depth }) => depth) / 2) * Math.sin(angle);
+  const up: number = (between(({ depth }) => depth) / 2) * AutoMovieGeometryMath.sin(angle);
   return {
-    x: between(({ at }) => at.x) + (between(({ breadth }) => breadth) / 2) * Math.cos(angle),
-    y: between(({ at }) => at.y) + up * Math.cos(lean), z: between(({ at }) => at.z) + up * Math.sin(lean),
+    x: between(({ at }) => at.x) + (between(({ breadth }) => breadth) / 2) * AutoMovieGeometryMath.cos(angle),
+    y: between(({ at }) => at.y) + up * AutoMovieGeometryMath.cos(lean), z: between(({ at }) => at.z) + up * AutoMovieGeometryMath.sin(lean),
   };
 }
 
 /** A cloth of even squares, each of two triangles. */
 function woven({ width, length, ...size }: softThing.ICloth, place: (across: number, along: number) => IAutoMovieVector3): ISheet {
-  const points: readonly IAutoMovieVector3[] = Array.from({ length: (CELLS + 1) ** 2 }, (_, point) =>
+  const points: readonly IAutoMovieVector3[] = Array.from({ length: (CELLS + 1) * (CELLS + 1) }, (_, point) =>
     place((width * (point % (CELLS + 1))) / CELLS, (length * Math.floor(point / (CELLS + 1))) / CELLS));
-  const squares: readonly (readonly [number, number])[] = Array.from({ length: CELLS ** 2 }, (_, cell) => [cell % CELLS, Math.floor(cell / CELLS)]);
+  const squares: readonly (readonly [number, number])[] = Array.from({ length: CELLS * CELLS }, (_, cell) => [cell % CELLS, Math.floor(cell / CELLS)]);
   return {
     ...sheetOf(size), rest: placesOf(points),
     triangles: Uint32Array.from(squares.flatMap(([column, row]) => {
@@ -280,5 +281,5 @@ const [ROOT, SUNK] = ["root", "sunk"] as const;
 const AT_ONCE: number = 0.02;
 /** The points of a cloth on which somebody stands: a quarter of its width and length. */
 const MIDDLE: Uint32Array = Uint32Array.from([3, 4, 5].flatMap((row) => [3, 4, 5].map((column) => pointOf(column, row))));
-const BORDER: Uint32Array = Uint32Array.from(Array.from({ length: (CELLS + 1) ** 2 }, (_, point) => point).filter((point) => [point % (CELLS + 1), Math.floor(point / (CELLS + 1))].some((place) => place === 0 || place === CELLS)));
+const BORDER: Uint32Array = Uint32Array.from(Array.from({ length: (CELLS + 1) * (CELLS + 1) }, (_, point) => point).filter((point) => [point % (CELLS + 1), Math.floor(point / (CELLS + 1))].some((place) => place === 0 || place === CELLS)));
 const WORLD: IAutoMovieFrameReference = { type: "world" };

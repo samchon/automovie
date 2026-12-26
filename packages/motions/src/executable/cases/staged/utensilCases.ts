@@ -254,7 +254,7 @@ function drillBody(): IAutoMovieStagingBody {
   const level = LEVEL;
   const ahead = rotatedBy("x", 90);
   const mass = (kilograms: number, centre: IAutoMovieVector3, radius: number) => {
-    const moment: number = kilograms * radius ** 2;
+    const moment: number = kilograms * radius * radius;
     return { mass: kilograms, centre, products: ORIGIN, moments: { x: moment, y: moment, z: moment } };
   };
   return {

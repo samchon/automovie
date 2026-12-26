@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { outOf } from "../../../internal/whole-body/outOf";
@@ -92,9 +93,9 @@ function stretches(): readonly IStagedCase[] {
 function rolls(): readonly IStagedCase[] {
   const rolled = (name: string, way: AutoMovieBodySide, [count, cycle]: readonly [number, number], [bow, back, tilt]: readonly [number, number, number], [arrives, returns]: readonly [number, number], wears: playRows.IShown = {}): IStagedCase => {
     const bent = (turn: number): playRows.IShown => {
-      const flexion: number = (bow - back) / 2 + ((bow + back) / 2) * Math.cos(2 * Math.PI * turn);
+      const flexion: number = (bow - back) / 2 + ((bow + back) / 2) * AutoMovieGeometryMath.cos(2 * Math.PI * turn);
       // A positive abduction lies over to the right.
-      const abduction: number = (-tilt * outOf(way)) * Math.sin(2 * Math.PI * turn);
+      const abduction: number = (-tilt * outOf(way)) * AutoMovieGeometryMath.sin(2 * Math.PI * turn);
       return { "neck.flexion": flexion / 2, "head.flexion": flexion / 2, "neck.abduction": abduction / 2, "head.abduction": abduction / 2, ...wears };
     };
     const looksDown = { type: "angle", a: { type: "world" }, axisA: AXES.ahead, b: onPart("a", "head"), axisB: AXES.ahead, about: AXES.left } as const;
@@ -124,7 +125,7 @@ function shoulderRolls(): readonly IStagedCase[] {
       [0, shoulders({}, sides)],
       ...Array.from({ length: PARTS }, (_, part): playRows.IRow => {
         const angle: number = (2 * Math.PI * (part + 1)) / PARTS;
-        return [cycle / PARTS, shoulders({ up: 11 * (1 - Math.cos(angle)), ahead: 11 * Math.sin(angle) }, sides)];
+        return [cycle / PARTS, shoulders({ up: 11 * (1 - AutoMovieGeometryMath.cos(angle)), ahead: 11 * AutoMovieGeometryMath.sin(angle) }, sides)];
       }),
     ])));
   return [rolled("shoulderRoll", [SIDES, SIDES], 1.1), rolled("shoulderRoll-inTurn", [["left"], ["right"], ["left"], ["right"]], 0.9)];

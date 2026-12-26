@@ -1,5 +1,6 @@
 import { attentionParts } from "../../../internal/social/attentionParts";
 import { AutoMovieArchetypeProjectile, AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -204,7 +205,7 @@ function brought(soldier: ISoldier, carriage: ICarriage, id: string, from: IAuto
 
 /** Where the wrist of the stock is when the butt is before the shoulder, the barrel straight ahead in the world and raised. */
 function carried({ side, x }: ISoldier, { up, ahead, rise }: ICarriage): IAutoMovieFrameOffset {
-  const [level, risen] = [Math.cos((rise * Math.PI) / 180), Math.sin((rise * Math.PI) / 180)];
+  const [level, risen] = [AutoMovieGeometryMath.cos((rise * Math.PI) / 180), AutoMovieGeometryMath.sin((rise * Math.PI) / 180)];
   const position: IAutoMovieVector3 = {
     x: x + SHOULDER.x * outOf(side), y: SHOULDER.y + up + WRIST.y * level + WRIST.z * risen, z: ahead - WRIST.y * risen + WRIST.z * level,
   };
@@ -251,4 +252,4 @@ const TRIGGER: number = 0.006;
 const LOCK: number = 0.02;
 
 /** A round ball of lead of 11340 kg a cubic metre, as wide as the bore, and its metres a second. */
-const BALL = { diameter: 0.0114, mass: (11340 * Math.PI * 0.0114 ** 3) / 6, speed: 290 } as const;
+const BALL = { diameter: 0.0114, mass: (11340 * Math.PI * 0.0114 * 0.0114 * 0.0114) / 6, speed: 290 } as const;

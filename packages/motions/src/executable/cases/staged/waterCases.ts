@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeDinghy, AutoMovieArchetypeScenicShip } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IStagedCase } from "./IStagedCase";
@@ -92,7 +93,7 @@ function swell({ seconds, speed, high, period, pitch, roll }: { readonly seconds
   const count: number = Math.ceil((seconds / period) * 8);
   return Array.from({ length: count + 1 }, (_, index) => {
     const at: number = (seconds * index) / count, turn: number = (2 * Math.PI * at) / period;
-    return { at, y: high * Math.sin(turn), z: speed * at, pitch: pitch * Math.cos(turn), roll: roll * Math.sin(turn / 1.4) };
+    return { at, y: high * AutoMovieGeometryMath.sin(turn), z: speed * at, pitch: pitch * AutoMovieGeometryMath.cos(turn), roll: roll * AutoMovieGeometryMath.sin(turn / 1.4) };
   });
 }
 

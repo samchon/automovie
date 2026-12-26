@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
 import { onPart } from "../../../internal/statement/onPart";
@@ -31,7 +33,7 @@ function standing(): IStagedCase {
     const angle: number = (2 * Math.PI * (index + 1)) / STROKES;
     return {
       arrives: 0.1,
-      hands: onSides({ at: before(ROUND * Math.sin(angle), ROUND * (Math.cos(angle) - 1)) }),
+      hands: onSides({ at: before(ROUND * AutoMovieGeometryMath.sin(angle), ROUND * (AutoMovieGeometryMath.cos(angle) - 1)) }),
     };
   });
   /** The left hand waits below with the palm up, to be tapped on. */

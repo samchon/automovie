@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeSeat, AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
-import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRotationOperations } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieQuaternion, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -110,7 +110,7 @@ function turned(): IStagedCase {
     const angle: number = round * share * share * (3 - 2 * share);
     return {
       at: begins + share * lasts, ...(share === 0 || share === 1 ? { speed: 0 } : {}),
-      place: { x: (TRACK / 2) * (1 - Math.cos(angle)), y: 0, z: (TRACK / 2) * Math.sin(angle) }, turned: turnedBy("y", (angle * 180) / Math.PI),
+      place: { x: (TRACK / 2) * (1 - AutoMovieGeometryMath.cos(angle)), y: 0, z: (TRACK / 2) * AutoMovieGeometryMath.sin(angle) }, turned: turnedBy("y", (angle * 180) / Math.PI),
     };
   });
   return ridden("wheelchair-turn", {

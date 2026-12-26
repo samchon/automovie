@@ -120,7 +120,7 @@ function drawsRope(): IStagedCase {
   const place = (z: number): readonly IStop[] => [[0, high, z, 0.3], [0, high, z - way, 0.9], [0, high, z - way, 0.3]];
   const onBench = (z: number, above: number = up) => worldAt({ x: 0, y: TOP + above, z });
   /** The free end lies on the bench before the nearer hand, and the carton where the rope from the farther one is tight. */
-  const [tail, carton] = [near - 0.07, far + Math.sqrt((end - far) ** 2 - (high - up) ** 2) + size.depth / 2];
+  const [tail, carton] = [near - 0.07, far + Math.sqrt((end - far + high - up) * (end - far - high + up)) + size.depth / 2];
   const [taken, drawn] = [at("right draws/arrival1"), at("carton comes/arrival1")];
   const lies = (stop: string, z: number) => propAct.joins(`${stop} lies`, STAGE_START, { a: onPart("rope", stop), b: onBench(z), hold: propAct.ANYHOW }, taken);
   const until: IAutoMovieInstantReference = at("right draws/arrival4", 0.1);

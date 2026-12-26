@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieNumberLength } from "@automovie/interface";
 
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
@@ -62,4 +63,4 @@ export namespace limbs {
 }
 
 /** Metres from the hips of the figure to one of its soles, which stands 0.1 m to the side. */
-const FIGURE: number = Math.hypot(limbs.HIPS, 0.1);
+const FIGURE: number = AutoMovieGeometryMath.hypot(limbs.HIPS, 0.1);

@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeKerb, AutoMovieArchetypePram, AutoMovieArchetypeShoppingTrolley } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { LEVEL } from "../../../internal/statement/LEVEL";
@@ -115,7 +116,7 @@ function shopped(): IStagedCase {
 
 /** The left foot tips the pram by its rear axle. It rolls on, comes down on the kerb and is lifted after. */
 function climbed(): IStagedCase {
-  const slope: number = (Math.asin(KERB.height / (2 * AXLE)) * 180) / Math.PI;
+  const slope: number = (AutoMovieGeometryMath.asin(KERB.height / (2 * AXLE)) * 180) / Math.PI;
   return companyCase("pushed-pram-kerb", {
     seconds: 5.8, persons: [{ id: "a", moves: true }],
     things: () => [
@@ -194,7 +195,7 @@ function pitched(seconds: number, gone: number, up: number, degrees: number, spe
   const angle: number = (degrees * Math.PI) / 180;
   return {
     at: seconds, turned: turnedBy("x", -degrees), ...(speed === undefined ? {} : { speed }),
-    place: { x: 0, y: up + REAR - REAR * Math.cos(angle) + AXLE * Math.sin(angle), z: START + gone + REAR * Math.sin(angle) + AXLE * Math.cos(angle) },
+    place: { x: 0, y: up + REAR - REAR * AutoMovieGeometryMath.cos(angle) + AXLE * AutoMovieGeometryMath.sin(angle), z: START + gone + REAR * AutoMovieGeometryMath.sin(angle) + AXLE * AutoMovieGeometryMath.cos(angle) },
   };
 }
 

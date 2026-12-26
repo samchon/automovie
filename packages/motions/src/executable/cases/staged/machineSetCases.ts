@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeCableMachine, AutoMovieArchetypeLegPress, AutoMovieArchetypeLeverMachine } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieModelDeclaration, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -314,7 +315,7 @@ function overSeat(seat: number, part: string, { y, z }: { readonly y: number; re
 
 /** The chest behind the hips while the trunk leans back by so many degrees. */
 function leant(degrees: number): NonNullable<setCase.IPose["chest"]> {
-  return limbs.metres({ z: -LINK * Math.sin(radians(degrees)) });
+  return limbs.metres({ z: -LINK * AutoMovieGeometryMath.sin(radians(degrees)) });
 }
 
 /** A column with a short handle, whose pulley is at a height. */

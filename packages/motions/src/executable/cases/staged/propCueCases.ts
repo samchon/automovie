@@ -169,7 +169,7 @@ function bentPole(): IStagedCase {
   const POLE = { series: "305", hold: 0.25, spacing: 0.5, diameter: 0.035, mass: 2.2, handLength: 0.19 } as const;
   const [length, hand] = [3.05 - POLE.hold - POLE.handLength / 2, { x: -0.25, y: 1.35, z: 0.35 }] as const;
   /** Metres along the ground from under the hand to the tip when a share of that length is between both. */
-  const ahead = (share: number): number => Math.sqrt((share * length) ** 2 - hand.y ** 2);
+  const ahead = (share: number): number => Math.sqrt((share * length + hand.y) * (share * length - hand.y));
   const planted: IAutoMovieFrameReference = worldAt({ x: hand.x, y: 0, z: hand.z + ahead(0.999) });
   const [palm, grip, tip] = [onPart("a", "rightPalm"), onPart("pole", "topGrip"), onPart("pole", "tip")] as const;
   const bent: number = 0.96;

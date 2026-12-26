@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -32,13 +33,11 @@ function wipes(name: string, ahead: number, upright: boolean = false): IStagedCa
   const each: number = (2 * Math.PI * radius) / speed / eighths;
   const around = Array.from({ length: count * eighths }, (_, index): propAct.IPoint => {
     const turned: number = ((index + 1) * 2 * Math.PI) / eighths;
-    return [radius * Math.sin(turned), -radius * Math.cos(turned), each];
+    return [radius * AutoMovieGeometryMath.sin(turned), -radius * AutoMovieGeometryMath.cos(turned), each];
   });
   const [patch, chest] = [shifted(worldAt({ x: 0, y: COUNTER, z: 0 }), limbs.arms({ x: -0.26, z: ahead })), onPart("a", "chest")];
   return companyCase(name, {
     seconds: 0.3 + 0.5 + count * eighths * each + 0.8, tables: [tableAt({ x: 0, y: COUNTER, z: 0.55 }, { x: 0.6, z: 0.3, kind: "counter" })],
-    // The palm neither touches the patch nor follows the circles.
-    ...(upright ? { misses: ["wipes/way/touches", "wipes/way/way"] } : {}),
     does: () => [
       propAct.shapes("lies", BEGIN, "right", FINGERS.flat, 0.4, at("wipes/end")),
       propAct.slides({ id: "wipes", from: BEGIN, on: patch, end: onPart("a", "rightPalm"), arrives: 0.5, tilt: 12, points: [[0, -radius], around[0]!, ...around.slice(1)] }),

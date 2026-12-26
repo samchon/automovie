@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeBag, AutoMovieArchetypeOverheadBin } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -157,9 +158,9 @@ function tilted(seconds: number, axle: number, degrees: number, speed?: number):
   const angle: number = (degrees * Math.PI) / 180;
   return {
     at: seconds, ...(speed === undefined ? {} : { speed }),
-    place: { x: -0.3, y: WHEEL.radius * (1 - Math.cos(angle)) + WHEEL.back * Math.sin(angle), z: axle - WHEEL.radius * Math.sin(angle) - WHEEL.back * Math.cos(angle) },
+    place: { x: -0.3, y: WHEEL.radius * (1 - AutoMovieGeometryMath.cos(angle)) + WHEEL.back * AutoMovieGeometryMath.sin(angle), z: axle - WHEEL.radius * AutoMovieGeometryMath.sin(angle) - WHEEL.back * AutoMovieGeometryMath.cos(angle) },
     // Turned about and then tipped: one half turn about an axis between the two.
-    turned: { x: 0, y: Math.cos(angle / 2), z: Math.sin(angle / 2), w: 0 },
+    turned: { x: 0, y: AutoMovieGeometryMath.cos(angle / 2), z: AutoMovieGeometryMath.sin(angle / 2), w: 0 },
   };
 }
 

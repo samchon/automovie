@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeBag, AutoMovieArchetypeDressGlove, AutoMovieArchetypeStageFootwear } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -189,7 +190,7 @@ function band(way: "on" | "off") {
     // The first axis of the front of the waist runs to the right, the second one ahead and the last one up. The end lies over the begin.
     begins: (across, along) => {
       const [angle, wider] = [(2 * Math.PI * along) / round, 1 + (0.06 * along) / BELT.length];
-      return { x: a * wider * Math.sin(angle), y: 0.015 - b + b * wider * Math.cos(angle), z: across - BELT.width / 2 };
+      return { x: a * wider * AutoMovieGeometryMath.sin(angle), y: 0.015 - b + b * wider * AutoMovieGeometryMath.cos(angle), z: across - BELT.width / 2 };
     },
   });
 }
