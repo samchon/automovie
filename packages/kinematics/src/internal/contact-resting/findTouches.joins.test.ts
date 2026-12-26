@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces, IAutoMovieResolvedStatement, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -15,26 +15,39 @@ import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { findTouches } from "./findTouches";
 
-test("a relation is read once for all pairs that meet, and a pair that it holds is left out", (): void => {
+const closing = (from: string): IAutoMovieStagingStatement => ({
+  type: "goal", id: "closes", when: spanOf(atMoment(from), atMoment("end")),
+  aim: { type: "measure", measure: { type: "clearance", a: { bodies: ["piece4"] }, b: { bodies: ["piece5"] } }, within: { most: 0 } },
+});
+const holding: IAutoMovieStagingStatement = {
+  type: "relation", id: "held", during: spanOf(atMoment("begin"), atMoment("end")), a: onBody("piece4"), b: onBody("piece5"), meet: "frames", hold: {},
+};
+
+// Each block meets its still one at 0.5 s.
+test.each<readonly [string, IAutoMovieStagingStatement, number]>([
+  ["a relation is read once for all pairs that meet, and a pair that it holds is left out", holding, 2],
+  ["a pair that a goal already keeps without a gap is no strike", closing("early"), 2],
+  ["a pair that strikes before a goal closes it is found", closing("late"), 3],
+])("%s", (_name, joining, strikes): void => {
   const rig = createBlockRig({ id: "piece", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
   const life: IAutoMovieMotionInterval = { start: 0, end: 1 };
   const timed: ITimed = timeStaging({
     ...TRIAL_SETTING, id: "lanes", end: atMoment("end"),
     bodies: Array.from({ length: 6 }, (_, i) => ({ ...placeBody(`piece${i}`, rig), fixed: i % 2 === 1 })),
     statements: [
-      momentAt("begin", 0), momentAt("end", 1),
+      momentAt("begin", 0), momentAt("early", 0.4), momentAt("late", 0.6), momentAt("end", 1),
       ...[0, 2, 4].map((i) => ({
         type: "meeting" as const, id: `lane${i}`, during: spanOf(atMoment("begin")), law: { type: "stick" as const },
         a: { bodies: [`piece${i}`] }, b: { bodies: [`piece${i + 1}`] },
       })),
-      { type: "relation", id: "held", during: spanOf(atMoment("begin"), atMoment("end")), a: onBody("piece4"), b: onBody("piece5"), meet: "frames", hold: {} },
+      joining,
     ],
   });
   const { statements } = timed.staging;
   let reads: number = 0;
-  // Only its time asks for the last moment of a relation.
+  // Only its time asks for the last moment of what joins.
   const watched: readonly IAutoMovieResolvedStatement[] = statements.map((one) =>
-    one.statement.type === "relation" ? { ...one, get to() { reads += 1; return one.to; } } : one);
+    one.statement.id === joining.id ? { ...one, get to() { reads += 1; return one.to; } } : one);
   // In each of three lanes one block rises by 0.1 m/s under a still one, 0.05 m below its face.
   const pieces: readonly IAutoMovieResolvedPieces[] = timed.staging.bodies.map((_, body) => ({
     body, interval: life, holder: -1, coordinates: [], still: new Float64Array(0), attitude: standCurve("attitude", [0, 0, 0, 1], life),
@@ -46,12 +59,12 @@ test("a relation is read once for all pairs that meet, and a pair that it holds 
   const measured = [0, 2, 4].map((body): AutoMovieKinematicsClearanceMeasuring.IMeasured => ({
     away: false, yields: null, clearance: {
       statement: statements.findIndex(({ statement }) => statement.id === `lane${body}`), a: { body, link: 0 }, b: { body: body + 1, link: 0 },
-      gap: -0.0025, answer: "below", interval: { start: 0.75, end: 1 }, missing: null, least: -0.05, worst: 1,
+      gap: -0.0025, answer: "below", interval: { start: 0.55, end: 1 }, missing: null, least: -0.05, worst: 1,
     },
   }));
   const { fresh } = findTouches({ ...timed, staging: { ...timed.staging, statements: watched } }, {
     pieces, measured, begin: 0, counts: new Map(), touches: [], write: (): null => null, ends: (): Float64Array => new Float64Array(6).fill(1),
   });
-  assert.deepEqual(fresh.map(({ touch: { a, b } }) => [a.body, b.body]), [[0, 1], [2, 3]]);
-  assert.equal(reads, 1);
+  assert.deepEqual(fresh.map(({ touch: { a, b } }) => [a.body, b.body]), [[0, 1], [2, 3], [4, 5]].slice(0, strikes));
+  if (joining.type === "relation") assert.equal(reads, 1);
 });

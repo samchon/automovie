@@ -31,6 +31,7 @@ import { WORLD } from "../frame-moving/WORLD";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { relativeTo } from "../frame-moving/relativeTo";
 import { rigidFrame } from "../frame-moving/rigidFrame";
+import { sidesOf } from "../frame-moving/sidesOf";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { borneBodies } from "../frame-owners/borneBodies";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -68,8 +69,9 @@ import { touchKey } from "./touchKey";
  * Solid bodies touch only with a speed. Without one they lie on each other, and who bears whom is a
  * matter of relations. Two that stick need no speed, also when they touch from the begin on.
  *
- * A pair that a relation joins is not looked at, and neither is one of which a run of loose things
- * moves a side. That run has met it.
+ * A pair that a relation joins is not looked at, nor one that a goal keeps without a gap, because it
+ * touches already. What strikes before that is still found. Neither is one looked at of which a run of
+ * loose things moves a side. That run has met it.
  *
  * @param timed The staging that was played.
  * @param props.pieces Its movement.
@@ -658,25 +660,29 @@ export function findTouches(timed: ITimed, props: {
       : "left";
   }
 
-  /** Whether a relation between two links goes on behind a second. */
+  /** Whether something that keeps two links together goes on behind a second. */
   function isJoined(a: IPart, b: IPart, second: number): boolean {
     joins ??= listJoins();
     return joins.get(pairOf(a.body, b.body))?.some((join: IJoin): boolean =>
       join.start <= second && second < join.end && isTouchPair(join, a, b)) ?? false;
   }
 
-  /** The relations between two links, by the pair of their bodies. */
+  /** What keeps two links together, relations and goals without a gap, by the pair of their bodies. */
   function listJoins(): ReadonlyMap<number, readonly IJoin[]> {
     const found: Map<number, IJoin[]> = new Map();
-    for (const [number, { statement, frames }] of staging.statements.entries()) {
-      if (statement.type !== "relation") continue;
-      const [a, b] = [rigidFrame(frames[0]!), rigidFrame(frames[1]!)];
-      if (a === null || b === null) continue;
-      const pair: number = pairOf(a.body, b.body);
-      const join: IJoin = { ...statementInterval(staging, seconds, number), a, b };
-      const known: IJoin[] | undefined = found.get(pair);
-      if (known === undefined) found.set(pair, [join]);
-      else known.push(join);
+    for (const [number, resolved] of staging.statements.entries()) {
+      if (resolved.statement.type !== "relation" && !keepsClosed(resolved.statement)) continue;
+      const [one, other] = sidesOf(staging, resolved).map((frames) => frames.flatMap((frame) => rigidFrame(frame) ?? []));
+      if (one === undefined || other === undefined) continue;
+      const interval: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
+      for (const a of one)
+        for (const b of other) {
+          const pair: number = pairOf(a.body, b.body);
+          const join: IJoin = { ...interval, a, b };
+          const known: IJoin[] | undefined = found.get(pair);
+          if (known === undefined) found.set(pair, [join]);
+          else known.push(join);
+        }
     }
     return found;
   }
@@ -709,7 +715,7 @@ const CORNERS: number = 4;
 /** A link of a body. */
 type IPart = Pick<IStrike.IStruck, "body" | "link">;
 
-/** Two links that a relation holds together, with the time over which it does. */
+/** Two links that a relation or a goal keeps together, with the time over which it does. */
 interface IJoin extends IAutoMovieMotionInterval, Pick<IFoundTouch, "a" | "b"> {}
 
 /** A touch with the speed at which both came together, metres per second. */
@@ -739,6 +745,13 @@ interface IFound {
 
   /** The new ones. They are open too when no further round is played. */
   readonly fresh: readonly IOpenTouch[];
+}
+
+/** Whether a goal wants two groups of solids without a gap between them. */
+function keepsClosed(statement: IAutoMovieResolvedStatement["statement"]): boolean {
+  if (statement.type !== "goal" || statement.aim.type !== "measure" || statement.aim.measure.type !== "clearance") return false;
+  const { most } = statement.aim.within;
+  return typeof most === "number" && most <= 0;
 }
 
 /** The law of a statement under which both sides can touch and something follows from it, or `null`. */
