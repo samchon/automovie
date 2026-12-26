@@ -4,6 +4,7 @@ import type {
 } from "@automovie/geometry";
 
 import type { IClearanceReadout } from "./IClearanceReadout";
+import type { IClearanceSolid } from "./IClearanceSolid";
 import type { IClearanceSurfaceCache } from "./IClearanceSurfaceCache";
 
 /** Buffers that readings of distances share one after another. */
@@ -20,6 +21,8 @@ export interface IClearanceWorkspace {
   readonly facetAxes: Float64Array;
   /** Stationary triangle projections, prepared on first visit in tree order. */
   readonly surfaceAxes: Map<Float64Array, (Float64Array | undefined)[]>;
+  /** For each convex solid those whose cores overlapped its own at their last reading. They say what to ask first and no answer. */
+  readonly overlaps: Map<IClearanceSolid, Set<IClearanceSolid>>;
   readonly found: AutoMovieGeometrySeparationOperations.ISeparation;
   /** The reading of one solid against one other. */
   readonly trial: IClearanceReadout;

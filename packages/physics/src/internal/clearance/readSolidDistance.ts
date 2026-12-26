@@ -39,10 +39,17 @@ export function readSolidDistance(
   const { trial, found } = work;
   if (type === "apart" && isBeyond(a, atA, b, atB, places, within, work)) return false;
   if (a.type === "convex" && b.type === "convex" && type === "apart") {
+    const known: Set<IClearanceSolid> | undefined = work.overlaps.get(a);
+    const met: boolean = known !== undefined && known.has(b);
     if (
-      !AutoMovieGeometrySeparationOperations.separateCores(a.corners, places, atA, b.corners, places, atB, within, work.separation, found)
+      !AutoMovieGeometrySeparationOperations.separateCores(a.corners, places, atA, b.corners, places, atB, within, work.separation, found, met)
     )
       return false;
+    const meets: boolean = found.distance + a.corners.radius + b.corners.radius < 0;
+    if (meets !== met) {
+      if (meets) known?.add(b);
+      else known!.delete(b);
+    }
     trial.near = found.distance;
     trial.far = trial.near + a.spread + b.spread;
     copyReadout(found, trial);

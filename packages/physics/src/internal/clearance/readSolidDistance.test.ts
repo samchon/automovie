@@ -58,6 +58,20 @@ for (const [index, one] of SOLIDS.entries())
       assert.equal(met.size, 2);
     });
 
+test("a pair reads alike whatever it read before, and keeps whether its cores overlap", (): void => {
+  const [a, b] = [gather(SOLIDS[0]!), gather(SOLIDS[2]!)];
+  const work = createClearanceWorkspace([a, b]);
+  const overlapped: boolean[] = [];
+  for (const distance of [5, 0, 0.1, 5, 0]) {
+    const places: Float64Array = place(distance, 50);
+    const fresh = createClearanceWorkspace([a, b]);
+    for (const one of [work, fresh]) assert.ok(readSolidDistance("apart", a, 0, b, 7, places, Infinity, one));
+    assert.deepEqual(work.trial, fresh.trial);
+    overlapped.push(work.overlaps.get(a)!.has(b));
+  }
+  assert.deepEqual(overlapped, [false, true, true, false, true]);
+});
+
 test("two solids whose balls lie further apart than the limit are not read, and nearer ones are", (): void => {
   const [a, b] = [gather(SOLIDS[0]!), gather(SOLIDS[1]!)];
   assert.ok(a.type === "convex" && b.type === "convex");
