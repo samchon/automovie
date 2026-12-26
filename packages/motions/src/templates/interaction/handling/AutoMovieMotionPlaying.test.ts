@@ -191,8 +191,8 @@ describe("Declared key contacts", (): void => {
     const tip = V.add(planned.position, Q.rotateVector(planned.rotation, { x: -0.14, y: 0, z: 0 }));
     const expected = { x: 0.5 * second - 0.16, y: 1.02, z: 0.32 };
     assert.ok(vclose(tip, expected, 1e-12), JSON.stringify({ second, tip, expected }));
-    assert.ok(nclose(hips.position.x, 0.5 * second, 1e-12));
-    assert.ok(vclose(target.position, { ...expected, y: second >= 0.3 && second <= 0.55 ? 1.01 : 1.02 }, 1e-12));
+    assert.ok(nclose(hips.position.x, 0.5 * second, 1e-12), `the hips are ${hips.position.x - 0.5 * second} m off`);
+    assert.ok(vclose(target.position, { ...expected, y: second >= 0.3 && second <= 0.55 ? 1.01 : 1.02 }, 1e-12), JSON.stringify({ second, target, expected }));
   });
 
   test("the index tip reaches the depressed moving key within the solver's distance", (): void => {

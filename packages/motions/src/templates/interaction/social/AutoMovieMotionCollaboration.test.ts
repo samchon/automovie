@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
+import { comesLast } from "../../../internal/statement/comesLast";
 import { facing } from "../../../internal/statement/facing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -41,7 +42,10 @@ function playRelay(props: Parameters<typeof drawActs>[0]) {
   })]);
   const detail: string = JSON.stringify({
     errors: errors.map(({ reason }) => reason),
-    instants: chosen.map(({ statement, second }) => [statement.path.join("/"), second]),
+    instants: played.motion.instants.map(({ statement, second }) => [statement.path.join("/"), second]),
+    rounds: played.report.rounds,
+    missed: played.report.statements.flatMap(({ statement, answers }) => answers.flatMap(({ part, outcome }) =>
+      outcome.type === "met" ? [] : [[statement.path.join("/"), part, outcome]])),
     trace,
     spans: played.motion.bodies.filter(({ id }) => ["bucket", "first", "second"].includes(id))
       .map(({ id, placements }) => [id, ...placements.map(({ interval, place }) => [interval, [...played.motion.curves[place]!.times]])]),
@@ -75,6 +79,9 @@ const LIFT = {
   },
 } as const satisfies Partial<AutoMovieMotionHandling.IPickUp>;
 
+/** Where the first arm brings the bucket. */
+const CARRY: NonNullable<AutoMovieMotionHandling.IPickUp["carry"]> = { end: onPart("bucket", "middle"), target: worldAt({ x: 0, y: 0.85, z: 0.5 }), arrives: 0.4, stance: UNSTATED };
+
 /** One bucket goes from the first arm to the second and on to the third, and the first arm withdraws. */
 function playTwoChanges(): ReturnType<typeof playRelay> {
   const side = (id: string, z: number): IAutoMovieFrameReference => ({ type: "offset", from: onPart(id, "middle"), by: { position: { x: 0, y: 0, z }, rotation: turnedBy("x", z > 0 ? 90 : -90) } });
@@ -96,7 +103,7 @@ function playTwoChanges(): ReturnType<typeof playRelay> {
       items: [{
         lifts: {
           ...LIFT,
-          carry: { end: onPart("bucket", "middle"), target: worldAt({ x: 0, y: 0.85, z: 0.5 }), arrives: 0.4, stance: UNSTATED },
+          carry: CARRY,
           stays: 0, pose: UNSTATED,
         },
         passes: [
@@ -164,17 +171,20 @@ describe("Work of several bodies", (): void => {
     assertNear(distanceOf(played.frame("three", "tip", played.second("relay/end")).position, BACK3), 0, `last holder returned, ${detail}`);
   });
 
-  test("a holder comes at the asked second, with and without a member that closes behind it", (): void => {
-    const rows = [false, true].map((closing: boolean) => {
+  test("a holder comes at the asked second, whether or not a member closes behind it, it carries the thing on and its begin is free", (): void => {
+    const choices: readonly (readonly [closing: boolean, carrying: boolean, free: boolean])[] = [false, true].flatMap((free) =>
+      [false, true].flatMap((carrying) => [false, true].map((closing) => [closing, carrying, free] as const)));
+    const rows = choices.map(([closing, carrying, free]) => {
       const { played, errors } = drawActs({
         seconds: 1.5, bodies: lifters(),
-        statements: [AutoMovieMotionHandling.pickUp({
-          ...LIFT, ...(closing ? {} : { closes: null }), id: "lifts", from: STAGE_START, holds: null, carry: null, stays: null, stance: UNSTATED,
+        // A free begin comes as early as it may, and here nothing holds it back.
+        statements: [comesLast("ready", [STAGE_START]), AutoMovieMotionHandling.pickUp({
+          ...LIFT, ...(closing ? {} : { closes: null }), id: "lifts", from: free ? at("ready") : STAGE_START, holds: null, carry: carrying ? CARRY : null, stays: null, stance: UNSTATED,
         })],
       });
       const { limits, rounds } = played.report;
       return {
-        closing, contact: played.second("lifts/contact"), lifts: played.second("lifts/lifts"),
+        closing, carrying, free, contact: played.second("lifts/contact"), lifts: played.second("lifts/lifts"),
         errors: errors.map(({ reason }) => reason), rounds, limits: limits.filter(({ answer }) => answer.outcome.type !== "met"),
       };
     });
