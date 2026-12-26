@@ -10,6 +10,9 @@ import { LAPTOP_BUILD } from "../../../internal/handheld-electronics/LAPTOP_BUIL
 import { KEYBOARD_HARDWARE_UNITS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
 import { LAPTOP_MODELS } from "../../../internal/handheld-electronics/LAPTOP_MODELS";
 import { createLaptopArchetype } from "../../../internal/handheld-electronics/createLaptopArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 import { LAPTOP_COLORS } from "../../../internal/handheld-electronics/LAPTOP_COLORS";
 
@@ -35,7 +38,8 @@ export namespace AutoMovieArchetypeLaptop {
     AutoMovieArchetypeLaptop.Affordance,
     AutoMovieArchetypeLaptop.Dimension
   > {
-    return createLaptopArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createLaptopArchetype(own, seed), detail, PROP_DETAILS.keyboard);
   }
 
   /**
@@ -118,7 +122,7 @@ export namespace AutoMovieArchetypeLaptop {
   }
 
   /** What every laptop takes. */
-  export interface ICommonParams {
+  export interface ICommonParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Display assembly thickness in metres. */
     lidThickness: number;

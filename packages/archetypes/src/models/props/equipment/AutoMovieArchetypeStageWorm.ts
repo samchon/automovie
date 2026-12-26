@@ -12,6 +12,9 @@ import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geo
 import { STAGE_WORM_BUILD } from "../../../internal/hand-tool-geometry/STAGE_WORM_BUILD";
 import { STAGE_WORM_COLORS } from "../../../internal/hand-tool-geometry/STAGE_WORM_COLORS";
 import { createStageWormArchetype } from "../../../internal/hand-tool-geometry/createStageWormArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** An inert worm of a 6-pdr field gun. */
 export namespace AutoMovieArchetypeStageWorm {
@@ -29,7 +32,8 @@ export namespace AutoMovieArchetypeStageWorm {
     AutoMovieArchetypeStageWorm.Affordance,
     LongImplementDrawDimension
   > {
-    return createStageWormArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createStageWormArchetype(own, seed), detail, PROP_DETAILS.worm);
   }
 
   /**
@@ -70,7 +74,7 @@ export namespace AutoMovieArchetypeStageWorm {
   > = FIELD_IMPLEMENTS_BANDS.worm;
 
   /** The scene id, the dimensions to fix, the build and the colors. */
-  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "worm" }>, "kind"> & {
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "worm" }>, "kind"> & AutoMovieArchetypeDetail.IOptions & {
     /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
 

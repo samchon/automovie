@@ -12,6 +12,9 @@ import { KEY_PITCH } from "../../../internal/handheld-electronics/KEY_PITCH";
 import { KEYBOARD_HARDWARE_UNITS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
 import { DESKTOP_KEYBOARD_MODELS } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_MODELS";
 import { createDesktopKeyboardArchetype } from "../../../internal/handheld-electronics/createDesktopKeyboardArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { DESKTOP_KEYBOARD_COLORS } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_COLORS";
 
 /** A desktop keyboard with measured layouts and interaction surfaces. */
@@ -37,7 +40,8 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
     AutoMovieArchetypeDesktopKeyboard.Affordance,
     AutoMovieArchetypeDesktopKeyboard.Dimension
   > {
-    return createDesktopKeyboardArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createDesktopKeyboardArchetype(own, seed), detail, PROP_DETAILS.keyboard);
   }
 
   /* The parameters and contact identifiers of {@link AutoMovieArchetypeDesktopKeyboard}. */
@@ -285,7 +289,7 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
   }
 
   /** What every keyboard takes. */
-  export interface ICommonParams {
+  export interface ICommonParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Front and side key field inset in metres. */
     margin: number;

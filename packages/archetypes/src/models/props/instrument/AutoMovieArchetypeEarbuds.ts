@@ -11,6 +11,9 @@ import { EARBUDS_COLORS } from "../../../internal/earbuds/EARBUDS_COLORS";
 import { EARBUDS_UNITS } from "../../../internal/earbuds/EARBUDS_UNITS";
 import { createEarbud } from "../../../internal/earbuds/createEarbud";
 import { createEarbudCase } from "../../../internal/earbuds/createEarbudCase";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a stemmed earbud and its flip-lid charging case. */
 export namespace AutoMovieArchetypeEarbuds {
@@ -30,9 +33,14 @@ export namespace AutoMovieArchetypeEarbuds {
     AutoMovieArchetypeEarbuds.Affordance,
     AutoMovieArchetypeEarbuds.Dimension
   > {
-    return params.kind === "earbud"
-      ? createEarbud(params, seed)
-      : createEarbudCase(params, seed);
+    const { detail, ...own } = params;
+    return dressModel<Affordance, Dimension>(
+      own.kind === "earbud"
+        ? createEarbud(own, seed)
+        : createEarbudCase(own, seed),
+      detail,
+      PROP_DETAILS.earbuds,
+    );
   }
 
   /** One bud, or the case that holds the pair. */
@@ -198,7 +206,8 @@ export namespace AutoMovieArchetypeEarbuds {
   export const COLORS: Readonly<IColors> = EARBUDS_COLORS;
 
   /** Parameters of either kind. */
-  export type IParams = IEarbudParams | ICaseParams;
+  export type IParams = (IEarbudParams | ICaseParams) &
+    AutoMovieArchetypeDetail.IOptions;
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

@@ -10,6 +10,9 @@ import { MOUSE_BUILD } from "../../../internal/computer-mouse/MOUSE_BUILD";
 import { MOUSE_COLORS } from "../../../internal/computer-mouse/MOUSE_COLORS";
 import { MOUSE_UNITS } from "../../../internal/computer-mouse/MOUSE_UNITS";
 import { createMouseArchetype } from "../../../internal/computer-mouse/createMouseArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a desktop mouse, or the mousepad it slides on. */
 export namespace AutoMovieArchetypeComputerMouse {
@@ -26,7 +29,8 @@ export namespace AutoMovieArchetypeComputerMouse {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createMouseArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createMouseArchetype(own, seed), detail, PROP_DETAILS.mouse);
   }
 
   /** `mouse`, or the `mousepad` it rests on. */
@@ -63,7 +67,7 @@ export namespace AutoMovieArchetypeComputerMouse {
     | "mass";
 
   /** Source location, optional scene ID, the kind and its dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;

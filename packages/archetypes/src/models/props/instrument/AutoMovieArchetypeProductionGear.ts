@@ -9,6 +9,9 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { PRODUCTION_BUILD } from "../../../internal/production-gear/PRODUCTION_BUILD";
 import { PRODUCTION_UNITS } from "../../../internal/production-gear/PRODUCTION_UNITS";
 import { createProductionGearArchetype } from "../../../internal/production-gear/createProductionGearArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { PRODUCTION_COLORS } from "../../../internal/production-gear/PRODUCTION_COLORS";
 
 /** Declares the equipment of a film crew: slate, boom pole and camera rig. */
@@ -26,7 +29,8 @@ export namespace AutoMovieArchetypeProductionGear {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createProductionGearArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createProductionGearArchetype(own, seed), detail, PROP_DETAILS.productionGear);
   }
 
   /** A clapperboard, a boom pole or a tripod camera rig. */
@@ -95,7 +99,7 @@ export namespace AutoMovieArchetypeProductionGear {
     | "mass";
 
   /** Source location, optional scene ID, the kind and its dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;

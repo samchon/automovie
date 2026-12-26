@@ -12,6 +12,9 @@ import { WORN_PROP_DRAW_UNITS } from "../../../internal/wearable-geometry/WORN_P
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { WATCH_COLORS } from "../../../internal/wearable-geometry/WATCH_COLORS";
 import { createWatchArchetype } from "../../../internal/wearable-geometry/createWatchArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a wristwatch, laid flat or closed round a wrist. */
 export namespace AutoMovieArchetypeWatch {
@@ -37,7 +40,8 @@ export namespace AutoMovieArchetypeWatch {
     AutoMovieArchetypeWatch.Affordance,
     AutoMovieArchetypeWatch.Dimension
   > {
-    return createWatchArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createWatchArchetype(own, seed), detail, PROP_DETAILS.watch);
   }
 
   /**
@@ -84,7 +88,7 @@ export namespace AutoMovieArchetypeWatch {
   export const COLORS: Readonly<Record<Colored, string>> = WATCH_COLORS;
 
   /** Source and measured dimensions shared by both strap forms. */
-  export interface IBase {
+  export interface IBase extends AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

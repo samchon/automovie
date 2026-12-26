@@ -8,6 +8,9 @@ import type {
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HEADPHONES_UNITS } from "../../../internal/headphones/HEADPHONES_UNITS";
 import { createHeadphonesArchetype } from "../../../internal/headphones/createHeadphonesArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { HEADPHONES_BUILD } from "../../../internal/headphones/HEADPHONES_BUILD";
 import { HEADPHONES_COLORS } from "../../../internal/headphones/HEADPHONES_COLORS";
 
@@ -29,7 +32,8 @@ export namespace AutoMovieArchetypeHeadphones {
     AutoMovieArchetypeHeadphones.Affordance,
     AutoMovieArchetypeHeadphones.Dimension
   > {
-    return createHeadphonesArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createHeadphonesArchetype(own, seed), detail, PROP_DETAILS.headphones);
   }
 
   /** Circumaural cups with ring cushions, or supra-aural flat pads. */
@@ -123,7 +127,7 @@ export namespace AutoMovieArchetypeHeadphones {
   export const BUILD: Readonly<IBuild> = HEADPHONES_BUILD;
 
   /** Kind, source location, optional scene ID and the authored dimensions. */
-  export interface IParams extends Record<AuthoredDimension, number> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Record<AuthoredDimension, number> {
     /** Selects the form of the pads. */
     kind: Kind;
 

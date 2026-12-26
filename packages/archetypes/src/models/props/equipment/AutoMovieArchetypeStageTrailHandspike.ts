@@ -12,6 +12,9 @@ import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geo
 import { STAGE_TRAIL_HANDSPIKE_BUILD } from "../../../internal/hand-tool-geometry/STAGE_TRAIL_HANDSPIKE_BUILD";
 import { STAGE_TRAIL_HANDSPIKE_COLORS } from "../../../internal/hand-tool-geometry/STAGE_TRAIL_HANDSPIKE_COLORS";
 import { createStageTrailHandspikeArchetype } from "../../../internal/hand-tool-geometry/createStageTrailHandspikeArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** An inert trail handspike of a field carriage. */
 export namespace AutoMovieArchetypeStageTrailHandspike {
@@ -30,7 +33,8 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
     AutoMovieArchetypeStageTrailHandspike.Affordance,
     LongImplementDrawDimension
   > {
-    return createStageTrailHandspikeArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createStageTrailHandspikeArchetype(own, seed), detail, PROP_DETAILS.handspike);
   }
 
   /**
@@ -69,7 +73,7 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
   > = FIELD_IMPLEMENTS_BANDS.trailHandspike;
 
   /** The scene id, the dimensions to fix, the build and the colors. */
-  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "trailHandspike" }>, "kind"> & {
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "trailHandspike" }>, "kind"> & AutoMovieArchetypeDetail.IOptions & {
     /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
 

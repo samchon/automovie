@@ -13,6 +13,9 @@ import { ATLATL_SPUR } from "../../../internal/hand-tool-geometry/ATLATL_SPUR";
 import { STAGE_ATLATL_BUILD } from "../../../internal/hand-tool-geometry/STAGE_ATLATL_BUILD";
 import { STAGE_ATLATL_COLORS } from "../../../internal/hand-tool-geometry/STAGE_ATLATL_COLORS";
 import { createStageAtlatlArchetype } from "../../../internal/hand-tool-geometry/createStageAtlatlArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** An inert atlatl after a measured Basketmaker thrower. */
 export namespace AutoMovieArchetypeStageAtlatl {
@@ -30,7 +33,8 @@ export namespace AutoMovieArchetypeStageAtlatl {
     AutoMovieArchetypeStageAtlatl.Affordance,
     LongImplementDrawDimension
   > {
-    return createStageAtlatlArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createStageAtlatlArchetype(own, seed), detail, PROP_DETAILS.atlatl);
   }
 
   /**
@@ -85,7 +89,7 @@ export namespace AutoMovieArchetypeStageAtlatl {
   };
 
   /** The scene id, the dimensions to fix, the build and the colors. */
-  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "atlatl" }>, "kind"> & {
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "atlatl" }>, "kind"> & AutoMovieArchetypeDetail.IOptions & {
     /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
 

@@ -12,6 +12,9 @@ import { STYLUS_MODELS } from "../../../internal/digital-stylus/STYLUS_MODELS";
 import { STYLUS_REFERENCE } from "../../../internal/digital-stylus/STYLUS_REFERENCE";
 import { STYLUS_UNITS } from "../../../internal/digital-stylus/STYLUS_UNITS";
 import { createStylusArchetype } from "../../../internal/digital-stylus/createStylusArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a tablet drawing pen with a side button and an eraser end. */
 export namespace AutoMovieArchetypeStylus {
@@ -36,7 +39,8 @@ export namespace AutoMovieArchetypeStylus {
     AutoMovieArchetypeStylus.Affordance,
     AutoMovieArchetypeStylus.Dimension
   > {
-    return createStylusArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createStylusArchetype(own, seed), detail, PROP_DETAILS.stylus);
   }
 
   /**
@@ -103,7 +107,7 @@ export namespace AutoMovieArchetypeStylus {
 
   /** Source location, optional scene ID, the layout and any fixed measurement. */
   export interface IParams
-    extends Record<Authored, number>, Partial<Record<Drawn, number>> {
+    extends AutoMovieArchetypeDetail.IOptions, Record<Authored, number>, Partial<Record<Drawn, number>> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
