@@ -66,54 +66,64 @@ function judge(
 
 const read = (from: Float64Array, id: number): AutoMovieVector3Tuple => [from[3 * id]!, from[3 * id + 1]!, from[3 * id + 2]!];
 
-/** How many of these faces lie on each part or between which parts, and how many touch a crossing. */
-function tellFaces({ indices, owners, parts, crossings, count }: AutoMovieGeometryLoftAssembly.INet, faces: readonly number[]): string {
+const place = (point: AutoMovieVector3Tuple): string => point.map((v) => v.toFixed(1)).join(", ");
+
+/** How many faces are turned over, on which parts or between which, how many touch a crossing, and where the first ones lie. */
+function tellTurned(
+  { indices, owners, parts, crossings, count }: AutoMovieGeometryLoftAssembly.INet, positions: Float64Array, turned: readonly number[],
+): string[] {
+  if (turned.length === 0) return [];
   const beside: ReadonlySet<number> = new Set(crossings.flatMap(({ vertices }) => vertices.map((id) => id % count)));
   const numbers: Map<string, number> = new Map();
   let touching: number = 0;
-  for (const f of faces) {
+  for (const f of turned) {
     const ids: number[] = [indices[f]!, indices[f + 1]!, indices[f + 2]!];
     const names: string = [...new Set(ids.map((id) => parts[owners[id]!]!))].sort().join(" and ");
     numbers.set(names, (numbers.get(names) ?? 0) + 1);
     if (ids.some((id) => beside.has(id % count))) ++touching;
   }
-  return `${[...numbers].map(([names, times]) => `${times} on ${names}`).join(", ")}, ${touching} touch a crossing`;
+  return [`${turned.length} faces are turned over, ${[...numbers].map(([names, times]) => `${times} on ${names}`).join(", ")}, ${
+    touching} touch a crossing, first at ${turned.slice(0, TOLD).map((f) => place(read(positions, indices[f]!))).join("; ")}`];
+}
+
+/** Keep what a function gives for each key. */
+function once<K, T>(make: (key: K) => T): (key: K) => T {
+  const known: Map<K, T> = new Map();
+  return (key) => {
+    if (!known.has(key)) known.set(key, make(key));
+    return known.get(key)!;
+  };
 }
 
 describe("the net of an average woman fits her and other adults", () => {
-  const drawn: Map<IAutoMovieHumanParameters, Record<string, IHumanSkinSketch>> = new Map();
-  const draw = (params: IAutoMovieHumanParameters): Record<string, IHumanSkinSketch> => {
-    const known: Record<string, IHumanSkinSketch> | undefined = drawn.get(params);
-    if (known) return known;
-    const sketches: Record<string, IHumanSkinSketch> = Object.fromEntries(
-      Object.entries(drawHumanTestBody(params).sketches)
-        .map(([part, sketch]) => [part, { ...sketch, detail: (TOES.includes(part.replace(".right", "")) ? COARSE.toes : COARSE.body) * sketch.detail }]));
-    drawn.set(params, sketches);
-    return sketches;
-  };
-  const place = (point: AutoMovieVector3Tuple): string => point.map((v) => v.toFixed(1)).join(", ");
-  for (const [join, parts] of Object.entries(JOINS))
-    test(join, () => {
-      const compose = (params: IAutoMovieHumanParameters): ReturnType<typeof composeHumanSkin> =>
-        composeHumanSkin(keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(parts))!, draw(params));
-      const { tree, mirror } = compose(HUMAN_TEST_PEOPLE.averageWoman.params);
+  const draw = once((params: IAutoMovieHumanParameters): Record<string, IHumanSkinSketch> => Object.fromEntries(
+    Object.entries(drawHumanTestBody(params).sketches)
+      .map(([part, sketch]) => [part, { ...sketch, detail: (TOES.includes(part.replace(".right", "")) ? COARSE.toes : COARSE.body) * sketch.detail }])));
+  for (const [join, parts] of Object.entries(JOINS)) {
+    const compose = (params: IAutoMovieHumanParameters): ReturnType<typeof composeHumanSkin> =>
+      composeHumanSkin(keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(parts))!, draw(params));
+    const cut = once((params: IAutoMovieHumanParameters) => {
+      const { tree, mirror } = compose(params);
       const { mesh, net } = AutoMovieGeometryLoftAssembly.prepareNet(tree, mirror);
-      const reference = judge(mesh, mesh.indices);
-      const tell = (name: string, from: Pick<typeof mesh, "positions">, turned: readonly number[]): string[] => (turned.length
-        ? [`${name}: ${turned.length} faces are turned over, ${tellFaces(net, turned)}, first at ${
-            turned.slice(0, TOLD).map((f) => place(read(from.positions, net.indices[f]!))).join("; ")}`]
-        : []);
-      const missed: string[] = Object.entries(WEARERS).flatMap(([name, params]) => {
-        const own = compose(params);
-        const carried = AutoMovieGeometryLoftAssembly.carry(net, own.tree, own.mirror);
-        const { sharpest, at, turned } = judge(carried, net.indices);
-        return [
-          ...[...new Set(carried.lost.map((names) => names.join(" and ")))].map((names) =>
-            `${name}: ${names} no longer meet at ${carried.lost.filter((other) => other.join(" and ") === names).length} of ${net.crossings.length} crossings`),
-          ...tell(name, carried, turned),
-          ...(sharpest < reference.sharpest / 2 ? [`${name}: ${sharpest} instead of ${reference.sharpest} degrees at ${place(at)}`] : []),
-        ];
-      });
-      assert.deepEqual([...tell("the reference", mesh, reference.turned), ...missed], []);
+      return { net, mesh, reference: judge(mesh, mesh.indices) };
     });
+    test(`${join} from which the net is cut`, () => {
+      const { net, mesh, reference } = cut(WEARERS.averageWoman!);
+      assert.deepEqual(tellTurned(net, mesh.positions, reference.turned), []);
+    });
+    for (const [name, params] of Object.entries(WEARERS))
+      test(`${join} of ${name}`, () => {
+        const { net, reference } = cut(WEARERS.averageWoman!);
+        const own = compose(params);
+        const { positions, normals, lost } = AutoMovieGeometryLoftAssembly.carry(net, own.tree, own.mirror);
+        const { sharpest, at, turned } = judge({ positions, normals }, net.indices);
+        const names: readonly string[] = lost.map((on) => on.join(" and "));
+        assert.deepEqual([
+          ...[...new Set(names)].map((on) =>
+            `${on} no longer meet at ${names.filter((other) => other === on).length} of ${net.crossings.length} crossings`),
+          ...tellTurned(net, positions, turned),
+          ...(sharpest < reference.sharpest / 2 ? [`${sharpest} instead of ${reference.sharpest} degrees at ${place(at)}`] : []),
+        ], []);
+      });
+  }
 });
