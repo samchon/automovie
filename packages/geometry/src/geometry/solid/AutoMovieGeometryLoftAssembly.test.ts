@@ -145,12 +145,18 @@ const sphere = (r: number): number => 4 / 3 * Math.PI * r * r * r;
  * Two balls of radius 10 whose skins cross. Beside the crossing a face may reach over it, and
  * a vertex settles on both skins by turns: four steps from half a cell, each of which keeps
  * the cosine between the skins.
+ *
+ * A cut leaves an edge between them that is narrower than a right angle. A ball fills it whose
+ * radius is half the diagonal of a cell by the square of that cosine. Its middle stands at the
+ * radius over the sine of half the angle from the edge, so both skins pass the ball by the radius
+ * less its share by that sine.
  */
 const crossed = (apart: number, detail: number) => {
   const cosine: number = Math.abs(1 - apart ** 2 / 200);
   const reach: number = 8 * Math.sqrt(3) * detail;
   return {
     ridge: missBall(10, detail) + cosine ** 4 * detail / 2,
+    round: cosine ** 2 * Math.sqrt(3) / 2 * detail * (1 - Math.sqrt((1 - cosine) / 2)),
     clear: (one: number, other: number): boolean => Math.max(Math.abs(one), Math.abs(other)) > reach,
   };
 };
@@ -274,12 +280,19 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       }
       expect(euler(mesh)).toBe(euler(Assembly.mesh(tree)));
       // Where no two skins join, a vertex lies on the closest one. Beside the plane it is held off by a hundredth of its cell.
+      // Skins that face each other also join where a ball of half the diagonal of a cell does not pass between them.
       const [body, arm] = [Assembly.prepareDistance(trunk), Assembly.prepareDistance(limb)];
-      const reads = (...[x, y, z]: AutoMovieVector3Tuple): number[] =>
-        [body([x, y, z]), arm([x, y, z]), arm([-x, y, z])].sort((a, b) => a - b);
-      expect(farthest(mesh, (...of) => reads(...of)[0]!, (...of) => {
-        const [low, next] = reads(...of);
-        return next! - low! >= 0.5 && Math.abs(of[0]) > 0.04 * 1.2;
+      const reads = (...[x, y, z]: AutoMovieVector3Tuple): { far: number; way: AutoMovieVector3Tuple }[] => [
+        { far: body([x, y, z]), way: [x, y, z] as AutoMovieVector3Tuple },
+        { far: arm([x, y, z]), way: [x - at, y - 9, z - 1] as AutoMovieVector3Tuple },
+        { far: arm([-x, y, z]), way: [x + at, y - 9, z - 1] as AutoMovieVector3Tuple },
+      ].sort((a, b) => a.far - b.far);
+      expect(farthest(mesh, (...of) => reads(...of)[0]!.far, (...of) => {
+        const [low, ...others] = reads(...of);
+        return Math.abs(of[0]) > 0.04 * 1.2 && others.every(({ far, way }) => {
+          const facing: boolean = way.reduce((sum, x, i) => sum + x * low!.way[i]!, 0) < 0;
+          return far - low!.far >= (facing ? Math.sqrt(3) * 0.8 : 0.5);
+        });
       }).vertex).toBeLessThanOrEqual(0.8 / 100);
     }
   }, SLOW);
@@ -355,10 +368,12 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     });
     expect(euler(mesh)).toBe(2);
     const [body, away] = [toBall([0, 0, 0], 10), toBall([12, 0, 0], 10)];
-    const { ridge, clear } = crossed(12, detail);
+    const { ridge, round: edge, clear } = crossed(12, detail);
     const field = (...at: AutoMovieVector3Tuple): number => Math.max(body(...at), -away(...at));
-    expect(farthest(mesh, field).vertex).toBeLessThanOrEqual(ridge);
-    expect(farthest(mesh, field, (...at) => clear(body(...at), away(...at))).face).toBeLessThanOrEqual(0.2 + ridge);
+    const lone = farthest(mesh, field, (...at) => clear(body(...at), away(...at)));
+    expect(lone.vertex).toBeLessThanOrEqual(missBall(10, detail));
+    expect(lone.face).toBeLessThanOrEqual(0.2 + ridge);
+    expect(farthest(mesh, field).vertex).toBeLessThanOrEqual(ridge + edge);
     // The opening faces the middle of what was cut away.
     mesh.owners.forEach((owner, v) => {
       if (mesh.parts[owner] === "cut") expect(mesh.normals[3 * v]!).toBeGreaterThan(0);
@@ -367,14 +382,18 @@ describe("AutoMovieGeometryLoftAssembly", () => {
 
   it("rounds a join by the compact cubic within its radius", () => {
     const [one, other] = [toBall([6, 0, 0], 10), toBall([-6, 0, 0], 10)];
-    /** The zero of this field is the joined skin: a cubic by the sine between both skins and their mean by the cosine. */
+    /**
+     * The zero of this field is the joined skin: a cubic by the sine between both skins and their mean by the cosine.
+     * The mean is as narrow as the turn between them, the radius by the sine.
+     */
     const field = (...at: AutoMovieVector3Tuple): number => {
       const [a, b] = [one(...at), other(...at)];
       const [x, y, z] = at;
       const cosine: number = (x * x - 36 + y * y + z * z) / ((a + 10) * (b + 10));
       const h: number = Math.max(0, 1 - Math.abs(a - b) / 4);
+      const level: number = Math.max(0, 1 - Math.abs(a - b) / (4 * Math.sqrt(1 - cosine ** 2)));
       const shared: number = Math.max(0, cosine) ** 2;
-      return Math.min(a, b) + shared * h * h / 2 * Math.abs(a - b) - (1 - cosine ** 2) * h ** 3 * 4 / 6;
+      return Math.min(a, b) + shared * level * level / 2 * Math.abs(a - b) - (1 - cosine ** 2) * h ** 3 * 4 / 6;
     };
     for (const detail of [0.4, 0.2]) {
       const mesh: Assembly.IMesh = Assembly.mesh({
