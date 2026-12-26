@@ -15,7 +15,8 @@ for (const name of ["AutoMovieArchetypeEquid-raised", "AutoMovieArchetypeEquid-l
     assert.ok(pose && publication);
     const lines = new Set(publication.model.spans.map((span) => span.id));
     const changes = scene.parts.filter((part, i) => !sameCaptureGeometry([part], [pose.parts[i]!]));
-    assert.deepEqual(changes.map(({ id }) => id).sort(), ["lead", "rein-left", "rein-right"]);
+    const changed = changes.map(({ id }) => id).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+    assert.deepEqual(changed, ["lead", "rein-left", "rein-right"]);
     for (const part of changes) assert.ok(lines.has(part.id));
     const placed = prepareCaptureLines(members[0]!);
     assert.ok(sameCaptureGeometry(placed.parts, pose.parts));
