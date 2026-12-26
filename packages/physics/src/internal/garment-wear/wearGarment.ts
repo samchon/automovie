@@ -159,7 +159,12 @@ export function wearGarment(
   // The wearer and all finished layers stand still through sewing and settling.
   const solids = raiseObstacles(obstacles, measured, deviation);
   const open: IOpenGarment = openGarmentSeams(topology, cut.density ?? fabric.density, pattern);
+  let seam: string | undefined;
   const start: Float64Array = closeGarmentSeams(topology, draw(topology), open.weights);
+  // Only a missed seam needs the strain on both sides of the join.
+  // Clearing moves the joined points in place. Settling reads them unchanged.
+  if (seam !== undefined)
+    seam += `, ${measureGarmentExtension(topology, pattern, start).extension} immediately after joining`;
   if (freeGarmentStart(topology, start, surfaces, fabric.thickness, gap))
     warn("at", at, "the laid cloth still crosses itself where it begins to hang", "Place its pieces farther apart.");
   const settled: IAutoMovieStagingResult<Float64Array, Float64Array> = settleGarment(
@@ -174,10 +179,11 @@ export function wearGarment(
     moves.weight,
     measured,
   );
-  report(settled);
-
   const positions: Float64Array = settled.value;
   const { extension, place, yarns } = measureGarmentExtension(topology, pattern, positions);
+  if (seam !== undefined)
+    tell("at", at, `${seam}, ${measureGarmentExtension(topology, pattern, start).extension} after clearing the joined cloth and ${extension} after settling.`);
+  report(settled);
   if (extension > stretch)
     tell("stretch", support.stretch, `${place} must stretch by ${extension}${yarns} to fit`);
   tellInside(topology, positions);
@@ -251,7 +257,9 @@ export function wearGarment(
     const widest = measureGarmentOpening(open.topology, open.stitches, drawn, thicknessAt);
     if (widest && widest.gap > thicknessAt(...widest.pair) + 2 * readGarmentNear(fabric.thickness)) {
       const { place, yarns, extension } = measureGarmentExtension(open.topology, pattern, drawn);
-      tell("at", at, `the seam at ${widest.place} is kept ${widest.gap} m apart, while ${place} stretches by ${extension}${yarns}. It is sewn over that gap`);
+      const before: number = measureGarmentExtension(open.topology, pattern, placed).extension;
+      seam = `the seam at ${widest.place} is kept ${widest.gap} m apart, while ${place} stretches by ${extension}${yarns}. It is sewn over that gap. ` +
+        `The maximum extensions per flat metre were ${before} before drawing the seams, ${extension} after drawing`;
     }
     return drawn;
   }

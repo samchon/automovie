@@ -165,8 +165,11 @@ test("the material chart stays fixed across temporary and retained seam holds", 
   // Keep the same world positions when the support origin moves up to the rim.
   for (const [count, origin] of [[2, 0], [4, 0], [4, height]] as const) {
     const given = { ...support, at: { ...zero, y: origin }, gravity, moves: { stitches: 1 / 4, weight: 1 / 2 } };
+    let grainReads: number = 0;
+    const panel = patch.pattern.panels[0]!;
     const panels = Array.from({ length: count }, (_, i) => ({
-      ...patch.pattern.panels[0]!, id: String(i),
+      ...panel, id: String(i),
+      get grain() { ++grainReads; return panel.grain; },
     }));
     const pattern = { panels };
     const topology: IAutoMovieGarmentTopology = {
@@ -215,7 +218,9 @@ test("the material chart stays fixed across temporary and retained seam holds", 
     const freed = joined.slice();
     assert.equal(freeGarmentStart(topology, freed, surfaces, fabric.thickness, gap), false);
     const settled = settleGarment(cut, topology, fabric, freed, solids, levels, [], gravity, given.moves.weight);
+    const before: number = grainReads;
     const worn = wearGarment(cut, given, left);
+    const reads: number = grainReads - before;
     assert.ok(worn.value);
     assert.deepEqual(worn.value.positions, settled.value);
     assert.deepEqual(open.topology.flat, chart);
@@ -249,7 +254,15 @@ test("the material chart stays fixed across temporary and retained seam holds", 
       assert.equal(error.axis, "at");
       assert.ok(error.reason.includes(`${remaining.place} is kept ${remaining.gap} m apart`));
       assert.ok(error.reason.includes(`stretches by ${strains[2]},`));
+      assert.ok(error.reason.includes(
+        `${strains[1]} before drawing the seams, ${strains[2]} after drawing, ${strains[3]} immediately after joining, ` +
+        `${strains[4]} after clearing the joined cloth and ${strains[5]} after settling`,
+      ), error.reason);
+      assert.equal(error.expected, error.reason);
     }
+    // One read per panel to build each of the two sheets. A fitting seam
+    // needs only the final strain measurement, a failed one all five.
+    assert.equal(reads, count * (worn.success ? 3 : 7));
   }
 });
 
