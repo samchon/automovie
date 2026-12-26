@@ -267,6 +267,9 @@ const CROSSINGS = (["union", "difference"] as const).flatMap((type) =>
       };
     })));
 
+/** Distances at which two balls meet almost back to back, in a circle of the radius 2.2 and 1, and at which they pass 0.1 apart. */
+const TOUCHES: readonly number[] = [19.5, 19.9, 20.1];
+
 test("no face lies turned over along a crease, whatever the cells beside it", () => {
   const wrong: Record<string, unknown> = {};
   for (const { name, type, pair, centres } of CROSSINGS) {
@@ -278,32 +281,42 @@ test("no face lies turned over along a crease, whatever the cells beside it", ()
 });
 
 test("where three creases meet, one vertex stands in the corner and no face lies turned over", () => {
-  const wrong: Record<string, unknown> = {};
-  for (const { name, type, apart, one, pair, centres } of CROSSINGS) {
-    // KNOWN FAULT: here two faces beside the crease of the balls one and three still lie turned over (#7620).
-    if (name === "union 9 3/0.8") continue;
-    const third: ILoftFrame = { axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], origin: [apart / 2, 9, 3] };
-    const mesh: ILoftMesh = contourLoftComposition({
-      type, radius: 0, children: [...pair, part("third", one, third)],
-    });
-    const opposed: string[] = listOpposed(mesh, type, [...centres, [0, 9, 3]]);
-    // The balls have the radius 10, so all three meet on x = 0, at one depth towards the
-    // third middle and as far to either side of it.
-    const long: number = Math.sqrt(90);
-    const depth: number = (90 - apart * apart / 4) / (2 * long);
-    const side: number = Math.sqrt(100 - apart * apart / 4 - depth * depth);
-    const missed: number[] = [side, -side].map((s) => {
-      const [y, z]: [number, number] = [(9 * depth - 3 * s) / long, (3 * depth + 9 * s) / long];
-      let least: number = Infinity;
-      for (let i: number = 0; i < mesh.positions.length; i += 3)
-        least = Math.min(least, hypotBinary64(mesh.positions[i]!, mesh.positions[i + 1]! - y, mesh.positions[i + 2]! - z));
-      return least;
-    });
-    // A corner that is cut off lies farther than half of the finest cell from every vertex.
-    if (mesh.turned.count || opposed.length || Math.max(...missed) > 0.4)
-      wrong[name] = { ...mesh.turned, opposed, missed };
-  }
-  assert.deepEqual(wrong, {});
+  assert.deepEqual(CROSSINGS.filter(({ name }) => name !== OPEN).flatMap(judgeCorners), []);
+});
+
+/** This crossing with a third ball has the open fault of #7620, which has a case of its own below. */
+const OPEN: string = "union 9 3/0.8";
+
+/** What lies turned over, or cuts a corner off, where a third ball joins two that cross. */
+function judgeCorners({ name, type, apart, one, pair, centres }: (typeof CROSSINGS)[number]): unknown[] {
+  const third: ILoftFrame = { axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], origin: [apart / 2, 9, 3] };
+  const mesh: ILoftMesh = contourLoftComposition({
+    type, radius: 0, children: [...pair, part("third", one, third)],
+  });
+  const opposed: string[] = listOpposed(mesh, type, [...centres, [0, 9, 3]]);
+  // The balls have the radius 10, so all three meet on x = 0, at one depth towards the
+  // third middle and as far to either side of it.
+  const long: number = Math.sqrt(90);
+  const depth: number = (90 - apart * apart / 4) / (2 * long);
+  const side: number = Math.sqrt(100 - apart * apart / 4 - depth * depth);
+  const missed: number[] = [side, -side].map((s) => {
+    const [y, z]: [number, number] = [(9 * depth - 3 * s) / long, (3 * depth + 9 * s) / long];
+    let least: number = Infinity;
+    for (let i: number = 0; i < mesh.positions.length; i += 3)
+      least = Math.min(least, hypotBinary64(mesh.positions[i]!, mesh.positions[i + 1]! - y, mesh.positions[i + 2]! - z));
+    return least;
+  });
+  // A corner that is cut off lies farther than half of the finest cell from every vertex.
+  return mesh.turned.count || opposed.length || Math.max(...missed) > 0.4
+    ? [{ name, ...mesh.turned, opposed, missed }]
+    : [];
+}
+
+test("no face lies turned over in a short crease between coarse cells or where two skins just touch without a blend", () => {
+  assert.deepEqual([
+    ...CROSSINGS.filter(({ name }) => name === OPEN).flatMap(judgeCorners),
+    ...TOUCHES.flatMap((apart) => judgePair(apart, 0)),
+  ], []);
 });
 
 test("no face lies turned over where two skins run almost along each other", () => {
@@ -312,9 +325,7 @@ test("no face lies turned over where two skins run almost along each other", () 
 });
 
 test("no face lies turned over where a blend joins two skins that just touch", () => {
-  // The balls meet almost back to back in a circle of the radius 2.2 and 1, and then they pass 0.1 apart.
-  // KNOWN FAULT: with the radius 0 each of the three pairs still has two faces turned over (#7620).
-  assert.deepEqual([19.5, 19.9, 20.1].flatMap((apart) => judgePair(apart, 3)), []);
+  assert.deepEqual(TOUCHES.flatMap((apart) => judgePair(apart, 3)), []);
 });
 
 /** What lies turned over in the union of two balls whose centres are this far apart. */
