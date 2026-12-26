@@ -21,6 +21,7 @@ import type { IPassState } from "../leg-solving/IPassState";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { hasPassed } from "../moment-times/hasPassed";
+import { prepareRoots } from "../root-carrying/prepareRoots";
 import { momentKeys } from "../staging-opening/momentKeys";
 import { silenceReading } from "../staging-opening/silenceReading";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
@@ -211,7 +212,7 @@ export function setTimes(props: ILegRead & {
     },
   );
   if (!holders.success) return holders;
-  const still: ITimed = {
+  const still: ITimed = prepareRoots({
     passes,
     staging: settled,
     reads: reads.value,
@@ -238,7 +239,7 @@ export function setTimes(props: ILegRead & {
       ),
     ),
     told,
-  };
+  });
   const contacts: readonly IFreeContact[] = findFree(still).map((statement) =>
     openContact(still, statement),
   );
@@ -380,5 +381,5 @@ function endAdditions(timed: ITimed, declared: IAutoMovieResolvedStaging): ITime
     statements ??= [...staging.statements];
     statements[index] = { ...one, to };
   }
-  return statements === undefined ? timed : { ...timed, staging: { ...staging, statements } };
+  return statements === undefined ? timed : prepareRoots({ ...timed, staging: { ...staging, statements } });
 }

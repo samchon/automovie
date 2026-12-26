@@ -15,6 +15,7 @@ import type { IRollingPlan } from "../contact-resting/IRollingPlan";
 import type { ITouch } from "../contact-resting/ITouch";
 import type { IRateRun } from "../joint-keeping/IRateRun";
 import type { ILooseRequest } from "../loose-running/ILooseRequest";
+import type { IPreparedRoots } from "../root-carrying/IPreparedRoots";
 import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
 import type { IFreeContact } from "../schedule-setting/IFreeContact";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
@@ -78,6 +79,9 @@ export interface ITimed {
 
   /** Who holds each body in each phase. */
   readonly holders: readonly AutoMovieKinematicsHolderReading.IHeld[];
+
+  /** What gives each root its place, for the staging, seconds, holders and ways that it names. Absent, each reader finds it. */
+  readonly roots?: IPreparedRoots;
 
   /** Which bodies are worked on together, and in which order. */
   readonly steps: readonly AutoMovieKinematicsStretchOrder.IStep[];

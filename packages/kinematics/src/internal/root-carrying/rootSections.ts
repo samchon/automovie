@@ -21,7 +21,8 @@ import type { IRootSection } from "./IRootSection";
  * A base with places of the root counts first, because it states them along the way that
  * the root has. Then a way counts, then a relation that holds the link of the root in
  * every direction. Neighbours with one answer are one section. The sections stand in
- * order of time, and at one second a holder before what it holds.
+ * order of time, and at one second a holder before what it holds. What was prepared from the
+ * same staging, seconds, holders and ways is the answer.
  *
  * @param based Whether the bases are looked at. Without them the ways show on which a base
  *   lies.
@@ -30,7 +31,12 @@ export function rootSections(
   timed: ITimed,
   based: boolean,
 ): readonly IRootSection[] {
-  const { staging, schedule } = timed;
+  const { staging, schedule, roots } = timed;
+  if (
+    based && roots?.staging === staging && roots.schedule === schedule &&
+    roots.holders === timed.holders && roots.ways === timed.ways
+  )
+    return roots.sections;
   const holders: readonly IHeld[][] = staging.bodies.map((): IHeld[] => []);
   for (const held of timed.holders) holders[held.body]?.push(held);
   const bases: ReadonlyMap<number, readonly IAutoMovieMotionInterval[]> = based ? listBases(timed) : new Map();
