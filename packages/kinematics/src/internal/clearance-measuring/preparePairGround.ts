@@ -17,6 +17,7 @@ import { drawnLinks } from "../staging-reporting/drawnLinks";
 import { findMeetings } from "../staging-reporting/findMeetings";
 import { groupBodies } from "../staging-reporting/groupBodies";
 import { pairLaw } from "../staging-reporting/pairLaw";
+import { prepareShapes } from "../staging-reporting/prepareShapes";
 import { prepareTouches } from "../staging-reporting/prepareTouches";
 import { splitSolids } from "../staging-reporting/splitSolids";
 import type { IPairGround } from "./IPairGround";
@@ -74,6 +75,7 @@ export function preparePairGround(
 
   return {
     all,
+    shapes: prepareShapes(),
     meetings,
     cuts,
     touchesOf: prepareTouches(context),

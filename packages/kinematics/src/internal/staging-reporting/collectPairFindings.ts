@@ -44,7 +44,7 @@ export function collectPairFindings(
   const rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[] =
     staging.bodies.map(({ rig }) => findRigRules(rig));
   const drawn: ReturnType<typeof drawnLinks> = drawnLinks(staging.bodies);
-  const { all, meetings, moves, times, touches }: IPairTable = preparePairTable(context, rigs);
+  const { all, meetings, moves, shapes, times, touches }: IPairTable = preparePairTable(context, rigs);
 
   const unitsByBody: ISolidUnit[][] = Array.from(
     { length: bodyCount },
@@ -506,7 +506,7 @@ export function collectPairFindings(
       b: remap(b),
       law,
     }));
-    const placed = placeUnits(motion, askedUnits, interval);
+    const placed = placeUnits(motion, askedUnits, interval, shapes);
     const read = readPairs(placed, remappedAsked, interval, near, staging.staging.tolerance.time);
     for (let i: number = 0; i < read.length; ++i) {
       const { pair, ...found } = read[i]!;

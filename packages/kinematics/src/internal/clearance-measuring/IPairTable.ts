@@ -4,12 +4,16 @@ import type { IPairLaw } from "../staging-reporting/IPairLaw";
 import type { IPairMeeting } from "../staging-reporting/IPairMeeting";
 import type { ISolidUnit } from "../staging-reporting/ISolidUnit";
 import type { ITouch } from "../staging-reporting/ITouch";
+import type { IUnitShapes } from "../staging-reporting/IUnitShapes";
 import type { IPairGround } from "./IPairGround";
 
 /** What all pairs of a motion have to keep, and when that changes. */
 export interface IPairTable {
   /** All units of solids, in the order of the bodies. */
   readonly all: readonly ISolidUnit[];
+
+  /** Their solids as a distance needs them, each unit prepared once. */
+  readonly shapes: IUnitShapes;
 
   /** Whether each body ever moves. */
   readonly moves: readonly boolean[];

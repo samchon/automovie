@@ -30,6 +30,7 @@ export function preparePairTable(
   let moves: readonly boolean[] | undefined;
   return {
     all: ground.all,
+    shapes: ground.shapes,
     meetings: ground.meetings,
     touches,
     times: cutTimes(),

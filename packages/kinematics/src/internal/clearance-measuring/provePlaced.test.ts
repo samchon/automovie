@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
-import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
+import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -31,10 +31,12 @@ function place(
   more: Partial<IPlacedUnits> = {},
 ) {
   const seconds: number[] = [];
+  const bodies: IPlacedUnits["bodies"] = AutoMoviePhysicsClearancePreparing.prepare({
+    links: solids.map((solid) => ({ parent: -1, line: null, solids: [solid] })),
+  }).value;
   const placed: IPlacedUnits = {
-    bodies: AutoMoviePhysicsClearancePreparing.prepare({
-      links: solids.map((solid) => ({ parent: -1, line: null, solids: [solid] })),
-    }).value,
+    bodies,
+    prove: AutoMoviePhysicsClearanceProof.prepare()(bodies),
     slots: solids.map((_, unit) => unit),
     missing: solids.map(() => null),
     breaks: new Float64Array(0),

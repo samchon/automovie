@@ -31,7 +31,7 @@ export function measureClearances(
   const { ground, later, moving, pieces, prepared, schedule, staging } = props;
   const context: IMeasureContext = ground?.open(pieces) ?? openContext({ staging, schedule, pieces });
   const { motion } = context;
-  const { during, times }: IPairTable = preparePairTable(
+  const { during, shapes, times }: IPairTable = preparePairTable(
     context,
     prepared.rules,
     [...moving, ...later].flatMap(({ interval }) => [
@@ -133,7 +133,7 @@ export function measureClearances(
     const numbers: ReadonlyMap<ISolidUnit, number> = new Map(
       near.map((unit, number) => [unit, number]),
     );
-    const placed: IPlacedUnits = placeUnits(motion, near, time);
+    const placed: IPlacedUnits = placeUnits(motion, near, time, shapes);
     const known: IPair[] = [];
     const whole: IAskedPair[] = [];
     for (const pair of asked) {

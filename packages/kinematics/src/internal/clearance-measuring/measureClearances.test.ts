@@ -74,17 +74,20 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
   decisions = 0;
   let proven = 0;
   const { prepare } = AutoMoviePhysicsClearanceProof;
-  const proof = vi.spyOn(AutoMoviePhysicsClearanceProof, "prepare").mockImplementation((bodies) => {
-    const prove = prepare(bodies);
-    return (asked) => {
-      proven += asked.pairs.length;
-      return prove({
-        ...asked,
-        place: (at, out) => {
-          ++poses;
-          return asked.place(at, out);
-        },
-      });
+  const proof = vi.spyOn(AutoMoviePhysicsClearanceProof, "prepare").mockImplementation(() => {
+    const proveOver = prepare();
+    return (bodies) => {
+      const prove = proveOver(bodies);
+      return (asked) => {
+        proven += asked.pairs.length;
+        return prove({
+          ...asked,
+          place: (at, out) => {
+            ++poses;
+            return asked.place(at, out);
+          },
+        });
+      };
     };
   });
   const impact = vi.spyOn(AutoMoviePhysicsImpact, "resolve");

@@ -5,6 +5,9 @@ import type { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof
 export interface IPlacedUnits {
   readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
 
+  /** Prove distances over `bodies`. */
+  readonly prove: AutoMoviePhysicsClearanceProof.Prove;
+
   /** Number of each unit among the links in `bodies`. */
   readonly slots: readonly number[];
 

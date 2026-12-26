@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
-import { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+import type { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 
 import type { IAskedPair } from "../staging-reporting/IAskedPair";
 import type { IPlacedUnits } from "../staging-reporting/IPlacedUnits";
@@ -17,7 +17,7 @@ import type { IProvenPair } from "./IProvenPair";
  * @returns One entry for each pair in their order.
  */
 export function provePlaced(
-  { bodies, breaks, bend, place, slots, vary }: IPlacedUnits,
+  { breaks, bend, place, prove, slots, vary }: IPlacedUnits,
   pairs: readonly IAskedPair[],
   { start, end }: IAutoMovieMotionInterval,
   time: number,
@@ -33,7 +33,6 @@ export function provePlaced(
     breaches: [] as IPairBreach[],
     open: [] as IProvenPair["open"][number][],
   }));
-  const prove: AutoMoviePhysicsClearanceProof.Prove = AutoMoviePhysicsClearanceProof.prepare(bodies);
   // One proof has one slack for all of its pairs.
   const slacks: ReadonlySet<number> = new Set(pairs.map(({ law }) => law.slack));
   for (const slack of slacks) {

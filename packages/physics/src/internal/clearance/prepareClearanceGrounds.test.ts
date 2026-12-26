@@ -30,7 +30,7 @@ test("the solids of a link are taken once for each slack, however many proofs as
   const bodies: IBodies = createBodies();
   let count: number = 0;
   // The ball around a link is read once whenever its solids are taken.
-  const { partOf } = prepareClearanceGrounds({ ...bodies, get balls(): Float64Array {
+  const { partOf } = prepareClearanceGrounds()({ ...bodies, get balls(): Float64Array {
     ++count;
     return bodies.balls;
   } });
@@ -42,10 +42,40 @@ test("the solids of a link are taken once for each slack, however many proofs as
   assert.equal(count, 3);
 });
 
+test("links of another set with the same solids take their form over, whatever their number and their carrier are", (): void => {
+  const bodies: IBodies = createBodies();
+  const [post, low, high] = bodies.links;
+  /** The same solids behind a link without any, in another order and carried by it. */
+  const other: IBodies = {
+    ...bodies,
+    links: [{ parent: -1, line: null, solids: [] }, { ...high!, parent: 0 }, { ...post!, parent: 0 }, low!],
+    balls: Float64Array.from([-1, 2, 0, 1].flatMap((link) => (link < 0 ? [0, 0, 0, 0] : [...bodies.balls.subarray(4 * link, 4 * link + 4)]))),
+    faults: [null, null, null, null],
+    trees: [[], bodies.trees[2]!, bodies.trees[0]!, bodies.trees[1]!],
+    cores: [[], bodies.cores[2]!, bodies.cores[0]!, bodies.cores[1]!],
+  };
+  let count: number = 0;
+  const counted: IBodies = { ...other, get balls(): Float64Array {
+    ++count;
+    return other.balls;
+  } };
+  const groundsOf = prepareClearanceGrounds();
+  const first = groundsOf(bodies);
+  for (const link of [0, 1, 2]) first.partOf(link, 0.001);
+  const second = groundsOf(counted);
+  const fresh = prepareClearanceGrounds()(other);
+  for (const link of [1, 2, 3]) assert.deepEqual(second.partOf(link, 0.001), fresh.partOf(link, 0.001));
+  assert.equal(count, 0);
+  // Another slack asks for a finer prism.
+  assert.deepEqual(second.partOf(2, 0.02), fresh.partOf(2, 0.02));
+  assert.equal(count, 1);
+  assert.notDeepEqual(second.partOf(2, 0.02).solids, second.partOf(2, 0.001).solids);
+});
+
 test("the order in which pairs and slacks are proven over the same solids changes no answer", (): void => {
   const bodies: IBodies = createBodies();
   const { kept, fresh } = readEveryOrder(
-    () => AutoMoviePhysicsClearanceProof.prepare(bodies),
+    () => AutoMoviePhysicsClearanceProof.prepare()(bodies),
     [0.02, 0.001].flatMap((slack) => [[1], [2], [2, 1]].map((others): AutoMoviePhysicsClearanceProof.IAsked => ({
       slack, pairs: others.map((b) => ({ type: "apart", a: 0, b, gap: 0.05 })),
       domain: [{ from: 0, to: 1 }], resolution: Float64Array.of(0.01), until: "whole", most: 200,

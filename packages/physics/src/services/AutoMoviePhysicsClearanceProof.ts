@@ -294,19 +294,22 @@ export namespace AutoMoviePhysicsClearanceProof {
   export function prove(
     props: IProps,
   ): IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]> {
-    return proveClearance(prepareClearanceGrounds(props.bodies), props);
+    return proveClearance(prepareClearanceGrounds()(props.bodies), props);
   }
 
   /**
-   * Take solids for several proofs, each of which answers as `prove` does.
+   * Take one set of links after another for several proofs, each of which answers as `prove` does.
    *
-   * What a proof reads of a solid is made once for each slack, and all proofs share their buffers.
-   *
-   * @param bodies They stay as they are for as long as the proofs are asked.
+   * What a proof reads of the solids of a link is made once for each slack. Another set whose links
+   * have the same lists of solids takes it over, whatever carries them there. All proofs over one set
+   * share their buffers. The solids stay as they are for as long as the proofs are asked.
    */
-  export function prepare(bodies: AutoMoviePhysicsClearancePreparing.IPrepared): Prove {
-    const grounds: IClearanceGrounds = prepareClearanceGrounds(bodies);
-    return (asked) => proveClearance(grounds, asked);
+  export function prepare(): (bodies: AutoMoviePhysicsClearancePreparing.IPrepared) => Prove {
+    const groundsOf: ReturnType<typeof prepareClearanceGrounds> = prepareClearanceGrounds();
+    return (bodies) => {
+      const grounds: IClearanceGrounds = groundsOf(bodies);
+      return (asked) => proveClearance(grounds, asked);
+    };
   }
 
   /** Prove over the solids that were taken. */

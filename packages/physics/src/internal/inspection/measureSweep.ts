@@ -52,7 +52,7 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
     return sum + slides[k]! +
       (turns[k] === 0 ? 0 : turns[k]! * (AutoMovieGeometryMath.hypot(x!, y!, z!) + radius!));
   }, 0);
-  const answer: AutoMoviePhysicsClearanceProof.IAnswer = proveClearance(prepareClearanceGrounds(prepared), {
+  const answer: AutoMoviePhysicsClearanceProof.IAnswer = proveClearance(prepareClearanceGrounds()(prepared), {
     pairs: [{ type: "apart", a: 0, b: 1, gap: -maxPenetration }],
     domain: [{ from: 0, to: 1 }],
     place,
