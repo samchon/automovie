@@ -54,8 +54,10 @@ function playRelay(props: Parameters<typeof drawActs>[0]) {
   return { played, detail };
 }
 
+// Each lies 0.4 m before the post of its arm and 0.25 m above its shoulder. There the first bar is lifted by
+// atan(0.25 / 0.4) + acos(0.472) = 93.9 degrees, of the 100 that its joint has.
 const BACK1: IAutoMovieVector3 = { x: 0, y: 0.85, z: 0.4 };
-const BACK3: IAutoMovieVector3 = { x: 0, y: 0.85, z: 1.8 };
+const BACK3: IAutoMovieVector3 = { x: 0, y: 0.85, z: 1.7 };
 
 const onTable = (table: string, x: number): IAutoMovieFrameReference => ({ type: "offset", from: onPart(table, "top"), by: { position: { x, y: 0, z: 0 }, rotation: turnedBy("y", 0) } });
 const tableAt = (id: string, z: number): ReturnType<typeof placeBox> => placeBox({ id, half: { x: 0.25, y: 0.3, z: 0.08 }, mass: null, at: { x: 0, y: 0.3, z } });
