@@ -1,8 +1,10 @@
 import {
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieQuaternion as Quaternion,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
@@ -13,6 +15,7 @@ import type {
 import { holdOf } from "../contact-resting/holdOf";
 import type { IMoving } from "../frame-moving/IMoving";
 import { directionsBetween } from "../frame-moving/directionsBetween";
+import { frameFromDirections } from "../frame-moving/frameFromDirections";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
@@ -24,11 +27,17 @@ interface ISupport {
   readonly anchor: IAutoMovieResolvedFrame;
   /** Distance between the sites, metres, or null when a translation is free. */
   readonly separation: number | null;
+  /** Whether the relation holds the attitude of the own link. */
+  readonly turns: boolean;
   /** What `read` takes: the anchor, and the own site only where the offset lies in its axes. */
   readonly frames: readonly IAutoMovieResolvedFrame[];
   readonly read: (placed: readonly IMoving[]) => {
     readonly position: Vector;
     readonly velocity: Vector;
+    /** Attitude of the link that carries the own site, or null when a turn is free. */
+    readonly rotation: Quaternion | null;
+    /** Degrees per second with which that attitude turns. */
+    readonly angular: Vector;
     readonly holds: (direction: Vector) => boolean;
   };
 }
@@ -59,9 +68,12 @@ export function supportAnchor(
     return { success: true, value: null };
   const hold = holdOf(staging, relation);
   const shift = { x: 0, y: 0, z: 0 };
+  const turn: Float64Array = new Float64Array(6);
+  const { statement } = staging.statements[relation]!;
+  let turns: boolean = statement.type === "relation" && statement.meet === "frames";
   const open: Vector[] = [];
   const had: Map<number, Float64Array> = new Map();
-  for (const [index, name] of (["x", "y", "z"] as const).entries()) {
+  for (const [index, name] of Reading.DIRECTION_NAMES.entries()) {
     const one = hold[name];
     if (one === undefined) continue;
     let value: number | null = one.type === "held" && typeof one.value === "number" ? one.value : null;
@@ -81,9 +93,19 @@ export function supportAnchor(
         value = six[index]!;
       }
     }
-    if (value === null) open.push({ x: 0, y: 0, z: 0, [name]: 1 });
-    else shift[name] = first ? -value : value;
+    if (name === "x" || name === "y" || name === "z") {
+      if (value === null) open.push({ x: 0, y: 0, z: 0, [name]: 1 });
+      else shift[name] = first ? -value : value;
+    } else if (value === null) turns = false;
+    else turn[index] = value;
   }
+  const { rotation } = frameFromDirections(turn);
+  const attitude: Quaternion | null = turns
+    ? AutoMovieGeometryQuaternion.normalize(AutoMovieGeometryQuaternion.multiply(
+        first ? AutoMovieGeometryQuaternion.inverse(rotation) : rotation,
+        AutoMovieGeometryQuaternion.inverse(own.transform.rotation),
+      ))
+    : null;
   const separation: number = V.length(shift);
   const turnsWithOwn: boolean = first && (separation > 0 || open.length > 0);
   return {
@@ -92,6 +114,7 @@ export function supportAnchor(
       own,
       anchor,
       separation: open.length ? null : separation,
+      turns,
       frames: turnsWithOwn ? [anchor, own] : [anchor],
       read: ([bearer, site]) => {
         const frame: IMoving = turnsWithOwn ? site! : bearer!;
@@ -101,6 +124,8 @@ export function supportAnchor(
         return {
           position: V.add(bearer!.at.position, arm),
           velocity: speedOfPoint({ linear: bearer!.velocity.linear, angular: frame.velocity.angular }, arm),
+          rotation: attitude && AutoMovieGeometryQuaternion.multiply(bearer!.at.rotation, attitude),
+          angular: bearer!.velocity.angular,
           // A projection onto a free axis leaves the requested direction open.
           holds: (direction) => open.every((axis) => Math.abs(V.dot(direction, rotate(axis))) <= ACROSS),
         };

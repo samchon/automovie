@@ -1,5 +1,6 @@
 import type {
   IAutoMovieDirection,
+  IAutoMovieDirections,
   IAutoMovieRig,
   IAutoMovieStaging,
   IAutoMovieStagingResult,
@@ -8,13 +9,18 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { firstWay } from "../leg-solving/firstWay";
+import { prepareLevelFrame } from "../mass-movement/prepareLevelFrame";
+import { reachedHeights } from "../mass-movement/reachedHeights";
 import { layBase } from "../root-carrying/layBase";
 import { setTimes } from "../schedule-setting/setTimes";
 import { readDeclaration } from "../staging-opening/readDeclaration";
 import { bindPasses } from "../test/bindPasses";
+import { FOUR_LEGGED_RIG } from "../test/FOUR_LEGGED_RIG";
+import { supportRig } from "../test/support/supportRig";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -34,7 +40,7 @@ import { withTimed } from "../test/trial/withTimed";
 import { layWays } from "../way-playing/layWays";
 import { findMassGroups } from "./findMassGroups";
 import { ledInStep } from "./ledInStep";
-import { reachHeights } from "./reachHeights";
+import { reachMass } from "./reachMass";
 
 /** A mast on one hinged foot, on which a weight of 8 of its 10 kilograms slides up. */
 const createMastRig = (): IAutoMovieRig => {
@@ -82,16 +88,53 @@ const lift = (rise: number): IAutoMovieStaging => {
   };
 };
 
+/** A body that stands on some of its sites, which state what they hold where nothing else does. */
+const standing = (
+  rig: IAutoMovieRig,
+  height: number,
+  yaw: number,
+  soles: readonly (readonly [site: string, x: number, z: number])[],
+  hold?: IAutoMovieDirections,
+): IAutoMovieStaging => ({
+  ...TRIAL_SETTING, id: "standing", end: atMoment("end"),
+  bodies: [placeGround(), placeBody(rig.id, rig, { place: { ...TRIAL_ORIGIN, position: { x: 0, y: height, z: 0 } } })],
+  statements: [
+    momentAt("begin", 0), momentAt("end", 2),
+    ...soles.map(([site, x, z]) =>
+      meetAt(site, spanOf(atMoment("begin")), offsetFrom(onBody("ground", "floor"), { x, y: 0, z }, turnBy("y", yaw)), onBody(rig.id, site), hold ? { hold } : {})),
+  ],
+});
+
+type Reach = AutoMovieKinematicsMassMovement.IReach;
+
 const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value => {
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors.map(({ segments, reason }) => ({ segments, reason }))));
   return result.value;
 };
 
-/** The heights that the mast allows its mass in its first phase. */
+/** The widest heights that some chains allow a mass that stays over its contacts, or `null` for all. */
+const widestOf = (reaches: readonly Reach[]): readonly [number, number] | null => {
+  const [first] = reaches;
+  if (first === undefined) return null;
+  const { times } = first.middle;
+  const found = Array.from({ length: 33 }, (_, index) => reachedHeights(
+    reaches.map((one) => ({ ...one, fixed: false })), times[0]! + ((times[times.length - 1]! - times[0]!) * index) / 32,
+    "left", TRIAL_ORIGIN.position, prepareLevelFrame({ x: 0, y: 1, z: 0 }),
+  )!);
+  return [Math.min(...found.map(([least]) => least)), Math.max(...found.map(([, most]) => most))];
+};
+
+/** The widest heights that the mast allows its mass in its first phase. */
 const heightsOf = (
   staging: IAutoMovieStaging,
   observe?: (props: Parameters<IPasses["sweepTree"]>[0]) => void,
-): readonly [number, number] | null => {
+): readonly [number, number] | null => widestOf(reachesOf(staging, observe));
+
+/** The chains that bound the mass of a body in its first phase. */
+const reachesOf = (
+  staging: IAutoMovieStaging,
+  observe?: (props: Parameters<IPasses["sweepTree"]>[0]) => void,
+): readonly Reach[] => {
   const passes: IPasses = bindPasses();
   const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
   const ways = valueOf(layWays({ passes, ...declared }));
@@ -111,8 +154,39 @@ const heightsOf = (
       },
     },
   } : timed;
-  return valueOf(reachHeights(reading, pieces, groups[0]!, groups[0]!.phases[0]!, { x: 0, y: 1, z: 0 }));
+  return valueOf(reachMass(reading, pieces, groups[0]!, groups[0]!.phases[0]!, { x: 0, y: 1, z: 0 }));
 };
+
+describe("The chains between a root and its contacts", (): void => {
+  test("they go from the first joint to the last one that the contact places", (): void => {
+    // The soles hold their attitude. Between hip and ankle lie 0.375 and 0.5 m, and 30 of 70 kg are 0.5 m over the hips.
+    const legs = reachesOf(standing(supportRig(), 1, 0, [["leftSole", 0.125, 0], ["rightSole", -0.125, 0]]));
+    assert.equal(legs.length, 2);
+    for (const { middle, span, fixed } of legs) {
+      near(span, 0.875, 1e-9, "Thigh and shank");
+      assert.ok(fixed);
+      // With no length between them the ankle at 0.125 m is the hip, whose own side the foot stands on.
+      const [x, , , , y, , , , z] = middle.coefficients;
+      near(x!, 0, 1e-9, "across");
+      near(y!, 0.125 + (0.5 * 30) / 70, 1e-9, "up");
+      near(z!, 0, 1e-9, "ahead");
+    }
+  });
+
+  test("a contact that may turn places only itself, on four legs as on two", (): void => {
+    const hooves = reachesOf(standing(FOUR_LEGGED_RIG, 1.6, 180, [
+      ["fore-left-hoof", 0.2, 1.3], ["fore-right-hoof", -0.2, 1.3], ["hind-left-hoof", 0.2, -0.3], ["hind-right-hoof", -0.2, -0.3],
+    ]));
+    const open = { type: "open" } as const;
+    const points = reachesOf(standing(
+      supportRig(), 1, 0, [["leftSole", 0.125, 0], ["rightSole", -0.125, 0]], { turnX: open, turnY: open, turnZ: open },
+    ));
+    assert.equal(hooves.length, 4);
+    assert.equal(points.length, 2);
+    for (const { span } of hooves.slice(2)) near(span, 1.1, 1e-9, "Both bars of a hind leg");
+    for (const { span } of points) near(span, 1, 1e-9, "The whole leg");
+  });
+});
 
 /** The root of a post is stationary. Its two hinges can follow a moving load. */
 describe("Height bounds when the support has yet to follow the load", () => {
@@ -165,7 +239,7 @@ describe("Height bounds when the support has yet to follow the load", () => {
             ]));
             const phase = groups[0]!.phases[0]!;
             assert.equal(phase.contacts.length, 1);
-            const bounds = valueOf(reachHeights(timed, pieces, groups[0]!, phase, { x: 0, y: 1, z: 0 }));
+            const bounds = widestOf(valueOf(reachMass(timed, pieces, groups[0]!, phase, { x: 0, y: 1, z: 0 })));
             return { y, arm, reach, bounds };
           });
         });

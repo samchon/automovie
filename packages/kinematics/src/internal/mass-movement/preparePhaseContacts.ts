@@ -61,7 +61,7 @@ const UP: Vector = { x: 0, y: 1, z: 0 };
 /**
  * Dimensionless direction-cosine threshold testing whether an open translation axis
  * of a relation's `hold` has a non-zero component along a candidate contact normal.
- * Matches `reachHeights.ts` (`1e-6`, invariant under length and rotation rescaling).
+ * Matches `supportAnchor.ts` (`1e-6`, invariant under length and rotation rescaling).
  */
 const OPEN_NORMAL_TOL: number = 1e-6;
 

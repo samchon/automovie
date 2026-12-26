@@ -116,17 +116,29 @@ export namespace AutoMovieKinematicsMassMovement {
      */
     readonly inner: IAutoMovieStagedCurve | null;
 
-    /**
-     * Least and greatest height of the centre of mass that the chains to the
-     * contacts allow, metres in the world, or absent when nothing bounds it.
-     */
-    readonly heights?: readonly [least: number, most: number];
+    /** How far the chains to the contacts let the centre of mass go. Absent, nothing bounds it. */
+    readonly reaches?: readonly IReach[];
 
     /** Masses that join or leave at the begin of the phase. Absent, none. */
     readonly joins?: readonly IJoin[];
 
     /** Pushes at the begin of the phase. Absent, none. */
     readonly pushes?: readonly IPush[];
+  }
+
+  /** The ball in which one chain to a contact keeps the centre of mass. */
+  export interface IReach {
+    /** Middle of the ball over the phase, metres in the world: the centre of mass over a chain without length. */
+    readonly middle: IAutoMovieStagedCurve;
+
+    /** Its radius, the greatest length of the chain, metres. */
+    readonly span: number;
+
+    /**
+     * Whether the contact fixes the middle to the sides too. Where it does not, it slides along
+     * with the mass, and only the height is bounded.
+     */
+    readonly fixed: boolean;
   }
 
   /** A mass that is taken up or let go, with its motion at that second. */

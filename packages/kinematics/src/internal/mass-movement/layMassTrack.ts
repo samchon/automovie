@@ -24,6 +24,7 @@ import { listCurveKnots } from "./listCurveKnots";
 import { outlineMassRegion } from "./outlineMassRegion";
 import { pullMassPlace } from "./pullMassPlace";
 import { raiseMassPlace } from "./raiseMassPlace";
+import { reachedHeights } from "./reachedHeights";
 import { readInnerRate } from "./readInnerRate";
 import { solveMassRate } from "./solveMassRate";
 import { sortSeconds } from "./sortSeconds";
@@ -330,12 +331,16 @@ export function layMassTrack(
       [[key - 1, "left"], [key, "right"]];
     if (level) {
       let [least, most]: [number, number] = [-Infinity, Infinity];
+      const before: Vector = complete(key, place);
       for (const [own, side] of sides) {
+        const behind: boolean = side === "right" && kept > 0;
         const heights = own < 0 || own >= count || isDriven(own)
-          ? undefined
-          : stretches[inside[own]!]!.source.heights;
+          ? null
+          : heightsAt(inside[own]!, seconds[key]!, side, behind && joined
+              ? joinMass(joined, { place: before, rate: NONE }, frame).place
+              : before);
         if (!heights) continue;
-        const [low, high]: readonly number[] = side === "right" && kept > 0
+        const [low, high]: readonly number[] = behind
           ? heights.map((height) => (height - shift!.y) / kept)
           : heights;
         // Of bounds that leave nothing between them the mean is taken.
@@ -358,6 +363,16 @@ export function layMassTrack(
     });
     const { x, z } = clampMassPlace(place, regions, wished ? "wished" : "kept", close);
     return { x, y: 0, z };
+  }
+
+  /** The heights that the chains of a stretch allow over a level place, or `null` for all. */
+  function heightsAt(
+    stretch: number,
+    second: number,
+    side: AutoMovieCompilerSide,
+    place: Vector,
+  ): readonly [number, number] | null {
+    return reachedHeights(stretches[stretch]!.source.reaches, second, side, place, frame);
   }
 
   /** What bears the mass at a second within the time behind a key, or nothing. */
@@ -628,7 +643,7 @@ export function layMassTrack(
     const place: Vector = only(start.place);
     const near: Vector = settle(0, place);
     if (level) {
-      const { heights } = stretches[stretches.length - 1]!.source;
+      const heights = heightsAt(stretches.length - 1, to, "left", V.add(turn(complete(0, near)), shift));
       return heights && !isDriven(count - 1)
         ? { x: 0, y: Math.min(Math.max(near.y, heights[0] - shift.y), heights[1] - shift.y), z: 0 }
         : near;
@@ -798,7 +813,7 @@ export function layMassTrack(
     const key: number = sign > 0
       ? seconds.findIndex((one) => Math.abs(one - second) <= near)
       : seconds.findIndex((one) => Math.abs(one - second) <= near) - 1;
-    const { contacts, heights } = stretches[inside[key]!]!.source;
+    const { contacts } = stretches[inside[key]!]!.source;
     if (!level) {
       const ground: number = contacts.length
         ? meanHeight(contacts.flatMap(({ at: { corners } }) => corners))
@@ -807,6 +822,8 @@ export function layMassTrack(
       return 3 * Math.sqrt(height / fall);
     }
     const time: number = (2 * Math.abs(rate.y)) / fall;
+    const side: AutoMovieCompilerSide = sign > 0 ? "right" : "left";
+    const heights = heightsAt(inside[key]!, second, side, level.read(second, side).place);
     if (!heights) return time;
     const room: number = rate.y * sign < 0 ? place.y - heights[0] : heights[1] - place.y;
     return Math.min(time, Math.max(HARD * time, room / (DIP * Math.abs(rate.y))));

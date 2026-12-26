@@ -24,7 +24,7 @@ import type { IMassState } from "./IMassState";
 import { forceOfBurden } from "./forceOfBurden";
 import { joinsBetween } from "./joinsBetween";
 import { massOver } from "./massOver";
-import { reachHeights } from "./reachHeights";
+import { reachMass } from "./reachMass";
 
 /**
  * Write everything that acts on the common mass of a group in one of its phases.
@@ -105,14 +105,8 @@ export function weighPhase(
     ...burdens.flatMap((burden) => burden.bodies),
   ];
   applied.push(...forcesDuring(outside, all, interval));
-  const heights: IAutoMovieStagingResult<readonly [number, number] | null> = reachHeights(
-    timed,
-    pieces,
-    group,
-    own,
-    up,
-  );
-  if (!heights.success) return heights;
+  const reaches: ReturnType<typeof reachMass> = reachMass(timed, pieces, group, own, up);
+  if (!reaches.success) return reaches;
   const joins: ReturnType<typeof joinsBetween> =
     index === 0
       ? { success: true, value: [] }
@@ -145,7 +139,7 @@ export function weighPhase(
       contacts,
       applied,
       inner: inner.value,
-      ...(heights.value === null ? {} : { heights: heights.value }),
+      ...(reaches.value.length === 0 ? {} : { reaches: reaches.value }),
       ...(joins.value.length === 0 ? {} : { joins: joins.value }),
       ...(pushes.length === 0 ? {} : { pushes }),
     },
