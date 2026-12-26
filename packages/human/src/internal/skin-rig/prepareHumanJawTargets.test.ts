@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import { describe, test } from "vitest";
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
@@ -40,11 +41,12 @@ const turn = (
   degrees: number,
 ): AutoMovieQuaternionTuple => {
   const half: number = (degrees * Math.PI) / 360;
+  const sine: number = AutoMovieGeometryMath.sin(half);
   return [
-    axis[0] * Math.sin(half),
-    axis[1] * Math.sin(half),
-    axis[2] * Math.sin(half),
-    Math.cos(half),
+    axis[0] * sine,
+    axis[1] * sine,
+    axis[2] * sine,
+    AutoMovieGeometryMath.cos(half),
   ];
 };
 
@@ -123,7 +125,7 @@ const JAW: Pick<IHumanJawRig, "pivot" | "flexionLimit" | "channels"> = {
 /** How far the centre of the lower lip at `(x, y)` falls as `JAW` opens, metres. */
 function lipFall(x: number, y: number): number {
   const [retreat, fall]: readonly number[] = JAW.channels[0]!.incisorShift;
-  return about(OPEN, [0, 0, 0], [x, y, 0])[1]! - y + HUMAN_LIP_OPENING.edge[1] * Math.hypot(retreat!, fall!);
+  return about(OPEN, [0, 0, 0], [x, y, 0])[1]! - y + HUMAN_LIP_OPENING.edge[1] * AutoMovieGeometryMath.hypot(retreat!, fall!);
 }
 
 /** Three vertices about the chin, rest metres, and their jaw weights. */
@@ -217,7 +219,7 @@ describe("prepareHumanJawTargets", (): void => {
       for (const offset of [-r, r / 4])
         for (let i: number = 0; i < 3; ++i) {
           const angle: number = 2 * Math.PI * i / 3;
-          positions.push(x + offset, y + r * Math.cos(angle), r * Math.sin(angle));
+          positions.push(x + offset, y + r * AutoMovieGeometryMath.cos(angle), r * AutoMovieGeometryMath.sin(angle));
         }
       const opening: IHumanJawRig.IMotion = {
         ...JAW.channels[0]!, rotation: [0, 0, 0, 1], incisorShift: [0, 0, 0],
@@ -344,7 +346,7 @@ describe("prepareHumanJawTargets", (): void => {
     const edge: number[] = [0, 1, 2].map((k: number): number =>
       positions[3 + k]! + shiftOf(open, 1)[k]! - positions[k]! - shiftOf(open, 0)[k]!,
     );
-    const length: number = 1000 * Math.hypot(...edge);
+    const length: number = 1000 * AutoMovieGeometryMath.hypot(edge[0]!, edge[1]!, edge[2]!);
     assert.ok(length < HUMAN_MOUTH_PRIOR_MUCOSA, `lower lip edge stretched to ${length} mm`);
   });
 
@@ -372,6 +374,31 @@ describe("prepareHumanJawTargets", (): void => {
     const travel: number = posed[1]! - rest[1]!;
     const miss: number = 1000 * Math.abs(travel - lipFall(rest[0]!, rest[1]!));
     assert.ok(miss < 1e-6, `lower lip drifted ${miss} mm from its path`);
+  });
+
+  test("each jaw weight shares an identical turn and prepares no inverse for a slide", (): void => {
+    const input: Parameters<typeof prepareHumanJawTargets>[0] = {
+      accuracy: HUMAN_SKIN_ACCURACY,
+      jaw: JAW,
+      positions: POSITIONS,
+      jawWeights: WEIGHTS,
+      lining: [],
+      shape,
+    };
+    const expected: ReturnType<typeof prepareHumanJawTargets> = prepareHumanJawTargets(input);
+    let recorded: boolean = false;
+    const result: ReturnType<typeof prepareHumanJawTargets> = prepareHumanJawTargets({
+      ...input,
+      onSubStage: ({ subStage, counts }): void => {
+        if (subStage !== "jawArticulation") return;
+        recorded = true;
+        // The two positive weights take two turns but only one separate slide.
+        assert.equal(counts?.blendedFrames, 6);
+        assert.equal(counts?.inverseTurns, 4);
+      },
+    });
+    assert.ok(recorded);
+    assert.deepEqual(result, expected);
   });
 
   test("a fully jaw-weighted vertex reaches the channel's turn and slide under the joint's turn", (): void => {
@@ -575,7 +602,7 @@ describe("prepareHumanJawTargets", (): void => {
     const extent: number = 12 / (mouth.stomion - mouth.menton[1] - mouth.lower);
     const sink: number =
       1000 *
-      Math.hypot(retreat!, fall!) *
+      AutoMovieGeometryMath.hypot(retreat!, fall!) *
       (1 - AutoMovieGeometryUnitStepOperations.smoothstep(extent));
     const [forward, up] = HUMAN_LIP_OPENING.border;
     const bulgeMm: number = (chinPosed[0]! - chinRigid[0]!) * 1000;
@@ -626,7 +653,7 @@ describe("prepareHumanJawTargets", (): void => {
     const s: number = zTest / width;
     const corner: number =
       AutoMovieGeometryUnitStepOperations.smoothstep(s) +
-      HUMAN_LIP_OPENING.slope * (s ** 3 - s * s);
+      HUMAN_LIP_OPENING.slope * (s * s * s - s * s);
     const expectedGapMm: number = -(1 - corner) * lipFall(front, height) * 1000;
     assert.ok(
       Math.abs(gapMm - expectedGapMm) < 0.05,

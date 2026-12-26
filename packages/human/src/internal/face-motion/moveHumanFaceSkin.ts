@@ -76,6 +76,33 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
   }
 
   const known: Map<string, ICentre> = new Map();
+  // All motions of this face share the same points and reach. Each resolved
+  // place contributes one sparse column, even when used in several motions.
+  const columns: Map<ICentre, IColumn> = new Map();
+  const field: Float64Array = new Float64Array(3 * vertices.length);
+  function near(at: ArrayLike<number>, row: number, centre: ICentre): number {
+    const d: number = AutoMovieGeometryMath.hypot(
+      at[4 * row]! - centre[0], at[4 * row + 1]! - centre[1],
+      at[4 * row + 2]! - centre[2], at[4 * row + 3]! - centre[3],
+    ) / reach;
+    return d >= 1 ? 0 : AutoMovieGeometryMath.pow(1 - d, 5) * (5 * d + 1);
+  }
+  function column(centre: ICentre): IColumn {
+    const found: IColumn | undefined = columns.get(centre);
+    if (found) return found;
+    const rows: number[] = [];
+    const shares: number[] = [];
+    for (let row: number = 0; row < vertices.length; ++row) {
+      if (leastShift > 0 && mobility[row] === 0) continue;
+      const share: number = near(points, row, centre);
+      if (share === 0) continue;
+      rows.push(row);
+      shares.push(share);
+    }
+    const result: IColumn = { rows: Int32Array.from(rows), shares: Float64Array.from(shares) };
+    columns.set(centre, result);
+    return result;
+  }
   /** A place with the depth of the skin's vertex nearest to it. */
   function find(name: keyof typeof HUMAN_FACE_PLACES, side: 1 | -1): ICentre {
     const place: IHumanFacePlace = HUMAN_FACE_PLACES[name];
@@ -91,7 +118,9 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
     let depth: number = at[0];
     for (let n: number = 0; n < vertices.length; ++n) {
       if (mobility[n] === 0 || (place.lip !== undefined && lips[n] !== place.lip)) continue;
-      const far: number = Math.hypot(points[4 * n]! - at[0], points[4 * n + 1]! - at[1], points[4 * n + 2]! - at[2]);
+      const far: number = AutoMovieGeometryMath.hypot(
+        points[4 * n]! - at[0], points[4 * n + 1]! - at[1], points[4 * n + 2]! - at[2],
+      );
       if (far >= nearest) continue;
       nearest = far;
       depth = points[4 * n]!;
@@ -114,7 +143,10 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
     for (const one of stated) {
       const centre: ICentre = find(one.place, one.side);
       const same: IGroup | undefined = groups.find((group: IGroup): boolean =>
-        Math.hypot(...centre.map((x: number, k: number): number => x - group.centre[k]!)) < leastShift);
+        AutoMovieGeometryMath.hypot(
+          centre[0] - group.centre[0], centre[1] - group.centre[1],
+          centre[2] - group.centre[2], centre[3] - group.centre[3],
+        ) < leastShift);
       if (same === undefined) groups.push({ centre, stated: [one] });
       else same.stated.push(one);
     }
@@ -125,13 +157,6 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
         detail: `${met.map(({ place }): string => place).join(" and ")} are one place on this face, which moves by the mean of their shifts.`,
       });
     const centres: ICentre[] = groups.map(({ centre }): ICentre => centre);
-    const near = (at: ArrayLike<number>, row: number, centre: ICentre): number => {
-      const d: number = Math.hypot(
-        at[4 * row]! - centre[0], at[4 * row + 1]! - centre[1],
-        at[4 * row + 2]! - centre[2], at[4 * row + 3]! - centre[3],
-      ) / reach;
-      return d >= 1 ? 0 : AutoMovieGeometryMath.pow(1 - d, 5) * (5 * d + 1);
-    };
     const solve: ((right: readonly number[]) => number[]) | null = AutoMovieGeometryMath.prepareLinearSystem(
       centres.map((a: ICentre): number[] => centres.map((b: ICentre): number => near(a, 0, b))),
     );
@@ -142,19 +167,26 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
     );
     const moved: number[] = [];
     const shifts: number[] = [];
-    vertices.forEach((v: number, row: number): void => {
-      const shift: AutoMovieVector3Tuple = [0, 0, 0];
-      centres.forEach((centre: ICentre, n: number): void => {
-        const share: number = near(points, row, centre);
-        if (share !== 0) for (let k: number = 0; k < 3; ++k) shift[k]! += share * pulls[k]![n]!;
-      });
-      const kept: AutoMovieVector3Tuple = [
-        shift[0] * mobility[row]!, shift[1] * mobility[row]!, shift[2] * mobility[row]!,
-      ];
-      if (Math.hypot(...kept) < leastShift) return;
-      moved.push(v);
-      shifts.push(...kept);
+    field.fill(0);
+    centres.forEach((centre: ICentre, n: number): void => {
+      const { rows, shares }: IColumn = column(centre);
+      for (let i: number = 0; i < rows.length; ++i) {
+        const offset: number = 3 * rows[i]!;
+        const share: number = shares[i]!;
+        field[offset]! += share * pulls[0]![n]!;
+        field[offset + 1]! += share * pulls[1]![n]!;
+        field[offset + 2]! += share * pulls[2]![n]!;
+      }
     });
+    for (let row: number = 0; row < vertices.length; ++row) {
+      const scale: number = mobility[row]!;
+      const x: number = field[3 * row]! * scale;
+      const y: number = field[3 * row + 1]! * scale;
+      const z: number = field[3 * row + 2]! * scale;
+      if (AutoMovieGeometryMath.hypot(x, y, z) < leastShift) continue;
+      moved.push(vertices[row]!);
+      shifts.push(x, y, z);
+    }
     return { name, indices: moved, positions: shifts, normals: null };
   }
 
@@ -186,6 +218,11 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
 
 /** A place forward, up and to the right, and its way off the line between the lips, metres. */
 type ICentre = readonly [number, number, number, number];
+
+interface IColumn {
+  readonly rows: Int32Array;
+  readonly shares: Float64Array;
+}
 
 /** The places of a motion that are one on this face. */
 interface IGroup {

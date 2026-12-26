@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IHumanSkinSprings } from "./IHumanSkinSprings";
+import { prepareHumanSkinEdges } from "./prepareHumanSkinEdges";
 import { relaxHumanSkinShift } from "./relaxHumanSkinShift";
 
 /** Springs from rows of a start, an end, a weight and a wanted change along X. */
@@ -185,6 +186,32 @@ function countInternalReads(run: () => void): readonly number[] {
 }
 
 describe("relaxHumanSkinShift", (): void => {
+  test("pairs shared edges once while each round refreshes weights and pulls", (): void => {
+    const data: IHumanSkinSprings = springs([[-1, 0, 1, 1], [0, 1, 2, 0], [1, 0, 3, 0], [1, -1, 2, 0]]);
+    let reads: number = 0;
+    const counted: IHumanSkinSprings = {
+      ...data,
+      from: new Proxy(data.from, {
+        get(target, key) {
+          if (key === "0") ++reads;
+          return Reflect.get(target, key, target);
+        },
+      }),
+    };
+    const shift: Float64Array = new Float64Array(6);
+    const edges = prepareHumanSkinEdges(counted, shift.length);
+    assert.equal(edges.pairs.length, 2);
+    for (const weight of [2, 60, 2]) {
+      data.weight[1] = weight;
+      data.want[3] = weight / 100;
+      const expected: Float64Array = shift.slice();
+      referenceRelaxHumanSkinShift(data, expected);
+      relaxHumanSkinShift(counted, shift, edges);
+      assert.deepEqual(shift, expected);
+    }
+    assert.equal(reads, 1 + 3);
+  });
+
   test("shares a wanted change between two springs by their weights", (): void => {
     const shift: Float64Array = new Float64Array(3);
     relaxHumanSkinShift(springs([[-1, 0, 1, 1], [0, -1, 3, 0]]), shift);

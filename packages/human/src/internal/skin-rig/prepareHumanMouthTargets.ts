@@ -49,6 +49,9 @@ export function prepareHumanMouthTargets(
   const shift: Float64Array = new Float64Array(positions.length);
   const parting: Float64Array = new Float64Array(3 * seal.vertices.length);
   const edges: Set<number> = new Set(seal.edges);
+  const rows: Int32Array = new Int32Array(positions.length / 3);
+  const marked: Uint32Array = new Uint32Array(rows.length);
+  let stamp: number = 0;
 
   /** Add a target's shifts, or those of some of its rows, to the rest skin. */
   function add(
@@ -82,14 +85,14 @@ export function prepareHumanMouthTargets(
     moved: Set<number>,
   ): void {
     target.indices!.forEach((v: number, row: number): void => {
-      const [x, y, z]: number[] = [0, 1, 2].map(
-        (axis: number): number => target.positions[3 * row + axis]!,
-      );
+      const x: number = target.positions[3 * row]!;
+      const y: number = target.positions[3 * row + 1]!;
+      const z: number = target.positions[3 * row + 2]!;
       if (x === 0 && y === 0 && z === 0) return;
       moved.add(v);
-      shift[3 * v]! += weight * x!;
-      shift[3 * v + 1]! += weight * y!;
-      shift[3 * v + 2]! += weight * z!;
+      shift[3 * v]! += weight * x;
+      shift[3 * v + 1]! += weight * y;
+      shift[3 * v + 2]! += weight * z;
     });
   }
   /** Store the gathered shifts less what the corrected targets shade already. */
@@ -108,16 +111,20 @@ export function prepareHumanMouthTargets(
     );
     for (const v of list) shift.fill(0, 3 * v, 3 * v + 3);
     if (shaded.length > 0) {
-      const rows: Map<number, number> = new Map(
-        stored.indices.map((v: number, row: number): [number, number] => [
-          v,
-          row,
-        ]),
-      );
+      if (stamp === 0xffffffff) {
+        marked.fill(0);
+        stamp = 0;
+      }
+      ++stamp;
+      for (let row: number = 0; row < stored.indices.length; ++row) {
+        const v: number = stored.indices[row]!;
+        marked[v] = stamp;
+        rows[v] = row;
+      }
       for (const [target, weight] of shaded)
         target.indices!.forEach((v: number, from: number): void => {
-          const row: number | undefined = rows.get(v);
-          if (row === undefined) return;
+          if (marked[v] !== stamp) return;
+          const row: number = rows[v]!;
           for (let axis: number = 0; axis < 3; ++axis)
             stored.normals[3 * row + axis]! -= weight * target.normals![3 * from + axis]!;
         });

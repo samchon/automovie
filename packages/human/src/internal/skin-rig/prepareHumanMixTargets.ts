@@ -226,13 +226,15 @@ export function prepareHumanMixTargets(
     };
     for (const [a, b] of pairs) {
       if (a.names[0]!.startsWith(JAW) && b.names[0]!.startsWith(JAW)) continue;
-      const both: Int32Array = common(a, b);
       const parts: IHumanSkinOpening.IPair = [a.skin, b.skin];
+      const startWord: number = Math.max(0, a.minFace, b.minFace) >> 5;
+      const endWord: number = (Math.min(a.maxFace, b.maxFace) >> 5) + 1;
       if (
-        (both.length === 0 || opening.turned(null, parts, both) < LOOK * leastTurned) &&
+        !opening.turnsTogether(parts, a.faceBits, b.faceBits, startWord, endWord, LOOK * leastTurned) &&
         !raiseTogether(a, b)
       )
         continue;
+      const both: Int32Array = common(a, b);
       const names: string[] = [...a.names, ...b.names];
       const { skin, placed: { bones }, morphs }: IPose = pose(names);
       const before = opening.inspectTurned(skin, parts, both);

@@ -1,4 +1,5 @@
 import type { IHumanSkinSprings } from "./IHumanSkinSprings";
+import { prepareHumanSkinEdges } from "./prepareHumanSkinEdges";
 
 /**
  * Find the smoothest shift of a skin that meets the changes asked of its edges.
@@ -13,36 +14,17 @@ import type { IHumanSkinSprings } from "./IHumanSkinSprings";
  *   result replaces it.
  */
 export function relaxHumanSkinShift(
-  { from, to, weight, want }: IHumanSkinSprings,
+  springs: IHumanSkinSprings,
   shift: Float64Array,
+  { pairs, slots }: ReturnType<typeof prepareHumanSkinEdges> = prepareHumanSkinEdges(springs, shift.length),
 ): void {
+  const { from, to, weight, want }: IHumanSkinSprings = springs;
   const length: number = shift.length;
   const diagonal: Float64Array = new Float64Array(length);
   const residual: Float64Array = new Float64Array(length);
   const step: Float64Array = new Float64Array(length);
   const image: Float64Array = new Float64Array(length);
-  // Two triangles share an edge, and one passage serves both.
-  const edges: Map<number, number> = new Map();
-  const ends: number[] = [];
-  const pulls: number[] = [];
-  for (let s: number = 0; s < from.length; ++s) {
-    const [low, high]: [number, number] = [
-      Math.min(from[s]!, to[s]!),
-      Math.max(from[s]!, to[s]!),
-    ];
-    if (low < 0) continue;
-    const key: number = low * length + high;
-    const known: number | undefined = edges.get(key);
-    if (known !== undefined) {
-      pulls[known]! += weight[s]!;
-      continue;
-    }
-    edges.set(key, pulls.length);
-    pulls.push(weight[s]!);
-    ends.push(3 * low, 3 * high);
-  }
-  const pairs: Int32Array = Int32Array.from(ends);
-  const strengths: Float64Array = Float64Array.from(pulls);
+  const strengths: Float64Array = new Float64Array(pairs.length / 2);
   /** What the springs make of a shift. */
   function apply(x: Float64Array, out: Float64Array): void {
     for (let i: number = 0; i < length; ++i) out[i] = diagonal[i]! * x[i]!;
@@ -59,18 +41,24 @@ export function relaxHumanSkinShift(
     }
   }
   let first: number = 0;
-  for (let s: number = 0; s < from.length; ++s)
+  for (let s: number = 0; s < from.length; ++s) {
+    const slot: number = slots[s]!;
+    const w: number = weight[s]!;
+    if (slot >= 0) strengths[slot]! += w;
+    const a: number = 3 * from[s]!;
+    const b: number = 3 * to[s]!;
     for (let axis: number = 0; axis < 3; ++axis) {
-      const pull: number = weight[s]! * want[3 * s + axis]!;
-      for (const [v, sign] of [
-        [from[s]!, 1],
-        [to[s]!, -1],
-      ] as const) {
-        if (v < 0) continue;
-        diagonal[3 * v + axis]! += weight[s]!;
-        residual[3 * v + axis]! += sign * pull;
+      const pull: number = w * want[3 * s + axis]!;
+      if (a >= 0) {
+        diagonal[a + axis]! += w;
+        residual[a + axis]! += pull;
+      }
+      if (b >= 0) {
+        diagonal[b + axis]! += w;
+        residual[b + axis]! -= pull;
       }
     }
+  }
   apply(shift, image);
   let size: number = 0;
   for (let i: number = 0; i < length; ++i) {

@@ -1,9 +1,10 @@
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieRigJointMotion, IAutoMovieSkinRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
+import { listSwingVertices } from "./listSwingVertices";
 import { prepareSwingTargets } from "./prepareSwingTargets";
 
 const AROUND: number = 24;
@@ -43,8 +44,10 @@ function sleeve(): IAutoMovieMesh {
       const angle: number = (2 * Math.PI * j) / AROUND;
       const y: number = (2 * i) / ALONG;
       const share: number = Math.min(1, Math.max(0, (y - 0.6) / 0.8));
-      positions!.push(0.3 * Math.cos(angle), y, 0.3 * Math.sin(angle));
-      normals!.push(Math.cos(angle), 0, Math.sin(angle));
+      const x: number = AutoMovieGeometryMath.cos(angle);
+      const z: number = AutoMovieGeometryMath.sin(angle);
+      positions!.push(0.3 * x, y, 0.3 * z);
+      normals!.push(x, 0, z);
       boneIndices!.push(0, 1);
       weights!.push(1 - share, share);
       const [a, b]: [number, number] = [AROUND * i + j, AROUND * i + ((j + 1) % AROUND)];
@@ -65,6 +68,20 @@ function sleeve(): IAutoMovieMesh {
     },
   };
 }
+
+test("swing support skips rigid rows except those moved by folds", (): void => {
+  const mesh: IAutoMovieMesh = sleeve();
+  const middle: number = AROUND * ALONG / 2;
+  const folded: number = mesh.positions.length / 3 - 1;
+  const support: Int32Array = listSwingVertices(mesh.skin!, [folded, 0, folded]);
+  assert.ok(support.includes(middle));
+  assert.equal(support[0], 0);
+  assert.equal(support[support.length - 1], folded);
+  assert.ok(support.length < mesh.positions.length / 6);
+  assert.deepEqual(support, Int32Array.from(new Set(support)).sort());
+  const rigid: IAutoMovieMesh = { ...mesh, skin: { ...mesh.skin!, weights: [1, 0, 0, 1] } };
+  assert.equal(listSwingVertices(rigid.skin!, []).length, 0);
+});
 
 test("each side of a ball has shapes that bring the skin back to its bones at their angles", (): void => {
   const mesh: IAutoMovieMesh = sleeve();

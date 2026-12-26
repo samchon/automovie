@@ -1,0 +1,27 @@
+import type { IHumanSkinSprings } from "./IHumanSkinSprings";
+
+/** Pair shared springs in their first traversal order for every round of a patch. */
+export function prepareHumanSkinEdges(
+  { from, to }: IHumanSkinSprings,
+  length: number,
+): { pairs: Int32Array; slots: Int32Array } {
+  const edges: Map<number, number> = new Map();
+  const ends: number[] = [];
+  const slots: Int32Array = new Int32Array(from.length).fill(-1);
+  for (let s: number = 0; s < from.length; ++s) {
+    const a: number = from[s]!;
+    const b: number = to[s]!;
+    if (a < 0 || b < 0) continue;
+    const low: number = Math.min(a, b);
+    const high: number = Math.max(a, b);
+    const key: number = low * length + high;
+    const slot: number | undefined = edges.get(key);
+    if (slot !== undefined) slots[s] = slot;
+    else {
+      slots[s] = edges.size;
+      edges.set(key, edges.size);
+      ends.push(3 * low, 3 * high);
+    }
+  }
+  return { pairs: Int32Array.from(ends), slots };
+}

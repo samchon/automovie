@@ -457,10 +457,19 @@ export function prepareHumanFaceSkin(
     lower: { red: mouth.lower / 1000, reach: (mouth.stomion - mouth.menton[1]) / 1000 },
   });
   function listed(targets: readonly IAutoMovieMeshMorphTarget[]): number[] {
-    return targets.flatMap(
-      (target: IAutoMovieMeshMorphTarget): readonly number[] =>
-        Array.from(target.indices ?? []),
-    );
+    // Fan expansion keeps the first occurrence of each seed.
+    const seen: Uint8Array = new Uint8Array(vertexCount);
+    const list: number[] = [];
+    for (const { indices } of targets) {
+      if (!indices) continue;
+      for (let row: number = 0; row < indices.length; ++row) {
+        const v: number = indices[row]!;
+        if (seen[v]) continue;
+        seen[v] = 1;
+        list.push(v);
+      }
+    }
+    return list;
   }
   const opening: IAutoMovieMeshMorphTarget | undefined = articulation.find(
     (t: IAutoMovieMeshMorphTarget): boolean => t.name === "jaw_open_corrective",
